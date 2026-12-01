@@ -45,7 +45,7 @@ export class AnswerAssistantProposal extends Command.Service<AnswerAssistantProp
 	static readonly sample = this.toLayer((target) => Effect.sleep("320 millis").pipe(Effect.as(Message.Answered({ ...target, error: null }))))
 }
 
-const stacked = "@container (max-width: 860px)"
+const stacked = "@container (max-width: 880px)"
 const styles = stylex.create({
 	heading: { display: "grid", gap: space.sm, padding: `${space.xxl} ${space.xl} ${space.lg}` },
 	date: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.muted },
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	items: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, boxShadow: shadow.sm },
 	item: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, padding: `${space.lg} ${space.lg}`,
 		borderBottomWidth: { default: 0, ":not(:last-child)": 1 }, borderBottomStyle: "solid", borderBottomColor: color.line },
-	time: { flex: "0 0 4.25rem", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	time: { flexGrow: 0, flexShrink: 0, flexBasis: "4.25rem", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	name: { color: color.fg, fontSize: font.sm, fontWeight: 500, overflowWrap: "anywhere" },
 	nameDone: { color: color.muted, textDecoration: "line-through" },
 	task: { flexGrow: 1, minWidth: 0 },

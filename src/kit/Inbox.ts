@@ -322,7 +322,7 @@ const styles = stylex.create({
 	answers: {
 		position: "relative",
 		zIndex: 1,
-		gridColumn: "3 / -1",
+		gridColumnStart: "3", gridColumnEnd: "-1",
 		gridRow: "2",
 		display: "flex",
 		alignItems: "center",

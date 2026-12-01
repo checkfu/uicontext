@@ -384,14 +384,6 @@ const styles = stylex.create({
 	},
 	same: { padding: space.lg, color: color.faint },
 	inline: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.6 },
-	srOnly: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 	splitCell: { width: "50%" },
 	empty: { backgroundColor: color.raised },
 })

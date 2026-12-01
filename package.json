@@ -17,7 +17,8 @@
     "test:previews": "bun scripts/verify-site-previews.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "tsc --noEmit",
-    "verify": "bun run typecheck && bun run test && bun run test:browser && bun run registry:check && bun run test:consumer && bun run build && bun run test:previews"
+    "lint": "eslint .",
+    "verify": "bun run typecheck && bun run lint && bun run test && bun run test:browser && bun run registry:check && bun run test:consumer && bun run build && bun run test:previews"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
@@ -26,12 +27,15 @@
     "effect": "4.1.7"
   },
   "devDependencies": {
+    "@babel/eslint-parser": "^8.1.2",
     "@babel/parser": "7.29.15",
     "@babel/types": "7.29.15",
+    "@stylexjs/eslint-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@types/node": "26.6.6",
     "@vitest/browser-playwright": "5.1.1",
     "@w3c/webmcp-polyfill": "0.2.0",
+    "eslint": "9",
     "playwright": "1.65.1",
     "shadcn": "4.23.1",
     "typescript": "7.0.2",

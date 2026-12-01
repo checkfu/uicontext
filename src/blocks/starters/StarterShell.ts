@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
 
-const narrow = "@container (max-width: 700px)"
+const narrow = "@container (max-width: 760px)"
 export const starter = stylex.create({
 	root: { containerType: "inline-size", color: color.fg, backgroundColor: color.app, minWidth: 0 },
 	frame: { display: "grid", gridTemplateColumns: { default: "13rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, minHeight: 540 },

@@ -23,14 +23,13 @@ const styles = stylex.create({
 		verticalAlign: "text-bottom",
 		borderRadius: 1,
 		backgroundColor: color.fg,
-		animationName: stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.2 } }),
-		animationDuration: { default: "1s", "@media (prefers-reduced-motion: reduce)": "0s" },
+		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.2 } }), "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "1s",
 		animationIterationCount: "infinite",
 	},
 	waiting: { color: color.faint, fontSize: font.sm },
 	footer: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28, fontSize: font.sm, color: color.faint },
 	failed: { color: color.danger },
-	fade: { transitionProperty: "opacity", transitionDuration: motion.base },
 })
 
 export interface StreamOptions<M> {

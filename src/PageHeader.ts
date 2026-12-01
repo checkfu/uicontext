@@ -9,7 +9,7 @@ import { color, space } from "./tokens.stylex.ts"
 const styles = stylex.create({
 	header: { display: "grid", gap: space.lg },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.xl },
-	body: { display: "grid", gap: space.xs, flex: "1 1 18rem", minInlineSize: 0 },
+	body: { display: "grid", gap: space.xs, flexGrow: 1, flexShrink: 1, flexBasis: "18rem", minInlineSize: 0 },
 	titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	title: {
 		margin: 0,

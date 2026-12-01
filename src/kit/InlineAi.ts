@@ -369,15 +369,14 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
 		backgroundSize: "200% 100%",
-		animationName: stylex.keyframes({ "0%": { backgroundPosition: "100% 0" }, "100%": { backgroundPosition: "-100% 0" } }),
-		animationDuration: { default: "1.4s", "@media (prefers-reduced-motion: reduce)": "0s" },
+		animationName: { default: stylex.keyframes({ "0%": { backgroundPosition: "100% 0" }, "100%": { backgroundPosition: "-100% 0" } }), "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "1.4s",
 		animationIterationCount: "infinite",
 	},
 	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.warning },
 	staleText: { color: color.muted },
 	failedText: { color: color.danger, fontSize: font.sm },
 	refusedText: { color: color.faint, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	fade: { transitionProperty: "opacity", transitionDuration: motion.base },
 })
 
 const send = (preset: InlineAiPreset | undefined, prompt: string, id: string) =>

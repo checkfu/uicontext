@@ -246,7 +246,7 @@ const cardStyles = stylex.create({
 	starOn: { fontSize: font.lg, color: color.warning },
 	access: { position: "relative", marginTop: space.sm },
 	asked: { margin: 0, marginTop: space.sm, fontSize: font.xs, color: color.faint },
-	refusal: { gridColumn: "1 / -1", marginTop: space.sm },
+	refusal: { gridColumnStart: "1", gridColumnEnd: "-1", marginTop: space.sm },
 })
 
 /**

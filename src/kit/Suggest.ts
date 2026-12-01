@@ -185,7 +185,6 @@ const styles = stylex.create({
 	settled: { borderStyle: "solid", borderColor: color.line, backgroundColor: "transparent", color: color.muted },
 	spark: { color: color.agent },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
-	field: { color: color.faint },
 	icon: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -213,11 +212,14 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
 		backgroundSize: "200% 100%",
-		animationName: stylex.keyframes({
-			"0%": { backgroundPosition: "100% 0" },
-			"100%": { backgroundPosition: "-100% 0" },
-		}),
-		animationDuration: { default: "1.4s", "@media (prefers-reduced-motion: reduce)": "0s" },
+		animationName: {
+			default: stylex.keyframes({
+				"0%": { backgroundPosition: "100% 0" },
+				"100%": { backgroundPosition: "-100% 0" },
+			}),
+			"@media (prefers-reduced-motion: reduce)": "none",
+		},
+		animationDuration: "1.4s",
 		animationIterationCount: "infinite",
 	},
 	notice: { fontSize: font.sm, color: color.danger },

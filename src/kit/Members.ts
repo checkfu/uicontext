@@ -235,7 +235,6 @@ const styles = stylex.create({
 	form: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md, padding: space.xl },
 	fieldBox: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 200, flexGrow: 1 },
 	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
-	heading: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	note: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	link: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBottom: space.xl },
 	linkText: {
@@ -251,7 +250,6 @@ const styles = stylex.create({
 		userSelect: "all",
 	},
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	status: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
 export const Members = Html.component({

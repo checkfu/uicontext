@@ -134,7 +134,8 @@ export const blockStyles = stylex.create({
 	calloutText: { flexGrow: 1, minWidth: 0 },
 	code: {
 		marginBlock: "4px",
-		paddingBlock: "32px 16px",
+		paddingBlockStart: 32,
+		paddingBlockEnd: 16,
 		paddingInline: space.xl,
 		borderRadius: radius.md,
 		backgroundColor: color.raised,

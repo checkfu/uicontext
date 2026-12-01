@@ -544,7 +544,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	titleDrop: { backgroundColor: color.selected },
 	// the section's caret: quiet until the heading is hovered or focused, always shown while closed
 	caret: {
 		display: "inline-block",

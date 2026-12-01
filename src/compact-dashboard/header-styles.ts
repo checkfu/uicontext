@@ -10,7 +10,7 @@ export const headerStyles = stylex.create({
 		justifyContent: "space-between",
 		gap: space.lg,
 	},
-	body: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flex: "1 1 20rem" },
+	body: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: "20rem" },
 	titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.control },
 	title: {
 		minWidth: 0,

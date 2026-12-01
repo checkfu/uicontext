@@ -845,13 +845,12 @@ const styles = stylex.create({
 	tdPending: { color: color.muted },
 	tdRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
 	tdChanged: {
-		animationName: stylex.keyframes({
+		animationName: { default: stylex.keyframes({
 			from: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)` },
 			to: { backgroundColor: "transparent" },
-		}),
+		}), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",
 		animationTimingFunction: "ease-out",
-		"@media (prefers-reduced-motion: reduce)": { animationName: "none" },
 	},
 	tdLocked: { color: color.muted },
 	cellInner: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, height: "100%" },
@@ -868,7 +867,7 @@ const styles = stylex.create({
 	leadInner: { display: "flex", alignItems: "center", justifyContent: "space-between", height: "100%" },
 	// the row number and the checkbox share one slot: the checkbox shows on hover, focus or selection
 	slot: { display: "grid", placeItems: "center", width: 22 },
-	slotPart: { gridArea: "1 / 1" },
+	slotPart: { gridRow: "1", gridColumn: "1" },
 	rowNumber: {
 		opacity: {
 			default: 1,
@@ -962,11 +961,10 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 0,
 		backgroundColor: "transparent",
-		color: color.muted,
+		color: { default: color.muted, ":hover": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		":hover": { color: color.fg },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	footer: {

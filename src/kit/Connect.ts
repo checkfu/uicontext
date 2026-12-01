@@ -277,7 +277,6 @@ const styles = stylex.create({
 	indent: { paddingInlineStart: `calc(32px + ${space.lg})` },
 	link: { textDecoration: "none" },
 	locked: { color: color.faint, fontSize: font.sm },
-	working: { color: color.muted, fontSize: font.sm },
 	permissions: {
 		display: "flex",
 		flexWrap: "wrap",

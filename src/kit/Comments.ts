@@ -422,10 +422,9 @@ const styles = stylex.create({
 		marginInlineStart: space.xxs,
 		verticalAlign: "text-bottom",
 		backgroundColor: color.agent,
-		animationName: stylex.keyframes({ "50%": { opacity: 0 } }),
+		animationName: { default: stylex.keyframes({ "50%": { opacity: 0 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1s",
 		animationIterationCount: "infinite",
-		"@media (prefers-reduced-motion: reduce)": { animationName: "none" },
 	},
 	toggle: {
 		alignSelf: "flex-start",
