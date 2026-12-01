@@ -14,9 +14,10 @@
     "test": "vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:consumer": "bun scripts/verify-consumer.ts",
+    "test:previews": "bun scripts/verify-site-previews.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "tsc --noEmit",
-    "verify": "bun run typecheck && bun run test && bun run test:browser && bun run registry:check && bun run test:consumer && bun run build"
+    "verify": "bun run typecheck && bun run test && bun run test:browser && bun run registry:check && bun run test:consumer && bun run build && bun run test:previews"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",

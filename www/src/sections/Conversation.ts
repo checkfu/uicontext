@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { Approval } from "../../../src/kit/Approval.ts"
 import { Ask } from "../../../src/kit/Ask.ts"
-import { Composer } from "../../../src/kit/Composer.ts"
+import { Composer, ComposerSubmissionOutcome } from "../../../src/kit/Composer.ts"
 import { ConversationViewport } from "../../../src/kit/ConversationViewport.ts"
 import { Checklist, Steps } from "../../../src/kit/Steps.ts"
 import { Stream } from "../../../src/kit/Stream.ts"
@@ -15,7 +15,8 @@ import { gallery, Section } from "../Section.ts"
 // question, an approval, and the composer.
 
 const Message = UiSchema.TaggedEnum({
-	Sent: { text: Schema.String },
+	Sent: { text: Schema.String, request: Schema.optional(Schema.String) },
+	ToggledRefusal: {},
 	ClickedStop: {},
 	Chose: { choice: Schema.String },
 	Answered: { value: Schema.String },
@@ -48,6 +49,8 @@ export const ConversationSection = Html.component({
 		streaming: Schema.Literals(["streaming", "stopped", "done"]),
 		approval: Schema.NullOr(Schema.String),
 		answer: Schema.NullOr(Schema.String),
+		refuseSend: Schema.Boolean,
+		submissionOutcome: Schema.NullOr(ComposerSubmissionOutcome),
 	}),
 	message: Message,
 }).make({
@@ -69,13 +72,21 @@ export const ConversationSection = Html.component({
 		streaming: "streaming",
 		approval: null,
 		answer: null,
+		refuseSend: false,
+		submissionOutcome: null,
 	}),
 	update: {
-		Sent: ($, { text }) =>
-			$.evolve({
+		ToggledRefusal: ($) => $.evolve({ refuseSend: !$.model.refuseSend }),
+		Sent: ($, { text, request }) => {
+			if (request !== undefined && $.model.refuseSend) {
+				return $.evolve({ submissionOutcome: { request, refused: "The message couldn’t be sent. Try again." } })
+			}
+			return $.evolve({
 				messages: (m) => [...m, { id: `m${m.length + 1}`, author: me, at: "now", text }],
 				streaming: "streaming",
-			}),
+				submissionOutcome: request === undefined ? null : { request, refused: null },
+			})
+		},
 		ClickedStop: ($) => $.evolve({ streaming: "stopped" }),
 		Chose: ($, { choice }) => $.evolve({ approval: choice }),
 		Answered: ($, { value }) => $.evolve({ answer: value }),
@@ -111,6 +122,7 @@ export const ConversationSection = Html.component({
 			kit: viewportExample ? "K-CONVERSATION-VIEWPORT · K-THREAD · K-COMPOSER"
 				: "K-THREAD · K-STREAM · K-STEPS · K-CHECKLIST · K-ASK · K-APPROVAL · K-COMPOSER",
 			note: viewportExample ? "Scroll up to read earlier messages. Use Jump to latest to resume following."
+				: composerExample ? "Enable Simulate a refusal and send a message. Then turn it off to retry the same draft."
 				: example === "thread" ? "Hover or focus a message to see its actions." : undefined,
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
@@ -189,22 +201,26 @@ export const ConversationSection = Html.component({
 							},
 							onEmit: { Chose: ({ choice }) => Message.Chose({ choice }) },
 						}),
+					composerExample && h.label.attrs(sx(gallery.row)).children(
+						h.input.attrs({ type: "checkbox" }).checked(model.refuseSend).on("change", Message.ToggledRefusal()),
+						"Simulate a refusal",
+					),
 					(composerExample || viewportExample) &&
 						Composer(h, {
 							key: "composer",
 							props: {
 								label: "Message the agent",
-								busy: composerExample && model.streaming === "streaming",
+								submissionOutcome: composerExample ? model.submissionOutcome : undefined,
 								modes: composerExample ? [
 									{ id: "agent", label: "Agent" },
 									{ id: "ask", label: "Ask" },
 								] : undefined,
 								attachments: composerExample,
 							},
-							onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined },
+							onEmit: { Sent: ({ text, request }) => Message.Sent({ text, request }), Attached: () => undefined },
 						}),
 					composerExample &&
-						model.messages.length > 2 &&
+						model.submissionOutcome?.refused === null &&
 						h.p.attr("role", "status").children("Sent: ", model.messages.at(-1)?.text),
 				),
 			],

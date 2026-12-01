@@ -6,6 +6,7 @@ import { BlockSlug, blockHref } from "./BlockCatalog.ts"
 import { BlockSource } from "./BlockSource.ts"
 import { BlockBack, BlockDetailHeader, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
 import { componentHref, componentOf } from "./components.ts"
+import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 const previews = {
 	"issue-workspace": Component.lazy("IssueWorkspacePreview", () => import("./block-previews/IssueWorkspace.ts").then((m) => m.IssueWorkspacePreview)),
@@ -82,7 +83,7 @@ export const StandaloneBlock = Html.component({
 		const { title } = blocks[slug]
 		return h.div.attr("class", "blocks-shell block-standalone").children(
 			BlockBack(h, blockHref(slug), `Back to ${title}`),
-			h.div.attrs({ class: "block-example block-demo", "aria-label": `${title} preview` }).children(BlockDemo(h, slug)),
+			h.div.attrs({ class: "block-example block-demo", "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
 		)
 	},
 })

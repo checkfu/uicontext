@@ -272,6 +272,16 @@ const styles = stylex.create({
 	sidebarCollapsed: {
 		display: { default: "none", [narrowQuery]: { default: "none", ":popover-open": "flex" } },
 	},
+	sidebarHeader: {
+		display: "flex",
+		flexShrink: 0,
+		alignItems: "center",
+		gap: space.xs,
+		paddingInline: space.md,
+		paddingBlockStart: space.md,
+		paddingBlockEnd: space.xs,
+	},
+	sidebarHeaderContent: { flexGrow: 1, minWidth: 0 },
 	sidebarBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto" },
 	toggle: {
 		display: "inline-flex",
@@ -289,22 +299,6 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	// the sidebar's own hide button, at its top end corner: quiet until the sidebar is hovered or focused
-	hide: {
-		position: "absolute",
-		top: space.md,
-		insetInlineEnd: space.md,
-		zIndex: 1,
-		opacity: {
-			default: 0,
-			":focus-visible": 1,
-			[stylex.when.ancestor(":hover")]: 1,
-			[stylex.when.ancestor(":focus-within")]: 1,
-		},
-		transitionProperty: "opacity",
-		transitionDuration: motion.fast,
-	},
-	hideShown: { opacity: 1 },
 	resizer: {
 		position: "absolute",
 		top: 0,
@@ -399,7 +393,7 @@ export const AppShellComponent = Html.component({
 	model: ShellModel,
 	message: ShellMessage,
 	events: AppShellEvents,
-	slots: ["sidebar", "main", "panel", "banner"],
+	slots: ["sidebar", "sidebarHeader", "main", "panel", "banner"],
 }).make({
 	init: ($) => ({
 		sidebar: clamp("sidebar", $.props.sidebarWidth ?? 244),
@@ -494,7 +488,7 @@ export const AppShellComponent = Html.component({
 					{ preventDefault: true },
 				)
 				.onMount(Drag({ side }))
-		const toggle = (style: stylex.StyleXStyles | false) =>
+		const toggle = () =>
 			h.button
 				.attrs({
 					type: "button",
@@ -502,7 +496,7 @@ export const AppShellComponent = Html.component({
 					title: `${toggleLabel} (Ctrl+\\)`,
 					"aria-controls": sidebarId,
 					"aria-expanded": String(shown),
-					...sx(styles.toggle, style),
+					...sx(styles.toggle),
 				})
 				.on("click", ShellMessage.RequestedToggleSidebar())
 				.children(SidebarIcon(h))
@@ -512,7 +506,7 @@ export const AppShellComponent = Html.component({
 			.onMount(Frame({ sidebar: model.sidebar, panel: model.panel }))
 			.children(
 				h.div.attrs(sx(styles.inner)).children(
-					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown)).children(toggle(false)),
+					h.div.attrs(sx(styles.rail, model.collapsed && styles.railShown)).children(toggle()),
 					h.div
 						.attrs({
 							id: sidebarId,
@@ -523,7 +517,10 @@ export const AppShellComponent = Html.component({
 						.on("toggle", ({ open }) => ShellMessage.ToggledDrawer({ open }))
 						.onMount(CloseOnLink({}))
 						.children(
-							toggle([styles.hide, model.narrow && styles.hideShown]),
+							h.div.attrs(sx(styles.sidebarHeader)).children(
+								h.div.attrs(sx(styles.sidebarHeaderContent)).children(h.slots.sidebarHeader),
+								toggle(),
+							),
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
@@ -570,6 +567,8 @@ export interface AppShellOptions<M, S extends AppShellSlots<M> = AppShellSlots<M
 }
 
 export interface AppShellSlots<M> {
+	/** Content beside the built-in sidebar visibility button. */
+	readonly sidebarHeader?: AppShellSlot<M>
 	readonly sidebar?: AppShellSlot<M>
 	readonly main?: AppShellSlot<M>
 	readonly panel?: AppShellSlot<M>

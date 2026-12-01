@@ -72,6 +72,10 @@ Edit and comment outcomes carry the same `request` string emitted by the compone
 
 Wrap a chronological transcript in `ConversationViewport` using its `content` slot. Give the region an accessible label and set `maxHeight` in CSS pixels or size it from a constrained parent. Keep the composer outside the scroll region. New replies stay in view until the reader scrolls up. Scrolling back to the bottom or choosing Jump to latest resumes following. [Conversation example](https://www.uicontext.com/docs/components/conversation-viewport)
 
+### Keep a message until the app accepts it
+
+Mount `Composer` with `submissionOutcome: null` to retain the draft during a send. The `Sent` event includes a `request` ID. When the app accepts the message or admits it to a queue, pass `{ request, refused: null }`. On refusal, pass `{ request, refused: "…" }` with a message the person can act on. The composer keeps the draft and file selection on refusal, then lets the person edit or retry. Keep the composer mounted for the same conversation and settle each request, including transport errors.
+
 ### Own editor state
 
 Store `Editor`'s `Changed.blocks` immediately and persist asynchronously. Changed `blocks` props are authoritative in the default mode.

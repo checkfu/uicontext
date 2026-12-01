@@ -6,6 +6,7 @@ import { BlockSource } from "./BlockSource.ts"
 import { StarterSlug, blockHref } from "./BlockCatalog.ts"
 import { BlockBack, BlockDetailHeader, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
 import { Icon } from "./icons.ts"
+import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 const demos = {
 	"issue-tracker": Component.lazy("IssueTracker", () => import("../../src/blocks/starters/IssueTracker.ts").then((m) => m.IssueTracker)),
@@ -90,7 +91,7 @@ export const StandaloneStarter = Html.component({
 		const { slug } = h.props
 		return h.div.attr("class", "blocks-shell block-standalone").children(
 			BlockBack(h, blockHref(slug), `Back to ${starters[slug].title}`),
-			h.div.attr("class", "starter-viewport").children(Demo(h, slug, slug)),
+			h.div.attrs({ class: "starter-viewport", ...prerenderedPreviewAttrs }).children(Demo(h, slug, slug)),
 		)
 	},
 })

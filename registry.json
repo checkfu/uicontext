@@ -2076,6 +2076,11 @@
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -5123,6 +5128,11 @@
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/Thread.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Thread.ts"
@@ -5578,6 +5588,11 @@
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
         },
         {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
           "path": "src/kit/Shell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Shell.ts"
@@ -5714,6 +5729,11 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
           "path": "src/kit/Stream.ts",

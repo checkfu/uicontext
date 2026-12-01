@@ -7,6 +7,7 @@ import { blockHref, blocksHref, type BlockEntry } from "./BlockCatalog.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const BlockMode = Schema.Literals(["Preview", "Code"])
 type BlockMode = typeof BlockMode.Type
@@ -39,7 +40,7 @@ export const BlockTabs = <M>(
 		readonly preview: View.Content<M>
 		readonly source: () => View.Content<M>
 	},
-) =>
+) => h.div.attrs(prerenderedPreviewAttrs).children(
 	Tabs(h, {
 		label: "Block view",
 		value: options.mode,
@@ -52,7 +53,8 @@ export const BlockTabs = <M>(
 		tabStyle: styles.tab,
 		currentStyle: styles.current,
 		panel: (value) => value === "Preview" ? options.preview : options.source(),
-	})
+	}),
+)
 
 export const BlockBack = <M>(h: Html.H<M>, href: string, label: string) =>
 	h.a.attrs({ href, class: "block-back" }).children(Icon(h, "arrow", 16), label)
