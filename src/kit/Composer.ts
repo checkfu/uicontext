@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-COMPOSER: where a person writes to an agent. Enter sends, Shift+Enter starts a new line. While the
 // agent is busy, a message is queued instead (where the product queues). When the person can't send
@@ -25,16 +25,23 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
+	// one white surface with a hairline and a soft drop; focus darkens the hairline and adds a halo
 	composer: {
 		display: "flex",
 		flexDirection: "column",
-		gap: space.sm,
+		gap: space.xs,
 		padding: space.md,
-		borderRadius: radius.lg,
+		borderRadius: radius.xl,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.lineStrong,
-		backgroundColor: color.raised,
+		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
+		backgroundColor: color.panel,
+		boxShadow: {
+			default: shadow.sm,
+			":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+		},
+		transitionProperty: "border-color, box-shadow",
+		transitionDuration: motion.base,
 	},
 	textarea: {
 		boxSizing: "border-box",
@@ -42,7 +49,8 @@ const styles = stylex.create({
 		minHeight: 44,
 		maxHeight: 240,
 		borderWidth: 0,
-		padding: space.xs,
+		paddingBlock: space.xs,
+		paddingInline: space.sm,
 		resize: "none",
 		fieldSizing: "content",
 		backgroundColor: "transparent",
@@ -53,22 +61,29 @@ const styles = stylex.create({
 		outline: "none",
 		"::placeholder": { color: color.faint },
 	},
-	row: { display: "flex", alignItems: "center", gap: space.sm },
+	row: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 32 },
 	spacer: { flexGrow: 1 },
 	reason: { fontSize: font.sm, color: color.warning },
 	select: {
-		height: 24,
-		paddingInline: space.xs,
-		borderRadius: radius.sm,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.panel,
+		height: 28,
+		paddingInline: space.sm,
+		borderRadius: radius.full,
+		borderWidth: 0,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
+		cursor: "pointer",
 	},
 	file: { fontSize: font.sm, color: color.muted },
+	// a round ink button with an arrow, the shape people know from chat apps
+	send: {
+		width: 32,
+		height: 32,
+		paddingInline: 0,
+		borderRadius: radius.full,
+	},
+	sendIcon: { display: "block", width: 16, height: 16 },
 })
 
 type ComposerProps = {
@@ -178,9 +193,26 @@ export const Composer = Html.component({
 					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
 					h.span.attrs(sx(styles.spacer)),
 					h.button
-						.attrs({ type: "submit", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
+						.attrs({
+							type: "submit",
+							"aria-label": h.props.busy === true ? "Queue" : "Send",
+							title: h.props.busy === true ? "Queue" : "Send",
+							...sx(...buttonStyle({ tone: "primary", style: styles.send })),
+						})
 						.disabled(blocked || model.draft.trim() === "")
-						.children(h.props.busy === true ? "Queue" : "Send"),
+						.children(
+							h.svg
+								.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.sendIcon) })
+								.children(
+									h.path.attrs({
+										d: "M8 13V3M3.5 7.5 8 3l4.5 4.5",
+										stroke: "currentColor",
+										"stroke-width": "1.75",
+										"stroke-linecap": "round",
+										"stroke-linejoin": "round",
+									}),
+								),
+						),
 				),
 			)
 	},

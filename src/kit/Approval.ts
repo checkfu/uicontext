@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 
 // K-APPROVAL: the question before a risky action runs. It shows the exact action (what, where, to
@@ -42,28 +42,41 @@ const ApprovalMessage = UiSchema.TaggedEnum({ ClickedChoice: { choice: Schema.St
 export const ApprovalEvents = UiSchema.TaggedEnum({ Chose: { choice: Schema.String } })
 
 const styles = stylex.create({
+	// a lifted white card; the exact action sits in a gray well, the answer buttons sit bottom right
 	card: {
 		display: "flex",
 		flexDirection: "column",
-		gap: space.md,
-		padding: space.lg,
+		gap: space.lg,
+		padding: space.xl,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.lineStrong,
+		borderColor: color.line,
 		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
 	},
-	pending: { borderColor: `color-mix(in srgb, ${color.warning} 45%, ${color.lineStrong})` },
+	settled: { boxShadow: "none", backgroundColor: color.panel },
+	heading: { display: "flex", flexDirection: "column", gap: space.xs },
 	head: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
-	fields: { display: "grid", gridTemplateColumns: "max-content 1fr", gap: `${space.xs} ${space.lg}`, margin: 0 },
-	dt: { fontSize: font.sm, color: color.faint },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	fields: {
+		display: "grid",
+		gridTemplateColumns: "max-content 1fr",
+		gap: `${space.sm} ${space.xl}`,
+		margin: 0,
+		padding: `${space.md} ${space.lg}`,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+	},
+	dt: { fontSize: font.sm, color: color.muted },
 	dd: { margin: 0, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
 	code: {
 		margin: 0,
 		padding: space.sm,
 		borderRadius: radius.sm,
 		backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.xs,
 		whiteSpace: "pre-wrap",
@@ -74,7 +87,8 @@ const styles = stylex.create({
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	spacer: { flexGrow: 1 },
 	note: { fontSize: font.sm, color: color.faint },
-	outcome: { fontSize: font.sm, color: color.muted },
+	outcome: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
+	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.faint },
 })
 
 type ApprovalProps = {
@@ -151,15 +165,17 @@ export const Approval = Html.component({
 		const answeredLabel =
 			state._tag === "Answered" ? (choices.find((c) => c.id === state.choice)?.label ?? state.choice) : null
 		return h.section
-			.attrs({ "aria-label": `Approval: ${title}`, ...sx(styles.card, pending && styles.pending) })
+			.attrs({ "aria-label": `Approval: ${title}`, ...sx(styles.card, !pending && styles.settled) })
 			.children(
-				h.div
-					.attrs(sx(styles.head))
-					.children(
-						Avatar(h, { id: requester.id, name: requester.name, agent: requester.agent === true }, 18),
-						`${requester.name} wants to`,
-					),
-				h.h3.attrs(sx(styles.title)).children(title),
+				h.div.attrs(sx(styles.heading)).children(
+					h.div
+						.attrs(sx(styles.head))
+						.children(
+							Avatar(h, { id: requester.id, name: requester.name, agent: requester.agent === true }, 18),
+							`${requester.name} wants to`,
+						),
+					h.h3.attrs(sx(styles.title)).children(title),
+				),
 				fields.length > 0 &&
 					h.dl
 						.attrs(sx(styles.fields))
@@ -176,9 +192,22 @@ export const Approval = Html.component({
 							]),
 						),
 				h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
+					pending && expires !== undefined && h.span.attrs(sx(styles.note)).children(expires),
+					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),
+					state._tag === "Answered" &&
+						h.span
+							.attrs(sx(styles.outcome))
+							.children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+								`${answeredLabel} · ${state.by}${state.at.trim() === "" ? "" : ` · ${state.at}`}`,
+							),
+					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
+					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
+					h.span.attrs(sx(styles.spacer)),
+					// secondary choices first, the main one last at the right edge
 					pending &&
 						canAnswer &&
-						choices.map((c) =>
+						[...choices.filter((c) => c.primary !== true), ...choices.filter((c) => c.primary === true)].map((c) =>
 							h.button
 								.key(c.id)
 								.attrs({
@@ -187,22 +216,13 @@ export const Approval = Html.component({
 										...buttonStyle({
 											size: "sm",
 											tone: c.tone ?? (c.primary === true ? "primary" : "neutral"),
-											emphasis: c.primary === true ? "solid" : "outline",
+											emphasis: c.primary === true ? "solid" : "soft",
 										}),
 									),
 								})
 								.on("click", ApprovalMessage.ClickedChoice({ choice: c.id }))
 								.children(c.label),
 						),
-					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),
-					state._tag === "Answered" &&
-						h.span
-							.attrs(sx(styles.outcome))
-							.children(`${answeredLabel} · ${state.by}${state.at.trim() === "" ? "" : ` · ${state.at}`}`),
-					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
-					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
-					h.span.attrs(sx(styles.spacer)),
-					pending && expires !== undefined && h.span.attrs(sx(styles.note)).children(expires),
 				),
 			)
 	},

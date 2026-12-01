@@ -7,7 +7,7 @@ import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { buttonStyle } from "../Button.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { Actor } from "./Attribution.ts"
 
@@ -238,7 +238,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	tab: {
-		height: 26,
+		height: 28,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.md,
@@ -246,7 +246,11 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
+		fontWeight: 500,
 		cursor: "pointer",
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	tabOn: { backgroundColor: { default: color.selected, ":hover": color.selected }, color: color.fg },
@@ -265,7 +269,8 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": color.selected } },
-	rowNeeds: { boxShadow: `inset 2px 0 0 ${color.warning}` },
+	// "needs you" is carried by the chip; the row itself stays calm
+	rowNeeds: {},
 	rowClosed: { opacity: 0.55 },
 	unread: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent },
 	who: { display: "grid", placeItems: "center", color: color.agent },
@@ -295,16 +300,43 @@ const styles = stylex.create({
 	},
 	needs: {
 		flexShrink: 0,
-		paddingInline: space.xs,
-		borderRadius: radius.sm,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 16%, transparent)`,
-		color: color.warning,
+		display: "inline-flex",
+		alignItems: "center",
+		height: 18,
+		paddingInline: space.sm,
+		borderRadius: radius.full,
+		backgroundColor: color.fg,
+		color: color.panel,
 		fontSize: font.xs,
 		fontWeight: 500,
 	},
-	side: { position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xxs },
-	answers: { display: "flex", alignItems: "center", gap: space.xs, marginInlineEnd: space.sm },
-	time: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap", paddingInline: space.xs },
+	side: {
+		position: "relative",
+		zIndex: 1,
+		gridColumn: "4",
+		gridRow: "1",
+		display: "flex",
+		alignItems: "center",
+		gap: space.xxs,
+	},
+	answers: {
+		position: "relative",
+		zIndex: 1,
+		gridColumn: "3 / -1",
+		gridRow: "2",
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		marginTop: `calc(-1 * ${space.xxs})`,
+		paddingBottom: space.md,
+	},
+	time: {
+		color: color.faint,
+		fontSize: font.xs,
+		whiteSpace: "nowrap",
+		paddingInline: space.xs,
+		fontVariantNumeric: "tabular-nums",
+	},
 	tools: {
 		display: "flex",
 		gap: space.xxs,
@@ -316,11 +348,11 @@ const styles = stylex.create({
 		},
 	},
 	tool: {
-		height: 24,
-		minWidth: 24,
-		paddingInline: space.xs,
+		height: 28,
+		minWidth: 28,
+		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: radius.md,
 		backgroundColor: { default: "transparent", ":hover": color.selected },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -333,7 +365,7 @@ const styles = stylex.create({
 		justifyContent: "space-between",
 		gap: space.lg,
 		width: "100%",
-		height: 30,
+		height: 32,
 		alignItems: "center",
 		paddingInline: space.md,
 		borderWidth: 0,
@@ -345,7 +377,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: "none",
 	},
-	choiceWhen: { color: color.faint, fontSize: font.xs },
+	choiceWhen: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	empty: { padding: space.xxl, textAlign: "center", color: color.faint },
 	skeleton: { height: 40, margin: space.xs, borderRadius: radius.md, backgroundColor: color.hover },
 })
@@ -501,31 +533,32 @@ export const Inbox = Html.component({
 									h.span.attrs(sx(styles.summary)).children(item.closed ?? item.summary),
 								),
 						),
-					h.span.attrs(sx(styles.side)).children(
-						item.closed === undefined &&
-							(item.actions ?? []).length > 0 &&
-							h.span
-								.attrs({ role: "group", "aria-label": `Answer: ${item.title}`, ...sx(styles.answers) })
-								// the innermost handler takes the key: Enter and Space press the button, not the row
-								.on("keydown", () => undefined)
-								.children(
-									...(item.actions ?? []).map((a) =>
-										h.button
-											.key(a.id)
-											.attrs({
-												type: "button",
-												...sx(
-													...buttonStyle({
-														size: "sm",
-														tone: a.tone === "danger" ? "danger" : a.tone === "accent" ? "primary" : "neutral",
-														emphasis: a.tone === "accent" ? "solid" : "outline",
-													}),
-												),
-											})
-											.on("click", InboxMessage.ClickedItemAction({ item: item.id, action: a.id }))
-											.children(a.label),
-									),
+					// answers sit under the text, so a row that asks for a decision keeps its full title
+					item.closed === undefined &&
+						(item.actions ?? []).length > 0 &&
+						h.span
+							.attrs({ role: "group", "aria-label": `Answer: ${item.title}`, ...sx(styles.answers) })
+							// the innermost handler takes the key: Enter and Space press the button, not the row
+							.on("keydown", () => undefined)
+							.children(
+								...(item.actions ?? []).map((a) =>
+									h.button
+										.key(a.id)
+										.attrs({
+											type: "button",
+											...sx(
+												...buttonStyle({
+													size: "sm",
+													tone: a.tone === "danger" ? "danger" : a.tone === "accent" ? "primary" : "neutral",
+													emphasis: a.tone === "accent" ? "solid" : "outline",
+												}),
+											),
+										})
+										.on("click", InboxMessage.ClickedItemAction({ item: item.id, action: a.id }))
+										.children(a.label),
 								),
+							),
+					h.span.attrs(sx(styles.side)).children(
 						h.span.attrs(sx(styles.tools)).children(
 							canRead(props) &&
 							h.button

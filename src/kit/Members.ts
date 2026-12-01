@@ -7,7 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { Skeleton } from "./States.ts"
 
 // K-MEMBERS: a workspace's people and invitations. Who is here with their role; a role change (a native
@@ -198,7 +198,8 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.raised,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		overflow: "hidden",
 	},
 	person: {
@@ -206,7 +207,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.lg,
 		minHeight: 52,
-		paddingInline: space.xl,
+		paddingInline: space.lg,
 		paddingBlock: space.sm,
 		borderTopWidth: { default: 1, ":first-child": 0 },
 		borderTopStyle: "solid",
@@ -214,27 +215,27 @@ const styles = stylex.create({
 	},
 	gone: { opacity: 0.6 },
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
-	name: { fontSize: font.base, fontWeight: 500, color: color.fg },
-	email: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	email: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	tag: { fontSize: font.xs, color: color.faint },
 	role: {
 		display: "inline-flex",
 		alignItems: "center",
-		height: 22,
+		height: 20,
 		paddingInline: space.sm,
 		borderRadius: radius.full,
 		fontSize: font.xs,
 		fontWeight: 500,
-		backgroundColor: color.hover,
+		backgroundColor: color.selected,
 		color: color.muted,
 		whiteSpace: "nowrap",
 	},
-	select: { width: "auto", minWidth: 140, height: 30 },
+	select: { width: "auto", minWidth: 128, height: 28, borderRadius: radius.md },
 	confirm: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	form: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md, padding: space.xl },
 	fieldBox: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 200, flexGrow: 1 },
 	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
-	heading: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg },
+	heading: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	note: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	link: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBottom: space.xl },
 	linkText: {
@@ -242,7 +243,8 @@ const styles = stylex.create({
 		minWidth: 0,
 		padding: space.md,
 		borderRadius: radius.md,
-		backgroundColor: color.app,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.sm,
 		overflowWrap: "anywhere",

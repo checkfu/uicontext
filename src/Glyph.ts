@@ -11,8 +11,9 @@ const styles = stylex.create({
 		flexShrink: 0,
 		alignItems: "center",
 		justifyContent: "center",
-		fontWeight: 500,
-		color: "rgba(255,255,255,0.9)",
+		fontWeight: 600,
+		letterSpacing: "0.01em",
+		boxShadow: `inset 0 0 0 1px light-dark(rgb(24 24 27 / 0.08), rgb(255 255 255 / 0.08))`,
 		userSelect: "none",
 	},
 	swatch: { flexShrink: 0, width: 8, height: 8, margin: 3, borderRadius: radius.full },
@@ -146,7 +147,7 @@ export const Bars = <M>(h: Html.H<M>, bars: Extract<Glyph, { _tag: "Bars" }>) =>
 	)
 }
 
-const HUES = [210, 260, 330, 20, 45, 150, 185, 290]
+const HUES = [215, 255, 330, 15, 38, 150, 185, 280]
 
 /** Initials on a hue fixed by the id. An agent is a rounded square with a spark instead. */
 export const Avatar = <M>(
@@ -172,7 +173,10 @@ export const Avatar = <M>(
 				`height:${size}px`,
 				`font-size:${Math.max(8, size * 0.42)}px`,
 				`border-radius:${agent ? size * 0.28 : size}px`,
-				`background:${agent ? `color-mix(in srgb, ${color.agent} 35%, ${color.raised})` : `hsl(${HUES[hash % HUES.length]} 45% 38%)`}`,
+				// a pale tint with ink of the same hue: people stay distinguishable without loud discs
+				agent
+					? `background:color-mix(in srgb, ${color.agent} 12%, ${color.panel});color:${color.agent}`
+					: `background:light-dark(hsl(${HUES[hash % HUES.length]} 70% 93%), hsl(${HUES[hash % HUES.length]} 30% 22%));color:light-dark(hsl(${HUES[hash % HUES.length]} 45% 30%), hsl(${HUES[hash % HUES.length]} 70% 82%))`,
 			].join(";"),
 		})
 		.children(agent ? "✦" : initials)

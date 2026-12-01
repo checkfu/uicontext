@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 
 // K-THREAD: messages from people and agents, in order, with who wrote each, edits, and attribution
@@ -44,14 +44,32 @@ export const ThreadMessage = Schema.Struct({
 export type ThreadMessage = typeof ThreadMessage.Type
 
 const styles = stylex.create({
-	thread: { display: "flex", flexDirection: "column", gap: space.xl, margin: 0, padding: 0, listStyle: "none" },
-	message: { display: "grid", gridTemplateColumns: "24px 1fr", columnGap: space.md },
-	head: { display: "flex", alignItems: "baseline", gap: space.md, marginBottom: space.xs, fontSize: font.sm },
-	name: { fontWeight: 600, color: color.fg },
-	agentName: { color: color.agent },
-	meta: { color: color.faint },
+	thread: { display: "flex", flexDirection: "column", gap: space.xxl, margin: 0, padding: 0, listStyle: "none" },
+	message: { display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", columnGap: space.lg },
+	// the reader's own messages sit on the right: avatar in the right column, a fitted bubble
+	mineRow: { gridTemplateColumns: "minmax(0, 1fr) 24px" },
+	head: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minHeight: 24,
+		marginBottom: space.xs,
+		fontSize: font.sm,
+	},
+	mineHead: { justifyContent: "flex-end" },
+	name: { fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	meta: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	body: { gridColumn: "2", minWidth: 0 },
-	mine: { paddingInline: space.lg, paddingBlock: space.md, borderRadius: radius.lg, backgroundColor: color.raised },
+	mineBody: { gridColumn: "1", gridRow: "1", display: "flex", flexDirection: "column", alignItems: "flex-end" },
+	mine: {
+		maxWidth: "min(100%, 34rem)",
+		paddingInline: space.lg,
+		paddingBlock: space.sm,
+		borderRadius: radius.xl,
+		borderEndEndRadius: radius.sm,
+		backgroundColor: color.selected,
+		color: color.fg,
+	},
 	tools: {
 		marginInlineStart: "auto",
 		display: "flex",
@@ -62,17 +80,25 @@ const styles = stylex.create({
 			[stylex.when.ancestor(":hover")]: 1,
 			"@media (hover: none)": 1,
 		},
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
+	mineTools: { marginInlineStart: 0, marginInlineEnd: "auto", order: -1 },
 	tool: {
-		height: 22,
+		height: 24,
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: color.muted,
+		color: { default: color.muted, ":hover": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.xs,
+		fontWeight: 500,
 		cursor: "pointer",
+		transitionProperty: "background-color, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	danger: { color: { default: color.muted, ":hover": color.danger, ":focus-visible": color.danger } },
@@ -86,33 +112,35 @@ const row = <M, R = never>(
 	me: string | undefined,
 	tools: View.Input<M>,
 	body?: View.Input<M, R>,
-) =>
-	h.li
+) => {
+	const mine = me !== undefined && m.author.id === me
+	return h.li
 		.key(m.id)
-		.attrs(sx(styles.message, stylex.defaultMarker()))
+		.attrs(sx(styles.message, mine && styles.mineRow, stylex.defaultMarker()))
 		.children(
 			Avatar(h, { id: m.author.id, name: m.author.name, agent: m.author.agent === true }, 24),
 			h.div
-				.attrs(sx(styles.body))
+				.attrs(sx(styles.body, mine && styles.mineBody))
 				.children(
 					h.div
-						.attrs(sx(styles.head))
+						.attrs(sx(styles.head, mine && styles.mineHead))
 						.children(
-							h.span.attrs(sx(styles.name, m.author.agent === true && styles.agentName)).children(m.author.name),
+							h.span.attrs(sx(styles.name)).children(m.author.name),
 							m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf}`),
 							h.span.attrs(sx(styles.meta)).children(m.at),
 							m.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
 							tools,
 						),
-					h.div.attrs(sx(m.author.id === me && styles.mine)).children(body ?? Prose(h, m.text)),
+					h.div.attrs(sx(mine && styles.mine)).children(body ?? Prose(h, m.text)),
 				),
 		)
+}
 
 const pendingHead = <M>(h: Html.H<M>, author: Author) => [
 	Avatar(h, { id: author.id, name: author.name, agent: author.agent === true }, 24),
 	h.div
 		.attrs(sx(styles.head, styles.body))
-		.children(h.span.attrs(sx(styles.name, author.agent === true && styles.agentName)).children(author.name)),
+		.children(h.span.attrs(sx(styles.name)).children(author.name)),
 ]
 
 const threadList = <M, R = never, P = never>(
@@ -265,10 +293,11 @@ const messageTools = <M>(
 	h: Html.H<M>,
 	m: ThreadMessage,
 	bind: (button: ActionButton<M>, action: string) => ActionButton<M>,
+	mine = false,
 ) => {
 	const actions = m.actions ?? []
 	return actions.length > 0 && h.span
-		.attrs({ role: "group", "aria-label": `Actions for ${m.author.name}'s message`, ...sx(styles.tools) })
+		.attrs({ role: "group", "aria-label": `Actions for ${m.author.name}'s message`, ...sx(styles.tools, mine && styles.mineTools) })
 		.children(...actions.map((a) => bind(
 			h.button.key(a.id).attrs({ type: "button", ...sx(styles.tool, a.tone === "danger" && styles.danger) }),
 			a.id,
@@ -287,7 +316,7 @@ export const ThreadView = Html.component({
 		h.props.label,
 		h.props.messages.map((m) => row(h, m, h.props.me, messageTools(h, m, (button, action) =>
 			button.on("click", ThreadViewMessage.ClickedMessageAction({ message: m.id, action })),
-		))),
+		m.author.id === h.props.me))),
 		h.props.pendingAuthor,
 		h.slots.pending,
 	),
@@ -322,7 +351,7 @@ export const ThreadViewWithBodies = <M, R = never, P = never>(
 		h,
 		options.props.label,
 		options.props.messages.map((m) => row(
-			h, m, options.props.me, messageTools(h, m, (button, action) => parts.action(button, m.id, action)),
+			h, m, options.props.me, messageTools(h, m, (button, action) => parts.action(button, m.id, action), m.author.id === options.props.me),
 			options.renderBody(m),
 		)),
 		options.props.pendingAuthor,

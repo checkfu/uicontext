@@ -2,11 +2,16 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, radius, space } from "./tokens.stylex.ts"
+import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+
+// A native select draws its own arrow; hide it and draw a small chevron in a mid gray that reads on
+// light and dark panels, with room on the right so the value never runs under it.
+const chevron =
+	'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%2371717a%27 stroke-width=%271.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m4.5 6.5 3.5 3.5 3.5-3.5%27/%3E%3C/svg%3E")'
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	label: { fontWeight: 600, fontSize: font.base },
+	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
 	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
@@ -17,18 +22,36 @@ const styles = stylex.create({
 		minBlockSize: 36,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.controlLine, ':is([aria-invalid="true"])': color.danger },
+		borderColor: {
+			default: color.controlLine,
+			":focus-visible": color.fg,
+			':is([aria-invalid="true"])': color.danger,
+		},
 		borderRadius: radius.md,
-		backgroundColor: color.raised,
+		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
 		paddingBlock: space.xs,
 		paddingInline: space.lg,
-		outline: { default: null, ":focus-visible": `2px solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outline: "none",
+		boxShadow: {
+			default: "none",
+			":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+			':is([aria-invalid="true"]):focus-visible': `0 0 0 3px color-mix(in srgb, ${color.danger} 14%, transparent)`,
+		},
+		transitionProperty: "border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		opacity: { default: 1, ":disabled": 0.6 },
+		appearance: { default: null, ":is(select)": "none" },
+		backgroundImage: { default: null, ":is(select)": chevron },
+		backgroundRepeat: "no-repeat",
+		backgroundPosition: "right 8px center",
+		backgroundSize: "16px 16px",
+		paddingInlineEnd: { default: null, ":is(select)": 32 },
+		cursor: { default: null, ":is(select)": "pointer" },
 		"::placeholder": { color: color.faint },
 	},
 	textarea: { minBlockSize: 80, resize: "vertical" },

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
 
@@ -217,7 +217,7 @@ const ComputerViewAgent = Agent.contract({
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	activity: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	headActions: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	window: {
@@ -227,27 +227,28 @@ const styles = stylex.create({
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.lineStrong,
+		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.md,
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.base,
+		transitionTimingFunction: motion.ease,
 	},
-	// the person is driving: an accent ring says so at a glance
+	// the person is driving: an ink ring says so at a glance
 	windowPerson: {
-		borderColor: color.accent,
-		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.accent} 25%, transparent)`,
+		borderColor: color.fg,
+		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 10%, transparent)`,
 	},
-	windowOffered: { borderColor: `color-mix(in srgb, ${color.warning} 60%, ${color.line})` },
+	windowOffered: { borderColor: color.controlLine },
 	bar: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: 32,
+		height: 40,
 		paddingInline: space.md,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
-		backgroundColor: color.raised,
 	},
 	address: {
 		display: "flex",
@@ -255,10 +256,11 @@ const styles = stylex.create({
 		gap: space.xs,
 		flexGrow: 1,
 		minWidth: 0,
-		height: 22,
+		height: 26,
 		paddingInline: space.md,
-		borderRadius: radius.full,
-		backgroundColor: color.hover,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.xs,
 		color: color.muted,
@@ -306,10 +308,14 @@ const styles = stylex.create({
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
 		borderRadius: radius.lg,
-		backgroundColor: `color-mix(in srgb, ${color.panel} 92%, transparent)`,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
 		textAlign: "center",
 	},
-	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	overlayText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	pulse: {
 		width: 28,
@@ -318,7 +324,7 @@ const styles = stylex.create({
 		borderWidth: 2,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderTopColor: color.accent,
+		borderTopColor: color.fg,
 		animationName: stylex.keyframes({ from: { rotate: "0deg" }, to: { rotate: "360deg" } }),
 		animationDuration: { default: "0.9s", "@media (prefers-reduced-motion: reduce)": "0s" },
 		animationTimingFunction: "linear",
@@ -337,8 +343,8 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 		fontSize: font.sm,
 	},
-	bannerOffered: { backgroundColor: `color-mix(in srgb, ${color.warning} 10%, ${color.panel})` },
-	bannerPerson: { backgroundColor: `color-mix(in srgb, ${color.accent} 10%, ${color.panel})` },
+	bannerOffered: { backgroundColor: color.raised },
+	bannerPerson: { backgroundColor: color.raised },
 	bannerText: { flexGrow: 1, minWidth: 0, margin: 0, lineHeight: 1.45 },
 	bannerStrong: { fontWeight: 600 },
 	rec: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },

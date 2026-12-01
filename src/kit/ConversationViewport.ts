@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, shadow, space } from "../tokens.stylex.ts"
+import { color, radius, shadow, space } from "../tokens.stylex.ts"
 
 const styles = stylex.create({
 	root: {
@@ -35,8 +35,9 @@ const styles = stylex.create({
 	},
 	jump: {
 		pointerEvents: "auto",
-		backgroundColor: { default: color.panel, ":hover": color.hover },
-		boxShadow: shadow.sm,
+		borderRadius: radius.full,
+		backgroundColor: { default: color.overlay, ":hover": color.raised },
+		boxShadow: shadow.md,
 	},
 })
 

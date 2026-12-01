@@ -77,13 +77,13 @@ export const Tables = Html.component({
 					h.span.attrs(sx(starter.hint)).children(`${items.length} ${items.length === 1 ? "record" : "records"}`)),
 				h.div.attrs(sx(starter.tools)).children(
 					h.div.attrs(sx(starter.row)).children(
-						h.div.attrs(sx(starter.select)).children(Select(h).attr("aria-label", "Saved view").value(view).on("change", ({ value }) =>
+						h.div.attrs(sx(starter.select)).children(Select(h, { style: starter.control }).attr("aria-label", "Saved view").value(view).on("change", ({ value }) =>
 							Schema.is(View)(value) ? Message.Filtered({ view: value }) : undefined).children(View.literals.map((key) =>
 								h.option.key(key).attr("value", key).children(views[key])))),
-						Button(h, { size: "sm", emphasis: grouped ? "outline" : "ghost" }).attr("aria-pressed", String(grouped))
+						Button(h, { emphasis: grouped ? "soft" : "outline" }).attr("aria-pressed", String(grouped))
 							.on("click", Message.Grouped()).children("Group by status"),
 					),
-					h.div.attrs(sx(starter.search)).children(Input(h).attrs({ type: "search", "aria-label": "Search records", placeholder: "Search records…" })
+					h.div.attrs(sx(starter.search)).children(Input(h, { style: starter.control }).attrs({ type: "search", "aria-label": "Search records", placeholder: "Search records…" })
 						.value(query).on("input", ({ value }) => Message.Searched({ query: value }))),
 				),
 				h.div.attrs(sx(starter.stage)).children(Table(h, {

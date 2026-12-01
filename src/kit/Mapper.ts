@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field as fieldStyles } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { AgentOption } from "./AgentEditor.ts"
 import { Notice, NoticeView, StatusBadge } from "./Status.ts"
 
@@ -248,19 +248,20 @@ const StepConfiguratorAgent = Agent.contract({
 
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, maxWidth: 560, color: color.fg, fontSize: font.base },
-	h: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	h: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	group: {
 		display: "flex",
 		flexDirection: "column",
 		gap: space.lg,
 		minWidth: 0,
 		margin: 0,
-		padding: space.lg,
+		padding: space.xl,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.panel,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.sm,
 	},
 	legend: {
 		float: "left",
@@ -280,18 +281,20 @@ const styles = stylex.create({
 		width: 18,
 		height: 18,
 		borderRadius: radius.full,
-		backgroundColor: color.hover,
+		backgroundColor: color.selected,
 		fontSize: font.xs,
+		fontWeight: 500,
 		color: color.muted,
+		fontVariantNumeric: "tabular-nums",
 	},
-	stepDone: { backgroundColor: color.success, color: color.accentFg },
+	stepDone: { backgroundColor: color.fg, color: color.accentFg },
 	labelRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
 	labelText: { fontSize: font.sm, fontWeight: 500, color: color.fg },
 	required: { color: color.danger, marginInlineStart: space.xxs },
 	long: { height: "auto", minHeight: 72, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fieldSizing: "content" },
 	// a one-line field that grows when a mapped value wraps
-	single: { height: "auto", minHeight: 36, paddingBlock: 8, lineHeight: 1.4, resize: "none", fieldSizing: "content" },
-	insert: { height: 26, paddingInline: space.sm, fontSize: font.sm, width: "auto", maxWidth: 200 },
+	single: { height: "auto", minHeight: 32, paddingBlock: space.sm, lineHeight: 1.4, resize: "none", fieldSizing: "content" },
+	insert: { height: 28, paddingInline: space.md, borderRadius: radius.md, fontSize: font.sm, width: "auto", maxWidth: 200 },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	uses: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
@@ -300,15 +303,16 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		maxWidth: "100%",
-		paddingInline: space.sm,
-		paddingBlock: space.xxs,
-		borderRadius: radius.sm,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 10%, ${color.panel})`,
+		height: 20,
+		paddingInline: space.md,
+		borderRadius: radius.full,
+		backgroundColor: color.selected,
 		fontSize: font.xs,
+		fontWeight: 500,
 		color: color.fg,
 	},
 	useSample: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 160 },
-	useMissing: { backgroundColor: `color-mix(in srgb, ${color.danger} 10%, ${color.panel})`, color: color.danger },
+	useMissing: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger },
 	check: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm },
 	box: { width: 16, height: 16, margin: 0, accentColor: color.accent },
 	row: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
@@ -319,6 +323,7 @@ const styles = stylex.create({
 		padding: space.md,
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.xs,
 		lineHeight: 1.5,

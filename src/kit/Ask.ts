@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-ASK: the agent asks for a choice or a missing piece and waits. The person picks an option or
 // types an answer; once answered, the card shows the answer and who gave it.
@@ -24,14 +24,15 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		gap: space.md,
-		padding: space.lg,
+		padding: space.xl,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.info} 40%, ${color.lineStrong})`,
+		borderColor: color.line,
 		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
 	},
-	question: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	question: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	options: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	form: { display: "flex", gap: space.sm },
 	answered: { fontSize: font.sm, color: color.muted },

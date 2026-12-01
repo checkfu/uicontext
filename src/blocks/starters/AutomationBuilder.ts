@@ -22,13 +22,13 @@ const Message = UiSchema.TaggedEnum({
 const stacked = "@container (max-width: 880px)"
 const styles = stylex.create({
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(17rem, .58fr)", [stacked]: "minmax(0, 1fr)" }, minWidth: 0, flexGrow: 1 },
-	canvas: { display: "grid", alignItems: "start", justifyItems: "center", padding: space.xl, minWidth: 0, minHeight: 400,
-		backgroundColor: color.app, backgroundImage: `radial-gradient(${color.line} 1px, transparent 1px)`, backgroundSize: "18px 18px" },
+	// the canvas's own dotted board fills the pane, so there's one surface rather than a board on a board
+	canvas: { display: "grid", alignItems: "stretch", justifyItems: "stretch", minWidth: 0, minHeight: 400, backgroundColor: color.app },
 	inspector: { display: "grid", alignContent: "start", gap: space.md, minWidth: 0, padding: space.xl,
 		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	panel: { display: "grid", alignContent: "start", gap: space.md, minWidth: 0, padding: space.xl },
-	panelTitle: { color: color.muted, fontSize: font.sm, margin: 0, fontWeight: 550 },
+	panelTitle: { color: color.muted, fontSize: font.sm, margin: 0, fontWeight: 500 },
 	scroll: { position: "relative", minWidth: 0, overflowX: "clip" },
 })
 

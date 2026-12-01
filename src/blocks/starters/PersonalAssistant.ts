@@ -12,7 +12,7 @@ import { ConversationViewport } from "../../kit/ConversationViewport.ts"
 import { Stream } from "../../kit/Stream.ts"
 import { Summary } from "../../kit/Summary.ts"
 import { ThreadMessage, ThreadViewWithBodies } from "../../kit/Thread.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../../tokens.stylex.ts"
 import { AgendaEvent, Task, agenda, assistant, brief, initialMessages, person, proposals, tasks } from "./PersonalAssistant.data.ts"
 import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
 
@@ -56,12 +56,12 @@ const styles = stylex.create({
 		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	section: { display: "grid", gap: space.md },
-	title: { margin: 0, fontSize: font.base, fontWeight: 650 },
-	items: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
+	title: { margin: 0, fontSize: font.sm, fontWeight: 600, letterSpacing: "-0.01em" },
+	items: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, boxShadow: shadow.sm },
 	item: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, padding: `${space.lg} ${space.lg}`,
 		borderBottomWidth: { default: 0, ":not(:last-child)": 1 }, borderBottomStyle: "solid", borderBottomColor: color.line },
-	time: { flex: "0 0 4.25rem", color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	name: { color: color.fg, fontSize: font.sm, fontWeight: 550, overflowWrap: "anywhere" },
+	time: { flex: "0 0 4.25rem", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	name: { color: color.fg, fontSize: font.sm, fontWeight: 500, overflowWrap: "anywhere" },
 	nameDone: { color: color.muted, textDecoration: "line-through" },
 	task: { flexGrow: 1, minWidth: 0 },
 	label: { display: "flex", flexGrow: 1, alignItems: "center", gap: space.md, minWidth: 0, cursor: "pointer" },
@@ -163,7 +163,7 @@ export const PersonalAssistantApp = Html.component({
 									onEmit: () => undefined,
 									slots: { pending: model.replying ? Stream(h, { status: "waiting", text: "", waitingLabel: "Preparing a reply…" }) : undefined },
 									renderBody: (message) => message.id === brief.id ? Summary(h, { key: brief.id, props: {
-										...brief, status: "done", generatedAt: "8:05 AM", sources: [], canRegenerate: false, canStop: false,
+										...brief, status: "done", sources: [], canRegenerate: false, canStop: false,
 									} }) : undefined,
 								}) },
 							}),

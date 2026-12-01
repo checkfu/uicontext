@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import { Tabs as HeadlessTabs } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 export interface TabItem<V extends string> {
 	readonly value: V
@@ -15,31 +15,48 @@ export interface TabItem<V extends string> {
 }
 
 const styles = stylex.create({
-	root: { minWidth: 0 },
+	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
-	list: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minWidth: 0 },
+	// a segmented track: the current tab is a lifted chip on a quiet gray well
+	list: {
+		display: "inline-flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: space.xxs,
+		minWidth: 0,
+		padding: 2,
+		borderRadius: radius.lg,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+	},
 	tab: {
 		display: "inline-flex",
 		alignItems: "center",
-		gap: space.xs,
+		gap: space.sm,
+		// a 32px target, the kit's minimum for tabs
 		minHeight: 32,
 		paddingInline: space.md,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: "transparent",
-		borderRadius: radius.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
 		color: { default: color.muted, ":hover": color.fg },
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: "transparent",
 		cursor: { default: "pointer", ':is([aria-disabled="true"])': "not-allowed" },
 		opacity: { default: 1, ':is([aria-disabled="true"])': 0.5 },
+		transitionProperty: "background-color, color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		outline: { default: null, ":focus-visible": `2px solid ${color.focusRing}` },
-		outlineOffset: 2,
+		outlineOffset: 1,
 	},
-	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected }, fontWeight: 600 },
+	current: {
+		color: color.fg,
+		backgroundColor: color.panel,
+		boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}`,
+	},
 })
 
 /** Controlled tabs. Use a shared panel when tabs change the data in one continuing view. */

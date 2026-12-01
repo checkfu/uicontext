@@ -1,5 +1,5 @@
 import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -27,7 +27,7 @@ export const settingsStyles = stylex.create({
 	section: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	head: { display: "flex", alignItems: "flex-end", gap: space.lg, flexWrap: "wrap" },
 	headText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
-	heading: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg },
+	heading: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	description: { margin: 0, maxWidth: "68ch", fontSize: font.sm, lineHeight: 1.55, color: color.muted },
 	card: {
 		display: "flex",
@@ -39,7 +39,8 @@ export const settingsStyles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.raised,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 	},
 	flush: { paddingInline: 0, paddingBlock: 0, overflow: "hidden" },
 	padded: { paddingBlock: space.xl, gap: space.xl },

@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Ring } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 // K-STEPS and K-CHECKLIST: what an agent did and what it plans to do.
 //
@@ -29,43 +29,60 @@ export interface ChecklistItem {
 
 const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	card: {
-		borderRadius: radius.md,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.raised,
+	// a quiet timeline: each step is a row with its status icon; a hairline connects the icons
+	timeline: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	step: { position: "relative" },
+	connector: {
+		"::before": {
+			content: '""',
+			position: "absolute",
+			insetInlineStart: 14.5,
+			top: 26,
+			bottom: -6,
+			width: 1,
+			backgroundColor: color.line,
+		},
 	},
+	card: { borderRadius: radius.md },
 	summary: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
+		minHeight: 32,
 		paddingInline: space.md,
 		paddingBlock: space.sm,
+		boxSizing: "border-box",
 		fontSize: font.sm,
 		cursor: "pointer",
 		listStyle: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	title: { flexGrow: 1, color: color.fg },
-	meta: { color: color.faint, fontVariantNumeric: "tabular-nums" },
+	title: { flexGrow: 1, minWidth: 0, color: color.fg },
+	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
-	body: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.md, paddingBottom: space.md },
-	label: {
-		fontSize: font.xs,
-		fontWeight: 600,
-		color: color.faint,
-		textTransform: "uppercase",
-		letterSpacing: "0.04em",
+	body: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.sm,
+		paddingInlineStart: 30,
+		paddingInlineEnd: space.md,
+		paddingTop: space.xs,
+		paddingBottom: space.md,
 	},
+	label: { fontSize: font.xs, fontWeight: 500, color: color.muted },
 	code: {
 		margin: 0,
-		padding: space.sm,
+		padding: `${space.sm} ${space.md}`,
 		maxHeight: 240,
 		overflow: "auto",
-		borderRadius: radius.sm,
-		backgroundColor: color.panel,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.xs,
 		whiteSpace: "pre-wrap",
@@ -75,8 +92,8 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		paddingBlock: space.xxs,
-		fontSize: font.base,
+		minHeight: 28,
+		fontSize: font.sm,
 		color: color.fg,
 	},
 	done: { color: color.muted, textDecorationLine: "line-through", textDecorationColor: color.faint },
@@ -93,11 +110,12 @@ const stepRing = (status: Step["status"]) =>
 
 export const Steps = <M>(h: Html.H<M>, options: { readonly steps: ReadonlyArray<Step>; readonly label?: string }) =>
 	h.ol
-		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.list) })
+		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.timeline) })
 		.children(
-			...options.steps.map((step) =>
+			...options.steps.map((step, i) =>
 				h.li
 					.key(step.id)
+					.attrs(sx(styles.step, i < options.steps.length - 1 && styles.connector))
 					.children(
 						h.details
 							.attrs(sx(styles.card))

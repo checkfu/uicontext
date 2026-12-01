@@ -8,7 +8,7 @@ import { field } from "../Controls.ts"
 import { Dialog, DialogFooter } from "../Dialog.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-SHARE: who has which role on an object, add people or groups, change a role, remove someone, and
 // set general access (who else can open it). Shown as a native modal <dialog> or inline on a page.
@@ -380,6 +380,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -391,32 +392,37 @@ const styles = stylex.create({
 		paddingBlock: space.xl,
 		minWidth: 0,
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600 },
-	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	add: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.sm },
 	grow: { flexGrow: 1, minWidth: 180 },
-	select: { height: 32, paddingInline: space.md },
+	select: { height: 32, paddingInline: space.md, borderRadius: radius.md },
 	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
-	entry: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlock: space.sm },
+	entry: { display: "flex", flexDirection: "column", gap: space.sm, minHeight: 44, justifyContent: "center", paddingBlock: space.xs },
 	entryRow: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
-	name: { margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	you: { color: color.faint },
-	detail: { margin: 0, color: color.faint, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	detail: { margin: 0, color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	controls: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
 	roleSelect: {
 		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: "transparent", ":hover": color.lineStrong, ":focus-visible": color.focusRing },
+		borderColor: { default: "transparent", ":hover": color.line, ":focus-visible": color.fg },
+		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
 		borderRadius: radius.md,
-		backgroundColor: "transparent",
+		backgroundColor: { default: "transparent", ":hover": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		outline: "none",
+		cursor: "pointer",
+		transitionProperty: "background-color, border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	locked: { color: color.faint, fontSize: font.sm, whiteSpace: "nowrap" },
 	badge: {
@@ -453,14 +459,9 @@ const styles = stylex.create({
 		gap: space.sm,
 		padding: space.md,
 		borderRadius: radius.md,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 6%, ${color.panel})`,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.danger} 35%, ${color.line})`,
-	},
-	confirmWiden: {
-		backgroundColor: `color-mix(in srgb, ${color.warning} 7%, ${color.panel})`,
-		borderColor: `color-mix(in srgb, ${color.warning} 40%, ${color.line})`,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		fontSize: font.sm,
 	},
 	confirmText: { margin: 0, flexGrow: 1, minWidth: 200, lineHeight: 1.45 },
 	general: { display: "flex", alignItems: "flex-start", gap: space.md },
@@ -474,7 +475,8 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.md,
 		borderRadius: radius.md,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.danger,
 		fontSize: font.sm,
 	},
@@ -705,7 +707,7 @@ export const Share = Html.component({
 						),
 					widening !== undefined &&
 						h.div
-							.attrs({ role: "group", "aria-label": "Confirm wider access", ...sx(styles.confirm, styles.confirmWiden) })
+							.attrs({ role: "group", "aria-label": "Confirm wider access", ...sx(styles.confirm) })
 							.children(
 								h.p
 									.attrs(sx(styles.confirmText))

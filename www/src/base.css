@@ -36,18 +36,24 @@
 	--focus: #a3a3a3;
 }
 
-*,
-*::before,
-*::after { box-sizing: border-box; }
-
 html { scroll-padding-top: calc(var(--header-height) + 1.5rem); scrollbar-gutter: stable; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
-a { color: inherit; text-underline-offset: .19em; }
-button, input, select { font-family: inherit; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-h1, h2, h3, p { margin: 0; }
-svg { flex-shrink: 0; vertical-align: middle; }
-code { font-family: var(--mono); }
+
+/* Element defaults join StyleX's lowest layer (useCSSLayers). Unlayered rules would beat every
+   layered component style, so a bare `a { color: inherit }` would repaint a link-styled button's
+   text; in the layer, a component's own styles (emitted in higher layers) win whichever stylesheet
+   loads first. */
+@layer priority1 {
+	*,
+	*::before,
+	*::after { box-sizing: border-box; }
+	a { color: inherit; text-underline-offset: .19em; }
+	button, input, select { font-family: inherit; }
+	:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+	h1, h2, h3, p { margin: 0; }
+	svg { flex-shrink: 0; vertical-align: middle; }
+	code { font-family: var(--mono); }
+}
 
 .site { display: flex; min-height: 100dvh; flex-direction: column; }
 .site > main { flex: 1; min-width: 0; outline: none; }

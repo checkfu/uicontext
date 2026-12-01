@@ -439,13 +439,16 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		paddingInline: space.sm,
-		paddingBlock: space.px,
+		height: 20,
+		boxSizing: "border-box",
 		borderRadius: radius.full,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.lineStrong,
+		borderColor: color.line,
+		backgroundColor: color.panel,
 		fontSize: font.xs,
-		color: color.muted,
+		fontWeight: 500,
+		color: color.fg,
 		whiteSpace: "nowrap",
 	},
 	number: { fontVariantNumeric: "tabular-nums" },
@@ -496,26 +499,32 @@ const styles = stylex.create({
 		display: "inline-flex",
 		flexShrink: 0,
 		alignItems: "center",
-		gap: space.xs,
+		gap: space.sm,
 		maxWidth: "100%",
 		height: 20,
 		boxSizing: "border-box",
 		paddingInline: space.sm,
 		borderRadius: radius.full,
-		fontSize: font.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		fontSize: font.xs,
+		fontWeight: 500,
 		color: color.fg,
 		whiteSpace: "nowrap",
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 	},
-	gray: { backgroundColor: `color-mix(in srgb, ${color.neutral} 22%, transparent)` },
-	red: { backgroundColor: `color-mix(in srgb, ${color.danger} 20%, transparent)` },
-	orange: { backgroundColor: `color-mix(in srgb, ${color.warning} 22%, transparent)` },
-	yellow: { backgroundColor: `color-mix(in srgb, ${color.caution} 26%, transparent)` },
-	green: { backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)` },
-	blue: { backgroundColor: `color-mix(in srgb, ${color.info} 20%, transparent)` },
-	indigo: { backgroundColor: `color-mix(in srgb, ${color.done} 22%, transparent)` },
-	purple: { backgroundColor: `color-mix(in srgb, ${color.agent} 20%, transparent)` },
+	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: radius.full },
+	gray: { backgroundColor: color.neutral },
+	red: { backgroundColor: color.danger },
+	orange: { backgroundColor: color.warning },
+	yellow: { backgroundColor: color.caution },
+	green: { backgroundColor: color.success },
+	blue: { backgroundColor: color.info },
+	indigo: { backgroundColor: color.done },
+	purple: { backgroundColor: color.agent },
 	writer: { width: 5, height: 5, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.faint, opacity: 0.7 },
 })
 
@@ -526,8 +535,13 @@ const styles = stylex.create({
 /** A choice as a colored pill, with its glyph when it has one. */
 export const Pill = <M>(h: Html.H<M>, option: PropertyOption) =>
 	h.span
-		.attrs({ title: option.label, ...sx(styles.pill, option.tone !== undefined && styles[option.tone]) })
-		.children(option.glyph !== undefined && option.glyph._tag !== "Swatch" && GlyphView(h, option.glyph), option.label)
+		.attrs({ title: option.label, "data-tone": option.tone, ...sx(styles.pill) })
+		.children(
+			option.glyph !== undefined && option.glyph._tag !== "Swatch"
+				? GlyphView(h, option.glyph)
+				: option.tone !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles[option.tone]) }),
+			option.label,
+		)
 
 export const ValueView = <M>(
 	h: Html.H<M>,

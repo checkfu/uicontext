@@ -22,10 +22,10 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	stats: {
 		display: "grid", gridTemplateColumns: { default: "repeat(4, 1fr)", "@container (max-width: 650px)": "repeat(2, 1fr)" },
-		margin: 0, padding: 0, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.app,
+		margin: 0, padding: 0, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	stat: { display: "grid", gap: space.xs, paddingInline: space.xxl, paddingBlock: space.lg },
-	count: { order: -1, margin: 0, fontSize: "1.65rem", fontWeight: 620, fontVariantNumeric: "tabular-nums", letterSpacing: "-.035em", lineHeight: 1.1 },
+	count: { order: -1, margin: 0, fontSize: font.xl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", lineHeight: 1.2 },
 	filter: { justifySelf: "start", minWidth: "9rem" },
 	history: { position: "relative", minWidth: 0, overflowX: "clip" },
 	label: { color: color.muted, fontSize: font.sm },

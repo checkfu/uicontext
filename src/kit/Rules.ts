@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-RULES: what an agent may do without asking.
 //
@@ -183,8 +183,8 @@ const toneText = stylex.create({
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	table: {
 		margin: 0,
 		padding: 0,
@@ -194,6 +194,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 	},
 	item: {
 		borderTopWidth: { default: 1, ":first-child": 0 },
@@ -206,6 +207,8 @@ const styles = stylex.create({
 		flexWrap: "wrap",
 		gap: space.lg,
 		margin: 0,
+		minHeight: 56,
+		boxSizing: "border-box",
 		paddingBlock: space.md,
 		paddingInline: space.lg,
 		borderWidth: 0,
@@ -229,18 +232,22 @@ const styles = stylex.create({
 	segmented: {
 		display: "inline-flex",
 		flexShrink: 0,
-		padding: space.xxs,
-		gap: space.xxs,
+		padding: 2,
+		gap: 2,
 		borderRadius: radius.md,
-		backgroundColor: color.hover,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	segment: {
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		height: 24,
+		height: 26,
 		paddingInline: space.md,
 		borderRadius: radius.sm,
+		transitionProperty: "background-color, box-shadow, color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		color: color.muted,
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -249,7 +256,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
-	segmentOn: { backgroundColor: color.panel, boxShadow: `0 1px 2px rgb(0 0 0 / 0.12)` },
+	segmentOn: { backgroundColor: color.panel, boxShadow: shadow.sm },
 	segmentInherited: { backgroundColor: `color-mix(in srgb, ${color.panel} 55%, transparent)` },
 	segmentOff: { cursor: "not-allowed", opacity: 0.45 },
 	// the radio stays a real, focusable radio; it's drawn by its label
@@ -272,15 +279,16 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		minWidth: 0,
-		padding: space.lg,
+		padding: space.xl,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 	},
 	listHead: { display: "flex", alignItems: "baseline", gap: space.md },
-	listTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
+	listTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	count: { color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	countFull: { color: color.warning },
 	rules: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
@@ -292,6 +300,8 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		fontSize: font.sm,
 	},
 	ruleText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	sentence: { margin: 0, lineHeight: 1.45, overflowWrap: "anywhere" },
@@ -307,7 +317,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.md,
 		borderRadius: radius.md,
-		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.muted,
 		fontSize: font.sm,
 		lineHeight: 1.45,

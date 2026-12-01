@@ -99,12 +99,12 @@ export const IssueTracker = Html.component({
 					h.span.attrs(sx(starter.hint)).children(`${items.length} ${items.length === 1 ? "issue" : "issues"}`),
 				),
 				h.div.attrs(sx(starter.tools)).children(
-					h.div.attrs({ role: "group", "aria-label": "Issue layout", ...sx(starter.row) }).children(Layout.literals.map((value) =>
-						Button(h, { size: "sm", emphasis: layout === value ? "outline" : "ghost" }).key(value)
+					h.div.attrs({ role: "group", "aria-label": "Issue layout", ...sx(starter.segmented) }).children(Layout.literals.map((value) =>
+						h.button.key(value).attrs({ type: "button", ...sx(starter.segment, layout === value && starter.segmentOn) })
 							.attr("aria-pressed", String(layout === value)).on("click", Message.Switched({ layout: value }))
 							.children(StarterIcon(h, value === "List" ? "issues" : "board"), value),
 					)),
-					h.div.attrs(sx(starter.search)).children(Input(h).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search issues…" })
+					h.div.attrs(sx(starter.search)).children(Input(h, { style: starter.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search issues…" })
 						.value(query).on("input", ({ value }) => Message.Searched({ query: value }))),
 				),
 				h.div.attrs(sx(starter.stage, starter.tall)).children(layout === "List"

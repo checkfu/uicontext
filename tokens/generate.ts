@@ -11,19 +11,35 @@ const isPair = (v: string | Pair): v is Pair => typeof v !== "string"
 const css = (v: string | Pair) => (isPair(v) ? `light-dark(${v.light}, ${v.dark})` : v)
 const lit = (s: string) => JSON.stringify(s)
 
-const parseShadow = (value: string) => {
-	const [, offsetX, offsetY, blur, alpha] = /^(\S+) (\S+) (\S+) rgb\(0 0 0 \/ ([\d.]+)\)$/u.exec(value) ?? []
-	if (!offsetX || !offsetY || !blur || !alpha) throw new Error(`Unsupported shadow format: ${value}`)
-	return { offsetX, offsetY, blur, alpha }
+// A shadow is one or more comma-separated layers, each `x y blur [spread] rgb(r g b / a)`. A light and
+// dark pair must share every layer's geometry: light-dark() can switch colors but not lengths.
+type ShadowLayer = {
+	readonly offsetX: string
+	readonly offsetY: string
+	readonly blur: string
+	readonly spread: string
+	readonly rgb: readonly [number, number, number]
+	readonly alpha: string
 }
+
+const parseShadow = (value: string): ReadonlyArray<ShadowLayer> =>
+	value.split(/,\s*(?![^()]*\))/u).map((layer) => {
+		const match = /^(\S+) (\S+) (\S+)(?: (\S+))? rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/u.exec(layer.trim())
+		if (match === null) throw new Error(`Unsupported shadow format: ${layer}`)
+		const [, offsetX, offsetY, blur, spread, r, g, b, alpha] = match as unknown as ReadonlyArray<string>
+		return { offsetX: offsetX!, offsetY: offsetY!, blur: blur!, spread: spread ?? "0", rgb: [Number(r), Number(g), Number(b)], alpha: alpha! }
+	})
+
+const geometry = (l: ShadowLayer) => `${l.offsetX} ${l.offsetY} ${l.blur}${l.spread === "0" ? "" : ` ${l.spread}`}`
+const rgbCss = (l: ShadowLayer) => `rgb(${l.rgb.join(" ")} / ${l.alpha})`
 
 const shadowCss = (pair: Pair) => {
 	const light = parseShadow(pair.light)
 	const dark = parseShadow(pair.dark)
-	if (light.offsetX !== dark.offsetX || light.offsetY !== dark.offsetY || light.blur !== dark.blur) {
-		throw new Error("Paired shadows require identical offsets and blur")
+	if (light.length !== dark.length || light.some((l, i) => geometry(l) !== geometry(dark[i]!))) {
+		throw new Error(`Paired shadows require identical layers: ${pair.light} | ${pair.dark}`)
 	}
-	return `${light.offsetX} ${light.offsetY} ${light.blur} light-dark(rgb(0 0 0 / ${light.alpha}), rgb(0 0 0 / ${dark.alpha}))`
+	return light.map((l, i) => `${geometry(l)} light-dark(${rgbCss(l)}, ${rgbCss(dark[i]!)})`).join(", ")
 }
 
 // ---- StyleX: one defineVars per semantic group --------------------------------------------------
@@ -123,15 +139,17 @@ const dimensionValue = (css: string) => {
 	return { value: Number(match[1]), unit: match[2] }
 }
 
+const hex = (rgb: ShadowLayer["rgb"]) => `#${rgb.map((n) => n.toString(16).padStart(2, "0")).join("")}`
+
 const shadowValue = (css: string) => {
-	const { offsetX, offsetY, blur, alpha } = parseShadow(css)
-	return {
-		color: { ...colorValue("#000000"), alpha: Number(alpha) },
-		offsetX: dimensionValue(offsetX),
-		offsetY: dimensionValue(offsetY),
-		blur: dimensionValue(blur),
-		spread: dimensionValue("0"),
-	}
+	const layers = parseShadow(css).map((l) => ({
+		color: { ...colorValue(hex(l.rgb)), alpha: Number(l.alpha) },
+		offsetX: dimensionValue(l.offsetX),
+		offsetY: dimensionValue(l.offsetY),
+		blur: dimensionValue(l.blur),
+		spread: dimensionValue(l.spread),
+	}))
+	return layers.length === 1 ? layers[0] : layers
 }
 
 const token = (group: string, key: string, value: string) => {

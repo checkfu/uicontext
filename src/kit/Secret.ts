@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty } from "./States.ts"
 
 // K-SECRET: write-only entry for a credential. A saved value is never shown again: the field says
@@ -106,12 +106,13 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		color: color.fg,
 		fontSize: font.base,
 	},
 	head: { display: "flex", alignItems: "flex-start", gap: space.lg },
 	titles: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontWeight: 500, color: color.fg },
+	title: { margin: 0, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	usedBy: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -126,14 +127,12 @@ const styles = stylex.create({
 		width: 28,
 		height: 28,
 		borderRadius: radius.md,
-		backgroundColor: color.hover,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.muted,
 		fontSize: font.sm,
 	},
-	lockSaved: {
-		backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`,
-		color: color.success,
-	},
+	lockSaved: { color: color.success },
 	form: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	inputRow: { display: "flex", alignItems: "stretch", gap: space.sm, minWidth: 0 },
 	input: { flexGrow: 1, minWidth: 0, fontFamily: font.mono, fontSize: font.sm },
@@ -162,20 +161,14 @@ const styles = stylex.create({
 		gap: space.md,
 		padding: space.lg,
 		borderRadius: radius.md,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.danger} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 6%, ${color.panel})`,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	confirmText: { margin: 0, lineHeight: 1.5 },
 	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	status: { margin: 0, color: color.muted, fontSize: font.sm },
 	error: {
 		margin: 0,
-		paddingBlock: space.sm,
-		paddingInline: space.md,
-		borderRadius: radius.md,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`,
 		color: color.danger,
 		fontSize: font.sm,
 		lineHeight: 1.45,
@@ -190,7 +183,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingBottom: space.md,
 	},
-	vaultTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
+	vaultTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	list: {
 		margin: 0,
 		padding: 0,
@@ -200,6 +193,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 	},
 	item: {
 		display: "flex",
@@ -225,7 +219,7 @@ const styles = stylex.create({
 	kind: {
 		paddingInline: space.sm,
 		borderRadius: radius.full,
-		backgroundColor: color.hover,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
 		fontWeight: 500,
@@ -234,10 +228,11 @@ const styles = stylex.create({
 	itemMeta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	agentNote: {
 		margin: 0,
-		paddingInlineStart: space.md,
-		borderInlineStartWidth: 2,
-		borderInlineStartStyle: "solid",
-		borderInlineStartColor: color.agent,
+		paddingBlock: space.sm,
+		paddingInline: space.md,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.muted,
 		fontSize: font.sm,
 		lineHeight: 1.45,
@@ -253,8 +248,9 @@ const styles = stylex.create({
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.success} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.success} 5%, ${color.panel})`,
+		borderColor: color.line,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
 		color: color.fg,
 		fontSize: font.base,
 	},

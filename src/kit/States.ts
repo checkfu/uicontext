@@ -7,8 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
-import type { Tone } from "../variants.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-STATES: the states every screen has besides "here is your data".
 //
@@ -57,7 +56,7 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	emptyIcon: { fontSize: font.xl, color: color.faint, lineHeight: 1 },
-	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: 500, color: color.fg },
+	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	emptyHint: { margin: 0, maxWidth: "48ch", fontSize: font.base, lineHeight: 1.5, color: color.muted },
 	emptyActions: { display: "flex", gap: space.md, marginTop: space.sm },
 	banner: {
@@ -69,24 +68,19 @@ const styles = stylex.create({
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		fontSize: font.base,
 		color: color.fg,
 		lineHeight: 1.5,
 	},
-	danger: {
-		borderColor: `color-mix(in srgb, ${color.danger} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`,
-	},
-	warning: {
-		borderColor: `color-mix(in srgb, ${color.warning} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 8%, ${color.panel})`,
-	},
-	info: {
-		borderColor: `color-mix(in srgb, ${color.info} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})`,
-	},
-	neutral: { borderColor: color.line, backgroundColor: color.raised },
-	mark: { flexShrink: 0, width: 4, alignSelf: "stretch", borderRadius: radius.full },
+	// the tone shows only in the small dot beside the sentence
+	danger: {},
+	warning: {},
+	info: {},
+	neutral: { backgroundColor: color.raised, boxShadow: "none" },
+	mark: { flexShrink: 0, width: 8, height: 8, marginTop: "calc((1.5em - 8px) / 2)", borderRadius: radius.full },
 	markDanger: { backgroundColor: color.danger },
 	markWarning: { backgroundColor: color.warning },
 	markInfo: { backgroundColor: color.info },
@@ -344,7 +338,6 @@ export const ErrorBanner = Html.component({
 			return h.div.attrs({ role: "status", "aria-live": "polite" })
 		}
 		const [box, mark] = toneStyles[copy.tone ?? "danger"]
-		const tone: Tone = copy.tone === "neutral" || copy.tone === undefined ? "danger" : copy.tone
 		return h.div
 			.attrs({
 				role: h.props.urgent === false ? "status" : "alert",
@@ -366,10 +359,10 @@ export const ErrorBanner = Html.component({
 								? h.a
 										.attrs({
 											href: copy.href,
-											...sx(...buttonStyle({ size: "sm", tone, emphasis: "soft" }), styles.link),
+											...sx(...buttonStyle({ size: "sm" }), styles.link),
 										})
 										.children(copy.action)
-								: Button(h, { size: "sm", tone, emphasis: "soft" })
+								: Button(h, { size: "sm" })
 										.on("click", ErrorBannerMessage.ClickedAction())
 										.children(copy.action)),
 						h.props.dismissible === true &&

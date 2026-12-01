@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { Detail, DetailEvents } from "../kit/Detail.ts"
 import { Edit, Item, ItemAction, Outcome, Property, ValueView } from "../kit/Property.ts"
 import { Prose } from "../kit/Prose.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -21,17 +21,18 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	filters: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md },
 	withStatus: { gridTemplateColumns: "minmax(0, 1fr) minmax(7rem, max-content)" },
-	list: { listStyle: "none", padding: 0, margin: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
-	item: { borderBottomWidth: { default: 0, ":not(:last-child)": 1 }, borderBottomStyle: "solid", borderBottomColor: color.line },
+	list: { display: "grid", gap: space.px, listStyle: "none", padding: space.xs, margin: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, boxShadow: shadow.sm },
+	item: {},
 	row: {
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md,
-		inlineSize: "100%", minHeight: 52, padding: `${space.sm} ${space.lg}`,
+		inlineSize: "100%", minHeight: 48, padding: `${space.sm} ${space.md}`,
 		borderWidth: 0, borderRadius: radius.md, textAlign: "start", color: color.fg, fontFamily: "inherit", fontSize: font.base,
 		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": color.hover },
+		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2,
 	},
 	selected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
-	key: { color: color.muted, fontSize: font.xs, fontFamily: font.mono },
+	key: { color: color.faint, fontSize: font.xs, fontFamily: font.mono, fontVariantNumeric: "tabular-nums" },
 	name: { display: "grid", gap: space.px, minWidth: 0, overflowWrap: "anywhere" },
 })
 

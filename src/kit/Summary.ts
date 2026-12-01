@@ -132,33 +132,36 @@ const SummaryAgent = Agent.contract({
 })
 
 const styles = stylex.create({
+	// a calm gray well, not a card: it usually sits inside a message or a panel that is already one
 	card: {
 		display: "flex",
 		flexDirection: "column",
 		gap: space.md,
-		padding: space.lg,
+		paddingBlock: space.lg,
+		paddingInline: space.xl,
 		borderRadius: radius.lg,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: `color-mix(in srgb, ${color.agent} 4%, ${color.panel})`,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
-	stale: { borderStyle: "dashed", borderColor: `color-mix(in srgb, ${color.warning} 50%, ${color.lineStrong})` },
-	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	stale: { backgroundColor: color.panel },
+	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 28 },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	spacer: { flexGrow: 1 },
 	staleMark: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: 18,
+		height: 20,
 		paddingInline: space.sm,
 		borderRadius: radius.full,
 		fontSize: font.xs,
 		fontWeight: 500,
-		color: color.warning,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
+		color: color.muted,
+		backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		whiteSpace: "nowrap",
 	},
+	staleDot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.warning },
 	meta: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -166,6 +169,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		fontSize: font.sm,
 		color: color.faint,
+		fontVariantNumeric: "tabular-nums",
 	},
 	clamp: { maxHeight: 160, overflow: "hidden", maskImage: "linear-gradient(to bottom, black 60%, transparent)" },
 	more: {
@@ -173,18 +177,20 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
-		color: color.accent,
+		color: { default: color.muted, ":hover": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
+		fontWeight: 500,
 		cursor: "pointer",
+		borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sources: { display: "flex", flexDirection: "column", gap: space.sm },
-	summary: { fontSize: font.sm, color: color.muted, cursor: "pointer", width: "fit-content" },
+	summary: { fontSize: font.sm, color: { default: color.muted, ":hover": color.fg }, cursor: "pointer", width: "fit-content" },
 	notice: { margin: 0, fontSize: font.sm, color: color.danger },
 	refused: { color: color.muted },
 	idle: { margin: 0, fontSize: font.sm, color: color.muted },
-	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
 
 export const Summary = Html.component({
@@ -228,7 +234,7 @@ export const Summary = Html.component({
 				.attrs({
 					type: "button",
 					...sx(
-						...buttonStyle({ size: "sm", emphasis: stale ? "solid" : "ghost", tone: stale ? "accent" : "neutral" }),
+						...buttonStyle({ size: "sm", emphasis: stale ? "outline" : "ghost", tone: "neutral" }),
 					),
 				})
 				.on("click", SummaryMessage.ClickedRegenerate())
@@ -248,7 +254,7 @@ export const Summary = Html.component({
 						stale &&
 							h.span
 								.attrs({ title: p.staleReason ?? "Its inputs changed since it was written", ...sx(styles.staleMark) })
-								.children("Out of date"),
+								.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.staleDot) }), "Out of date"),
 						h.span.attrs(sx(styles.spacer)),
 						regenerate,
 					),

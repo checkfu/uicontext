@@ -7,7 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
 
 // K-SUGGEST: a value an AI proposes, beside the property it would set, for a person to accept or
@@ -171,14 +171,14 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		maxWidth: "100%",
-		minHeight: 24,
-		paddingInlineStart: space.sm,
-		paddingInlineEnd: space.xxs,
+		minHeight: 28,
+		paddingInlineStart: space.md,
+		paddingInlineEnd: space.xs,
 		borderRadius: radius.md,
 		borderWidth: 1,
 		borderStyle: "dashed",
-		borderColor: `color-mix(in srgb, ${color.agent} 55%, ${color.lineStrong})`,
-		backgroundColor: `color-mix(in srgb, ${color.agent} 7%, ${color.panel})`,
+		borderColor: color.controlLine,
+		backgroundColor: color.panel,
 		color: color.fg,
 		fontSize: font.sm,
 	},
@@ -190,8 +190,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: 20,
-		height: 20,
+		width: 22,
+		height: 22,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -229,16 +229,17 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		gap: space.md,
-		padding: space.lg,
+		padding: space.xl,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.agent} 40%, ${color.lineStrong})`,
+		borderColor: color.line,
 		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
 	},
-	cardDone: { borderColor: color.line },
+	cardDone: { boxShadow: "none", backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	cardReason: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 })

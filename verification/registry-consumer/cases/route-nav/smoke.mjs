@@ -21,7 +21,14 @@ export async function run({ page, baseURL }) {
 		assert.equal(await board.evaluate((node) => getComputedStyle(node).color), theme === "light" ? "rgb(34, 59, 112)" : "rgb(221, 231, 255)")
 		assert.equal(await board.locator("span").evaluate((node) => getComputedStyle(node).color), theme === "light" ? "rgb(28, 86, 183)" : "rgb(150, 185, 255)")
 		await board.hover()
-		assert.equal(await board.evaluate((node) => getComputedStyle(node).backgroundColor), theme === "light" ? "rgb(206, 219, 250)" : "rgb(53, 67, 106)")
+		// the hover color eases in; wait for it to settle before reading it
+		const hovered = theme === "light" ? "rgb(206, 219, 250)" : "rgb(53, 67, 106)"
+		await board.evaluate((node, expected) => new Promise((resolve) => {
+			const start = performance.now()
+			const check = () => getComputedStyle(node).backgroundColor === expected || performance.now() - start > 2000 ? resolve() : requestAnimationFrame(check)
+			check()
+		}), hovered)
+		assert.equal(await board.evaluate((node) => getComputedStyle(node).backgroundColor), hovered)
 		await page.keyboard.press("Tab")
 		assert.equal(await grid.evaluate((node) => node === document.activeElement && getComputedStyle(node).outlineWidth === "2px"), true)
 		await page.keyboard.press("Tab")

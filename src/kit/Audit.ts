@@ -7,7 +7,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./Status.ts"
@@ -248,21 +248,22 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	table: { width: "100%", borderCollapse: "collapse", fontSize: font.base },
+	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
 	th: {
-		paddingBlock: space.sm,
+		height: 36,
+		paddingBlock: 0,
 		paddingInline: space.lg,
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
-		color: color.faint,
+		color: color.muted,
 		fontSize: font.xs,
 		fontWeight: 500,
 		textAlign: "start",
 		whiteSpace: "nowrap",
-		backgroundColor: color.raised,
 	},
 	td: {
 		paddingBlock: space.md,
@@ -274,12 +275,12 @@ const styles = stylex.create({
 		lineHeight: 1.45,
 	},
 	lastRow: { borderBottomWidth: 0 },
-	when: { color: color.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", fontSize: font.sm },
+	when: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	who: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 160 },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	name: { fontWeight: 500 },
 	agentName: { color: color.agent, fontWeight: 500 },
-	sub: { color: color.faint, fontSize: font.sm },
+	sub: { color: color.faint, fontSize: font.xs },
 	what: { minWidth: 200 },
 	link: {
 		color: color.accent,
@@ -289,8 +290,8 @@ const styles = stylex.create({
 	},
 	place: { color: color.muted, whiteSpace: "nowrap" },
 	outcome: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xxs, minWidth: 120 },
-	reason: { color: color.muted, fontSize: font.sm },
-	detail: { color: color.faint, fontSize: font.sm, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	reason: { color: color.muted, fontSize: font.xs },
+	detail: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	more: { display: "flex", justifyContent: "center" },
 	count: { margin: 0, color: color.faint, fontSize: font.sm },
 	mark: {
@@ -301,7 +302,8 @@ const styles = stylex.create({
 		width: 20,
 		height: 20,
 		borderRadius: radius.sm,
-		backgroundColor: color.hover,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
 	},

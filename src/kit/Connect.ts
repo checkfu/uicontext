@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty } from "./States.ts"
 import { StatusBadge } from "./Status.ts"
@@ -234,6 +234,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -247,12 +248,6 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: font.base,
 	},
-	attention: {
-		borderColor: `color-mix(in srgb, ${color.warning} 45%, ${color.line})`,
-	},
-	broken: {
-		borderColor: `color-mix(in srgb, ${color.danger} 45%, ${color.line})`,
-	},
 	head: { display: "flex", alignItems: "flex-start", gap: space.lg, minWidth: 0 },
 	icon: {
 		display: "inline-flex",
@@ -262,10 +257,8 @@ const styles = stylex.create({
 		width: 32,
 		height: 32,
 		borderRadius: radius.md,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
 		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.fg,
 		fontWeight: 600,
 		fontSize: font.base,
@@ -274,7 +267,7 @@ const styles = stylex.create({
 	iconImage: { width: 20, height: 20, objectFit: "contain" },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
-	name: { margin: 0, fontSize: font.base, fontWeight: 500 },
+	name: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	detail: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -296,9 +289,10 @@ const styles = stylex.create({
 	permission: {
 		paddingInline: space.sm,
 		borderRadius: radius.full,
-		backgroundColor: color.hover,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
+		fontWeight: 500,
 		lineHeight: "20px",
 	},
 	fieldset: {
@@ -328,10 +322,8 @@ const styles = stylex.create({
 		gap: space.md,
 		padding: space.lg,
 		borderRadius: radius.md,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.danger} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 6%, ${color.panel})`,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	confirmText: { margin: 0, lineHeight: 1.5 },
 	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
@@ -339,7 +331,7 @@ const styles = stylex.create({
 	catalog: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
 	search: { flexGrow: 1, minWidth: 200, maxWidth: 360 },
-	select: { height: 36, paddingInline: space.md },
+	select: { height: 32, paddingInline: space.md, borderRadius: radius.md },
 	count: { margin: 0, color: color.faint, fontSize: font.sm },
 	grid: {
 		display: "grid",
@@ -358,6 +350,8 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
+		overflow: "hidden",
 	},
 	listItem: {
 		borderTopWidth: { default: 1, ":first-child": 0 },
@@ -434,7 +428,7 @@ export const ConnectorCard = Html.component({
 					.children(props.connectLabel ?? "Connect")
 			}
 			if (needsReconnect(props.status) && mayConnect(props)) {
-				return Button(h, { size: "sm", tone: "warning", emphasis: "soft" })
+				return Button(h, { size: "sm" })
 					.attrs({ "aria-describedby": nameId })
 					.on("click", ConnectorCardMessage.ClickedReconnect())
 					.children("Reconnect")
@@ -462,13 +456,11 @@ export const ConnectorCard = Html.component({
 						.children(props.secondary.label))
 		const meta = [props.account, props.owner, props.usedBy].filter((part) => part !== undefined).join(" · ")
 		const row = props.layout === "row"
-		const attention = props.status === "expired" && !row
-		const broken = props.status === "failed" && !row
 		return h.article
 			.attrs({
 				"aria-labelledby": nameId,
 				"aria-busy": busy ? "true" : undefined,
-				...sx(row ? styles.row : styles.card, attention && styles.attention, broken && styles.broken),
+				...sx(row ? styles.row : styles.card),
 			})
 			.children(
 				h.div

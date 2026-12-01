@@ -51,62 +51,32 @@ const g = primitive.gray
 export type Pair = { readonly light: string; readonly dark: string }
 const pair = (light: string, dark: string): Pair => ({ light, dark })
 
-const applicationColor = {
-	// surfaces, from the window down to a popup
-	app: pair(g[50], g[950]),
-	panel: pair(g[0], g[925]),
-	raised: pair(g[25], g[900]),
-	overlay: pair(g[0], g[875]),
-	hover: pair(g[100], g[850]),
-	selected: pair(g[150], "#25262b"),
-	line: pair(g[200], g[800]),
-	lineStrong: pair(g[300], g[750]),
-	controlLine: pair("#85858e", "#70737f"),
-	// text
-	fg: pair("#1b1c20", "#e4e5e8"),
-	muted: pair(g[600], "#9b9ca3"),
-	faint: pair("#66676e", "#8c8e96"),
-	// one accent, used sparingly, and the focus ring that follows it
-	accent: pair("#4455e7", primitive.indigo[400]),
-	accentFg: pair(g[0], g[925]),
-	focusRing: pair("#4455e7", primitive.indigo[400]),
-	// meaning
-	danger: pair("#c12f2f", primitive.red[400]),
-	warning: pair("#a1530f", primitive.orange[400]),
-	caution: pair("#826100", primitive.yellow[400]),
-	info: pair("#2162d2", primitive.blue[400]),
-	success: pair("#1f7650", primitive.green[400]),
-	done: pair("#4b5ad5", "#7a86f3"),
-	neutral: pair(g[500], "#8b8d94"),
-	// agents get their own hue, so a person can tell at a glance who did what
-	agent: pair("#8947be", primitive.violet[400]),
-} as const
-
 export const semantic = {
 	color: {
-		app: pair("#fafafa", "#121212"),
-		panel: pair("#ffffff", "#171717"),
-		raised: pair("#f7f7f7", "#1e1e1e"),
-		overlay: pair("#ffffff", "#1e1e1e"),
-		hover: pair("#f0f0f0", "#242424"),
-		selected: pair("#ececec", "#2b2b2b"),
-		line: pair("#e5e5e5", "#2d2d2d"),
-		lineStrong: pair("#d4d4d4", "#424242"),
-		controlLine: pair("#787878", "#818181"),
-		fg: pair("#171717", "#f5f5f5"),
-		muted: pair("#616161", "#a3a3a3"),
-		faint: pair("#6b6b6b", "#a0a0a0"),
-		accent: pair("#242424", "#ededed"),
-		accentFg: pair("#ffffff", "#171717"),
-		focusRing: pair("#737373", "#a3a3a3"),
-		danger: pair("#b32424", "#f08b8b"),
-		warning: pair("#825314", "#e8bc77"),
-		caution: pair("#745919", "#e4c67b"),
-		info: pair("#315d9c", "#9ebdec"),
-		success: pair("#26644c", "#8ad1ad"),
-		done: pair("#26644c", "#8ad1ad"),
-		neutral: pair("#666666", "#a3a3a3"),
-		agent: pair("#515e73", "#aab6ca"),
+		// zinc neutrals: white panels on a near-white app, gray wells for nested content
+		app: pair("#fafafa", "#09090b"),
+		panel: pair("#ffffff", "#111113"),
+		raised: pair("#f7f7f8", "#18181b"),
+		overlay: pair("#ffffff", "#18181b"),
+		hover: pair("#f4f4f5", "#1f1f23"),
+		selected: pair("#efeff1", "#27272a"),
+		line: pair("#ececef", "#232327"),
+		lineStrong: pair("#e2e2e6", "#303036"),
+		controlLine: pair("#86868d", "#7c7c85"),
+		fg: pair("#18181b", "#fafafa"),
+		muted: pair("#5c5c66", "#a1a1aa"),
+		faint: pair("#66666f", "#9a9aa3"),
+		accent: pair("#18181b", "#fafafa"),
+		accentFg: pair("#ffffff", "#18181b"),
+		focusRing: pair("#71717a", "#a1a1aa"),
+		danger: pair("#c4302b", "#f87171"),
+		warning: pair("#a34a0b", "#fb923c"),
+		caution: pair("#875c05", "#facc15"),
+		info: pair("#1d4ed8", "#60a5fa"),
+		success: pair("#13723a", "#4ade80"),
+		done: pair("#4f46e5", "#a5b4fc"),
+		neutral: pair("#66666f", "#a1a1aa"),
+		agent: pair("#6d3fd6", "#c4b5fd"),
 	},
 	font: {
 		sans: '"Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif',
@@ -119,14 +89,25 @@ export const semantic = {
 		xxl: "26px",
 	},
 	space: { px: "1px", xxs: "2px", xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px", xxl: "24px" },
-	radius: { sm: "4px", md: "6px", lg: "8px", xl: "12px", full: "9999px" },
+	radius: { sm: "6px", md: "8px", lg: "12px", xl: "16px", full: "9999px" },
 	shadow: {
-		sm: pair("0 1px 2px rgb(0 0 0 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
-		md: pair("0 4px 12px rgb(0 0 0 / 0.08)", "0 4px 12px rgb(0 0 0 / 0.45)"),
-		lg: pair("0 16px 48px rgb(0 0 0 / 0.14)", "0 16px 48px rgb(0 0 0 / 0.6)"),
+		// a hairline ring plus a soft drop, so a card reads as lifted without a heavy border
+		sm: pair("0 1px 2px rgb(24 24 27 / 0.05)", "0 1px 2px rgb(0 0 0 / 0.5)"),
+		md: pair(
+			"0 0 0 1px rgb(24 24 27 / 0.04), 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 12px -2px rgb(24 24 27 / 0.06)",
+			"0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
+		),
+		lg: pair(
+			"0 0 0 1px rgb(24 24 27 / 0.05), 0 8px 16px -4px rgb(24 24 27 / 0.08), 0 24px 48px -12px rgb(24 24 27 / 0.16)",
+			"0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+		),
 	},
 	motion: { fast: "100ms", base: "150ms", slow: "250ms", ease: "cubic-bezier(0.2, 0, 0, 1)" },
 } as const
+
+// The example apps start from the same neutrals and status colors; each theme swaps only what
+// gives it an identity (the accent, a warmer paper).
+const applicationColor = semantic.color
 
 /**
  * The themes the registry ships. A theme overrides whole token values (StyleX themes replace a

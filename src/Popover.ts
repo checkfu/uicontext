@@ -27,7 +27,7 @@ const styles = stylex.create({
 		overflow: "auto",
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.lineStrong,
+		borderColor: color.line,
 		borderRadius: radius.lg,
 		backgroundColor: color.overlay,
 		color: color.fg,

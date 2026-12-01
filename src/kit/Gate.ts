@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 
 // K-GATE: a feature this person can't use yet, and what would open it: a plan, an add-on, a role,
 // a region, a waitlist, or a count that reached its limit. It names the thing that lifts the gate
@@ -138,7 +138,8 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.raised,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -152,8 +153,9 @@ const styles = stylex.create({
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.accent} 35%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 6%, ${color.panel})`,
+		borderColor: color.line,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -171,17 +173,18 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: 24,
-		height: 24,
+		width: 28,
+		height: 28,
 		borderRadius: radius.md,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 14%, ${color.panel})`,
-		color: color.accent,
-		fontSize: font.sm,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		color: color.muted,
+		fontSize: font.base,
 	},
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	sentence: { margin: 0, fontWeight: 500, lineHeight: 1.4 },
+	sentence: { margin: 0, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.4 },
 	inlineSentence: { margin: 0 },
-	detail: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	detail: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	link: { textDecoration: "none" },
 	textLink: {

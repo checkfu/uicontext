@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { formatValue, Item, Property, ValueView } from "./Property.ts"
 import { Empty, Skeleton } from "./States.ts"
 
@@ -108,18 +108,22 @@ const styles = stylex.create({
 		gap: space.sm,
 		flexGrow: 1,
 		minWidth: 0,
-		padding: space.lg,
+		padding: space.md,
+		paddingBottom: space.lg,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.raised,
+		borderColor: { default: color.line, ":hover": color.lineStrong },
+		backgroundColor: color.overlay,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: "inherit",
 		textAlign: "start",
 		textDecoration: "none",
-		boxShadow: { default: "none", ":hover": shadow.md },
+		boxShadow: { default: shadow.sm, ":hover": shadow.md },
+		transitionProperty: "box-shadow, border-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	cover: {
 		display: "block",
@@ -127,7 +131,8 @@ const styles = stylex.create({
 		aspectRatio: "16 / 9",
 		objectFit: "cover",
 		borderRadius: radius.md,
-		backgroundColor: color.hover,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	title: {
 		alignSelf: "start",
@@ -138,16 +143,18 @@ const styles = stylex.create({
 		color: color.fg,
 		cursor: "pointer",
 		fontFamily: "inherit",
+		marginInline: space.xs,
 		fontWeight: 600,
 		fontSize: font.base,
+		letterSpacing: "-0.01em",
 		textAlign: "start",
 		textDecoration: { default: "none", ":hover": "underline" },
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 	},
-	field: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
-	fieldLabel: { fontSize: font.xs, color: color.faint },
+	field: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, marginInline: space.xs, fontSize: font.sm },
+	fieldLabel: { fontSize: font.xs, color: color.muted },
 })
 
 /** Records as cards, each a link to its record. */

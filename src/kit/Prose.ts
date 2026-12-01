@@ -4,7 +4,7 @@ import { Markdown, MarkdownParser } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 // Prose: Markdown from people and agents, rendered as elements (never as HTML). Text the parser
 // doesn't accept (raw HTML, unknown syntax) shows as plain text, so nothing an agent writes can
@@ -13,38 +13,57 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 const styles = stylex.create({
 	prose: { color: color.fg, fontSize: font.base, lineHeight: 1.6, overflowWrap: "anywhere" },
 	plain: { whiteSpace: "pre-wrap" },
-	p: { marginBlock: 0, marginBottom: space.md },
-	heading: { marginBlock: 0, marginTop: space.lg, marginBottom: space.sm, fontSize: font.lg, fontWeight: 600 },
+	// the rhythm between blocks is a gap, not margins, so a page's own margin reset can't erase it
+	flow: { display: "flex", flexDirection: "column", gap: "0.7em" },
+	p: { margin: 0 },
+	heading: {
+		margin: 0,
+		paddingTop: { default: "0.5em", ":first-child": 0 },
+		fontSize: font.lg,
+		fontWeight: 600,
+		letterSpacing: "-0.01em",
+		lineHeight: 1.35,
+	},
+	// inline code: a quiet gray chip, no border
 	code: {
 		fontFamily: font.mono,
-		fontSize: font.sm,
+		fontSize: "0.875em",
+		paddingBlock: 1,
 		paddingInline: space.xs,
 		borderRadius: radius.sm,
-		backgroundColor: color.raised,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
+		backgroundColor: color.selected,
 	},
+	// code blocks: a well
 	pre: {
-		marginBlock: 0,
-		marginBottom: space.md,
-		padding: space.md,
+		margin: 0,
+		paddingBlock: space.lg,
+		paddingInline: space.xl,
 		overflowX: "auto",
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.sm,
-		lineHeight: 1.5,
+		lineHeight: 1.6,
 	},
-	link: { color: color.accent, textDecoration: "underline", textUnderlineOffset: 2 },
-	list: { marginBlock: 0, marginBottom: space.md, paddingInlineStart: space.xl },
+	link: {
+		color: color.fg,
+		fontWeight: 500,
+		textDecoration: "underline",
+		textDecorationColor: { default: color.lineStrong, ":hover": color.fg },
+		textDecorationThickness: 1,
+		textUnderlineOffset: 3,
+		transitionProperty: "text-decoration-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	list: { margin: 0, paddingInlineStart: space.xxl },
 	quote: {
-		marginBlock: 0,
-		marginBottom: space.md,
-		paddingInlineStart: space.md,
+		margin: 0,
+		display: "flex",
+		flexDirection: "column",
+		gap: "0.5em",
+		paddingInlineStart: space.lg,
 		borderInlineStartWidth: 2,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.lineStrong,
@@ -96,6 +115,6 @@ export const Prose = <M>(h: Html.H<M>, text: string, options: ProseOptions<M> = 
 			.children(options.plain === undefined ? text : options.plain(text))
 	}
 	return h.div
-		.attrs(sx(styles.prose))
+		.attrs(sx(styles.prose, styles.flow))
 		.children(...Markdown.viewBlocks(h, document, { views: { ...proseViews<M>(), ...options.views } }))
 }

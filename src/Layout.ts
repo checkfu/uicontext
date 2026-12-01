@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 // The frame work apps share: a sidebar on the window, the page in an inset panel, a header bar
 // on each page, and empty states.
@@ -20,7 +20,7 @@ export const layout = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: "0 1px 2px rgba(0,0,0,0.4)",
+		boxShadow: shadow.sm,
 	},
 	sidebar: {
 		display: "flex",
@@ -31,13 +31,13 @@ export const layout = stylex.create({
 		height: "100%",
 		boxSizing: "border-box",
 		paddingInline: space.md,
-		paddingBlock: 10,
+		paddingBlock: space.md,
 	},
 	navSection: { display: "flex", flexDirection: "column", gap: space.px },
 	navTitle: {
 		paddingInline: space.md,
 		paddingBottom: space.xs,
-		fontSize: font.sm,
+		fontSize: font.xs,
 		fontWeight: 500,
 		color: color.faint,
 	},
@@ -45,15 +45,17 @@ export const layout = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 28,
+		height: 32,
 		paddingInline: space.md,
 		borderRadius: radius.md,
-		fontSize: font.base,
+		fontSize: font.sm,
+		fontWeight: 500,
 		textDecoration: "none",
 		color: { default: color.muted, ":hover": color.fg },
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	navItemActive: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
 	navIcon: { width: 16, textAlign: "center", fontSize: font.sm, opacity: 0.8 },
@@ -62,13 +64,13 @@ export const layout = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 44,
+		height: 48,
 		flexShrink: 0,
 		paddingInline: space.xl,
 		borderBottom: `1px solid ${color.line}`,
 	},
-	headerTitle: { fontSize: font.base, fontWeight: 500, color: color.fg },
-	headerCrumb: { fontSize: font.base, color: color.muted },
+	headerTitle: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	headerCrumb: { fontSize: font.sm, color: color.muted },
 	headerSeparator: { color: color.faint },
 	spacer: { flexGrow: 1 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
@@ -82,8 +84,8 @@ export const layout = stylex.create({
 		textAlign: "center",
 		padding: space.xxl,
 	},
-	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: 500, color: color.fg },
-	emptyHint: { margin: 0, fontSize: font.base, color: color.muted },
+	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
+	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	note: { padding: space.xxl, color: color.faint },
 })
 

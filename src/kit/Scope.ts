@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 // K-SCOPE: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -208,8 +208,8 @@ const styles = stylex.create({
 		fontSize: font.base,
 	},
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", padding: 0 },
-	label: { fontWeight: 500 },
-	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	label: { fontWeight: 500, fontSize: font.sm },
+	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	source: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -219,7 +219,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
-		backgroundColor: color.hover,
+		backgroundColor: color.selected,
 		color: color.muted,
 	},
 	sourceHere: {
@@ -240,8 +240,14 @@ const styles = stylex.create({
 		borderRadius: radius.md,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		cursor: "pointer",
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
-	optionChecked: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	optionChecked: {
+		backgroundColor: { default: color.raised, ":hover": color.raised },
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
+	},
 	optionDisabled: { cursor: "not-allowed", color: color.faint, backgroundColor: { default: "transparent", ":hover": "transparent" } },
 	radio: {
 		flexShrink: 0,
@@ -254,7 +260,7 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	optionText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	optionLabel: { lineHeight: 1.4 },
+	optionLabel: { fontSize: font.sm, fontWeight: 500, lineHeight: 1.4 },
 	optionHint: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
 	optionLocked: { color: color.faint, fontSize: font.sm },
 	inheritLabel: { color: color.muted },
@@ -264,17 +270,17 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
-	select: { alignSelf: "flex-start", minWidth: 220 },
+	select: { alignSelf: "flex-start", minWidth: 220, height: 32, borderRadius: radius.md },
 	note: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.45 },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	// tree
-	tree: { margin: 0, paddingInlineStart: 0, listStyle: "none", fontSize: font.base },
+	tree: { margin: 0, paddingInlineStart: 0, listStyle: "none", fontSize: font.sm },
 	subtree: { margin: 0, paddingInlineStart: space.xl, listStyle: "none" },
 	node: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		minHeight: 28,
+		minHeight: 32,
 		paddingInline: space.sm,
 		borderRadius: radius.md,
 		color: color.fg,
@@ -289,11 +295,12 @@ const styles = stylex.create({
 		flexShrink: 0,
 		paddingInline: space.sm,
 		borderRadius: radius.full,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
-		color: color.accent,
+		backgroundColor: color.selected,
+		color: color.muted,
 		fontSize: font.xs,
 		fontWeight: 500,
 		lineHeight: "18px",
+		fontVariantNumeric: "tabular-nums",
 	},
 })
 

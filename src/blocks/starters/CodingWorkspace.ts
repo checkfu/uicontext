@@ -12,7 +12,7 @@ import { Terminal } from "../../kit/Shell.ts"
 import { StatusBadge } from "../../kit/Status.ts"
 import { Steps } from "../../kit/Steps.ts"
 import { Thread } from "../../kit/Thread.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../../tokens.stylex.ts"
 import { CodingSession, ReviewSnapshot, engineer, initialSessions, owner, sessionActivity, workingSnapshot } from "./CodingWorkspace.data.ts"
 import { StarterIcon, StarterLink, StarterShell, starter } from "./StarterShell.ts"
 
@@ -63,12 +63,12 @@ const styles = stylex.create({
 	workbench: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0, padding: space.xl, backgroundColor: color.app,
 		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
-	label: { margin: 0, fontSize: font.base, fontWeight: 650 },
+	label: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, fontSize: font.sm, color: color.muted, minWidth: 0, overflowWrap: "anywhere" },
 	branch: { fontSize: font.xs, fontFamily: font.mono },
 	checks: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	check: { display: "grid", gap: space.xs, padding: space.lg, backgroundColor: color.panel, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
-	checkName: { fontSize: font.base, fontWeight: 600, margin: 0 },
+	check: { display: "grid", gap: space.xs, padding: space.lg, backgroundColor: color.panel, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, boxShadow: shadow.sm },
+	checkName: { fontSize: font.sm, fontWeight: 600, margin: 0 },
 	panel: { display: "grid", gap: space.md, minWidth: 0 },
 	message: { color: color.danger, fontSize: font.sm },
 	fileSelect: { width: "100%", minWidth: 0, fontFamily: font.mono, fontSize: font.xs },
@@ -193,8 +193,8 @@ export const CodingWorkspaceApp = Html.component({
 							onEmit: (event) => event._tag === "Sent" ? Message.Noted({ text: event.text }) : undefined }),
 					),
 					h.section.attrs({ "aria-label": "Code review", ...sx(styles.workbench) }).children(
-						h.div.attrs({ role: "group", "aria-label": "Review panes", ...sx(starter.row) }).children(Pane.literals.map((pane) =>
-							Button(h, { size: "sm", emphasis: pane === model.pane ? "outline" : "ghost" }).key(pane)
+						h.div.attrs({ role: "group", "aria-label": "Review panes", ...sx(starter.segmented) }).children(Pane.literals.map((pane) =>
+							h.button.key(pane).attrs({ type: "button", ...sx(starter.segment, pane === model.pane && starter.segmentOn) })
 								.attr("aria-pressed", String(pane === model.pane)).on("click", Message.SelectedPane({ pane }))
 								.children(pane === "Tests" && failed > 0 ? `Tests · ${failed} failed` : pane),
 						)),

@@ -38,10 +38,12 @@ const styles = stylex.create({
 		height: 20,
 		paddingInline: space.sm,
 		borderRadius: radius.full,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontSize: font.xs,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
 		lineHeight: 1,
+		fontVariantNumeric: "tabular-nums",
 	},
 	dot: { width: 6, height: 6, borderRadius: radius.full, flexShrink: 0 },
 	notice: {
@@ -53,8 +55,8 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		paddingBlock: space.md,
 		borderRadius: radius.md,
-		borderWidth: 1,
-		borderStyle: "solid",
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontSize: font.sm,
 		lineHeight: 1.45,
 		color: color.fg,
@@ -77,14 +79,14 @@ const styles = stylex.create({
 	},
 })
 
-// One theme of tinted colors per tone: background and text mixed from the tone's color.
+// Pills stay neutral; the tone shows in the dot.
 const tint = stylex.create({
-	neutral: { backgroundColor: `color-mix(in srgb, ${color.muted} 14%, transparent)`, color: color.muted },
-	accent: { backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`, color: color.accent },
-	danger: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger },
-	warning: { backgroundColor: `color-mix(in srgb, ${color.warning} 14%, transparent)`, color: color.warning },
-	success: { backgroundColor: `color-mix(in srgb, ${color.success} 14%, transparent)`, color: color.success },
-	info: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
+	neutral: { color: color.muted },
+	accent: { color: color.fg },
+	danger: { color: color.fg },
+	warning: { color: color.fg },
+	success: { color: color.fg },
+	info: { color: color.fg },
 })
 
 const dotTone = stylex.create({
@@ -96,31 +98,12 @@ const dotTone = stylex.create({
 	info: { backgroundColor: color.info },
 })
 
-const noticeTone = stylex.create({
-	neutral: { borderColor: color.line, backgroundColor: color.raised },
-	accent: {
-		borderColor: `color-mix(in srgb, ${color.accent} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 8%, ${color.panel})`,
-	},
-	danger: {
-		borderColor: `color-mix(in srgb, ${color.danger} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`,
-	},
-	warning: {
-		borderColor: `color-mix(in srgb, ${color.warning} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 8%, ${color.panel})`,
-	},
-	success: {
-		borderColor: `color-mix(in srgb, ${color.success} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.success} 8%, ${color.panel})`,
-	},
-	info: {
-		borderColor: `color-mix(in srgb, ${color.info} 40%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})`,
-	},
+const noticeDot = stylex.create({
+	// an empty box sits on the text baseline; lift it to the x-height
+	dot: { width: 6, height: 6, marginBottom: 1, marginInlineEnd: -2, borderRadius: radius.full, flexShrink: 0 },
 })
 
-/** A status as a tinted pill with a dot: "Running", "Paused", "Failed". */
+/** A status as a hairline pill with a colored dot: "Running", "Paused", "Failed". */
 export const StatusBadge = <M>(h: Html.H<M>, options: { readonly tone: Tone; readonly label: string }) =>
 	h.span
 		.attrs(sx(styles.badge, tint[options.tone]))
@@ -129,8 +112,10 @@ export const StatusBadge = <M>(h: Html.H<M>, options: { readonly tone: Tone; rea
 /** A notice banner. Refusals (danger) are alerts; everything else is a status. */
 export const NoticeView = <M>(h: Html.H<M>, notice: Notice) =>
 	h.p
-		.attrs({ role: notice.tone === "danger" ? "alert" : "status", ...sx(styles.notice, noticeTone[notice.tone]) })
+		.attrs({ role: notice.tone === "danger" ? "alert" : "status", ...sx(styles.notice) })
 		.children(
+			notice.tone !== "neutral" &&
+				h.span.attrs({ "aria-hidden": "true", ...sx(noticeDot.dot, dotTone[notice.tone]) }),
 			notice.text,
 			notice.href !== undefined &&
 				h.a.attrs({ href: notice.href, ...sx(styles.link) }).children(notice.linkLabel ?? "Learn more"),

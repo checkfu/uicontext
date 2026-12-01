@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
 export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type PickerOption = typeof PickerOption.Type
@@ -73,9 +73,10 @@ const styles = stylex.create({
 		cursor: "default",
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.accent}` },
+		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	compact: { height: 24, width: "auto", paddingInline: space.xs },
+	compact: { height: 28, width: "auto", paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	content: {
 		width: 240,
@@ -85,15 +86,15 @@ const styles = stylex.create({
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.lineStrong,
+		borderColor: color.line,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: "0 16px 48px rgba(0,0,0,0.6)",
+		boxShadow: shadow.lg,
 		transformOrigin: "var(--transform-origin, top left)",
 	},
 	input: {
 		boxSizing: "border-box",
-		height: 36,
+		height: 40,
 		width: "100%",
 		paddingInline: space.lg,
 		borderWidth: 0,
@@ -111,10 +112,10 @@ const styles = stylex.create({
 	item: {
 		display: "flex",
 		alignItems: "center",
-		gap: 10,
+		gap: space.md,
 		height: 32,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: radius.sm,
 		fontSize: font.base,
 		cursor: "default",
 		outline: "none",

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
 
@@ -245,11 +245,14 @@ const treeStyles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		width: "100%",
-		height: 26,
+		height: 28,
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		color: "inherit",
 		font: "inherit",
 		textAlign: "start",
@@ -266,7 +269,8 @@ const treeStyles = stylex.create({
 		width: 10,
 		color: color.faint,
 		transitionProperty: "rotate",
-		transitionDuration: "120ms",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	chevronOpen: { rotate: "90deg" },
 	icon: { flexShrink: 0, width: 10, color: color.faint },
@@ -469,7 +473,6 @@ const editorStyles = stylex.create({
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
-		backgroundColor: color.raised,
 		fontSize: font.sm,
 	},
 	path: {
@@ -486,7 +489,7 @@ const editorStyles = stylex.create({
 		direction: "rtl",
 		textAlign: "end",
 	},
-	dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.fg, flexShrink: 0 },
+	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.fg, flexShrink: 0 },
 	textarea: {
 		flexGrow: 1,
 		minHeight: 240,
@@ -655,15 +658,16 @@ const switchStyles = stylex.create({
 		display: "inline-flex",
 		alignSelf: "flex-start",
 		gap: space.xxs,
-		padding: space.xxs,
+		padding: 3,
 		borderRadius: radius.md,
-		backgroundColor: color.hover,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	button: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: 24,
+		height: 26,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
@@ -673,17 +677,22 @@ const switchStyles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 		cursor: "pointer",
+		transitionProperty: "background-color, color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	on: { backgroundColor: color.panel, color: color.fg, boxShadow: shadow.sm },
+	on: { backgroundColor: color.panel, color: color.fg, boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}` },
 	badge: {
 		minWidth: 16,
 		height: 16,
 		paddingInline: space.xs,
 		borderRadius: radius.full,
-		backgroundColor: color.accent,
-		color: color.accentFg,
-		fontSize: 10,
+		backgroundColor: color.selected,
+		color: color.fg,
+		fontSize: font.xs,
+		fontWeight: 500,
+		fontVariantNumeric: "tabular-nums",
 		lineHeight: "16px",
 		textAlign: "center",
 	},

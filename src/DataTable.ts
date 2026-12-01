@@ -22,9 +22,10 @@ const styles = stylex.create({
 		borderBlockEndWidth: 1,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
+		fontSize: font.sm,
 	},
-	heading: { color: color.muted, fontSize: font.sm, fontWeight: 600 },
-	rowHeading: { fontWeight: 500 },
+	heading: { paddingBlock: space.md, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	rowHeading: { fontWeight: 500, color: color.fg },
 	numeric: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	empty: { textAlign: "center", color: color.muted, paddingBlock: space.xxl },
 })

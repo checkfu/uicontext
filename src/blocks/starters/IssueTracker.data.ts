@@ -8,9 +8,9 @@ export const people = [
 
 export const issueProperties: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [
-		{ value: "started", label: "In progress", glyph: { _tag: "Ring", progress: .5, color: "#a76616", label: "In progress" } },
-		{ value: "planned", label: "Planned", glyph: { _tag: "Ring", progress: 0, color: "#6d7789", label: "Planned" } },
-		{ value: "done", label: "Done", glyph: { _tag: "Ring", progress: 1, color: "#5c65a2", mark: "check", label: "Done" } },
+		{ value: "started", label: "In progress", glyph: { _tag: "Ring", progress: .5, color: "#f59e0b", label: "In progress" } },
+		{ value: "planned", label: "Planned", glyph: { _tag: "Ring", progress: 0, color: "#a1a1aa", label: "Planned" } },
+		{ value: "done", label: "Done", glyph: { _tag: "Ring", progress: 1, color: "#6366f1", mark: "check", label: "Done" } },
 	] },
 	{ key: "priority", label: "Priority", kind: "select", options: [
 		{ value: "high", label: "High", glyph: { _tag: "Bars", level: 3, label: "High" } },

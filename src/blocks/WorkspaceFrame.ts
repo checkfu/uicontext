@@ -7,12 +7,12 @@ import { color, font, radius, space } from "../tokens.stylex.ts"
 export const workspace = stylex.create({
 	frame: { backgroundColor: color.panel, color: color.fg, minWidth: 0, containerType: "inline-size" },
 	header: {
-		display: "grid", gap: space.sm, paddingBlock: space.xxl, paddingInline: space.xxl,
+		display: "grid", gap: space.sm, paddingBlock: space.xl, paddingInline: space.xxl,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	trail: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	mark: { display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: radius.sm, backgroundColor: color.fg, color: color.panel, fontWeight: 650 },
-	title: { margin: 0, fontSize: "1.5rem", letterSpacing: "-.035em", fontWeight: 620, lineHeight: 1.2 },
+	mark: { display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: radius.sm, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xs, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.xl, letterSpacing: "-0.01em", fontWeight: 600, lineHeight: 1.2 },
 	columns: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 650px)": "minmax(0, 1fr)" },
@@ -27,7 +27,7 @@ export const workspace = stylex.create({
 		borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 		backgroundColor: color.app,
 	},
-	subtitle: { margin: 0, fontSize: font.base, fontWeight: 650 },
+	subtitle: { margin: 0, fontSize: font.sm, fontWeight: 600, letterSpacing: "-0.01em" },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55 },
 })
 

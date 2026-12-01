@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -262,25 +262,37 @@ const SkillLibraryAgent = Agent.contract({
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, maxWidth: 760, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600 },
+	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	skill: {
+	// one card of hairline-separated rows
+	list: {
 		display: "flex",
 		flexDirection: "column",
-		gap: space.sm,
-		padding: space.lg,
+		margin: 0,
+		padding: 0,
+		listStyle: "none",
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.raised,
+		backgroundColor: color.panel,
+		boxShadow: shadow.sm,
+		overflow: "hidden",
 	},
-	draft: {
-		borderStyle: "dashed",
-		borderColor: `color-mix(in srgb, ${color.agent} 50%, ${color.line})`,
-		backgroundColor: `color-mix(in srgb, ${color.agent} 6%, ${color.panel})`,
+	item: {
+		borderTopWidth: { default: 1, ":first-child": 0 },
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
 	},
+	itemEditing: { padding: space.md },
+	skill: {
+		display: "flex",
+		flexDirection: "column",
+		gap: space.sm,
+		paddingBlock: space.lg,
+		paddingInline: space.xl,
+	},
+	draft: { backgroundColor: color.raised },
 	top: { display: "flex", alignItems: "flex-start", gap: space.md },
 	titles: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
@@ -300,7 +312,8 @@ const styles = stylex.create({
 		marginBottom: 0,
 		padding: space.md,
 		borderRadius: radius.md,
-		backgroundColor: color.panel,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		fontFamily: font.mono,
 		fontSize: font.xs,
 		lineHeight: 1.55,
@@ -319,7 +332,9 @@ const styles = stylex.create({
 		height: 18,
 		margin: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: color.lineStrong, ":checked": color.accent },
+		backgroundColor: { default: color.lineStrong, ":checked": color.fg },
+		transitionProperty: "background-color",
+		transitionDuration: "120ms",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -343,11 +358,9 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.accent,
-		backgroundColor: color.panel,
+		borderRadius: radius.md,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: font.mono, fontSize: font.sm },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
@@ -486,11 +499,11 @@ export const SkillLibrary = Html.component({
 				)
 		}
 		const skillView = (s: Skill) => {
-			if (model.editing !== null && model.editing.id === s.id) return h.li.key(s.id).children(editor(model.editing))
+			if (model.editing !== null && model.editing.id === s.id) return h.li.key(s.id).attrs(sx(styles.item, styles.itemEditing)).children(editor(model.editing))
 			const titleId = `skill-${p.id}-${s.id}`
 			const meta = [s.origin, s.version, s.usage].filter((x) => x !== undefined).join(" · ")
 			const deletePending = busy("delete", s.id)
-			return h.li.key(s.id).children(
+			return h.li.key(s.id).attrs(sx(styles.item)).children(
 				h.article.attrs({ "aria-labelledby": titleId, ...sx(styles.skill, s.draft === true && styles.draft) }).children(
 					h.div.attrs(sx(styles.top)).children(
 						h.div.attrs(sx(styles.titles)).children(

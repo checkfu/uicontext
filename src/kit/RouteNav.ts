@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 export interface RouteNavItem {
 	readonly id: string
@@ -24,14 +24,15 @@ export interface RouteNavOptions {
 }
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, minWidth: 0 },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, minWidth: 0 },
 	link: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 32, paddingInline: space.md, whiteSpace: "nowrap",
 		borderRadius: radius.md, fontSize: font.sm, fontWeight: 500, textDecoration: "none",
 		color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
+		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: 2,
 	},
-	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected }, fontWeight: 600 },
+	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
 })
 
 /** Render app-printed route links in order. Compose actions beside the landmark. */

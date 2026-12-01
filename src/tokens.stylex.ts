@@ -5,29 +5,29 @@ import * as stylex from "@stylexjs/stylex"
 // Colors are light-dark() pairs: the nearest `color-scheme` picks the value.
 
 export const color = stylex.defineVars({
-	app: "light-dark(#fafafa, #121212)",
-	panel: "light-dark(#ffffff, #171717)",
-	raised: "light-dark(#f7f7f7, #1e1e1e)",
-	overlay: "light-dark(#ffffff, #1e1e1e)",
-	hover: "light-dark(#f0f0f0, #242424)",
-	selected: "light-dark(#ececec, #2b2b2b)",
-	line: "light-dark(#e5e5e5, #2d2d2d)",
-	lineStrong: "light-dark(#d4d4d4, #424242)",
-	controlLine: "light-dark(#787878, #818181)",
-	fg: "light-dark(#171717, #f5f5f5)",
-	muted: "light-dark(#616161, #a3a3a3)",
-	faint: "light-dark(#6b6b6b, #a0a0a0)",
-	accent: "light-dark(#242424, #ededed)",
-	accentFg: "light-dark(#ffffff, #171717)",
-	focusRing: "light-dark(#737373, #a3a3a3)",
-	danger: "light-dark(#b32424, #f08b8b)",
-	warning: "light-dark(#825314, #e8bc77)",
-	caution: "light-dark(#745919, #e4c67b)",
-	info: "light-dark(#315d9c, #9ebdec)",
-	success: "light-dark(#26644c, #8ad1ad)",
-	done: "light-dark(#26644c, #8ad1ad)",
-	neutral: "light-dark(#666666, #a3a3a3)",
-	agent: "light-dark(#515e73, #aab6ca)",
+	app: "light-dark(#fafafa, #09090b)",
+	panel: "light-dark(#ffffff, #111113)",
+	raised: "light-dark(#f7f7f8, #18181b)",
+	overlay: "light-dark(#ffffff, #18181b)",
+	hover: "light-dark(#f4f4f5, #1f1f23)",
+	selected: "light-dark(#efeff1, #27272a)",
+	line: "light-dark(#ececef, #232327)",
+	lineStrong: "light-dark(#e2e2e6, #303036)",
+	controlLine: "light-dark(#86868d, #7c7c85)",
+	fg: "light-dark(#18181b, #fafafa)",
+	muted: "light-dark(#5c5c66, #a1a1aa)",
+	faint: "light-dark(#66666f, #9a9aa3)",
+	accent: "light-dark(#18181b, #fafafa)",
+	accentFg: "light-dark(#ffffff, #18181b)",
+	focusRing: "light-dark(#71717a, #a1a1aa)",
+	danger: "light-dark(#c4302b, #f87171)",
+	warning: "light-dark(#a34a0b, #fb923c)",
+	caution: "light-dark(#875c05, #facc15)",
+	info: "light-dark(#1d4ed8, #60a5fa)",
+	success: "light-dark(#13723a, #4ade80)",
+	done: "light-dark(#4f46e5, #a5b4fc)",
+	neutral: "light-dark(#66666f, #a1a1aa)",
+	agent: "light-dark(#6d3fd6, #c4b5fd)",
 })
 
 export const font = stylex.defineVars({
@@ -53,17 +53,17 @@ export const space = stylex.defineVars({
 })
 
 export const radius = stylex.defineVars({
-	sm: "4px",
-	md: "6px",
-	lg: "8px",
-	xl: "12px",
+	sm: "6px",
+	md: "8px",
+	lg: "12px",
+	xl: "16px",
 	full: "9999px",
 })
 
 export const shadow = stylex.defineVars({
-	sm: "0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4))",
-	md: "0 4px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.45))",
-	lg: "0 16px 48px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6))",
+	sm: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	md: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
+	lg: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
 })
 
 export const motion = stylex.defineVars({

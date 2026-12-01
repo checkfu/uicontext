@@ -1,7 +1,7 @@
 import * as Agent from "../agent/Agent.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -139,7 +139,7 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	label: { fontSize: font.base, fontWeight: 500, color: color.fg, cursor: "pointer" },
+	label: { fontSize: font.sm, fontWeight: 500, color: color.fg, cursor: "pointer" },
 	labelOff: { cursor: "default" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	whenOff: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.faint },
@@ -154,7 +154,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	select: { flexShrink: 0, minWidth: 220, height: 32 },
+	select: { flexShrink: 0, minWidth: 200, height: 32, borderRadius: radius.md },
 	toggle: {
 		appearance: "none",
 		position: "relative",
@@ -169,6 +169,7 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": 0.55 },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		"::before": {
@@ -180,7 +181,7 @@ const styles = stylex.create({
 			height: 14,
 			borderRadius: radius.full,
 			backgroundColor: color.panel,
-			boxShadow: "0 1px 2px rgb(0 0 0 / 0.25)",
+			boxShadow: shadow.sm,
 			transitionProperty: "translate",
 			transitionDuration: motion.fast,
 		},

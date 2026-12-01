@@ -67,7 +67,7 @@ const styles = stylex.create({
 	name: { color: color.muted, fontWeight: 500, textDecoration: "none" },
 	nameLink: { textDecoration: { default: "none", ":hover": "underline" } },
 	agent: { color: color.agent },
-	dot: { color: color.lineStrong },
+	dot: { color: color.faint },
 	link: {
 		color: color.muted,
 		textDecoration: "underline",
@@ -79,28 +79,32 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: 14,
-		height: 14,
+		width: 16,
+		height: 16,
 		borderRadius: radius.sm,
 		fontSize: 9,
-		fontWeight: 700,
+		fontWeight: 600,
 		color: color.agent,
-		backgroundColor: `color-mix(in srgb, ${color.agent} 16%, transparent)`,
+		backgroundColor: color.selected,
 	},
-	compactPerson: { color: color.muted, backgroundColor: color.hover },
+	compactPerson: { color: color.muted, backgroundColor: color.selected },
+	// a quiet neutral chip; only the spark carries the agent hue
 	ai: {
 		display: "inline-flex",
 		alignItems: "center",
-		gap: space.xxs,
-		height: 16,
-		paddingInline: space.xs,
-		borderRadius: radius.sm,
+		gap: space.xs,
+		height: 20,
+		paddingInline: space.sm,
+		borderRadius: radius.full,
 		fontSize: font.xs,
-		fontWeight: 600,
-		color: color.agent,
-		backgroundColor: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
+		fontWeight: 500,
+		lineHeight: 1,
+		color: color.muted,
+		backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		whiteSpace: "nowrap",
 	},
+	spark: { color: color.agent, fontSize: 10 },
 })
 
 const MARKS: Record<ActorKind, string> = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" }
@@ -181,4 +185,4 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 export const AiMark = <M>(h: Html.H<M>, options: { readonly label?: string; readonly title?: string } = {}) =>
 	h.span
 		.attrs({ title: options.title ?? "Written by AI", ...sx(styles.ai) })
-		.children(h.span.attrs({ "aria-hidden": "true" }).children("✦"), options.label ?? "AI")
+		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"), options.label ?? "AI")

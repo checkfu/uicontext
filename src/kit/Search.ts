@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Empty, Skeleton } from "./States.ts"
 
@@ -201,13 +201,17 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.lineStrong, ":focus-visible": color.focusRing },
-		borderRadius: radius.lg,
-		backgroundColor: color.raised,
+		borderColor: { default: color.controlLine, ":focus-visible": color.fg },
+		borderRadius: radius.md,
+		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.lg,
-		outline: { default: "none", ":focus-visible": `1px solid ${color.focusRing}` },
+		fontSize: font.base,
+		outline: "none",
+		boxShadow: { default: shadow.sm, ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		transitionProperty: "border-color, box-shadow",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		"::placeholder": { color: color.faint },
 	},
 	sources: { display: "flex", flexWrap: "wrap", gap: space.xs },
@@ -222,31 +226,36 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: radius.full,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: color.muted,
+		color: { default: color.muted, ":hover": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
+		fontWeight: 500,
+		transitionProperty: "background-color, color, border-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sourceOn: {
 		backgroundColor: { default: color.selected, ":hover": color.selected },
 		color: color.fg,
-		borderColor: color.lineStrong,
+		borderColor: "transparent",
 	},
 	sourceCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	answer: {
 		display: "flex",
 		flexDirection: "column",
 		gap: space.md,
-		padding: space.lg,
+		padding: space.xl,
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		backgroundColor: color.raised,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.sm,
 	},
 	answerHead: { display: "flex", alignItems: "center", gap: space.md },
-	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600, color: color.agent },
+	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	notice: { margin: 0, color: color.muted, fontSize: font.sm },
 	noticeBad: { color: color.danger },
 	sourcesList: { fontSize: font.sm, color: color.muted },
@@ -260,7 +269,11 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		paddingBlock: space.md,
 		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", ":hover": color.hover },
 		cursor: "pointer",
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	resultActive: { backgroundColor: color.hover },
 	resultBody: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
@@ -272,9 +285,9 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: color.fg,
 		fontWeight: 500,
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: "none",
 	},
-	meta: { flexShrink: 0, marginInlineStart: "auto", color: color.faint, fontSize: font.xs },
+	meta: { flexShrink: 0, marginInlineStart: "auto", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	path: { color: color.faint, fontSize: font.xs },
 	snippet: {
 		margin: 0,
@@ -405,7 +418,7 @@ export const Search = Html.component({
 				: props.canAsk === true &&
 					query !== "" &&
 					h.div.children(
-						Button(h, { emphasis: "soft", tone: "primary" })
+						Button(h, { size: "sm", emphasis: "outline" })
 							.on("click", SearchMessage.ClickedAsk())
 							.children(`✦ Ask AI about “${props.query}”`),
 					)

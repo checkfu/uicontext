@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { buttonPrimary, buttonTone } from "./button.stylex.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 import type { Emphasis, Size, Tone } from "./variants.ts"
 
 // Button: a native <button>, so it's focusable, keyboard-operable and takes part in forms with no
@@ -27,14 +27,17 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
-		transitionProperty: "background-color, border-color, color, filter",
+		letterSpacing: "-0.005em",
+		transitionProperty: "background-color, border-color, color, box-shadow, transform",
 		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+		transform: { default: null, ":active:not(:disabled)": "scale(0.98)" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	sm: { height: 24, paddingInline: space.md, fontSize: font.sm },
-	md: { height: 32, paddingInline: space.lg, fontSize: font.base },
-	lg: { height: 40, paddingInline: space.xl, fontSize: font.lg },
+	sm: { height: 28, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
+	md: { height: 32, paddingInline: space.lg, fontSize: font.sm },
+	lg: { height: 40, paddingInline: space.xl, borderRadius: radius.lg, fontSize: font.base },
 	iconOnly: { paddingInline: 0, aspectRatio: "1" },
 	// emphasis × tone: the tone sets one custom property, the emphasis decides how it's used
 	solid: {
@@ -56,7 +59,12 @@ const styles = stylex.create({
 		borderColor: `color-mix(in srgb, ${buttonTone.tone} 55%, ${color.lineStrong})`,
 		color: buttonTone.toneText,
 	},
-	neutralOutline: { borderColor: color.lineStrong },
+	// a hairline and a soft drop on the panel, rather than a dark outline
+	neutralOutline: {
+		borderColor: color.lineStrong,
+		backgroundColor: { default: color.panel, ":hover:not(:disabled)": color.hover },
+		boxShadow: shadow.sm,
+	},
 	ghost: {
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
 		color: buttonTone.toneText,
