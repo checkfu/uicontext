@@ -265,7 +265,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		isolation: "isolate",
 	},
-	scroller: { flexGrow: 1, minHeight: 0, overflow: "auto", outline: "none" },
+	scroller: { flexGrow: 1, minHeight: 0, overflow: "auto", outline: { default: "none", ":focus": "2px solid transparent" } },
 	canvas: { position: "relative", width: "max-content", minWidth: "100%" },
 	head: {
 		position: "sticky",

@@ -7,7 +7,7 @@ import { Table } from "../../../src/kit/Table.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, radius } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
-import { people } from "./List.ts"
+import { editedRows, people } from "./List.ts"
 
 // K-TABLE with two thousand rows: typed columns, an editable title, a computed column, and a
 // column an agent fills. A pretend server answers each edit after a moment and refuses one rule
@@ -148,6 +148,20 @@ const rows = (count: number): ReadonlyArray<Item> =>
 		}
 	})
 
+const tableItems = rows(2000)
+const tableItemsById = new Map(tableItems.map((i) => [i.id, i]))
+const tableRows = editedRows(tableItems)
+
+/** The Model's `edited` with one row changed, starting from its current state; an unknown id changes nothing. */
+const editRow = (
+	model: { readonly edited: Readonly<Record<string, Item>>; readonly added: ReadonlyArray<Item> },
+	item: string,
+	change: (row: Item) => Item,
+): Readonly<Record<string, Item>> => {
+	const row = model.edited[item] ?? tableItemsById.get(item) ?? model.added.find((i) => i.id === item)
+	return row === undefined ? model.edited : { ...model.edited, [item]: change(row) }
+}
+
 const styles = stylex.create({
 	frame: {
 		height: 460,
@@ -163,7 +177,10 @@ const styles = stylex.create({
 export const TableSection = Html.component({
 	name: "TableSection",
 	model: Schema.Struct({
-		items: Schema.Array(Item),
+		/** the rows the person changed, by id (added rows included); the rest come from the sample */
+		edited: Schema.Record(Schema.String, Item),
+		/** the rows the person added, after the sample's, as first made */
+		added: Schema.Array(Item),
 		outcomes: Schema.Array(Outcome),
 		sort: Schema.NullOr(Sort),
 		ran: Schema.String,
@@ -173,7 +190,7 @@ export const TableSection = Html.component({
 	}),
 	message: TableSectionMessage,
 }).make({
-	init: () => ({ items: rows(2000), outcomes: [], sort: null, ran: "", loading: false, readOnly: false, group: "" }),
+	init: () => ({ edited: {}, added: [], outcomes: [], sort: null, ran: "", loading: false, readOnly: false, group: "" }),
 	update: {
 		RequestedEditTable: ($, { request, item, key, value }) => {
 			const refused = key === "budget" && typeof value === "number" && value < 0 ? "A budget can't be negative." : null
@@ -182,51 +199,41 @@ export const TableSection = Html.component({
 		CompletedAnswerEditTable: ($, { request, item, key, value, refused }) =>
 			refused === null
 				? $.evolve({
-						items: (all) =>
-							all.map((i) => {
-								if (i.id !== item) return i
-								if (key === "title") return { ...i, title: String(value ?? "") }
-								// typing in an agent's cell makes it a person's
-								const cells =
-									key === "summary"
-										? { ...i.cells, summary: { note: "Edited by a person: automatic runs skip this cell" } }
-										: (i.cells ?? {})
-								return { ...i, values: { ...i.values, [key]: value }, cells }
-							}),
+						edited: editRow($.model, item, (i) => {
+							if (key === "title") return { ...i, title: String(value ?? "") }
+							// typing in an agent's cell makes it a person's
+							const cells =
+								key === "summary"
+									? { ...i.cells, summary: { note: "Edited by a person: automatic runs skip this cell" } }
+									: (i.cells ?? {})
+							return { ...i, values: { ...i.values, [key]: value }, cells }
+						}),
 						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
 					})
 				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
 		RequestedSortTable: ($, { sort }) => $.evolve({ sort }),
 		RequestedCellActionTable: ($, { item, key }) =>
 			$.evolve({
-				items: (all) =>
-					all.map((i) =>
-						i.id === item ? { ...i, cells: { ...i.cells, [key]: { status: "generating" as const } } } : i,
-					),
+				edited: editRow($.model, item, (i) => ({ ...i, cells: { ...i.cells, [key]: { status: "generating" as const } } })),
 			}).run(RunAgent.make({ item, key })),
 		CompletedAgentRun: ($, { item, key }) =>
 			$.evolve({
-				items: (all) =>
-					all.map((i) =>
-						i.id === item
-							? {
-									...i,
-									values: { ...i.values, [key]: summaries[i.title.length % 3]! },
-									cells: {
-										...i.cells,
-										[key]: { setBy: { label: "Summary agent", agent: true }, changed: "Summary agent" },
-									},
-								}
-							: i,
-					),
+				edited: editRow($.model, item, (i) => ({
+					...i,
+					values: { ...i.values, [key]: summaries[i.title.length % 3]! },
+					cells: {
+						...i.cells,
+						[key]: { setBy: { label: "Summary agent", agent: true }, changed: "Summary agent" },
+					},
+				})),
 			}),
 		RequestedActionTable: ($, { action, items }) => $.evolve({ ran: `${action} on ${items.length} rows` }),
 		RequestedCreateTable: ($, { group }) =>
 			$.evolve({
-				items: (all) => [
-					...all,
+				added: (added) => [
+					...added,
 					{
-						id: `new${all.length}`,
+						id: `new${tableItems.length + added.length}`,
 						title: "",
 						values: group === undefined || group === null || $.model.group === "" ? {} : { [$.model.group]: group },
 					},
@@ -271,7 +278,7 @@ export const TableSection = Html.component({
 							label: "Projects",
 							groupBy: model.group === "" ? null : model.group,
 							agentId: "gallery-projects",
-							items: model.items,
+							items: tableRows(model.edited, model.added),
 							properties,
 							title: { label: "Project", editable: true, width: 160 },
 							sort: model.sort,

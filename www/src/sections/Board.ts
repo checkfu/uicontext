@@ -7,7 +7,7 @@ import { Item, Outcome, Value } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, radius } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
-import { sampleItems, sampleProperties } from "./List.ts"
+import { editedRows, sampleItems, sampleProperties } from "./List.ts"
 
 // K-BOARD with three hundred issues in columns by status. A pretend server answers each move after
 // a moment and refuses one rule ("Done needs an estimate"), so the card goes back and says why.
@@ -42,6 +42,26 @@ const AnswerBoard = Command.make(
 	(args) => Effect.sleep("600 millis").pipe(Effect.as(BoardSectionMessage.CompletedAnswerBoard(args))),
 )
 
+const boardItems = sampleItems(300)
+const boardItemsById = new Map(boardItems.map((i) => [i.id, i]))
+const boardRows = editedRows(boardItems)
+
+/** The cards in order: the sample's, or the order the person left after a move. */
+const orderedRows = (() => {
+	let last: { rows: ReadonlyArray<Item>; order: ReadonlyArray<string> | null; out: ReadonlyArray<Item> } | null = null
+	return (rows: ReadonlyArray<Item>, order: ReadonlyArray<string> | null): ReadonlyArray<Item> => {
+		if (order === null) return rows
+		if (last !== null && last.rows === rows && last.order === order) return last.out
+		const byId = new Map(rows.map((i) => [i.id, i]))
+		const out = order.flatMap((id) => {
+			const row = byId.get(id)
+			return row === undefined ? [] : [row]
+		})
+		last = { rows, order, out }
+		return out
+	}
+})()
+
 const styles = stylex.create({
 	frame: {
 		height: 560,
@@ -57,7 +77,10 @@ const styles = stylex.create({
 export const BoardSection = Html.component({
 	name: "BoardSection",
 	model: Schema.Struct({
-		items: Schema.Array(Item),
+		/** the cards the person changed, by id; the rest come from the sample */
+		edited: Schema.Record(Schema.String, Item),
+		/** the card ids in order once the person has moved one, or null for the sample's order */
+		order: Schema.NullOr(Schema.Array(Schema.String)),
 		outcomes: Schema.Array(Outcome),
 		group: Schema.String,
 		ran: Schema.String,
@@ -65,10 +88,10 @@ export const BoardSection = Html.component({
 	}),
 	message: BoardSectionMessage,
 }).make({
-	init: () => ({ items: sampleItems(300), outcomes: [], group: "status", ran: "", loading: false }),
+	init: () => ({ edited: {}, order: null, outcomes: [], group: "status", ran: "", loading: false }),
 	update: {
 		RequestedEditBoard: ($, { request, item, key, value }) => {
-			const row = $.model.items.find((i) => i.id === item)
+			const row = $.model.edited[item] ?? boardItemsById.get(item)
 			const refused =
 				key === "status" && value === "done" && (row?.values.estimate ?? null) === null
 					? "Done needs an estimate first."
@@ -78,18 +101,21 @@ export const BoardSection = Html.component({
 		CompletedAnswerBoard: ($, { request, item, key, value, refused }) =>
 			refused === null
 				? $.evolve({
-						items: (all) => all.map((i) => (i.id === item ? { ...i, values: { ...i.values, [key]: value } } : i)),
+						edited: (edited) => {
+							const row = edited[item] ?? boardItemsById.get(item)
+							return row === undefined ? edited : { ...edited, [item]: { ...row, values: { ...row.values, [key]: value } } }
+						},
 						outcomes: (o) => [...o.slice(-20), { request, refused: null }],
 					})
 				: $.evolve({ outcomes: (o) => [...o.slice(-20), { request, refused }] }),
 		RequestedReorderBoard: ($, { item, before }) =>
 			$.evolve({
-				items: (all) => {
-					const card = all.find((i) => i.id === item)
-					if (card === undefined) return all
-					const rest = all.filter((i) => i.id !== item)
-					const at = before === null ? rest.length : rest.findIndex((i) => i.id === before)
-					return [...rest.slice(0, at < 0 ? rest.length : at), card, ...rest.slice(at < 0 ? rest.length : at)]
+				order: (order) => {
+					const all = order ?? boardItems.map((i) => i.id)
+					if (!all.includes(item)) return order
+					const rest = all.filter((id) => id !== item)
+					const at = before === null ? rest.length : rest.indexOf(before)
+					return [...rest.slice(0, at < 0 ? rest.length : at), item, ...rest.slice(at < 0 ? rest.length : at)]
 				},
 			}),
 		RequestedCreateBoard: ($, { group }) => $.evolve({ ran: `New issue in ${group || "the empty column"}` }),
@@ -126,7 +152,7 @@ export const BoardSection = Html.component({
 						props: {
 							label: "Issues board",
 							agentId: "gallery-board",
-							items: model.items,
+							items: orderedRows(boardRows(model.edited), model.order),
 							properties: sampleProperties,
 							groupBy: model.group,
 							card: [

@@ -26,7 +26,7 @@ export const blockStyles = stylex.create({
 		lineHeight: editor.lineHeight,
 		overflowWrap: "anywhere",
 		caretColor: color.fg,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		display: "flex",
 		flexDirection: "column",
 		gap: editor.gap,
@@ -46,7 +46,7 @@ export const blockStyles = stylex.create({
 		position: "relative",
 		display: "block",
 		minHeight: "1.5em",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::before": {
 			content: "attr(data-placeholder)",
 			position: "absolute",

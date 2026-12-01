@@ -15,6 +15,8 @@ const paths = {
 	desktop: "M4 5h16v12H4zm4 16h8m-4-4v4",
 	mobile: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 14h2",
 	refresh: "M20 11a8 8 0 1 0-2.1 5.4M20 4v7h-7",
+	menu: "M4 7h16M4 12h16M4 17h16",
+	close: "M6 6l12 12M18 6 6 18",
 } as const
 
 export const Icon = <M>(h: Html.H<M>, name: keyof typeof paths, size = 16) =>

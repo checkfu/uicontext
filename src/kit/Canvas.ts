@@ -326,7 +326,7 @@ const styles = stylex.create({
 		font: "inherit",
 		textAlign: "start",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.lg },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},

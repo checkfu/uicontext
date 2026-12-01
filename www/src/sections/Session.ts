@@ -62,7 +62,7 @@ const SessionSectionNoDeps = Html.component({
 		Section(h, {
 			title: "Sign in, claim and join",
 			kit: "K-AUTH",
-			note: "On packages/identity's routes. Real inputs with autocomplete and constraint validation; the password stays Redacted in the Model. An invitation is read first: its email fills the form, and an expired one says so. Agents get no contract here.",
+			note: "On packages/identity's routes. Real inputs with autocomplete and constraint validation; the password is Redacted in messages and commands, and never saved to history. An invitation is read first: its email fills the form, and an expired one says so. Agents get no contract here.",
 			children: [
 				h.div.attrs(sx(styles.grid)).children(
 					h.div

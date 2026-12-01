@@ -43,9 +43,17 @@ export const ThreadMessage = Schema.Struct({
 })
 export type ThreadMessage = typeof ThreadMessage.Type
 
+const messageEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
+
 const styles = stylex.create({
 	thread: { display: "flex", flexDirection: "column", gap: space.xxl, margin: 0, padding: 0, listStyle: "none" },
-	message: { display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", columnGap: space.lg },
+	// a new message settles in with a short fade and rise
+	message: {
+		display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", columnGap: space.lg,
+		animationName: { default: messageEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "200ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+	},
 	// the reader's own messages sit on the right: avatar in the right column, a fitted bubble
 	mineRow: { gridTemplateColumns: "minmax(0, 1fr) 24px" },
 	head: {

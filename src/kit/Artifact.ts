@@ -147,7 +147,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		textAlign: "start",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.lg },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
@@ -191,7 +191,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	tileActions: {
 		position: "absolute",
@@ -240,7 +240,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
 	},
 	notice: {

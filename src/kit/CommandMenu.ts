@@ -312,7 +312,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
 	list: { flexGrow: 1, minHeight: 0, overflowY: "auto", padding: space.xs, scrollPaddingBlock: space.md },

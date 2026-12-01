@@ -1,12 +1,12 @@
-import { Command, Component, Head, Route, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Head, Mount, Route, Router, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
 import { Html, HtmlHead } from "@effect/ui/html"
-import { Effect, Schema } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
 import { BlocksCatalog, blockOf, blocksHref, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf, previewOf } from "./components.ts"
-import { ComponentDocument, DocsLayout, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks, preloadComponentDocument } from "./Docs.ts"
+import { ComponentDocument, DocsLayout, DocsNav, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks, preloadComponentDocument } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
 import { preloadPreview } from "./Preview.ts"
@@ -53,7 +53,9 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 
 const Appearance = Schema.Literals(["light", "dark"])
 type Appearance = typeof Appearance.Type
-const Message = UiSchema.TaggedEnum({ ChangedRoute: { route: SiteRoute }, ToggledAppearance: {} })
+const Message = UiSchema.TaggedEnum({
+	ChangedRoute: { route: SiteRoute }, ToggledAppearance: {}, ClickedMenu: {}, ToggledMenu: { open: Schema.Boolean }, ClickedMenuLink: {},
+})
 export const appearanceKey = "uicontext-appearance"
 
 // The reader's appearance lives on `<html data-appearance>`, which the head script in index.html
@@ -70,6 +72,22 @@ const ToggleAppearance = Command.make("uicontext/ToggleAppearance", {}, () =>
 
 const github = repository
 
+/** A click on a link inside the menu sheet closes it: the reader is going somewhere. */
+const CloseOnLink = Mount.makeStream("Site.CloseOnLink", {}, (node: HTMLElement) =>
+	Stream.callback<null>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const click = (event: MouseEvent) => {
+					if (event.composedPath().some((target) => (target as Partial<HTMLAnchorElement>).tagName === "A")) Queue.offerUnsafe(queue, null)
+				}
+				node.addEventListener("click", click)
+				return () => node.removeEventListener("click", click)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	).pipe(Stream.map(() => Message.ClickedMenuLink())),
+)
+
 const site = { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: siteName, url: `${siteUrl}/`, description: siteDescription }
 const source = {
 	"@type": "SoftwareSourceCode",
@@ -77,7 +95,7 @@ const source = {
 	name: siteName,
 	description: siteDescription,
 	codeRepository: repository,
-	license: "https://www.apache.org/licenses/LICENSE-2.0",
+	license: "https://opensource.org/licenses/MIT",
 	programmingLanguage: "TypeScript",
 	runtimePlatform: "Effect UI",
 }
@@ -97,7 +115,7 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 			description: page.description,
 			url,
 			codeRepository: repository,
-			license: "https://www.apache.org/licenses/LICENSE-2.0",
+			license: "https://opensource.org/licenses/MIT",
 			programmingLanguage: "TypeScript",
 			isPartOf: { "@id": `${siteUrl}/#source` },
 		})
@@ -136,20 +154,23 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 export const Site = Html.component({
 	name: "Site",
 	props: Schema.Struct({ route: SiteRoute }),
-	model: Schema.Struct({ route: SiteRoute }),
+	model: Schema.Struct({ route: SiteRoute, menu: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => ({ route: props.route }),
+	init: ({ props }) => ({ route: props.route, menu: false }),
 	subscriptions: ({ model }) => [
 		Router.subscription(SiteRoute, model.route, (route) => Message.ChangedRoute({ route })),
 	],
 	update: {
-		ChangedRoute: ($, { route }) => $.evolve({ route }),
+		ChangedRoute: ($, { route }) => $.evolve({ route, menu: false }),
+		ClickedMenu: ($) => $.evolve({ menu: (open) => !open }),
+		ToggledMenu: ($, { open }) => $.evolve({ menu: open }),
+		ClickedMenuLink: ($) => $.evolve({ menu: false }),
 		ToggledAppearance: ($) => $.run(ToggleAppearance.make().pipe(Command.asNoop)),
 	},
 	head: ({ model: { route } }) => pageHead(route),
-	view: (h, { route }): View.Content<typeof Message.Type> => {
+	view: (h, { route, menu }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
 		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
@@ -178,16 +199,41 @@ export const Site = Html.component({
 			}
 			return h.div.attr("class", "not-found").children(h.h1.children("Page not found"), h.a.attr("href", componentIndex).children("Browse components"))
 		}
+		const docsActive = route._tag === "Home" || route._tag === "Docs" || route._tag === "Installation" || route._tag === "AiInterfaces"
+		const componentsActive = route._tag === "Components" || route._tag === "Component"
+		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview"
+		const mainLinks = () => [
+			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),
+			h.a.key("components").attrs({ href: componentIndex, "aria-current": componentsActive ? "page" : undefined }).children("Components"),
+			h.a.key("blocks").attrs({ href: blocksHref, "aria-current": blocksActive ? "page" : undefined }).children("Blocks"),
+		]
 		return h.div.attr("class", "site").children(
 			h.a.attrs({ href: "#main", class: "skip-link" }).children("Skip to content"),
+			// On phones the header keeps the brand and icons; the sections and every docs page sit in this
+			// sheet (a native popover: light dismiss, Escape, the top layer). Following a link closes it.
+			h.div
+				.attrs({ id: "site-menu", class: "site-menu", role: "dialog", "aria-label": "Menu" })
+				.popover("auto", menu)
+				.on("toggle", ({ open }) => Message.ToggledMenu({ open }))
+				.children(
+					h.div.attr("class", "site-menu-head").children(
+						h.span.attr("class", "site-menu-title").children("Menu"),
+						h.button.attrs({ type: "button", class: "site-icon-action", "aria-label": "Close menu" })
+							.on("click", Message.ToggledMenu({ open: false }))
+							.children(Icon(h, "close", 18)),
+					),
+					h.div.attr("class", "site-menu-body").onMount(CloseOnLink({})).children(
+						h.nav.attrs({ "aria-label": "Sections", class: "site-menu-sections" }).children(
+							mainLinks(),
+							h.a.key("github").attrs({ href: github }).children("GitHub", Icon(h, "diagonal", 13)),
+						),
+						DocsNav(h, current),
+					),
+				),
 			h.header.attr("class", "site-header").children(
 				h.div.attr("class", "site-header-inner").children(
 					h.a.attrs({ href: "/", class: "site-brand" }).children(h.span.attrs({ class: "wordmark-icon", "aria-hidden": "true" }), "UiContext"),
-					h.nav.attrs({ "aria-label": "Main navigation", class: "site-nav" }).children(
-						h.a.attrs({ href: "/docs", "aria-current": route._tag === "Home" || route._tag === "Docs" || route._tag === "Installation" || route._tag === "AiInterfaces" ? "page" : undefined }).children("Docs"),
-						h.a.attrs({ href: componentIndex, "aria-current": route._tag === "Components" || route._tag === "Component" ? "page" : undefined }).children("Components"),
-						h.a.attrs({ href: blocksHref, "aria-current": route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" ? "page" : undefined }).children("Blocks"),
-					),
+					h.nav.attrs({ "aria-label": "Main navigation", class: "site-nav" }).children(mainLinks()),
 					h.div.attr("class", "site-utilities").children(
 						h.a.attrs({ href: `${componentIndex}#component-search`, class: "site-icon-action", "aria-label": "Search components" }).children(Icon(h, "search", 17)),
 						h.a.attrs({ href: github, class: "github-link" }).children("GitHub", Icon(h, "diagonal", 13)),
@@ -195,6 +241,10 @@ export const Site = Html.component({
 							h.span.attr("class", "when-light").children(Icon(h, "moon"), h.span.attr("class", "visually-hidden").children("Switch to dark mode")),
 							h.span.attr("class", "when-dark").children(Icon(h, "sun"), h.span.attr("class", "visually-hidden").children("Switch to light mode")),
 						),
+						h.button.attrs({
+							type: "button", class: "site-icon-action site-menu-button", "aria-label": "Open menu",
+							"aria-controls": "site-menu", "aria-expanded": menu ? "true" : "false",
+						}).on("click", Message.ClickedMenu()).children(Icon(h, "menu", 18)),
 					),
 				),
 			),

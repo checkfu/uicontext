@@ -36,17 +36,20 @@ export const MembersSection = Html.component({
 	name: "MembersSection",
 	model: Schema.Struct({
 		people: Schema.Array(Member),
-		invitation: Schema.NullOr(Schema.Redacted(Schema.String)),
+		// a plain string so the section hydrates; `restore` keeps it out of history, and it is Redacted
+		// in the message and the Members prop, so the message log never shows it
+		invitation: Schema.NullOr(Schema.String),
 		inviting: Schema.Boolean,
 		error: Schema.NullOr(Schema.String),
 	}),
 	message: Message,
+	restore: (model) => ({ ...model, invitation: null, inviting: false }),
 }).make({
 	init: () => ({ people: start, invitation: null, inviting: false, error: null }),
 	update: {
 		RequestedInvite: ($, { email }) =>
 			$.evolve({ inviting: true, invitation: null, error: null }).run(MakeLink.make({ email })),
-		CompletedInvite: ($, { link }) => $.evolve({ inviting: false, invitation: link }),
+		CompletedInvite: ($, { link }) => $.evolve({ inviting: false, invitation: Redacted.value(link) }),
 		RequestedRole: ($, { person, role }) =>
 			role === "owner"
 				? $.evolve({ error: "There's one Owner; transfer ownership from the Owner's own settings." })
@@ -73,7 +76,7 @@ export const MembersSection = Html.component({
 						removable: model.people.filter((p) => p.id !== "u1").map((p) => p.id),
 						removeNote: "Remove them? Their pages stay; they lose access.",
 						invite: { roles: ["member", "admin"], note: "A link works once, for a week. Give an email to make it work only for that person." },
-						invitation: model.invitation,
+						invitation: model.invitation === null ? null : Redacted.make(model.invitation),
 						inviting: model.inviting,
 						error: model.error,
 						agentId: "gallery-members",

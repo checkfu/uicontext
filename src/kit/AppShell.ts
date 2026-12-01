@@ -308,7 +308,7 @@ const styles = stylex.create({
 		display: { default: "block", [narrowQuery]: "none" },
 		cursor: "col-resize",
 		touchAction: "none",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		backgroundImage: {
 			default: "none",
 			":hover": `linear-gradient(${color.lineStrong}, ${color.lineStrong})`,

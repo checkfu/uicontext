@@ -9,6 +9,7 @@ import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { formatDate, isEmpty, type Item, optionOf, Outcome, Property, type PropertyKind, readValue, Value } from "./Property.ts"
+import { makeRequestNonce } from "./RequestNonce.ts"
 
 // K-FILTER: a filter bar and saved views. A filter is plain data (conditions on properties, all or
 // any), so the app can send it to its query or use `filterItems` on the client. The bar shows each
@@ -245,6 +246,9 @@ export const FilterBarModel = Schema.Struct({
 	name: Schema.String,
 	saving: Schema.optional(Schema.NullOr(Schema.String)),
 	saveError: Schema.optional(Schema.NullOr(Schema.String)),
+	/** a per-instance prefix for save requests, re-seeded on restore; `seq` counts requests under it */
+	nonce: Schema.String,
+	seq: Schema.Number,
 })
 export type FilterBarModel = typeof FilterBarModel.Type
 
@@ -484,7 +488,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 	},
@@ -515,7 +519,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	row: { display: "flex", alignItems: "center", gap: space.sm, justifyContent: "flex-end" },
 	saveView: { display: "contents" },
@@ -523,17 +527,15 @@ const styles = stylex.create({
 	note: { color: color.faint, fontSize: font.xs },
 })
 
-let nextSaveRequest = 0
-
 export const FilterBar = Html.component({
 	name: "FilterBar",
 	props: FilterBarProps,
 	model: FilterBarModel,
 	message: FilterBarMessage,
 	events: FilterBarEvents,
-	restore: (model) => ({ ...model, open: null, saving: null }),
+	restore: (model) => ({ ...model, open: null, saving: null, nonce: makeRequestNonce(), seq: 0 }),
 }).make({
-	init: () => ({ open: null, query: "", name: "" }),
+	init: () => ({ open: null, query: "", name: "", nonce: makeRequestNonce(), seq: 0 }),
 	subscriptions: ($) => {
 		const outcome = $.props.saveViewOutcome
 		return [
@@ -603,8 +605,8 @@ export const FilterBar = Html.component({
 						FilterBarEvents.RequestedSaveView({ view: null, label: name, filter }),
 					)
 				}
-				const request = `${Date.now().toString(36)}.${++nextSaveRequest}`
-				return $.evolve({ name: label ?? model.name, saving: request, saveError: null }).emit(
+				const request = `${model.nonce}.${model.seq}`
+				return $.evolve({ name: label ?? model.name, saving: request, saveError: null, seq: model.seq + 1 }).emit(
 					FilterBarEvents.RequestedSaveView({ view: null, label: name, filter, request }),
 				)
 			},

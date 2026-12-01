@@ -108,6 +108,13 @@ const styles = stylex.create({
 	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	// in a narrow container, the trigger and duration columns give way to the actions (both are in the detail)
 	wide: { display: { default: null, "@container (max-width: 760px)": "none" } },
+	// in a narrow container the actions stay pinned to the end while the other columns scroll
+	actionsCell: {
+		position: { default: null, "@container (max-width: 760px)": "sticky" },
+		insetInlineEnd: 0,
+		backgroundColor: { default: null, "@container (max-width: 760px)": color.panel },
+	},
+	actionsSelected: { backgroundColor: { default: null, "@container (max-width: 760px)": color.selected } },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, color: color.fg },
 	th: {
 		paddingInline: space.md,
@@ -512,7 +519,7 @@ export const RunHistory = Html.component({
 							.key("cost")
 							.attrs(sx(styles.td, styles.num))
 							.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
-					h.td.key("actions").attrs(sx(styles.td)).children(
+					h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected)).children(
 						h.div.attrs(sx(styles.actions)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })

@@ -23,8 +23,17 @@ const pulse = stylex.keyframes({
 	"100%": { opacity: 1 },
 })
 
+const appear = stylex.keyframes({ from: { opacity: 0 } })
+
 const styles = stylex.create({
-	skeleton: { display: "flex", flexDirection: "column", gap: space.md, paddingBlock: space.xs },
+	// waits a moment before it shows, so a fast load never flashes a placeholder
+	skeleton: {
+		display: "flex", flexDirection: "column", gap: space.md, paddingBlock: space.xs,
+		animationName: { default: appear, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "300ms",
+		animationDelay: "150ms",
+		animationFillMode: "both",
+	},
 	bar: {
 		height: 12,
 		borderRadius: radius.sm,

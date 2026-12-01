@@ -282,7 +282,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		color: "inherit",
 		textDecoration: "none",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: radius.md },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 },
@@ -375,7 +375,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	choiceWhen: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	empty: { padding: space.xxl, textAlign: "center", color: color.faint },

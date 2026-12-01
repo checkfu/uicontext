@@ -233,7 +233,9 @@ const noInvitation = { id: "", code: Redacted.make("") }
 
 /**
  * K-AUTH: sign in, or make an account from the owner's claim link or an invitation. One form with
- * real inputs (autocomplete, constraint validation); the password stays Redacted in the Model. An
+ * real inputs (autocomplete, constraint validation). The password is a plain string in the Model so
+ * the screen hydrates, cleared by `restore` so it never reaches history; it is Redacted in messages
+ * and Command args, so the message log never shows it. An
  * invitation link is read first: an expired one says so, and one sent to an email fills it in.
  * Agents get no contract here: they never type credentials.
  */
@@ -243,10 +245,11 @@ export const AuthScreenNoDeps = Html.component({
 	model: Schema.Struct({
 		email: Schema.NullOr(Schema.String),
 		name: Schema.String,
-		password: Schema.Redacted(Schema.String),
+		password: Schema.String,
 		error: Schema.NullOr(Schema.String),
 	}),
 	message: AuthMessage,
+	restore: (model) => ({ ...model, password: "" }),
 	queries: {
 		invitation: {
 			query: Invitation,
@@ -256,18 +259,18 @@ export const AuthScreenNoDeps = Html.component({
 	},
 }).make({
 	// email is null until the person types, so an invitation's email can fill it in
-	init: () => ({ email: null, name: "", password: Redacted.make(""), error: null }),
+	init: () => ({ email: null, name: "", password: "", error: null }),
 	update: {
 		ChangedEmail: ($, { email }) => $.evolve({ email, error: null }),
 		ChangedName: ($, { name }) => $.evolve({ name, error: null }),
-		ChangedPassword: ($, { password }) => $.evolve({ password, error: null }),
+		ChangedPassword: ($, { password }) => $.evolve({ password: Redacted.value(password), error: null }),
 		SubmittedForm: ($) =>
 			$.run(
 				Authenticate.make({
 					arrival: $.props.arrival,
 					email: $.model.email ?? invitedEmail($.queries.invitation) ?? "",
 					name: $.model.name,
-					password: $.model.password,
+					password: Redacted.make($.model.password),
 				}),
 			),
 		SucceededAuth: ($) => $.evolve({ error: null }),
@@ -334,7 +337,7 @@ export const AuthScreenNoDeps = Html.component({
 									minlength: "8",
 									...sx(field.input),
 								})
-								.value(Redacted.value(model.password))
+								.value(model.password)
 								.on("input", ({ value }) => AuthMessage.ChangedPassword({ password: Redacted.make(value) })),
 						],
 					}),

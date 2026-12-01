@@ -37,7 +37,7 @@ const styles = stylex.create({
 		lineHeight: 1.5,
 		paddingBlock: space.xs,
 		paddingInline: space.lg,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: {
 			default: "none",
 			":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,

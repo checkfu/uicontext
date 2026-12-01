@@ -55,6 +55,8 @@ const PickerAgent = Agent.contract({
 	},
 })
 
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
 const styles = stylex.create({
 	trigger: {
 		display: "flex",
@@ -79,6 +81,10 @@ const styles = stylex.create({
 	compact: { height: 28, width: "auto", paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	content: {
+		// opens with a short fade and lift from the trigger
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "160ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 240,
 		margin: 0,
 		padding: 0,
@@ -105,7 +111,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
 	list: { maxHeight: 288, overflowY: "auto", padding: space.xs, margin: 0 },
@@ -118,12 +124,12 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		fontSize: font.base,
 		cursor: "default",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		backgroundColor: "transparent",
 	},
 	highlighted: { backgroundColor: color.hover },
 	open: { backgroundColor: color.hover },
-	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
+	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	itemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	check: { fontSize: font.sm, color: color.muted },
 	empty: { paddingInline: space.md, paddingBlock: space.md, fontSize: font.sm, color: color.faint },

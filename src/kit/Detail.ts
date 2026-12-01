@@ -211,6 +211,8 @@ const DetailAgent = Agent.contract({
 
 // --- styles ----------------------------------------------------------------------------------------------
 
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
 const styles = stylex.create({
 	root: {
 		display: "flex",
@@ -261,7 +263,7 @@ const styles = stylex.create({
 		font: "inherit",
 		resize: "none",
 		fieldSizing: "content",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: `inset 0 0 0 1px ${color.fg}, 0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	},
 	actions: { display: "flex", gap: space.sm, flexShrink: 0 },
@@ -369,7 +371,7 @@ const styles = stylex.create({
 		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
 		color: color.fg,
 		font: "inherit",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	form: { display: "contents" },
 	check: { margin: 0, accentColor: color.accent },
@@ -394,8 +396,12 @@ const styles = stylex.create({
 	},
 	skeletonTitle: { height: 28, width: "60%", borderRadius: radius.md, backgroundColor: color.hover },
 	skeletonLine: { height: 12, borderRadius: radius.sm, backgroundColor: color.hover },
-	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
+	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	menu: {
+		// opens with a short fade and lift from the trigger
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "160ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 240,
 		overflow: "hidden",
 		borderRadius: radius.lg,
@@ -419,7 +425,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	menuList: { maxHeight: 280, overflowY: "auto", padding: space.xs },
 	menuItem: {
@@ -431,7 +437,7 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		fontSize: font.sm,
 		cursor: "default",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		backgroundColor: {
 			default: "transparent",
 			":is([data-highlighted])": color.hover,

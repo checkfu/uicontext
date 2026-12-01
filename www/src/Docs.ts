@@ -25,7 +25,10 @@ const docGroups = [
 ] as const
 
 export const DocsSidebar = <M>(h: Html.H<M>, current: string): View.Content<M> =>
-	h.aside.attr("class", "docs-sidebar").children(
+	h.aside.attr("class", "docs-sidebar").children(DocsNav(h, current))
+
+/** The documentation links, in the sidebar on wide screens and in the menu sheet on phones. */
+export const DocsNav = <M>(h: Html.H<M>, current: string): View.Content<M> =>
 		h.nav.attr("aria-label", "Documentation").children(
 			h.div.attr("class", "sidebar-group").children(
 				h.h2.children("Get started"),
@@ -42,8 +45,7 @@ export const DocsSidebar = <M>(h: Html.H<M>, current: string): View.Content<M> =
 					}),
 				),
 			),
-		),
-	)
+		)
 
 export const OnThisPage = <M>(h: Html.H<M>, links: ReadonlyArray<readonly [string, string]>): View.Content<M> =>
 	h.aside.attr("class", "on-this-page").children(

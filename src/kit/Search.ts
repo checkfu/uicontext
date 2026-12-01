@@ -207,7 +207,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: { default: shadow.sm, ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,

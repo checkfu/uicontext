@@ -85,6 +85,9 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 			...sx(styles.dialog, styles[options.size ?? "md"], options.style),
 		})
 		.on("cancel", options.onClose)
+		// `close` also follows the Model's own close; only while `open` is still true is it a dismissal
+		// (the browser forced the modal shut), so the Model can decide again
+		.on("close", () => (options.open ? options.onClose : undefined))
 		.children(options.children)
 
 /** The dialog's title and an optional description, at the top. */

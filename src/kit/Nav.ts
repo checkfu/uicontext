@@ -507,6 +507,8 @@ const NavAgent = Agent.contract({
 
 // --- styles ------------------------------------------------------------------------------------------
 
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
 const styles = stylex.create({
 	nav: { display: "flex", flexDirection: "column", gap: space.lg },
 	section: { display: "flex", flexDirection: "column", gap: space.px },
@@ -656,6 +658,10 @@ const styles = stylex.create({
 	loading: { height: 28, display: "flex", alignItems: "center", color: color.faint, fontSize: font.sm },
 	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },
 	menu: {
+		// opens with a short fade and lift from the trigger
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "160ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		boxSizing: "border-box",
 		margin: 0,
 		minWidth: 180,
@@ -686,7 +692,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	menuItemActive: { backgroundColor: color.hover },
 	menuItemDanger: { color: color.danger },

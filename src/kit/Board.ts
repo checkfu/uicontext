@@ -491,7 +491,7 @@ const styles = stylex.create({
 		overflowY: "auto",
 		paddingInline: space.sm,
 		paddingBottom: space.sm,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	slot: { position: "relative" },

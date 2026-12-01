@@ -617,6 +617,8 @@ const TableAgent = Agent.contract({
 
 // --- styles ----------------------------------------------------------------------------------------------
 
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
 const styles = stylex.create({
 	root: {
 		display: "flex",
@@ -839,7 +841,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	tdEditing: { paddingInline: 0, outline: "none" },
+	tdEditing: { paddingInline: 0, outline: { default: "none", ":focus": "2px solid transparent" } },
 	tdPending: { color: color.muted },
 	tdRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
 	tdChanged: {
@@ -929,7 +931,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	form: { display: "contents" },
 	trigger: {
@@ -946,7 +948,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: "inherit",
 		font: "inherit",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxSizing: "border-box",
 	},
 	addRow: {
@@ -986,8 +988,12 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		backgroundColor: color.hover,
 	},
-	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
+	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: { default: "none", ":focus": "2px solid transparent" } },
 	menu: {
+		// opens with a short fade and lift from the trigger
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "160ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		width: 240,
 		overflow: "hidden",
 		borderRadius: radius.lg,
@@ -1011,7 +1017,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	menuList: { maxHeight: 280, overflowY: "auto", padding: space.xs },
 	menuItem: {
@@ -1023,7 +1029,7 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		fontSize: font.sm,
 		cursor: "default",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		backgroundColor: {

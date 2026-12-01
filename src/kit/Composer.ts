@@ -70,19 +70,26 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.base,
+		// 16px on touch screens, so a phone doesn't zoom into the field when it takes focus
+		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
-	row: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 32 },
+	row: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 32, minWidth: 0 },
 	spacer: { flexGrow: 1 },
 	reason: { fontSize: font.sm, color: color.warning },
 	progress: { fontSize: font.sm, color: color.muted },
 	refusal: { margin: 0, fontSize: font.sm, color: color.danger },
 	select: {
+		appearance: "none",
 		height: 28,
-		paddingInline: space.sm,
+		paddingInlineStart: space.sm,
+		paddingInlineEnd: 24,
+		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
+		backgroundRepeat: "no-repeat",
+		backgroundPosition: "right 12px center, right 8px center",
+		backgroundSize: "4px 4px",
 		borderRadius: radius.full,
 		borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover": color.hover },
@@ -91,7 +98,39 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		cursor: "pointer",
 	},
-	file: { fontSize: font.sm, color: color.muted },
+	// the native picker stays in the page for keyboards and assistive tech; a round icon button shows it
+	attach: {
+		position: "relative",
+		display: "inline-grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: 28,
+		height: 28,
+		borderRadius: radius.full,
+		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", ":hover": color.hover },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	attachDisabled: { opacity: 0.5, cursor: "not-allowed", pointerEvents: "none" },
+	file: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden", clipPath: "inset(50%)" },
+	attachIcon: { display: "block", width: 16, height: 16 },
+	files: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, overflow: "hidden" },
+	fileName: {
+		minWidth: 0,
+		maxWidth: 160,
+		paddingInline: space.sm,
+		height: 24,
+		lineHeight: "24px",
+		borderRadius: radius.full,
+		backgroundColor: color.hover,
+		color: color.muted,
+		fontSize: font.xs,
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+	},
 	// a round ink button with an arrow, the shape people know from chat apps
 	send: {
 		width: 32,
@@ -267,10 +306,27 @@ export const Composer = Html.component({
 							.on("change", ({ value }) => ComposerMessage.ChangedMode({ mode: value }))
 							.children(...(h.props.modes ?? []).map((m) => h.option.attrs({ value: m.id }).children(m.label))),
 					h.props.attachments === true &&
-						h.input.key(model.submission?.accepted ?? "attachments")
-							.attrs({ type: "file", multiple: "", "aria-label": "Attach files", ...sx(styles.file) })
-							.disabled(sending)
-							.on("change", ({ files }) => ComposerMessage.PickedFiles({ names: files.map((f) => f.name) })),
+						h.label.key("attach").attrs({ title: "Attach files", ...sx(styles.attach, sending && styles.attachDisabled) }).children(
+							h.svg
+								.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.attachIcon) })
+								.children(
+									h.path.attrs({
+										d: "m13.5 7.5-5.3 5.3a3.2 3.2 0 0 1-4.5-4.5l5.6-5.6a2.1 2.1 0 0 1 3 3L6.7 11.3a1 1 0 0 1-1.5-1.5l5-5",
+										stroke: "currentColor",
+										"stroke-width": "1.5",
+										"stroke-linecap": "round",
+										"stroke-linejoin": "round",
+									}),
+								),
+							h.input.key(model.submission?.accepted ?? "attachments")
+								.attrs({ type: "file", multiple: "", "aria-label": "Attach files", ...sx(styles.file) })
+								.disabled(sending)
+								.on("change", ({ files }) => ComposerMessage.PickedFiles({ names: files.map((f) => f.name) })),
+						),
+					model.files.length > 0 &&
+						h.span.key("files").attrs({ "aria-label": "Attached files", role: "list", ...sx(styles.files) }).children(
+							...model.files.map((name, i) => h.span.key(`${i}:${name}`).attrs({ role: "listitem", title: name, ...sx(styles.fileName) }).children(name)),
+						),
 					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
 					sending && h.span.key("progress").attrs({ role: "status", ...sx(styles.progress) })
 						.children(h.props.busy === true ? "Queuing…" : "Sending…"),

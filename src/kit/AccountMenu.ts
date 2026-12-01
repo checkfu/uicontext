@@ -132,6 +132,8 @@ const AccountMenuAgent = Agent.contract({
 	},
 })
 
+const menuEnter = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px) scale(0.98)" } })
+
 const styles = stylex.create({
 	trigger: {
 		display: "flex",
@@ -171,6 +173,10 @@ const styles = stylex.create({
 		fontWeight: 600,
 	},
 	menu: {
+		// opens with a short fade and lift from the trigger
+		animationName: { default: menuEnter, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "160ms",
+		animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
 		boxSizing: "border-box",
 		margin: 0,
 		minWidth: 240,
@@ -217,7 +223,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		textDecoration: "none",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	entryActive: { backgroundColor: color.hover },
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

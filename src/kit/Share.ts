@@ -418,7 +418,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		cursor: "pointer",
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,
