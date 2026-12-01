@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui"
+import { Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
 import { color, font, radius, space } from "../tokens.stylex.ts"
@@ -26,7 +26,7 @@ export const CalendarProps = Schema.Struct({
 	dateKey: Schema.optional(Schema.String),
 	/** the links to the months around this one, printed by the app (see `shiftMonth`) */
 	links: Schema.optional(Schema.Struct({ previous: Schema.String, next: Schema.String, today: Schema.String })),
-	/** today, "2026-12-03"; the device's date by default */
+	/** today, "2026-12-03"; the device's date by default, read once the calendar is in the page */
 	today: Schema.optional(Schema.String),
 	/** the first day of the week, 0 (Sunday) to 6; Sunday by default */
 	weekStart: Schema.optional(Schema.Number),
@@ -35,13 +35,17 @@ export const CalendarProps = Schema.Struct({
 })
 export type CalendarProps = typeof CalendarProps.Type
 
-// the month and its records come from props: nothing of its own to keep
-const CalendarModel = Schema.Struct({})
+// The month and its records come from props. `today` is the device's date when the app doesn't pass one.
+// The view never reads the clock: a server or build-time render would bake in its own date and the client
+// could disagree on hydration. So `init` leaves it null and the `ReadToday` mount, which runs only in the
+// browser after hydration, fills it in. Until then no day is marked as today.
+const CalendarModel = Schema.Struct({ today: Schema.NullOr(Schema.String) })
 type CalendarModel = typeof CalendarModel.Type
 
 export const CalendarMessage =UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
 	ChoseMonth: { month: Schema.String },
+	CompletedReadToday: { today: Schema.String },
 })
 
 export const CalendarEvents = UiSchema.TaggedEnum({
@@ -66,6 +70,9 @@ export const shiftMonth = (month: string, by: number): string => {
 }
 
 const localToday = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+
+/** Reads the device's date. A mount, so it never runs on the server and the first client render matches it. */
+const ReadToday = Mount.make("Calendar.ReadToday", {}, (_node: HTMLElement) => Effect.sync(() => localToday()))
 
 /** The weeks shown for a month: whole weeks from `weekStart`, each seven "YYYY-MM-DD" days. */
 export const weeksOf = (month: string, weekStart = 0): ReadonlyArray<ReadonlyArray<string>> => {
@@ -236,15 +243,16 @@ export const Calendar = Html.component({
 	message: CalendarMessage,
 	events: CalendarEvents,
 }).make({
-	init: () => ({}),
+	init: () => ({ today: null }),
 	subscriptions: ($) => [CalendarAgent($)],
 	update: {
 		ActivatedRecord: ($, { item }) =>
 			$.props.items.some((i) => i.id === item) ? $.emit(CalendarEvents.RequestedOpen({ item })) : $.model,
 		ChoseMonth: ($, { month }) =>
 			MONTH.test(month) && month !== $.props.month ? $.emit(CalendarEvents.RequestedMonth({ month })) : $.model,
+		CompletedReadToday: ($, { today }) => $.evolve({ today }),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const props = h.props
 		const date = dateProperty(props)
 		if (date === undefined) {
@@ -253,11 +261,12 @@ export const Calendar = Html.component({
 				hint: "A calendar places records on a date field. Add one to see these records by date.",
 			})
 		}
-		const month = monthOf(props.month)
+		const today = props.today ?? model.today
+		// a month that isn't one falls back to today's; before the date is known, to January 1970
+		const month = MONTH.test(props.month) ? props.month : (today?.slice(0, 7) ?? "1970-01")
 		const weekStart = Math.min(6, Math.max(0, Math.trunc(props.weekStart ?? 0)))
 		const weeks = weeksOf(month, weekStart)
 		const days = byDay(props, date.key)
-		const today = props.today ?? localToday()
 		const [y = 1970, m = 1] = month.split("-").map(Number)
 		const title = new Intl.DateTimeFormat(props.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
 			new Date(Date.UTC(y, m - 1, 1)),
@@ -274,7 +283,10 @@ export const Calendar = Html.component({
 					h.a.attrs({ href: props.links.next, "aria-label": "Next month", ...sx(styles.nav) }).children("Next →"),
 				],
 			),
-			h.table.attrs({ "aria-labelledby": titleId, ...sx(styles.table) }).children(
+			h.table
+				.attrs({ "aria-labelledby": titleId, ...sx(styles.table) })
+				.onMount(ReadToday({}).pipe(Mount.map((today) => CalendarMessage.CompletedReadToday({ today }))))
+				.children(
 				h.thead.children(
 					h.tr.children(
 						...weeks[0]!.map((day) => {

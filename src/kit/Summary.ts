@@ -190,6 +190,7 @@ const styles = stylex.create({
 	notice: { margin: 0, fontSize: font.sm, color: color.danger },
 	refused: { color: color.muted },
 	idle: { margin: 0, fontSize: font.sm, color: color.muted },
+	staleReason: { margin: 0, fontSize: font.xs, color: color.muted },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
 
@@ -253,11 +254,13 @@ export const Summary = Html.component({
 						h.h3.attrs(sx(styles.title)).children(p.title),
 						stale &&
 							h.span
-								.attrs({ title: p.staleReason ?? "Its inputs changed since it was written", ...sx(styles.staleMark) })
+								.attrs(sx(styles.staleMark))
 								.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.staleDot) }), "Out of date"),
 						h.span.attrs(sx(styles.spacer)),
 						regenerate,
 					),
+				// why it's out of date, in view: a title on the mark never showed on touch or focus
+				stale && h.p.attrs(sx(styles.staleReason)).children(p.staleReason ?? "Its inputs changed since it was written."),
 				p.status === "idle" &&
 					h.div.attrs(sx(styles.footer)).children(
 						h.p.attrs(sx(styles.idle)).children(p.usage ?? "Not generated yet."),

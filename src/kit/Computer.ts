@@ -347,6 +347,7 @@ const styles = stylex.create({
 	bannerPerson: { backgroundColor: color.raised },
 	bannerText: { flexGrow: 1, minWidth: 0, margin: 0, lineHeight: 1.45 },
 	bannerStrong: { fontWeight: 600 },
+	why: { fontSize: font.xs, color: color.muted },
 	rec: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	link: {
 		color: color.accent,
@@ -507,13 +508,18 @@ export const ComputerView = Html.component({
 							.disabled(!canRecord(p, false))
 							.on("click", ComputerViewMessage.ClickedStopRecording())
 							.children(pending === "record" ? "Stopping…" : "Stop recording"),
-					...(p.actions ?? []).map((a) =>
-						Button(h, { size: "sm", emphasis: "ghost", tone: a.confirm === undefined ? "neutral" : "danger" })
-							.attrs({ title: a.disabled })
-							.disabled(!canAct(p, a.id))
-							.on("click", ComputerViewMessage.ClickedAction({ action: a.id }))
-							.children(pending === a.id ? `${a.label}…` : a.label),
-					),
+					// an action that's off says why beside it, not in a title that touch and focus never show
+					...(p.actions ?? []).flatMap((a) => {
+						const whyId = h.id(`action-${a.id}-why`)
+						return [
+							Button(h, { size: "sm", emphasis: "ghost", tone: a.confirm === undefined ? "neutral" : "danger" })
+								.attrs({ "aria-describedby": a.disabled === undefined ? undefined : whyId })
+								.disabled(!canAct(p, a.id))
+								.on("click", ComputerViewMessage.ClickedAction({ action: a.id }))
+								.children(pending === a.id ? `${a.label}…` : a.label),
+							a.disabled !== undefined && h.span.attrs({ id: whyId, ...sx(styles.why) }).children(a.disabled),
+						]
+					}),
 					p.href !== undefined && h.a.attrs({ href: p.href, target: "_blank", rel: "noopener", ...sx(styles.link) }).children("Open"),
 				),
 			),

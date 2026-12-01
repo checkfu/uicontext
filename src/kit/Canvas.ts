@@ -9,6 +9,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
+import { Tip } from "../Tip.ts"
 import { Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
 
@@ -103,7 +104,8 @@ export const WorkflowCanvasProps = Schema.Struct({
 })
 export type WorkflowCanvasProps = typeof WorkflowCanvasProps.Type
 
-const WorkflowCanvasModel = Schema.Struct({ confirming: Schema.NullOr(Schema.String) })
+// `tip` is the step whose move handle shows its tooltip
+const WorkflowCanvasModel = Schema.Struct({ confirming: Schema.NullOr(Schema.String), tip: Schema.NullOr(Schema.String) })
 type WorkflowCanvasModel = typeof WorkflowCanvasModel.Type
 
 const WorkflowCanvasMessage = UiSchema.TaggedEnum({
@@ -114,6 +116,8 @@ const WorkflowCanvasMessage = UiSchema.TaggedEnum({
 	ConfirmedRemove: {},
 	ClickedCancelRemove: {},
 	ClickedEdit: {},
+	RequestedOpenHandleTip: { step: Schema.String },
+	RequestedCloseHandleTip: { step: Schema.String },
 })
 
 export const WorkflowCanvasEvents = UiSchema.TaggedEnum({
@@ -462,8 +466,9 @@ export const WorkflowCanvas = Html.component({
 	model: WorkflowCanvasModel,
 	message: WorkflowCanvasMessage,
 	events: WorkflowCanvasEvents,
+	restore: (model) => ({ ...model, tip: null }),
 }).make({
-	init: () => ({ confirming: null }),
+	init: () => ({ confirming: null, tip: null }),
 	subscriptions: ($) => [WorkflowCanvasAgent($)],
 	update: {
 		ClickedStep: ($, { step }) =>
@@ -485,6 +490,8 @@ export const WorkflowCanvas = Html.component({
 		},
 		ClickedCancelRemove: ($) => $.evolve({ confirming: null }),
 		ClickedEdit: ($) => ($.props.readOnly === undefined ? $.model : $.emit(WorkflowCanvasEvents.RequestedEdit())),
+		RequestedOpenHandleTip: ($, { step }) => $.evolve({ tip: step }),
+		RequestedCloseHandleTip: ($, { step }) => ($.model.tip === step ? $.evolve({ tip: null }) : $.model),
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -503,7 +510,7 @@ export const WorkflowCanvas = Html.component({
 						.attrs({
 							type: "button",
 							"aria-label": `Add a step after ${after}`,
-							title: full(p) ? fullText : `Add a step after ${after}`,
+							title: `Add a step after ${after}`,
 							...sx(styles.add),
 						})
 						.disabled(!adding)
@@ -628,11 +635,17 @@ export const WorkflowCanvas = Html.component({
 													s.canMove !== false &&
 														p.can.includes("move") &&
 														p.readOnly === undefined &&
-														sortable
-															.handle({ element: h.button, id: s.id })
+														Tip(h, {
+															key: s.id,
+															open: model.tip === s.id && moving === undefined,
+															text: "Drag, or press to move with the arrow keys",
+															onRequestedOpen: WorkflowCanvasMessage.RequestedOpenHandleTip({ step: s.id }),
+															onRequestedClose: WorkflowCanvasMessage.RequestedCloseHandleTip({ step: s.id }),
+															trigger: (tooltip) =>
+														tooltip.trigger(sortable
+															.handle({ element: h.button, id: s.id }))
 															.attrs({
 																"aria-label": `Move ${name(s)}`,
-																title: "Drag, or press to move with the arrow keys",
 																...sx(styles.handle, moving?.id === s.id && styles.handleMoving),
 															})
 															.children(
@@ -645,6 +658,7 @@ export const WorkflowCanvas = Html.component({
 																		]),
 																	),
 															),
+														}),
 												),
 												addButton(path, offset + i + 1, name(s), i === sortableSteps.length - 1 && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0),
 												branches(s),

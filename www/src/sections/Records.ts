@@ -120,7 +120,8 @@ export const RecordsSection = Html.component({
 									items: dated.map((item, i) => (i === 3 ? { ...item, href: undefined } : item)),
 									properties: sampleProperties,
 									month: model.month,
-									today: "2026-12-03",
+									// no `today`: the prerendered page marks no day, and the calendar marks the
+									// reader's own date once it hydrates, so the build date never shows
 									agentId: "gallery-calendar",
 								},
 								onEmit: {

@@ -89,6 +89,18 @@ describe("Activity", () => {
 		expect(html).not.toContain("created the record")
 	})
 
+	it("says in view why Restore is off, and each Restore names the reason", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Activity, {
+			label: "Activity", entries, restoreDisabled: "A generation is in progress",
+		}))
+		const id = /<p id="([^"]+)"[^>]*>A generation is in progress<\/p>/u.exec(html)?.[1]
+		expect(id).toBeDefined()
+		const restore = /<button[^>]*>Restore[^<]*<\/button>/u.exec(html)?.[0] ?? ""
+		expect(restore).toContain("disabled")
+		expect(restore).toContain(`aria-describedby="${id}"`)
+		expect(html).not.toContain('title="A generation is in progress"')
+	})
+
 	it("reports the newest fifteen entries in the supplied order to the agent", () => run(Effect.gen(function* () {
 		const newest = Array.from({ length: 24 }, (_, i) => ({ id: `e${i}`, by: ada, action: `revision ${i}`, at: "2026-11-29T10:00:00Z" }))
 		const page = yield* agentPage(Activity, { label: "Revisions", entries: newest, order: "newest-first", presentation: "compact" }, ["Activity.*"])

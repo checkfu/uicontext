@@ -102,6 +102,22 @@ describe("K-CALENDAR", () => {
 		expect(html).toMatch(/<a href="\?month=2026-11" aria-label="Previous month"/u)
 	})
 
+	it("never reads the clock while rendering: today comes from props, or after hydration", async () => {
+		const { today: _today, ...withoutToday } = calendar
+		const html = await renderHtml(Calendar, withoutToday)
+		expect(html).toContain("December 2026")
+		expect(html).not.toContain("aria-current")
+		await Effect.runPromise(
+			Effect.scoped(
+				Effect.map(Story.make(Calendar, withoutToday), (s) => {
+					s.send(CalendarMessage.CompletedReadToday({ today: "2026-12-03" })).check((c) =>
+						expect(c.model.today).toBe("2026-12-03"),
+					)
+				}),
+			),
+		)
+	})
+
 	it("says when there's no date field to place records on", async () => {
 		const html = await renderHtml(Calendar, { ...calendar, properties: properties.filter((p) => p.kind !== "date") })
 		expect(html).toContain("No date field")

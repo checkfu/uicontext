@@ -242,6 +242,7 @@ const cardStyles = stylex.create({
 	},
 	side: { position: "relative", display: "flex", alignItems: "center", gap: space.xs },
 	star: { fontSize: font.lg, color: color.faint },
+	reason: { margin: 0, fontSize: font.xs, color: color.muted },
 	starOn: { fontSize: font.lg, color: color.warning },
 	access: { position: "relative", marginTop: space.sm },
 	asked: { margin: 0, marginTop: space.sm, fontSize: font.xs, color: color.faint },
@@ -304,6 +305,9 @@ export const AgentCard = Html.component({
 					),
 				p.access === "requested" &&
 					h.p.attrs({ role: "status", ...sx(cardStyles.asked) }).children("Access requested"),
+				// why the star is off, in view: a disabled button takes no focus and a title never showed on touch
+				p.primary?.disabled !== undefined &&
+					h.p.attrs({ id: reasonId, ...sx(cardStyles.reason) }).children(p.primary.disabled),
 			),
 			h.div.attrs(sx(cardStyles.side)).children(
 				p.primary !== undefined &&
@@ -317,12 +321,11 @@ export const AgentCard = Html.component({
 							"aria-pressed": p.primary.on ? "true" : "false",
 							"aria-label": primaryLabel,
 							"aria-describedby": p.primary.disabled === undefined ? undefined : reasonId,
-							title: p.primary.disabled ?? primaryLabel,
+							title: primaryLabel,
 						})
 						.disabled(!canStar(p))
 						.on("click", AgentCardMessage.ClickedPrimary())
 						.children(h.span.attrs({ "aria-hidden": "true" }).children(p.primary.on ? "★" : "☆")),
-				p.primary?.disabled !== undefined && h.span.attrs({ id: reasonId, hidden: "" }).children(p.primary.disabled),
 			),
 			(p.refusal ?? null) !== null &&
 				h.div.attrs(sx(cardStyles.refusal)).children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
@@ -725,7 +728,8 @@ const styles = stylex.create({
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	h2: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
 	versionNote: { margin: 0, fontSize: font.sm, color: color.faint },
-	headActions: { display: "flex", gap: space.sm, alignItems: "center" },
+	headActions: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: space.sm, alignItems: "center" },
+	publishReason: { fontSize: font.xs, color: color.muted },
 	fieldset: {
 		display: "flex",
 		flexDirection: "column",
@@ -989,11 +993,16 @@ export const AgentEditor = Html.component({
 										? versionWords[version.state].label
 										: `${versionWords[version.state].label} · ${version.label}`,
 							}),
+						// why Publish is off, in view rather than in a title
+						p.can.includes("publish") &&
+							(version?.state === "draft" || version?.state === "changed") &&
+							dirty.length > 0 &&
+							h.span.attrs({ id: `${base}-publish-why`, ...sx(styles.publishReason) }).children("Save your changes first"),
 						p.can.includes("publish") &&
 							(version?.state === "draft" || version?.state === "changed") &&
 							Button(h, { size: "sm", tone: "primary" })
 								.disabled(!canPublish(model, p))
-								.attrs({ title: dirty.length > 0 ? "Save your changes first" : undefined })
+								.attrs({ "aria-describedby": dirty.length > 0 ? `${base}-publish-why` : undefined })
 								.on("click", AgentEditorMessage.ClickedPublish())
 								.children(pending === "publish" ? "Publishing…" : "Publish"),
 					),

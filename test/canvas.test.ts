@@ -102,6 +102,9 @@ describe("WorkflowCanvas", () => {
 				expect(html).toContain('aria-label="Action 2. Create contact, Needs setup"')
 				expect(html).toContain('aria-pressed="true"')
 				expect(html).toContain('aria-label="Move 3. Send email"')
+				// how to move is a tooltip that describes the handle, not a title
+				expect(html).not.toContain('title="Drag, or press to move with the arrow keys"')
+				expect(html).toMatch(/role="tooltip"[^>]*>Drag, or press to move with the arrow keys</u)
 				expect(html).not.toContain('aria-label="Move 1. New form response"')
 				expect(html).toContain('aria-label="Add a step after 2. Create contact"')
 				expect(html).toContain('aria-label="Add a step after B"')

@@ -264,6 +264,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	full: { fontSize: font.xs, color: color.muted },
 	// one card of hairline-separated rows
 	list: {
 		display: "flex",
@@ -603,9 +604,15 @@ export const SkillLibrary = Html.component({
 					h.span
 						.attrs(sx(styles.count))
 						.children(`${new Intl.NumberFormat().format(p.limit.used)} of ${new Intl.NumberFormat().format(p.limit.max)}`),
+				// at the limit, the reason New is off shows beside it rather than in a title
+				p.can.includes("create") &&
+					full(p) &&
+					h.span
+						.attrs({ id: `skills-${p.id}-full`, ...sx(styles.full) })
+						.children(`You've reached the limit of ${p.limit?.max} ${noun}s.`),
 				p.can.includes("create") &&
 					Button(h, { size: "sm", tone: "primary" })
-						.attrs({ title: full(p) ? `You've reached the limit of ${p.limit?.max} ${noun}s.` : undefined })
+						.attrs({ "aria-describedby": full(p) ? `skills-${p.id}-full` : undefined })
 						.disabled(full(p) || model.editing !== null || !idle(p))
 						.on("click", SkillLibraryMessage.ClickedNew())
 						.children(`New ${noun}`),

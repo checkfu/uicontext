@@ -229,6 +229,7 @@ const styles = stylex.create({
 	rowHint: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
 	from: { color: color.faint, fontSize: font.sm },
 	locked: { color: color.faint, fontSize: font.sm },
+	why: { display: "flex", flexDirection: "column", gap: space.xxs, flexBasis: "100%", color: color.muted, fontSize: font.xs },
 	segmented: {
 		display: "inline-flex",
 		flexShrink: 0,
@@ -404,7 +405,6 @@ export const ToolRules = Html.component({
 									return h.label
 										.key(mode.value)
 										.attrs({
-											title: reason,
 											...sx(
 												styles.segment,
 												checked && (effective.from === null ? styles.segmentOn : styles.segmentInherited),
@@ -425,10 +425,6 @@ export const ToolRules = Html.component({
 												.disabled(off)
 												.on("change", () => ToolRulesMessage.ChoseMode({ id: rule.id, mode: mode.value })),
 											mode.label,
-											reason !== undefined &&
-												h.span
-													.attrs({ id: `${rowId}-${mode.value}-why`, hidden: "" })
-													.children(reason),
 										)
 								}),
 							),
@@ -439,6 +435,20 @@ export const ToolRules = Html.component({
 									.attrs({ "aria-label": `Reset ${rule.name} to ${rule.inherited.from}'s setting` })
 									.on("click", ToolRulesMessage.ClickedReset({ id: rule.id }))
 									.children("Reset"),
+							// why a mode is off, in view below the row: a title on the segment never showed on touch or focus
+							modes.some((mode) => rule.unavailable?.[mode.value] !== undefined) &&
+								h.div.attrs(sx(styles.why)).children(
+									...modes.map((mode) => {
+										const reason = rule.unavailable?.[mode.value]
+										return (
+											reason !== undefined &&
+											h.span
+												.key(mode.value)
+												.attrs({ id: `${rowId}-${mode.value}-why` })
+												.children(`${mode.label}: ${reason}`)
+										)
+									}),
+								),
 						),
 					)
 				}),

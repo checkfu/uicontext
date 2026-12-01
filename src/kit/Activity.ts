@@ -261,6 +261,7 @@ const styles = stylex.create({
 	},
 	skeleton: { height: 12, marginBlock: space.md, borderRadius: radius.sm, backgroundColor: color.hover },
 	empty: { color: color.faint },
+	restoreNote: { margin: 0, fontSize: font.xs, color: color.muted },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
@@ -309,7 +310,12 @@ export const Activity = Html.component({
 
 		const earlier = hidden > 0 && h.button.key("earlier")
 			.attrs({ type: "button", ...sx(styles.earlier) }).on("click", ActivityMessage.ClickedShowEarlier()).children(`Show ${hidden} earlier`)
+		// why Restore is off, said once in view and named by each Restore button: a title never showed on
+		// touch, and a disabled button takes no focus
+		const restoreNoteId = h.id("restore-why")
+		const restoreOff = props.restoreDisabled !== undefined && props.entries.some((e) => e.restore !== undefined)
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
+			restoreOff && h.p.key("restore-why").attrs({ id: restoreNoteId, ...sx(styles.restoreNote) }).children(props.restoreDisabled ?? ""),
 			!newestFirst && earlier,
 			props.entries.length === 0 && h.p.attrs(sx(styles.empty)).children("Nothing has happened here yet."),
 			h.ol.attrs(sx(styles.list)).children(
@@ -360,7 +366,7 @@ export const Activity = Html.component({
 														.attrs({
 															type: "button",
 															disabled: props.restoreDisabled === undefined ? undefined : "",
-															title: props.restoreDisabled,
+															"aria-describedby": restoreOff ? restoreNoteId : undefined,
 															...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })),
 														})
 														.on("click", ActivityMessage.ClickedRestore({ entry: entry.id }))

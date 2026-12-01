@@ -81,6 +81,12 @@ describe("SkillLibrary", () => {
 				expect(html).toContain('aria-label="Delete Triage"')
 				expect(html).toContain("Agents stop using it. This can't be undone.")
 				expect(html).not.toContain('aria-label="Delete Deploy"')
+				// at the limit, why New is off shows in view and describes the button
+				const atLimit = (yield* HtmlServer.renderToHtml(SkillLibrary, { ...props, limit: { used: 50, max: 50 } })).html
+				expect(atLimit).toMatch(/<span id="([^"]+)"[^>]*>You've reached the limit of 50 /u)
+				expect(atLimit).not.toContain("title=\"You've reached")
+				const id = /<span id="([^"]+)"[^>]*>You've reached the limit/u.exec(atLimit)?.[1]
+				expect(atLimit).toContain(`aria-describedby="${id}"`)
 			}),
 		))
 
