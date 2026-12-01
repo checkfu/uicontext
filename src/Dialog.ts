@@ -1,6 +1,7 @@
-import type { View } from "@effect/ui"
+import { Component, Mount, type View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Effect, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
 
@@ -72,6 +73,32 @@ export interface DialogOptions<M, C extends View.Children<M>> {
 	readonly style?: Style
 }
 
+/**
+ * Keeps an Escape meant for a layer inside the dialog, such as a menu's filter or items, from also
+ * cancelling the dialog. The browser cancels a modal on the Escape keydown's default action, so a
+ * key pressed inside a popover in this dialog has that default prevented; the layer still hears the
+ * key and closes. The next Escape, from outside the layer, closes the dialog as usual.
+ */
+export const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLDialogElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Escape" || event.isComposing || !node.open) return
+					const target = event.target
+					if (!(target instanceof Element) || !node.contains(target)) return
+					const layer = target.closest("[popover]")
+					if (layer !== null && layer !== node && node.contains(layer)) event.preventDefault()
+				}
+				// added once the dialog mounts, so it runs after the app's own capture listeners
+				document.addEventListener("keydown", keydown, { capture: true })
+				return () => document.removeEventListener("keydown", keydown, { capture: true })
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
+
 export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: DialogOptions<M, C>) =>
 	h.dialog
 		.modal(options.open)
@@ -88,6 +115,7 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 		// `close` also follows the Model's own close; only while `open` is still true is it a dismissal
 		// (the browser forced the modal shut), so the Model can decide again
 		.on("close", () => (options.open ? options.onClose : undefined))
+		.onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop)))
 		.children(options.children)
 
 /** The dialog's title and an optional description, at the top. */

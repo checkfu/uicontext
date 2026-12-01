@@ -6,7 +6,7 @@
       "name": "uicontext",
       "dependencies": {
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
-        "@effect/ui-kit": "https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz",
+        "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex": "0.19.2",
         "effect": "4.1.7",
       },
@@ -106,7 +106,7 @@
 
     "@effect/ui": ["@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-b0RsW02XDOdvCfglyl3oGB1wfFpiLc/ANQa+zmKe8qS0z7Z1rTdxsa3fVZfTAlgkdxsyc0jtijYOHC1Mgh5JFQ=="],
 
-    "@effect/ui-kit": ["@effect/ui-kit@https://github.com/checkfu/uicontext/releases/download/effect-ui-kit-9d672ab-menu-escape.1/effect-ui-kit-9d672ab-menu-escape.1.tgz", { "peerDependencies": { "@effect/ui": "^0.0.0", "effect": "^4.1.6" } }, "sha512-yVjto8NCILjjrcrLjAHRr1bSLCXopvRacFE8RoYEFnIGrTX5DLmHYru8p+hqZUh2kUwMH3pUiIYJRoaWYmuixw=="],
+    "@effect/ui-kit": ["@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab", { "peerDependencies": { "@effect/ui": "^0.0.0", "effect": "^4.1.6" } }, "sha512-gvpjMtWe+f2eqOkC0QArjnknx2sbfQXcfIJqDv3su6S63+XT9KKKRW+g/W2dTEsGimovjlbiX28PEDsyCI3jEw=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
