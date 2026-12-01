@@ -325,3 +325,6 @@ code { font-family: var(--mono); }
 .contract-example summary { width: fit-content; font-weight: 600; cursor: pointer; }
 .contract-example .code-sample { max-block-size: 32rem; margin-block: .65rem; tab-size: 2; }
 .contract-example > a { font-size: .875rem; }
+
+/* The prerendered page is drawn light; follow the appearance the head script applied until the app mounts. */
+:root[data-appearance="dark"] .site { color-scheme: dark; }

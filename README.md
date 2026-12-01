@@ -130,6 +130,8 @@ Edit theme values in [tokens/source.ts](tokens/source.ts) and run `bun run token
 
 ## Deploy the website
 
+`vite build www` prerenders every page listed in [www/src/pages.ts](www/src/pages.ts) to static HTML through [www/src/entry.server.ts](www/src/entry.server.ts), writes `404.html`, `sitemap.xml` and `robots.txt`, and the browser app then replaces each page with its live copy. Add a page's path to `allPaths` when you add a route. Pages serves `404.html` with a 404 status for unknown paths. Redraw the social card and icons with `bun scripts/og-image.ts`.
+
 The Verify workflow deploys the verified `www/dist` artifact from `main` to the `uicontext` Pages project. Its GitHub `production` environment needs a `CLOUDFLARE_ACCOUNT_ID` variable and a `CLOUDFLARE_API_TOKEN` secret with Cloudflare Pages Edit permission for the production account.
 
 For a manual deploy, run the same verification suite from `main` and upload the result with Wrangler. Install Playwright Chromium (`bunx playwright install chromium`) or set `CHROME_PATH` to an existing Chrome binary.

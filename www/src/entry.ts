@@ -27,6 +27,9 @@ const appearance = (): "light" | "dark" => {
 }
 const initialAppearance = appearance()
 document.documentElement.dataset["appearance"] = initialAppearance
+// Pages are prerendered for crawlers. The app renders its own copy, in the reader's appearance.
+root.replaceChildren()
+document.getElementById("state")?.remove()
 
 const main = BrowserHost.mount(
 	Site,

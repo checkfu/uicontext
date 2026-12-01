@@ -13,7 +13,7 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client"],
+    "types": ["node", "vite/client", "@effect/ui/html/HtmlServerViteDocument"],
     "noEmit": true
   },
   "include": ["src", "registry", "www", "test", "tokens", "scripts", "vitest*.config.ts"]

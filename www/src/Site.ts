@@ -1,6 +1,6 @@
 import { Command, Component, Head, Route, Router, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Html, HtmlHead } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
@@ -10,6 +10,7 @@ import { Catalog } from "./Catalog.ts"
 import { componentIndex, componentOf } from "./components.ts"
 import { ComponentDocument, DocsLayout, Intro, Installation, aiInterfacesHref, componentLinks, installationLinks } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -40,28 +41,79 @@ const ApplyAppearance = Command.make("uicontext/ApplyAppearance", { args: { valu
 	}),
 )
 
-const github = "https://github.com/checkfu/uicontext"
+const github = repository
 
-const pageTitle = (route: typeof SiteRoute.Type) => {
-	switch (route._tag) {
-		case "Component": return componentOf(route.params.slug)?.title ?? "Page not found"
-		case "Block":
-		case "BlockPreview": return starterOf(route.params.slug)?.title ?? blockOf(route.params.slug)?.title ?? "Page not found"
-		case "Docs": return "Introduction"
-		case "AiInterfaces": return "AI interfaces"
-		case "NotFound": return "Page not found"
-		default: return route._tag
+const site = { "@type": "WebSite", "@id": `${siteUrl}/#website`, name: siteName, url: `${siteUrl}/`, description: siteDescription }
+const source = {
+	"@type": "SoftwareSourceCode",
+	"@id": `${siteUrl}/#source`,
+	name: siteName,
+	description: siteDescription,
+	codeRepository: repository,
+	license: "https://www.apache.org/licenses/LICENSE-2.0",
+	programmingLanguage: "TypeScript",
+	runtimePlatform: "Effect UI",
+}
+
+/** Title, description, canonical, social cards and structured data for the page at `route`. */
+const pageHead = (route: typeof SiteRoute.Type) => {
+	const page = pageAt(SiteRoute.printPath(route))
+	const title = page.kind === "home" ? page.title : `${page.title} · ${siteName}`
+	const url = absolute(page.path)
+	const image = absolute(ogImage.path)
+	const graph: Array<object> = [site, source]
+	if (page.kind === "component" || page.kind === "block") {
+		graph.push({
+			"@type": "SoftwareSourceCode",
+			"@id": `${url}#source`,
+			name: page.crumbs.at(-1)?.name ?? page.title,
+			description: page.description,
+			url,
+			codeRepository: repository,
+			license: "https://www.apache.org/licenses/LICENSE-2.0",
+			programmingLanguage: "TypeScript",
+			isPartOf: { "@id": `${siteUrl}/#source` },
+		})
 	}
+	if (page.crumbs.length > 0) {
+		graph.push({
+			"@type": "BreadcrumbList",
+			itemListElement: page.crumbs.map((crumb, index) => ({
+				"@type": "ListItem", position: index + 1, name: crumb.name, item: absolute(crumb.path),
+			})),
+		})
+	}
+	return [
+		Head.title(title),
+		HtmlHead.meta({ name: "description", content: page.description }),
+		HtmlHead.meta({ name: "robots", content: page.index ? "index, follow" : "noindex, follow" }),
+		page.kind === "not-found" ? null : HtmlHead.link({ rel: "canonical", href: url }),
+		HtmlHead.meta({ property: "og:type", content: page.kind === "home" ? "website" : "article" }),
+		HtmlHead.meta({ property: "og:site_name", content: siteName }),
+		HtmlHead.meta({ property: "og:title", content: title }),
+		HtmlHead.meta({ property: "og:description", content: page.description }),
+		page.kind === "not-found" ? null : HtmlHead.meta({ property: "og:url", content: url }),
+		HtmlHead.meta({ property: "og:image", content: image }),
+		HtmlHead.meta({ property: "og:image:width", content: String(ogImage.width) }),
+		HtmlHead.meta({ property: "og:image:height", content: String(ogImage.height) }),
+		HtmlHead.meta({ property: "og:image:alt", content: ogImage.alt }),
+		HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
+		HtmlHead.meta({ name: "twitter:title", content: title }),
+		HtmlHead.meta({ name: "twitter:description", content: page.description }),
+		HtmlHead.meta({ name: "twitter:image", content: image }),
+		HtmlHead.jsonLd({ "@context": "https://schema.org", "@graph": graph }, { key: "page" }),
+	].filter((entry) => entry !== null)
 }
 
 export const Site = Html.component({
 	name: "Site",
-	props: Schema.Struct({ route: SiteRoute, appearance: Appearance }),
+	// The server renders without an appearance: the browser replaces the page with the reader's.
+	props: Schema.Struct({ route: SiteRoute, appearance: Schema.optionalKey(Appearance) }),
 	model: Schema.Struct({ route: SiteRoute, appearance: Appearance }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => props,
+	init: ({ props }) => ({ route: props.route, appearance: props.appearance ?? "light" }),
 	subscriptions: ({ model }) => [
 		Router.subscription(SiteRoute, model.route, (route) => Message.ChangedRoute({ route })),
 	],
@@ -72,11 +124,7 @@ export const Site = Html.component({
 			return $.evolve({ appearance: value }).run(ApplyAppearance.make({ value }).pipe(Command.asNoop))
 		},
 	},
-	head: ({ model: { route } }) => [
-		Head.title(route._tag === "Home"
-			? "UiContext — Components for Effect UI"
-			: `${pageTitle(route)} · UiContext`),
-	],
+	head: ({ model: { route } }) => pageHead(route),
 	view: (h, { route, appearance }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
