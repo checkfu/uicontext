@@ -66,3 +66,28 @@ jobs:
           fi
           unset GH_TOKEN
           npx --yes wrangler@4.169.1 pages deploy www/dist --project-name uicontext --branch main --commit-hash "$GITHUB_SHA"
+      # Best-effort IndexNow ping (Bing, Yandex, ...) with every URL in the sitemap just deployed.
+      # Runs only after the upload succeeded, and none of these steps can fail the workflow.
+      - name: Check out the IndexNow script
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: indexnow
+          persist-credentials: false
+          sparse-checkout: scripts/indexnow.ts
+          sparse-checkout-cone-mode: false
+      - continue-on-error: true
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - name: Submit URLs to IndexNow
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$main_sha" != "$GITHUB_SHA" ]; then
+            echo "Skipping IndexNow for a build superseded by $main_sha."
+            exit 0
+          fi
+          bun indexnow/scripts/indexnow.ts www/dist/sitemap.xml
