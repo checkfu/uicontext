@@ -70,7 +70,7 @@ Edit and comment outcomes carry the same `request` string emitted by the compone
 
 ### Follow a conversation
 
-Wrap a chronological transcript in `ConversationViewport` using its `content` slot. Give the region an accessible label and set `maxHeight` in CSS pixels or size it from a constrained parent. Keep the composer outside the scroll region. New replies stay in view until the reader scrolls up. Scrolling back to the bottom or choosing Jump to latest resumes following. [Conversation example](https://www.uicontext.com/docs/components/conversation-viewport)
+Wrap a chronological transcript in `ConversationViewport` using its `content` slot. Give the region an accessible label and set `maxHeight` in CSS pixels or size it from a constrained parent. Keep the composer outside the scroll region. New replies stay in view until the reader scrolls up. Scrolling back to the bottom or choosing Jump to latest resumes following. [Conversation example](https://uicontext.com/docs/components/conversation-viewport)
 
 ### Keep a message until the app accepts it
 

@@ -5,7 +5,7 @@ import { blocks } from "../../scripts/blocks.ts"
 import { catalog } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
 
-export const siteUrl = "https://www.uicontext.com"
+export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
 export const repository = "https://github.com/checkfu/uicontext"
 export const homeTitle = "UiContext — Components for Effect UI"

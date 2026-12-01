@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: https://www.uicontext.com
+      url: https://uicontext.com
     concurrency:
       group: uicontext-pages-production
     steps:
