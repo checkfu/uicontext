@@ -12,7 +12,7 @@ npx shadcn@latest add checkfu/uicontext/form-controls
 npx shadcn@latest add checkfu/uicontext/app-shell
 ```
 
-Use `checkfu/uicontext/all` to install the full kit. You can append `#` and a commit SHA to an item address to pin the source. Each item contains the local files it imports, so pinning an item also pins its source dependencies. This includes the Apache 2.0 license.
+Use `checkfu/uicontext/all` to install the full kit. You can append `#` and a commit SHA to an item address to pin the source. Each item contains the local files it imports, so pinning an item also pins its source dependencies. This includes the MIT license.
 
 Components install under `src/ui/uicontext/components/`. The original `button` item keeps its path at `src/ui/uicontext/button.ts` and its `variant` and `size` API. The `button-family` item supplies the kit’s themed `Button` and `Toggle`.
 

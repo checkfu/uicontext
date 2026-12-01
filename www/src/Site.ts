@@ -128,7 +128,7 @@ export const Site = Html.component({
 			h.main.attrs({ id: "main", tabindex: "-1" }).children(content()),
 			h.footer.attr("class", "site-footer").children(
 				h.a.attr("href", "/").children("UiContext"),
-				h.a.attr("href", `${github}/blob/main/LICENSE`).children("Apache 2.0"),
+				h.a.attr("href", `${github}/blob/main/LICENSE`).children("MIT"),
 			),
 		)
 	},

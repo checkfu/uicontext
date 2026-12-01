@@ -1,7 +1,7 @@
 {
   "name": "uicontext",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "packageManager": "bun@1.4.2",
   "scripts": {
