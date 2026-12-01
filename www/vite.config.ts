@@ -1,7 +1,7 @@
 import { plugin as prerender } from "@effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
-import { robotsTxt, sitemapXml } from "./src/pages.ts"
+import { llmsTxt, robotsTxt, sitemapXml } from "./src/pages.ts"
 
 /** Emits robots.txt and sitemap.xml next to the client build. */
 const crawlerFiles = (): Plugin => ({
@@ -10,6 +10,7 @@ const crawlerFiles = (): Plugin => ({
 	generateBundle() {
 		this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt() })
 		this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml() })
+		this.emitFile({ type: "asset", fileName: "llms.txt", source: llmsTxt() })
 	},
 })
 

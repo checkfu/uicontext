@@ -157,4 +157,38 @@ export const sitemapXml = () =>
 		"",
 	].join("\n")
 
+/** A plain-text map of the site for language models (https://llmstxt.org). */
+export const llmsTxt = () => {
+	const link = (title: string, path: string, description: string) => `- [${title}](${absolute(path)}): ${description}`
+	const blockLinks = [...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => {
+		const entry = blockEntry(slug)
+		return entry === undefined ? [] : [link(entry.title, `/blocks/${slug}`, entry.description)]
+	})
+	return [
+		`# ${siteName}`,
+		"",
+		`> ${siteDescription}`,
+		"",
+		`Every component and block is source you own: \`npx shadcn add checkfu/uicontext/<name>\` copies it into your app. Source: ${repository}`,
+		"",
+		"## Docs",
+		"",
+		link("Installation", "/docs/installation", pageAt("/docs/installation").description),
+		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
+		link("Components", "/docs/components", pageAt("/docs/components").description),
+		link("Blocks", "/blocks", pageAt("/blocks").description),
+		"",
+		...Object.entries(catalog).flatMap(([group, entries]) => [
+			`## Components: ${group}`,
+			"",
+			...Object.entries(entries).map(([slug, [title, description]]) => link(title, `/docs/components/${slug}`, description)),
+			"",
+		]),
+		"## Blocks and app starters",
+		"",
+		...blockLinks,
+		"",
+	].join("\n")
+}
+
 export const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`

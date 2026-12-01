@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { catalog } from "../scripts/catalog.ts"
 import { starters } from "../scripts/starters.ts"
-import { allPaths, pageAt, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
+import { allPaths, llmsTxt, pageAt, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
 
 describe("site pages", () => {
 	it("prerenders every known page and nothing unknown", () => {
@@ -32,5 +32,8 @@ describe("site pages", () => {
 		expect(sitemapXml()).toContain("<loc>https://uicontext.com/docs/components/form-controls</loc>")
 		expect(sitemapPaths()).toContain("/docs/ai-interfaces")
 		expect(robotsTxt()).toContain("Sitemap: https://uicontext.com/sitemap.xml")
+		const llms = llmsTxt()
+		expect(llms.startsWith("# UiContext\n")).toBe(true)
+		for (const path of sitemapPaths().filter((p) => p !== "/")) expect(llms).toContain(`(https://uicontext.com${path})`)
 	})
 })
