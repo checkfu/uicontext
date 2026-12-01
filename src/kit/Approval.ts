@@ -41,6 +41,7 @@ const ApprovalMessage = UiSchema.TaggedEnum({ ClickedChoice: { choice: Schema.St
 
 export const ApprovalEvents = UiSchema.TaggedEnum({ Chose: { choice: Schema.String } })
 
+const narrow = "@container (max-width: 320px)"
 const styles = stylex.create({
 	// a lifted white card; the exact action sits in a gray well, the answer buttons sit bottom right
 	card: {
@@ -59,10 +60,12 @@ const styles = stylex.create({
 	heading: { display: "flex", flexDirection: "column", gap: space.xs },
 	head: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	// in a narrow column (a side panel), each label sits above its value instead of squeezing it
+	fieldsBox: { containerType: "inline-size", minWidth: 0 },
 	fields: {
 		display: "grid",
-		gridTemplateColumns: "max-content 1fr",
-		gap: `${space.sm} ${space.xl}`,
+		gridTemplateColumns: { default: "max-content 1fr", [narrow]: "minmax(0, 1fr)" },
+		gap: { default: `${space.sm} ${space.xl}`, [narrow]: `2px 0` },
 		margin: 0,
 		padding: `${space.md} ${space.lg}`,
 		borderRadius: radius.md,
@@ -70,7 +73,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
 	dt: { fontSize: font.sm, color: color.muted },
-	dd: { margin: 0, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
+	dd: { margin: 0, marginBlockEnd: { default: 0, [narrow]: { default: space.sm, ":last-child": 0 } }, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere", minWidth: 0 },
 	code: {
 		margin: 0,
 		padding: space.sm,
@@ -177,7 +180,7 @@ export const Approval = Html.component({
 					h.h3.attrs(sx(styles.title)).children(title),
 				),
 				fields.length > 0 &&
-					h.dl
+					h.div.attrs(sx(styles.fieldsBox)).children(h.dl
 						.attrs(sx(styles.fields))
 						.children(
 							...fields.flatMap((f) => [
@@ -190,7 +193,7 @@ export const Approval = Html.component({
 											: h.span.attrs(sx(f.kind === "long" && styles.long)).children(f.value),
 									),
 							]),
-						),
+						)),
 				h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
 					pending && expires !== undefined && h.span.attrs(sx(styles.note)).children(expires),
 					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),

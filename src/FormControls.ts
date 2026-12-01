@@ -4,10 +4,12 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, radius, space } from "./tokens.stylex.ts"
 
-// A native select draws its own arrow; hide it and draw a small chevron in a mid gray that reads on
-// light and dark panels, with room on the right so the value never runs under it.
+// A native select draws its own arrow; hide it and draw a small chevron with two gradient strokes in
+// the muted ink, so it follows the theme and color scheme, with room on the right so the value never
+// runs under it.
 const chevron =
-	'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%2371717a%27 stroke-width=%271.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m4.5 6.5 3.5 3.5 3.5-3.5%27/%3E%3C/svg%3E")'
+	`linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)),
+	linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
@@ -48,8 +50,8 @@ const styles = stylex.create({
 		appearance: { default: null, ":is(select)": "none" },
 		backgroundImage: { default: null, ":is(select)": chevron },
 		backgroundRepeat: "no-repeat",
-		backgroundPosition: "right 8px center",
-		backgroundSize: "16px 16px",
+		backgroundPosition: "right 16px center, right 12px center",
+		backgroundSize: "4px 4px",
 		paddingInlineEnd: { default: null, ":is(select)": 32 },
 		cursor: { default: null, ":is(select)": "pointer" },
 		"::placeholder": { color: color.faint },

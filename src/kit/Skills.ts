@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -334,7 +334,7 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		backgroundColor: { default: color.lineStrong, ":checked": color.fg },
 		transitionProperty: "background-color",
-		transitionDuration: "120ms",
+		transitionDuration: motion.fast,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -349,7 +349,7 @@ const styles = stylex.create({
 			borderRadius: radius.full,
 			backgroundColor: color.panel,
 			transitionProperty: "translate",
-			transitionDuration: "120ms",
+			transitionDuration: motion.fast,
 		},
 		":checked::before": { translate: "12px 0" },
 	},
