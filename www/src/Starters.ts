@@ -15,6 +15,8 @@ const demos = {
 	"personal-assistant": Component.lazy("PersonalAssistant", () => import("../../src/blocks/starters/PersonalAssistant.ts").then((m) => m.PersonalAssistant)),
 } as const
 
+export const preloadDemo = (slug: StarterSlug): Promise<void> => demos[slug].preload()
+
 const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string): View.Content<M> => {
 	const Preview = demos[slug]
 	return Preview(h, { key, fallback: (result) => h.p.attrs({ role: "status", class: "preview-wait" }).children(

@@ -326,5 +326,8 @@ code { font-family: var(--mono); }
 .contract-example .code-sample { max-block-size: 32rem; margin-block: .65rem; tab-size: 2; }
 .contract-example > a { font-size: .875rem; }
 
-/* The prerendered page is drawn light; follow the appearance the head script applied until the app mounts. */
-:root[data-appearance="dark"] .site { color-scheme: dark; }
+/* Markup that differs by appearance renders both ways; this shows the reader's. */
+:root:not([data-appearance="dark"]) .when-dark,
+:root[data-appearance="dark"] .when-light { display: none; }
+.appearance-toggle { position: relative; }
+.appearance-toggle > span { display: contents; }

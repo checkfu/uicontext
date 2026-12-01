@@ -129,7 +129,11 @@ const ContractExample = Component.lazy("ContractExample", () =>
 	import("./ContractExample.ts").then(({ ContractExample }) => ContractExample),
 )
 
-export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem, appearance: "light" | "dark"): View.Content<M> {
+/** Loads the code-split modules the page of the component `slug` renders beyond its preview. */
+export const preloadComponentDocument = (slug: string): Promise<void> =>
+	contractOf(slug) === undefined ? Promise.resolve() : ContractExample.preload()
+
+export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Content<M> {
 	const index = components.indexOf(item)
 	const neighbors = [components[index - 1], components[index + 1]]
 	const sample = Object.hasOwn(usage, item.slug) ? usage[item.slug] : undefined
@@ -147,7 +151,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem, appearance
 		h.section.attrs({ id: "preview", "aria-label": "Live preview" }).children(
 			Preview(h, {
 				key: item.slug,
-				props: { slug: previewOf(item.slug), item: item.slug, appearance },
+				props: { slug: previewOf(item.slug), item: item.slug },
 			}),
 		),
 		h.section.attr("id", "installation").children(

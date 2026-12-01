@@ -16,7 +16,7 @@ export const starterOf = (slug: string) => Schema.is(StarterSlug)(slug) ? { slug
 
 export type BlockEntry = { readonly title: string; readonly description: string }
 
-export const BlocksCatalog = <M>(h: Html.H<M>, appearance: "light" | "dark") => {
+export const BlocksCatalog = <M>(h: Html.H<M>) => {
 	const group = (id: string, title: string, entries: Record<string, BlockEntry>, priority = false) =>
 		h.section.attrs({ class: "blocks-group", "aria-labelledby": id }).children(
 			h.h2.attr("id", id).children(title),
@@ -28,11 +28,13 @@ export const BlocksCatalog = <M>(h: Html.H<M>, appearance: "light" | "dark") => 
 						"aria-labelledby": `${slug}-title`,
 						"aria-describedby": `${slug}-description`,
 					}).children(
-						h.div.attr("class", "blocks-card-image").children(h.img.attrs({
+						// Both screenshots are in the markup; CSS shows the one for the page's appearance.
+						h.div.attr("class", "blocks-card-image").children((["light", "dark"] as const).map((appearance) => h.img.key(appearance).attrs({
+							class: `when-${appearance}`,
 							src: `/previews/${slug}-${appearance}.webp`,
 							alt: "", width: "864", height: "486", decoding: "async",
 							loading: priority && index === 0 ? "eager" : "lazy",
-						})),
+						}))),
 						h.div.attr("class", "blocks-card-body").children(
 							h.h3.attr("id", `${slug}-title`).children(entry.title),
 							Icon(h, "arrow", 16),

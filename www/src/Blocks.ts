@@ -13,6 +13,8 @@ const previews = {
 	"agent-workspace": Component.lazy("AgentWorkspacePreview", () => import("./block-previews/AgentWorkspace.ts").then((m) => m.AgentWorkspacePreview)),
 } as const
 
+export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()
+
 const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	const Preview = previews[slug]
 	return Preview(h, {

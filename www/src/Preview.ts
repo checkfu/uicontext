@@ -6,11 +6,10 @@ import { Button as RegistryButton } from "../../registry/button.ts"
 import { Button, Toggle } from "../../src/Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
-import { builderColor, scheme, trackerColor, workspaceColor, workspaceFont } from "../../src/themes.stylex.ts"
-import { isSectionSlug, renderPreview } from "./sections/index.ts"
+import { builderColor, trackerColor, workspaceColor, workspaceFont } from "../../src/themes.stylex.ts"
+import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
 
 const Theme = Schema.Literals(["default", "workspace", "tracker", "builder"])
-const Appearance = Schema.Literals(["light", "dark"])
 const themes = {
 	default: [],
 	workspace: [workspaceColor, workspaceFont],
@@ -35,9 +34,21 @@ const ProsePreview = Component.lazy("ProsePreview", async () => {
 	})
 })
 
+/** Loads the code-split module the preview of `slug` renders, if it has one. */
+export const preloadPreview = (slug: string): Promise<void> => {
+	if (isSectionSlug(slug)) return preloadSection(slug)
+	switch (slug) {
+		case "button":
+		case "button-family":
+		case "dialog": return Promise.resolve()
+		case "prose": return ProsePreview.preload()
+		default: return ControlPreview.preload()
+	}
+}
+
 export const Preview = Html.component({
 	name: "ComponentPreview",
-	props: Schema.Struct({ slug: Schema.String, item: Schema.String, appearance: Appearance }),
+	props: Schema.Struct({ slug: Schema.String, item: Schema.String }),
 	model: Schema.Struct({ theme: Theme, toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
@@ -49,7 +60,7 @@ export const Preview = Html.component({
 		DialogChanged: ($, { open }) => $.evolve({ dialog: open }),
 	},
 	view: (h, { theme, toggled, dialog }): View.Content<typeof Message.Type> => {
-		const { slug, item, appearance } = h.props
+		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
@@ -104,7 +115,8 @@ export const Preview = Html.component({
 					return ControlPreview(h, { key: slug, props: { slug }, fallback })
 			}
 		}
-		const themed = sx(...themes[theme], scheme[appearance])
+		// The preview follows the page's color-scheme, which `<html data-appearance>` sets.
+		const themed = sx(...themes[theme])
 		const section = isSectionSlug(slug)
 		return h.div.attr("class", "component-preview").children(
 			h.div.attr("class", "preview-bar").children(

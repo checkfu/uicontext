@@ -1,5 +1,5 @@
 // The server entry `HtmlServerVite` builds: `vite build` renders every page in `prerender` to static
-// HTML with the same `Site` the browser mounts, so crawlers and link previews read each page's
+// HTML with the same `Site` the browser hydrates, so crawlers and link previews read each page's
 // content, title and description. Unknown paths prerender to `404.html`.
 import { layerHttp } from "@effect/ui/html/HtmlServerHttp"
 import { Layer } from "effect"

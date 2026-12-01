@@ -57,6 +57,8 @@ type SectionSlug = keyof typeof previews
 
 export const isSectionSlug = (slug: string): slug is SectionSlug => Object.hasOwn(previews, slug)
 
+export const preloadSection = (slug: SectionSlug): Promise<void> => previews[slug].preload()
+
 export const renderPreview = <M>(h: Html.H<M>, slug: SectionSlug, example: string) => {
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload the page to retry." : "Loading preview…",
