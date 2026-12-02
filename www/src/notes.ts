@@ -5,7 +5,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	editor: [
 		"The page is one `textbox` with `aria-multiline`; the `/` and `@` menus keep focus in the text and mark the active option with `aria-activedescendant`.",
 		"Escape chooses the blocks the caret is in: Up and Down move, Shift extends, Alt+Shift+Up and Down move them, Mod+D duplicates, Backspace deletes and Enter goes back to the text.",
-		"Mod+/ opens the block menu, and Escape then Tab reaches the add button and the handle, so nothing the pointer does needs the pointer.",
+		"Mod+/ opens the block menu, and Escape then Tab reaches the add button and the handle, so every pointer action has a keyboard path.",
 		"Each comment bubble names how many comments it holds and the text they're about.",
 	],
 	"page-tree": [
@@ -72,7 +72,6 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	list: [
 		"A tree grid: arrows move between rows and cells, Enter edits or opens, Space or X selects, Shift extends the selection, Mod+A selects all.",
-		"Only the rows in view are rendered, so long lists stay fast for every reader.",
 		"A locked cell, a refused edit or a note on a value shows its reason when the cell has focus or is tapped, and is read as the cell's description.",
 	],
 	calendar: [
@@ -82,7 +81,6 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	timeline: [
 		"Each bar is focusable and says its dates and what blocks it. A locked bar says why when it has focus or is tapped.",
-		"On a narrow screen the titles take less room, so the bars keep most of the width.",
 	],
 	detail: [
 		"Each field is a button that opens its editor; Escape closes it without saving.",
@@ -195,7 +193,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	callout: [
 		"An error callout is an `alert`, announced when it appears; any other callout is a `note`.",
-		"The tone colors it, but the words have to carry the meaning on their own.",
+		"The words must carry the meaning; the tone only colors it.",
 	],
 	states: [
 		"A skeleton is one `status` marked `aria-busy` and named by its `label`; its bars are hidden from screen readers.",
@@ -229,7 +227,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"`mod` shows ⌘ on a Mac and Ctrl elsewhere, and is spoken to match.",
 	],
 	badge: [
-		"Not interactive, and screen readers hear only its text, so the text has to carry the meaning; the color and dot only add to it.",
+		"Screen readers hear only its text, so the words must carry the meaning; color and the dot only add to it.",
 	],
 	menu: [
 		"Follows the menu button pattern: the arrow keys move, typing jumps to an item, Enter or Space picks, Right opens a submenu and Left closes it.",
