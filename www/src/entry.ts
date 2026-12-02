@@ -1,6 +1,6 @@
 import { Router } from "@effect/ui"
 import { BrowserRouter, HtmlHydrate } from "@effect/ui/html"
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
 import { allow, tasks } from "./agent.config.ts"
@@ -24,6 +24,31 @@ const galleryPath = location.pathname === "/" ? pathForGalleryHash(location.hash
 const props = Router.props(SiteRoute).pipe(
 	Effect.tap(({ route }) => Effect.promise(() => preloadRoute(route).catch(() => undefined))),
 )
+
+// A code-split file that fails to load (an old tab after a deploy, or the dev server re-bundling)
+// would leave its preview stuck. Reload once to get the current files; a second failure soon after
+// shows the preview's own error instead of looping.
+window.addEventListener("vite:preloadError", (event) => {
+	const key = "uicontext-reloaded-at"
+	const last = Number(sessionStorage.getItem(key) ?? 0)
+	if (Date.now() - last < 10_000) return
+	event.preventDefault()
+	sessionStorage.setItem(key, String(Date.now()))
+	location.reload()
+})
+
+// A page's examples are code-split. Start loading them as soon as a person points at, focuses or
+// touches a link to that page, so the page usually opens with its previews ready.
+const started = new Set<string>()
+const preloadLink = (event: Event) => {
+	const link = (event.target as Element | null)?.closest?.("a[href]")
+	if (!(link instanceof HTMLAnchorElement) || link.origin !== location.origin) return
+	const path = link.pathname
+	if (started.has(path)) return
+	started.add(path)
+	Option.map(SiteRoute.parse(path), (route) => preloadRoute(route).catch(() => started.delete(path)))
+}
+for (const type of ["pointerover", "focusin", "touchstart"] as const) document.addEventListener(type, preloadLink, { passive: true, capture: true })
 
 const main = Effect.gen(function* () {
 	const app = yield* HtmlHydrate.hydrateEffect(Site, props, root, JSON.parse(state))

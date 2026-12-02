@@ -594,6 +594,9 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .theme-dot--builder { background: #f26522; }
 .theme-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
 .preview-wait { display: grid; min-height: 12rem; place-items: center; text-align: center; color: var(--muted); font-size: .875rem; }
+/* A quick load shows nothing: the message only appears if the wait passes half a second. */
+.preview-wait { animation: preview-wait-in 150ms ease-out 500ms backwards; }
+@keyframes preview-wait-in { from { opacity: 0; } }
 
 /* Code blocks: highlighted, numbered, folded behind "View code" when long. */
 .example-code { background: var(--code); }

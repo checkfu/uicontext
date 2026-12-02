@@ -27,6 +27,9 @@ export default defineConfig({
 		crawlerFiles(),
 		exampleMeta(),
 	],
+	// Scan every page and example up front. Otherwise the dev server finds a preview's dependencies
+	// only when it first opens, re-bundles them, and the previews loading at that moment fail.
+	optimizeDeps: { entries: ["index.html", "src/**/*.ts", "../src/**/*.ts"] },
 	build: {
 		rolldownOptions: {
 			output: {
