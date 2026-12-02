@@ -1,6 +1,6 @@
 # Integration notes
 
-Contracts that are easy to get wrong. Each belongs on its component's docs page and moves there when that page is written.
+Contracts that are easy to get wrong.
 
 ## Outcomes
 

@@ -1,13 +1,11 @@
 # UiContext design domain
 
-UiContext is source code for building whole apps with Effect UI and StyleX: issue trackers, doc
-workspaces, workflow builders, databases, coding agents and team assistants. Every piece speaks
-the same domain language, so pieces snap together: the records a table shows are the records a
-board, a calendar or a form shows; the actor who wrote a comment is the actor in the activity feed
-and the audit log; a run's status means the same thing on a canvas, in a timeline and in a list.
+Every piece uses the same words and data, so pieces fit together. A record in a table is the same
+record on a board or in a form. The actor who wrote a comment is the actor in the activity feed.
+A run's status means the same on a canvas, a timeline and a list.
 
-This document defines the layers, the words, and the contracts that make that true. New items
-and renames follow it.
+This document defines the layers, the words and the contracts behind that. New items and renames
+follow it.
 
 ## Layers
 
@@ -110,57 +108,37 @@ These are what make pieces interchangeable.
 
 ## Catalog
 
-Public names use the words people search for. Install names keep their current slugs as aliases,
-so existing installs keep working.
+Public names use the words people search for. Install names never change.
 
-**Getting started**: App Setup *(new)*, App Bootstrap *(new)*.
+**Getting started**: App Setup, App Bootstrap.
 
 **Foundations**: Themes, Tokens.
 
-**Primitives**: Button (with Button Group), Toggle, Input, Textarea, Select, Checkbox *(new)*,
-Switch *(new)*, Radio Group *(new)*, Segmented Control *(new)*, Field (label, description and
-error), Badge, Avatar, Kbd *(new)*, Tooltip, Alert (was Callout), Skeleton and Empty State (was
-System States), Copy Button.
+**Primitives**: Button (with Button Group), Toggle, Input, Textarea, Select, Checkbox, Switch, Radio Group, Segmented Control, Field (label, description and error), Badge, Avatar, Kbd, Tooltip, Alert, Skeleton and Empty State, Copy Button.
 
-**Overlays**: Dialog, Sheet *(new)*, Popover, Menu, Combobox (was Picker), Command Menu, Toast
-*(new)*.
+**Overlays**: Dialog, Sheet, Popover, Menu, Combobox, Command Menu, Toast.
 
-**Navigation**: App Shell, Sidebar (was Navigation), Page Header, Breadcrumbs, Tabs, Route Tabs
-(was Route Navigation), Account Menu, Search.
+**Navigation**: App Shell, Sidebar, Page Header, Breadcrumbs, Tabs, Route Tabs, Account Menu, Search.
 
-**Records**: Data Grid (was Table), Table (was Data Table), List, Board, Calendar, Gallery,
-Timeline, Record Detail (was Detail Panel), Fields (was Properties), View Toolbar (was Filters),
-Form View *(new)*, Field Editor *(new)*, Peek *(new)*.
+**Records**: Data Grid, Table, List, Board, Calendar, Gallery, Timeline, Record Detail, Fields, View Toolbar, Form View, Field Editor, Peek.
 
-**Documents**: Editor, Document Blocks (was Blocks), Markdown (was Prose), Page Tree *(new)*, Page Title
-*(new)*, Inline Database *(new)*, Diff,
-Citations.
+**Documents**: Editor, Document Blocks, Markdown, Page Tree, Page Title, Inline Database, Diff, Citations.
 
-**Collaboration**: Comments, Activity Feed, Attribution, Sharing, Presence *(new)*.
+**Collaboration**: Comments, Activity Feed, Attribution, Sharing, Presence.
 
-**Conversation**: Thread, Message, Composer, Conversation (was Conversation Viewport), Streaming
-Text (was Stream), Steps and Tool Calls (was Steps), Approval, Question (was Questions),
-Suggestions, Artifact, Channel *(new)*, Thread Pane *(new)*, Reactions *(new)*.
+**Conversation**: Thread, Message, Composer, Conversation, Streaming Text, Steps and Tool Calls, Approval, Question, Suggestions, Artifact, Channel, Thread Pane, Reactions.
 
-**Agents**: Agent Tools (was WebMCP Tools), Tool Confirmation (was Agent Confirmation), Agent
-Settings (was Agent Editor), Computer, Terminal and Files (was Workspace Chrome), Memory, Skills,
-Inline AI, AI Summary (was Summary), Inbox, Agent Permissions (was Rules).
+**Agents**: Agent Tools, Tool Confirmation, Agent Settings, Computer, Terminal and Files, Memory, Skills, Inline AI, AI Summary, Inbox, Agent Permissions.
 
-**Automation**: Workflow Canvas (was Canvas), Step Configurator (was Mapping), Run History,
-Routines.
+**Automation**: Workflow Canvas, Step Configurator, Run History, Routines.
 
-**Workspace**: Sign-in (was Sign-in & Session), Settings (with Setting List), Inherited Settings
-(was Scopes), Members, Connections (was Connectors), Secrets, Audit Log, Usage, Upgrade Prompt
-(was Plan Gate).
+**Workspace**: Sign-in, Settings (with Setting List), Inherited Settings, Members, Connections, Secrets, Audit Log, Usage, Upgrade Prompt.
 
 **Dashboard kit** (dense admin screens): Compact Dashboard, Compact Page Header.
 
-**Blocks**: Issue Detail, Issue List, Run Inspector, Agent Session, Assistant Panel *(new)*,
-Channel *(new)*, Record Expand *(new)*.
+**Blocks**: Issue Detail, Issue List, Run Inspector, Agent Session, Assistant Panel, Channel, Record Expand.
 
-**Templates**: Issue Tracker, Doc Workspace *(new)*, Workflow Builder (was Automation Builder),
-Database (was Tables), Coding Agent (was Coding Workspace), Team Assistant *(new)*, Bot Console
-*(new)*, Personal Assistant.
+**Templates**: Issue Tracker, Doc Workspace, Workflow Builder, Database, Coding Agent, Team Assistant, Bot Console, Personal Assistant.
 
 ## Product kinds and their essentials
 

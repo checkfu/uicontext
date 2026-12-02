@@ -1,6 +1,6 @@
 # UiContext
 
-Components and app templates for [Effect UI](https://github.com/Effect-TS/ui) and StyleX. Installing an item copies its source into your app, so you own and edit it.
+Components and app templates for [Effect UI](https://github.com/Effect-TS/ui) and StyleX. Installing an item copies its source into your app.
 
 [Docs](https://uicontext.com/docs) · [Components](https://uicontext.com/docs/components) · [Templates](https://uicontext.com/blocks)
 
