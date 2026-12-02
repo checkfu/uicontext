@@ -5,7 +5,7 @@ import { catalog } from "../scripts/catalog.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
 
 // The docs find examples by folder (www/src/examples/<slug>/), so a misnamed folder or file would
-// quietly not show. These checks keep the folders in the shape docs/writing-examples.md describes.
+// quietly not show. These checks keep every folder in that shape.
 
 const root = "www/src/examples"
 const slugs = new Set(Object.values(catalog).flatMap((entries) => Object.keys(entries)))

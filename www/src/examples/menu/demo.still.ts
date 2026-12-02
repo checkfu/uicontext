@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import { MenuPreview } from "../../../../src/Menu.ts"
 
-// The issue menu as it looks open, drawn at rest under its button (see docs/writing-examples.md).
+// The issue menu as it looks open, drawn at rest under its button.
 
 export const IssueActionsStill = <M>(h: Html.H<M>) =>
 	MenuPreview(h, {

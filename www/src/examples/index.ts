@@ -7,7 +7,7 @@ import type { ExampleFileMeta, ExampleInfo } from "../../examples.plugin.ts"
 // Every component page's examples, found by folder: `examples/<slug>/` holds the item's `usage.ts`,
 // one file per named example (each with `export const example = { title, … }`), and any sample data
 // they import; `examples/_shared/` holds data several items use. Nothing here lists them: a new
-// folder or file shows up on its page by itself. See docs/writing-examples.md.
+// folder or file shows up on its page by itself.
 //
 // Three globs read the folder. The metadata (titles, order, imports) is a few bytes per file and
 // ships with the page; each example's code and each file's text load on their own, only for the

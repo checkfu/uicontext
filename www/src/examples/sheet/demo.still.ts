@@ -7,7 +7,7 @@ import { SheetPreview } from "../../../../src/Sheet.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
-// The filters sheet as it looks open, drawn at rest under its button (see docs/writing-examples.md).
+// The filters sheet as it looks open, drawn at rest under its button.
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg },

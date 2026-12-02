@@ -5,7 +5,7 @@ import { Kbd } from "../../../../src/Kbd.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, radius, shadow, space } from "../../../../src/tokens.stylex.ts"
 
-// The palette the demo opens, drawn at rest under its trigger (see docs/writing-examples.md).
+// The palette the demo opens, drawn at rest under its trigger.
 
 const styles = stylex.create({
 	palette: {

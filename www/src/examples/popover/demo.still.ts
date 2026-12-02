@@ -4,7 +4,7 @@ import { buttonStyle } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, radius, shadow, space } from "../../../../src/tokens.stylex.ts"
 
-// The share popover as it looks open, drawn at rest under its button (see docs/writing-examples.md).
+// The share popover as it looks open, drawn at rest under its button.
 
 const styles = stylex.create({
 	surface: {

@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import { ToastPreview } from "../../../../src/Toast.ts"
 
 // A stack of toasts as it looks on screen; the buttons above post real ones at the bottom right
-// (see docs/writing-examples.md).
+//.
 
 export const ToastStackStill = <M>(h: Html.H<M>) =>
 	ToastPreview(h, {

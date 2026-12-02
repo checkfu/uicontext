@@ -8,8 +8,7 @@ import { color, font } from "../../../../src/tokens.stylex.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
-// The first backlog issue as Space on its row shows it, drawn at rest under the list (see
-// docs/writing-examples.md).
+// The first backlog issue as Space on its row shows it, drawn at rest under the list.
 
 const styles = stylex.create({
 	peek: { width: "100%", height: 460 },

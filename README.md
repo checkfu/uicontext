@@ -50,12 +50,6 @@ bun run verify    # everything CI runs
 | Rebuild the API reference | `bun run api:generate` |
 | Change theme values | edit `tokens/source.ts`, then `bun run tokens` |
 
-Read these before you change components:
-- [Design domain](docs/design-domain.md)
-- [Writing examples](docs/writing-examples.md)
-- [Integration notes](docs/integration-notes.md)
-- [Migration](docs/migration.md)
-
 ## Deploy
 
 CI deploys `www/dist` from `main` to Cloudflare Pages. To deploy by hand:

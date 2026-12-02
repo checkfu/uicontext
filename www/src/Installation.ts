@@ -1,6 +1,6 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
-import { componentHref, sourceHref } from "./components.ts"
+import { componentHref } from "./components.ts"
 import { Code, CommandBlock, DocHeader, pageNeighbors, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { InstallBlock } from "./Install.ts"
@@ -340,15 +340,10 @@ export function Updating<M>(h: Html.H<M>): View.Content<M> {
 				]),
 			),
 		]),
-		Section(h, "renames", "Renamed components and props", [
-			Words(h, "The migration table lists each renamed component and prop, and what to use instead."),
-			h.a.attr("href", sourceHref("docs/migration.md")).children("Migration table", Icon(h, "diagonal", 13)),
-		]),
 	)
 }
 
 export const updatingLinks = [
 	["lock", "Record what you installed"],
 	["update", "Update an item"],
-	["renames", "Renamed components and props"],
 ] as const

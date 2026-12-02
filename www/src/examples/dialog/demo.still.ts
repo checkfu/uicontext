@@ -5,7 +5,7 @@ import { DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, radius, shadow } from "../../../../src/tokens.stylex.ts"
 
-// The dialog the demo opens, drawn at rest under its trigger (see docs/writing-examples.md).
+// The dialog the demo opens, drawn at rest under its trigger.
 
 const styles = stylex.create({
 	dialog: {
