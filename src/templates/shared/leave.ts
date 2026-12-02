@@ -13,19 +13,19 @@ import { Effect, Schema, Stream } from "effect"
  * A mount that saves what's unsaved when the person leaves. Put it on an element around the fields,
  * and pass the page's state each render; `read` returns what to save, or null for nothing.
  */
-export const SaveOnLeave = <S extends Schema.Top, P, R>(
+export const SaveOnLeave = <S extends Schema.Struct<Schema.Struct.Fields>, P, R>(
 	name: string,
 	state: S,
 	read: (node: HTMLElement, state: S["Type"]) => P | null,
 	save: (pending: P) => Effect.Effect<void, never, R>,
 ) => {
-	const mount = Mount.makeStream(name, { args: { state } }, (node: HTMLElement, first, changes) =>
+	const mount = Mount.makeStream(name, { args: state }, (node: HTMLElement, first, changes) =>
 		Stream.callback<never, never, R>(() =>
 			Effect.gen(function* () {
 				const context = yield* Effect.context<R>()
-				let latest = first.state as S["Type"]
+				let latest: S["Type"] = first
 				yield* Effect.forkScoped(Stream.runForEach(changes, (next) => Effect.sync(() => {
-					latest = next.state as S["Type"]
+					latest = next
 				})))
 				const flush = () => {
 					const pending = read(node, latest)
@@ -49,5 +49,5 @@ export const SaveOnLeave = <S extends Schema.Top, P, R>(
 			}),
 		),
 	)
-	return (value: S["Type"]) => mount({ state: value } as never).pipe(Mount.map(() => Component.noop))
+	return (value: S["Type"]) => mount(value).pipe(Mount.map(() => Component.noop))
 }
