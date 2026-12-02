@@ -44,6 +44,8 @@ export class Docs extends Context.Service<Docs, {
 	readonly dailyNote: (note: { readonly day: string; readonly title: string; readonly section: "workspace" | "private" }) => Effect.Effect<string>
 	readonly createPage: (place: { readonly parent: string | null; readonly section: "workspace" | "private" }) => Effect.Effect<Page>
 	readonly editPage: (id: string, patch: PagePatch) => Effect.Effect<void, PageNotFound>
+	/** saves what's unsaved as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
+	readonly keepPage: (id: string, patch: PagePatch) => Effect.Effect<void>
 	readonly movePage: (move: PageMove) => Effect.Effect<void>
 	readonly favoritePage: (id: string, favorite: boolean) => Effect.Effect<void>
 	readonly duplicatePage: (id: string) => Effect.Effect<Page, PageNotFound>
@@ -106,6 +108,18 @@ export class Docs extends Context.Service<Docs, {
 			yield* find(s, page)
 			yield* Ref.set(state, { ...s, pages: s.pages.map((p) => (p.id === page ? change(p) : p)), edited: { ...s.edited, [page]: at } })
 		})
+		const patched = (patch: PagePatch) => (p: Page): Page => {
+			const { icon: _icon, cover: _cover, ...rest } = p
+			const icon = patch.icon === undefined ? p.icon : patch.icon
+			const cover = patch.cover === undefined ? p.cover : patch.cover
+			return {
+				...rest,
+				...(patch.title === undefined ? {} : { title: patch.title }),
+				...(patch.blocks === undefined ? {} : { blocks: patch.blocks }),
+				...(icon == null ? {} : { icon }),
+				...(cover == null ? {} : { cover }),
+			}
+		}
 		const summary = ({ id, title, icon, parent, section }: Page): TreePage => ({
 			id, title, href: pageHref(id),
 			...(icon === undefined ? {} : { icon }),
@@ -155,18 +169,9 @@ export class Docs extends Context.Service<Docs, {
 				yield* Ref.update(state, (s) => ({ ...s, pages: [...s.pages, page], edited: { ...s.edited, [page.id]: at } }))
 				return page
 			})),
-			editPage: (page, patch) => roundTrip(edit(page, (p) => {
-				const { icon: _icon, cover: _cover, ...rest } = p
-				const icon = patch.icon === undefined ? p.icon : patch.icon
-				const cover = patch.cover === undefined ? p.cover : patch.cover
-				return {
-					...rest,
-					...(patch.title === undefined ? {} : { title: patch.title }),
-					...(patch.blocks === undefined ? {} : { blocks: patch.blocks }),
-					...(icon == null ? {} : { icon }),
-					...(cover == null ? {} : { cover }),
-				}
-			})),
+			editPage: (page, patch) => roundTrip(edit(page, patched(patch))),
+			// no round trip: the page that sends it may be gone before an answer would come
+			keepPage: (page, patch) => Effect.ignore(edit(page, patched(patch))),
 			movePage: (move) => roundTrip(Ref.update(state, (s) => ({ ...s, pages: movePage(s.pages, move) as ReadonlyArray<Page> }))),
 			favoritePage: (page, favorite) => roundTrip(Ref.update(state, (s) => ({
 				...s, favorites: favorite ? [...s.favorites.filter((f) => f !== page), page] : s.favorites.filter((f) => f !== page),

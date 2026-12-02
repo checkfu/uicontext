@@ -11,6 +11,7 @@ import { Block, Embed, insertDatabase, Range } from "../../../../kit/Blocks.ts"
 import { Breadcrumbs } from "../../../../kit/Breadcrumbs.ts"
 import { Comments, type CommentThread } from "../../../../kit/Comments.ts"
 import { Editor, type MentionOption } from "../../../../kit/Editor.ts"
+import { unsentBlocks } from "../../../../kit/EditorMount.ts"
 import { Board } from "../../../../kit/Board.ts"
 import { InlineDatabase } from "../../../../kit/InlineDatabase.ts"
 import { PageTitle } from "../../../../kit/PageTitle.ts"
@@ -21,6 +22,7 @@ import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../shared/Frame.ts"
+import { SaveOnLeave } from "../../../shared/leave.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import {
 	type Collection,
@@ -129,6 +131,26 @@ export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPag
 	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
 }
+
+/** Saves the title and body still waiting on the autosave when the person leaves the page. */
+const SavePageOnLeave = SaveOnLeave(
+	"DocPage.SavePageOnLeave",
+	Schema.Struct({ id: Schema.String, title: Schema.String, patch: Schema.NullOr(PagePatch) }),
+	// the autosave's change, and what the title and body hold that the page hasn't heard yet
+	(node, { id, title, patch }) => {
+		const editor = node.querySelector("[data-editor]")
+		const blocks = editor === null ? null : unsentBlocks(editor)
+		const typed = node.querySelector<HTMLTextAreaElement>('textarea[aria-label="Page title"]')?.value
+		const next: PagePatch = { ...patch, ...(blocks === null ? {} : { blocks }), ...(typed === undefined || typed === title ? {} : { title: typed }) }
+		return next.title === undefined && next.blocks === undefined ? null : { id, patch: next }
+	},
+	({ id, patch }) =>
+		Effect.gen(function* () {
+			yield* (yield* Docs).keepPage(id, patch)
+			yield* GetPage.invalidate({ id })
+			yield* GetWorkspace.invalidate()
+		}),
+)
 
 /** Puts the caret in the comments panel's box once it shows, so a new comment starts with typing. */
 const FocusCommentBox = Command.make("doc-workspace/FocusCommentBox", {}, () =>
@@ -410,6 +432,8 @@ const PagePageModel = Schema.Struct({
 	edits: Schema.Number,
 })
 type PagePageModel = typeof PagePageModel.Type
+/** what the autosave would send: the title and body as written */
+const unsavedPatch = ({ title, body }: PagePageModel): PagePatch => ({ ...(title === null ? {} : { title }), ...(body === null ? {} : { blocks: body }) })
 const PagePageProps = Schema.Struct({ id: Schema.String, now: Schema.String })
 type PagePageProps = typeof PagePageProps.Type
 
@@ -451,12 +475,7 @@ export const PagePageNoDeps = Html.component({
 	],
 	update: {
 		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }),
-		RequestedSave: ($) => {
-			const { title, body, unsaved } = $.model
-			if (!unsaved) return $.model
-			const patch = { ...(title === null ? {} : { title }), ...(body === null ? {} : { blocks: body }) }
-			return $.evolve({ unsaved: false }).run(EditPage.make({ id: $.props.id, patch }))
-		},
+		RequestedSave: ($) => ($.model.unsaved ? $.evolve({ unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch($.model) })) : $.model),
 		ChoseIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
 		ChoseCover: ($, { cover }) => $.run(EditPage.make({ id: $.props.id, patch: { cover } })),
 		EditedBody: ($, { blocks }) => $.evolve({ body: blocks, unsaved: true, edits: (n) => n + 1 }),
@@ -544,7 +563,7 @@ export const PagePageNoDeps = Html.component({
 		const commentsKey = model.draft !== null ? "draft" : (model.active ?? "all")
 		return h.div.attrs(sx(frame.page)).children(
 			bar,
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body, model.commentsOpen && styles.bodyWithPanel)).children(
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body, model.commentsOpen && styles.bodyWithPanel)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
 				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ empty: loaded.page.title !== "" && loaded.page.blocks.length === 0 })).children(
 					PageTitle(h, {
 						key: page.id,

@@ -50,6 +50,15 @@ const dragBy: BrowserCommand<[selector: string, dx: number, dy: number, hold?: n
 	await context.page.mouse.up()
 }
 
+/** Slows the test page's CPU by `rate` (1 is full speed), as a busy runner would. */
+const throttled = new WeakMap<object, Promise<{ send: (method: "Emulation.setCPUThrottlingRate", params: { rate: number }) => Promise<unknown> }>>()
+const throttleCpu: BrowserCommand<[rate: number]> = async (context, rate) => {
+	// one session per page: the rate lasts while it's attached, so a later call can set it back
+	const session = throttled.get(context.page) ?? context.page.context().newCDPSession(context.page)
+	throttled.set(context.page, session)
+	await (await session).send("Emulation.setCPUThrottlingRate", { rate })
+}
+
 export default defineConfig({
 	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta()],
 	test: {
@@ -62,7 +71,7 @@ export default defineConfig({
 			provider: playwright({ launchOptions: chrome ? { executablePath: chrome } : {} }),
 			instances: [{ browser: "chromium" }],
 			viewport: { width: 1200, height: 800 },
-			commands: { dragBy },
+			commands: { dragBy, throttleCpu },
 		},
 	},
 })

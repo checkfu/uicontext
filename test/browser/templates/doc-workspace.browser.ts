@@ -1,10 +1,11 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
-import { DocWorkspace } from "../../../src/templates/doc-workspace/App.ts"
+import { BrowserRouter } from "@effect/ui/html"
+import { commands, userEvent } from "vitest/browser"
+import { DocWorkspace, DocWorkspaceApp } from "../../../src/templates/doc-workspace/App.ts"
 import { DocWorkspaceRoute } from "../../../src/templates/doc-workspace/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
-import { find, mount, until } from "../harness.ts"
+import { caretAtEnd, find, mount, until } from "../harness.ts"
 
 // The doc workspace as a whole app on its in-memory Router: every route renders its screen, the
 // page tree's links move between pages, and the trash restores a page.
@@ -78,6 +79,38 @@ describe("doc workspace template", () => {
 		;(await find<HTMLAnchorElement>(root, '[role="tree"] a[href^="/pages/page-"]')).click()
 		await until(() => title(root) === "Launch plan", "the new page kept its title")
 		await until(() => text(root).includes("Ship on Thursday"), "and its body")
+	})
+
+	it("keeps the last typing when the person presses Back before the autosave, on a slow machine", async () => {
+		// the browser's own history, so Back is the real one
+		const was = location.href
+		history.replaceState(null, "", "/pages/p-roadmap")
+		const mounted = mount(DocWorkspaceApp, { route: DocWorkspaceRoute.Page({ params: { id: "p-roadmap" } }) }, {
+			width: 1280,
+			height: 800,
+			layer: Layer.mergeAll(BrowserRouter.layer({ routes: DocWorkspaceRoute }), Layer.succeed(SampleLatency, 0)),
+		})
+		dispose = async () => {
+			await commands.throttleCpu(1)
+			await mounted.dispose()
+			history.replaceState(null, "", was)
+		}
+		const root = mounted.root
+		await until(() => title(root).includes("Roadmap 2027"), "the roadmap loads")
+		await userEvent.click(await find(root, '[role="tree"] a[href="/pages/p-weekly"]'))
+		await until(() => title(root).includes("Weekly notes"), "the weekly notes open")
+		const body = await find<HTMLElement>(root, "[data-editor]")
+		body.focus()
+		caretAtEnd(body)
+		await commands.throttleCpu(6)
+		await userEvent.keyboard(" Shipped the beta")
+		history.back()
+		await until(() => title(root).includes("Roadmap 2027"), "Back opens the roadmap")
+		await commands.throttleCpu(1)
+		// a fresh visit, not Forward, which would bring back the page's own copy from history
+		await userEvent.click(await find(root, '[role="tree"] a[href="/pages/p-weekly"]'))
+		await until(() => title(root).includes("Weekly notes"), "the notes open again")
+		await until(() => text(root).includes("Shipped the beta"), "with the typing kept")
 	})
 
 	it("shows who links here, jumps with the switcher, and opens today's note ready to write", async () => {

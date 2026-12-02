@@ -556,6 +556,15 @@ const domPointIn = (container: HTMLElement, offset: number): readonly [Node, num
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
 
+const unsent = new WeakMap<Element, () => ReadonlyArray<Block> | null>()
+
+/**
+ * The blocks an editor holds that it reported and hasn't had back as `blocks` yet: typing its
+ * component may never see when the page leaves first. Null when there's none, or the editor uses
+ * `sync`. A page saving as the person leaves reads it from the element with `data-editor`.
+ */
+export const unsentBlocks = (root: Element): ReadonlyArray<Block> | null => unsent.get(root)?.() ?? null
+
 const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorReport) => void) => {
 	let args = first
 	let doc: ReadonlyArray<Block> = ensureLine(first.blocks)
@@ -563,6 +572,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	// Without `sync`, the edits reported and not yet back as args, oldest first: on a busy page an
 	// echo can arrive after more typing, and drawing it would drop what was typed since.
 	const echoes: Array<string> = []
+	unsent.set(root, () => (echoes.length > 0 ? doc : null))
 	const session = first.sync === undefined ? "" : newBlockId()
 	let revision = first.sync?.revision
 	let sequence = 0

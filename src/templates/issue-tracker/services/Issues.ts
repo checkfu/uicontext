@@ -29,6 +29,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly update: (edit: IssueEdit) => Effect.Effect<Item, IssueRefused | IssueNotFound>
 	/** replaces the issue's description */
 	readonly describe: (id: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void, IssueNotFound>
+	/** saves the description as the person leaves: it can't wait for an answer, so a real service sends it with `keepalive` */
+	readonly keepDescription: (id: string, blocks: ReadonlyArray<Block>) => Effect.Effect<void>
 	readonly comment: (comment: NewComment) => Effect.Effect<Comment, IssueRefused | IssueNotFound>
 	readonly editComment: (issue: string, comment: string, body: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly deleteComment: (issue: string, comment: string) => Effect.Effect<void, IssueNotFound>
@@ -102,6 +104,11 @@ export class Issues extends Context.Service<Issues, {
 				return changed
 			})),
 			describe: (id, blocks) => roundTrip(Effect.gen(function* () {
+				yield* find(id)
+				yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
+			})),
+			// no round trip: the page that sends it may be gone before an answer would come
+			keepDescription: (id, blocks) => Effect.ignore(Effect.gen(function* () {
 				yield* find(id)
 				yield* Ref.update(descriptions, (all) => ({ ...all, [id]: blocks }))
 			})),

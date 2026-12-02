@@ -11,12 +11,14 @@ import { CommandMenu } from "../../../../kit/CommandMenu.ts"
 import { Comments } from "../../../../kit/Comments.ts"
 import { Detail } from "../../../../kit/Detail.ts"
 import { Editor } from "../../../../kit/Editor.ts"
+import { unsentBlocks } from "../../../../kit/EditorMount.ts"
 import { Edit } from "../../../../kit/Property.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
+import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands } from "../../commands.ts"
 import { IssuesTag, issueFields, meActor, members } from "../../domain/Issue.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
@@ -70,12 +72,30 @@ export class SaveDescription extends Command.Service<SaveDescription>()("issue-t
 	mode: "switch",
 	invalidates: () => [IssuesTag],
 }) {
+	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, blocks }) =>
 		issues.describe(id, blocks).pipe(Effect.match({
 			onSuccess: () => IssuePageMessage.SavedDescription(),
 			onFailure: () => IssuePageMessage.FailedDescription({ reason: "This issue no longer exists, so the description wasn’t saved." }),
-		}))))
+		}), Effect.uninterruptible)))
 }
+
+/** Saves the description still waiting on the autosave when the person leaves the issue. */
+const SaveDescriptionOnLeave = SaveOnLeave(
+	"IssuePage.SaveDescriptionOnLeave",
+	Schema.Struct({ id: Schema.String, blocks: Schema.NullOr(Schema.Array(Block)) }),
+	// the autosave's change, or what the editor holds that the page hasn't heard yet
+	(node, { id, blocks }) => {
+		const editor = node.querySelector("[data-editor]")
+		const latest = (editor === null ? null : unsentBlocks(editor)) ?? blocks
+		return latest === null ? null : { id, blocks: latest }
+	},
+	({ id, blocks }) =>
+		Effect.gen(function* () {
+			yield* (yield* Issues).keepDescription(id, blocks)
+			yield* GetIssue.invalidate({ id })
+		}),
+)
 
 /** Posts, edits and deletes a comment; each answers its request. */
 export class ChangeComment extends Command.Service<ChangeComment>()("issue-tracker/ChangeComment", {
@@ -201,7 +221,7 @@ export const IssuePageNoDeps = Html.component({
 					key: issue.id,
 					props: { record: issue, fields: issueFields, outcomes, titleEditable: true, agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US" },
 					slots: {
-						body: h.div.attrs(sx(styles.description)).children(
+						body: h.div.attrs(sx(styles.description)).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 							Editor(h, {
 								key: `description:${issue.id}`,
 								props: {
