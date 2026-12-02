@@ -250,6 +250,70 @@ const editableTarget = (target: EventTarget | null) =>
 	target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
 
 /**
+ * A collaborator's cursor glides to each position it's told, whatever the update rate: a critically
+ * damped spring, stepped once a frame, so a cursor heard ten times a second moves as smoothly as one
+ * heard sixty. It moves in canvas coordinates, so panning and zooming stay instant. With reduced
+ * motion it jumps.
+ */
+const GlideCursor = Mount.make(
+	"CanvasViewport.GlideCursor",
+	{ args: { x: Schema.Number, y: Schema.Number, cx: Schema.Number, cy: Schema.Number, zoom: Schema.Number } },
+	(node: HTMLElement, first, changes) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+				let target = first
+				const pos = { x: first.x, y: first.y }
+				const vel = { x: 0, y: 0 }
+				let frame = 0
+				let last = 0
+				const draw = () => {
+					node.style.transform = `translate(${round((pos.x - target.cx) * target.zoom, 1)}px, ${round((pos.y - target.cy) * target.zoom, 1)}px)`
+					node.style.opacity = "1"
+				}
+				const step = (now: number) => {
+					const dt = Math.min(0.05, last === 0 ? 1 / 60 : (now - last) / 1000)
+					last = now
+					// ω = 12: settles in about a third of a second without overshoot
+					const w = 12
+					for (const axis of ["x", "y"] as const) {
+						const accel = w * w * (target[axis] - pos[axis]) - 2 * w * vel[axis]
+						vel[axis] += accel * dt
+						pos[axis] += vel[axis] * dt
+					}
+					draw()
+					const resting = Math.abs(target.x - pos.x) < 0.05 && Math.abs(target.y - pos.y) < 0.05 && Math.hypot(vel.x, vel.y) < 0.5
+					if (resting) {
+						pos.x = target.x
+						pos.y = target.y
+						vel.x = vel.y = 0
+						draw()
+						frame = 0
+						last = 0
+					} else frame = requestAnimationFrame(step)
+				}
+				const to = (next: typeof first) => {
+					target = next
+					if (reduce.matches) {
+						pos.x = next.x
+						pos.y = next.y
+						draw()
+						return
+					}
+					draw()
+					if (frame === 0) frame = requestAnimationFrame(step)
+				}
+				draw()
+				return { to, stop: () => cancelAnimationFrame(frame) }
+			}),
+			({ stop }) => Effect.sync(stop),
+		).pipe(
+			Effect.andThen(({ to }) => Stream.runForEach(changes, (next) => Effect.sync(() => to(next)))),
+			Effect.as(Component.noop),
+		),
+)
+
+/**
  * Follows the pointer, the wheel, the keys and the viewport's size. Moves and wheel deltas are
  * folded into one message per animation frame, so the Model changes at most once a frame however
  * fast the input arrives. The pointer is captured on press, so a drag keeps tracking outside.
@@ -1106,7 +1170,7 @@ const styles = stylex.create({
 	pillMeasure: { backgroundColor: canvasColor.measure },
 	pillComponent: { backgroundColor: canvasColor.component },
 	pillCenter: { translate: "-50% -50%" },
-	cursor: { position: "absolute", insetInlineStart: 0, top: 0, pointerEvents: "none", transitionProperty: "transform", transitionDuration: "80ms", transitionTimingFunction: "linear" },
+	cursor: { position: "absolute", insetInlineStart: 0, top: 0, pointerEvents: "none", willChange: "transform", opacity: 0 },
 	cursorTag: {
 		position: "absolute",
 		insetInlineStart: 14,
@@ -1727,8 +1791,8 @@ export const CanvasViewport = Html.component({
 					return h.div.key(`measure-${i}`).attrs(sx(styles.pill, styles.pillMeasure, styles.pillCenter, dyn.at(`translate(${round(mid.x, 1)}px, ${round(mid.y, 1)}px)`))).children(formatSize(m.size))
 				}),
 				peers.filter((peer) => peer.cursor !== undefined && peer.cursor !== null).map((peer) => {
-					const at = toScreen(camera, peer.cursor!)
-					return h.div.key(`cursor-${peer.id}`).attrs(sx(styles.cursor, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`))).children(
+					const at = peer.cursor!
+					return h.div.key(`cursor-${peer.id}`).attrs(sx(styles.cursor)).onMount(GlideCursor({ x: at.x, y: at.y, cx: camera.x, cy: camera.y, zoom: camera.zoom })).children(
 						h.svg.attrs({ width: "18", height: "20", viewBox: "0 0 18 20", "aria-hidden": "true" }).children(
 							h.path.attrs({ d: "M1.5 1.5 L1.5 16 L5.6 12.2 L8.4 18.4 L11 17.2 L8.3 11.2 L14 11 Z", fill: peer.color, stroke: "white", "stroke-width": "1.4", "stroke-linejoin": "round" }),
 						),
