@@ -783,21 +783,6 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .landing { width: min(100% - 2 * var(--gutter), 80rem); margin-inline: auto; display: grid; gap: clamp(4rem, 9vw, 7rem); }
 .landing > * { min-width: 0; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.25rem; padding-top: clamp(3.5rem, 9vw, 6.5rem); text-align: center; }
-	display: inline-flex;
-	align-items: center;
-	gap: .5rem;
-	max-width: 100%;
-	padding: .25rem .75rem .25rem .25rem;
-	border: 1px solid var(--line);
-	border-radius: 999px;
-	background: var(--surface);
-	color: var(--text);
-	font-size: .8125rem;
-	font-weight: 500;
-	text-decoration: none;
-	box-shadow: var(--shadow);
-	transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease);
-}
 .hero h1 { max-width: 15ch; font-size: clamp(2.375rem, 6.4vw, 3.5rem); line-height: 1.04; letter-spacing: -.04em; font-weight: 600; text-wrap: balance; }
 .hero-sub { max-width: 38rem; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.0625rem); line-height: 1.6; text-wrap: pretty; }
 .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin-top: .5rem; }
@@ -1043,7 +1028,8 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	.docs-content { padding-top: 1.5rem; }
 	.doc-heading h1 { font-size: 1.75rem; }
 	.doc-page { gap: 2.5rem; }
-	.layer-list, 	.bento-tile--commands, .bento-tile--composer, .bento-tile--detail, .bento-tile--runs { grid-column: span 12; }
+	.layer-list { grid-template-columns: minmax(0, 1fr); }
+	.bento-tile--commands, .bento-tile--composer, .bento-tile--detail, .bento-tile--runs { grid-column: span 12; }
 	.blocks-grid, .blocks-group--templates .blocks-grid, .related-grid { grid-template-columns: minmax(0, 1fr); }
 	.template-grid > li, .template-grid > li:nth-child(-n + 2) { grid-column: 1 / -1; }
 	.site-footer-inner { grid-template-columns: minmax(0, 1fr); }
