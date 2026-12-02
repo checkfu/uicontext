@@ -783,7 +783,6 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .landing { width: min(100% - 2 * var(--gutter), 80rem); margin-inline: auto; display: grid; gap: clamp(4rem, 9vw, 7rem); }
 .landing > * { min-width: 0; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.25rem; padding-top: clamp(3.5rem, 9vw, 6.5rem); text-align: center; }
-.hero-pill {
 	display: inline-flex;
 	align-items: center;
 	gap: .5rem;
@@ -799,9 +798,6 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	box-shadow: var(--shadow);
 	transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
-.hero-pill:hover { border-color: var(--strong-line); color: var(--ink); }
-.hero-pill svg { color: var(--muted); }
-.hero-pill-tag { padding: .125rem .5rem; border-radius: 999px; background: var(--ink); color: var(--page); font-size: .75rem; }
 .hero h1 { max-width: 15ch; font-size: clamp(2.375rem, 6.4vw, 3.5rem); line-height: 1.04; letter-spacing: -.04em; font-weight: 600; text-wrap: balance; }
 .hero-sub { max-width: 38rem; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.0625rem); line-height: 1.6; text-wrap: pretty; }
 .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin-top: .5rem; }

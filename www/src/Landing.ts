@@ -6,7 +6,7 @@ import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
 import { color } from "../../src/tokens.stylex.ts"
 import { starters } from "../../scripts/starters.ts"
 import { blockHref, blocksHref } from "./BlockCatalog.ts"
-import { componentHref, componentIndex, components } from "./components.ts"
+import { componentHref, componentIndex } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { IssueBoard } from "./examples/board/demo.ts"
 import { AskAgent } from "./examples/composer/demo.ts"
@@ -82,14 +82,9 @@ export const Landing = Html.component({
 		const install = installCommandFor("npm", "board")
 		return h.div.attr("class", "landing").children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
-				h.a.attrs({ href: blocksHref, class: "hero-pill" }).children(
-					h.span.attr("class", "hero-pill-tag").children("New"),
-					"Templates for whole apps",
-					Icon(h, "right", 14),
-				),
 				h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
 				h.p.attr("class", "hero-sub").children(
-					`${components.length} editable components for Effect UI and StyleX. Data grids, boards, threads, approvals and run history that share one domain language, so they snap together. Install the source and own it.`,
+					"Components and app templates for Effect UI and StyleX. They share one data model, so they fit together. The source is yours.",
 				),
 				h.div.attr("class", "hero-actions").children(
 					h.a.attrs({ href: "/docs", class: "pill-link pill-link--primary pill-link--lg" }).children("Get started", Icon(h, "arrow", 15)),
