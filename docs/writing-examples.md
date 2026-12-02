@@ -102,12 +102,3 @@ export const SaveButton = (h: Html.H<typeof Message.Type>) =>
 - Data one item uses lives in its folder; data several items use lives in `_shared/`. An example
   shows each data file it imports as an extra Code tab.
 
-## Checking a page
-
-1. `bun run dev --port 5400` and open `/docs/components/<slug>`. Check the Preview and the Code
-   of every example, in light and dark, at a phone width too.
-2. `bun x vitest run test/examples.test.ts` checks the folder: the slug, file names, metadata and
-   imports.
-3. `bun run typecheck` and `bun run lint`.
-4. `bun run build && bun run test:previews` prerenders every page, so a server-rendering problem
-   shows up there.

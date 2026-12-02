@@ -168,7 +168,7 @@ words: checklist items (`not-started`, `in-progress`, `done`: a plan, not a run)
 computer's machine state, an artifact's lifecycle, a cell's `generating`/`outdated`/`error`, Inline
 AI's proposal states, and Summary's `idle`, `streaming` and `empty`.
 
-## Conversation depth
+## Conversation
 
 The conversation pieces gained mentions, attachments with previews, Stop, grouping and keyboard
 answers. Nothing was renamed; these are the changes a vendored copy has to follow.
@@ -208,7 +208,7 @@ toasts and popups drawn above an open dialog stay visible and usable. Its option
 | Status | `ConfirmDialog` takes `key`, `"confirm"` by default | pass a `key` for a second confirmation in the same view |
 | Menu, Sheet, Toast | new `MenuPreview`, `SheetPreview` and `ToastPreview` draw each overlay as it looks open, with no behaviour, for docs pages and pictures | nothing |
 
-## Component sweep
+## More component changes
 
 | Component | Change | What to do |
 | --- | --- | --- |
@@ -283,7 +283,7 @@ New: **Step Picker** (`src/kit/StepPicker.ts`), a searchable catalog of apps and
 | Inbox | new `undo` and `RequestedUndo` (required in `onEmit`) | pass the last change and handle undo |
 | Computer | new state `reconnecting`, `can: ["reconnect"]` and `RequestedReconnect` (required in `onEmit`) | handle reconnecting |
 | Memory, Skills | search; new `can` value `import` and `RequestedImport` (required in `onEmit`) with the picked `File`s | handle or ignore `RequestedImport` |
-## Foundations pass
+## Foundations
 
 | Component | Change | What to do |
 | --- | --- | --- |
