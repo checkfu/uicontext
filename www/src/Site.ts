@@ -325,19 +325,12 @@ export const Site = Html.component({
 				h.div.attr("class", "site-footer-inner").children(
 					h.div.attr("class", "site-footer-brand").children(
 						Brand(h),
-						h.p.children("Components and app templates for Effect UI and StyleX. Open source under the MIT license."),
+						h.p.children("Components and app templates for Effect UI and StyleX."),
 					),
 					h.nav.attrs({ "aria-label": "Footer", class: "site-footer-links" }).children(
 						h.div.children(
 							h.h2.children("Docs"),
 							docPages.map(({ href, label }) => h.a.key(href).attr("href", href).children(label)),
-						),
-						h.div.children(
-							h.h2.children("Build"),
-							h.a.attr("href", componentHref("table")).children("Data Grid"),
-							h.a.attr("href", componentHref("thread")).children("Thread"),
-							h.a.attr("href", componentHref("runs")).children("Run History"),
-							h.a.attr("href", blocksHref).children("Templates"),
 						),
 						h.div.children(
 							h.h2.children("Project"),

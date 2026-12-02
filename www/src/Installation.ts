@@ -180,7 +180,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 		DocHeader(h, {
 			trail: [{ href: "/docs", label: "Docs" }, { label: "Installation" }],
 			title: "Installation",
-			description: "Start a new app in a few minutes, add UiContext to an app you have, or install into one package of a monorepo.",
+			description: "Start a new app, add UiContext to an existing one, or install into one package of a monorepo.",
 			previous,
 			next,
 		}),
@@ -191,7 +191,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 					CommandBlock(h, "cd my-app", "Copy the cd command"),
 				]),
 				Step(h, "Pin Effect UI", [
-					Words(h, "Add these `overrides` to `package.json`. Every item installs the same Effect UI snapshot, and Bun needs the override before `add`."),
+					Words(h, "Add these `overrides` to `package.json` so every item uses the same Effect UI build. Bun needs them before `add`."),
 					Code(h, overrides, "the overrides", "json"),
 				]),
 				Step(h, "Add the app setup", [
@@ -247,7 +247,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 			),
 		]),
 		Section(h, "monorepo", "Install into a monorepo", [
-			Words(h, "Run the CLI with `--cwd` set to the app's package. Files land relative to the folder that holds its `components.json`, and the items import each other with relative paths, so your aliases don't move or break them."),
+			Words(h, "Run the CLI with `--cwd` set to the app's package. Files land beside that package's `components.json`. Items import each other by relative path, so your aliases don't affect them."),
 			Code(h, monorepoTree, "the workspace's files", "text"),
 			h.ol.attr("class", "doc-steps").children(
 				Step(h, "Pin versions once, at the root", [
@@ -309,7 +309,7 @@ export function Updating<M>(h: Html.H<M>): View.Content<M> {
 		DocHeader(h, {
 			trail: [{ href: "/docs", label: "Docs" }, { label: "Updating" }],
 			title: "Updating",
-			description: "Installed items are your source. Record the commit each one came from, then update by installing a newer commit and reading the diff.",
+			description: "Record the commit each item came from. To update, install a newer commit and read the diff.",
 			previous,
 			next,
 		}),
@@ -341,7 +341,7 @@ export function Updating<M>(h: Html.H<M>): View.Content<M> {
 			),
 		]),
 		Section(h, "renames", "Renamed components and props", [
-			Words(h, "Some public names changed. The migration table lists each old name and the one to use."),
+			Words(h, "The migration table lists each renamed component and prop, and what to use instead."),
 			h.a.attr("href", sourceHref("docs/migration.md")).children("Migration table", Icon(h, "diagonal", 13)),
 		]),
 	)

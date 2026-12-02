@@ -50,14 +50,6 @@ const palette: ReadonlyArray<{ readonly group: string; readonly rows: ReadonlyAr
 ]
 
 const templates = Object.entries(starters).map(([slug, starter]) => ({ slug, ...starter }))
-const kinds = [
-	["Issue trackers", "Lists, boards, triage by keyboard"],
-	["Doc workspaces", "Pages, blocks, comments"],
-	["Workflow builders", "Canvas, mapping, run history"],
-	["Databases", "Typed grids, views, record detail"],
-	["Coding agents", "Sessions, diffs, terminals"],
-	["Team assistants", "Threads, approvals, inbox"],
-] as const
 
 const Tile = <M>(
 	h: Html.H<M>,
@@ -133,17 +125,11 @@ export const Landing = Html.component({
 				Tile(h, { area: "board", label: "Board", href: componentHref("board"), flush: true, children: [IssueBoard(h, {})] }),
 				Tile(h, { area: "runs", label: "Run history", href: componentHref("runs"), flush: true, children: [AutomationRuns(h, {})] }),
 			),
-			h.section.attrs({ class: "landing-kinds", "aria-labelledby": "kinds-title" }).children(
-				h.h2.attr("id", "kinds-title").children("One kit for every kind of app"),
-				h.p.attr("class", "section-sub").children("The same records, actors and runs flow through every piece, so a board, a grid and a thread can sit side by side in one product."),
-				h.ul.attr("class", "kind-grid").children(kinds.map(([title, detail]) =>
-					h.li.key(title).children(h.strong.children(title), h.span.children(detail)))),
-			),
 			h.section.attrs({ class: "landing-templates", "aria-labelledby": "templates-title" }).children(
 				h.div.attr("class", "section-head").children(
 					h.div.children(
 						h.h2.attr("id", "templates-title").children("Start from a working app"),
-						h.p.attr("class", "section-sub").children("Templates wire the components into complete screens with sample data, ready to point at your backend."),
+						h.p.attr("class", "section-sub").children("Complete screens with sample data. Point them at your backend."),
 					),
 					h.a.attrs({ href: blocksHref, class: "pill-link" }).children("All templates", Icon(h, "arrow", 14)),
 				),

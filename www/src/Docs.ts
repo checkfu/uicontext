@@ -124,20 +124,20 @@ export const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"
 export function Intro<M>(h: Html.H<M>): View.Content<M> {
 	const [previous, next] = pageNeighbors("/docs")
 	const layers = [
-		["Primitives", "Buttons, inputs, badges, avatars and alerts. One job each, no domain knowledge."],
-		["Components", "One domain concept, fully interactive: a data grid, a board, a thread, a composer, run history."],
+		["Primitives", "Buttons, inputs, badges and alerts."],
+		["Components", "Whole features: a data grid, a board, a thread, run history."],
 		["Blocks", "Screens built from components: an issue detail, an assistant panel, a run inspector."],
-		["Templates", "Whole apps behind typed services: an issue tracker, a doc workspace, a coding agent."],
+		["Templates", "Whole apps: an issue tracker, a doc workspace, a coding agent."],
 	] as const
 	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
-		DocHeader(h, { trail: [], title: "Introduction", description: "Source you own for building whole apps with Effect UI and StyleX: issue trackers, doc workspaces, workflow builders, databases, coding agents and team assistants.", previous, next }),
+		DocHeader(h, { trail: [], title: "Introduction", description: "Components and app templates for Effect UI and StyleX. Installing one copies its source into your app.", previous, next }),
 		Section(h, "how-it-works", "How it works", [
-			h.p.children("Pick a component and run its install command. The CLI copies its source, and the local files it depends on, into your app. From then on it's your code: read it, change it, keep it."),
+			h.p.children("Run a component's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code."),
 			InstallBlock(h, { key: "button", props: { item: "button" } }),
 		]),
-		Section(h, "one-language", "One domain language", [
-			h.p.children("Every piece speaks the same words. The records a table shows are the records a board, a calendar or a form shows. The person who wrote a comment is the actor in the activity feed and the audit log. A run’s status means the same thing on a canvas, in a timeline and in a list. So pieces snap together."),
-			h.p.children("Components never fetch or write. They show the data you give them and ask for changes with events; your app decides, and answers with an outcome."),
+		Section(h, "fit-together", "How the pieces fit", [
+			h.p.children("Every piece uses the same records, people and runs. A record in a table is the same record on a board or in a form. A run's status means the same on a canvas, a timeline and a list."),
+			h.p.children("Components never fetch or save data. They show what you pass in and ask for changes with events. Your app decides, then answers with an outcome."),
 		]),
 		Section(h, "whats-inside", "What’s inside", [
 			h.dl.attr("class", "layer-list").children(layers.map(([term, description]) =>
@@ -145,13 +145,13 @@ export function Intro<M>(h: Html.H<M>): View.Content<M> {
 			h.div.attr("class", "inline-links").children(
 				h.a.attrs({ href: "/docs/installation", class: "pill-link pill-link--primary" }).children("Installation", Icon(h, "arrow", 14)),
 				h.a.attrs({ href: componentIndex, class: "pill-link" }).children("Browse components"),
-				h.a.attrs({ href: aiInterfacesHref, class: "pill-link" }).children("Build AI interfaces"),
+				h.a.attrs({ href: aiInterfacesHref, class: "pill-link" }).children("AI interfaces"),
 			),
 		]),
 	)
 }
 
-export const introLinks = [["how-it-works", "How it works"], ["one-language", "One domain language"], ["whats-inside", "What’s inside"]] as const
+export const introLinks = [["how-it-works", "How it works"], ["fit-together", "How the pieces fit"], ["whats-inside", "What’s inside"]] as const
 
 /** Loads the code-split modules the page of the component `slug` renders, so it hydrates as served. */
 export const preloadComponentDocument = (slug: string): Promise<void> =>

@@ -38,7 +38,7 @@ export const Catalog = Html.component({
 		return h.article.attrs({ class: "doc-page doc-page--wide catalog-page", "data-copy-page": "" }).children(
 			h.header.attr("class", "doc-heading").children(
 				h.div.attr("class", "doc-title-row").children(h.h1.children("Components")),
-				h.p.attr("class", "lede").children(`${components.length} components for building whole apps, from buttons to data grids, threads and run history. Each one is source you install and own.`),
+				h.p.attr("class", "lede").children(`${components.length} components, from buttons to data grids. Each installs as source you own.`),
 			),
 			h.div.attrs({ class: "catalog-tools", "data-copy-skip": "" }).children(
 				h.label.attr("class", "catalog-search").children(
