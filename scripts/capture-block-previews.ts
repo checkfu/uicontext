@@ -24,7 +24,9 @@ try {
 				const template = slug in starters
 				// a template is a whole app that fills its viewport; a block is a screen at its own height
 				const demo = template ? page.locator(".starter-viewport").first() : page.locator(".block-demo > :not(.preview-wait)").first()
-				await (template ? page.locator(".starter-viewport [data-shell-frame]").first() : demo).waitFor()
+				// a template is ready once its app has replaced the loading placeholder
+				await (template ? page.locator(".starter-viewport > :not(.preview-wait)").first() : demo).waitFor()
+				if (template) await page.waitForTimeout(600)
 				await demo.evaluate((element, size) => {
 					element.style.width = `${size.width}px`
 					element.style[size.template ? "height" : "minHeight"] = `${size.height}px`
