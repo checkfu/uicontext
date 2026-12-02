@@ -103,6 +103,8 @@ describe("block handles from the keyboard", () => {
 		// Turn into, then Heading 1 in its submenu
 		await userEvent.keyboard("{Home}{Enter}")
 		await until(() => active()?.getAttribute("role") === "menuitemradio", "the submenu has focus")
+		// let the submenu finish opening before typing to it
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 		await userEvent.keyboard("h")
 		await until(() => active()?.textContent === "Heading 1", "Heading 1 is highlighted")
 		await userEvent.keyboard("{Enter}")
