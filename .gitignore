@@ -4,3 +4,6 @@
 /www/dist/
 /test/coverage/
 /tokens/dist/
+
+# test runner artifacts (failure screenshots)
+.vitest/
