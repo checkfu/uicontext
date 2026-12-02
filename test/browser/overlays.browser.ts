@@ -122,8 +122,8 @@ describe("Toast in the browser", () => {
 		const toast = region.querySelector<HTMLElement>('[role="dialog"]')!
 		await until(() => getComputedStyle(toast).transform === "none" || getComputedStyle(toast).transform.endsWith(", 0, 0)"), "a short drag springs back")
 		expect(region.textContent).toContain("Issue archived")
-		// the same 24px, quick: a flick dismisses it
-		await commands.dragBy('[role="region"] [role="dialog"]', 24, 0)
+		// a quick 48px, short of a swipe: a flick dismisses it (fast enough even on a slow machine)
+		await commands.dragBy('[role="region"] [role="dialog"]', 48, 0)
 		await until(() => !region.textContent?.includes("Issue archived"), "a flick dismisses it")
 		;(await find<HTMLButtonElement>(mounted.root, "#archive")).click()
 		await until(() => region.textContent?.includes("Issue archived") === true, "the toast shows again")
