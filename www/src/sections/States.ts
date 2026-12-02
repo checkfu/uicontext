@@ -82,8 +82,6 @@ export const StatesSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Loading, empty, error",
-			kit: "K-STATES",
-			note: "The banner takes a rejection's _tag and the app's table of sentences; a quiet entry renders nothing (the screen just refreshes).",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					h.label.attrs(sx(gallery.note)).children(

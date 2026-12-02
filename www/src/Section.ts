@@ -5,7 +5,7 @@ import { sx } from "../../src/Sx.ts"
 import { color, font, space } from "../../src/tokens.stylex.ts"
 
 // The frame of one preview section, and small helpers sections share. The page around it gives the
-// title and the notes; the stage shows only the live example.
+// title; the stage shows only the live example.
 
 export const gallery = stylex.create({
 	section: {
@@ -21,13 +21,10 @@ export const gallery = stylex.create({
 	label: { width: 72, color: color.faint, fontSize: font.sm },
 })
 
-/**
- * A preview section's live examples. `title`, `kit` and `note` describe the section for its source;
- * the stage shows none of them.
- */
+/** A preview section's live examples, named by `title` for screen readers. */
 export const Section = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
-	options: { readonly title: string; readonly kit?: string; readonly note?: string | undefined; readonly children: C },
+	options: { readonly title: string; readonly children: C },
 ) =>
 	h.section
 		.attrs({ "aria-label": options.title, ...sx(gallery.section) })

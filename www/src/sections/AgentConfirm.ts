@@ -63,8 +63,6 @@ export const AgentConfirmSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Agent confirm",
-			kit: "AgentConfirm",
-			note: "A consequential agent step waits for a person: a native modal dialog names what it does, on which component, and the exact state it applies to. Deny is focused first; Escape denies. No dialog mounted means no one can answer, so the step is refused.",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					h.span.attrs(sx(gallery.note)).children(`Trash: ${model.items} items`),

@@ -104,8 +104,6 @@ export const ShellSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Shell and file panes",
-			kit: "K-SHELL-PANE",
-			note: "The shell is a read-only log that stays at the newest line with column-reverse, no script. Folders are native <details>. The editor is a <textarea> with a draft saved by ⌘S or Save; a read-only file is a <pre> numbered by CSS counters.",
 			children: [
 				h.div.attrs(sx(styles.panes)).children(
 					PaneSwitcher(h, {

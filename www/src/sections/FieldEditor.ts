@@ -109,8 +109,6 @@ export const FieldEditorSection = Html.component({
 		const field = model.editing === null || model.editing === "" ? null : (model.fields.find((f) => f.key === model.editing) ?? null)
 		return Section(h, {
 			title: "Field editor",
-			kit: "K-FIELD-EDITOR",
-			note: "The editor keeps a draft and asks for the whole field on Save (RequestedSaveField with a request id). While the app answers, the dialog is busy; accepted closes it, refused shows the reason and keeps the draft. Names must differ from the other fields', a select needs a choice and a formula needs its text.",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					h.button

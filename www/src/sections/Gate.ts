@@ -34,8 +34,6 @@ export const GateSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Plan gate",
-			kit: "K-GATE",
-			note: "Names the feature and what lifts it, with one step. The step only asks: the app decides what upgrading or asking means.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					Gate(h, {

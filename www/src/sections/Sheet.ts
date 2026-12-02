@@ -75,7 +75,6 @@ export const SheetSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Sheet",
-			note: "A sheet is a modal dialog that slides in from an edge. Focus moves into it and stays; Escape, a press on the dimmed page or the close button asks to close it, and focus returns to the button that opened it. On a touch screen, swipe it toward its edge to dismiss it.",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					Sheet(h, {

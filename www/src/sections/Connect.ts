@@ -94,8 +94,6 @@ export const ConnectSection = Html.component({
 		const set = (id: string, status: ConnectorStatus) => Message.SetStatus({ id, status })
 		return Section(h, {
 			title: "Connector catalog and card",
-			kit: "K-CONNECT",
-			note: "Status, account and owner, what relies on it, and one next step. Connect and Reconnect only ask; disconnecting says what stops and confirms; widening where it applies is consequential for agents.",
 			children: [
 				ConnectorCatalog(h, {
 					key: "catalog",

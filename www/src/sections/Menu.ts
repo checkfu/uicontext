@@ -90,7 +90,6 @@ export const MenuSection = Html.component({
 		}
 		return Section(h, {
 			title: "Menu",
-			note: "The arrow keys move through the items and typing jumps to one. Enter or Space picks; checkbox and radio items stay open so you can pick again. The right arrow opens a submenu and the left arrow closes it. Escape closes the menu and puts focus back on its button.",
 			children: [
 				h.div.attr("class", "menu-stage").children(
 				h.div.attrs(sx(styles.stage)).children(

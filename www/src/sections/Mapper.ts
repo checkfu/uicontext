@@ -68,8 +68,6 @@ export const MapperSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Step setup and field mapper",
-			kit: "K-MAPPER",
-			note: "Native selects; options the workspace blocks stay visible, disabled, with the reason. A text field commits on change. Insert data puts {{step.path}} at the caret, and the field lists what each token is with its sample. A test says what it does and costs.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					StepConfigurator(h, {
@@ -145,7 +143,6 @@ export const MapperSection = Html.component({
 							test: model.tested
 								? {
 										status: "succeeded",
-										note: "Testing creates a real contact in CRM and uses 1 task.",
 										output: JSON.stringify(
 											{ id: "c_8812", email: "grace@example.com", name: "Grace Hopper", stage: model.values.lifecycle },
 											null,

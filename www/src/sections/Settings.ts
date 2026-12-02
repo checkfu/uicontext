@@ -75,8 +75,6 @@ export const SettingsPageSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Settings page and setting rows",
-			kit: "K-SETTINGS",
-			note: "A titled page of sections. Each row asks for its change and shows the answer: switches are native checkboxes with role=switch that say what stops when off, choices are native selects. A locked list says why once. Agents change a row only against its current value (consequential).",
 			children: [
 				h.div.attrs(sx(styles.frame)).children(
 					SettingsBody(h, {

@@ -66,8 +66,6 @@ export const CommandMenuSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Command menu",
-			kit: "K-CMD",
-			note: "Mod+K opens it anywhere. Arrows move, Enter runs, Escape goes back a level or closes, Backspace on an empty query goes back. A search from the top reaches into pages: try “done” or “ana”. Disabled commands say why.",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					h.div.children(

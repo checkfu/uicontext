@@ -61,8 +61,6 @@ export const DiffSection = Html.component({
 			model.all === null ? model.decisions : Object.fromEntries(["3-3", "11-11"].map((k) => [k, model.all!] as const))
 		return Section(h, {
 			title: "Diff",
-			kit: "K-DIFF",
-			note: "Line diff with the changed words marked inside each line (<del> and <ins>). Hunks accept or reject one by one where the product allows; unchanged stretches fold.",
 			children: [
 				h.div.attrs(sx(gallery.column, styles.wide)).children(
 					Diff(h, {

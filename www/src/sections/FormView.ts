@@ -234,7 +234,6 @@ export const FormViewSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Form View",
-			note: `A public form generated from a collection's fields: the view's form config picks the questions, their order, help and required marks. Each response emits RequestedSubmit with every value plus the hidden defaults (here Source: Web form); the app answers through outcome. Try submitting empty, then an address at ${REFUSED_DOMAIN}, which this pretend server refuses. The share slot holds the owner's link; people filling the form never see it.`,
 			children: [
 				h.div.attrs(sx(styles.stage)).children(
 					h.div.attrs(sx(styles.toolbar)).children(

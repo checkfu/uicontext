@@ -128,8 +128,6 @@ export const MemorySection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Memory viewer",
-			kit: "K-MEMORY",
-			note: "Each entry says where and when it was saved. Correct in place; forget after a confirmation that quotes it; approve what the agent proposed; reset asks twice. The switch is a native checkbox with role=switch.",
 			children: [
 				MemoryViewer(h, {
 					props: {

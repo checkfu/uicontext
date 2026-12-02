@@ -43,7 +43,6 @@ export const NativeControlsSection = Html.component({
 	},
 	view: (h, model) => Section(h, {
 		title: "Native forms and tables",
-		note: "A catalog pattern for searchable lists, run history, and settings.",
 		children: [
 			PageHeader(h, { title: "Run history", headingLevel: 3, description: "Find a workflow run by name or status." }),
 			h.form.attrs(sx(styles.form))

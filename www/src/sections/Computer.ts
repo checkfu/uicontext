@@ -111,8 +111,6 @@ export const ComputerSection = Html.component({
 		}
 		return Section(h, {
 			title: "Live computer",
-			kit: "K-COMPUTER",
-			note: "Native media for the screen (an <img> for an MJPEG stream or the latest frame, <video> for a recording, <iframe> for a remote view the person drives). The agent asks a person to take over; taking control from a working agent and resetting ask first.",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					PaneSwitcher(h, {

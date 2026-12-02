@@ -291,8 +291,6 @@ export const ListSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "List",
-			kit: "K-LIST",
-			note: "A product backlog as a treegrid, 5,000 issues with only the rows in view rendered. Triage from the keyboard: j and k move, x selects (Shift extends), Space peeks at the issue in a side sheet and Escape brings focus back to its row, Enter opens it. s, p and a open the Status, Priority and Assignee pickers on the focused issue, and a pick applies to every selected one, one request each. The chips after the title open the same picker on click. Edits show at once; the pretend server refuses Done for an issue without an estimate, so its old status comes back and a toast says why.",
 			children: [
 				h.div.attrs(sx(styles.toolbar)).children(
 					h.div.attrs(sx(styles.tools)).children(

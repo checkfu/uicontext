@@ -37,8 +37,6 @@ export const SuggestSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Suggestion",
-			kit: "K-SUGGEST",
-			note: "Accept, dismiss and why beside a property; an auto-applied value carries a badge and an undo. Agents must name the suggestion they dispose of.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					h.div.attrs(sx(gallery.row)).children(

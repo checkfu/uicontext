@@ -151,8 +151,6 @@ export const SkillsSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Skill library",
-			kit: "K-SKILLS",
-			note: "Scopes as pressed buttons; each skill shows where it came from and its state. Description is required to save. Sync is its own press after an edit. Repository skills are read-only with a link. Deleting asks first; agents name the skill.",
 			children: [
 				SkillLibrary(h, {
 					props: {

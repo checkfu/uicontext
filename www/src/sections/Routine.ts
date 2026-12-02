@@ -92,8 +92,6 @@ export const RoutineSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Routine card and schedule editor",
-			kit: "K-ROUTINE",
-			note: "The trigger in plain words with what it was parsed into, the next run in the person's time zone (Intl), pause and resume, test, recent results, and a schedule editor whose preview the app computes. Deleting asks first; agents must name the routine.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					RoutineList(h, {

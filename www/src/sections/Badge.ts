@@ -42,7 +42,6 @@ export const BadgeSection = Html.component({ name: "BadgeSection", model: Schema
 	view: (h) =>
 		Section(h, {
 			title: "Badge",
-			note: "A badge is plain text to screen readers, so its words carry the meaning and the color only adds to it. Soft is the quiet default; solid is for counts that must stand out.",
 			children: [
 				h.div.attrs(sx(styles.grid)).children(
 					...emphases.flatMap((emphasis) => [

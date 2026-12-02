@@ -49,8 +49,6 @@ export const SummarySection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "AI summary",
-			kit: "K-SUMMARY",
-			note: "A summary with numbered citations and its sources, marked out of date when its inputs change. Regenerate starts a new run; Stop ends one.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					Summary(h, {

@@ -80,8 +80,6 @@ export const RulesSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Permission rule editor",
-			kit: "K-RULES",
-			note: "Per-tool modes as native radio groups, inherited or locked from above; and rules written as sentences. Every rule change from an agent is consequential.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					ToolRules(h, {
@@ -92,7 +90,6 @@ export const RulesSection = Html.component({
 							description: "What the agent may do with the code host connection.",
 							rules: model.tools,
 							can: ["edit"],
-							note: "Pushing to a protected branch always asks, whatever is set here.",
 						},
 						onEmit: {
 							RequestedMode: ({ id, mode }) => Message.Mode({ id, mode }),

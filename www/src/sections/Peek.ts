@@ -67,7 +67,6 @@ export const PeekSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Peek",
-			note: "Peek previews a record beside the view it came from, so triage never leaves the list. List, Board and Data Grid own whether it's open: Space on a focused row or card, or the eye on a hovered row, opens it. Inside, j and k (or the arrows) step to the next and previous record and the view's focus follows; Mod+Enter (or the Open button) opens the record's page; Escape closes it and focus goes back to the row. It's a modal Sheet named by the record, so screen readers hear it as a dialog, and on a phone it swipes away.",
 			children: [
 				h.div.attrs(sx(styles.frame)).children(
 					List(h, {

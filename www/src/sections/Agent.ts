@@ -168,8 +168,6 @@ export const AgentSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: h.props.example === "agent-editor" ? "Edit an agent" : "Agent tools",
-			kit: "K-AGENT",
-			note: "Cards for a gallery, with a primary star and request access. The editor keeps name, description and instructions as drafts until Save; the model, tools, choices and knowledge ask at once. Native select, radios and checkboxes in fieldsets; read-only disables the fieldset. Delete asks for the name.",
 			children: [
 				h.props.example !== "agent-editor" &&
 					h.div.attrs(sx(styles.cards)).children(
@@ -281,7 +279,6 @@ export const AgentSection = Html.component({
 									{
 										value: "balanced",
 										label: "Balanced",
-										note: "3x tasks",
 										description: "Good at research across several pages.",
 									},
 									{ value: "deep", label: "Deep reasoning", note: "5x tasks", disabled: "Restricted by your admin" },

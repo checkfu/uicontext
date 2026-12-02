@@ -136,8 +136,6 @@ export const EditorSection = Html.component({
 		}
 		return Section(h, {
 			title: "Block editor",
-			kit: "K-EDITOR",
-			note: "One native contenteditable. Type / for blocks, @ to mention, Markdown at the start of a line or around words, and select text for the toolbar. Tab nests, Escape then Tab leaves. Agents run the same toolbar actions on blocks or text they name (AgentRanSelectionAction); Share quote is consequential, so an agent names the revision and a person confirms.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					h.div.attrs(sx(styles.page)).children(

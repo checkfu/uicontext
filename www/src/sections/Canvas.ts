@@ -130,8 +130,6 @@ export const CanvasSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Workflow canvas",
-			kit: "K-CANVAS",
-			note: "Flex columns and border connectors, no absolute positions. Each step is a button; each sequence is a ui-kit SortableList (drag the handle, or press it and use the arrow keys, announced). Paths branch side by side. Removing asks first; agents name the step.",
 			children: [
 				WorkflowCanvas(h, {
 					props: {

@@ -132,10 +132,6 @@ export const RecordsSection = Html.component({
 		const opened = model.opened === null ? "" : `Opened ${[...projects, ...issues].find((i) => i.id === model.opened)?.prefix ?? model.opened}`
 		return Section(h, {
 			title: calendar ? "Schedule" : "Project gallery",
-			kit: "K-GALLERY · K-CALENDAR",
-			note: calendar
-				? "Issues sit on their Due date (the view's start field); each chip shows its priority and assignee, and its tooltip every field. Use the month controls to find scheduled records."
-				: "Each card is a project: its cover (the view's cover field), lead, customers, health, files and budget. Open a card to see the selected record.",
 			children: [
 				h.div.attrs(sx(styles.stack)).children(
 					!calendar &&

@@ -493,8 +493,6 @@ export const ViewToolbarSection = Html.component({
 		const field = model.editing === null || model.editing === "" ? null : (model.fields.find((f) => f.key === model.editing) ?? null)
 		return Section(h, {
 			title: "View toolbar",
-			kit: "K-VIEW-TOOLBAR",
-			note: "Saved views sit above as tabs; a dot marks unsaved changes, with Reset, Save and Save as new beside them. The layout switcher, the filter chips and the Sort, Group and Fields menus each ask for the whole next view (RequestedView), which the app passes back as view. Fields offers New field and Edit field, which open the Field Editor. The table under the bar stands in for the record view that view.layout names.",
 			children: [
 				ViewToolbar(h, {
 					key: "deals",

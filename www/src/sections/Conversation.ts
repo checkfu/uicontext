@@ -149,12 +149,6 @@ export const ConversationSection = Html.component({
 		})
 		return Section(h, {
 			title,
-			kit: viewportExample ? "K-CONVERSATION-VIEWPORT · K-THREAD · K-COMPOSER"
-				: "K-THREAD · K-STREAM · K-STEPS · K-CHECKLIST · K-ASK · K-APPROVAL · K-COMPOSER",
-			note: viewportExample ? "Scroll up to read earlier messages. Use Jump to latest to resume following."
-				: composerExample ? "Type @ to mention someone. While Scout runs, the send button is Stop until you write. Turn on Simulate a refusal and send to see the draft kept."
-				: example === "approval" ? "Focus the card and press Escape to deny or ⌘↵ to approve."
-				: example === "thread" ? "Hover or focus a message to see its actions. Messages from one person within five minutes share a header." : undefined,
 			children: [
 				h.div.attrs(sx(gallery.column, stage.centered)).children(
 					example === "thread" && thread(true),

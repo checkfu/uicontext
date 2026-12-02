@@ -371,8 +371,6 @@ export const TableSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Data Grid",
-			kit: "K-TABLE",
-			note: "A CRM base of 500 companies with a field of every kind. Arrows, j and k move; x selects; Space peeks; s and o change Stage and Owner on the focused or selected rows. Enter or F2 edits, typing starts an edit, Delete clears, Tab saves and moves on, Mod+C copies, and pasting tab-separated text fills a block. Click a header to sort (Shift+click adds a second key), drag a column edge to resize, and use a header's menu to hide a field: each asks for a new view. Rollups and formulas are read-only; one formula fails on some rows. Marking a won company Lost is refused: the old value comes back and a toast says why.",
 			children: [
 				h.div.attrs(sx(styles.toolbar)).children(
 					SegmentedControl(h, {

@@ -66,7 +66,6 @@ const signInProps = (state: "open" | "signed-in" | "cancelled"): SecretFieldProp
 			{ name: "password", label: "Password", autocomplete: "current-password" },
 		],
 		saveLabel: "Sign in",
-		note: "Sent once to the site. It isn't stored or shown to the agent.",
 		expires: "Expires in 4:12",
 		cancel: { label: "Cancel" },
 	}
@@ -120,8 +119,6 @@ export const SecretSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Secret field and vault",
-			kit: "K-SECRET",
-			note: "Write-only: a saved value never comes back, only when it was saved and by whom. Agents can open a field for the person or remove a secret with confirmation; they never see or type a value.",
 			children: [
 				h.div.attrs(sx(styles.grid)).children(
 					SecretField(h, {

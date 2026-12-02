@@ -105,7 +105,6 @@ export const ShareSection = Html.component({
 			general: { value: model.general, options: general, role: "comment" },
 			can: ["manage"],
 			keepOne: { role: "full", message: "A page needs at least one person with full access." },
-			note: "Agents you add act with the access you give them here.",
 			link: "https://example.com/p/q3-launch",
 			invite: model.invite
 				? { url: Redacted.make("https://example.com/join/7Hq2mV9x"), note: "Joins as Can edit. Expires in 7 days." }
@@ -113,8 +112,6 @@ export const ShareSection = Html.component({
 		} satisfies Omit<ShareProps, "agentId" | "layout" | "open">
 		return Section(h, {
 			title: "Share dialog and role badge",
-			kit: "K-SHARE",
-			note: "Roles above your own are disabled; inherited and owner rows say why they're locked. Widening general access asks first. For agents, adding, changing a role, removing and widening are consequential.",
 			children: [
 				h.div.attrs(sx(gallery.column, styles.panel)).children(
 					Share(h, { key: "page", props: { ...page, agentId: "gallery-share-page", layout: "inline" }, onEmit }),
@@ -159,7 +156,6 @@ export const ShareSection = Html.component({
 							],
 							can: [],
 							readOnlyReason: "Only the agent's owner can change who uses it.",
-							note: "People who run the agent get the agent's access, not their own.",
 						},
 						onEmit,
 					}),

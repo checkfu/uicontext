@@ -135,8 +135,6 @@ export const InlineAiSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Inline AI",
-			kit: "K-INLINE-AI",
-			note: "Select text in the editor and choose Ask AI: the answer shows as a word diff under the selection and lands only when kept. Escape discards. An agent can do the same through the editor's AgentRanSelectionAction. Cells show generating, generated, out of date, failed, refused and edited by a person.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					h.div.attrs(sx(styles.page)).children(

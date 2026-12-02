@@ -44,7 +44,6 @@ export const CheckboxSection = Html.component({
 		const some = model.channels.length > 0 && !all
 		return Section(h, {
 			title: "Checkbox",
-			note: "Space toggles the focused box and Enter does nothing, as with a native checkbox. A parent box shows a dash while only some of its children are ticked, and screen readers hear it as mixed. Inside a field, the label, description and error are wired to the box.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					Checkbox(h, {

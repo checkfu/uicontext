@@ -316,8 +316,6 @@ export const BoardSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Board",
-			kit: "K-BOARD",
-			note: "Triage from the keyboard: j and k move within a column, x selects, Shift+j extends the selection, and s, p or a opens Status, Priority or Assignee on the focused card (or every selected card). Space peeks without leaving the board; Escape brings focus back to the card. Drag a card to another column, or press Mod+Left or Right. Every change is a request: moving an issue without an estimate to Done is refused, the card goes back, says why, and a toast posts.",
 			children: [
 				Toaster(h, {
 					children: [

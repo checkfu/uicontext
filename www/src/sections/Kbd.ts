@@ -41,7 +41,6 @@ export const KbdSection = Html.component({ name: "KbdSection", model: Schema.Str
 	view: (h) =>
 		Section(h, {
 			title: "Kbd",
-			note: "The caps show symbols and screen readers hear words, so ⌘K is read as Command K. Pass mac: false to show Ctrl and Alt on other platforms.",
 			children: [
 				h.dl.attrs(sx(styles.list)).children(
 					...shortcuts.flatMap((shortcut) => [

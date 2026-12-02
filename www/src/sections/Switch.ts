@@ -47,7 +47,6 @@ export const SwitchSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Switch",
-			note: "A switch applies its setting at once; use a checkbox for a choice a form submits later. Space and Enter flip it. In a settings row, the field's label names it and its description is read with it.",
 			children: [
 				h.div.attrs(sx(styles.settings)).children(
 					...rows.map((row) =>

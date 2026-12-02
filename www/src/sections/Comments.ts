@@ -185,8 +185,6 @@ export const CommentsSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Comments",
-			kit: "K-COMMENTS",
-			note: "Threads with replies; type @ to mention a person or an agent, and mentioning an agent says it will start work. A comment shows at once while it posts; one containing “secret” is refused and comes back to its box. Deleting your own comment is destructive, so an agent must name it.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					Comments(h, {

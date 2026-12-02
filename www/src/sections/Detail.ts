@@ -161,8 +161,6 @@ export const DetailSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Detail",
-			kit: "K-DETAIL",
-			note: "One record's page: the title edits in place, and every field edits in place by its kind (a menu of choices, people, linked records or stars; an input for numbers, dates, links, emails, phone numbers and file URLs; a toggle for a checkbox). A rollup and a formula are computed: they say why they can't be edited, and a formula that fails shows its error. An estimate over 8 is refused, the old value comes back and a toast says why. Delete is destructive: an agent must name the record.",
 			children: [
 				Toaster(h, {
 					children: [

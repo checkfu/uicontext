@@ -320,8 +320,6 @@ export const AppShellSection = Html.component({
 		}
 		return Section(h, {
 			title: "Workspace layout",
-			kit: "K-SHELL · K-NAV",
-			note: String.raw`Drag the sidebar's edge or focus it and use the arrow keys; Ctrl+\ collapses it. Each nav section is one Tab stop: arrows move, Right and Left open and close, letters jump, Shift+F10 opens an item's actions. Drag pages onto pages, or onto a row's edge to put them in order; Alt+arrows do the same from the keyboard. Handbook is also a favorite: both places load its pages. Narrow frames turn the sidebar into a drawer.`,
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					Button(h, { emphasis: "outline" })

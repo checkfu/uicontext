@@ -80,7 +80,6 @@ export const ToastSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Toast",
-			note: "Toasts stack at the bottom right, and across the bottom on a phone. They're read out politely and never take focus; the timer pauses while the pointer is on them or focus is inside, and F6 moves focus to the stack and back. An action such as Undo closes the toast and tells the app which one it was.",
 			children: [
 				Toaster(h, {
 					action: (toast) =>

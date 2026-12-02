@@ -62,8 +62,6 @@ export const ScopeSection = Html.component({
 		const overrides = (model.participation === null ? 0 : 1) + (model.model === null ? 0 : 1)
 		return Section(h, {
 			title: "Scope tree",
-			kit: "K-SCOPE",
-			note: "Each setting says where its value comes from: inherited (with the level), set here (and what it overrides), or enforced from above. Changes from agents are consequential by default.",
 			children: [
 				h.div.attrs(sx(styles.layout)).children(
 					h.div.attrs(sx(styles.tree)).children(

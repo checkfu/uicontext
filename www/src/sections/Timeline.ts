@@ -148,8 +148,6 @@ export const TimelineSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Timeline",
-			kit: "K-TIMELINE",
-			note: "Bars run between the view's start and end fields and show the lead and confidence. Drag a bar to move it or an edge to change one date; or focus a bar and press Left or Right (Shift: a week, Alt: change the end). Each changed date is a request: a target past March is refused and the bar goes back. Lines are dependencies, red where a project starts before the one blocking it ends. Rows are virtualized: add 500 to see.",
 			children: [
 				Toaster(h, {
 					children: [

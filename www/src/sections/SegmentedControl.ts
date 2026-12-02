@@ -47,7 +47,6 @@ export const SegmentedControlSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Segmented Control",
-			note: "A segmented control is a radio group: one Tab stop, the arrow keys move and pick, and screen readers hear the position, such as 2 of 3. The segments share the width, so the indicator slides between them without measuring anything.",
 			children: [
 				h.div.attrs(sx(styles.toolbar)).children(
 					h.h3.attrs(sx(styles.heading)).children("Active issues"),

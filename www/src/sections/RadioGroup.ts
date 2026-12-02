@@ -39,7 +39,6 @@ export const RadioGroupSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Radio Group",
-			note: "The group is one Tab stop. The arrow keys move between options and pick as they go, skipping disabled ones; Space picks the focused option. Each option's description is read after its label.",
 			children: [
 				h.div.attrs(sx(styles.grid)).children(
 					RadioGroup(h, {

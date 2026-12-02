@@ -76,8 +76,6 @@ export const ActivitySection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Activity",
-			kit: "K-ACTIVITY",
-			note: "An object's history. An agent's entry names the person it acted for and the way it came in. Changes by one actor a few minutes apart share one line of names. Use compact presentation and newest-first order for a revision list with one row per change. Restoring a version is destructive, so an agent must name the entry.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					Activity(h, {

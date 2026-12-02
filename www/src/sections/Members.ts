@@ -62,8 +62,6 @@ export const MembersSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Members and invitations",
-			kit: "K-MEMBERS",
-			note: "People and their roles. A role change is a native select; removal confirms inline (Keep is focused). An invitation is an optional email and a role; the app makes the link and it shows once, with Copy. Agents can invite, change roles and remove against the current state, and never read the link.",
 			children: [
 				Members(h, {
 					props: {

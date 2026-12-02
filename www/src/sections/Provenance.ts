@@ -43,8 +43,6 @@ export const ProvenanceSection = Html.component({
 	view: (h) =>
 		Section(h, {
 			title: "Citations and attribution",
-			kit: "K-CITE · K-ATTRIB",
-			note: "A chip is a link when the source has a URL and plain text once the source is gone. Attribution never makes an agent look like a person.",
 			children: [
 				h.div.attrs(sx(styles.stack)).children(
 					h.div.attrs({ role: "group", "aria-label": "Citations", ...sx(styles.group) }).children(

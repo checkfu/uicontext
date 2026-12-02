@@ -138,8 +138,6 @@ export const AuditSection = Html.component({
 		})
 		return Section(h, {
 			title: "Audit log",
-			kit: "K-AUDIT",
-			note: "Who did what, for whom, where, and how it ended. Agents and routines are marked as such; refusals say why. Ending a session from its row is consequential for agents.",
 			children: [
 				AuditLog(h, {
 					key: "log",

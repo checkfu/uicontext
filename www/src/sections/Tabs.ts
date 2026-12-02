@@ -26,7 +26,6 @@ export const TabsSection = Html.component({
 	view: (h, { value, name }) =>
 		Section(h, {
 			title: "Tabs",
-			note: "Arrow keys move focus. Enter or Space selects the focused tab. Keep a panel mounted for an editor or preview, or use shared panel mode when the tabs change the data in one grid.",
 			children: [Tabs(h, {
 				label: "Workspace",
 				items,

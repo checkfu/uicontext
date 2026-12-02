@@ -34,8 +34,6 @@ export const UsageSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Usage meter and limit editor",
-			kit: "K-USAGE",
-			note: "A native <meter> with near, at and over marked, what happens at the limit, and a limit editor. Setting or removing a limit is consequential for agents; asking for more isn't.",
 			children: [
 				h.div.attrs(sx(styles.grid)).children(
 					UsageMeter(h, {
@@ -87,7 +85,6 @@ export const UsageSection = Html.component({
 							min: 100,
 							max: 50000,
 							step: 50,
-							note: "A new limit applies to the next session.",
 						},
 						onEmit: {
 							RequestedLimit: ({ limit }) => Message.SetLimit({ limit }),

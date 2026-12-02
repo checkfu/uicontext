@@ -98,8 +98,6 @@ export const RunsSection = Html.component({
 		const open = runs.find((r) => r.id === model.selected)
 		return Section(h, {
 			title: "Run history and run detail",
-			kit: "K-RUNS",
-			note: "A captioned table, grouped by version, with times in the person's time zone and costs through Intl. Replaying a run with side effects and deleting ask first; agents must name the runs. The detail reuses K-STEPS.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					RunHistory(h, {

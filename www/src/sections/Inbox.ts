@@ -165,8 +165,6 @@ export const InboxSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Inbox",
-			kit: "K-INBOX",
-			note: "Each row links to its object. Arrows or j/k move, Enter opens, e marks done, u toggles read, s snoozes. A row that needs you stands out; one whose matter closed since says so and greys out. A row that waits on you can carry its answers (here, Ship it and Not yet), so one list serves approvals across sessions; an agent answering names the row and you confirm.",
 			children: [
 				h.div.attrs(sx(styles.frame)).children(
 					Inbox(h, {

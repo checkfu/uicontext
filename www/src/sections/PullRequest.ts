@@ -19,8 +19,6 @@ export const PullRequestSection = Html.component({
 	view: (h, model) =>
 		Section(h, {
 			title: "Pull request card",
-			kit: "K-PR",
-			note: "State, branch into base, the size of the change, checks folded into a native <details>, review state, and whose name it's under. Refused shows why.",
 			children: [
 				h.div.attrs(sx(gallery.column)).children(
 					PullRequestCard(h, {

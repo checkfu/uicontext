@@ -94,8 +94,6 @@ export const FilterSection = Html.component({
 		const current = model.views.find((v) => v.id === model.view)?.view
 		return Section(h, {
 			title: "Filter bar and saved views",
-			kit: "K-FILTER",
-			note: "Each condition is a chip that opens its editor; Filter adds one. Changing a saved view's filter offers Save, Save as view and Reset; a saved view keeps the whole view (pass the rest as current), and saving a shared view changes it for everyone, so an agent must name it. The issues below are filtered on the client with filterItems.",
 			children: [
 				h.div.attrs(sx(gallery.row)).children(
 					h.button

@@ -135,8 +135,6 @@ export const SearchSection = Html.component({
 		const count = (source: string) => matches(model.query, [source]).length
 		return Section(h, {
 			title: "Search with an AI answer",
-			kit: "K-SEARCH",
-			note: "Type to search; arrows move through the results from the field, Enter opens one. Filter by source. Ask for an answer to get one with its sources cited.",
 			children: [
 				h.div.attrs(sx(styles.box)).children(
 					Search(h, {
