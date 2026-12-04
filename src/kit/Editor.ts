@@ -308,6 +308,7 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", key: "8", glyph: "</>", keywords: ["snippet", "pre"] },
 	{ type: "divider", label: "Divider", description: "Visually divide blocks.", hint: "---", glyph: "—", keywords: ["hr", "line", "separator", "rule"] },
 	{ type: "image", label: "Image", description: "Upload or paste a picture.", glyph: "▣", keywords: ["picture", "photo", "screenshot", "img", "upload"] },
+	{ type: "toc", label: "Table of contents", description: "Links to every heading on the page.", glyph: "≡", keywords: ["toc", "contents", "outline", "headings"] },
 ]
 
 type MenuItem =
@@ -469,9 +470,9 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 	if (block === undefined) return cleared
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
 	if (type === "image") return insertImage(cleared.blocks, block.id, undefined)
-	if (type === "divider") {
+	if (type === "divider" || type === "toc") {
 		const next = paragraph(newBlockId())
-		const divider: Block = { id: empty ? block.id : newBlockId(), type: "divider", content: [] }
+		const divider: Block = { id: empty ? block.id : newBlockId(), type, content: [] }
 		const out = empty
 			? [...cleared.blocks.slice(0, index), divider, next, ...cleared.blocks.slice(index + 1)]
 			: [...cleared.blocks.slice(0, index + 1), divider, next, ...cleared.blocks.slice(index + 1)]
@@ -1017,6 +1018,8 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 			return [{ id: "a", type: "code", content: [{ text: "const ok = checks.every(Boolean)" }] }]
 		case "divider":
 			return [line("a", "Above the line"), { id: "b", type: "divider", content: [] }, line("c", "Below it")]
+		case "toc":
+			return [{ id: "t", type: "toc", content: [] }, line("a", "Overview", "heading1"), line("b", "How it works", "heading2"), line("c", "Next steps", "heading2")]
 		case "image":
 			return [{ id: "a", type: "image", content: [{ text: "The new onboarding flow" }], image: { src: PREVIEW_PICTURE, width: 4, height: 3 } }]
 		default:
@@ -1024,7 +1027,7 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 	}
 }
 
-const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image")
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc")
 
 /** A soft gradient that stands in for a picture in the `/` menu's preview. */
 const PREVIEW_PICTURE =

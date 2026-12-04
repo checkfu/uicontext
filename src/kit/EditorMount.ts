@@ -53,6 +53,8 @@ import {
 	updateBlock,
 	withChildren,
 	type BlockType,
+	type Heading,
+	headingsOf,
 	type Inline,
 } from "./Blocks.ts"
 import {
@@ -66,7 +68,9 @@ import {
 	markStyle,
 	mentionStyle,
 	PAGE_GLYPH,
+	headingAnchor,
 	textStyle,
+	tocLevels,
 } from "./EditorBlocks.ts"
 
 // K-EDITOR's Mount: one native contenteditable, run with the platform. The browser types, selects,
@@ -322,7 +326,13 @@ const marker = (block: Block) => {
 	return span
 }
 
-const drawBlock = (block: Block, first: boolean, number: number | undefined, hidden: boolean): HTMLElement => {
+const drawBlock = (
+	block: Block,
+	first: boolean,
+	number: number | undefined,
+	hidden: boolean,
+	headings: ReadonlyArray<Heading> = [],
+): HTMLElement => {
 	const node = el(isTextBlock(block) ? (blockTag(block) as keyof HTMLElementTagNameMap) : "div", classOf(...blockStyle(block, first, hidden)))
 	node.dataset.block = block.id
 	node.dataset.type = block.type
@@ -331,6 +341,27 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 		case "divider": {
 			node.contentEditable = "false"
 			node.append(el("hr", classOf(blockStyles.rule)))
+			return node
+		}
+		case "toc": {
+			// each heading is a link that moves the caret to it; the list is drawn again when a heading changes
+			node.contentEditable = "false"
+			const nav = el("nav", classOf(blockStyles.toc))
+			nav.setAttribute("aria-label", "Table of contents")
+			if (headings.length === 0) {
+				const empty = el("span", classOf(blockStyles.tocEmpty))
+				empty.textContent = "Add headings to the page and they're listed here."
+				nav.append(empty)
+			}
+			for (const heading of headings) {
+				const link = el("a", classOf(blockStyles.tocLink, tocLevels[heading.level]))
+				link.setAttribute("href", `#${headingAnchor(heading.id)}`)
+				link.dataset.action = "toc"
+				link.dataset.target = heading.id
+				link.textContent = heading.text
+				nav.append(link)
+			}
+			node.append(nav)
 			return node
 		}
 		case "database": {
@@ -650,21 +681,27 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	}
 
 	/** What a block's element was drawn from: a block is drawn again only when this changes. */
-	const drawnKey = (block: Block, index: number, numbers: ReadonlyMap<string, number>, hidden: ReadonlySet<string>) =>
-		JSON.stringify([block, numbers.get(block.id) ?? 0, hidden.has(block.id), index === 0])
+	const drawnKey = (
+		block: Block,
+		index: number,
+		numbers: ReadonlyMap<string, number>,
+		hidden: ReadonlySet<string>,
+		headings: ReadonlyArray<Heading>,
+	) => JSON.stringify([block, numbers.get(block.id) ?? 0, hidden.has(block.id), index === 0, block.type === "toc" ? headings : 0])
 
 	const draw = () => {
 		const numbers = numbering(doc)
 		const hidden = hiddenBlocks(doc)
+		const headings = headingsOf(doc)
 		byId = new Map(doc.map((b) => [b.id, b]))
 		const seen = new Set<string>()
 		let before: ChildNode | null = root.firstChild
 		doc.forEach((block, index) => {
 			const number = numbers.get(block.id)
-			const key = drawnKey(block, index, numbers, hidden)
+			const key = drawnKey(block, index, numbers, hidden, headings)
 			let entry = nodes.get(block.id)
 			if (entry === undefined || entry.key !== key || seen.has(block.id)) {
-				entry = { el: drawBlock(block, index === 0, number, hidden.has(block.id)), key }
+				entry = { el: drawBlock(block, index === 0, number, hidden.has(block.id), headings), key }
 				nodes.set(block.id, entry)
 			}
 			seen.add(block.id)
@@ -1318,12 +1355,18 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			// the earlier text draws it again
 			const numbers = numbering(doc)
 			const hidden = hiddenBlocks(doc)
+			const headings = headingsOf(doc)
 			doc.forEach((block, index) => {
 				const entry = nodes.get(block.id)
 				if (entry !== undefined && block !== before[index]) {
-					nodes.set(block.id, { ...entry, key: drawnKey(block, index, numbers, hidden) })
+					nodes.set(block.id, { ...entry, key: drawnKey(block, index, numbers, hidden, headings) })
 				}
 			})
+			// a heading typed into changes the table of contents, which the browser didn't draw
+			const tocStale = doc.some(
+				(block, index) => block.type === "toc" && nodes.get(block.id)?.key !== drawnKey(block, index, numbers, hidden, headings),
+			)
+			if (tocStale) draw()
 		}
 		// Markdown shortcuts
 		const caret = selection !== null && isCollapsed(selection) ? selection.anchor : null
@@ -1819,6 +1862,16 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const action = target.closest<HTMLElement>("[data-action]")
 		// the language list answers in `change`
 		if (action?.dataset.action === "language") return
+		if (action?.dataset.action === "toc" && root.contains(action)) {
+			// a heading in the table of contents: scroll to it and put the caret at its start
+			event.preventDefault()
+			const heading = action.dataset.target === undefined ? undefined : nodes.get(action.dataset.target)
+			if (heading === undefined) return
+			heading.el.scrollIntoView({ block: "start", behavior: "smooth" })
+			root.focus({ preventScroll: true })
+			write({ anchor: { block: action.dataset.target!, offset: 0 }, focus: { block: action.dataset.target!, offset: 0 } })
+			return
+		}
 		if (action !== null && root.contains(action)) {
 			const id = blockElementOf(action)?.dataset.block
 			const block = id === undefined ? undefined : byId.get(id)

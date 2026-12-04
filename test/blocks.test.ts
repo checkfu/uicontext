@@ -7,6 +7,7 @@ import {
 	deleteRange,
 	fromHtml,
 	fromMarkdown,
+	headingsOf,
 	fromText,
 	type HtmlNodeLike,
 	hiddenBlocks,
@@ -343,4 +344,28 @@ it("returns the caret in the generated paragraph after deleting the only divider
 	const result = backspaceAtStart([{ id: "only", type: "divider", content: [] }], "only")
 	expect(result.blocks[0]?.type).toBe("paragraph")
 	expect(result.caret).toEqual({ block: result.blocks[0]?.id, offset: 0 })
+})
+
+describe("a table of contents", () => {
+	it("lists the document's headings in order with their level, leaving out empty ones", () => {
+		const blocks: ReadonlyArray<Block> = [
+			{ id: "t", type: "toc", content: [] },
+			{ ...p("h", "Overview"), type: "heading1" },
+			p("x", "Body"),
+			h2("s", "  How it works "),
+			{ ...p("e", " "), type: "heading3" },
+			{ ...p("d", "Details"), type: "heading3" },
+		]
+		expect(headingsOf(blocks)).toEqual([
+			{ id: "h", level: 1, text: "Overview" },
+			{ id: "s", level: 2, text: "How it works" },
+			{ id: "d", level: 3, text: "Details" },
+		])
+	})
+
+	it("goes to Markdown as [TOC] and comes back as a table of contents", () => {
+		const blocks: ReadonlyArray<Block> = [{ id: "t", type: "toc", content: [] }, h2("s", "Intro")]
+		expect(toMarkdown(blocks)).toBe("[TOC]\n\n## Intro")
+		expect(texts(fromMarkdown("[toc]\n\n## Intro", ids()))).toEqual(["toc:", "heading2:Intro"])
+	})
 })

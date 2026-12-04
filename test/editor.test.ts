@@ -78,7 +78,7 @@ describe("K-EDITOR", () => {
 	it("offers block types for `/`, filtered by what's typed, with the app's commands first", () => {
 		const all = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "" })
 		expect(all[0]).toMatchObject({ _tag: "Command", group: "AI" })
-		expect(all.filter((i) => i._tag === "Type")).toHaveLength(13)
+		expect(all.filter((i) => i._tag === "Type")).toHaveLength(14)
 		const heading = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "h2" })
 		expect(heading[0]).toMatchObject({ _tag: "Type", item: { type: "heading2" } })
 		const limited = menuItems({ ...props, blockTypes: ["paragraph", "todo"] }, { kind: "slash", block: "b2", from: 0, query: "" })
@@ -104,6 +104,12 @@ describe("K-EDITOR", () => {
 		expect(below.caret.block).toBe(below.blocks[1]!.id)
 		const divider = applyBlockType(blocks, { kind: "slash", block: "a", from: 0, query: "quote" }, "divider")
 		expect(divider.blocks.map((b) => b.type)).toEqual(["divider", "paragraph"])
+		const toc = applyBlockType([{ id: "a", type: "paragraph", content: [{ text: "/toc" }] }], { kind: "slash", block: "a", from: 0, query: "toc" }, "toc")
+		expect(toc.blocks.map((b) => [b.type, b.content.length])).toEqual([
+			["toc", 0],
+			["paragraph", 0],
+		])
+		expect(toc.caret.block).toBe(toc.blocks[1]!.id)
 	})
 
 	it("picks from the menu with the keyboard and asks the app for mentions", () =>

@@ -29,6 +29,8 @@ export const BlockType = Schema.Literals([
 	"embed",
 	/** a view of a collection of records, which the app draws (`embed` names the collection) */
 	"database",
+	/** a table of contents: the document's headings, each a link to it (`headingsOf`) */
+	"toc",
 ])
 export type BlockType = typeof BlockType.Type
 
@@ -271,7 +273,22 @@ const hasMark = (inline: Inline, mark: Mark) => (inline.marks ?? []).includes(ma
 // ---------------------------------------------------------------------------
 
 export const isTextBlock = (block: Block) =>
-	block.type !== "divider" && block.type !== "embed" && block.type !== "database"
+	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc"
+/** A heading as a table of contents lists it: 1 for the biggest. */
+export interface Heading {
+	readonly id: string
+	readonly level: 1 | 2 | 3
+	readonly text: string
+}
+
+/** The document's headings in order, leaving out empty ones: what a `toc` block lists. */
+export const headingsOf = (blocks: ReadonlyArray<Block>): ReadonlyArray<Heading> =>
+	blocks.flatMap((block) => {
+		const level = block.type === "heading1" ? 1 : block.type === "heading2" ? 2 : block.type === "heading3" ? 3 : undefined
+		const text = level === undefined ? "" : plainText(block.content).trim()
+		return level === undefined || text === "" ? [] : [{ id: block.id, level, text }]
+	})
+
 export const isListLike = (type: BlockType) =>
 	type === "bulleted" || type === "numbered" || type === "todo" || type === "toggle"
 export const indentOf = (block: Block) => block.indent ?? 0
@@ -562,7 +579,7 @@ export const setType = (
 	// a picture stays a picture: turning it into text would lose it
 	if (block === undefined || block.type === "image" || type === "image") return blocks
 	const content =
-		type === "divider" || type === "embed" || type === "database"
+		type === "divider" || type === "embed" || type === "database" || type === "toc"
 			? []
 			: type === "code"
 				? [{ text: plainText(block.content) }]
@@ -993,6 +1010,9 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 			case "divider":
 				lines.push("---")
 				break
+			case "toc":
+				lines.push("[TOC]")
+				break
 			case "image":
 				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${block.image.src})`)
 				break
@@ -1116,7 +1136,10 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
 		const numbered = /^\d+[.)]\s+(.*)$/u.exec(trimmed)
-		if (/^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) {
+		if (/^\[toc\]$/iu.test(trimmed)) {
+			flush()
+			out.push({ id: makeId(), type: "toc", content: [] })
+		} else if (/^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) {
 			flush()
 			out.push({ id: makeId(), type: "divider", content: [] })
 		} else if (pictureSrc !== undefined) {
