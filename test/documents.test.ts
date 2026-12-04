@@ -8,6 +8,8 @@ import {
 	deleteBlocks,
 	duplicateBlocks,
 	insertDatabase,
+	insertEmbed,
+	mediaSrc,
 	moveBlocks,
 	moveBlocksTo,
 	setTypes,
@@ -85,6 +87,22 @@ describe("whole blocks", () => {
 		expect(after.blocks.map((b) => b.type)).toEqual(["paragraph", "database", "paragraph"])
 		expect(after.caret.block).toBe(after.blocks[2]!.id)
 		expect(toMarkdown(after.blocks)).toContain("Tasks")
+	})
+
+	it("puts a file or a bookmark in as an embed, and plays only safe media addresses", () => {
+		let n = 0
+		const make = () => `y${++n}`
+		const video = { kind: "file", id: "f-1", title: "Demo.mp4", detail: "2 MB", href: "/api/files/p/f-1", media: "video" as const }
+		const placed = insertEmbed([line("a", "A"), { id: "e", type: "paragraph", content: [] }], "e", video, make)
+		expect(placed.blocks.map((b) => b.type)).toEqual(["paragraph", "embed", "paragraph"])
+		expect(placed.blocks[1]!.embed).toEqual(video)
+		expect(placed.caret.block).toBe(placed.blocks[2]!.id)
+		expect(toMarkdown(placed.blocks)).toContain("[Demo.mp4](/api/files/p/f-1)")
+		expect(mediaSrc("/api/files/p/f-1")).toBe("/api/files/p/f-1")
+		expect(mediaSrc("https://example.com/a.mp4")).toBe("https://example.com/a.mp4")
+		expect(mediaSrc("javascript:alert(1)")).toBeUndefined()
+		expect(mediaSrc("//evil.example/a.mp4")).toBeUndefined()
+		expect(mediaSrc("data:video/mp4;base64,AAAA")).toBeUndefined()
 	})
 })
 

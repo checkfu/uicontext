@@ -55,12 +55,18 @@ export const Inline = Schema.Struct({
 })
 export type Inline = typeof Inline.Type
 
+/** How an embed's file shows in the page: played (video, audio) or read (a PDF) in place. */
+export const EmbedMedia = Schema.Literals(["video", "audio", "pdf"])
+export type EmbedMedia = typeof EmbedMedia.Type
+
 export const Embed = Schema.Struct({
 	kind: Schema.String,
 	id: Schema.String,
 	title: Schema.String,
 	detail: Schema.optional(Schema.String),
 	href: Schema.optional(Schema.String),
+	/** the file at `href` plays or opens in the page, above its card; without it, only the card shows */
+	media: Schema.optional(EmbedMedia),
 })
 export type Embed = typeof Embed.Type
 
@@ -580,6 +586,15 @@ export const imageSrc = (src: string): string | undefined => {
 	if (/^(?:https?:\/\/|\/(?!\/)|blob:)/iu.test(trimmed)) return trimmed
 	if (/^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml)[;,]/iu.test(trimmed)) return trimmed
 	return undefined
+}
+
+/**
+ * A media file's address the page will play or show: web addresses, the app's own paths and local
+ * previews (`blob:`). Nothing that runs.
+ */
+export const mediaSrc = (src: string): string | undefined => {
+	const trimmed = src.trim()
+	return /^(?:https?:\/\/|\/(?!\/)|blob:)/iu.test(trimmed) ? trimmed : undefined
 }
 
 /** A picture's block, at an empty line or after `at`; the caret goes to its caption. */
@@ -1486,10 +1501,25 @@ export const insertDatabase = (
 	at: string,
 	collection: Embed,
 	makeId: MakeId = newBlockId,
+): Edit => insertCard(blocks, at, "database", collection, makeId)
+
+/**
+ * Puts an embed block (a file, a web bookmark, a linked object) at `at`: in place of an empty line,
+ * or just after it. The caret goes to the line after it.
+ */
+export const insertEmbed = (blocks: ReadonlyArray<Block>, at: string, embed: Embed, makeId: MakeId = newBlockId): Edit =>
+	insertCard(blocks, at, "embed", embed, makeId)
+
+const insertCard = (
+	blocks: ReadonlyArray<Block>,
+	at: string,
+	type: "database" | "embed",
+	embed: Embed,
+	makeId: MakeId,
 ): Edit => {
 	const index = indexOf(blocks, at)
 	const block = blocks[index]
-	const database = makeBlock(makeId(), "database", [], { embed: collection, indent: block?.indent })
+	const database = makeBlock(makeId(), type, [], { embed, indent: block?.indent })
 	const after = paragraph(makeId())
 	if (block === undefined) return { blocks: [...blocks, database, after], caret: { block: after.id, offset: 0 } }
 	const empty = isTextBlock(block) && contentLength(block.content) === 0

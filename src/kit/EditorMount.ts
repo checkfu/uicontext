@@ -19,6 +19,7 @@ import {
 	hiddenBlocks,
 	idsIn,
 	imageSrc,
+	mediaSrc,
 	indentBlocks,
 	insertImage,
 	linkAt,
@@ -343,6 +344,25 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 			node.contentEditable = "false"
 			const e = block.embed
 			if (e === undefined) return node
+			// a video, a recording or a PDF plays or opens in the page, above its card
+			const media = e.media === undefined || e.href === undefined ? undefined : mediaSrc(e.href)
+			if (e.media !== undefined && media !== undefined) {
+				if (e.media === "pdf") {
+					// the app serves the file as a PDF (and nothing else at that address), so the browser's viewer opens it
+					const doc = el("iframe", classOf(blockStyles.media, blockStyles.mediaPdf))
+					doc.src = media
+					doc.title = e.title
+					doc.loading = "lazy"
+					node.append(doc)
+				} else {
+					const player = el(e.media, classOf(blockStyles.media))
+					player.src = media
+					player.controls = true
+					player.preload = "metadata"
+					player.setAttribute("aria-label", e.title)
+					node.append(player)
+				}
+			}
 			const href = e.href === undefined ? undefined : safeHref(e.href)
 			const card = el(href === undefined ? "span" : "a", classOf(blockStyles.embed))
 			if (href !== undefined) card.setAttribute("href", href)

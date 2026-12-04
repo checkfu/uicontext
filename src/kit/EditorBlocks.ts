@@ -13,6 +13,7 @@ import {
 	type MentionRef,
 	numbering,
 	imageSrc,
+	mediaSrc,
 	plainText,
 	safeHref,
 } from "./Blocks.ts"
@@ -251,6 +252,16 @@ export const blockStyles = stylex.create({
 		textTransform: "capitalize",
 	},
 	embedTitle: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	/** a video, a recording or a PDF shown in the page above its card */
+	media: {
+		display: "block",
+		width: "100%",
+		maxHeight: 480,
+		marginBlockStart: "4px",
+		borderRadius: corner.control,
+		backgroundColor: color.panel,
+	},
+	mediaPdf: { height: 520, maxHeight: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	embedDetail: { color: color.faint, fontSize: font.sm, marginInlineStart: "auto", flexShrink: 0 },
 	hidden: { display: "none" },
 	// block colors: the text, or a callout's background
@@ -632,9 +643,21 @@ export const BlocksView = <M>(
 					h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
 					e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
 				]
+				const media = e.media === undefined || e.href === undefined ? undefined : mediaSrc(e.href)
+				const player =
+					e.media === undefined || media === undefined
+						? false
+						: e.media === "pdf"
+							? h.iframe.attrs({ src: media, title: e.title, loading: "lazy", ...sx(blockStyles.media, blockStyles.mediaPdf) })
+							: e.media === "video"
+								? h.video.attrs({ src: media, controls: "", preload: "metadata", "aria-label": e.title, ...sx(blockStyles.media) })
+								: h.audio.attrs({ src: media, controls: "", preload: "metadata", "aria-label": e.title, ...sx(blockStyles.media) })
 				return h.div
 					.attrs(attrs)
-					.children(href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner))
+					.children(
+						player,
+						href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner),
+					)
 			}
 			case "database": {
 				const e = block.embed
