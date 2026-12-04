@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Fiber, Layer, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { checksSummary } from "../../src/kit/Checks.ts"
 import { changeCount } from "../../src/kit/DiffStat.ts"
@@ -289,6 +289,42 @@ describe("agent studio: words and rows", () => {
 			expect(yield* ws.repos).toEqual([])
 			expect(reasonOf(yield* Effect.flip(ws.create({ repo: "fieldwork/web", base: "main", task: "x", model: "quill-4", effort: "low", mode: "code" })))).toBe("Choose a repository.")
 		}), 0, "no-repos"))
+
+	it("renames a workspace, refusing an empty name and tidying spaces", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			expect(reasonOf(yield* Effect.flip(ws.renameWorkspace!({ id: "invoices-paging", title: "   " })))).toBe("A workspace needs a name.")
+			expect(reasonOf(yield* Effect.flip(ws.renameWorkspace!({ id: "invoices-paging", title: "x".repeat(121) })))).toBe("Keep the name under 120 characters.")
+			expect(reasonOf(yield* Effect.flip(ws.renameWorkspace!({ id: "nope", title: "Anything" })))).toBe("WorkspaceNotFound")
+			const renamed = yield* ws.renameWorkspace!({ id: "invoices-paging", title: "  Keep the  page when sorting " })
+			expect(renamed.title).toBe("Keep the page when sorting")
+			const listed = yield* Stream.runHead(ws.list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			expect(listed.find((w) => w.id === "invoices-paging")?.title).toBe("Keep the page when sorting")
+		})))
+
+	it("keeps the agent's plan on the turn: one item under way at a time, all done when the turn ends", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			// the seeded turn carries on from its second item and ends with every item done
+			const seeded = (yield* until("dark-mode", (w) => w.turns.at(-1)?.state === "done"))!
+			expect(seeded.turns.at(-1)!.todos!.map((t) => t.status)).toEqual(["done", "done", "done", "done"])
+			const before = (yield* until("webhook-retries", idle))!
+			// every version of the plan the agent writes, in order, until the turn ends
+			const seen = yield* Effect.forkChild(Effect.scoped(ws.watch("webhook-retries").pipe(
+				Stream.map((w) => w.turns.length > before.turns.length ? w.turns.at(-1)! : undefined),
+				Stream.takeUntil((t) => t?.state === "done"),
+				Stream.map((t) => (t?.todos ?? []).map((x) => x.status).join(",")),
+				Stream.runCollect,
+			)))
+			yield* ws.send({ id: "webhook-retries", text: "Log each retry with its attempt number", mode: "code", model: "quill-4", effort: "low" })
+			const plans = [...new Set((yield* Fiber.join(seen)).filter((p) => p !== ""))]
+			expect(plans).toEqual(["active,pending,pending,pending", "done,active,pending,pending", "done,done,active,pending", "done,done,done,active", "done,done,done,done"])
+		})))
+
+	it("has a monthly budget for the usage meter", () =>
+		run(Effect.gen(function* () {
+			expect(yield* (yield* Workspaces).budget!).toMatchObject({ dollars: 400, period: "this month", resets: "Resets Jan 1" })
+		})))
 
 	it("reads the models at run time: a provider's list replaces the sample's everywhere", () => {
 		const sample = [...models]

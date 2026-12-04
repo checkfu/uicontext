@@ -1,5 +1,5 @@
 import { Component, UiSchema } from "effect/ui"
-import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import { Menu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -39,6 +39,7 @@ import {
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { pageKeys } from "./PageKeys.ts"
 
 // K-DETAIL: one record's page. A title (editable in place), a banner when the record is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
@@ -640,7 +641,7 @@ export const Detail = Html.component({
 	subscriptions: ($) => [
 		DetailAgent($),
 		($.props.shortcuts ?? []).length > 0 && $.model.editing === null &&
-			HtmlSubscription.shortcuts(($.props.shortcuts ?? []).map((s) => ({ key: s.key, message: DetailMessage.ClickedProperty({ key: s.field }) }))),
+			pageKeys("Detail", ($.props.shortcuts ?? []).map((s) => ({ key: s.key, message: DetailMessage.ClickedProperty({ key: s.field }) }))),
 		RefusalToasts(untoasted($.model.pending, [$.props.record], $.props.outcomes, $.model.toasted), (requests) =>
 			DetailMessage.RefusedEdits({ requests }),
 		),

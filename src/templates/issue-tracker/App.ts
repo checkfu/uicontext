@@ -1,5 +1,5 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -33,6 +33,7 @@ import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
+import { pageKeys } from "../../kit/PageKeys.ts"
 
 // The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -198,7 +199,7 @@ export const IssueTrackerNoDeps = Html.component({
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
 		IssueTrackerAgent($),
 		// never while typing, and never with a dialog open
-		HtmlSubscription.keySequences([
+		pageKeys("IssueTracker", [
 			{ key: "c", message: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 			{ key: "?", shift: true, message: IssueTrackerMessage.RequestedShortcuts() },
 			...goKeys.map(([key]) => ({ keys: ["g", key] as const, message: IssueTrackerMessage.PressedGoKeys({ to: key }) })),

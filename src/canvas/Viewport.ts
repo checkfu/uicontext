@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Can } from "../domain/Permission.ts"
 import { Menu } from "../Menu.ts"
+import { isTypingTarget } from "../kit/PageKeys.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -14,7 +15,7 @@ import {
 	wheelZoom, zoomAt, zoomLabel,
 } from "./Camera.ts"
 import { canvasColor } from "./canvas.stylex.ts"
-import { isLight, toCss } from "./Color.ts"
+import { isLight, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, inkPath, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import {
 	ancestorsOf, ArrowHead, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, connectorVia, create, Dash, descendantsOf, FillStyle,
@@ -276,9 +277,6 @@ type ViewportEvent = CanvasViewportEvents
 
 type TrackMessage = CanvasViewportMessage
 
-const editableTarget = (target: EventTarget | null) =>
-	target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
-
 /**
  * A collaborator's cursor glides to each position it's told, whatever the update rate: a critically
  * damped spring, stepped once a frame, so a cursor heard ten times a second moves as smoothly as one
@@ -463,7 +461,7 @@ const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =
 					return false
 				}
 				const keydown = (e: KeyboardEvent) => {
-					if (e.defaultPrevented || editableTarget(e.target) || !active()) return
+					if (e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || !active()) return
 					if ((e.target as Element | null)?.closest?.("[data-canvas-ui]") != null && e.key !== " ") return
 					if (handled(e)) e.preventDefault()
 					// Shift+digit arrives as "!" or ")"; read the digit from the key's code
@@ -1023,6 +1021,12 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 						shape = newShape(props, kind, id, { x: Math.round(b.x), y: Math.round(b.y), w: Math.max(1, Math.round(b.w)), h: Math.max(1, Math.round(b.h)) })
 					}
 					const board = kind === "frame" ? null : boardAt(index, g.start, new Set())
+					// default text reads on what it's placed on: light ink on a dark frame or shape
+					if (kind === "text" && props.drawStyle === undefined && board !== null) {
+						const under = [index.byId.get(board), ...(index.children.get(board) ?? [])].filter((s): s is Shape => s !== undefined && s.kind !== "text" && containsPoint(s, g.start))
+						const fill = visiblePaints(under.at(-1)?.fills)[0]?.color
+						if (fill !== undefined && !isLight(fill)) shape = { ...shape, fills: [{ id: `${id}-f`, color: "#FFFFFF" }] }
+					}
 					const changes: Array<CanvasChange> = [create([board === null ? shape : { ...shape, parent: board }])]
 					const next = { ...done, counter: m.counter + 1 }
 					const events = [change(changes), select([id]), ...nextTool(props.tool)]
@@ -1432,23 +1436,38 @@ const dyn = stylex.create({
 const visiblePaints = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false)
 
 /** A shape's top fill as CSS: what a label sitting on it knocks out its line with. */
-const backgroundColorOf = (shape: Shape) => {
+/**
+ * A whiteboard's neutral paints follow the scheme: its paper (white) turns to the panel and its ink
+ * (near-black) to the foreground in dark mode, so frames and plain text don't glare or vanish. Every
+ * other color is the person's choice and stays as picked.
+ */
+const boardCss = (hex: string, opacity = 1) => {
+	const c = parseHex(hex)
+	if (c === null) return toCss(hex, opacity)
+	const gray = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 12
+	if (gray && Math.min(c.r, c.g, c.b) > 245 && opacity === 1) return `light-dark(${toCss(hex)}, ${color.panel})`
+	if (gray && Math.max(c.r, c.g, c.b) < 48) return `light-dark(${toCss(hex, opacity)}, ${color.fg})`
+	return toCss(hex, opacity)
+}
+type Css = (hex: string, opacity?: number) => string
+
+const backgroundColorOf = (shape: Shape, css: Css = toCss) => {
 	const fill = visiblePaints(shape.fills).at(-1)
-	return fill === undefined ? null : toCss(fill.color, fill.opacity ?? 1)
+	return fill === undefined ? null : css(fill.color, fill.opacity ?? 1)
 }
 
 /** Stacked fills as one CSS background: the last paint is on top. */
-const backgroundOf = (shape: Shape) => {
+const backgroundOf = (shape: Shape, css: Css = toCss) => {
 	const fills = visiblePaints(shape.fills)
 	if (fills.length === 0) return "none"
-	return [...fills].reverse().map((f) => `linear-gradient(${toCss(f.color, f.opacity ?? 1)}, ${toCss(f.color, f.opacity ?? 1)})`).join(", ")
+	return [...fills].reverse().map((f) => `linear-gradient(${css(f.color, f.opacity ?? 1)}, ${css(f.color, f.opacity ?? 1)})`).join(", ")
 }
 
-const strokeOf = (shape: Shape) => {
+const strokeOf = (shape: Shape, css: Css = toCss) => {
 	const stroke = visiblePaints(shape.strokes)[0]
 	const width = shape.strokeWidth ?? 1
 	if (stroke === undefined || width <= 0) return { width: "0px", style: "none" as const, color: "transparent", offset: "0px" }
-	return { width: `${width}px`, style: shape.dash ?? "solid", color: toCss(stroke.color, stroke.opacity ?? 1), offset: `${-width}px` }
+	return { width: `${width}px`, style: shape.dash ?? "solid", color: css(stroke.color, stroke.opacity ?? 1), offset: `${-width}px` }
 }
 
 const effectsOf = (shape: Shape) => {
@@ -1515,12 +1534,13 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 	const kids = index.children.get(s.id) ?? []
 	const attrs = { "data-shape": s.id }
 	const board = sketch !== undefined
+	const css: Css = board ? boardCss : toCss
 	if (isConnector(s)) {
 		const [a0, b0] = connectorEnds({ ...index, byId: new Map([...index.byId, ...preview]) }, s)
 		const a = { x: a0.x - ox, y: a0.y - oy }, b = { x: b0.x - ox, y: b0.y - oy }
 		const stroke = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? 2
-		const ink = stroke === undefined ? "#18181B" : toCss(stroke.color, stroke.opacity ?? 1)
+		const ink = css(stroke === undefined ? "#18181B" : stroke.color, stroke?.opacity ?? 1)
 		const via = connectorVia(s)?.map((p) => ({ x: p.x - ox, y: p.y - oy }))
 		const path = routePath(a, b, s.route, via)
 		const dash = s.dash === "dashed" ? `${width * 3} ${width * 2}` : s.dash === "dotted" ? `0 ${width * 2}` : undefined
@@ -1549,7 +1569,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const stroke = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? 2
 		const d = inkPath(s.points ?? [])
-		const ink = stroke === undefined ? "#18181B" : toCss(stroke.color, stroke.opacity ?? 1)
+		const ink = css(stroke === undefined ? "#18181B" : stroke.color, stroke?.opacity ?? 1)
 		// a whiteboard's pen draws a filled outline that swells and thins with speed
 		const outline = board && s.highlight !== true
 		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, place, turn), viewBox: `0 0 ${Math.max(1, s.w)} ${Math.max(1, s.h)}`, preserveAspectRatio: "none", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
@@ -1565,7 +1585,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const fill = visiblePaints(s.fills)[0]
 		const ink = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? (ink === undefined ? 0 : 1)
-		const fillCss = fill === undefined ? null : toCss(fill.color, fill.opacity ?? 1)
+		const fillCss = fill === undefined ? null : css(fill.color, fill.opacity ?? 1)
 		const hatch = paths.hatch !== "" && fillCss !== null
 		const dash = s.dash === "dashed" ? `${width * 3} ${width * 2.5}` : s.dash === "dotted" ? `0 ${width * 2.2}` : undefined
 		const clip = `clip-${s.id}`
@@ -1574,20 +1594,20 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 				hatch && h.defs.children(h.clipPath.attrs({ id: clip }).children(h.path.attrs({ d: paths.area }))),
 				fillCss !== null && !hatch && h.path.attrs({ d: paths.area, fill: fillCss, stroke: "none" }),
 				hatch && h.path.attrs({ d: paths.hatch, fill: "none", stroke: fillCss, "stroke-width": String(Math.max(1, Math.min(2, width / 2 + 0.5))), "stroke-linecap": "round", "clip-path": `url(#${clip})` }),
-				ink !== undefined && width > 0 && h.path.attrs({ d: paths.stroke, fill: "none", stroke: toCss(ink.color, ink.opacity ?? 1), "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
+				ink !== undefined && width > 0 && h.path.attrs({ d: paths.stroke, fill: "none", stroke: css(ink.color, ink.opacity ?? 1), "stroke-width": String(width), "stroke-linecap": "round", "stroke-linejoin": "round", ...(dash !== undefined && { "stroke-dasharray": dash }) }),
 			),
 			kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, ground)),
 		)
 	}
 	const fx = effectsOf(s)
-	const stroke = strokeOf(s)
+	const stroke = strokeOf(s, css)
 	const radiusValue = s.kind === "ellipse" ? "50%" : px(s.radius ?? 0)
 	const look = s.kind === "group" ? null : dyn.look(
-		s.kind === "text" ? "none" : backgroundOf(s), stroke.width, stroke.style, stroke.color, stroke.offset, s.kind === "sticky" ? "0 1px 2px rgb(0 0 0 / 0.12), 0 6px 16px -6px rgb(0 0 0 / 0.25)" : fx.shadow,
+		s.kind === "text" ? "none" : backgroundOf(s, css), stroke.width, stroke.style, stroke.color, stroke.offset, s.kind === "sticky" ? "0 1px 2px rgb(0 0 0 / 0.12), 0 6px 16px -6px rgb(0 0 0 / 0.25)" : fx.shadow,
 		radiusValue, String(s.opacity ?? 1), fx.filter,
 	)
 	const font = s.font ?? defaultFont
-	const textColor = s.kind === "sticky" ? (isLight(s.fills?.[0]?.color ?? "#FFE58F") ? "#18181B" : "#FFFFFF") : toCss(visiblePaints(s.fills)[0]?.color ?? "#18181B", visiblePaints(s.fills)[0]?.opacity ?? 1)
+	const textColor = s.kind === "sticky" ? (isLight(s.fills?.[0]?.color ?? "#FFE58F") ? "#18181B" : "#FFFFFF") : css(visiblePaints(s.fills)[0]?.color ?? "#18181B", visiblePaints(s.fills)[0]?.opacity ?? 1)
 	const type = s.kind === "text" || s.kind === "sticky"
 		? dyn.type(`${font.family}, ${"Inter, ui-sans-serif, system-ui, sans-serif"}`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" ? "center" : font.align, textColor)
 		: null
@@ -1605,7 +1625,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 			s.kind === "image" && styles.image,
 			s.kind === "image" && s.src !== undefined && dyn.image(`url("${s.src.replaceAll("\"", "%22")}")`),
 		),
-	}).children(body, kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, s.kind === "frame" ? backgroundColorOf(s) ?? ground : ground)))
+	}).children(body, kids.map((k) => ShapeView(h, index, k, s.x, s.y, preview, editing, sketch, s.kind === "frame" ? backgroundColorOf(s, css) ?? ground : ground)))
 }
 
 /** The four corners of a shape's box, turned with it, in screen units. */

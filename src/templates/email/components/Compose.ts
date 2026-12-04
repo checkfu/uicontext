@@ -128,6 +128,15 @@ const ComposeKeys = Mount.makeStream("email/ComposeKeys", {}, (node: HTMLElement
 						Queue.offerUnsafe(queue, ComposeWindowMessage.PressedSendKey({ blocks: latest() }))
 						return
 					}
+					// Tab from To goes on to Subject; Cc and Bcc, at the end of the To row, are a Shift+Tab back
+					if (event.key === "Tab" && !event.shiftKey && !event.defaultPrevented && (event.target as Element | null)?.matches?.('input[id$="-to"]') === true) {
+						const subject = node.querySelector<HTMLInputElement>('input[id$="-subject"]')
+						if (subject !== null) {
+							event.preventDefault()
+							subject.focus()
+						}
+						return
+					}
 					if (event.key !== "Escape" || event.defaultPrevented) return
 					// Escape in a menu, a suggestion list or the editor's own popup belongs to them
 					const target = event.target as Element | null

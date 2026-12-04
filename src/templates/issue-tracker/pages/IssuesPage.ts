@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -30,6 +30,7 @@ import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../routes.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
+import { pageKeys } from "../../../kit/PageKeys.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -98,8 +99,11 @@ export class DeleteView extends Command.Service<DeleteView>()("issue-tracker/Del
 const FocusIssues = Command.make("IssuesPage/FocusIssues", {}, () => Effect.sync(() => {
 	const stage = document.querySelector<HTMLElement>("[data-issues-stage]")
 	if (stage === null || stage.contains(document.activeElement)) return Component.noop
-	// a list's current cell (its scroller takes Tab too, but keys go to the cells), else a card or a bar
-	const target = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]') ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
+	// a list's current cell (its scroller takes Tab too, but keys go to the cells), else a card or a
+	// bar; a group's heading isn't an issue, so the first j lands on the first issue under it
+	const current = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+	const heading = current?.closest('[role="row"]')?.getAttribute("data-key")?.startsWith("g:") === true
+	const target = (heading ? stage.querySelector<HTMLElement>('[role="row"][data-key^="r:"] [data-title-cell]') : current) ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
 	target?.focus()
 	return Component.noop
 }))
@@ -257,7 +261,7 @@ export const IssuesPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		IssuesAgent($),
 		// j and k work from anywhere on the page, as in the list itself
-		HtmlSubscription.shortcuts([
+		pageKeys("Issues", [
 			{ key: "j", message: IssuesPageMessage.PressedMoveKey() },
 			{ key: "k", message: IssuesPageMessage.PressedMoveKey() },
 		]),

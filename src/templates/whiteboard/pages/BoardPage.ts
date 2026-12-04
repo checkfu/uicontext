@@ -34,6 +34,7 @@ import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Boa
 import { Boards, BoardsLive } from "../services/Boards.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { isTypingTarget } from "../../../kit/PageKeys.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -93,6 +94,8 @@ const BoardPageModel = Schema.Struct({
 	notice: Schema.NullOr(Schema.String),
 	noticeSeq: Schema.Number,
 	phone: Schema.Boolean,
+	/** the board shows in dark mode: its chrome turns to plain dark surfaces */
+	dark: Schema.Boolean,
 	styleOpen: Schema.Boolean,
 	reveal: Schema.NullOr(Schema.String),
 	save: Schema.Literals(["saved", "saving", "failed"]),
@@ -157,6 +160,7 @@ const BoardPageMessage = UiSchema.TaggedEnum({
 	SucceededSave: { seq: Schema.Number },
 	FailedSave: { seq: Schema.Number },
 	MeasuredStage: { w: Schema.Number, h: Schema.Number },
+	ChangedScheme: { dark: Schema.Boolean },
 	Ticked: {},
 })
 type BoardPageMessage = typeof BoardPageMessage.Type
@@ -268,8 +272,34 @@ const ReadImage = Mount.makeStream("BoardPage.ReadImage", {}, (node: HTMLInputEl
 			(cleanup) => Effect.sync(cleanup),
 		)))
 
-const editable = (target: EventTarget | null) =>
-	target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
+/**
+ * Whether the board shows in dark mode, as it mounts and on each change: the page's pick, an
+ * ancestor's color-scheme or the device's. The probe's color resolves light-dark() for its place.
+ */
+const TrackScheme = Mount.makeStream("BoardPage.TrackScheme", {}, (node: HTMLElement) =>
+	Stream.callback<boolean>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let last: boolean | undefined
+				const check = () => {
+					const dark = getComputedStyle(node).color === "rgb(255, 255, 255)"
+					if (dark === last) return
+					last = dark
+					Queue.offerUnsafe(queue, dark)
+				}
+				check()
+				const media = window.matchMedia("(prefers-color-scheme: dark)")
+				media.addEventListener("change", check)
+				// a scheme picked on the page lands on an ancestor's attributes
+				const observer = new MutationObserver(check)
+				for (let at = node.parentElement; at !== null; at = at.parentElement) observer.observe(at, { attributes: true, attributeFilter: ["class", "style", "data-scheme", "data-appearance"] })
+				return () => {
+					media.removeEventListener("change", check)
+					observer.disconnect()
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		)))
 
 /**
  * The board's own keys, beside the canvas's: tool digits, D for the diamond, Q for the tool lock,
@@ -280,7 +310,7 @@ const TrackKeys = Mount.makeStream("BoardPage.TrackKeys", {}, (node: HTMLElement
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const keydown = (e: KeyboardEvent) => {
-					if (editable(e.target) || e.isComposing) return
+					if (isTypingTarget(e.target) || e.isComposing) return
 					if ((e.target as Element | null)?.closest?.("[role=dialog], [role=menu]") != null) return
 					if (!node.contains(document.activeElement) && document.activeElement !== document.body) return
 					// while presenting or following, the slide keys and Escape are the board's, whatever the canvas did with them
@@ -356,7 +386,20 @@ const hints: Record<string, string> = {
 
 // --- styles ---------------------------------------------------------------------------------------
 
+// In dark mode the board's floating chrome sits on plain dark surfaces with a quiet border, whatever
+// the theme's elevation: a bright offset around every island fights the board itself.
+const darkChrome = stylex.createTheme(elevation, {
+	control: "0 0 0 1px rgb(255 255 255 / 0.1)",
+	card: "0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.5)",
+	raised: "0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
+	menu: "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+	modal: "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+	blur: "0px",
+	opacity: "1",
+})
+
 const styles = stylex.create({
+	schemeProbe: { position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none", color: "light-dark(#000000, #ffffff)" },
 	root: {
 		containerType: "inline-size",
 		position: "relative",
@@ -513,7 +556,7 @@ export const BoardPageNoDeps = Html.component({
 			panel: "none" as const, dialog: "none" as const, exportBackground: true, exportDark: false, exportScale: 2, exportSelected: false, invite: "", invites: [],
 			prompt: diagramExamples[0]!.text, assistant: "idle" as const, assistantKind: "diagram" as const, proposal: [], proposalTitle: "", proposalSummary: "", request: 0,
 			presenting: null, following: null, clipboard: [], pastes: 0, camera: initialCamera, stage: { w: 0, h: 0 }, image: null, library: board.library,
-			notice: null, noticeSeq: 0, phone: false, styleOpen: false, reveal: $.props.section ?? null,
+			notice: null, noticeSeq: 0, phone: false, dark: false, styleOpen: false, reveal: $.props.section ?? null,
 			save: "saved" as const, saveSeq: 0, tick: 0, nonce: makeRequestNonce(), made: 0,
 		}
 	},
@@ -826,6 +869,8 @@ export const BoardPageNoDeps = Html.component({
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "saved" }) : $.set(m)
 			case "FailedSave":
 				return message.seq === m.saveSeq ? $.set({ ...m, save: "failed" }) : $.set(m)
+			case "ChangedScheme":
+				return message.dark === m.dark ? m : $.set({ ...m, dark: message.dark })
 			case "MeasuredStage": {
 				const phone = message.w < 700
 				return $.set({ ...m, phone, stage: { w: message.w, h: message.h }, panel: phone !== m.phone ? "none" : m.panel })
@@ -1113,7 +1158,8 @@ export const BoardPageNoDeps = Html.component({
 			emptyState,
 		)
 
-		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone) }).onMount(TrackKeys()).children(
+		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone, m.dark && darkChrome) }).onMount(TrackKeys()).children(
+			h.div.key("scheme").attrs({ "aria-hidden": "true", ...sx(styles.schemeProbe) }).onMount(TrackScheme().pipe(Mount.map((dark) => BoardPageMessage.ChangedScheme({ dark })))),
 			m.phone && !presenting && h.header.key("phone-bar").attrs(sx(styles.phoneBar)).children(
 				mainMenu,
 				h.div.attrs(sx(styles.grow)).children(nameControl),

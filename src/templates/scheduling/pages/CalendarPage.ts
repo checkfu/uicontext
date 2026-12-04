@@ -1,5 +1,5 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -34,6 +34,7 @@ import { ListPeople } from "../queries/ListPeople.ts"
 import { SchedulingRoute } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { pageKeys } from "../../../kit/PageKeys.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -267,14 +268,11 @@ export const CalendarPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		CalendarPageAgent($),
 		// C for a new event, T for today, Ctrl+Z (⌘Z) to undo; never while typing or with the editor open
-		$.model.editing === null && HtmlSubscription.onDocument("keydown", ({ key, ctrl, meta, alt, shift, editable, defaultPrevented }) => {
-			if (defaultPrevented || editable) return undefined
-			if ((ctrl || meta) && !shift && !alt && key.toLowerCase() === "z") return $.model.undo.length > 0 ? CalendarPageMessage.PressedUndoKey() : undefined
-			if (ctrl || meta || alt) return undefined
-			if (key === "c") return CalendarPageMessage.RequestedNewEvent()
-			if (key === "t") return CalendarPageMessage.ChoseDate({ date: wallTime(millis($.props.now), timeZone).date })
-			return undefined
-		}, { preventDefault: true }),
+		$.model.editing === null && pageKeys("Calendar", [
+			{ key: "c", message: CalendarPageMessage.RequestedNewEvent() },
+			{ key: "t", message: CalendarPageMessage.ChoseDate({ date: wallTime(millis($.props.now), timeZone).date }) },
+		], ({ key, ctrl, meta, alt, shift, editable, defaultPrevented }) =>
+			!defaultPrevented && !editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z" && $.model.undo.length > 0 ? CalendarPageMessage.PressedUndoKey() : undefined),
 	],
 	update: ($, message) => {
 		const model = $.model

@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -33,6 +33,7 @@ import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListNotices } from "./queries/ListNotices.ts"
 import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
+import { pageKeys } from "../../kit/PageKeys.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -186,7 +187,7 @@ export const DashboardNoDeps = Html.component({
 		Router.subscription(DashboardRoute, $.model.route, (route) => DashboardMessage.ChangedRoute({ route })),
 		clock((now) => DashboardMessage.Ticked({ now })),
 		DashboardAgent($),
-		HtmlSubscription.keySequences([
+		pageKeys("Dashboard", [
 			{ keys: ["g", "o"], message: DashboardMessage.RequestedOpenScreen({ screen: "overview" }) },
 			{ keys: ["g", "c"], message: DashboardMessage.RequestedOpenScreen({ screen: "customers" }) },
 			{ keys: ["g", "b"], message: DashboardMessage.RequestedOpenScreen({ screen: "billing" }) },

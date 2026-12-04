@@ -5,7 +5,7 @@ import { changeCount } from "../../../kit/DiffStat.ts"
 import type { ToolCall } from "../../../kit/ToolCallGroup.ts"
 import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, type Turn, type Workspace,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
@@ -93,6 +93,10 @@ export interface WorkspacesShape {
 	readonly editPullRequest?: (input: { readonly id: string; readonly title: string; readonly body: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** an AI reviews the change: `aiReview` runs, then its comments land as drafts by `AI_REVIEWER` */
 	readonly reviewWithAi?: (id: string) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** names the workspace: `title` shows in the list and on its header */
+	readonly renameWorkspace?: (input: { readonly id: string; readonly title: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** what the agents may spend, for the usage page's meter; null, or left out, for no budget */
+	readonly budget?: Effect.Effect<Budget | null> | undefined
 	/** where a person connects a repository; with none connected, the studio links here */
 	readonly connectHref?: string | undefined
 }
@@ -172,6 +176,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			| { readonly _tag: "Call"; readonly call: Omit<ToolCall, "id" | "status" | "duration">; readonly ms: number; readonly apply?: (w: Workspace, at: string) => Workspace }
 			| { readonly _tag: "Gate"; readonly gate: Gate; readonly call: Omit<ToolCall, "id" | "status" | "duration">; readonly then: ReadonlyArray<Step> }
 			| { readonly _tag: "Do"; readonly apply: (w: Workspace, at: string) => Workspace }
+			/** the agent rewrites its plan: the items before `now` are done, `now` is under way */
+			| { readonly _tag: "Plan"; readonly texts: ReadonlyArray<string>; readonly now: number }
 
 		const say = (body: string): Step => ({ _tag: "Say", body })
 		const doCall = (call: Extract<Step, { _tag: "Call" }>["call"], ms: number, apply?: (w: Workspace, at: string) => Workspace): Step => ({ _tag: "Call", call, ms, ...(apply === undefined ? {} : { apply }) })
@@ -197,6 +203,13 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					}
 					case "Do": {
 						yield* change(id, step.apply)
+						break
+					}
+					case "Plan": {
+						yield* change(id, (w) => lastTurn(w, (turn) => ({
+							...turn,
+							todos: step.texts.map((text, i) => ({ text, status: i < step.now ? "done" as const : i === step.now ? "active" as const : "pending" as const })),
+						}), chat))
 						break
 					}
 					case "Call":
@@ -287,16 +300,23 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const codeSteps = (w: Workspace, task: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []): ReadonlyArray<Step> => {
 			const { file, test, read, web } = taskEdit(w.repo, task)
 			const changed = (before: string | null, after: string) => changeCount(before ?? "", after)
+			const todos = [`Read the code around \`${file.path}\``, `${file.before === null ? "Create" : "Change"} \`${file.path}\``, "Write a test beside it", "Run the typecheck and the test"]
+			const plan = (now: number): Step => ({ _tag: "Plan", texts: todos, now })
 			return [
+				plan(0),
 				say(`I’ll ${titleFor(task).charAt(0).toLowerCase()}${titleFor(task).slice(1)} in \`${file.path}\`, with a test beside it.`),
 				...pointedAt(mentions.filter((p) => !read.includes(p)), attachments),
 				doCall({ kind: "search", target: (task.match(/[a-z]{5,}/iu)?.[0] ?? "route").toLowerCase() }, 800),
 				...read.map((path) => doCall({ kind: "read", target: path }, 400, (x) => (path === file.path && file.before !== null ? writeFile(path, file.before, file.before)(x) : x))),
+				plan(1),
 				doCall({ kind: file.before === null ? "create" : "edit", target: file.path, ...changed(file.before, file.after) }, 2600, writeFile(file.path, file.before, file.after)),
+				plan(2),
 				doCall({ kind: "create", target: test.path, ...changed(null, test.after) }, 1400, writeFile(test.path, null, test.after)),
+				plan(3),
 				doCall({ kind: "run", target: "bun run typecheck" }, 1800, terminal("bun run typecheck", "No errors in 214 files.")),
 				doCall({ kind: "run", target: `bun test ${test.path}` }, 2200, terminal(`bun test ${test.path}`, `✓ ${titleFor(task)}\n\n1 passed · 0 failed`)),
 				...(web ? [doCall({ kind: "browse", target: "localhost:5173" }, 1200, (x: Workspace) => ({ ...x, preview: x.preview ?? previewOf(file.path.includes("settings") ? "Settings" : "Invoices") }))] : []),
+				plan(todos.length),
 				say(`Done. \`${file.path}\` has the change and \`${test.path}\` covers it; typecheck and the test pass. Review the diff, leave comments on any line, or create a pull request.`),
 			]
 		}
@@ -367,16 +387,20 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const idle = (w: Workspace) => (busyOnBranch(w) || w.gate !== null ? refuse("The agent is still working here. Stop it or wait for it to finish.") : Effect.void)
 
 		// sample workspaces that were mid-turn when the page loaded carry on
+		const darkModePlan = (now: number): Step => ({ _tag: "Plan", texts: ["Make the tokens follow `color-scheme`", "Add a Theme control to Settings", "Save the choice in preferences", "Test System, Light and Dark"], now })
 		yield* background("dark-mode", play("dark-mode", [
 			{ _tag: "Do", apply: (w) => lastTurn(w, (turn) => ({ ...turn, items: turn.items.map((item) => item._tag !== "Tools" ? item : { ...item, calls: item.calls.filter((c) => c.status !== "running") }) })) },
 			doCall({ kind: "edit", target: "src/settings/SettingsPage.tsx", ...changeCount(settingsBefore, settingsAfter) }, 2400, writeFile("src/settings/SettingsPage.tsx", null, settingsAfter)),
+			darkModePlan(2),
 			doCall({ kind: "search", target: "Segmented" }, 900),
 			doCall({ kind: "create", target: "src/ui/Segmented.tsx", ...changeCount("", segmentedText) }, 2600, writeFile("src/ui/Segmented.tsx", null, segmentedText)),
 			doCall({ kind: "edit", target: "src/settings/preferences.ts", ...changeCount(prefsText, prefsAfter) }, 2200, writeFile("src/settings/preferences.ts", prefsText, prefsAfter)),
+			darkModePlan(3),
 			say("The page needs a Segmented control and a stored theme preference; both are in. Checking types next."),
 			doCall({ kind: "run", target: "bun run typecheck" }, 2400, terminal("bun run typecheck", "No errors in 216 files.")),
 			doCall({ kind: "run", target: "bun test src/settings" }, 2600, terminal("bun test src/settings", "✓ switches the theme\n✓ remembers the theme\n\n2 passed · 0 failed")),
 			doCall({ kind: "browse", target: "localhost:5173/settings" }, 1400, (w) => ({ ...w, preview: previewOf("Settings", true) })),
+			darkModePlan(4),
 			say("Settings has an Appearance section with System, Light and Dark. The tokens follow `color-scheme`, so every page switches with it. The preview is in dark mode now."),
 		]))
 		afterGate.set("audit-export", [
@@ -652,6 +676,14 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (title.trim() === "") return yield* refuse("A pull request needs a title.")
 				return yield* change(id, (x) => x.pullRequest === null ? x : { ...x, pullRequest: { ...x.pullRequest, title: title.trim(), body: body.trimEnd() } })
 			})),
+			renameWorkspace: ({ id, title }) => roundTrip(Effect.gen(function* () {
+				yield* find(id)
+				const next = title.trim().replace(/\s+/g, " ")
+				if (next === "") return yield* refuse("A workspace needs a name.")
+				if (next.length > 120) return yield* refuse("Keep the name under 120 characters.")
+				return yield* change(id, (x) => ({ ...x, title: next }))
+			})),
+			budget: Effect.succeed(sampleBudget),
 			reviewWithAi: (id) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
 				if (changedFiles(w).length === 0) return yield* refuse("There’s nothing to review yet.")

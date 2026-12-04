@@ -22,6 +22,7 @@ import { since } from "../../../shared/clock.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, itemDomId } from "../../components/Conversation.ts"
+import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { clampSplit, SPLIT, SplitPane, splitForKey } from "../../components/SplitPane.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
@@ -51,6 +52,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("OpenChat", {}),
 	Schema.TaggedStruct("CloseChat", { chat: Schema.String }),
 	Schema.TaggedStruct("EditPullRequest", { title: Schema.String, body: Schema.String }),
+	Schema.TaggedStruct("Rename", { title: Schema.String }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
@@ -70,6 +72,14 @@ export type WorkspaceAction = typeof WorkspaceAction.Type
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
 	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag)
+
+/** A field that opens for editing takes focus with its text selected, so typing replaces it. */
+const FocusField = Mount.make("AgentStudio.FocusField", { args: {} }, (node: HTMLInputElement) =>
+	Effect.sync(() => {
+		node.focus({ preventScroll: true })
+		node.select()
+		return Component.noop
+	}))
 
 /** A file attached in the composer, by its id there: uploading, kept, or refused. */
 const Upload = Schema.Union([
@@ -105,6 +115,11 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	EditedPullRequestBody: { body: Schema.String },
 	SavedPullRequest: {},
 	CancelledPullRequestEdit: {},
+	ClickedRename: {},
+	EditedName: { title: Schema.String },
+	SavedName: {},
+	CancelledRename: {},
+	ToggledPlan: { turn: Schema.String, open: Schema.Boolean },
 	RequestedStopComposer: {},
 	PickedMode: { mode: Mode },
 	PickedModel: { model: Schema.String },
@@ -147,6 +162,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "OpenChat": return ws.openChat === undefined ? missing : ws.openChat({ id })
 				case "CloseChat": return ws.closeChat === undefined ? missing : ws.closeChat({ id, chat: action.chat })
 				case "EditPullRequest": return ws.editPullRequest === undefined ? missing : ws.editPullRequest({ id, title: action.title, body: action.body })
+				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
 				case "AddComment": return ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body })
@@ -218,6 +234,10 @@ const WorkspacePageModel = Schema.Struct({
 	held: Schema.NullOr(HeldSend),
 	/** the pull request's title and description, while the person edits them */
 	prDraft: Schema.NullOr(Schema.Struct({ title: Schema.String, body: Schema.String })),
+	/** the workspace's name, while the person edits it */
+	nameDraft: Schema.NullOr(Schema.String),
+	/** the plan the person opened or folded, by turn; otherwise it's open while the turn runs */
+	planOpen: Schema.NullOr(Schema.Struct({ turn: Schema.String, open: Schema.Boolean })),
 	outcomes: Schema.Record(Schema.String, Outcome),
 	error: Schema.NullOr(Schema.String),
 })
@@ -247,7 +267,7 @@ const WorkspaceAgent = Agent.contract({
 		PickedMode: { description: "Code (the agent edits files) or Ask (it reads and answers)" },
 		RequestedStopComposer: { description: "Stop the agent where it is" },
 		ClickedAction: {
-			description: "Ask for a step of the ship loop: CreatePullRequest, EditPullRequest, ReviewWithAi, Merge, UpdateBranch, FixChecks, SendReview, SetAutoMerge, Archive",
+			description: "Ask for a step of the ship loop: CreatePullRequest, EditPullRequest, Rename, ReviewWithAi, Merge, UpdateBranch, FixChecks, SendReview, SetAutoMerge, Archive",
 			consequential: (_model, _props, m: { readonly action: WorkspaceAction }) => m.action._tag === "Merge" || m.action._tag === "SetAutoMerge" || m.action._tag === "Archive",
 			targetOf: (_model, props, m: { readonly action: WorkspaceAction }) => ({ workspace: props.id, action: m.action._tag }),
 		},
@@ -282,6 +302,14 @@ const styles = stylex.create({
 		marginInlineStart: `calc(-1 * ${space.sm})`,
 		borderRadius: corner.control,
 		color: color.muted,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	nameRow: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0 },
+	renameButton: { flexShrink: 0, color: color.muted },
+	renameForm: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
+	renameField: {
+		flexGrow: 1, minWidth: 0, blockSize: "1.75rem", paddingBlock: 0, paddingInline: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control,
+		backgroundColor: color.app, color: color.fg, fontFamily: "inherit", fontWeight: 600, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	titleBox: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 0 },
@@ -474,7 +502,7 @@ export const WorkspacePageNoDeps = Html.component({
 	// object URLs and uploads in flight don't outlive the page
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null }),
 }).make({
-	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, split: 520, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, outcomes: {}, error: null }),
+	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, split: 520, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -490,6 +518,7 @@ export const WorkspacePageNoDeps = Html.component({
 			// the closed chat's tab goes; show the first
 			...(request === `close:${$.model.chat}` ? { chat: MAIN_CHAT } : {}),
 			...(request === "EditPullRequest" ? { prDraft: null } : {}),
+			...(request === "Rename" ? { nameDraft: null } : {}),
 		}),
 		OpenedChat: ($, { chat }) => $.evolve({ chat, outcomes: (o) => ({ ...o, OpenChat: accepted("OpenChat") }) }),
 		FailedApplyAction: ($, { request, reason }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason }),
@@ -550,6 +579,22 @@ export const WorkspacePageNoDeps = Html.component({
 				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "EditPullRequest", title: draft.title, body: draft.body } }))
 		},
 		CancelledPullRequestEdit: ($) => $.evolve({ prDraft: null }),
+		ClickedRename: ($) => {
+			const w = workspaceOf($.queries.workspace)
+			return w === undefined ? $.model : $.evolve({ nameDraft: w.title, error: null })
+		},
+		EditedName: ($, { title }) => $.model.nameDraft === null ? $.model : $.evolve({ nameDraft: title }),
+		SavedName: ($) => {
+			const draft = $.model.nameDraft
+			if (draft === null || $.model.outcomes["Rename"]?._tag === "Pending") return $.model
+			if (draft.trim() === "") return $.evolve({ error: "A workspace needs a name." })
+			// unchanged: nothing to ask the runner
+			if (draft.trim() === workspaceOf($.queries.workspace)?.title) return $.evolve({ nameDraft: null })
+			return $.evolve({ outcomes: (o) => ({ ...o, Rename: pending("Rename") }), error: null })
+				.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Rename", title: draft } }))
+		},
+		CancelledRename: ($) => $.evolve({ nameDraft: null }),
+		ToggledPlan: ($, { turn, open }) => $.evolve({ planOpen: { turn, open } }),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => (Schema.is(Model)(model) ? $.evolve({ model }) : $.model),
 		PickedEffort: ($, { effort }) => (Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model),
@@ -607,6 +652,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const outcome = (request: string) => model.outcomes[request] ?? null
 		const pendingOn = (request: string) => outcome(request)?._tag === "Pending"
 		const mode = chat.mode ?? model.mode ?? chat.turns.at(-1)?.mode ?? "code"
+		const latest = chat.turns.at(-1)
 		const act = (action: WorkspaceAction) => WorkspacePageMessage.ClickedAction({ action })
 		const drafts = w.comments.filter((c) => c.state === "draft").length
 
@@ -695,6 +741,11 @@ export const WorkspacePageNoDeps = Html.component({
 					actions: stripActions,
 				}),
 				uploading > 0 && h.p.attrs({ role: "status", ...sx(styles.uploads) }).children(model.held === null ? `Uploading ${uploading === 1 ? "a file" : `${uploading} files`}…` : "Sending once the files finish uploading…"),
+				latest?.todos !== undefined && latest.todos.length > 0 && TurnPlan(h, {
+					todos: latest.todos,
+					open: model.planOpen?.turn === latest.id ? model.planOpen.open : latest.state === "running",
+					onToggle: (open) => WorkspacePageMessage.ToggledPlan({ turn: latest.id, open }),
+				}),
 				chat.queued.length > 0 && h.ul.attrs({ "aria-label": "Queued messages", ...sx(styles.queued) }).children(chat.queued.map((q, i) => h.li.key(`${i}`).attrs({ title: q, ...sx(styles.queuedItem) }).children(`Queued: ${q}`))),
 				Composer(h, {
 					key: `${w.id}:${chat.id}`,
@@ -762,7 +813,7 @@ export const WorkspacePageNoDeps = Html.component({
 					: [
 						model.prDraft !== null
 							? h.form.key("pr-edit").attrs({ "aria-label": `Edit pull request #${pr.number}`, ...sx(styles.prForm) }).on("submit", WorkspacePageMessage.SavedPullRequest(), { preventDefault: true }).children(
-								h.input.attrs({ type: "text", "aria-label": "Title", autofocus: "", ...sx(styles.prField, styles.prTitleField) }).value(model.prDraft.title)
+								h.input.attrs({ type: "text", "aria-label": "Title", ...sx(styles.prField, styles.prTitleField) }).value(model.prDraft.title).onMount(FocusField({}))
 									.on("input", ({ value }) => WorkspacePageMessage.EditedPullRequestTitle({ title: value })),
 								h.textarea.attrs({ "aria-label": "Description", rows: "8", placeholder: "What the change does and why, in Markdown", ...sx(styles.prField, styles.prBodyField) }).value(model.prDraft.body)
 									.on("input", ({ value }) => WorkspacePageMessage.EditedPullRequestBody({ body: value })),
@@ -857,8 +908,20 @@ export const WorkspacePageNoDeps = Html.component({
 			h.header.attrs(sx(styles.header)).children(
 				h.a.attrs({ href: homeHref(), "aria-label": "All workspaces", ...sx(styles.back) }).children(TemplateIcon(h, "back", 18)),
 				h.div.attrs(sx(styles.titleBox)).children(
-					h.h1.attrs({ title: w.title, ...sx(styles.title) }).children(w.title),
-					h.div.attrs(sx(styles.meta)).children(
+					model.nameDraft !== null
+						? h.form.key("rename").attrs({ "aria-label": "Rename workspace", ...sx(styles.renameForm) }).on("submit", WorkspacePageMessage.SavedName(), { preventDefault: true }).children(
+							h.input.attrs({ type: "text", "aria-label": "Workspace name", maxlength: "120", ...sx(styles.renameField) }).value(model.nameDraft).onMount(FocusField({}))
+								.on("input", ({ value }) => WorkspacePageMessage.EditedName({ title: value }))
+								.on("keydown", ({ key }) => (key === "Escape" ? WorkspacePageMessage.CancelledRename() : undefined)),
+							h.button.attrs({ type: "submit", "aria-disabled": pendingOn("Rename") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(pendingOn("Rename") ? "Saving…" : "Save"),
+							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", WorkspacePageMessage.CancelledRename()).children("Cancel"),
+						)
+						: h.div.key("name").attrs(sx(styles.nameRow)).children(
+							h.h1.attrs({ title: w.title, ...sx(styles.title) }).children(w.title),
+							can.rename && !w.archived && h.button.attrs({ type: "button", "aria-label": "Rename workspace", title: "Rename", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.renameButton })) })
+								.on("click", WorkspacePageMessage.ClickedRename()).children(TemplateIcon(h, "pencil", 13)),
+						),
+					model.nameDraft === null && h.div.attrs(sx(styles.meta)).children(
 						h.span.attrs(sx(styles.hideSmall)).children(w.repo),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.hideSmall) }).children("·"),
 						h.span.attrs({ title: w.branch, ...sx(styles.metaBranch) }).children(w.branch),

@@ -79,6 +79,33 @@ describe("email template", () => {
 		expect(back.querySelector("[contenteditable]")?.textContent).toContain("See you at the review.")
 	})
 
+	it("writes a message with Tab between fields, and no letter in it runs a shortcut", async () => {
+		const root = start()
+		await until(() => rows(root).length > 5, "the inbox loads")
+		await userEvent.keyboard("c")
+		const to = await find<HTMLInputElement>(root, "[data-compose] input[role=combobox]")
+		await until(() => document.activeElement === to, "To has focus")
+		await userEvent.keyboard("dan")
+		await until(() => /daniel/iu.test(root.querySelector("[data-compose] [role=listbox]")?.textContent ?? ""), "contacts are suggested")
+		await userEvent.keyboard("{Enter}{Tab}")
+		const subject = await find<HTMLInputElement>(root, "[data-compose] input[placeholder=Subject]")
+		expect(document.activeElement, "Tab skips Cc and Bcc").toBe(subject)
+		// they're a Shift+Tab back, at the end of the To row
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+		expect(document.activeElement?.getAttribute("aria-label")).toBe("Add Bcc recipients")
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+		expect(document.activeElement?.getAttribute("aria-label")).toBe("Add Cc recipients")
+		await userEvent.keyboard("{Tab}{Tab}")
+		expect(document.activeElement).toBe(subject)
+		// c would open another draft, a would reply, e would archive: here they're only letters
+		await userEvent.keyboard("Invoice 2049 cancelled{Tab}")
+		expect(document.activeElement?.getAttribute("contenteditable")).toBe("true")
+		await userEvent.keyboard("Hi Daniel, attached is the countersigned MSA.")
+		expect(subject.value).toBe("Invoice 2049 cancelled")
+		expect(root.querySelector("[data-compose] [contenteditable]")?.textContent).toContain("Hi Daniel, attached is the countersigned MSA.")
+		expect(root.querySelectorAll("[data-compose]").length, "no second draft opened").toBe(1)
+	})
+
 	it("searches with operators and groups what it finds", async () => {
 		const root = start()
 		await until(() => rows(root).length > 5, "the inbox loads")

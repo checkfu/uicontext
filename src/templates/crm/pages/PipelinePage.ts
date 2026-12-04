@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -24,6 +24,7 @@ import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
 import { CrmRoute, dealHref } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
+import { pageKeys } from "../../../kit/PageKeys.ts"
 
 // `/`: the pipeline. Open deals in columns by stage, each column's amount on its header, and above
 // them what the pipeline is worth: open, weighted by each stage's odds, closing this month, and won
@@ -135,7 +136,7 @@ export const PipelinePageNoDeps = Html.component({
 	subscriptions: ($) => [
 		PipelineAgent($),
 		// n adds a deal, as the button does; never while typing or with a dialog open
-		HtmlSubscription.shortcuts([{ key: "n", message: PipelinePageMessage.RequestedNewDeal({}) }]),
+		pageKeys("Pipeline", [{ key: "n", message: PipelinePageMessage.RequestedNewDeal({}) }]),
 	],
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) => {

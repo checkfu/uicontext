@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, Subscription, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -41,6 +41,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { articleHref, customerHref, HelpdeskRoute, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
+import { ownKeys, pageKeys } from "../../../../kit/PageKeys.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
 // drafted reply after the customer's last message; the reply box sits under it, as a public reply or
@@ -131,7 +132,13 @@ export class WatchPresence extends Command.Service<WatchPresence>()("helpdesk/Wa
 }
 
 const FocusComposer = Command.make("TicketPage/FocusComposer", {}, () => Effect.sync(() => {
-	document.querySelector<HTMLTextAreaElement>("[data-ticket-composer] textarea")?.focus()
+	document.querySelector<HTMLTextAreaElement>("[data-ticket-composer] textarea")?.focus({ preventScroll: true })
+	return Component.noop
+}))
+
+/** Puts focus in the reply box as a ticket opens, unless a touch keyboard would cover the ticket. */
+const FocusComposerOnOpen = Command.make("TicketPage/FocusComposerOnOpen", {}, () => Effect.sync(() => {
+	if (!window.matchMedia("(pointer: coarse)").matches) document.querySelector<HTMLTextAreaElement>("[data-ticket-composer] textarea")?.focus({ preventScroll: true })
 	return Component.noop
 }))
 
@@ -225,6 +232,8 @@ const TicketPageModel = Schema.Struct({
 	wide: Schema.Boolean,
 	/** the ticket's place in its view when it was solved here: open the next one */
 	advance: Schema.NullOr(Schema.String),
+	/** a solve is on its way: a second press waits for it, so one ticket is solved once */
+	solving: Schema.Boolean,
 })
 type TicketPageModel = typeof TicketPageModel.Type
 
@@ -305,19 +314,19 @@ export const TicketPageNoDeps = Html.component({
 		settings: { query: GetSettings, args: () => ({}) },
 		articles: { query: ListArticles, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, send: null, sending: null, merge: null, viewers: [], sheet: false, edits: [], advance: null }),
+	restore: (model) => ({ ...model, send: null, sending: null, merge: null, viewers: [], sheet: false, edits: [], advance: null, solving: false }),
 	reads: { toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({
 		mode: "reply", seed: null, version: 0, afterSend: null, macroTags: [], send: null, sending: null, edits: [], refusals: {}, seq: 0,
-		suggestion: "pending", duplicate: "pending", merge: null, viewers: [], sheet: false, wide: true, advance: null,
+		suggestion: "pending", duplicate: "pending", merge: null, viewers: [], sheet: false, wide: true, advance: null, solving: false,
 	}),
 	subscriptions: ($) => {
 		const loaded = AsyncResult.isSuccess($.queries.detail)
 		return [
 			TicketAgent($),
 			loaded && Subscription.make("helpdesk-ticket-loaded", $.props.id, () => Stream.make(TicketPageMessage.LoadedTicket())),
-			$.model.merge === null && HtmlSubscription.shortcuts([
+			$.model.merge === null && pageKeys("HelpdeskTicket", [
 				{ key: "j", message: TicketPageMessage.PressedStep({ by: 1 }) },
 				{ key: "k", message: TicketPageMessage.PressedStep({ by: -1 }) },
 				{ key: "r", message: TicketPageMessage.PressedModeKey({ mode: "reply" }) },
@@ -327,7 +336,8 @@ export const TicketPageNoDeps = Html.component({
 		]
 	},
 	update: {
-		LoadedTicket: ($) => $.run(WatchPresence.make({ ticket: $.props.id })),
+		// an opened ticket is answered: typing goes to the reply box, never to the ticket's keys
+		LoadedTicket: ($) => $.run(WatchPresence.make({ ticket: $.props.id }), FocusComposerOnOpen.make()),
 		ChangedPresence: ($, { viewers }) => $.evolve({ viewers }),
 		Resized: ($, { wide }) => $.evolve({ wide, sheet: wide ? false : $.model.sheet }),
 		ToggledSheet: ($, { open }) => $.evolve({ sheet: open }),
@@ -391,17 +401,17 @@ export const TicketPageNoDeps = Html.component({
 		},
 		ClickedSolve: ($) => {
 			const detail = detailOf($)
-			if (detail === undefined || detail.ticket.status === "solved" || detail.ticket.mergedInto !== null) return $.model
+			if (detail === undefined || $.model.solving || detail.ticket.status === "solved" || detail.ticket.mergedInto !== null) return $.model
 			const { next } = neighbours($.props, AsyncResult.getOrElse($.queries.tickets, () => []))
 			const { id, status, assignee, tags } = detail.ticket
-			return $.evolve({ advance: next }).run(ChangeTickets.make({ change: { _tag: "Solve" }, tickets: [{ id, status, assignee, tags }] }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ advance: next, solving: true }).run(ChangeTickets.make({ change: { _tag: "Solve" }, tickets: [{ id, status, assignee, tags }] }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SettledBatch: ($, { done, refused: left }) => {
 			const seq = $.model.seq + 1
 			if (done.length === 0) {
-				return $.evolve({ seq, advance: null }).send(ToastProvider, showToast({ id: `solve-refused:${seq}`, title: `Couldn’t solve #${$.props.id}`, description: left[0]?.reason ?? "", variant: "danger" }))
+				return $.evolve({ seq, advance: null, solving: false }).send(ToastProvider, showToast({ id: `solve-refused:${seq}`, title: `Couldn’t solve #${$.props.id}`, description: left[0]?.reason ?? "", variant: "danger" }))
 			}
-			const toasted = $.evolve({ seq, advance: null }).send(ToastProvider, showToast({ id: undoId(seq, done), title: `Solved #${$.props.id}`, variant: "success" }))
+			const toasted = $.evolve({ seq, advance: null, solving: false }).send(ToastProvider, showToast({ id: undoId(seq, done), title: `Solved #${$.props.id}`, variant: "success" }))
 			// solved from a view: on to the next ticket, as the queue would
 			return $.model.advance !== null && $.props.view !== null ? toasted.run(push(ticketRoute($.model.advance, $.props.view))) : toasted
 		},
@@ -595,7 +605,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			),
 		},
 	}))
-	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...sx(styles.reply, note && styles.replyNote) }).children(h.div.attrs(sx(styles.replyInner)).children(
+	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...ownKeys, ...sx(styles.reply, note && styles.replyNote) }).children(h.div.attrs(sx(styles.replyInner)).children(
 		h.div.attrs(sx(styles.replyBar)).children(
 			SegmentedControl(h, { label: "Reply or note", size: "sm", value: model.mode, options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Internal note" }],
 				onPick: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),

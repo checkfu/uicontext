@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -30,6 +30,7 @@ import { ListOutbox } from "./queries/ListOutbox.ts"
 import { ListThreads } from "./queries/ListThreads.ts"
 import { boxRoute, href, MailRoute, threadRoute } from "./routes.ts"
 import { Mail, MailFixture, MailLive, UNDO_SEND_MS } from "./services/Mail.ts"
+import { pageKeys } from "../../kit/PageKeys.ts"
 
 // The mail client's root: it holds the route and the clock, draws the frame (Compose, the
 // mailboxes with their counts, the labels, Settings) and picks the page. It owns the `Mail`
@@ -236,7 +237,7 @@ export const EmailNoDeps = EmailDef.make({
 		Router.subscription(MailRoute, $.model.route, (route) => EmailMessage.ChangedRoute({ route })),
 		clock((now) => EmailMessage.Ticked({ now })),
 		EmailAgent($),
-		HtmlSubscription.shortcuts([{ key: "c", message: EmailMessage.PressedCompose() }]),
+		pageKeys("Email", [{ key: "c", message: EmailMessage.PressedCompose() }]),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),

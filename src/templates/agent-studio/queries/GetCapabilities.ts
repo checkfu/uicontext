@@ -11,12 +11,13 @@ export const Capabilities = Schema.Struct({
 	attachments: Schema.Boolean,
 	editPullRequest: Schema.Boolean,
 	aiReview: Schema.Boolean,
+	rename: Schema.Boolean,
 	/** where a person connects a repository, or null */
 	connectHref: Schema.NullOr(Schema.String),
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, connectHref: null }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, connectHref: null }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -30,6 +31,7 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		attachments: ws.upload !== undefined,
 		editPullRequest: ws.editPullRequest !== undefined,
 		aiReview: ws.reviewWithAi !== undefined,
+		rename: ws.renameWorkspace !== undefined,
 		connectHref: ws.connectHref ?? null,
 	})))
 }

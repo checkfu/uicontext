@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -23,6 +23,7 @@ import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
+import { pageKeys } from "../../kit/PageKeys.ts"
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
@@ -270,7 +271,7 @@ export const AgentStudioNoDeps = Html.component({
 		Router.subscription(StudioRoute, $.model.route, (route) => AgentStudioMessage.ChangedRoute({ route })),
 		clock((now) => AgentStudioMessage.Ticked({ now })),
 		AgentStudioAgent($),
-		!$.model.newOpen && HtmlSubscription.shortcuts([{ key: "n", message: AgentStudioMessage.PressedNewKey() }]),
+		!$.model.newOpen && pageKeys("AgentStudio", [{ key: "n", message: AgentStudioMessage.PressedNewKey() }]),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),

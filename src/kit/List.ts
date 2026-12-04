@@ -1696,7 +1696,7 @@ export const List = Html.component({
 						const title = h.div
 							.key(TITLE)
 							.ref(cellRef(item.id, TITLE))
-							.attrs({ role: "gridcell", tabindex: titleFocus ? "0" : "-1", ...sx(styles.cell, styles.title, reserves[Math.min(firstLine, reserves.length - 1)]) })
+							.attrs({ role: "gridcell", tabindex: titleFocus ? "0" : "-1", "data-title-cell": "", ...sx(styles.cell, styles.title, reserves[Math.min(firstLine, reserves.length - 1)]) })
 							.on("focusin", ListMessage.FocusedCell({ item: item.id, key: TITLE }))
 							.on("click", ListMessage.ClickedCell({ item: item.id, key: TITLE }))
 							.children(

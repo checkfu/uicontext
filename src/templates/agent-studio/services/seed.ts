@@ -317,7 +317,12 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 				call("e1", "edit", "src/theme/tokens.css", 2100, changeCount(tokensBefore, tokensAfter)),
 				{ id: "e2", kind: "edit", target: "src/settings/SettingsPage.tsx", status: "running" },
 			] },
-		], { tokens: 21_400, cost: 0.19 }, { state: "running", endedAt: null })],
+		], { tokens: 21_400, cost: 0.19 }, { state: "running", endedAt: null, todos: [
+			{ text: "Make the tokens follow `color-scheme`", status: "done" },
+			{ text: "Add a Theme control to Settings", status: "active" },
+			{ text: "Save the choice in preferences", status: "pending" },
+			{ text: "Test System, Light and Dark", status: "pending" },
+		] })],
 		files: [file("src/theme/tokens.css", tokensBefore, tokensAfter), file("src/settings/SettingsPage.tsx", settingsBefore, settingsBefore), file("src/settings/preferences.ts", prefsText, prefsText)],
 		terminal: [term("dev", "~/fieldwork/web", "bun run dev --port 5173", "VITE v7.1  ready in 412 ms\n➜  Local:   http://localhost:5173/")],
 		preview: previewOf("Settings"),

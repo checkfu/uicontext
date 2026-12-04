@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlKeyboard, HtmlSubscription } from "effect/ui/html"
+import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -27,6 +27,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
+import { pageKeys } from "../../../../kit/PageKeys.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -159,7 +160,7 @@ export const TriagePageNoDeps = Html.component({
 }).make({
 	init: () => ({ focus: null, handled: [], merge: null }),
 	subscriptions: ($) => [
-		$.model.merge === null && HtmlSubscription.shortcuts([
+		$.model.merge === null && pageKeys("Triage", [
 			{ key: "j", message: TriagePageMessage.PressedMove({ by: 1 }) },
 			{ key: "ArrowDown", message: TriagePageMessage.PressedMove({ by: 1 }) },
 			{ key: "k", message: TriagePageMessage.PressedMove({ by: -1 }) },

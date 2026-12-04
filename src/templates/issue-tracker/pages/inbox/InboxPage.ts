@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -20,6 +20,7 @@ import { ListNotifications } from "../../queries/ListNotifications.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
+import { pageKeys } from "../../../../kit/PageKeys.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
@@ -103,7 +104,7 @@ export const InboxPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({ read: {}, snoozed: {}, cleared: [] }),
-	subscriptions: () => [HtmlSubscription.shortcuts([
+	subscriptions: () => [pageKeys("IssueInbox", [
 		{ key: "j", message: InboxPageMessage.PressedMoveKey() },
 		{ key: "k", message: InboxPageMessage.PressedMoveKey() },
 	])],

@@ -77,6 +77,13 @@ export const Attachment = Schema.Struct({
 export type Attachment = typeof Attachment.Type
 
 /** One ask and what the agent did with it. */
+/** One item of the agent's own plan for a turn (its TodoWrite or update_plan): to do, under way, or done. */
+export const Todo = Schema.Struct({
+	text: Schema.String,
+	status: Schema.Literals(["pending", "active", "done"]),
+})
+export type Todo = typeof Todo.Type
+
 export const Turn = Schema.Struct({
 	id: Schema.String,
 	/** what the person wrote; a review lists its comments */
@@ -89,6 +96,8 @@ export const Turn = Schema.Struct({
 	/** the review comments this turn answers */
 	comments: Schema.optional(Schema.Number),
 	items: Schema.Array(TurnItem),
+	/** the agent's latest plan for the turn, as it last wrote it */
+	todos: Schema.optional(Schema.Array(Todo)),
 	state: Schema.Literals(["running", "done", "stopped", "failed"]),
 	startedAt: Schema.String,
 	endedAt: Schema.NullOr(Schema.String),
@@ -253,5 +262,17 @@ export const usageOf = (w: Workspace) => chatsOf(w).flatMap((c) => c.turns).redu
 /** The person using the app. With sign-in, this comes from the session. */
 export const me = { id: "rohan", name: "Rohan Mehta", meta: "Fieldwork" } as const
 
-/** A plan's monthly budget, for the usage page. */
-export const budget = { dollars: 400, resets: "2026-12-31" } as const
+/** What the agents may spend in a period, for the usage page's meter. */
+export const Budget = Schema.Struct({
+	dollars: Schema.Number,
+	/** "this month", "this week" */
+	period: Schema.String,
+	/** when it starts over, as the person reads it: "Resets Jan 1" */
+	resets: Schema.optional(Schema.String),
+	/** what happens at the budget: "New turns wait until it resets." */
+	atLimit: Schema.optional(Schema.String),
+})
+export type Budget = typeof Budget.Type
+
+/** The sample plan's monthly budget. */
+export const sampleBudget: Budget = { dollars: 400, period: "this month", resets: "Resets Jan 1", atLimit: "At the budget, new turns wait until it resets. Running turns finish." }

@@ -1,5 +1,5 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -15,6 +15,7 @@ import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { pageKeys } from "../../../../kit/PageKeys.ts"
 
 // `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
 // Dispatch to summarize all of it in the side panel; each conversation marks read on its own, or all
@@ -90,8 +91,7 @@ export const UnreadsPageNoDeps = Html.component({
 }).make({
 	init: () => ({ read: [], focused: null }),
 	subscriptions: ($) => [
-		HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, editable, modal, meta, ctrl, alt }) =>
-			!defaultPrevented && !editable && !modal && !meta && !ctrl && !alt && ["j", "k", "e"].includes(key) ? UnreadsPageMessage.PressedUnreadKey({ key }) : undefined),
+		pageKeys("Unreads", ["j", "k", "e"].map((key) => ({ key, message: UnreadsPageMessage.PressedUnreadKey({ key }) }))),
 	],
 	update: {
 		ClickedMarkRead: ($, { conversation, message }) => $.evolve({ read: (all) => [...all, conversation] }).run(MarkConversationRead.make({ conversation, message })),

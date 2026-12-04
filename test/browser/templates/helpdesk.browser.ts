@@ -59,6 +59,19 @@ describe("helpdesk template", () => {
 		expect((await box()).value).not.toContain("{{")
 	})
 
+	it("puts focus in the reply box as a ticket opens, so typing writes the reply", async () => {
+		const root = start()
+		await until(() => rows(root).some((r) => r.includes("#4820")), "the queue loads")
+		const row = [...root.querySelectorAll<HTMLElement>('[role="treegrid"] [role="row"]')].find((r) => r.textContent?.includes("#4820"))!
+		await userEvent.click([...row.querySelectorAll<HTMLElement>("*")].find((e) => e.textContent === "Online payments fail for every client since this morning")!)
+		const reply = await find<HTMLTextAreaElement>(root, "[data-ticket-composer] textarea")
+		await until(() => document.activeElement === reply, "the reply box has focus")
+		// e solves, r and n switch the box: none of them may fire mid-sentence
+		await userEvent.keyboard("Hi Diego, we've rolled back the change. Can you retry a card now?")
+		expect(reply.value).toBe("Hi Diego, we've rolled back the change. Can you retry a card now?")
+		expect(document.querySelector('[aria-label="Notifications"]')?.textContent ?? "").not.toContain("Solved")
+	})
+
 	it("holds a 50-message ticket with long names and links at phone width", async () => {
 		const root = start(ticketRoute("9001"), "worst", 390)
 		await until(() => root.querySelectorAll('[aria-label="Conversation"] li').length >= 50, "the conversation loads")

@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -28,6 +28,7 @@ import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { HelpdeskRoute, ticketHref, ticketRoute } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
+import { pageKeys } from "../../../../kit/PageKeys.ts"
 
 // `/` and `/views/:view`: the queue. One view of the tickets, nearest SLA first, as a keyboard list:
 // j/k to move, x to select, a to assign, s for the status, p for the priority, t to tag, e to solve,
@@ -196,7 +197,7 @@ export const QueuePageNoDeps = Html.component({
 	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0 }),
 	subscriptions: ($) => [
 		QueueAgent($),
-		HtmlSubscription.shortcuts([
+		pageKeys("HelpdeskQueue", [
 			{ key: "j", message: QueuePageMessage.PressedMoveKey() },
 			{ key: "k", message: QueuePageMessage.PressedMoveKey() },
 			{ key: "/", message: QueuePageMessage.PressedSearchKey() },

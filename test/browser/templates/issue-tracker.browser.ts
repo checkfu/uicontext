@@ -66,6 +66,25 @@ describe("task manager template", () => {
 		}
 	})
 
+	it("moves with j j, peeks the second issue with Space, and c still creates after Escape", async () => {
+		const root = start()
+		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
+		const row = () => document.activeElement?.closest('[role="row"]')?.getAttribute("data-key")
+		await userEvent.keyboard("j")
+		await until(() => row() === "r:WEB-43", "j lands on the first issue, not its group")
+		await userEvent.keyboard("j")
+		await until(() => row() === "r:MOB-11", "j moves to the second")
+		await userEvent.keyboard(" ")
+		await until(() => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.querySelector("h2")?.textContent === "Remember scroll position in lists"), "it peeks the second issue")
+		// straight after Escape, while the peek is still leaving, c is New issue
+		await userEvent.keyboard("{Escape}")
+		await userEvent.keyboard("c")
+		const title = await found(() => document.querySelector<HTMLInputElement>('input[placeholder="Issue title"]') ?? undefined, "New issue opens")
+		await until(() => document.activeElement === title, "the title has focus")
+		await userEvent.keyboard("Refund stays disabled after a partial refund")
+		expect(title.value).toBe("Refund stays disabled after a partial refund")
+	})
+
 	it("changes an issue's status with s on its page, and keeps the history", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
 		await until(() => text(root).includes("Pay button stays disabled after a retry"), "the issue loads")
