@@ -184,10 +184,10 @@ export const RetrievalResults = Html.component({
 		const shown = ranked.filter((c) => model.source === null || c.source === model.source)
 		const used = ranked.filter((c) => c.used === true).length
 		const score = (n: number) => formatNumber(n, props.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-		const marked = (text: string): Array<View.Content<typeof RetrievalResultsMessage.Type>> =>
+		const marked = (text: string): Array<View.Content<typeof RetrievalResultsMessage.Type> | string> =>
 			pattern === null ? [text] : text.split(pattern).map((part, i) => (i % 2 === 1 ? h.mark.attrs(sx(styles.mark)).children(part) : part))
 		const cutAt = props.cutoff === undefined ? -1 : shown.findIndex((c) => c.score < props.cutoff!)
-		const items: Array<View.Content<typeof RetrievalResultsMessage.Type>> = []
+		const items: Array<View.Content<typeof RetrievalResultsMessage.Type> | string> = []
 		shown.forEach((c, i) => {
 			if (i === cutAt && props.cutoff !== undefined) {
 				items.push(

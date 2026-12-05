@@ -316,8 +316,8 @@ export const TextAnnotator = Html.component({
 
 		// the text cut at every word's and span's edge; each piece knows its word and its span
 		const edges = [...new Set([0, props.text.length, ...all.flatMap((w) => [w.start, w.end]), ...model.spans.flatMap((sp) => [sp.start, sp.end])])].sort((a, b) => a - b)
-		const runs: Array<View.Content<typeof TextAnnotatorMessage.Type>> = []
-		let open: { span: AnnotationSpan; parts: Array<View.Content<typeof TextAnnotatorMessage.Type>> } | null = null
+		const runs: Array<View.Content<typeof TextAnnotatorMessage.Type> | string> = []
+		let open: { span: AnnotationSpan; parts: Array<View.Content<typeof TextAnnotatorMessage.Type> | string> } | null = null
 		const close = () => {
 			if (open === null) return
 			const span = open.span
