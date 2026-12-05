@@ -1,0 +1,503 @@
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { CopyButton } from "./CopyButton.ts"
+import { direction, inlineKey } from "./Direction.ts"
+import { formatNumber } from "./domain/Format.ts"
+import { Input, Select } from "./FormControls.ts"
+import { ShowText } from "./ShowText.ts"
+import { sx } from "./Sx.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { touchArea } from "./touch.stylex.ts"
+
+// RequestBuilder: an HTTP request to try out and its response: a webhook's test send, an API
+// console in a developer portal, an agent tool's request checked by hand. The method, the URL and
+// Send on one line (Ctrl or Cmd with Enter sends from anywhere in it); query parameters, headers
+// and the body under tabs. Parameters and the URL stay in step: type `?limit=20` and a row
+// appears; untick a row and it leaves the URL. `{{name}}` takes a value from `variables`, and the
+// URL as it will be sent shows under the field. The app does the sending and passes the response
+// back: status, time, size, headers and a body, formatted when it's JSON. Copy as curl gives the
+// request to a terminal.
+//
+//   RequestBuilder(h, { props: { label: "Create a customer", value: request, variables: env,
+//     response: model.response, sending: model.sending },
+//     onEmit: { RequestedChange: ({ value }) => Msg.Edited({ request: value }),
+//       RequestedSend: ({ value }) => Msg.Send({ request: value }) } })
+//
+// `toCurl`, `withQuery` and `resolveVariables` work alone, for a docs page or a test.
+
+export const HttpMethod = Schema.Literals(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])
+export type HttpMethod = typeof HttpMethod.Type
+
+export const KeyValue = Schema.Struct({ key: Schema.String, value: Schema.String, enabled: Schema.Boolean })
+export type KeyValue = typeof KeyValue.Type
+
+export const HttpRequest = Schema.Struct({
+	method: HttpMethod,
+	/** With or without its query string; the params follow it. */
+	url: Schema.String,
+	headers: Schema.Array(KeyValue),
+	body: Schema.String,
+})
+export type HttpRequest = typeof HttpRequest.Type
+
+export const HttpResponse = Schema.Struct({
+	status: Schema.Number,
+	statusText: Schema.optional(Schema.String),
+	timeMs: Schema.Number,
+	sizeBytes: Schema.optional(Schema.Number),
+	headers: Schema.Array(Schema.Tuple([Schema.String, Schema.String])),
+	body: Schema.String,
+})
+export type HttpResponse = typeof HttpResponse.Type
+
+/** `{{name}}` replaced with its value; names without one are left as they are. */
+export const resolveVariables = (text: string, variables: Readonly<Record<string, string>>): string =>
+	text.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (all, name: string) => variables[name] ?? all)
+
+/** The names a text uses that `variables` doesn't have. */
+export const unknownVariables = (text: string, variables: Readonly<Record<string, string>>): ReadonlyArray<string> =>
+	[...new Set([...text.matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g)].map((m) => m[1]!))].filter((n) => variables[n] === undefined)
+
+const decode = (s: string) => {
+	try {
+		return decodeURIComponent(s.replace(/\+/g, " "))
+	} catch {
+		return s
+	}
+}
+// encodes what a URL can't carry, but leaves {{variables}} readable
+const encode = (s: string) => s.split(/(\{\{[^}]*\}\})/).map((part, i) => (i % 2 === 1 ? part : encodeURIComponent(part))).join("")
+
+/** The URL's query parameters, in order. */
+export const parseQuery = (url: string): ReadonlyArray<KeyValue> => {
+	const q = url.indexOf("?")
+	if (q === -1) return []
+	const hash = url.indexOf("#", q)
+	return url
+		.slice(q + 1, hash === -1 ? undefined : hash)
+		.split("&")
+		.filter((part) => part !== "")
+		.map((part) => {
+			const eq = part.indexOf("=")
+			return { key: decode(eq === -1 ? part : part.slice(0, eq)), value: eq === -1 ? "" : decode(part.slice(eq + 1)), enabled: true }
+		})
+}
+
+/** The URL with its query string rebuilt from the enabled params. */
+export const withQuery = (url: string, params: ReadonlyArray<KeyValue>): string => {
+	const q = url.indexOf("?")
+	const hashAt = url.indexOf("#")
+	const base = url.slice(0, q === -1 ? (hashAt === -1 ? undefined : hashAt) : q)
+	const hash = hashAt === -1 ? "" : url.slice(hashAt)
+	const query = params.filter((p) => p.enabled && p.key !== "").map((p) => `${encode(p.key)}=${encode(p.value)}`).join("&")
+	return `${base}${query === "" ? "" : `?${query}`}${hash}`
+}
+
+const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
+
+/** The request as a curl command, with variables filled in. */
+export const toCurl = (request: HttpRequest, variables: Readonly<Record<string, string>> = {}): string => {
+	const lines = [`curl -X ${request.method} ${shellQuote(resolveVariables(request.url, variables))}`]
+	for (const h of request.headers) if (h.enabled && h.key !== "") lines.push(`  -H ${shellQuote(`${h.key}: ${resolveVariables(h.value, variables)}`)}`)
+	if (request.body.trim() !== "" && request.method !== "GET" && request.method !== "HEAD") lines.push(`  --data ${shellQuote(resolveVariables(request.body, variables))}`)
+	return lines.join(" \\\n")
+}
+
+const jsonProblem = (text: string): string | null => {
+	if (text.trim() === "") return null
+	try {
+		JSON.parse(text)
+		return null
+	} catch (e) {
+		return e instanceof Error ? e.message : "Not valid JSON"
+	}
+}
+
+export const RequestBuilderProps = Schema.Struct({
+	/** What the request is: "Create a customer". */
+	label: Schema.String,
+	/** The request to start with. */
+	value: HttpRequest,
+	/** Values for `{{name}}` in the URL, headers and body. */
+	variables: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+	/** The last response, from the app. */
+	response: Schema.optional(Schema.NullOr(HttpResponse)),
+	/** A send is under way: Send waits. */
+	sending: Schema.optional(Schema.Boolean),
+	/** Starts the ids inside it, unique on the page; "request" by default. */
+	id: Schema.optional(Schema.String),
+	/** For the numbers; the browser's by default. */
+	locale: Schema.optional(Schema.String),
+})
+export type RequestBuilderProps = typeof RequestBuilderProps.Type
+
+export const RequestBuilderEvents = UiSchema.TaggedEnum({
+	/** The request changed. */
+	RequestedChange: { value: HttpRequest },
+	/** Send was pressed: the request as it stands, variables not yet filled in. */
+	RequestedSend: { value: HttpRequest },
+})
+
+const Tab = Schema.Literals(["params", "headers", "body"])
+type Tab = typeof Tab.Type
+const ResponseTab = Schema.Literals(["body", "headers"])
+
+const List = Schema.Literals(["params", "headers"])
+type List = typeof List.Type
+
+const RequestBuilderMessage = UiSchema.TaggedEnum({
+	ChoseMethod: { method: Schema.String },
+	ChangedUrl: { url: Schema.String },
+	ChoseTab: { tab: Tab },
+	PressedTabKey: { key: Schema.String, from: Tab },
+	ChoseResponseTab: { tab: ResponseTab },
+	ChangedRow: { list: List, index: Schema.Number, key: Schema.optional(Schema.String), value: Schema.optional(Schema.String), enabled: Schema.optional(Schema.Boolean) },
+	ClickedRemoveRow: { list: List, index: Schema.Number },
+	ChangedBody: { body: Schema.String },
+	ClickedFormat: {},
+	ClickedSend: {},
+})
+
+const styles = stylex.create({
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	line: { display: "grid", gridTemplateColumns: { default: "7.5rem minmax(0, 1fr) auto", "@container (max-width: 480px)": "6.5rem minmax(0, 1fr)" }, gap: space.sm, alignItems: "center" },
+	method: { fontFamily: font.mono, fontWeight: 600 },
+	url: { fontFamily: font.mono, direction: "ltr" },
+	send: {
+		position: "relative",
+		minBlockSize: density.control,
+		paddingInline: space.lg,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: color.accent, ":disabled": color.raised },
+		color: { default: color.accentFg, ":disabled": color.muted },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 600,
+		cursor: { default: "pointer", ":disabled": "progress" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
+		transitionProperty: "transform, background-color",
+		transitionDuration: motion.fast,
+		gridColumnStart: { default: null, "@container (max-width: 480px)": "1" },
+		gridColumnEnd: { default: null, "@container (max-width: 480px)": "-1" },
+	},
+	resolved: { margin: 0, fontFamily: font.mono, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
+	unknown: { color: color.danger },
+	tabs: { display: "flex", gap: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, overflowX: "auto", overscrollBehavior: "contain" },
+	tab: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		minBlockSize: { default: density.control, "@media (pointer: coarse)": 44 },
+		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
+		justifyContent: "center",
+		paddingInline: 2,
+		borderWidth: 0,
+		borderBlockEndWidth: 2,
+		borderBlockEndStyle: "solid",
+		borderBlockEndColor: { default: "transparent", ":is([aria-selected=true], [aria-pressed=true])": color.fg },
+		backgroundColor: "transparent",
+		color: { default: color.muted, ":is([aria-selected=true], [aria-pressed=true])": color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		whiteSpace: "nowrap",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	tabCount: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	panel: { display: "grid", gap: space.sm, minInlineSize: 0 },
+	rows: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
+	row: { display: "grid", gridTemplateColumns: `auto minmax(0, 2fr) minmax(0, 3fr) ${density.control}`, gap: space.sm, alignItems: "center" },
+	check: { inlineSize: 16, blockSize: 16, margin: 0, accentColor: color.fg },
+	mono: { fontFamily: font.mono },
+	icon: {
+		position: "relative",
+		display: "inline-grid",
+		placeItems: "center",
+		inlineSize: density.control,
+		blockSize: density.control,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
+	body: {
+		boxSizing: "border-box",
+		inlineSize: "100%",
+		minBlockSize: 160,
+		resize: "vertical",
+		padding: space.sm,
+		borderWidth: stroke.control,
+		borderStyle: "solid",
+		borderColor: { default: color.controlLine, ":focus-visible": color.fg },
+		borderRadius: corner.control,
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: font.mono,
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
+		lineHeight: 1.5,
+		outline: "none",
+		direction: "ltr",
+		tabSize: 2,
+	},
+	bodyFoot: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, fontSize: font.xs },
+	problem: { margin: 0, color: color.danger },
+	ok: { margin: 0, color: color.muted },
+	small: {
+		position: "relative",
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
+		paddingInline: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: corner.control,
+		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 500,
+		cursor: { default: "pointer", ":disabled": "default" },
+		opacity: { default: 1, ":disabled": 0.55 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	response: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, minInlineSize: 0 },
+	responseHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, fontSize: font.sm },
+	status: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.tag, fontFamily: font.mono, fontSize: font.sm, fontWeight: 600 },
+	s2: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 10%, transparent)` },
+	s3: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 10%, transparent)` },
+	s4: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)` },
+	s5: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)` },
+	fact: { color: color.muted, fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },
+	grow: { flexGrow: 1 },
+	pre: { margin: 0, padding: space.md, maxBlockSize: 320, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
+	headerList: { display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: space.lg, rowGap: space.xs, margin: 0, fontFamily: font.mono, fontSize: font.xs, direction: "ltr" },
+	headerKey: { color: color.muted },
+	headerValue: { margin: 0, color: color.fg, overflowWrap: "anywhere" },
+	waiting: { margin: 0, padding: space.md, fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.card },
+})
+
+const methods: ReadonlyArray<HttpMethod> = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+const tabs: ReadonlyArray<Tab> = ["params", "headers", "body"]
+const tabNames: Record<Tab, string> = { params: "Params", headers: "Headers", body: "Body" }
+
+/** The rows with an empty one kept at the end, so there's always one to type into. */
+const withBlank = (rows: ReadonlyArray<KeyValue>) => (rows.length > 0 && rows.at(-1)!.key === "" && rows.at(-1)!.value === "" ? rows : [...rows, { key: "", value: "", enabled: true }])
+const filled = (rows: ReadonlyArray<KeyValue>) => rows.filter((r) => r.key !== "" || r.value !== "")
+
+const bytes = (n: number, locale: string | undefined) =>
+	n < 1024 ? `${formatNumber(n, locale)} B` : n < 1024 * 1024 ? `${formatNumber(n / 1024, locale, { maximumFractionDigits: 1 })} KB` : `${formatNumber(n / 1024 / 1024, locale, { maximumFractionDigits: 1 })} MB`
+
+const pretty = (body: string) => {
+	try {
+		return JSON.stringify(JSON.parse(body), null, 2)
+	} catch {
+		return body
+	}
+}
+
+/** An HTTP request to edit and send, with its params in step with the URL, and the response the app passes back. */
+export const RequestBuilder = Html.component({
+	name: "RequestBuilder",
+	props: RequestBuilderProps,
+	model: Schema.Struct({
+		request: HttpRequest,
+		// the params as rows, disabled ones included: the URL only keeps the enabled
+		params: Schema.Array(KeyValue),
+		tab: Tab,
+		responseTab: ResponseTab,
+	}),
+	message: RequestBuilderMessage,
+	events: RequestBuilderEvents,
+	reads: { direction },
+}).make({
+	init: ({ props }) => ({
+		request: { ...props.value, headers: filled(props.value.headers) },
+		params: parseQuery(props.value.url),
+		tab: props.value.body.trim() !== "" && props.value.method !== "GET" ? "body" : "params",
+		responseTab: "body",
+	}),
+	update: {
+		ChoseMethod: ($, { method }) => {
+			if (!Schema.is(HttpMethod)(method)) return $.model
+			const request = { ...$.model.request, method }
+			return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+		},
+		ChangedUrl: ($, { url }) => {
+			const request = { ...$.model.request, url }
+			// rows typed into the URL replace the enabled ones; the switched-off ones stay
+			const params = [...parseQuery(url), ...$.model.params.filter((p) => !p.enabled)]
+			return $.evolve({ request, params }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+		},
+		ChoseTab: ($, { tab }) => $.evolve({ tab }),
+		PressedTabKey: ($, { key, from }) => {
+			const k = inlineKey(key, $.reads.direction)
+			const at = tabs.indexOf(from)
+			const to = k === "ArrowRight" ? (at + 1) % tabs.length : k === "ArrowLeft" ? (at + tabs.length - 1) % tabs.length : k === "Home" ? 0 : k === "End" ? tabs.length - 1 : -1
+			return to === -1 ? $.model : $.evolve({ tab: tabs[to]! })
+		},
+		ChoseResponseTab: ($, { tab }) => $.evolve({ responseTab: tab }),
+		ChangedRow: ($, { list, index, key, value, enabled }) => {
+			const rows = [...withBlank(list === "params" ? $.model.params : $.model.request.headers)]
+			const row = rows[index]
+			if (row === undefined) return $.model
+			rows[index] = { key: key ?? row.key, value: value ?? row.value, enabled: enabled ?? row.enabled }
+			const kept = filled(rows)
+			if (list === "headers") {
+				const request = { ...$.model.request, headers: kept }
+				return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			}
+			const request = { ...$.model.request, url: withQuery($.model.request.url, kept) }
+			return $.evolve({ request, params: kept }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+		},
+		ClickedRemoveRow: ($, { list, index }) => {
+			const rows = filled(list === "params" ? $.model.params : $.model.request.headers).filter((_, i) => i !== index)
+			if (list === "headers") {
+				const request = { ...$.model.request, headers: rows }
+				return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			}
+			const request = { ...$.model.request, url: withQuery($.model.request.url, rows) }
+			return $.evolve({ request, params: rows }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+		},
+		ChangedBody: ($, { body }) => {
+			const request = { ...$.model.request, body }
+			return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+		},
+		ClickedFormat: ($) => {
+			if (jsonProblem($.model.request.body) !== null) return $.model
+			const request = { ...$.model.request, body: pretty($.model.request.body) }
+			return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+		},
+		ClickedSend: ($) => ($.props.sending === true ? $.model : $.emit(RequestBuilderEvents.RequestedSend({ value: $.model.request }))),
+	},
+	view: (h, model) => {
+		const props = h.props
+		const base = props.id ?? "request"
+		const vars = props.variables ?? {}
+		const req = model.request
+		const resolved = resolveVariables(req.url, vars)
+		const missing = unknownVariables(`${req.url} ${req.headers.map((x) => x.value).join(" ")} ${req.body}`, vars)
+		const problem = jsonProblem(req.body)
+		const sending = props.sending === true
+		const response = props.response ?? null
+		const send = ({ key, ctrl, meta }: { readonly key: string; readonly ctrl: boolean; readonly meta: boolean }) => (key === "Enter" && (ctrl || meta) ? RequestBuilderMessage.ClickedSend() : undefined)
+		const enabledParams = model.params.filter((p) => p.enabled && p.key !== "").length
+		const enabledHeaders = req.headers.filter((x) => x.enabled && x.key !== "").length
+		const counts: Record<Tab, string> = { params: enabledParams === 0 ? "" : String(enabledParams), headers: enabledHeaders === 0 ? "" : String(enabledHeaders), body: req.body.trim() === "" ? "" : "•" }
+		const rowsFor = (list: List) => {
+			const rows = withBlank(list === "params" ? model.params : req.headers)
+			const noun = list === "params" ? "parameter" : "header"
+			return h.ul.attrs({ "aria-label": list === "params" ? "Query parameters" : "Headers", ...sx(styles.rows) }).children(
+				rows.map((r, i) => {
+					const last = i === rows.length - 1
+					const name = r.key === "" ? `${noun} ${i + 1}` : r.key
+					return h.li.key(`${list}${i}`).attrs(sx(styles.row)).children(
+						h.input
+							.attrs({ type: "checkbox", "aria-label": `Send ${name}`, ...sx(styles.check) })
+							.checked(r.enabled)
+							.disabled(last)
+							.on("change", ({ checked }) => RequestBuilderMessage.ChangedRow({ list, index: i, enabled: checked })),
+						Input(h, { size: "sm", style: styles.mono })
+							.attrs({ "aria-label": `Name, ${name}`, placeholder: list === "params" ? "name" : "Header", autocomplete: "off", spellcheck: "false" })
+							.value(r.key)
+							.on("input", ({ value }) => RequestBuilderMessage.ChangedRow({ list, index: i, key: value })),
+						Input(h, { size: "sm", style: styles.mono })
+							.attrs({ "aria-label": `Value, ${name}`, placeholder: "value", autocomplete: "off", spellcheck: "false" })
+							.value(r.value)
+							.on("input", ({ value }) => RequestBuilderMessage.ChangedRow({ list, index: i, value })),
+						last
+							? h.span
+							: h.button
+								.attrs({ type: "button", "aria-label": `Remove ${name}`, title: "Remove", ...sx(styles.icon) })
+								.on("click", RequestBuilderMessage.ClickedRemoveRow({ list, index: i }))
+								.children(h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", "aria-hidden": "true" }).children(h.path.attrs({ d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round" }))),
+					)
+				}),
+			)
+		}
+		const statusStyle = response === null ? null : response.status >= 500 ? styles.s5 : response.status >= 400 ? styles.s4 : response.status >= 300 ? styles.s3 : styles.s2
+		const responseHeaders: ReadonlyArray<View.Content<typeof RequestBuilderMessage.Type>> = response === null ? [] : response.headers.flatMap(([k, v], i) => [
+			h.dt.key(`k${i}`).attrs(sx(styles.headerKey)).children(k),
+			h.dd.key(`v${i}`).attrs(sx(styles.headerValue)).children(v),
+		])
+		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).on("keydown", send).children(
+			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
+			h.div.attrs(sx(styles.line)).children(
+				Select(h, { style: styles.method })
+					.attrs({ "aria-label": "Method" })
+					.value(req.method)
+					.on("change", ({ value }) => RequestBuilderMessage.ChoseMethod({ method: value }))
+					.children(methods.map((m) => h.option.key(m).attrs({ value: m }).children(m))),
+				Input(h, { style: styles.url })
+					.attrs({ type: "text", inputmode: "url", "aria-label": "URL", "aria-describedby": `${base}-resolved`, placeholder: "https://api.example.com/v1/…", autocomplete: "off", spellcheck: "false" })
+					.value(req.url)
+					.on("input", ({ value }) => RequestBuilderMessage.ChangedUrl({ url: value })),
+				h.button
+					.attrs({ type: "button", "aria-keyshortcuts": "Control+Enter Meta+Enter", ...sx(styles.send) })
+					.disabled(sending)
+					.on("click", RequestBuilderMessage.ClickedSend())
+					.children(sending ? "Sending…" : "Send"),
+			),
+			h.p.attrs({ id: `${base}-resolved`, ...sx(styles.resolved, missing.length > 0 && styles.unknown) }).children(
+				missing.length > 0 ? `No value for ${missing.map((n) => `{{${n}}}`).join(", ")}` : resolved === req.url ? "" : resolved,
+			),
+			h.div.attrs({ role: "tablist", "aria-label": "Request", ...sx(styles.tabs) }).children(
+				tabs.map((t) =>
+					h.button
+						.key(t)
+						.attrs({ type: "button", role: "tab", id: `${base}-tab-${t}`, "aria-selected": model.tab === t ? "true" : "false", "aria-controls": `${base}-panel`, tabindex: model.tab === t ? "0" : "-1", ...sx(styles.tab) })
+						.on("click", RequestBuilderMessage.ChoseTab({ tab: t }))
+						.on("keydown", ({ key }) => (key.startsWith("Arrow") || key === "Home" || key === "End" ? RequestBuilderMessage.PressedTabKey({ key, from: t }) : undefined), { preventDefault: true })
+						.children(tabNames[t], counts[t] === "" ? null : h.span.attrs(sx(styles.tabCount)).children(counts[t]))),
+			),
+			h.div.attrs({ id: `${base}-panel`, role: "tabpanel", "aria-labelledby": `${base}-tab-${model.tab}`, ...sx(styles.panel) }).children(
+				model.tab === "params"
+					? rowsFor("params")
+					: model.tab === "headers"
+					? rowsFor("headers")
+					: h.div.attrs(sx(styles.panel)).children(
+						h.textarea
+							.attrs({ "aria-label": "Body", rows: "8", spellcheck: "false", placeholder: "{ }", "aria-invalid": problem === null ? undefined : "true", "aria-describedby": `${base}-body-note`, ...sx(styles.body) })
+							.value(req.body)
+							.onMount(ShowText({ value: req.body }))
+							.on("input", ({ value }) => RequestBuilderMessage.ChangedBody({ body: value })),
+						h.div.attrs(sx(styles.bodyFoot)).children(
+							h.p.attrs({ id: `${base}-body-note`, ...sx(problem === null ? styles.ok : styles.problem) }).children(problem === null ? (req.body.trim() === "" ? "No body." : "Valid JSON.") : problem),
+							h.button.attrs({ type: "button", ...sx(styles.small) }).disabled(problem !== null || req.body.trim() === "").on("click", RequestBuilderMessage.ClickedFormat()).children("Format"),
+						),
+					),
+			),
+			h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
+				response === null
+					? h.p.attrs(sx(styles.waiting)).children(sending ? "Sending…" : "Send the request to see its response here.")
+					: h.section.attrs({ "aria-label": "Response", ...sx(styles.response) }).children(
+						h.div.attrs(sx(styles.responseHead)).children(
+							h.span.attrs(sx(styles.status, statusStyle)).children(`${response.status}${response.statusText === undefined ? "" : ` ${response.statusText}`}`),
+							h.span.attrs(sx(styles.fact)).children(`${formatNumber(response.timeMs, props.locale, { maximumFractionDigits: 0 })} ms`),
+							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, props.locale)),
+							h.span.attrs(sx(styles.grow)),
+							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: "Copy as curl" } }),
+						),
+						h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.tabs) }).children(
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children("Body"),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children("Headers", h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, props.locale))),
+						),
+						model.responseTab === "body"
+							? h.pre.attrs({ tabindex: "0", "aria-label": "Response body", ...sx(styles.pre) }).children(response.body === "" ? "(empty)" : pretty(response.body))
+							: h.dl.attrs(sx(styles.headerList)).children(...responseHeaders),
+					),
+			),
+		)
+	},
+})
