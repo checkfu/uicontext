@@ -5561,6 +5561,56 @@
       ]
     },
     {
+      "name": "shift-planner",
+      "type": "registry:item",
+      "title": "Shift Planner",
+      "description": "A week of shifts on a grid of people by days, with each person's hours, each day's cover and overlapping shifts marked.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/ShiftPlanner.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ShiftPlanner.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "booking-page",
       "type": "registry:item",
       "title": "Booking Page",
@@ -6784,6 +6834,48 @@
           "path": "src/cite.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/cite.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "text-annotator",
+      "type": "registry:item",
+      "title": "Text Annotator",
+      "description": "Labels on stretches of text, snapped to words and chosen by mouse, finger or keyboard, such as names and amounts in an email for training a model.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TextAnnotator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TextAnnotator.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -10188,6 +10280,43 @@
           "path": "src/EvalCompare.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EvalCompare.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "retrieval-results",
+      "type": "registry:item",
+      "title": "Retrieval Results",
+      "description": "The passages a search found for a question, ranked by score with the cutoff marked, the question's words highlighted and what the answer used.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/RetrievalResults.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RetrievalResults.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -13876,6 +14005,11 @@
           "target": "~/src/ui/uicontext/components/Resizable.ts"
         },
         {
+          "path": "src/RetrievalResults.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RetrievalResults.ts"
+        },
+        {
           "path": "src/RouteNav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RouteNav.ts"
@@ -13969,6 +14103,11 @@
           "path": "src/Shell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Shell.ts"
+        },
+        {
+          "path": "src/ShiftPlanner.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ShiftPlanner.ts"
         },
         {
           "path": "src/ShowMore.ts",
@@ -14104,6 +14243,11 @@
           "path": "src/TaskTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TaskTree.ts"
+        },
+        {
+          "path": "src/TextAnnotator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TextAnnotator.ts"
         },
         {
           "path": "src/ThemeSignature.ts",
