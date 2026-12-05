@@ -211,7 +211,16 @@ export const SchemaEditor = Html.component({
 	init: ({ props }) => ({ value: props.value, json: false, made: props.value.length }),
 	update: {
 		ChangedField: ($, { id, patch }) => {
-			const value = $.model.value.map((f) => (f.id === id ? { ...f, ...patch } : f))
+			const value = $.model.value.map((f): SchemaField => {
+				if (f.id !== id) return f
+				return {
+					...f,
+					...(patch.name === undefined ? {} : { name: patch.name }),
+					...(patch.description === undefined ? {} : { description: patch.description }),
+					...(patch.required === undefined ? {} : { required: patch.required }),
+					...(patch.values === undefined ? {} : { values: patch.values }),
+				}
+			})
 			return $.evolve({ value }).emit(changed(value))
 		},
 		ChoseType: ($, { id, type }) => {
