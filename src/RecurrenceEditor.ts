@@ -208,8 +208,10 @@ const dayNumber = (x: string) => (dayNames.includes(x) ? dayNames.indexOf(x) : /
 const dayList = (field: string): ReadonlyArray<number> | null => {
 	const out = new Set<number>()
 	for (const part of field.toLowerCase().split(",")) {
-		const [a, b = a] = part.split("-").map(dayNumber)
-		if (a === undefined || Number.isNaN(a) || Number.isNaN(b) || b < a) return null
+		const ends = part.split("-").map(dayNumber)
+		const a = ends[0]
+		const b = ends[1] ?? a
+		if (a === undefined || b === undefined || ends.length > 2 || Number.isNaN(a) || Number.isNaN(b) || b < a) return null
 		for (let d = a; d <= b; d++) out.add(d % 7)
 	}
 	return [...out].sort((x, y) => x - y)
