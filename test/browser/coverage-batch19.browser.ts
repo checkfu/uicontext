@@ -19,6 +19,7 @@ it("opens a picture, moves with the arrows and the strip, zooms where clicked, a
 	const m = mount(FlatPhotos, {}, { width: 1100 })
 	mounted.push(m)
 	const thumb = await find<HTMLButtonElement>(m.root, "button[aria-label^='Kitchen']")
+	expect(getComputedStyle(thumb.closest("ul")!).gridTemplateColumns.split(" ").length).toBe(3)
 	await userEvent.click(thumb)
 	const count = () => document.querySelector("[role=dialog] [aria-live]")?.textContent ?? ""
 	await until(() => count() === "2 of 5", "the viewer opens on the picture pressed")

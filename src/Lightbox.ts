@@ -130,13 +130,12 @@ const HearStage = Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement)
 const styles = stylex.create({
 	grid: {
 		display: "grid",
-		gridTemplateColumns: { default: "repeat(var(--lightbox-columns), minmax(0, 1fr))", "@media (max-width: 520px)": "repeat(2, minmax(0, 1fr))" },
 		gap: space.sm,
 		margin: 0,
 		padding: 0,
 		listStyle: "none",
 	},
-	columns: (n: string) => ({ "--lightbox-columns": n }),
+	columns: (template: string) => ({ gridTemplateColumns: { default: template, "@media (max-width: 520px)": "repeat(2, minmax(0, 1fr))" } }),
 	thumb: {
 		display: "block",
 		inlineSize: "100%",
@@ -315,7 +314,7 @@ export const Lightbox = Html.component({
 		const item = items[model.index]
 		const near = n < 2 ? [] : [items[(model.index + 1) % n]!, items[(model.index - 1 + n) % n]!]
 		return h.div.children(
-			h.ul.attrs({ "aria-label": props.label, ...sx(styles.grid, styles.columns(String(props.columns ?? 4))) }).children(
+			h.ul.attrs({ "aria-label": props.label, ...sx(styles.grid, styles.columns(`repeat(${props.columns ?? 4}, minmax(0, 1fr))`)) }).children(
 				items.map((it, i) =>
 					h.li.key(it.id).children(
 						h.button
