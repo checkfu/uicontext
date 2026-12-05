@@ -6,6 +6,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
 	type Block,
+	columnRuns,
 	headingsOf,
 	indentOf,
 	type Inline,
@@ -211,6 +212,15 @@ export const blockStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	divider: { minHeight: 0, paddingBlock: "10px", cursor: "default" },
+	/** a run of blocks side by side: one row of columns, stacked on a narrow screen */
+	columns: {
+		display: "flex",
+		flexDirection: { default: "row", "@media (max-width: 640px)": "column" },
+		alignItems: "flex-start",
+		gap: { default: space.xl, "@media (max-width: 640px)": 0 },
+		minWidth: 0,
+	},
+	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 640px)": "100%" } },
 	tocBlock: { cursor: "default", paddingBlock: "2px" },
 	rule: {
 		height: 1,
@@ -781,13 +791,32 @@ export const BlocksView = <M>(
 			)
 	// a run of bulleted or numbered blocks is one list, its deeper items included: they keep their
 	// indent and markers from the block styles, so the list adds no space and no marker of its own
-	const place = (from: number, to: number): Array<View.Content<M>> => {
+	// a run of blocks in columns is a row of columns, each laid out like a page of its own
+	const runs = new Map(columnRuns(blocks).map((run) => [run.start, run]))
+	const place = (from: number, to: number, inColumn = false): Array<View.Content<M>> => {
 		const out: Array<View.Content<M>> = []
 		for (let index = from; index < to; ) {
 			const block = blocks[index]!
+			const columns = inColumn ? undefined : runs.get(index)
+			if (columns !== undefined && columns.end <= to) {
+				out.push(
+					h.div
+						.key(`columns:${block.id}`)
+						.attrs({ "data-columns": "", ...sx(blockStyles.columns) })
+						.children(
+							...columns.columns.map((indexes) =>
+								h.div
+									.attrs({ "data-column": String(blocks[indexes[0]!]!.column ?? 0), ...sx(blockStyles.column) })
+									.children(...place(indexes[0]!, indexes.at(-1)! + 1, true)),
+							),
+						),
+				)
+				index = columns.end
+				continue
+			}
 			if (block.type === "toggle") {
 				let end = index + 1
-				while (end < to && indentOf(blocks[end]!) > indentOf(block)) end += 1
+				while (end < to && indentOf(blocks[end]!) > indentOf(block) && blocks[end]!.column === block.column) end += 1
 				out.push(toggle(block, index, place(index + 1, end)))
 				index = end
 				continue
@@ -798,7 +827,7 @@ export const BlocksView = <M>(
 				continue
 			}
 			const start = index
-			while (index < to && blocks[index]!.type === block.type) index += 1
+			while (index < to && blocks[index]!.type === block.type && blocks[index]!.column === block.column) index += 1
 			const run = blocks.slice(start, index)
 			const list = block.type === "numbered" ? h.ol : h.ul
 			out.push(list.attrs(sx(blockStyles.listGroup)).children(...run.map((b, i) => view(b, start + i))))

@@ -23,6 +23,7 @@ import {
 	ensureLine,
 	fromMarkdown,
 	insertImage,
+	insertColumns,
 	insertMention,
 	isCollapsed,
 	isTextBlock,
@@ -291,7 +292,12 @@ type BlockItem = {
 	readonly key?: string
 	readonly glyph: string
 	readonly keywords: ReadonlyArray<string>
+	/** a layout, not a type: this many columns of empty lines (`insertColumns`) */
+	readonly columns?: 2 | 3
 }
+
+/** The key a block item is known by in the menu and in `recent`. */
+const itemKey = (item: BlockItem) => (item.columns === undefined ? `t:${item.type}` : `t:columns-${item.columns}`)
 
 /** The block types, as the `/` menu offers them. */
 export const blockItems: ReadonlyArray<BlockItem> = [
@@ -308,6 +314,8 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "code", label: "Code", description: "Capture a code snippet.", hint: "```", key: "8", glyph: "</>", keywords: ["snippet", "pre"] },
 	{ type: "divider", label: "Divider", description: "Visually divide blocks.", hint: "---", glyph: "—", keywords: ["hr", "line", "separator", "rule"] },
 	{ type: "image", label: "Image", description: "Upload or paste a picture.", glyph: "▣", keywords: ["picture", "photo", "screenshot", "img", "upload"] },
+	{ type: "paragraph", columns: 2, label: "2 columns", description: "Two columns side by side.", glyph: "▥", keywords: ["columns", "layout", "side by side", "split"] },
+	{ type: "paragraph", columns: 3, label: "3 columns", description: "Three columns side by side.", glyph: "▥", keywords: ["columns", "layout", "side by side", "split"] },
 	{ type: "toc", label: "Table of contents", description: "Links to every heading on the page.", glyph: "≡", keywords: ["toc", "contents", "outline", "headings"] },
 ]
 
@@ -414,7 +422,9 @@ export const menuItems = (
 	}
 	const allowed = new Set(props.blockTypes ?? blockItems.map((i) => i.type))
 	const types = blockItems.flatMap((item) => {
-		const score = allowed.has(item.type) ? fuzzyScore(trigger.query, item.label, [...item.keywords, item.type]) : 0
+		// columns are a layout: offered only to an app that takes every block type
+		const offered = allowed.has(item.type) && (item.columns === undefined || props.blockTypes === undefined)
+		const score = offered ? fuzzyScore(trigger.query, item.label, [...item.keywords, item.type]) : 0
 		return score > 0 ? [{ item, score }] : []
 	})
 	const commands = (props.commands ?? []).flatMap((command) => {
@@ -435,12 +445,12 @@ export const menuItems = (
 		// one list, best match first, each under its own heading
 		const all = [
 			...commands.map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? "Actions") })),
-			...types.map(({ item, score }) => ({ score, item: typeItem(item, `t:${item.type}`, "Basic blocks") })),
+			...types.map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), "Basic blocks") })),
 		].sort((a, b) => b.score - a.score)
 		return all.map((x) => x.item)
 	}
 	const recentItems = recent.slice(0, 3).flatMap((key): ReadonlyArray<MenuItem> => {
-		const type = types.find(({ item }) => `t:${item.type}` === key)
+		const type = types.find(({ item }) => itemKey(item) === key)
 		if (type !== undefined) return [typeItem(type.item, `r:${key}`, "Recent")]
 		const command = commands.find(({ command }) => `c:${command.id}` === key)
 		return command === undefined ? [] : [commandItem(command.command, `r:${key}`, "Recent")]
@@ -449,7 +459,7 @@ export const menuItems = (
 	return [
 		...recentItems,
 		...ranked(commands).map(({ command }) => commandItem(command, `c:${command.id}`, command.group ?? "Actions")),
-		...ranked(types).map(({ item }) => typeItem(item, `t:${item.type}`, "Basic blocks")),
+		...ranked(types).map(({ item }) => typeItem(item, itemKey(item), "Basic blocks")),
 	]
 }
 
@@ -1027,7 +1037,7 @@ const previewBlocks = (type: BlockType): ReadonlyArray<Block> => {
 	}
 }
 
-const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc")
+const turnable = blockItems.filter((i) => i.type !== "divider" && i.type !== "image" && i.type !== "toc" && i.columns === undefined)
 
 /** A soft gradient that stands in for a picture in the `/` menu's preview. */
 const PREVIEW_PICTURE =
@@ -1151,7 +1161,13 @@ export const Editor = Html.component({
 					.emit(changed(cleared.blocks))
 					.emit(EditorEvents.ChoseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
 			}
-			const edit = applyBlockType(blocks, trigger, item.item.type)
+			const edit =
+				item.item.columns === undefined
+					? applyBlockType(blocks, trigger, item.item.type)
+					: (() => {
+							const cleared = deleteRange(blocks, triggerRange(trigger))
+							return insertColumns(cleared.blocks, trigger.block, item.item.columns)
+						})()
 			return $.evolve({
 				trigger: null,
 				select: putBack({ anchor: edit.caret, focus: edit.caret }),
@@ -1619,7 +1635,18 @@ export const Editor = Html.component({
 							model.trigger?.kind === "slash" &&
 								activeItem?._tag === "Type" &&
 								h.div.attrs({ "aria-hidden": "true", ...sx(styles.preview) }).children(
-									h.div.attrs(sx(styles.previewPage)).children(BlocksView(h, { blocks: previewBlocks(activeItem.item.type), compact: true })),
+									h.div.attrs(sx(styles.previewPage)).children(BlocksView(h, {
+											blocks:
+												activeItem.item.columns === undefined
+													? previewBlocks(activeItem.item.type)
+													: Array.from({ length: activeItem.item.columns }, (_, column): Block => ({
+															id: `c${column}`,
+															type: "paragraph",
+															content: [{ text: ["Plan", "Build", "Ship"][column]! }],
+															column,
+														})),
+											compact: true,
+										})),
 									h.span.attrs(sx(styles.previewLabel)).children(activeItem.item.label),
 									h.p.attrs(sx(styles.previewText)).children(activeItem.item.description),
 								),

@@ -78,7 +78,7 @@ describe("K-EDITOR", () => {
 	it("offers block types for `/`, filtered by what's typed, with the app's commands first", () => {
 		const all = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "" })
 		expect(all[0]).toMatchObject({ _tag: "Command", group: "AI" })
-		expect(all.filter((i) => i._tag === "Type")).toHaveLength(14)
+		expect(all.filter((i) => i._tag === "Type")).toHaveLength(16)
 		const heading = menuItems(props, { kind: "slash", block: "b2", from: 0, query: "h2" })
 		expect(heading[0]).toMatchObject({ _tag: "Type", item: { type: "heading2" } })
 		const limited = menuItems({ ...props, blockTypes: ["paragraph", "todo"] }, { kind: "slash", block: "b2", from: 0, query: "" })

@@ -55,6 +55,8 @@ import {
 	type BlockType,
 	type Heading,
 	headingsOf,
+	columnRuns,
+	settleColumns,
 	type Inline,
 } from "./Blocks.ts"
 import {
@@ -324,6 +326,13 @@ const marker = (block: Block) => {
 	const span = el("span", classOf(...markerStyle(block)))
 	span.contentEditable = "false"
 	return span
+}
+
+/** Where dragged blocks land: before a block (`null`: the end), in a column or out of columns, and the line to draw. */
+interface Drop {
+	readonly before: string | null
+	readonly column: number | null
+	readonly line: { readonly y: number; readonly left: number; readonly width: number } | null
 }
 
 const drawBlock = (
@@ -668,10 +677,12 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		readonly ids: ReadonlyArray<string>
 		readonly shift: boolean
 		active: boolean
-		before: string | null | undefined
+		before: Drop | undefined
 	} | null = null
 	let layoutFrame = 0
 	const dbHeights = new Map<string, number>()
+	/** the row element of each run of columns, by its first block */
+	const rows = new Map<string, HTMLElement>()
 	const wrap = root.parentElement ?? root
 	const cleanup: Array<() => void> = []
 	const on = <E extends Event>(target: EventTarget, type: string, handler: (event: E) => void, options?: AddEventListenerOptions) => {
@@ -695,25 +706,66 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const headings = headingsOf(doc)
 		byId = new Map(doc.map((b) => [b.id, b]))
 		const seen = new Set<string>()
-		let before: ChildNode | null = root.firstChild
-		doc.forEach((block, index) => {
-			const number = numbers.get(block.id)
+		const element = (block: Block, index: number) => {
 			const key = drawnKey(block, index, numbers, hidden, headings)
 			let entry = nodes.get(block.id)
 			if (entry === undefined || entry.key !== key || seen.has(block.id)) {
-				entry = { el: drawBlock(block, index === 0, number, hidden.has(block.id), headings), key }
+				entry = { el: drawBlock(block, index === 0, numbers.get(block.id), hidden.has(block.id), headings), key }
 				nodes.set(block.id, entry)
 			}
 			seen.add(block.id)
-			if (entry.el !== before) root.insertBefore(entry.el, before)
-			before = entry.el.nextSibling
-		})
+			return entry.el
+		}
+		// a run of blocks in columns sits in a row of column elements; everything else is a child of the root
+		const runs = new Map(columnRuns(doc).map((run) => [run.start, run]))
+		const usedRows = new Set<string>()
+		let before: ChildNode | null = root.firstChild
+		for (let index = 0; index < doc.length; index++) {
+			const run = runs.get(index)
+			if (run === undefined) {
+				const node = element(doc[index]!, index)
+				if (node !== before) root.insertBefore(node, before)
+				before = node.nextSibling
+				continue
+			}
+			const key = doc[run.start]!.id
+			usedRows.add(key)
+			let row = rows.get(key)
+			if (row === undefined) {
+				row = el("div", classOf(blockStyles.columns))
+				row.dataset.columns = ""
+				rows.set(key, row)
+			}
+			if (row !== before) root.insertBefore(row, before)
+			before = row.nextSibling
+			while (row.children.length > run.columns.length) row.lastElementChild!.remove()
+			run.columns.forEach((indexes, c) => {
+				let column = row.children[c] as HTMLElement | undefined
+				if (column === undefined) {
+					column = el("div", classOf(blockStyles.column))
+					column.dataset.column = ""
+					row.append(column)
+				}
+				column.dataset.column = String(doc[indexes[0]!]!.column ?? c)
+				let at: ChildNode | null = column.firstChild
+				for (const i of indexes) {
+					const node = element(doc[i]!, i)
+					if (node !== at) column.insertBefore(node, at)
+					at = node.nextSibling
+				}
+				while (at !== null) {
+					const next: ChildNode | null = at.nextSibling
+					at.remove()
+					at = next
+				}
+			})
+			index = run.end - 1
+		}
 		// forget removed blocks first, so their elements go too
 		for (const id of Array.from(nodes.keys())) if (!seen.has(id)) nodes.delete(id)
-		for (const child of Array.from(root.childNodes)) {
-			const id = isElement(child) ? child.dataset.block : undefined
-			if (id === undefined || nodes.get(id)?.el !== child) child.remove()
-		}
+		for (const key of Array.from(rows.keys())) if (!usedRows.has(key)) rows.delete(key)
+		const current = new Set<Node>([...Array.from(nodes.values(), (e) => e.el), ...rows.values()])
+		for (const child of Array.from(root.childNodes)) if (!current.has(child)) child.remove()
 		placeholders()
 		markSelected()
 		placeDatabases()
@@ -946,20 +998,35 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	const containerOf = (id: string) => nodes.get(id)?.el.querySelector<HTMLElement>("[data-text]") ?? null
 
+	/** The root, or a column: the elements whose children are blocks. */
+	const holdsBlocks = (node: Node | null) => node === root || (node !== null && isElement(node) && node.dataset.column !== undefined && node.parentElement?.parentNode === root)
+
 	const blockElementOf = (node: Node): HTMLElement | null => {
 		let at: Node | null = node
-		while (at !== null && at.parentNode !== root) at = at.parentNode
-		return at !== null && isElement(at) && at.dataset.block !== undefined ? at : null
+		while (at !== null && at !== root && !holdsBlocks(at.parentNode)) at = at.parentNode
+		return at !== null && at !== root && isElement(at) && at.dataset.block !== undefined ? at : null
 	}
+
+	/** The block elements in document order, the ones inside columns included, and anything else there. */
+	const blockChildren = (): ReadonlyArray<ChildNode> =>
+		Array.from(root.childNodes).flatMap((child) =>
+			isElement(child) && child.dataset.columns !== undefined
+				? Array.from(child.childNodes).flatMap((column) => Array.from(column.childNodes))
+				: [child],
+		)
 
 	const toPoint = (node: Node | null, offset: number) => {
 		if (node === null || !root.contains(node)) return null
-		if (node === root) {
-			const child = root.childNodes[Math.min(offset, root.childNodes.length - 1)]
+		if (node === root || (isElement(node) && (node.dataset.columns !== undefined || node.dataset.column !== undefined) && node.dataset.block === undefined)) {
+			// between blocks (or columns): the block there, at its start, or the last one at its end
+			const end = offset >= node.childNodes.length
+			let child: Node | undefined = node.childNodes[Math.min(offset, node.childNodes.length - 1)]
+			while (child !== undefined && isElement(child) && child.dataset.block === undefined && (child.dataset.column !== undefined || child.dataset.columns !== undefined)) {
+				child = (end ? child.lastChild : child.firstChild) ?? undefined
+			}
 			const id = child !== undefined && isElement(child) ? child.dataset.block : undefined
 			if (id === undefined) return null
 			const block = byId.get(id)
-			const end = offset >= root.childNodes.length
 			return { block: id, offset: end && block !== undefined ? contentLength(block.content) : 0 }
 		}
 		const blockEl = blockElementOf(node)
@@ -987,7 +1054,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const entry = nodes.get(point.block)
 		const block = byId.get(point.block)
 		if (entry === undefined || block === undefined) return null
-		if (!isTextBlock(block)) return [root, Array.prototype.indexOf.call(root.childNodes, entry.el)]
+		if (!isTextBlock(block)) {
+			const parent = entry.el.parentNode ?? root
+			return [parent, Array.prototype.indexOf.call(parent.childNodes, entry.el)]
+		}
 		const container = containerOf(point.block)
 		if (container === null) return null
 		return domPointIn(container, Math.max(0, Math.min(point.offset, contentLength(block.content))))
@@ -1062,7 +1132,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	const apply = (edit: Edit, kind: string, moveCaret = true) => {
 		record(kind)
-		doc = ensureLine(edit.blocks)
+		doc = ensureLine(settleColumns(doc, edit.blocks))
 		draw()
 		if (moveCaret) write({ anchor: edit.caret, focus: edit.caret })
 		pendingMarks = null
@@ -1277,11 +1347,25 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const out: Array<Block> = []
 		const used = new Set<string>()
 		let loose: Array<Inline> = []
+		let looseColumn: number | undefined
 		const flushLoose = () => {
-			if (loose.length > 0) out.push({ id: newBlockId(), type: "paragraph", content: loose })
+			if (loose.length > 0) {
+				out.push({ id: newBlockId(), type: "paragraph", content: loose, ...(looseColumn === undefined ? {} : { column: looseColumn }) })
+			}
 			loose = []
 		}
-		for (const child of Array.from(root.childNodes)) {
+		// a row of columns holds its blocks one column after another
+		const children = Array.from(root.childNodes).flatMap((child): ReadonlyArray<readonly [ChildNode, number | undefined]> =>
+			isElement(child) && child.dataset.columns !== undefined
+				? Array.from(child.childNodes).flatMap((column) => {
+						const at = isElement(column) ? Number(column.dataset.column) : Number.NaN
+						return Array.from(column.childNodes, (node) => [node, Number.isNaN(at) ? undefined : at] as const)
+					})
+				: [[child, undefined] as const],
+		)
+		for (const [child, column] of children) {
+			if (column !== looseColumn) flushLoose()
+			looseColumn = column
 			if (isText(child)) {
 				if (child.data !== "") loose.push({ text: child.data })
 				continue
@@ -1312,9 +1396,11 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 
 	const sync = (inputType: string, data: string | null) => {
 		const before = doc
+		const placed = blockChildren()
 		const structural =
-			root.childNodes.length !== nodes.size ||
-			Array.from(root.childNodes).some((child) => !isElement(child) || nodes.get(child.dataset.block ?? "")?.el !== child)
+			placed.length !== nodes.size ||
+			placed.some((child) => !isElement(child) || nodes.get(child.dataset.block ?? "")?.el !== child) ||
+			Array.from(root.childNodes).some((child) => isElement(child) && child.dataset.columns !== undefined && !Array.from(rows.values()).includes(child))
 		if (structural) {
 			doc = ensureLine(readAll())
 		} else {
@@ -1984,17 +2070,38 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 	})
 
 	const dropLine = () => document.getElementById(args.dropId)
-	/** Where a drag at `y` lands: before this block, or at the end (null). */
-	const dropAt = (y: number, moving: ReadonlySet<string>) => {
+	/**
+	 * Where a drag at (`x`, `y`) lands: before a block (or at the end, `null`), in the column under
+	 * the pointer (`null` outside columns), with where to draw the line. Undefined: where it is now.
+	 */
+	const dropAt = (x: number, y: number, moving: ReadonlySet<string>): Drop | undefined => {
 		const visible = visibleBlocks()
-		for (const { block, el: node } of visible) {
+		for (let k = 0; k < visible.length; k++) {
+			const { block, el: node } = visible[k]!
 			const r = node.getBoundingClientRect()
-			if (y < r.top + r.height / 2) {
+			const line = { y: r.top - 1, left: r.left, width: r.width }
+			if (block.column === undefined) {
+				if (y < r.top + r.height / 2) return moving.has(block.id) ? undefined : { before: block.id, column: null, line }
+				continue
+			}
+			// a block in a column takes drops only under its own column
+			const column = node.parentElement
+			const box = column?.getBoundingClientRect()
+			if (column === null || box === undefined || x < box.left || x > box.right) continue
+			if (y < r.top + r.height / 2) return moving.has(block.id) ? undefined : { before: block.id, column: block.column, line }
+			// below the column's last block, still beside the others: the end of this column
+			const last = visible[k + 1]?.el.parentElement !== column
+			const row = column.parentElement?.getBoundingClientRect()
+			if (last && row !== undefined && y < row.bottom) {
+				const after = doc[doc.findIndex((b) => b.id === block.id) + 1]
 				if (moving.has(block.id)) return undefined
-				return block.id
+				return { before: after?.id ?? null, column: block.column, line: { y: r.bottom + 1, left: r.left, width: r.width } }
 			}
 		}
-		return null
+		const end = visible.at(-1)?.el.getBoundingClientRect()
+		const tail = visible.at(-1)
+		if (tail !== undefined && moving.has(tail.block.id) && tail.block.column === undefined) return undefined
+		return { before: null, column: null, line: end === undefined ? null : { y: end.bottom + 1, left: end.left, width: end.width } }
 	}
 	const scroller = (() => {
 		let at: HTMLElement | null = root.parentElement
@@ -2046,26 +2153,18 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		}
 		event.preventDefault()
 		const moving = new Set(drag.ids)
-		const before = dropAt(event.clientY, moving)
-		drag.before = before
+		const drop = dropAt(event.clientX, event.clientY, moving)
+		drag.before = drop
 		const line = dropLine()
 		if (line !== null) {
-			const visible = visibleBlocks()
-			const target = before === null ? visible.at(-1)?.el : before === undefined ? undefined : nodes.get(before)?.el
-			const after = before === undefined ? undefined : before === null ? visible.at(-1)?.block.id : undefined
-			const skip = before === undefined || (after !== undefined && moving.has(after))
-			// no line where the drop would leave the blocks where they are
-			const prev = before === null || before === undefined ? undefined : visible[visible.findIndex((v) => v.block.id === before) - 1]
-			if (skip || target === undefined || (prev !== undefined && moving.has(prev.block.id))) {
+			if (drop === undefined || drop.line === null) {
 				line.style.setProperty("display", "none")
 			} else {
 				const origin = wrap.getBoundingClientRect()
-				const r = target.getBoundingClientRect()
-				const y = before === null ? r.bottom + 1 : r.top - 1
 				line.style.setProperty("display", "block")
-				line.style.setProperty("top", `${Math.round(y - origin.top - 1)}px`)
-				line.style.setProperty("left", `${Math.round(r.left - origin.left)}px`)
-				line.style.setProperty("width", `${Math.round(r.width)}px`)
+				line.style.setProperty("top", `${Math.round(drop.line.y - origin.top - 1)}px`)
+				line.style.setProperty("left", `${Math.round(drop.line.left - origin.left)}px`)
+				line.style.setProperty("width", `${Math.round(drop.line.width)}px`)
 			}
 		}
 		// near an edge, the page scrolls
@@ -2094,7 +2193,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		event.preventDefault()
 		if (before === undefined) return
 		const top = ids.filter((x) => blockSel.includes(x) || x === id)
-		rearrange(moveBlocksTo(doc, top.length > 0 ? top : ids, before), "move")
+		rearrange(moveBlocksTo(doc, top.length > 0 ? top : ids, before.before, before.column), "move")
 	})
 	on<KeyboardEvent>(document, "keydown", (event) => {
 		if (drag !== null && event.key === "Escape" && !event.defaultPrevented) endDrag()

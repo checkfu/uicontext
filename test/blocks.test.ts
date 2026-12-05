@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
 	backspaceAtStart,
+	columnRuns,
+	insertColumns,
+	moveBlocksTo,
+	settleColumns,
+	unstackColumns,
 	type Block,
 	blockShortcut,
 	deleteAtEnd,
@@ -367,5 +372,58 @@ describe("a table of contents", () => {
 		const blocks: ReadonlyArray<Block> = [{ id: "t", type: "toc", content: [] }, h2("s", "Intro")]
 		expect(toMarkdown(blocks)).toBe("[TOC]\n\n## Intro")
 		expect(texts(fromMarkdown("[toc]\n\n## Intro", ids()))).toEqual(["toc:", "heading2:Intro"])
+	})
+})
+
+describe("columns", () => {
+	let n = 0
+	const make = () => `n${++n}`
+	const c = (id: string, text: string, column: number): Block => ({ ...p(id, text), column })
+	const layout = (blocks: ReadonlyArray<Block>) => blocks.map((b) => (b.column === undefined ? b.id : `${b.id}@${b.column}`))
+
+	it("finds runs: blocks with a column, in order of their columns; a lower column starts a new run", () => {
+		const blocks = [p("a", "A"), c("b", "B", 0), c("c", "C", 0), c("d", "D", 1), p("e", "E"), c("f", "F", 1), c("g", "G", 0), c("h", "H", 1)]
+		expect(columnRuns(blocks)).toEqual([
+			{ start: 1, end: 4, columns: [[1, 2], [3]] },
+			{ start: 5, end: 6, columns: [[5]] },
+			{ start: 6, end: 8, columns: [[6], [7]] },
+		])
+	})
+
+	it("puts columns of empty lines in place of an empty line, with a line below, and never inside columns", () => {
+		const placed = insertColumns([p("a", "A"), p("e", "")], "e", 3, make)
+		expect(placed.blocks.map((b) => b.column ?? "-")).toEqual(["-", 0, 1, 2, "-"])
+		expect(placed.caret.block).toBe(placed.blocks[1]!.id)
+		// asked from inside a run, the new columns go after it
+		const inside = insertColumns(placed.blocks, placed.blocks[2]!.id, 2, make)
+		expect(inside.blocks.map((b) => b.column ?? "-")).toEqual(["-", 0, 1, 2, 0, 1, "-"])
+		expect(columnRuns(inside.blocks)).toHaveLength(2)
+	})
+
+	it("keeps Enter, Backspace and Delete inside a column", () => {
+		const blocks = [c("a", "Left", 0), c("b", "Right", 1), p("z", "Below")]
+		const entered = pressEnter(blocks, { anchor: { block: "a", offset: 4 }, focus: { block: "a", offset: 4 } }, make)
+		expect(entered.blocks[1]!.column).toBe(0)
+		// at the start of a column, text doesn't join the column before it
+		expect(backspaceAtStart(blocks, "b").blocks).toEqual(blocks)
+		expect(deleteAtEnd(blocks, "a").blocks).toEqual(blocks)
+		// an empty line at a column's start goes away when the column keeps another line
+		const withEmpty = [c("a", "Left", 0), c("e", "", 1), c("b", "Right", 1)]
+		expect(layout(backspaceAtStart(withEmpty, "e").blocks)).toEqual(["a@0", "b@1"])
+	})
+
+	it("moves blocks into a column or out of columns, and unstacks a run", () => {
+		const blocks = [p("a", "A"), c("b", "B", 0), c("d", "D", 1), p("z", "Z")]
+		expect(layout(moveBlocksTo(blocks, ["a"], "d", 1))).toEqual(["b@0", "a@1", "d@1", "z"])
+		expect(layout(moveBlocksTo(blocks, ["d"], null, null))).toEqual(["a", "b@0", "z", "d"])
+		// dropped where it is, into another column: only its column changes
+		expect(layout(moveBlocksTo(blocks, ["b"], "d", 1))).toEqual(["a", "b@1", "d@1", "z"])
+		expect(layout(unstackColumns(blocks, "d"))).toEqual(["a", "b", "d", "z"])
+	})
+
+	it("puts new blocks between two of a run into the column before them", () => {
+		const before = [c("b", "B", 0), c("d", "D", 1), p("z", "Z")]
+		const pasted = [c("b", "B", 0), p("x", "X"), c("d", "D", 1), p("y", "Y"), p("z", "Z")]
+		expect(layout(settleColumns(before, pasted))).toEqual(["b@0", "x@0", "d@1", "y", "z"])
 	})
 })

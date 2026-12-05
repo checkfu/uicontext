@@ -104,6 +104,11 @@ export const Block = Schema.Struct({
 	image: Schema.optional(BlockImage),
 	/** a color the person gave the block: its text, or a callout's background */
 	color: Schema.optional(OptionTone),
+	/**
+	 * side by side: the column (from 0) the block sits in. A run of blocks with a column, in order of
+	 * their columns, is laid out as columns (`columnRuns`); the next block without one goes below.
+	 */
+	column: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
 })
 export type Block = typeof Block.Type
 
@@ -159,6 +164,7 @@ export interface BlockExtra {
 	readonly embed?: Embed | undefined
 	readonly image?: BlockImage | undefined
 	readonly color?: BlockColor | undefined
+	readonly column?: number | undefined
 }
 
 /** A block, with the optional fields only when they mean something. */
@@ -171,8 +177,13 @@ export const makeBlock = (id: string, type: BlockType, content: ReadonlyArray<In
 	if (extra.embed !== undefined) block.embed = extra.embed
 	if (extra.image !== undefined) block.image = extra.image
 	if (extra.color !== undefined) block.color = extra.color
+	if (extra.column !== undefined) block.column = extra.column
 	return block
 }
+
+/** `block`, in the same column as `from` (when `from` is in one). */
+export const inColumnOf = (from: Block | undefined, block: Block): Block =>
+	from?.column === undefined ? block : { ...block, column: from.column }
 
 let counter = 0
 /** A fresh block id. Random, so two people's new blocks never collide. */
@@ -428,7 +439,7 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 	const block = cleared.blocks[index]
 	if (block === undefined) return cleared
 	if (!isTextBlock(block)) {
-		const next = paragraph(makeId())
+		const next = inColumnOf(block, paragraph(makeId()))
 		return { blocks: replaceAt(cleared.blocks, index + 1, 0, next), caret: { block: next.id, offset: 0 } }
 	}
 	if (block.type === "code") {
@@ -437,7 +448,7 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 		// two empty lines at the end, then Enter: out of the code, onto a new line of text
 		const text = offsetText(block.content)
 		if (isCollapsed(range) && cleared.caret.offset === text.length && text.endsWith("\n\n")) {
-			const next = paragraph(makeId())
+			const next = inColumnOf(block, paragraph(makeId()))
 			const trimmed = withContent(block, slice(block.content, 0, text.length - 2))
 			return { blocks: replaceAt(cleared.blocks, index, 1, trimmed, { ...next, ...(block.indent === undefined ? {} : { indent: block.indent }) }), caret: { block: next.id, offset: 0 } }
 		}
@@ -447,7 +458,7 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 	const length = contentLength(block.content)
 	if (block.type === "image") {
 		// Enter in a caption starts a line of text below the picture, with what followed the caret
-		const next = makeBlock(makeId(), "paragraph", slice(block.content, offset), { indent: block.indent })
+		const next = makeBlock(makeId(), "paragraph", slice(block.content, offset), { indent: block.indent, column: block.column })
 		return {
 			blocks: replaceAt(cleared.blocks, index, 1, withContent(block, slice(block.content, 0, offset)), next),
 			caret: { block: next.id, offset: 0 },
@@ -457,12 +468,12 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 		const stepped: Block =
 			indentOf(block) > 0 && isListLike(block.type)
 				? { ...block, indent: indentOf(block) - 1 }
-				: makeBlock(block.id, "paragraph", [], { indent: block.indent })
+				: makeBlock(block.id, "paragraph", [], { indent: block.indent, column: block.column })
 		return { blocks: replaceAt(cleared.blocks, index, 1, stepped), caret: { block: block.id, offset: 0 } }
 	}
 	const type = continued(block.type)
 	const fresh = (content: ReadonlyArray<Inline>): Block =>
-		makeBlock(makeId(), type, content, { indent: block.indent, checked: type === "todo" ? false : undefined })
+		makeBlock(makeId(), type, content, { indent: block.indent, checked: type === "todo" ? false : undefined, column: block.column })
 	if (offset === 0 && length > 0) {
 		// at the start: a new empty line above, the caret stays with the text
 		const above: Block = { ...fresh([]), type: isListLike(block.type) ? block.type : "paragraph" }
@@ -471,7 +482,7 @@ export const pressEnter = (blocks: ReadonlyArray<Block>, range: Range, makeId: M
 	// a toggle's first child goes inside it when it's open
 	const child = block.type === "toggle" && block.collapsed !== true && offset === length
 	const next = child
-		? { id: makeId(), type: "paragraph" as const, content: [], indent: indentOf(block) + 1 }
+		? inColumnOf(block, { id: makeId(), type: "paragraph" as const, content: [], indent: indentOf(block) + 1 })
 		: fresh(slice(block.content, offset))
 	return {
 		blocks: replaceAt(cleared.blocks, index, 1, withContent(block, slice(block.content, 0, offset)), next),
@@ -501,7 +512,7 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 		// an empty caption: Backspace takes the picture away, leaving an empty line; a caption with
 		// text stays as it is
 		if (contentLength(block.content) > 0) return { blocks, caret: at }
-		return { blocks: replaceAt(blocks, index, 1, makeBlock(block.id, "paragraph", [], { indent: block.indent })), caret: at }
+		return { blocks: replaceAt(blocks, index, 1, makeBlock(block.id, "paragraph", [], { indent: block.indent, column: block.column })), caret: at }
 	}
 	if (block.type !== "paragraph") {
 		const { checked: _c, collapsed: _t, language: _l, ...rest } = block
@@ -510,6 +521,12 @@ export const backspaceAtStart = (blocks: ReadonlyArray<Block>, id: string): Edit
 	if (indentOf(block) > 0) return { blocks: replaceAt(blocks, index, 1, { ...block, indent: indentOf(block) - 1 }), caret: at }
 	const previous = blocks[index - 1]
 	if (previous === undefined) return { blocks, caret: at }
+	if (previous.column !== block.column) {
+		// the start of a column: nothing joins across. An empty line goes when its column keeps another
+		const next = blocks[index + 1]
+		if (contentLength(block.content) > 0 || next === undefined || next.column !== block.column) return { blocks, caret: at }
+		return { blocks: replaceAt(blocks, index, 1), caret: { block: next.id, offset: 0 } }
+	}
 	if (!isTextBlock(previous)) return { blocks: replaceAt(blocks, index - 1, 1), caret: at }
 	// text doesn't join a picture's caption: an empty line goes away, and the caret moves to the caption
 	if (previous.type === "image") {
@@ -532,6 +549,8 @@ export const deleteAtEnd = (blocks: ReadonlyArray<Block>, id: string): Edit => {
 		return { blocks, caret: { block: id, offset: block === undefined ? 0 : contentLength(block.content) } }
 	}
 	const offset = contentLength(block.content)
+	// the end of a column: nothing joins across
+	if (next.column !== block.column) return { blocks, caret: { block: id, offset } }
 	if (!isTextBlock(next)) return { blocks: replaceAt(blocks, index + 1, 1), caret: { block: id, offset } }
 	// a caption doesn't join the line above, and a line doesn't join a caption
 	if (next.type === "image" || block.type === "image") return { blocks, caret: { block: id, offset } }
@@ -590,6 +609,7 @@ export const setType = (
 		language: type === "code" ? extra.language : undefined,
 		embed: type === "embed" || type === "database" ? extra.embed : undefined,
 		color: block.color,
+		column: block.column,
 	})
 	return replaceAt(blocks, index, 1, next)
 }
@@ -618,7 +638,7 @@ export const mediaSrc = (src: string): string | undefined => {
 export const insertImage = (blocks: ReadonlyArray<Block>, at: string, image: BlockImage | undefined, makeId: MakeId = newBlockId): Edit => {
 	const index = indexOf(blocks, at)
 	const block = blocks[index]
-	const picture = makeBlock(makeId(), "image", [], { image, indent: block?.indent })
+	const picture = makeBlock(makeId(), "image", [], { image, indent: block?.indent, column: block?.column })
 	if (block === undefined) return { blocks: [...blocks, picture], caret: { block: picture.id, offset: 0 } }
 	const empty = isTextBlock(block) && block.type !== "image" && contentLength(block.content) === 0
 	return {
@@ -864,12 +884,12 @@ export const blockShortcut = (
 		if (block.type !== "paragraph" && !isListLike(block.type)) return null
 		const rest = slice(block.content, caret.offset)
 		if (before === "```") {
-			const code = makeBlock(block.id, "code", rest, { indent: block.indent })
+			const code = makeBlock(block.id, "code", rest, { indent: block.indent, column: block.column })
 			return { blocks: replaceAt(blocks, index, 1, code), caret: { block: block.id, offset: 0 } }
 		}
-		const next: Block = { ...paragraph(makeId()), content: rest }
+		const next: Block = inColumnOf(block, { ...paragraph(makeId()), content: rest })
 		return {
-			blocks: replaceAt(blocks, index, 1, { id: block.id, type: "divider", content: [] }, next),
+			blocks: replaceAt(blocks, index, 1, inColumnOf(block, { id: block.id, type: "divider", content: [] }), next),
 			caret: { block: next.id, offset: 0 },
 		}
 	}
@@ -1463,17 +1483,129 @@ export const moveBlocksTo = (
 	blocks: ReadonlyArray<Block>,
 	ids: ReadonlyArray<string>,
 	before: string | null,
+	/** the column they go into; `null` takes them out of columns; left out, they keep theirs */
+	column?: number | null,
 ): ReadonlyArray<Block> => {
 	const span = spanOf(blocks, ids)
 	if (span === null) return blocks
 	const target = before === null ? blocks.length : indexOf(blocks, before)
-	if (target < 0 || (target > span.start && target < span.end) || target === span.start || target === span.end) {
+	const recolumn = (b: Block): Block => {
+		if (column === undefined || b.column === (column ?? undefined)) return b
+		if (column !== null) return { ...b, column }
+		const { column: _, ...rest } = b
+		return rest
+	}
+	const moved = blocks.slice(span.start, span.end)
+	const changes = column !== undefined && moved.some((b) => b.column !== (column ?? undefined))
+	if (target < 0 || (target > span.start && target < span.end) || ((target === span.start || target === span.end) && !changes)) {
 		return blocks
 	}
-	const group = blocks.slice(span.start, span.end)
+	if (target === span.start || target === span.end) {
+		return [...blocks.slice(0, span.start), ...moved.map(recolumn), ...blocks.slice(span.end)]
+	}
+	const group = moved.map(recolumn)
 	const rest = [...blocks.slice(0, span.start), ...blocks.slice(span.end)]
 	const at = before === null ? rest.length : indexOf(rest, before)
 	return placeGroup(rest, group, at)
+}
+
+// ---------------------------------------------------------------------------
+// Columns
+// ---------------------------------------------------------------------------
+
+/** A run of blocks laid out side by side: `[start, end)` in the document, and each column's indexes. */
+export interface ColumnRun {
+	readonly start: number
+	readonly end: number
+	readonly columns: ReadonlyArray<ReadonlyArray<number>>
+}
+
+/**
+ * The runs of blocks laid out as columns: blocks with a column, one after another, in order of their
+ * columns. A block in a lower column than the one before it starts a new run; a block without one
+ * ends it. A run with a single column is still a run, so its blocks keep their place.
+ */
+export const columnRuns = (blocks: ReadonlyArray<Block>): ReadonlyArray<ColumnRun> => {
+	const runs: Array<ColumnRun> = []
+	let start = -1
+	let columns: Array<Array<number>> = []
+	let last = -1
+	const close = (end: number) => {
+		if (start >= 0) runs.push({ start, end, columns })
+		start = -1
+		columns = []
+		last = -1
+	}
+	blocks.forEach((block, index) => {
+		if (block.column === undefined) return close(index)
+		if (start >= 0 && block.column < last) close(index)
+		if (start < 0) start = index
+		if (block.column !== last) columns.push([])
+		columns.at(-1)!.push(index)
+		last = block.column
+	})
+	close(blocks.length)
+	return runs
+}
+
+/** The run a block is in, if it's in one. */
+export const columnRunOf = (blocks: ReadonlyArray<Block>, id: string): ColumnRun | undefined => {
+	const index = indexOf(blocks, id)
+	return columnRuns(blocks).find((run) => index >= run.start && index < run.end)
+}
+
+/**
+ * Puts `count` columns (2 to 4), each an empty line, at `at`: in place of an empty line, or after
+ * it. A line of text follows them, so there's always somewhere below to write. The caret goes to
+ * the first column.
+ */
+export const insertColumns = (blocks: ReadonlyArray<Block>, at: string, count: number, makeId: MakeId = newBlockId): Edit => {
+	const n = Math.max(2, Math.min(4, Math.round(count)))
+	const index = indexOf(blocks, at)
+	const block = blocks[index]
+	const columns = Array.from({ length: n }, (_, column): Block => ({ ...paragraph(makeId()), column }))
+	const next = blocks[index + 1]
+	const below = next !== undefined && next.column === undefined ? [] : [paragraph(makeId())]
+	if (block === undefined) return { blocks: [...blocks, ...columns, paragraph(makeId())], caret: { block: columns[0]!.id, offset: 0 } }
+	// columns don't go inside columns: they go after the run
+	const run = block.column === undefined ? undefined : columnRunOf(blocks, block.id)
+	const empty = run === undefined && isTextBlock(block) && block.type !== "image" && contentLength(block.content) === 0
+	const after = run === undefined ? (empty ? index : index + 1) : run.end
+	const rest = run === undefined ? index + 1 : run.end
+	const tail = blocks[rest] !== undefined && blocks[rest]!.column === undefined ? [] : run === undefined ? below : [paragraph(makeId())]
+	return {
+		blocks: [...blocks.slice(0, after), ...columns, ...tail, ...blocks.slice(rest)],
+		caret: { block: columns[0]!.id, offset: 0 },
+	}
+}
+
+/** Takes the run `id` is in out of columns: its blocks stack, first column first. */
+export const unstackColumns = (blocks: ReadonlyArray<Block>, id: string): ReadonlyArray<Block> => {
+	const run = columnRunOf(blocks, id)
+	if (run === undefined) return blocks
+	return blocks.map((block, index) => {
+		if (index < run.start || index >= run.end) return block
+		const { column: _, ...rest } = block
+		return rest
+	})
+}
+
+/**
+ * New blocks between two blocks of the same run (pasted, or put in by the app) join the column of
+ * the block before them, so a run never splits around them.
+ */
+export const settleColumns = (before: ReadonlyArray<Block>, after: ReadonlyArray<Block>): ReadonlyArray<Block> => {
+	const known = new Set(before.map((b) => b.id))
+	if (!after.some((b) => b.column === undefined && !known.has(b.id))) return after
+	const out: Array<Block> = []
+	after.forEach((block, index) => {
+		if (block.column !== undefined || known.has(block.id)) return out.push(block)
+		const previous = out.at(-1)
+		const next = after.slice(index + 1).find((b) => known.has(b.id) || b.column !== undefined)
+		const joins = previous?.column !== undefined && next?.column !== undefined && next.column >= previous.column
+		out.push(joins ? { ...block, column: previous.column } : block)
+	})
+	return out
 }
 
 /** Copies the chosen blocks (with their children) just after them, with new ids. */
@@ -1542,8 +1674,8 @@ const insertCard = (
 ): Edit => {
 	const index = indexOf(blocks, at)
 	const block = blocks[index]
-	const database = makeBlock(makeId(), type, [], { embed, indent: block?.indent })
-	const after = paragraph(makeId())
+	const database = makeBlock(makeId(), type, [], { embed, indent: block?.indent, column: block?.column })
+	const after = inColumnOf(block, paragraph(makeId()))
 	if (block === undefined) return { blocks: [...blocks, database, after], caret: { block: after.id, offset: 0 } }
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
 	const next = blocks[index + 1]
