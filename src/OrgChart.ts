@@ -169,26 +169,13 @@ const styles = stylex.create({
 		justifyContent: "center",
 		margin: 0,
 		padding: 0,
-		paddingBlockStart: { default: space.lg, "@container (max-width: 560px)": space.xs },
+		paddingBlockStart: { default: 0, "@container (max-width: 560px)": space.xs },
 		paddingInlineStart: { default: 0, "@container (max-width: 560px)": space.xl },
 		listStyle: "none",
 		position: "relative",
 		gap: { default: 0, "@container (max-width: 560px)": space.xs },
 	},
 	top: { paddingBlockStart: 0, paddingInlineStart: 0, inlineSize: { default: "max-content", "@container (max-width: 560px)": "auto" }, marginInline: "auto" },
-	// the line down from a manager to the row of reports
-	stem: {
-		"::before": {
-			content: { default: "''", "@container (max-width: 560px)": "none" },
-			position: "absolute",
-			insetBlockStart: 0,
-			insetInlineStart: "50%",
-			blockSize: space.lg,
-			borderInlineStartWidth: stroke.hairline,
-			borderInlineStartStyle: "solid",
-			borderInlineStartColor: color.controlLine,
-		},
-	},
 	node: {
 		position: "relative",
 		display: "flex",
@@ -197,34 +184,39 @@ const styles = stylex.create({
 		paddingBlockStart: { default: space.lg, "@container (max-width: 560px)": 0 },
 		paddingInline: { default: space.sm, "@container (max-width: 560px)": 0 },
 	},
-	// the line into each card from the row above: half to each side, then down
-	joinBoth: {
-		"::before": {
-			content: { default: "''", "@container (max-width: 560px)": "none" },
-			position: "absolute",
-			insetBlockStart: 0,
-			insetInlineStart: 0,
-			insetInlineEnd: 0,
-			blockSize: space.lg,
-			borderBlockStartWidth: stroke.hairline,
-			borderBlockStartStyle: "solid",
-			borderBlockStartColor: color.controlLine,
-		},
+	// the lines are drawn as elements of their own, hidden from assistive technology
+	// down from a manager to the row of reports
+	stem: {
+		display: { default: "block", "@container (max-width: 560px)": "none" },
+		inlineSize: 0,
+		blockSize: space.lg,
+		borderInlineStartWidth: stroke.hairline,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.controlLine,
 	},
-	joinFirst: { "::before": { insetInlineStart: "50%" } },
-	joinLast: { "::before": { insetInlineEnd: "50%" } },
-	joinOnly: { "::before": { borderBlockStartWidth: 0 } },
+	// across the row, from the first report's middle to the last one's
+	join: {
+		display: { default: "block", "@container (max-width: 560px)": "none" },
+		position: "absolute",
+		insetBlockStart: 0,
+		insetInlineStart: 0,
+		insetInlineEnd: 0,
+		borderBlockStartWidth: stroke.hairline,
+		borderBlockStartStyle: "solid",
+		borderBlockStartColor: color.controlLine,
+	},
+	joinFirst: { insetInlineStart: "50%" },
+	joinLast: { insetInlineEnd: "50%" },
+	// down into each card
 	drop: {
-		"::after": {
-			content: { default: "''", "@container (max-width: 560px)": "none" },
-			position: "absolute",
-			insetBlockStart: 0,
-			insetInlineStart: "50%",
-			blockSize: space.lg,
-			borderInlineStartWidth: stroke.hairline,
-			borderInlineStartStyle: "solid",
-			borderInlineStartColor: color.controlLine,
-		},
+		display: { default: "block", "@container (max-width: 560px)": "none" },
+		position: "absolute",
+		insetBlockStart: 0,
+		insetInlineStart: "50%",
+		blockSize: space.lg,
+		borderInlineStartWidth: stroke.hairline,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.controlLine,
 	},
 	card: {
 		position: "relative",
@@ -413,7 +405,7 @@ export const OrgChart = Html.component({
 					role: parent === null ? "tree" : "group",
 					id: parent === null ? undefined : `${base}-group-${parent}`,
 					"aria-label": parent === null ? props.label : undefined,
-					...sx(styles.group, parent === null ? styles.top : styles.stem),
+					...sx(styles.group, parent === null && styles.top),
 				})
 			// the keys belong to the tree as a whole; cards bubble them up
 			const keyed = parent !== null ? list : list.on("keydown", ({ key }) => (key === "Tab" ? undefined : OrgChartMessage.PressedKey({ key })), { preventDefault: true })
@@ -428,16 +420,11 @@ export const OrgChart = Html.component({
 							.key(p.id)
 							.attrs({
 								role: "none",
-								...sx(
-									styles.node,
-									parent !== null && styles.joinBoth,
-									parent !== null && i === 0 && styles.joinFirst,
-									parent !== null && i === peers.length - 1 && styles.joinLast,
-									parent !== null && only && styles.joinOnly,
-									parent !== null && styles.drop,
-								),
+								...sx(styles.node),
 							})
 							.children(
+								parent === null || only ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.join, i === 0 && styles.joinFirst, i === peers.length - 1 && styles.joinLast) }),
+								parent === null ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.drop) }),
 								h.div
 									.ref(Card.at(p.id))
 									.attrs({
@@ -470,6 +457,7 @@ export const OrgChart = Html.component({
 										.attrs({ "aria-hidden": "true", title: isOpen ? "Hide reports" : "Show reports", ...sx(styles.toggle) })
 										.on("click", OrgChartMessage.ClickedToggle({ id: p.id }))
 										.children(chevron(isOpen), h.span.attrs(sx(styles.plain)).children(formatCount(reports.length, "report", undefined, locale), under > reports.length ? ` · ${under}` : "")),
+								isOpen ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }) : null,
 								isOpen ? branch(p.id, level + 1) : null,
 							)
 					}),
