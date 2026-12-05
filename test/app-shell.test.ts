@@ -63,6 +63,11 @@ describe("K-SHELL", () => {
 		expect(closed).not.toContain("the agent")
 	})
 
+	it("puts the widths on the frame on the server", async () => {
+		const html = await ssr(Host, { panel: true })
+		expect(html).toMatch(/data-shell-frame="true"[^>]*style="[^"]*380px/u)
+	})
+
 	it("leaves out its own panel header for a panel that draws one", async () => {
 		expect(await ssr(Host, { panel: true })).toContain('aria-label="Close agent"')
 		const own = await ssr(Host, { panel: true, ownHeader: true })

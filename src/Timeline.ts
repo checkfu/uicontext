@@ -39,8 +39,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 // follows the pointer at once and, on release, each changed date is a request as anywhere else in
 // the kit, so a refusal puts the bar back with the reason. Every drag has a key: Left and Right move
 // the focused bar a day (Shift: a week), Alt with them changes its end, Up and Down move between
-// rows, Enter opens. Bars are placed through the CSSOM from a mount (their sizes are runtime
-// values), so a strict CSP holds.
+// rows, Enter opens. Bars, ticks and lines are placed by the view, so server HTML has them.
 //
 // Rows are virtualized (VirtualList, a fixed 36px each), so a timeline of thousands of projects
 // renders only what's on screen; give it a container with a bounded height. Dependencies ("this
@@ -229,26 +228,16 @@ const dependencyLines = (model: TimelineModel, props: TimelineProps) => {
 	})
 }
 
-// --- placing through the CSSOM -------------------------------------------------------------------
+// --- placing --------------------------------------------------------------------------------------
 
-const applyPlace = (node: HTMLElement, { left, width }: { readonly left: number; readonly width: number }) => {
-	node.style.setProperty("left", `${left}px`)
-	node.style.setProperty("width", `${width}px`)
-}
+const place = stylex.create({
+	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
+	at: (left: string, width: string) => ({ left, width }),
+	width: (width: string) => ({ width }),
+})
 
-const Place = Mount.make(
-	"Timeline.Place",
-	{
-		args: { left: Schema.Number, width: Schema.Number },
-		paint: (node: HTMLElement, args) => applyPlace(node, args),
-		beforeCommit: true,
-	},
-	(node: HTMLElement, args, changes) =>
-		Effect.sync(() => applyPlace(node, args)).pipe(
-			Effect.andThen(Stream.runForEach(changes, (next) => Effect.sync(() => applyPlace(node, next)))),
-			Effect.as(Component.noop),
-		),
-)
+/** A box on the time axis, `left` and `width` in px. */
+const at = (left: number, width: number) => place.at(`${left}px`, `${width}px`)
 
 const Bar = Html.ref("Timeline.bar", "div")
 const ScaleButton = Html.ref("Timeline.scale", "button")
@@ -263,24 +252,18 @@ const centerToday = (line: HTMLElement) => {
 	scroller.scrollTo({ left: Math.max(0, left), behavior: "instant" })
 }
 
-/** Places today's line, and brings it into view when the timeline opens and on each Today press. */
+/** Brings today's line into view when the timeline opens and on each Today press. */
 const RevealToday = Mount.make(
 	"Timeline.RevealToday",
 	{
-		args: { left: Schema.Number, reveal: Schema.Number },
-		paint: (node: HTMLElement, args) => applyPlace(node, { left: args.left, width: 2 }),
-		beforeCommit: true,
+		args: { reveal: Schema.Number },
 	},
 	(line: HTMLElement, args, changes) => {
 		let reveal = args.reveal
-		return Effect.sync(() => {
-			applyPlace(line, { left: args.left, width: 2 })
-			centerToday(line)
-		}).pipe(
+		return Effect.sync(() => centerToday(line)).pipe(
 			Effect.andThen(
 				Stream.runForEach(changes, (next) =>
 					Effect.sync(() => {
-						applyPlace(line, { left: next.left, width: 2 })
 						if (next.reveal !== reveal) centerToday(line)
 						reveal = next.reveal
 					}),
@@ -938,8 +921,7 @@ export const Timeline = Html.component({
 							item.busy !== undefined && BusyMark(h, item.busy),
 						),
 					h.div
-						.attrs({ role: "gridcell", ...sx(styles.track) })
-						.onMount(Place({ left: 0, width }))
+						.attrs({ role: "gridcell", ...sx(styles.track, place.width(`${width}px`)) })
 						.children(
 							span === null
 								? h.div
@@ -954,9 +936,6 @@ export const Timeline = Html.component({
 										.children(locked === undefined ? ["No dates · ", h.span.attrs(sx(styles.schedule)).children("Schedule")] : "No dates")
 								: h.div
 										.ref(Bar.at(item.id))
-										.onMount(
-											Place({ left: x(span.start), width: Math.max(dayWidth, (span.end - span.start + 1) * dayWidth) }),
-										)
 										.attrs({
 											tabindex: item.id === focusId ? "0" : "-1",
 											"aria-label": `${name}: ${dates}`,
@@ -973,6 +952,7 @@ export const Timeline = Html.component({
 												dragging && styles.barDragging,
 												isPending && styles.barPending,
 												isRefused && styles.barRefused,
+												at(x(span.start), Math.max(dayWidth, (span.end - span.start + 1) * dayWidth)),
 											),
 										})
 										.on("focusin", TimelineMessage.FocusedBar({ item: item.id }))
@@ -1124,14 +1104,12 @@ export const Timeline = Html.component({
 								h.div.attrs({ role: "row", "aria-rowindex": "1", ...sx(styles.head) }).children(
 									h.div.attrs({ role: "columnheader", ...sx(styles.corner) }).children(props.label),
 									h.div
-										.attrs({ role: "columnheader", "aria-label": `${fmt(first)} to ${fmt(last)}`, ...sx(styles.axis) })
-										.onMount(Place({ left: 0, width }))
+										.attrs({ role: "columnheader", "aria-label": `${fmt(first)} to ${fmt(last)}`, ...sx(styles.axis, place.width(`${width}px`)) })
 										.children(
 											...ticks.map((t, i) =>
 												h.span
 													.key(String(t.day))
-													.attrs({ "aria-hidden": "true", ...sx(styles.tick, t.strong && styles.tickStrong) })
-													.onMount(Place({ left: x(t.day), width: tickWidth(i) }))
+													.attrs({ "aria-hidden": "true", ...sx(styles.tick, t.strong && styles.tickStrong, at(x(t.day), tickWidth(i))) })
 													.children(t.label),
 											),
 											...(props.milestones ?? [])
@@ -1139,8 +1117,7 @@ export const Timeline = Html.component({
 												.map((m) =>
 													h.span
 														.key(m.id)
-														.attrs({ title: `${m.label}, ${formatDate(m.date, props.locale)}`, ...sx(styles.milestone) })
-														.onMount(Place({ left: x(dayOf(m.date)) + dayWidth / 2, width: 1 }))
+														.attrs({ title: `${m.label}, ${formatDate(m.date, props.locale)}`, ...sx(styles.milestone, at(x(dayOf(m.date)) + dayWidth / 2, 1)) })
 														.children(h.span.attrs(sx(styles.milestoneLabel)).children(`◆ ${m.label}`)),
 												),
 										),
@@ -1151,8 +1128,8 @@ export const Timeline = Html.component({
 										today >= first &&
 										today <= last &&
 										h.div
-											.attrs({ title: "Today", ...sx(styles.today) })
-											.onMount(RevealToday({ left: x(today) + dayWidth / 2, reveal: model.reveal })),
+											.attrs({ title: "Today", ...sx(styles.today, at(x(today) + dayWidth / 2, 2)) })
+											.onMount(RevealToday({ reveal: model.reveal })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
 									lines.length > 0 &&
 										h.svg

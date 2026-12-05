@@ -171,6 +171,11 @@ describe("Timeline", () => {
 		expect(html.match(/tabindex="0"/gu)?.length).toBe(2)
 	})
 
+	it("places bars on the server", async () => {
+		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Timeline, props()))
+		expect(html).toMatch(/aria-label="Project 1: Dec 1 to Dec 10"[^>]*style="[^"]*\d+px[^"]*\d+px/u)
+	})
+
 	it("links an undated row title and keeps grid keyboard navigation", async () => {
 		const entries = props({
 			records: [

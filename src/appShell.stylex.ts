@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex"
 import { density } from "./tokens.stylex.ts"
 
-// Component tokens for the app shell: the widths a person drags. The shell writes the dragged values
-// on its frame through the CSSOM (a strict CSP allows that, unlike a style attribute); these are the
-// widths before anyone drags, and what a server render shows: the sidebar's comes from the theme.
+// Component tokens for the app shell: the widths a person drags. The shell's view sets them on its
+// frame from the Model; these are the widths before anyone drags: the sidebar's comes from the theme.
 export const shellVars = stylex.defineVars({
 	sidebar: `calc(${density.sidebar} + 4px)`,
 	panel: "380px",

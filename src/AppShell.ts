@@ -123,6 +123,8 @@ const ShellModel = Schema.Struct({
 	overlay: Schema.Boolean,
 	/** the shortcuts list shows */
 	help: Schema.Boolean,
+	/** what this browser kept is read: until then the frame shows the page's widths (layoutScript's, or the defaults) */
+	heard: Schema.Boolean,
 })
 type ShellModel = typeof ShellModel.Type
 
@@ -151,8 +153,8 @@ const ShellMessage = UiSchema.TaggedEnum({
 	RequestedTogglePanel: {},
 	RequestedOpenHelp: {},
 	DismissedHelp: {},
-	/** what this browser kept for `storageKey`, read once the frame is on the page */
-	RestoredLayout: { kept: Kept },
+	/** what this browser kept for `storageKey` (null: nothing), read once the frame is on the page */
+	RestoredLayout: { kept: Schema.NullOr(Kept) },
 })
 type ShellMessage = typeof ShellMessage.Type
 
@@ -285,51 +287,24 @@ const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElemen
 )
 
 /**
- * Writes the widths on the frame through the CSSOM, restores what this browser kept, and reports
- * when the frame turns narrow, medium or wide.
+ * Restores what this browser kept, and reports when the frame turns narrow, medium or wide. The view
+ * draws the widths, so a server render has them.
  */
 const Frame = Mount.makeStream(
 	"AppShell.Frame",
-	// before the commit, so the sidebar shows by the time focus moves to its button
-	{ args: { sidebar: Schema.Number, themed: Schema.Boolean, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) }, beforeCommit: true },
-	(node: HTMLElement, args, changes) => {
-		const write = (sidebar: number, panel: number, collapsed: boolean, themed = false) => {
-			// until someone sets a width, the theme's density says how wide the sidebar is
-			if (themed) node.style.removeProperty(propertyOf(shellVars.sidebar))
-			else node.style.setProperty(propertyOf(shellVars.sidebar), `${sidebar}px`)
-			node.style.setProperty(propertyOf(shellVars.panel), `${panel}px`)
-			node.style.setProperty(propertyOf(shellVars.sidebarDisplay), collapsed ? "none" : "flex")
-			node.style.setProperty(propertyOf(shellVars.toggleDisplay), collapsed ? "flex" : "none")
-		}
-		// read before the first write, so the frame never shows the default widths in between
-		let kept: Kept | undefined
+	{ args: { storageKey: Schema.optional(Schema.String) } },
+	(node: HTMLElement, args) => {
+		let kept: Kept | null = null
 		if (args.storageKey !== undefined) {
 			try {
 				const stored = localStorage.getItem(keyOf(args.storageKey))
-				kept = stored === null ? undefined : Option.getOrUndefined(decodeKept(stored))
+				kept = stored === null ? null : Option.getOrNull(decodeKept(stored))
 			} catch {
-				kept = undefined
+				kept = null
 			}
 		}
-		if (kept !== undefined) write(clamp("sidebar", kept.sidebar), clamp("panel", kept.panel), kept.collapsed)
-		let first = kept !== undefined
 		return Stream.merge(
-			Stream.merge(
-				changes.pipe(
-					Stream.tap(({ sidebar, themed, panel, collapsed }) =>
-						Effect.sync(() => {
-							// the first args are the defaults the restore below replaces
-							if (first) {
-								first = false
-								return
-							}
-							write(sidebar, panel, collapsed, themed)
-						}),
-					),
-					Stream.drain,
-				),
-				kept === undefined ? Stream.empty : Stream.make(ShellMessage.RestoredLayout({ kept })),
-			),
+			args.storageKey === undefined ? Stream.empty : Stream.make(ShellMessage.RestoredLayout({ kept })),
 			Stream.callback<Size>((queue) =>
 				Effect.acquireRelease(
 					Effect.sync(() => {
@@ -494,6 +469,16 @@ const SidebarToggle = Html.ref("AppShell.sidebarToggle", "button")
 const narrowQuery = `@container shell (max-width: ${NARROW - 1}px)`
 const mediumQuery = `@container shell (min-width: ${NARROW}px) and (max-width: ${MEDIUM - 1}px)`
 const overlayQuery = `@container shell (max-width: ${MEDIUM - 1}px)`
+
+// the widths and the collapsed sidebar, from the Model; an undefined width keeps the theme's
+const layout = stylex.create({
+	frame: (sidebar: string | undefined, panel: string, sidebarDisplay: string, toggleDisplay: string) => ({
+		[shellVars.sidebar]: sidebar,
+		[shellVars.panel]: panel,
+		[shellVars.sidebarDisplay]: sidebarDisplay,
+		[shellVars.toggleDisplay]: toggleDisplay,
+	}),
+})
 
 const styles = stylex.create({
 	frame: {
@@ -885,6 +870,7 @@ export const AppShellComponent = Html.component({
 		narrow: false,
 		overlay: false,
 		help: false,
+		heard: $.props.storageKey === undefined,
 	}),
 	subscriptions: ($) => [
 		ShellAgent($),
@@ -979,8 +965,9 @@ export const AppShellComponent = Html.component({
 		RequestedOpenHelp: ($) => $.evolve({ help: true }),
 		DismissedHelp: ($) => $.evolve({ help: false }),
 		RestoredLayout: ($, { kept }) => {
+			if (kept === null) return $.evolve({ heard: true })
 			const collapsed = kept.collapsed
-			const next = $.evolve({ sidebar: clamp("sidebar", kept.sidebar), panel: clamp("panel", kept.panel), collapsed })
+			const next = $.evolve({ sidebar: clamp("sidebar", kept.sidebar), panel: clamp("panel", kept.panel), collapsed, heard: true })
 			return collapsed === $.model.collapsed ? next : next.emit(AppShellEvents.RequestedToggleSidebar({ collapsed }))
 		},
 	},
@@ -1059,8 +1046,14 @@ export const AppShellComponent = Html.component({
 			],
 		})
 		return h.div
-			.attrs({ id: frameId(props), "data-shell-frame": "true", ...sx(styles.frame) })
-			.onMount(Frame({ sidebar: model.sidebar, themed: props.sidebarWidth === undefined && model.sidebar === THEMED_SIDEBAR, panel: model.panel, collapsed: model.collapsed, storageKey: props.storageKey }))
+			.attrs({ id: frameId(props), "data-shell-frame": "true", ...sx(styles.frame, model.heard && layout.frame(
+				// until someone sets a width, the theme's density says how wide the sidebar is
+				props.sidebarWidth === undefined && model.sidebar === THEMED_SIDEBAR ? undefined : `${model.sidebar}px`,
+				`${model.panel}px`,
+				model.collapsed ? "none" : "flex",
+				model.collapsed ? "flex" : "none",
+			)) })
+			.onMount(Frame({ storageKey: props.storageKey }))
 			.children(
 				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
 					filled.rail
