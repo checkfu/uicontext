@@ -308,7 +308,7 @@ const styles = stylex.create({
 		rowGap: { default: space.md, "@container (max-width: 420px)": space.xs },
 		alignItems: "center",
 	},
-	rowLabel: { fontSize: font.sm, color: color.muted, alignSelf: "start", paddingBlockStart: { default: 6, "@container (max-width: 420px)": 0 } },
+	rowLabel: { fontSize: font.sm, color: color.muted, alignSelf: "start", paddingBlockStart: { default: space.sm, "@container (max-width: 420px)": 0 } },
 	rowLabelGap: { marginBlockStart: { default: 0, "@container (max-width: 420px)": space.sm } },
 	inline: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minInlineSize: 0, fontSize: font.sm, color: color.fg },
 	stack: { display: "grid", gap: space.sm, justifyItems: "start", minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
@@ -343,7 +343,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	times: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	timeItem: { display: "inline-flex", alignItems: "center", gap: 2 },
+	timeItem: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	icon: {
 		position: "relative",
 		display: "inline-grid",
@@ -390,7 +390,7 @@ const styles = stylex.create({
 	cron: { inlineSize: "min(100%, 16rem)", fontFamily: font.mono, direction: "ltr" },
 	runs: {
 		display: "grid",
-		gap: 2,
+		gap: space.xxs,
 		margin: 0,
 		paddingBlock: space.sm,
 		paddingInline: space.md,

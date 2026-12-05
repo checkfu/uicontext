@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FileBrowser, FileItem } from "../../../../src/FileBrowser.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	wrap: { display: "grid", gap: 8, inlineSize: "min(100%, 52rem)" },
+	wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 52rem)" },
 	said: { margin: 0, minBlockSize: "1.5em", fontSize: font.xs, color: color.muted },
 })
 

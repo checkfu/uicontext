@@ -100,6 +100,8 @@ const FileBrowserMessage = UiSchema.TaggedEnum({
 	ClickedDelete: {},
 	ClickedNewFolder: {},
 	StartedDrag: { id: Schema.String },
+	/** The drop target under the pointer while dragging: a folder id, TOP, or null for none. */
+	DraggedOver: { to: Schema.NullOr(Schema.String) },
 	Dropped: { to: Schema.NullOr(Schema.String) },
 })
 
@@ -122,27 +124,38 @@ const HearDrags = Mount.makeStream("FileBrowser.HearDrags", {}, (node: HTMLEleme
 					if (event.dataTransfer !== null) event.dataTransfer.effectAllowed = "move"
 					Queue.offerUnsafe(queue, FileBrowserMessage.StartedDrag({ id: row.dataset.drag! }))
 				}
+				// the target under the pointer, told only when it changes; the view draws it
+				let last: string | null = null
+				const tell = (to: string | null) => {
+					if (to === last) return
+					last = to
+					Queue.offerUnsafe(queue, FileBrowserMessage.DraggedOver({ to }))
+				}
 				const over = (event: DragEvent) => {
 					const t = target(event)
+					tell(t === null ? null : t.dataset.drop!)
 					if (t === null) return
 					event.preventDefault()
 					if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "move"
-					for (const el of node.querySelectorAll("[data-over]")) if (el !== t) el.removeAttribute("data-over")
-					t.setAttribute("data-over", "")
 				}
-				const leave = (event: DragEvent) => target(event)?.removeAttribute("data-over")
+				const leave = (event: DragEvent) => {
+					if (!(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) tell(null)
+				}
+				const end = () => tell(null)
 				const drop = (event: DragEvent) => {
 					const t = target(event)
+					tell(null)
 					if (t === null) return
 					event.preventDefault()
-					t.removeAttribute("data-over")
 					Queue.offerUnsafe(queue, FileBrowserMessage.Dropped({ to: t.dataset.drop === TOP ? null : t.dataset.drop! }))
 				}
 				node.addEventListener("dragstart", start)
 				node.addEventListener("dragover", over)
 				node.addEventListener("dragleave", leave)
 				node.addEventListener("drop", drop)
+				node.addEventListener("dragend", end)
 				return () => {
+					node.removeEventListener("dragend", end)
 					node.removeEventListener("dragstart", start)
 					node.removeEventListener("dragover", over)
 					node.removeEventListener("dragleave", leave)
@@ -156,8 +169,8 @@ const HearDrags = Mount.makeStream("FileBrowser.HearDrags", {}, (node: HTMLEleme
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0, containerType: "inline-size" },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, minBlockSize: density.control },
-	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0, fontSize: font.sm },
-	crumbItem: { display: "inline-flex", alignItems: "center", gap: 2, minInlineSize: 0 },
+	crumbs: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0, fontSize: font.sm },
+	crumbItem: { display: "inline-flex", alignItems: "center", gap: space.xxs, minInlineSize: 0 },
 	sep: { color: color.faint },
 	crumb: {
 		position: "relative",
@@ -211,15 +224,15 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingInline: space.md,
 	},
-	head: { minBlockSize: 34, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, backgroundColor: color.app },
+	head: { minBlockSize: density.control, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, backgroundColor: color.app },
 	sort: {
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		gap: 4,
+		gap: space.xs,
 		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
 		justifyContent: "center",
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -233,7 +246,8 @@ const styles = stylex.create({
 	sortEnd: { justifySelf: "end" },
 	hideNarrow: { display: { default: null, "@container (max-width: 520px)": "none" } },
 	list: {
-		maxBlockSize: 420,
+		// about eleven rows, then it scrolls
+		maxBlockSize: `calc(${density.row} * 11.5)`,
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -297,13 +311,15 @@ export const FileBrowser = Html.component({
 		anchor: Schema.NullOr(Schema.String),
 		active: Schema.NullOr(Schema.String),
 		renaming: Schema.NullOr(Schema.String),
+		/** The drop target being dragged over, so the view can mark it. */
+		over: Schema.NullOr(Schema.String),
 		draft: Schema.String,
 		sort: Schema.Struct({ by: SortBy, descending: Schema.Boolean }),
 	}),
 	message: FileBrowserMessage,
 	events: FileBrowserEvents,
 }).make({
-	init: ({ props }) => ({ folder: props.value ?? null, selected: [], anchor: null, active: null, renaming: null, draft: "", sort: { by: "name", descending: false } }),
+	init: ({ props }) => ({ folder: props.value ?? null, selected: [], anchor: null, active: null, renaming: null, over: null, draft: "", sort: { by: "name", descending: false } }),
 	update: {
 		ClickedItem: ($, { id, shift, mod }) => {
 			const rows = visible($.props, $.model.folder, $.model.sort).map((i) => i.id)
@@ -319,6 +335,8 @@ export const FileBrowser = Html.component({
 			return $.evolve({ selected: [id], anchor: id, active: id })
 		},
 		OpenedItem: ($, { id }) => {
+			// a double-click in the rename field picks a word; it doesn't open the item
+			if ($.model.renaming === id) return $.model
 			const item = $.props.items.find((i) => i.id === id)
 			if (item === undefined) return $.model
 			if (item.kind === "file") return $.emit(FileBrowserEvents.RequestedOpen({ id }))
@@ -367,6 +385,7 @@ export const FileBrowser = Html.component({
 		ClickedDelete: ($) => ($.model.selected.length === 0 || $.props.readOnly === true ? $.model : $.evolve({ selected: [] }).emit(FileBrowserEvents.RequestedDelete({ ids: $.model.selected }))),
 		ClickedNewFolder: ($) => ($.props.readOnly === true ? $.model : $.emit(FileBrowserEvents.RequestedCreateFolder({ parent: $.model.folder }))),
 		StartedDrag: ($, { id }) => ($.model.selected.includes(id) ? $.model : $.evolve({ selected: [id], anchor: id, active: id })),
+		DraggedOver: ($, { to }) => $.evolve({ over: to }),
 		Dropped: ($, { to }) => {
 			// a folder can't go into itself or anything inside it
 			const inside = (folder: string | null): boolean => folder !== null && ($.model.selected.includes(folder) || inside($.props.items.find((i) => i.id === folder)?.parent ?? null))
@@ -451,12 +470,12 @@ export const FileBrowser = Html.component({
 				h.nav.attrs({ "aria-label": `${props.label}: folder path` }).children(
 					h.ol.attrs(sx(styles.crumbs)).children(
 						h.li.key(TOP).attrs(sx(styles.crumbItem)).children(
-							h.button.attrs({ type: "button", "data-drop": TOP, "aria-current": model.folder === null ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: null })).children(props.label),
+							h.button.attrs({ type: "button", "data-drop": TOP, "data-over": model.over === TOP ? "" : undefined, "aria-current": model.folder === null ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: null })).children(props.label),
 						),
 						...path.map((f) =>
 							h.li.key(f.id).attrs(sx(styles.crumbItem)).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("/"),
-								h.button.attrs({ type: "button", "data-drop": f.id, "aria-current": f.id === model.folder ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: f.id })).children(f.name),
+								h.button.attrs({ type: "button", "data-drop": f.id, "data-over": model.over === f.id ? "" : undefined, "aria-current": f.id === model.folder ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: f.id })).children(f.name),
 							)),
 					),
 				),
@@ -486,7 +505,7 @@ export const FileBrowser = Html.component({
 					h.button.attrs({ type: "button", ...sx(styles.sort, styles.sortEnd) }).on("click", FileBrowserMessage.ClickedSort({ by: "size" })).children(sortLabel("size", "Size")),
 				),
 				rows.length === 0
-					? h.p.attrs({ "data-drop": model.folder ?? TOP, ...sx(styles.empty) }).children(readOnly ? "This folder is empty." : "This folder is empty. Drag files here, or press New folder.")
+					? h.p.attrs({ "data-drop": model.folder ?? TOP, "data-over": model.over !== null && model.over === (model.folder ?? TOP) ? "" : undefined, ...sx(styles.empty) }).children(readOnly ? "This folder is empty." : "This folder is empty. Drag files here, or press New folder.")
 					: h.div
 						.ref(List)
 						.attrs({
@@ -499,7 +518,8 @@ export const FileBrowser = Html.component({
 							...sx(styles.list),
 						})
 						.on("keydown", ({ key, shift, ctrl, meta, alt }) => {
-							if (key === "Tab" || key === "Escape") return undefined
+							// while renaming, keys belong to the field: Backspace edits, it doesn't go up a folder
+							if (model.renaming !== null || key === "Tab" || key === "Escape") return undefined
 							return FileBrowserMessage.PressedKey({ key, shift, mod: ctrl || meta, alt })
 						}, { preventDefault: true })
 						.children(
@@ -515,7 +535,7 @@ export const FileBrowser = Html.component({
 										"aria-selected": isSel ? "true" : "false",
 										draggable: readOnly || renaming ? undefined : "true",
 										"data-drag": item.id,
-										...(item.kind === "folder" ? { "data-drop": item.id } : {}),
+										...(item.kind === "folder" ? { "data-drop": item.id, "data-over": model.over === item.id ? "" : undefined } : {}),
 										...sx(styles.cols, styles.row, model.active === item.id && styles.active),
 									})
 									.on("click", ({ shift, ctrl, meta }) => FileBrowserMessage.ClickedItem({ id: item.id, shift, mod: ctrl || meta }))

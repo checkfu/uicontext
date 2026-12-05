@@ -85,6 +85,22 @@ it("keeps keys typed while renaming in the field", async () => {
 	expect(m.root.querySelector("[aria-current=page]")?.textContent).toBe("Finance")
 })
 
+it("marks the folder dragged over, and moves onto it", async () => {
+	const m = mount(TeamDrive, {}, { width: 1000 })
+	mounted.push(m)
+	await find<HTMLElement>(m.root, "[role=listbox]")
+	const row = (name: string) => [...m.root.querySelectorAll<HTMLElement>("[role=option]")].find((o) => o.textContent?.includes(name))!
+	const data = new DataTransfer()
+	const fire = (el: Element, type: string) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }))
+	fire(row("Read me first.txt"), "dragstart")
+	fire(row("Brand"), "dragover")
+	await until(() => row("Brand").hasAttribute("data-over") && !row("Finance").hasAttribute("data-over"), "the folder under the pointer is marked")
+	fire(row("Finance"), "dragover")
+	await until(() => row("Finance").hasAttribute("data-over") && !row("Brand").hasAttribute("data-over"), "the mark follows the pointer")
+	fire(row("Finance"), "drop")
+	await until(() => m.root.textContent?.includes("Moved Read me first.txt to Finance") === true && m.root.querySelector("[data-over]") === null, "dropping moves the file and clears the mark")
+})
+
 it("builds a schedule from days, times and cron", async () => {
 	const m = mount(WeeklyReport, {}, { width: 900 })
 	mounted.push(m)
