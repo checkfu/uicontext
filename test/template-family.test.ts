@@ -49,11 +49,11 @@ describe("template family", () => {
 		expect(native).toEqual([])
 	})
 
-	it("view counts name what they count", () => {
+	it("view counts name what they count, and wait for the records", () => {
 		for (const file of files("src/templates")) {
 			const source = readFileSync(file, "utf8")
 			if (!source.includes("ViewToolbar(h, {")) continue
-			expect(source, file).toMatch(/count: \{[^}]*noun: \{/u)
+			expect(source, file).toMatch(/count: [^{\n]*\? undefined : \{[^}]*noun: \{/u)
 		}
 	})
 })
