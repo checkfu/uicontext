@@ -17,7 +17,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // Memory: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or
@@ -510,7 +510,7 @@ export const MemoryViewer = Html.component({
 				: $.model,
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const pending = p.pending ?? null
 		const saving = savingCorrection(model)

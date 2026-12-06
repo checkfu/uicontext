@@ -12,7 +12,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 import type { LabelKey } from "./locale/en.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
@@ -457,7 +457,7 @@ export const ComputerView = Html.component({
 			canReconnect($.props) ? $.emit(ComputerViewEvents.RequestedReconnect({ id: $.props.id })) : $.model,
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const pending = pendingOf(p.outcome)
 		const source = p.source ?? null
 		const titleId = `computer-${p.id}-title`

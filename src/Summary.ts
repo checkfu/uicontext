@@ -11,7 +11,7 @@ import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t, withLocale } from "./Locale.ts"
 
 // AI Summary: a summary a model wrote, with the sources it used, a regenerate control, and a stale
 // mark once its inputs changed. Text streams in as it's written (through Stream, with Stop), and
@@ -254,7 +254,7 @@ export const Summary = Html.component({
 				: $.model,
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const onOpen = p.openSourcesInApp === true ? (id: string) => SummaryMessage.ClickedSource({ id }) : undefined
 		const cite = onOpen === undefined ? {} : { onOpen }
 		const long = p.collapseAfter !== undefined && p.text.length > p.collapseAfter

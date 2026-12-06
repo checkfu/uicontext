@@ -35,7 +35,7 @@ import {
 	startOfMonth,
 	UnavailableDates,
 } from "./dates/DateMath.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // DatePicker: a DateField with a calendar beside it. The calendar opens from its button or with
 // Alt+ArrowDown: the arrow keys move by day and week, PageUp and PageDown by month (with Shift, by
@@ -170,7 +170,7 @@ export const DatePicker = Html.component({
 	init: () => ({ open: false, month: null, text: "" }),
 	subscriptions: ($) => [DatePickerAgent($)],
 	update: ($, message: DatePickerMessage) => {
-		const p = $.props
+		const p = withLocale($, $.props)
 		const opened = () => $.evolve({ open: true, month: openingMonth(p), text: "" }).run(focusInto(`${idOf(p)}-calendar`))
 		const pick = (value: IsoDate | null) => {
 			const closed = $.evolve({ open: false, text: "" })
@@ -218,7 +218,7 @@ export const DatePicker = Html.component({
 		}
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const id = idOf(p)
 		const popoverId = `${id}-calendar`
 		// closed, the calendar already follows the value, so opening doesn't move it under the focus

@@ -141,7 +141,7 @@ export const DateTimePicker = Html.component({
 }).make({
 	init: () => ({ date: null, time: null, moved: null }),
 	update: ($, message: DateTimePickerMessage) => {
-		const p = $.props
+		const p = withLocale($, $.props)
 		const zone = zoneOf(withLocale($, p))
 		const current = split(p.value)
 		const emit = (date: string | null, time: string | null, timeZone: TimeZoneId) => {
@@ -165,7 +165,7 @@ export const DateTimePicker = Html.component({
 		}
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const id = idOf(p)
 		const zone = zoneOf(withLocale(h, p))
 		const local = localZoneOf(p)

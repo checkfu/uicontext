@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as
@@ -602,7 +602,7 @@ export const PageTitle = Html.component({
 		ClickedCancelPosition: ($) => $.evolve({ reposition: null }).run(FocusPicker.make({ target: `${$.props.id}-reposition` })),
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const edit = may(p)
 		const icon = p.icon ?? null
 		const cover = p.cover ?? null

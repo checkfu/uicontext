@@ -23,7 +23,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, timeZoneOf, type LabelKey } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf, type LabelKey, withLocale } from "./Locale.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -573,7 +573,7 @@ export const RunHistory = Html.component({
 		},
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const selectable = p.selectable === true
 		if (p.status === "loading") {

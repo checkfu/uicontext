@@ -498,7 +498,7 @@ export const RoutineCard = Html.component({
 				: $.evolve({ confirming: false }),
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const dateOptions = { year: p.showYear === true }
 		const titleId = `routine-${p.id}-title`

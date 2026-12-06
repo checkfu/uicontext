@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest"
 import { countLabel, directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
 import { de } from "../src/locale/de.ts"
 import { PivotTable } from "../src/PivotTable.ts"
+import { RunHistory } from "../src/Runs.ts"
+import { DatePicker } from "../src/DatePicker.ts"
 import { en } from "../src/locale/en.ts"
 
 const Reader = Html.component({
@@ -53,6 +55,22 @@ describe("locale", () => {
 		const html = async (page: ReturnType<typeof pivot>) => (await Effect.runPromise(HtmlServer.renderToHtml(page, {}))).html
 		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }))).toContain("1.234.567\u00a0€")
 		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }, "en-US"))).toContain("€1,234,567")
+	})
+
+	it("dates in a run list and a date field follow the provider", async () => {
+		const page = Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ($) => $.model,
+			view: (h) => LocaleProvider(h, { props: { locale: "fr-FR", timeZone: "Europe/Paris" }, view: () => h.main.children(
+				RunHistory(h, { props: { label: "Runs", status: "ready", timeZone: "Europe/Paris", runs: [
+					{ id: "r1", title: "Order lookup", status: "succeeded", startedAt: "2026-12-05T16:00:00Z", durationMs: 4000, can: [] },
+				] }, onEmit: () => undefined }),
+				DatePicker(h, { props: { label: "Due", value: "2026-12-05", today: "2026-12-01" }, onEmit: () => undefined }),
+			) }),
+		})
+		const html = (await Effect.runPromise(HtmlServer.renderToHtml(page, {}))).html
+		expect(html).toContain("sam. 5 déc.")
+		expect(html).not.toContain("Sat, Dec 5")
 	})
 
 	it("counts in the reader's language and plural form", () => {

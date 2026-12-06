@@ -30,7 +30,7 @@ import {
 	UnavailableDates,
 } from "./dates/DateMath.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // DateRangePicker: a report's period. The button shows the range, or the preset it matches ("Last
 // 7 days"). It opens two months side by side: press a first day, see the range follow the pointer
@@ -284,7 +284,7 @@ export const DateRangePicker = Html.component({
 	init: ($) => ({ open: false, month: null, draft: null, compare: $.props.compare === true }),
 	subscriptions: ($) => [DateRangePickerAgent($)],
 	update: ($, message: DateRangePickerMessage) => {
-		const p = $.props
+		const p = withLocale($, $.props)
 		const m = $.model
 		const { min, max } = boundsOf(p)
 		const apply = (value: DateRange, compare: boolean) => {
@@ -335,7 +335,7 @@ export const DateRangePicker = Html.component({
 		}
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const id = idOf(p)
 		const popoverId = `${id}-popover`
 		const { min, max } = boundsOf(p)

@@ -210,7 +210,7 @@ export const TimeZonePicker = Html.component({
 		}
 	},
 	view: (h, model) => {
-		const p = h.props
+		const p = withLocale(h, h.props)
 		const id = idOf(p)
 		const local = localZoneOf(p)
 		const options = optionsOf(withLocale(h, p))

@@ -297,7 +297,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 	}).make({
 		init: () => ({ draft: null, base: null, buffer: "", focused: null, problem: null, edited: false }),
 		update: ($, message: SegmentFieldMessage) => {
-			const p = $.props as AnyProps
+			const p = withLocale($, $.props as AnyProps)
 			const m = $.model
 			const hour12 = hour12Of(kind, withLocale($, p))
 			const kinds = editable(segmentsOf(kind, p.locale, hour12))
@@ -462,7 +462,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 			}
 		},
 		view: (h, model) => {
-			const p = h.props as AnyProps
+			const p = withLocale(h, h.props as AnyProps)
 			const hour12 = hour12Of(kind, withLocale(h, p))
 			const segments = segmentsOf(kind, p.locale, hour12)
 			const kinds = editable(segments)
