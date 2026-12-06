@@ -9,7 +9,7 @@ import { Button } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
-import { Input, Select } from "../../../../FormControls.ts"
+import { Select } from "../../../../FormControls.ts"
 import { Approval } from "../../../../Approval.ts"
 import { Composer, ComposerFile } from "../../../../Composer.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
@@ -23,7 +23,7 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { choice, color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { choice, color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -46,6 +46,7 @@ import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { ownKeys, pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
+import { SearchList } from "../../../../SearchList.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
@@ -197,19 +198,8 @@ const styles = stylex.create({
 	afterLabel: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	loading: { padding: space.xl },
-	mergeList: { display: "grid", gap: space.xxs, maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", margin: 0, padding: 0, listStyle: "none" },
-	mergeOption: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, width: "100%", minHeight: `calc(${density.control} + 12px)`, paddingInline: space.md,
-		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: "transparent", borderRadius: corner.control, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		cursor: "pointer", textAlign: "start", fontFamily: "inherit", fontSize: font.sm, color: color.fg,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	mergeOn: { borderColor: color.accent, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	mergeId: { color: color.faint, fontVariantNumeric: "tabular-nums" },
-	mergeText: { display: "grid", minWidth: 0 },
-	mergeSubject: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mergeMeta: { color: color.muted, fontSize: font.xs },
 	mergeBody: { display: "grid", gap: space.md },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
-	hint: { margin: 0, color: color.muted, fontSize: font.sm },
 	sheetBody: { padding: space.md },
 })
 
@@ -705,20 +695,21 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 		size: "md",
 		onOpenChange: () => TicketPageMessage.ClosedMerge(),
 		children: merge === null ? [] : [DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
-				Input(h).attrs({ type: "search", "aria-label": "Find a ticket", placeholder: "Find by number or subject…", autocomplete: "off", autofocus: "" })
-					.value(merge.query).on("input", ({ value }) => TicketPageMessage.SearchedMerge({ query: value })),
-				candidates.length === 0
-					? h.p.attrs(sx(styles.hint)).children(needle === "" ? "No other open tickets from this requester. Search for one." : `No ticket matches “${merge.query.trim()}”.`)
-					: h.ul.attrs({ role: "listbox", "aria-label": "Tickets", ...sx(styles.mergeList) }).children(candidates.map((t) =>
-						h.li.key(t.id).attrs({ role: "presentation" }).children(h.button.attrs({ type: "button", role: "option", "aria-selected": `${merge.target === t.id}`, ...sx(styles.mergeOption, merge.target === t.id && styles.mergeOn) })
-							.on("click", TicketPageMessage.PickedMergeTarget({ id: t.id }))
-							.children(
-								h.span.attrs(sx(styles.mergeId)).children(`#${t.id}`),
-								h.span.attrs(sx(styles.mergeText)).children(
-									h.span.attrs(sx(styles.mergeSubject)).children(t.subject),
-									h.span.attrs(sx(styles.mergeMeta)).children(`${statusLabel(t.status)} · ${t.requester === ticket.requester ? "Same requester" : "Another requester"} · ${day(t.createdAt, props.now)}`),
-								),
-							)))),
+				SearchList(h, {
+					key: `merge:${ticket.id}`,
+					props: {
+						label: "Find a ticket", placeholder: "Find by number or subject…", filter: "none", selected: merge.target,
+						empty: needle === "" ? "No other open tickets from this requester. Search for one." : `No ticket matches “${merge.query.trim()}”.`,
+						items: candidates.map((t) => ({
+							value: t.id, key: `#${t.id}`, label: t.subject,
+							detail: `${statusLabel(t.status)} · ${t.requester === ticket.requester ? "Same requester" : "Another requester"} · ${day(t.createdAt, props.now)}`,
+						})),
+					},
+					onEmit: only({
+						Searched: ({ query }) => TicketPageMessage.SearchedMerge({ query }),
+						Picked: ({ value }) => TicketPageMessage.PickedMergeTarget({ id: value }),
+					}),
+				}),
 				merge.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(merge.error),
 			)])],
 		footer: merge === null ? [] : [
