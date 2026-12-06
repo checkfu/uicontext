@@ -264,3 +264,20 @@ if (failed.length > 0) {
 	console.error(`Couldn't build ${failed.map((piece) => piece.slug).join(", ")}.`)
 	process.exit(1)
 }
+
+// Size budget: each piece's gzipped JS and CSS against scripts/size-budget.json. A piece fails when it
+// grows by more than 10% and more than 2 KB. Meant growth: raise its number in the same change.
+if (report.complete) {
+	const budgetFile = join(root, "scripts/size-budget.json")
+	const budget = JSON.parse(readFileSync(budgetFile, "utf8")) as Record<string, number>
+	const over = report.pieces.flatMap((piece) => {
+		const allowed = budget[piece.slug]
+		if (piece.size === null || allowed === undefined) return []
+		const now = piece.size.jsGzip + piece.size.cssGzip
+		return now > allowed * 1.1 && now - allowed > 2048 ? [{ slug: piece.slug, allowed, now }] : []
+	})
+	if (over.length > 0) {
+		for (const { slug, allowed, now } of over) console.error(`${slug} weighs ${now} bytes gzipped, over its budget of ${allowed}. If that's meant, set "${slug}": ${now} in scripts/size-budget.json.`)
+		process.exit(1)
+	}
+}
