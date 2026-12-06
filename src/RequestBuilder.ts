@@ -119,7 +119,7 @@ const jsonProblem = (text: string): string | null => {
 export const RequestBuilderProps = Schema.Struct({
 	/** What the request is: "Create a customer". */
 	label: Schema.String,
-	/** The request to start with. */
+	/** The request; the app keeps it and hears each change. */
 	value: HttpRequest,
 	/** Values for `{{name}}` in the URL, headers and body. */
 	variables: Schema.optional(Schema.Record(Schema.String, Schema.String)),
@@ -299,6 +299,29 @@ const tabNames: Record<Tab, string> = { params: "Params", headers: "Headers", bo
 const withBlank = (rows: ReadonlyArray<KeyValue>) => (rows.length > 0 && rows.at(-1)!.key === "" && rows.at(-1)!.value === "" ? rows : [...rows, { key: "", value: "", enabled: true }])
 const filled = (rows: ReadonlyArray<KeyValue>) => rows.filter((r) => r.key !== "" || r.value !== "")
 
+/** A switched-off param: not in the URL, kept here at its place in the list. */
+const OffParam = Schema.Struct({ at: Schema.Number, key: Schema.String, value: Schema.String })
+type OffParam = typeof OffParam.Type
+
+const requestOf = (props: RequestBuilderProps): HttpRequest => ({ ...props.value, headers: filled(props.value.headers) })
+
+/** The params as rows: the URL's, with the switched-off ones at their places. */
+const paramsOf = (url: string, off: ReadonlyArray<OffParam>): ReadonlyArray<KeyValue> => {
+	const on = parseQuery(url)
+	const rows: Array<KeyValue> = []
+	const waiting = [...off].sort((a, b) => a.at - b.at)
+	let v = 0
+	while (v < on.length || waiting.length > 0) {
+		if (waiting.length > 0 && (waiting[0]!.at <= rows.length || v >= on.length)) {
+			const { key, value } = waiting.shift()!
+			rows.push({ key, value, enabled: false })
+		} else rows.push(on[v++]!)
+	}
+	return rows
+}
+
+const offOf = (rows: ReadonlyArray<KeyValue>): ReadonlyArray<OffParam> => rows.flatMap((r, at) => (r.enabled ? [] : [{ at, key: r.key, value: r.value }]))
+
 const bytes = (n: number, locale: string | undefined) =>
 	n < 1024 ? `${formatNumber(n, locale)} B` : n < 1024 * 1024 ? `${formatNumber(n / 1024, locale, { maximumFractionDigits: 1 })} KB` : `${formatNumber(n / 1024 / 1024, locale, { maximumFractionDigits: 1 })} MB`
 
@@ -315,9 +338,9 @@ export const RequestBuilder = Html.component({
 	name: "RequestBuilder",
 	props: RequestBuilderProps,
 	model: Schema.Struct({
-		request: HttpRequest,
-		// the params as rows, disabled ones included: the URL only keeps the enabled
-		params: Schema.Array(KeyValue),
+		// the request is the app's: drawn from `value`, changed only by asking. Params switched off
+		// aren't in its URL, so they're kept here
+		off: Schema.Array(OffParam),
 		tab: Tab,
 		responseTab: ResponseTab,
 	}),
@@ -326,22 +349,20 @@ export const RequestBuilder = Html.component({
 	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({
-		request: { ...props.value, headers: filled(props.value.headers) },
-		params: parseQuery(props.value.url),
+		off: [],
 		tab: props.value.body.trim() !== "" && props.value.method !== "GET" ? "body" : "params",
 		responseTab: "body",
 	}),
 	update: {
 		ChoseMethod: ($, { method }) => {
 			if (!Schema.is(HttpMethod)(method)) return $.model
-			const request = { ...$.model.request, method }
-			return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			return $.emit(RequestBuilderEvents.RequestedChange({ value: { ...requestOf($.props), method } }))
 		},
 		ChangedUrl: ($, { url }) => {
-			const request = { ...$.model.request, url }
-			// rows typed into the URL replace the enabled ones; the switched-off ones stay
-			const params = [...parseQuery(url), ...$.model.params.filter((p) => !p.enabled)]
-			return $.evolve({ request, params }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			// rows typed into the URL replace the enabled ones; the switched-off ones stay, after them
+			const on = parseQuery(url).length
+			const off = paramsOf($.props.value.url, $.model.off).filter((p) => !p.enabled).map((p, i) => ({ at: on + i, key: p.key, value: p.value }))
+			return $.evolve({ off }).emit(RequestBuilderEvents.RequestedChange({ value: { ...requestOf($.props), url } }))
 		},
 		ChoseTab: ($, { tab }) => $.evolve({ tab }),
 		PressedTabKey: ($, { key, from }) => {
@@ -352,54 +373,46 @@ export const RequestBuilder = Html.component({
 		},
 		ChoseResponseTab: ($, { tab }) => $.evolve({ responseTab: tab }),
 		ChangedRow: ($, { list, index, key, value, enabled }) => {
-			const rows = [...withBlank(list === "params" ? $.model.params : $.model.request.headers)]
+			const now = requestOf($.props)
+			const rows = [...withBlank(list === "params" ? paramsOf(now.url, $.model.off) : now.headers)]
 			const row = rows[index]
 			if (row === undefined) return $.model
 			rows[index] = { key: key ?? row.key, value: value ?? row.value, enabled: enabled ?? row.enabled }
 			const kept = filled(rows)
-			if (list === "headers") {
-				const request = { ...$.model.request, headers: kept }
-				return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
-			}
-			const request = { ...$.model.request, url: withQuery($.model.request.url, kept) }
-			return $.evolve({ request, params: kept }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			if (list === "headers") return $.emit(RequestBuilderEvents.RequestedChange({ value: { ...now, headers: kept } }))
+			return $.evolve({ off: offOf(kept) }).emit(RequestBuilderEvents.RequestedChange({ value: { ...now, url: withQuery(now.url, kept) } }))
 		},
 		ClickedRemoveRow: ($, { list, index }) => {
-			const rows = filled(list === "params" ? $.model.params : $.model.request.headers).filter((_, i) => i !== index)
-			if (list === "headers") {
-				const request = { ...$.model.request, headers: rows }
-				return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
-			}
-			const request = { ...$.model.request, url: withQuery($.model.request.url, rows) }
-			return $.evolve({ request, params: rows }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			const now = requestOf($.props)
+			const rows = filled(list === "params" ? paramsOf(now.url, $.model.off) : now.headers).filter((_, i) => i !== index)
+			if (list === "headers") return $.emit(RequestBuilderEvents.RequestedChange({ value: { ...now, headers: rows } }))
+			return $.evolve({ off: offOf(rows) }).emit(RequestBuilderEvents.RequestedChange({ value: { ...now, url: withQuery(now.url, rows) } }))
 		},
-		ChangedBody: ($, { body }) => {
-			const request = { ...$.model.request, body }
-			return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
-		},
+		ChangedBody: ($, { body }) => $.emit(RequestBuilderEvents.RequestedChange({ value: { ...requestOf($.props), body } })),
 		ClickedFormat: ($) => {
-			if (jsonProblem($.model.request.body) !== null) return $.model
-			const request = { ...$.model.request, body: pretty($.model.request.body) }
-			return $.evolve({ request }).emit(RequestBuilderEvents.RequestedChange({ value: request }))
+			const now = requestOf($.props)
+			if (jsonProblem(now.body) !== null) return $.model
+			return $.emit(RequestBuilderEvents.RequestedChange({ value: { ...now, body: pretty(now.body) } }))
 		},
-		ClickedSend: ($) => ($.props.sending === true ? $.model : $.emit(RequestBuilderEvents.RequestedSend({ value: $.model.request }))),
+		ClickedSend: ($) => ($.props.sending === true ? $.model : $.emit(RequestBuilderEvents.RequestedSend({ value: requestOf($.props) }))),
 	},
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "request"
 		const vars = props.variables ?? {}
-		const req = model.request
+		const req = requestOf(props)
+		const params = paramsOf(req.url, model.off)
 		const resolved = resolveVariables(req.url, vars)
 		const missing = unknownVariables(`${req.url} ${req.headers.map((x) => x.value).join(" ")} ${req.body}`, vars)
 		const problem = jsonProblem(req.body)
 		const sending = props.sending === true
 		const response = props.response ?? null
 		const send = ({ key, ctrl, meta }: { readonly key: string; readonly ctrl: boolean; readonly meta: boolean }) => (key === "Enter" && (ctrl || meta) ? RequestBuilderMessage.ClickedSend() : undefined)
-		const enabledParams = model.params.filter((p) => p.enabled && p.key !== "").length
+		const enabledParams = params.filter((p) => p.enabled && p.key !== "").length
 		const enabledHeaders = req.headers.filter((x) => x.enabled && x.key !== "").length
 		const counts: Record<Tab, string> = { params: enabledParams === 0 ? "" : String(enabledParams), headers: enabledHeaders === 0 ? "" : String(enabledHeaders), body: req.body.trim() === "" ? "" : "•" }
 		const rowsFor = (list: List) => {
-			const rows = withBlank(list === "params" ? model.params : req.headers)
+			const rows = withBlank(list === "params" ? params : req.headers)
 			const noun = list === "params" ? "parameter" : "header"
 			return h.ul.attrs({ "aria-label": list === "params" ? t(h, "requestBuilder.queryParameters") : t(h, "requestBuilder.headers"), ...sx(styles.rows) }).children(
 				rows.map((r, i) => {

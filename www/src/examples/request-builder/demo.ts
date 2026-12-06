@@ -71,7 +71,7 @@ export const CreateCustomer = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			RequestBuilder(h, {
 				key: "create",
-				props: { label: "Create a customer", value: start, variables, response: model.response, sending: model.sending },
+				props: { label: "Create a customer", value: model.request, variables, response: model.response, sending: model.sending },
 				onEmit: {
 					RequestedChange: ({ value }) => Message.Edited({ request: value }),
 					RequestedSend: ({ value }) => Message.Sent({ request: value }),

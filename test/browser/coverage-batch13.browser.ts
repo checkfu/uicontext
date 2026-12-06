@@ -39,7 +39,7 @@ it("types a quote line by line, Enter starting the next", async () => {
 })
 
 it("sums tax by rate and moves a line to another rate", async () => {
-	const m = mount(page(StudioInvoice), {}, { width: 1000 })
+	const m = mount(StudioInvoice, {}, { width: 1000 })
 	mounted.push(m)
 	await find(m.root, "dd [role=status]")
 	expect(total(m.root)).toBe("€8,507.20")

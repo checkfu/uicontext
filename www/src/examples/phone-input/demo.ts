@@ -36,7 +36,7 @@ export const MobileNumber = Html.component({
 			FormField(h, { id: "mobile", label: "Mobile number", description: "We'll text a code to it when you sign in.", required: true, ...(error === undefined ? {} : { error }) }, (field) =>
 				PhoneInput(h, {
 					key: "mobile",
-					props: { field, country: "GB" },
+					props: { field, value: model.value, country: "GB" },
 					onEmit: { RequestedChange: ({ value, valid }) => Message.ChangedPhone({ value, valid }) },
 				})),
 			Button(h, { tone: "primary", type: "submit" }).children("Send code"),

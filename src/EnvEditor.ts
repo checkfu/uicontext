@@ -58,7 +58,7 @@ export const envProblems = (vars: ReadonlyArray<Pick<EnvVar, "key" | "value">>):
 	return vars.map((v) => {
 		const key = v.key.trim()
 		if (key === "") return v.value === "" ? null : "Give this value a name."
-		if (!NAME.test(key)) return "Use letters, digits and _ only, not starting with a digit."
+		if (!NAME.test(v.key)) return "Use letters, digits and _ only, not starting with a digit."
 		if ((seen.get(key) ?? 0) > 1) return `${key} is set more than once.`
 		return null
 	})
@@ -67,7 +67,7 @@ export const envProblems = (vars: ReadonlyArray<Pick<EnvVar, "key" | "value">>):
 export const EnvEditorProps = Schema.Struct({
 	/** What the variables are for: "Production environment". */
 	label: Schema.String,
-	/** The variables to start with. */
+	/** The named variables; the app keeps them and hears each change. */
 	value: Schema.Array(EnvVar),
 	/** Starts the ids inside it, unique on the page; "env" by default. */
 	id: Schema.optional(Schema.String),
@@ -81,38 +81,46 @@ export const EnvEditorEvents = UiSchema.TaggedEnum({
 	RequestedChange: { value: Schema.Array(EnvVar), valid: Schema.Boolean },
 })
 
-const Row = Schema.Struct({ id: Schema.Number, key: Schema.String, value: Schema.String, secret: Schema.Boolean, shown: Schema.Boolean })
-type Row = typeof Row.Type
+/** A row with no name yet: not in the app's value, kept here at its place in the list. */
+const Draft = Schema.Struct({ at: Schema.Number, key: Schema.String, value: Schema.String, secret: Schema.Boolean })
+type Draft = typeof Draft.Type
 
+interface Row {
+	readonly key: string
+	readonly value: string
+	readonly secret: boolean
+}
+
+// rows are by place in the list: the app's variables, with the unnamed drafts at their places
 const EnvEditorMessage = UiSchema.TaggedEnum({
-	ChangedKey: { id: Schema.Number, key: Schema.String },
-	ChangedValue: { id: Schema.Number, value: Schema.String },
-	ToggledShown: { id: Schema.Number },
-	ToggledSecret: { id: Schema.Number },
-	ClickedRemove: { id: Schema.Number },
+	ChangedKey: { row: Schema.Number, key: Schema.String },
+	ChangedValue: { row: Schema.Number, value: Schema.String },
+	ToggledShown: { row: Schema.Number },
+	ToggledSecret: { row: Schema.Number },
+	ClickedRemove: { row: Schema.Number },
 	ClickedAdd: {},
-	PastedFile: { id: Schema.Number, text: Schema.String },
+	PastedFile: { row: Schema.Number, text: Schema.String },
 })
 
 /** A paste of several lines into a name field becomes rows, instead of one long name. */
 const HearPastes = Mount.makeStream("EnvEditor.HearPastes", {}, (node: HTMLElement) =>
-	Stream.callback<{ readonly id: number; readonly text: string }>((queue) =>
+	Stream.callback<{ readonly row: number; readonly text: string }>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const paste = (event: ClipboardEvent) => {
 					const target = event.target instanceof HTMLInputElement ? event.target : null
-					const id = target?.dataset.envKey
+					const row = target?.dataset.envKey
 					const text = event.clipboardData?.getData("text/plain") ?? ""
-					if (id === undefined || !(text.includes("\n") || text.includes("="))) return
+					if (row === undefined || !(text.includes("\n") || text.includes("="))) return
 					event.preventDefault()
-					Queue.offerUnsafe(queue, { id: Number(id), text })
+					Queue.offerUnsafe(queue, { row: Number(row), text })
 				}
 				node.addEventListener("paste", paste)
 				return () => node.removeEventListener("paste", paste)
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
-	).pipe(Stream.map(({ id, text }) => EnvEditorMessage.PastedFile({ id, text }))))
+	).pipe(Stream.map(({ row, text }) => EnvEditorMessage.PastedFile({ row, text }))))
 
 const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" } })
 
@@ -190,13 +198,33 @@ const eye = ["M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8Z
 const lock = ["M4 7V5a4 4 0 0 1 8 0v2", "M3.5 7h9v6.5h-9z"]
 const cross = ["M4 4l8 8M12 4l-8 8"]
 
-const toRows = (vars: ReadonlyArray<EnvVar>, from: number): Array<Row> =>
-	vars.map((v, i) => ({ id: from + i, key: v.key, value: v.value, secret: v.secret === true, shown: false }))
+const named = (r: Row) => r.key.trim() !== ""
+const blank: Row = { key: "", value: "", secret: false }
+
+/** The list as shown: the app's variables with the drafts at their places; an empty list has one row to type in. */
+const rowsOf = (value: ReadonlyArray<EnvVar>, drafts: ReadonlyArray<Draft>): ReadonlyArray<Row> => {
+	const rows: Array<Row> = []
+	const waiting = [...drafts].sort((a, b) => a.at - b.at)
+	let v = 0
+	while (v < value.length || waiting.length > 0) {
+		if (waiting.length > 0 && (waiting[0]!.at <= rows.length || v >= value.length)) {
+			const d = waiting.shift()!
+			rows.push({ key: d.key, value: d.value, secret: d.secret })
+		} else {
+			const e = value[v++]!
+			rows.push({ key: e.key, value: e.value, secret: e.secret === true })
+		}
+	}
+	return rows.length === 0 ? [blank] : rows
+}
+
+/** The rows split back: the named ones are the app's, the rest stay drafts. */
+const draftsOf = (rows: ReadonlyArray<Row>): ReadonlyArray<Draft> => rows.flatMap((r, at) => (named(r) ? [] : [{ at, ...r }]))
 
 const changed = (rows: ReadonlyArray<Row>) => {
 	const problems = envProblems(rows)
 	return EnvEditorEvents.RequestedChange({
-		value: rows.filter((r) => r.key.trim() !== "").map((r) => ({ key: r.key.trim(), value: r.value, ...(r.secret ? { secret: true } : {}) })),
+		value: rows.filter(named).map((r) => ({ key: r.key, value: r.value, ...(r.secret ? { secret: true } : {}) })),
 		valid: problems.every((p) => p === null),
 	})
 }
@@ -205,44 +233,45 @@ const changed = (rows: ReadonlyArray<Row>) => {
 export const EnvEditor = Html.component({
 	name: "EnvEditor",
 	props: EnvEditorProps,
-	model: Schema.Struct({ rows: Schema.Array(Row), next: Schema.Number }),
+	model: Schema.Struct({ drafts: Schema.Array(Draft), shown: Schema.Array(Schema.Number) }),
 	message: EnvEditorMessage,
 	events: EnvEditorEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => {
-		const rows = toRows(props.value, 0)
-		// an empty set starts with one row to type in
-		return rows.length === 0 ? { rows: [{ id: 0, key: "", value: "", secret: false, shown: false }], next: 1 } : { rows, next: rows.length }
-	},
+	// the variables are the app's: drawn from `value`, changed only by asking; rows with no name yet
+	// and which secrets are showing are the editor's own
+	init: () => ({ drafts: [], shown: [] }),
 	update: {
-		ChangedKey: ($, { id, key }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, key } : r))
-			return $.evolve({ rows }).emit(changed(rows))
+		ChangedKey: ($, { row, key }) => {
+			const rows = rowsOf($.props.value, $.model.drafts).map((r, i) => (i === row ? { ...r, key } : r))
+			return $.evolve({ drafts: draftsOf(rows) }).emit(changed(rows))
 		},
-		ChangedValue: ($, { id, value }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, value } : r))
-			return $.evolve({ rows }).emit(changed(rows))
+		ChangedValue: ($, { row, value }) => {
+			const rows = rowsOf($.props.value, $.model.drafts).map((r, i) => (i === row ? { ...r, value } : r))
+			return $.evolve({ drafts: draftsOf(rows) }).emit(changed(rows))
 		},
-		ToggledShown: ($, { id }) => $.evolve({ rows: $.model.rows.map((r) => (r.id === id ? { ...r, shown: !r.shown } : r)) }),
-		ToggledSecret: ($, { id }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, secret: !r.secret, shown: false } : r))
-			return $.evolve({ rows }).emit(changed(rows))
+		ToggledShown: ($, { row }) => $.evolve({ shown: $.model.shown.includes(row) ? $.model.shown.filter((i) => i !== row) : [...$.model.shown, row] }),
+		ToggledSecret: ($, { row }) => {
+			const rows = rowsOf($.props.value, $.model.drafts).map((r, i) => (i === row ? { ...r, secret: !r.secret } : r))
+			return $.evolve({ drafts: draftsOf(rows), shown: $.model.shown.filter((i) => i !== row) }).emit(changed(rows))
 		},
-		ClickedRemove: ($, { id }) => {
-			const left = $.model.rows.filter((r) => r.id !== id)
-			const rows = left.length === 0 ? [{ id: $.model.next, key: "", value: "", secret: false, shown: false }] : left
-			return $.evolve({ rows, next: $.model.next + 1 }).emit(changed(rows))
+		ClickedRemove: ($, { row }) => {
+			const rows = rowsOf($.props.value, $.model.drafts).filter((_, i) => i !== row)
+			const shown = $.model.shown.filter((i) => i !== row).map((i) => (i > row ? i - 1 : i))
+			return $.evolve({ drafts: draftsOf(rows), shown }).emit(changed(rows))
 		},
-		ClickedAdd: ($) => $.evolve({ rows: [...$.model.rows, { id: $.model.next, key: "", value: "", secret: false, shown: false }], next: $.model.next + 1 }),
-		PastedFile: ($, { id, text }) => {
+		ClickedAdd: ($) => {
+			const rows = rowsOf($.props.value, $.model.drafts)
+			return $.evolve({ drafts: [...draftsOf(rows), { at: rows.length, ...blank }] })
+		},
+		PastedFile: ($, { row, text }) => {
 			const parsed = parseDotenv(text)
 			if (parsed.length === 0) return $.model
-			const added = toRows(parsed, $.model.next)
+			const added: ReadonlyArray<Row> = parsed.map((v) => ({ key: v.key, value: v.value, secret: v.secret === true }))
 			// a pasted name already set replaces its value; the empty row pasted into is taken over
 			const byKey = new Map(added.map((r) => [r.key, r]))
-			const kept = $.model.rows
-				.filter((r) => !(r.id === id && r.key === "" && r.value === ""))
+			const kept = rowsOf($.props.value, $.model.drafts)
+				.filter((r, i) => !(i === row && r.key === "" && r.value === ""))
 				.map((r) => {
 					const replacement = byKey.get(r.key.trim())
 					if (replacement === undefined) return r
@@ -250,34 +279,37 @@ export const EnvEditor = Html.component({
 					return { ...r, value: replacement.value, secret: r.secret || replacement.secret }
 				})
 			const rows = [...kept, ...added.filter((r) => byKey.has(r.key))]
-			return $.evolve({ rows, next: $.model.next + added.length }).emit(changed(rows))
+			return $.evolve({ drafts: draftsOf(rows), shown: [] }).emit(changed(rows))
 		},
 	},
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "env"
-		const problems = envProblems(model.rows)
-		const named = model.rows.filter((r) => r.key.trim() !== "")
-		const secrets = named.filter((r) => r.secret).length
+		const rows = rowsOf(props.value, model.drafts)
+		const problems = envProblems(rows)
+		const set = rows.filter(named)
+		const secrets = set.filter((r) => r.secret).length
 		return h.div.attrs(sx(styles.root)).onMount(HearPastes({})).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 				h.span.attrs({ role: "status", ...sx(styles.tally) }).children(
-					countLabel(h, named.length, "variable", localeOf(h, props.locale)),
+					countLabel(h, set.length, "variable", localeOf(h, props.locale)),
 					secrets === 0 ? "" : ` · ${countLabel(h, secrets, "secret", localeOf(h, props.locale))}`,
 				),
 			),
 			h.ul.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.rows) }).children(
-				model.rows.map((row, i) => {
+				rows.map((row, i) => {
 					const problem = problems[i] ?? null
-					const errorId = `${base}-${row.id}-problem`
+					const shown = model.shown.includes(i)
+					const errorId = `${base}-${i}-problem`
 					const name = row.key.trim() === "" ? `row ${i + 1}` : row.key.trim()
 					const keyBad = problem !== null && row.key.trim() !== ""
-					return h.li.key(String(row.id)).attrs(sx(styles.row)).children(
+					// keyed by place, so a row keeps its fields (and focus) as its name comes and goes
+					return h.li.key(String(i)).attrs(sx(styles.row)).children(
 						Input(h, { size: "sm", invalid: keyBad, style: styles.key })
 							.attrs({
 								"aria-label": t(h, "envEditor.nameName", { name }),
-								"data-env-key": String(row.id),
+								"data-env-key": String(i),
 								placeholder: t(h, "envEditor.name"),
 								autocomplete: "off",
 								autocapitalize: "characters",
@@ -285,31 +317,31 @@ export const EnvEditor = Html.component({
 								"aria-describedby": problem === null ? undefined : errorId,
 							})
 							.value(row.key)
-							.on("input", ({ value }) => EnvEditorMessage.ChangedKey({ id: row.id, key: value })),
+							.on("input", ({ value }) => EnvEditorMessage.ChangedKey({ row: i, key: value })),
 						Input(h, { size: "sm", invalid: problem !== null && row.key.trim() === "", style: styles.value })
 							.attrs({
-								type: row.secret && !row.shown ? "password" : "text",
+								type: row.secret && !shown ? "password" : "text",
 								"aria-label": t(h, "envEditor.valueName", { name }),
 								placeholder: t(h, "envEditor.value"),
 								autocomplete: "off",
 								spellcheck: "false",
 							})
 							.value(row.value)
-							.on("input", ({ value }) => EnvEditorMessage.ChangedValue({ id: row.id, value })),
+							.on("input", ({ value }) => EnvEditorMessage.ChangedValue({ row: i, value })),
 						h.div.attrs(sx(styles.actions)).children(
 							row.secret
 								? h.button
-									.attrs({ type: "button", "aria-pressed": row.shown ? "true" : "false", "aria-label": t(h, "envEditor.showName", { name }), title: row.shown ? t(h, "envEditor.hideValue") : t(h, "envEditor.showValue"), ...sx(styles.icon) })
-									.on("click", EnvEditorMessage.ToggledShown({ id: row.id }))
+									.attrs({ type: "button", "aria-pressed": shown ? "true" : "false", "aria-label": t(h, "envEditor.showName", { name }), title: shown ? t(h, "envEditor.hideValue") : t(h, "envEditor.showValue"), ...sx(styles.icon) })
+									.on("click", EnvEditorMessage.ToggledShown({ row: i }))
 									.children(svg(h, eye))
 								: null,
 							h.button
 								.attrs({ type: "button", "aria-pressed": row.secret ? "true" : "false", "aria-label": t(h, "envEditor.secretName", { name }), title: row.secret ? t(h, "envEditor.secretHiddenAfterSaving") : t(h, "envEditor.markAsSecret"), ...sx(styles.icon) })
-								.on("click", EnvEditorMessage.ToggledSecret({ id: row.id }))
+								.on("click", EnvEditorMessage.ToggledSecret({ row: i }))
 								.children(svg(h, lock)),
 							h.button
 								.attrs({ type: "button", "aria-label": t(h, "envEditor.removeName", { name }), title: t(h, "envEditor.remove"), ...sx(styles.icon) })
-								.on("click", EnvEditorMessage.ClickedRemove({ id: row.id }))
+								.on("click", EnvEditorMessage.ClickedRemove({ row: i }))
 								.children(svg(h, cross)),
 						),
 						problem === null ? null : h.p.attrs({ id: errorId, ...sx(styles.problem) }).children(problem),

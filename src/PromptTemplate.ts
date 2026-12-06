@@ -64,7 +64,7 @@ export type TemplateVariable = typeof TemplateVariable.Type
 export const PromptTemplateProps = Schema.Struct({
 	/** The editor's name: "Instructions". */
 	label: Schema.String,
-	/** The template to start with. */
+	/** The template; the app keeps it and hears each change. */
 	value: Schema.String,
 	/** The variables the app fills in. Without it, any name goes and nothing is flagged. */
 	variables: Schema.optional(Schema.Array(TemplateVariable)),
@@ -242,17 +242,18 @@ const styles = stylex.create({
 export const PromptTemplate = Html.component({
 	name: "PromptTemplate",
 	props: PromptTemplateProps,
-	model: Schema.Struct({ text: Schema.String, samples: Schema.Record(Schema.String, Schema.String) }),
+	model: Schema.Struct({ samples: Schema.Record(Schema.String, Schema.String) }),
 	message: PromptTemplateMessage,
 	events: PromptTemplateEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ text: props.value, samples: Object.fromEntries((props.variables ?? []).flatMap((v) => (v.sample === undefined ? [] : [[v.name, v.sample] as const]))) }),
+	// the text is the app's: drawn from `value`, changed only by asking; the samples are the preview's own
+	init: ({ props }) => ({ samples: Object.fromEntries((props.variables ?? []).flatMap((v) => (v.sample === undefined ? [] : [[v.name, v.sample] as const]))) }),
 	update: {
 		ChangedText: ($, { text }) => {
 			const known = $.props.variables
 			const unknown = known === undefined ? [] : templateVariables(text).filter((name) => !known.some((v) => v.name === name))
-			return $.evolve({ text }).emit(PromptTemplateEvents.RequestedChange({ value: text, unknown }))
+			return $.emit(PromptTemplateEvents.RequestedChange({ value: text, unknown }))
 		},
 		ChangedSample: ($, { name, value }) => $.evolve({ samples: (samples) => ({ ...samples, [name]: value }) }),
 	},
@@ -260,23 +261,24 @@ export const PromptTemplate = Html.component({
 		const props = h.props
 		const base = props.id ?? "prompt"
 		const known = props.variables
-		const used = templateVariables(model.text)
+		const text = props.value
+		const used = templateVariables(text)
 		const isKnown = (name: string) => known === undefined || known.some((v) => v.name === name)
 		const unknown = used.filter((name) => !isKnown(name))
 		const counts = new Map<string, number>()
-		for (const part of templateParts(model.text)) if (part.variable !== undefined) counts.set(part.variable, (counts.get(part.variable) ?? 0) + 1)
+		for (const part of templateParts(text)) if (part.variable !== undefined) counts.set(part.variable, (counts.get(part.variable) ?? 0) + 1)
 		const listed: ReadonlyArray<TemplateVariable & { readonly unknown: boolean }> = [
 			...(known ?? used.map((name) => ({ name }))).map((v) => ({ ...v, unknown: false })),
 			...(known === undefined ? [] : unknown.map((name) => ({ name, unknown: true }))),
 		]
 		const lines = Math.max(1, props.rows ?? 6)
-		const mirrorText = model.text.endsWith("\n") || model.text === "" ? `${model.text} ` : model.text
+		const mirrorText = text.endsWith("\n") || text === "" ? `${text} ` : text
 		const warnId = `${base}-unknown`
 		return h.div.attrs(sx(styles.root)).onMount(InsertAtCursor({})).children(
 			h.div.attrs(sx(styles.field)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.label.attrs({ for: `${base}-text`, ...sx(styles.label) }).children(props.label),
-					h.span.attrs(sx(styles.count)).children(countLabel(h, model.text.length, "character", localeOf(h, props.locale))),
+					h.span.attrs(sx(styles.count)).children(countLabel(h, text.length, "character", localeOf(h, props.locale))),
 				),
 				h.div.attrs(sx(styles.editor, unknown.length > 0 && styles.editorWarn, values.minHeight(`calc(${lines} * 1.6em + 2 * ${space.md})`))).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
@@ -291,8 +293,8 @@ export const PromptTemplate = Html.component({
 							"aria-describedby": unknown.length > 0 ? warnId : undefined,
 							...sx(styles.area),
 						})
-						.value(model.text)
-						.onMount(ShowText({ value: model.text }))
+						.value(text)
+						.onMount(ShowText({ value: text }))
 						.on("input", ({ value }) => PromptTemplateMessage.ChangedText({ text: value })),
 				),
 				unknown.length === 0
@@ -332,9 +334,9 @@ export const PromptTemplate = Html.component({
 			h.section.attrs({ "aria-labelledby": `${base}-preview`, ...sx(styles.wrap) }).children(
 				h.h3.attrs({ id: `${base}-preview`, ...sx(styles.sectionTitle) }).children(t(h, "promptTemplate.preview")),
 				h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-preview`, ...sx(styles.preview) }).children(
-					model.text.trim() === ""
+					text.trim() === ""
 						? h.span.attrs(sx(styles.empty)).children(t(h, "promptTemplate.thePromptShowsHere"))
-						: templateParts(model.text).map((part) => {
+						: templateParts(text).map((part) => {
 							if (part.variable === undefined) return part.text
 							const value = model.samples[part.variable] ?? ""
 							return value === "" ? h.mark.attrs(sx(styles.token, !isKnown(part.variable) && styles.tokenUnknown)).children(part.text) : h.span.attrs(sx(styles.filled)).children(value)

@@ -27,7 +27,7 @@ export const NewQuote = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			LineItems(h, {
 				key: "quote",
-				props: { id: "quote", label: "Quote for Harbor Street Bakery", value: [] },
+				props: { id: "quote", label: "Quote for Harbor Street Bakery", value: model.lines },
 				onEmit: { RequestedChange: ({ value, total }) => Message.Edited({ lines: value, total }) },
 			}),
 			h.div.attrs(sx(styles.foot)).children(

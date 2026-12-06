@@ -1,11 +1,14 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
+import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { ProductionEnv } from "../../www/src/examples/env-editor/demo.ts"
 import { ToolSettings } from "../../www/src/examples/env-editor/paste.ts"
 import { MobileNumber } from "../../www/src/examples/phone-input/demo.ts"
 import { SavedPrompt } from "../../www/src/examples/prompt-template/free.ts"
+import { EnvEditor } from "../../src/EnvEditor.ts"
+import { PromptTemplate } from "../../src/PromptTemplate.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Phone input, prompt template and env editor by real input, asserting what the page shows.
@@ -14,9 +17,6 @@ const mounted: Array<{ dispose: () => Promise<void> }> = []
 afterEach(async () => {
 	for (const m of mounted.splice(0)) await m.dispose()
 })
-
-const page = (view: (h: Html.H<never>) => unknown) =>
-	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({ init: () => ({}), update: ($) => $.model, view: (h) => view(h as never) as never })
 
 const paste = (target: HTMLElement, text: string) => {
 	const data = new DataTransfer()
@@ -45,7 +45,7 @@ it("reads a number typed at home, and moves to the country a pasted code names",
 })
 
 it("puts a variable at the cursor and previews it with a sample", async () => {
-	const m = mount(page(SavedPrompt), {}, { width: 700 })
+	const m = mount(SavedPrompt, {}, { width: 700 })
 	mounted.push(m)
 	const area = await find<HTMLTextAreaElement>(m.root, "textarea")
 	await until(() => area.value.startsWith("Summarize {{doc}}"), "the template shows in the field")
@@ -73,10 +73,16 @@ it("splits a pasted .env file into rows and marks a bad name", async () => {
 	const bad = [...m.root.querySelectorAll<HTMLInputElement>("input[data-env-key]")].find((i) => i.value === "ALLOWED-ORIGINS")!
 	await userEvent.fill(bad, "ALLOWED_ORIGINS")
 	await until(() => !save.disabled, "fixing the name lets it save")
+	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.textContent === "Add variable")!)
+	const fresh = await find<HTMLInputElement>(m.root, "input[data-env-key='3']")
+	await userEvent.type(fresh, "REGION")
+	await until(() => m.root.textContent?.includes("4 variables") === true && document.activeElement === fresh, "a name typed in a new row adds it, and the field keeps focus")
+	await userEvent.keyboard("{Tab}eu")
+	await until(() => m.root.querySelector<HTMLInputElement>("input[aria-label='Value, REGION']")?.value === "eu", "its value follows")
 })
 
 it("shows a secret only while its eye is pressed", async () => {
-	const m = mount(page(ProductionEnv), {}, { width: 700 })
+	const m = mount(ProductionEnv, {}, { width: 700 })
 	mounted.push(m)
 	const eye = await find<HTMLButtonElement>(m.root, "button[aria-label='Show DATABASE_URL']")
 	expect(m.root.querySelectorAll("input[type=password]")).toHaveLength(2)
@@ -84,4 +90,31 @@ it("shows a secret only while its eye is pressed", async () => {
 	await until(() => m.root.querySelectorAll("input[type=password]").length === 1 && eye.getAttribute("aria-pressed") === "true", "the eye shows it")
 	await userEvent.click(m.root.querySelector<HTMLButtonElement>("button[aria-label='Remove LOG_LEVEL']")!)
 	await until(() => m.root.textContent?.includes("4 variables · 2 secrets") === true, "remove takes the row away")
+})
+
+const Asked = UiSchema.TaggedEnum({ Asked: {} })
+
+// a host that hears each request and keeps the value it had
+const Kept = Html.component({ name: "Kept", model: Schema.Struct({ asked: Schema.Number }), message: Asked }).make({
+	init: () => ({ asked: 0 }),
+	update: { Asked: ($) => $.evolve({ asked: $.model.asked + 1 }) },
+	view: (h, model) =>
+		h.div.children(
+			h.output.children(`asked ${model.asked}`),
+			PromptTemplate(h, { props: { label: "Prompt", value: "Hi {{name}}" }, onEmit: { RequestedChange: () => Asked.Asked() } }),
+			EnvEditor(h, { props: { label: "Env", value: [{ key: "PORT", value: "80" }] }, onEmit: { RequestedChange: () => Asked.Asked() } }),
+		),
+})
+
+it("shows the app's prompt and variables when the app keeps them", async () => {
+	const m = mount(Kept, {}, { width: 700 })
+	mounted.push(m)
+	const area = await find<HTMLTextAreaElement>(m.root, "textarea")
+	await userEvent.type(area, "!")
+	await until(() => m.root.querySelector("output")?.textContent === "asked 1", "the prompt asks")
+	await until(() => area.value === "Hi {{name}}", "the prompt shows the app's text")
+	const port = m.root.querySelector<HTMLInputElement>("input[aria-label='Value, PORT']")!
+	await userEvent.type(port, "8")
+	await until(() => m.root.querySelector("output")?.textContent === "asked 2", "the env editor asks")
+	await until(() => port.value === "80", "the env editor shows the app's value")
 })

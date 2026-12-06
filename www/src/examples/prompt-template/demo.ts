@@ -1,5 +1,7 @@
-import type { Html } from "effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
 import { PromptTemplate, type TemplateVariable } from "../../../../src/PromptTemplate.ts"
 import { sx } from "../../../../src/Sx.ts"
 
@@ -25,9 +27,23 @@ They wrote:
 Answer what they asked, in their language. If it's a bug, say we've passed it to the team.
 Sign off as {{agent.nmae}}.`
 
-export const ReplyInstructions = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.wrap)).children(
-		PromptTemplate(h, { key: "reply", props: { label: "Reply instructions", value, variables, rows: 8 } }),
-	)
+const Message = UiSchema.TaggedEnum({ Edited: { text: Schema.String } })
+
+export const ReplyInstructions = Html.component({
+	name: "ReplyInstructions",
+	model: Schema.Struct({ text: Schema.String }),
+	message: Message,
+}).make({
+	init: () => ({ text: value }),
+	update: { Edited: ($, { text }) => $.evolve({ text }) },
+	view: (h, model) =>
+		h.div.attrs(sx(styles.wrap)).children(
+			PromptTemplate(h, {
+				key: "reply",
+				props: { label: "Reply instructions", value: model.text, variables, rows: 8 },
+				onEmit: { RequestedChange: ({ value }) => Message.Edited({ text: value }) },
+			}),
+		),
+})
 
 export const example = { title: "A support reply drafter", description: "Fix {{agent.nmae}} and the warning clears. The Insert buttons put a variable where the cursor is." }

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { EnvEditor } from "../../../../src/EnvEditor.ts"
+import { EnvEditor, EnvVar } from "../../../../src/EnvEditor.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -21,16 +21,16 @@ SEARCH_INDEX=issues-v2   # the index to query
 MAX_RESULTS=25
 ALLOWED-ORIGINS=*`
 
-const Message = UiSchema.TaggedEnum({ Edited: { valid: Schema.Boolean, count: Schema.Number }, ClickedSave: {} })
+const Message = UiSchema.TaggedEnum({ Edited: { vars: Schema.Array(EnvVar), valid: Schema.Boolean }, ClickedSave: {} })
 
 export const ToolSettings = Html.component({
 	name: "ToolSettings",
-	model: Schema.Struct({ valid: Schema.Boolean, count: Schema.Number, saved: Schema.Boolean }),
+	model: Schema.Struct({ vars: Schema.Array(EnvVar), valid: Schema.Boolean, saved: Schema.Boolean }),
 	message: Message,
 }).make({
-	init: () => ({ valid: true, count: 0, saved: false }),
+	init: () => ({ vars: [], valid: true, saved: false }),
 	update: {
-		Edited: ($, { valid, count }) => $.evolve({ valid, count, saved: false }),
+		Edited: ($, { vars, valid }) => $.evolve({ vars, valid, saved: false }),
 		ClickedSave: ($) => ($.model.valid ? $.evolve({ saved: true }) : $.model),
 	},
 	view: (h, model) =>
@@ -38,8 +38,8 @@ export const ToolSettings = Html.component({
 			h.pre.attrs({ "aria-label": "A .env file to paste", tabindex: "0", ...sx(styles.file) }).children(dotenv),
 			EnvEditor(h, {
 				key: "tool",
-				props: { id: "tool", label: "Tool settings", value: [] },
-				onEmit: { RequestedChange: ({ value, valid }) => Message.Edited({ valid, count: value.length }) },
+				props: { id: "tool", label: "Tool settings", value: model.vars },
+				onEmit: { RequestedChange: ({ value, valid }) => Message.Edited({ vars: value, valid }) },
 			}),
 			h.div.attrs(sx(styles.foot)).children(
 				Button(h, { tone: "primary" }).disabled(!model.valid).on("click", Message.ClickedSave()).children("Save settings"),

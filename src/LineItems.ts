@@ -70,7 +70,7 @@ export const parseAmount = (text: string): number | null => {
 export const LineItemsProps = Schema.Struct({
 	/** What the lines belong to: "Invoice INV-2041". */
 	label: Schema.String,
-	/** The lines to start with. */
+	/** The lines; the app keeps them and hears each change. */
 	value: Schema.Array(LineItem),
 	/** ISO 4217 code; "USD" by default. */
 	currency: Schema.optional(Schema.String),
@@ -90,33 +90,34 @@ export const LineItemsEvents = UiSchema.TaggedEnum({
 	RequestedChange: { value: Schema.Array(LineItem), total: Schema.Number },
 })
 
-const Row = Schema.Struct({ id: Schema.Number, description: Schema.String, quantity: Schema.String, price: Schema.String, tax: Schema.NullOr(Schema.Number) })
-type Row = typeof Row.Type
+/** A line as typed: its fields' text, and its tax rate. */
+interface Row {
+	readonly description: string
+	readonly quantity: string
+	readonly price: string
+	readonly tax: number | null
+}
 
+/** A line with nothing in it yet: not in the app's value, kept here at its place in the list. */
+const Draft = Schema.Struct({ at: Schema.Number, description: Schema.String, quantity: Schema.String, price: Schema.String, tax: Schema.NullOr(Schema.Number) })
+type Draft = typeof Draft.Type
+
+type Field = "description" | "quantity" | "price"
+
+// rows are by place in the list: the app's lines, with the empty drafts at their places
 const LineItemsMessage = UiSchema.TaggedEnum({
-	ChangedDescription: { id: Schema.Number, text: Schema.String },
-	ChangedQuantity: { id: Schema.Number, text: Schema.String },
-	ChangedPrice: { id: Schema.Number, text: Schema.String },
-	ChoseTax: { id: Schema.Number, rate: Schema.String },
-	PressedEnter: { id: Schema.Number },
-	ClickedMove: { id: Schema.Number, by: Schema.Number },
-	ClickedRemove: { id: Schema.Number },
+	ChangedField: { row: Schema.Number, field: Schema.Literals(["description", "quantity", "price"]), text: Schema.String },
+	ChoseTax: { row: Schema.Number, rate: Schema.String },
+	PressedEnter: { row: Schema.Number },
+	ClickedMove: { row: Schema.Number, by: Schema.Number },
+	ClickedRemove: { row: Schema.Number },
 	ClickedAdd: {},
 })
 
 const Description = Html.ref("LineItems.description", "input")
 const silent = () => Component.noop
 
-const toRow = (line: LineItem, id: number, locale: string | undefined): Row => ({
-	id,
-	description: line.description,
-	quantity: String(line.quantity),
-	// prices start written the way they'll be read back, with their cents
-	price: line.unitPrice.toLocaleString(locale ?? "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false }),
-	tax: line.taxRate ?? null,
-})
-
-const blank = (id: number, tax: number | null): Row => ({ id, description: "", quantity: "1", price: "", tax })
+const blank = (tax: number | null): Row => ({ description: "", quantity: "1", price: "", tax })
 
 const lineOf = (row: Row): LineItem => ({
 	description: row.description.trim(),
@@ -131,6 +132,40 @@ const changed = (rows: ReadonlyArray<Row>) => {
 	const value = rows.filter(filled).map(lineOf)
 	return LineItemsEvents.RequestedChange({ value, total: lineTotals(value).total })
 }
+
+const textKey = (row: number, field: Field) => `${row}|${field}`
+
+/** A line from the app, written the way it was typed while that still reads as the line. */
+const toRow = (line: LineItem, row: number, texts: { readonly [key: string]: string }, locale: string | undefined): Row => {
+	const typed = (field: Field, same: (text: string) => boolean) => {
+		const text = texts[textKey(row, field)]
+		return text !== undefined && same(text) ? text : undefined
+	}
+	return {
+		description: typed("description", (text) => text.trim() === line.description) ?? line.description,
+		quantity: typed("quantity", (text) => (parseAmount(text) ?? 0) === line.quantity) ?? String(line.quantity),
+		// prices are written the way they'll be read back, with their cents
+		price: typed("price", (text) => (parseAmount(text) ?? 0) === line.unitPrice) ?? line.unitPrice.toLocaleString(locale ?? "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false }),
+		tax: line.taxRate ?? null,
+	}
+}
+
+/** The list as shown: the app's lines with the drafts at their places; an empty list has one line to type in. */
+const rowsOf = (props: LineItemsProps, model: { readonly drafts: ReadonlyArray<Draft>; readonly texts: { readonly [key: string]: string } }): ReadonlyArray<Row> => {
+	const rows: Array<Row> = []
+	const waiting = [...model.drafts].sort((a, b) => a.at - b.at)
+	let v = 0
+	while (v < props.value.length || waiting.length > 0) {
+		if (waiting.length > 0 && (waiting[0]!.at <= rows.length || v >= props.value.length)) {
+			const { at: _, ...d } = waiting.shift()!
+			rows.push(d)
+		} else rows.push(toRow(props.value[v++]!, rows.length, model.texts, props.locale))
+	}
+	return rows.length === 0 ? [blank(props.defaultTaxRate ?? props.taxRates?.[0] ?? null)] : rows
+}
+
+/** The rows split back: the filled ones are the app's, the rest stay drafts. */
+const draftsOf = (rows: ReadonlyArray<Row>): ReadonlyArray<Draft> => rows.flatMap((r, at) => (filled(r) ? [] : [{ at, ...r }]))
 
 const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" } })
 
@@ -253,63 +288,49 @@ const svg = <M>(h: Html.H<M>, d: ReadonlyArray<string>) =>
 export const LineItems = Html.component({
 	name: "LineItems",
 	props: LineItemsProps,
-	model: Schema.Struct({ rows: Schema.Array(Row), next: Schema.Number }),
+	model: Schema.Struct({ drafts: Schema.Array(Draft), texts: Schema.Record(Schema.String, Schema.String) }),
 	message: LineItemsMessage,
 	events: LineItemsEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => {
-		const rows = props.value.map((line, i) => toRow(line, i, props.locale))
-		const tax = props.defaultTaxRate ?? props.taxRates?.[0] ?? null
-		return rows.length === 0 ? { rows: [blank(0, tax)], next: 1 } : { rows, next: rows.length }
-	},
+	// the lines are the app's: drawn from `value`, changed only by asking. The model keeps lines with
+	// nothing in them yet, and each field's text as typed while it still reads as the app's line
+	init: () => ({ drafts: [], texts: {} }),
 	update: {
-		ChangedDescription: ($, { id, text }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, description: text } : r))
-			return $.evolve({ rows }).emit(changed(rows))
+		ChangedField: ($, { row, field, text }) => {
+			const typed = (r: Row): Row => (field === "description" ? { ...r, description: text } : field === "quantity" ? { ...r, quantity: text } : { ...r, price: text })
+			const rows = rowsOf($.props, $.model).map((r, i) => (i === row ? typed(r) : r))
+			return $.evolve({ drafts: draftsOf(rows), texts: { ...$.model.texts, [textKey(row, field)]: text } }).emit(changed(rows))
 		},
-		ChangedQuantity: ($, { id, text }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, quantity: text } : r))
-			return $.evolve({ rows }).emit(changed(rows))
+		ChoseTax: ($, { row, rate }) => {
+			const rows = rowsOf($.props, $.model).map((r, i) => (i === row ? { ...r, tax: rate === "" ? null : Number(rate) } : r))
+			return $.evolve({ drafts: draftsOf(rows) }).emit(changed(rows))
 		},
-		ChangedPrice: ($, { id, text }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, price: text } : r))
-			return $.evolve({ rows }).emit(changed(rows))
-		},
-		ChoseTax: ($, { id, rate }) => {
-			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, tax: rate === "" ? null : Number(rate) } : r))
-			return $.evolve({ rows }).emit(changed(rows))
-		},
-		PressedEnter: ($, { id }) => {
-			const rows = $.model.rows
-			const at = rows.findIndex((r) => r.id === id)
+		PressedEnter: ($, { row }) => {
+			const rows = rowsOf($.props, $.model)
 			// Enter on the last line starts a new one, unless that line is still empty; elsewhere it goes down a line
-			if (at < rows.length - 1) return $.evolve({}).run(HtmlCommand.focus(Description.at(String(rows[at + 1]!.id)), silent))
-			if (!filled(rows[at]!)) return $.model
-			const row = blank($.model.next, rows[at]!.tax)
-			return $.evolve({ rows: [...rows, row], next: $.model.next + 1 }).run(HtmlCommand.focus(Description.at(String(row.id)), silent))
+			if (row < rows.length - 1) return $.evolve({}).run(HtmlCommand.focus(Description.at(String(row + 1)), silent))
+			if (!filled(rows[row]!)) return $.model
+			return $.evolve({ drafts: [...draftsOf(rows), { at: rows.length, ...blank(rows[row]!.tax) }] }).run(HtmlCommand.focus(Description.at(String(rows.length)), silent))
 		},
-		ClickedMove: ($, { id, by }) => {
-			const rows = [...$.model.rows]
-			const at = rows.findIndex((r) => r.id === id)
-			const to = at + by
-			if (at === -1 || to < 0 || to >= rows.length) return $.model
-			const [row] = rows.splice(at, 1)
-			rows.splice(to, 0, row!)
-			return $.evolve({ rows }).emit(changed(rows))
+		ClickedMove: ($, { row, by }) => {
+			const rows = [...rowsOf($.props, $.model)]
+			const to = row + by
+			if (row < 0 || row >= rows.length || to < 0 || to >= rows.length) return $.model
+			const [moved] = rows.splice(row, 1)
+			rows.splice(to, 0, moved!)
+			return $.evolve({ drafts: draftsOf(rows), texts: {} }).emit(changed(rows))
 		},
-		ClickedRemove: ($, { id }) => {
-			const left = $.model.rows.filter((r) => r.id !== id)
-			const at = $.model.rows.findIndex((r) => r.id === id)
-			const rows = left.length === 0 ? [blank($.model.next, $.model.rows[0]?.tax ?? null)] : left
+		ClickedRemove: ($, { row }) => {
+			const rows = rowsOf($.props, $.model).filter((_, i) => i !== row)
 			// focus goes to the line that took its place, so removing several in a row needs no hunting
-			const focus = rows[Math.min(at, rows.length - 1)]!
-			return $.evolve({ rows, next: $.model.next + 1 }).emit(changed(rows)).run(HtmlCommand.focus(Description.at(String(focus.id)), silent))
+			const focus = Math.max(0, Math.min(row, rows.length - 1))
+			return $.evolve({ drafts: draftsOf(rows), texts: {} }).emit(changed(rows)).run(HtmlCommand.focus(Description.at(String(focus)), silent))
 		},
 		ClickedAdd: ($) => {
-			const last = $.model.rows.at(-1)
-			const row = blank($.model.next, last?.tax ?? $.props.defaultTaxRate ?? $.props.taxRates?.[0] ?? null)
-			return $.evolve({ rows: [...$.model.rows, row], next: $.model.next + 1 }).run(HtmlCommand.focus(Description.at(String(row.id)), silent))
+			const rows = rowsOf($.props, $.model)
+			const tax = rows.at(-1)?.tax ?? $.props.defaultTaxRate ?? $.props.taxRates?.[0] ?? null
+			return $.evolve({ drafts: [...draftsOf(rows), { at: rows.length, ...blank(tax) }] }).run(HtmlCommand.focus(Description.at(String(rows.length)), silent))
 		},
 	},
 	view: (h, model) => {
@@ -319,10 +340,11 @@ export const LineItems = Html.component({
 		const money = (n: number) => formatMoney(n, currency, {}, localeOf(h, props.locale))
 		const rates = props.taxRates ?? []
 		const taxed = rates.length > 0
-		const lines = model.rows.filter(filled).map(lineOf)
+		const rows = rowsOf(props, model)
+		const lines = rows.filter(filled).map(lineOf)
 		const totals = lineTotals(lines)
 		const pct = (rate: number) => formatPercent(rate, 2, { maximumFractionDigits: 2 }, localeOf(h, props.locale))
-		const enter = (id: number) => ({ key }: { readonly key: string }) => (key === "Enter" ? LineItemsMessage.PressedEnter({ id }) : undefined)
+		const enter = (row: number) => ({ key }: { readonly key: string }) => (key === "Enter" ? LineItemsMessage.PressedEnter({ row }) : undefined)
 		return h.div.attrs(sx(styles.root)).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			h.div.attrs({ "aria-hidden": "true", ...sx(styles.row, styles.head, taxed && styles.withTax) }).children(
@@ -334,35 +356,36 @@ export const LineItems = Html.component({
 				h.span,
 			),
 			h.ol.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.grid) }).children(
-				model.rows.map((row, i) => {
+				rows.map((row, i) => {
 					const n = i + 1
 					const name = row.description.trim() === "" ? `line ${n}` : `line ${n}, ${row.description.trim()}`
 					const qty = parseAmount(row.quantity)
 					const price = parseAmount(row.price)
 					const qtyBad = row.quantity.trim() !== "" && qty === null
 					const priceBad = row.price.trim() !== "" && price === null
-					return h.li.key(String(row.id)).attrs(sx(styles.row, styles.rowIn, taxed && styles.withTax)).children(
+					// keyed by place, so a line keeps its fields (and focus) as it fills and empties
+					return h.li.key(String(i)).attrs(sx(styles.row, styles.rowIn, taxed && styles.withTax)).children(
 						Input(h, { size: "sm", style: styles.description })
-							.ref(Description.at(String(row.id)))
+							.ref(Description.at(String(i)))
 							.attrs({ "aria-label": t(h, "lineItems.descriptionLineN", { n }), placeholder: t(h, "lineItems.whatItSFor"), autocomplete: "off", enterkeyhint: "next" })
 							.value(row.description)
-							.on("input", ({ value }) => LineItemsMessage.ChangedDescription({ id: row.id, text: value }))
-							.on("keydown", enter(row.id)),
+							.on("input", ({ value }) => LineItemsMessage.ChangedField({ row: i, field: "description", text: value }))
+							.on("keydown", enter(i)),
 						Input(h, { size: "sm", invalid: qtyBad, style: styles.number })
 							.attrs({ "aria-label": t(h, "lineItems.quantityName", { name }), inputmode: "decimal", autocomplete: "off", enterkeyhint: "next" })
 							.value(row.quantity)
-							.on("input", ({ value }) => LineItemsMessage.ChangedQuantity({ id: row.id, text: value }))
-							.on("keydown", enter(row.id)),
+							.on("input", ({ value }) => LineItemsMessage.ChangedField({ row: i, field: "quantity", text: value }))
+							.on("keydown", enter(i)),
 						Input(h, { size: "sm", invalid: priceBad, style: taxed ? styles.number : styles.numberToEnd })
 							.attrs({ "aria-label": t(h, "lineItems.unitPriceInCurrency", { currency, name }), inputmode: "decimal", placeholder: "0.00", autocomplete: "off", enterkeyhint: "next" })
 							.value(row.price)
-							.on("input", ({ value }) => LineItemsMessage.ChangedPrice({ id: row.id, text: value }))
-							.on("keydown", enter(row.id)),
+							.on("input", ({ value }) => LineItemsMessage.ChangedField({ row: i, field: "price", text: value }))
+							.on("keydown", enter(i)),
 						taxed
 							? Select(h, { size: "sm", style: styles.toEndNarrow })
 								.attrs({ "aria-label": t(h, "lineItems.taxName", { name }) })
 								.value(row.tax === null ? "" : String(row.tax))
-								.on("change", ({ value }) => LineItemsMessage.ChoseTax({ id: row.id, rate: value }))
+								.on("change", ({ value }) => LineItemsMessage.ChoseTax({ row: i, rate: value }))
 								.children(
 									rates.includes(0) ? null : h.option.attrs({ value: "" }).children(t(h, "lineItems.noTax")),
 									rates.map((rate) => h.option.key(String(rate)).attrs({ value: String(rate) }).children(rate === 0 ? t(h, "lineItems.noTax") : pct(rate))),
@@ -373,16 +396,16 @@ export const LineItems = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-label": t(h, "lineItems.moveNameUp", { name }), title: t(h, "lineItems.moveUp"), ...sx(styles.icon) })
 								.disabled(i === 0)
-								.on("click", LineItemsMessage.ClickedMove({ id: row.id, by: -1 }))
+								.on("click", LineItemsMessage.ClickedMove({ row: i, by: -1 }))
 								.children(svg(h, ["M8 13V3M4 7l4-4 4 4"])),
 							h.button
 								.attrs({ type: "button", "aria-label": t(h, "lineItems.moveNameDown", { name }), title: t(h, "lineItems.moveDown"), ...sx(styles.icon) })
-								.disabled(i === model.rows.length - 1)
-								.on("click", LineItemsMessage.ClickedMove({ id: row.id, by: 1 }))
+								.disabled(i === rows.length - 1)
+								.on("click", LineItemsMessage.ClickedMove({ row: i, by: 1 }))
 								.children(svg(h, ["M8 3v10M4 9l4 4 4-4"])),
 							h.button
 								.attrs({ type: "button", "aria-label": t(h, "lineItems.removeName", { name }), title: t(h, "lineItems.remove"), ...sx(styles.icon) })
-								.on("click", LineItemsMessage.ClickedRemove({ id: row.id }))
+								.on("click", LineItemsMessage.ClickedRemove({ row: i }))
 								.children(svg(h, ["M4 4l8 8M12 4l-8 8"])),
 						),
 					)

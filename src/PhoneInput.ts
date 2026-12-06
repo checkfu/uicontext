@@ -154,7 +154,7 @@ export const PhoneInputProps = Schema.Struct({
 	field: Schema.optional(FieldAttrs),
 	/** The field's name when there's no Form Field: "Mobile number". */
 	label: Schema.optional(Schema.String),
-	/** The number to start with, as "+447700900123". */
+	/** The number, as "+447700900123"; empty when left out. The app keeps it and hears each change. */
 	value: Schema.optional(Schema.String),
 	/** The country picked when the value doesn't say; "US" by default. */
 	country: Schema.optional(Schema.String),
@@ -185,6 +185,19 @@ const offered = (props: PhoneInputProps): ReadonlyArray<PhoneCountry> => {
 const countryOf = (props: PhoneInputProps, code: string | undefined): PhoneCountry => {
 	const list = offered(props)
 	return list.find((country) => country.code === code) ?? list.find((country) => country.code === props.country) ?? list[0]!
+}
+
+/** What the field shows: the text as typed while it reads as the app's number, else the number spaced. */
+const shownOf = (props: PhoneInputProps, model: { readonly code: string | null; readonly text: string | null }): { readonly country: PhoneCountry; readonly text: string } => {
+	const start = countryOf(props, model.code ?? props.country)
+	const value = props.value ?? ""
+	if (model.text !== null) {
+		const typed = parsePhone(model.text, start, offered(props))
+		if (toE164(typed.digits, typed.country) === value) return { country: typed.country, text: model.text }
+	}
+	if (value === "") return { country: start, text: "" }
+	const parsed = parsePhone(value, start, offered(props))
+	return { country: parsed.country, text: formatPhone(parsed.digits, parsed.country) }
 }
 
 const names = new Map<string, Intl.DisplayNames>()
@@ -254,20 +267,17 @@ const styles = stylex.create({
 export const PhoneInput = Html.component({
 	name: "PhoneInput",
 	props: PhoneInputProps,
-	model: Schema.Struct({ code: Schema.String, text: Schema.String }),
+	// the number is the app's: drawn from `value`, changed only by asking. The model keeps the
+	// country picked while the number is empty, and the text as typed while it still reads as the value
+	model: Schema.Struct({ code: Schema.NullOr(Schema.String), text: Schema.NullOr(Schema.String) }),
 	message: PhoneInputMessage,
 	events: PhoneInputEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => {
-		const start = countryOf(props, props.country)
-		if (props.value === undefined || props.value === "") return { code: start.code, text: "" }
-		const parsed = parsePhone(props.value, start, offered(props))
-		return { code: parsed.country.code, text: formatPhone(parsed.digits, parsed.country) }
-	},
+	init: () => ({ code: null, text: null }),
 	update: {
 		ChangedText: ($, { text }) => {
-			const current = countryOf($.props, $.model.code)
+			const current = shownOf($.props, $.model).country
 			const parsed = parsePhone(text, current, offered($.props))
 			// a calling code typed in moves to its country, and the field keeps only the number
 			const switched = parsed.country.code !== current.code || (text.trim().startsWith("+") && parsed.digits !== text.replace(/\D/g, ""))
@@ -276,20 +286,17 @@ export const PhoneInput = Html.component({
 		},
 		ChoseCountry: ($, { code }) => {
 			const country = countryOf($.props, code)
-			const digits = nationalDigits($.model.text, country)
-			return $.evolve({ code: country.code, text: formatPhone(digits, country) })
+			const digits = nationalDigits(shownOf($.props, $.model).text, country)
+			return $.evolve({ code: country.code, text: null })
 				.emit(PhoneInputEvents.RequestedChange({ value: toE164(digits, country), country: country.code, valid: isValidPhone(digits, country) }))
 		},
-		LeftField: ($) => {
-			const country = countryOf($.props, $.model.code)
-			const text = formatPhone(nationalDigits($.model.text, country), country)
-			return text === $.model.text ? $.model : $.evolve({ text })
-		},
+		// leaving the field spaces the number the way its country writes it
+		LeftField: ($) => ($.model.text === null ? $.model : $.evolve({ text: null })),
 	},
 	view: (h, model) => {
 		const props = h.props
 		const list = offered(props)
-		const country = countryOf(props, model.code)
+		const { country, text } = shownOf(props, model)
 		const field = props.field
 		const invalid = field?.["aria-invalid"] === "true"
 		const name = countryName(country.code, localeOf(h, props.locale))
@@ -324,7 +331,7 @@ export const PhoneInput = Html.component({
 					"aria-label": field === undefined ? props.label : undefined,
 					disabled: props.disabled === true ? "" : undefined,
 				})
-				.value(model.text)
+				.value(text)
 				.on("input", ({ value }) => PhoneInputMessage.ChangedText({ text: value }))
 				.on("blur", PhoneInputMessage.LeftField()),
 		)
