@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FileBrowser, type FileItem } from "../../../../src/FileBrowser.ts"
+import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 44rem)" } })
@@ -33,7 +34,7 @@ export const AgentWorkspace = Html.component({
 			FileBrowser(h, {
 				key: "workspace",
 				props: { id: "workspace", label: "Workspace", items: files, readOnly: true, value: model.folder },
-				onEmit: { RequestedChange: ({ value }) => Message.Browsed({ folder: value }) },
+				onEmit: only({ RequestedChange: ({ value }) => Message.Browsed({ folder: value }) }),
 			}),
 		),
 })

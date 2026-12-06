@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
+import { only } from "../../src/Emit.ts"
 import { FileBrowser } from "../../src/FileBrowser.ts"
 import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { WeeklyReport } from "../../www/src/examples/recurrence-editor/demo.ts"
@@ -135,7 +136,7 @@ const StaysPut = Html.component({ name: "StaysPut", model: Schema.Struct({ asked
 	view: (h, model) =>
 		h.div.children(h.output.children(`asked ${model.asked}`), FileBrowser(h, {
 			props: { label: "Drive", value: null, items: [{ id: "a", name: "Archive", kind: "folder", parent: null }, { id: "f", name: "Notes.txt", kind: "file", parent: "a" }] },
-			onEmit: { RequestedChange: () => Asked.Asked() },
+			onEmit: only({ RequestedChange: () => Asked.Asked() }),
 		})),
 })
 
