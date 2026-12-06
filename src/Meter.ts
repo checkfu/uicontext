@@ -7,7 +7,8 @@ import { choice, color, corner, font, space } from "./tokens.stylex.ts"
 // Meter: how much of a fixed amount is used, read at a glance: a server's disk and memory, a
 // battery, a drive's storage by kind of file. It stands still, unlike Progress, which moves toward
 // done. Past `warn` the bar turns amber and past `critical` red, and the words say so as well as the
-// color. For a plan's limits and what happens at them, see Usage.
+// color; with `low` it's the other way round, for a battery or a health score where too little is the
+// problem. For a plan's limits and what happens at them, see Usage.
 //
 //   Meter(h, { label: "Disk", value: 412, max: 500, valueText: "412 of 500 GB" })
 //   MeterBreakdown(h, { label: "Storage", max: 50, unit: "GB", parts: [{ label: "Videos", value: 22 }, …] })
@@ -20,6 +21,7 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minInlineSize: 0, fontSize: font.sm },
 	label: { fontWeight: 500, color: color.fg, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	value: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	track: { position: "relative", display: "flex", blockSize: 8, overflow: "hidden", borderRadius: corner.pill, backgroundColor: color.selected },
 	thin: { blockSize: 4 },
@@ -52,10 +54,14 @@ const palette = stylex.create({
 
 export type MeterLevel = "ok" | "warn" | "critical"
 
-/** Where `value` sits against the thresholds: ok, warn (at or past `warn`), critical (at or past `critical`). */
-export const meterLevel = (value: number, max: number, warn = 0.8, critical = 0.95): MeterLevel => {
+/**
+ * Where `value` sits against the thresholds: ok, warn (at or past `warn`), critical (at or past
+ * `critical`). With `low`, under them instead, and 0.2 and 0.1 by default.
+ */
+export const meterLevel = (value: number, max: number, warn?: number, critical?: number, low = false): MeterLevel => {
 	const share = max <= 0 ? 0 : value / max
-	return share >= critical ? "critical" : share >= warn ? "warn" : "ok"
+	if (low) return share < (critical ?? 0.1) ? "critical" : share < (warn ?? 0.2) ? "warn" : "ok"
+	return share >= (critical ?? 0.95) ? "critical" : share >= (warn ?? 0.8) ? "warn" : "ok"
 }
 
 export interface MeterOptions {
@@ -68,10 +74,14 @@ export interface MeterOptions {
 	readonly max?: number
 	/** The words beside the label and read out with it: "41.2 of 50 GB". A percentage by default. */
 	readonly valueText?: string
-	/** The share, 0 to 1, where it turns amber; 0.8 by default. */
+	/** The share, 0 to 1, where it turns amber; 0.8 by default, 0.2 with `low`. */
 	readonly warn?: number
-	/** The share where it turns red; 0.95 by default. */
+	/** The share where it turns red; 0.95 by default, 0.1 with `low`. */
 	readonly critical?: number
+	/** Too little is the problem, as for a battery or a health score: it turns amber and red as it falls. */
+	readonly low?: boolean
+	/** Hides the label where the words around it already say it, as in a list of facts. Screen readers still hear it. */
+	readonly hideLabel?: boolean
 	/** What to do about it, under the bar once it's past `warn`: "Delete old recordings or upgrade." */
 	readonly advice?: string
 	/** A thinner bar, for a row in a list. */
@@ -83,17 +93,17 @@ export interface MeterOptions {
 export const Meter = <M>(h: Html.H<M>, options: MeterOptions) => {
 	const max = options.max ?? 100
 	const value = Math.max(0, Math.min(max, options.value))
-	const level = meterLevel(value, max, options.warn, options.critical)
+	const level = meterLevel(value, max, options.warn, options.critical, options.low)
 	const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 }).format(max <= 0 ? 0 : value / max)
 	const words = options.valueText ?? percent
-	const state = level === "critical" ? "Almost full" : level === "warn" ? "Getting full" : undefined
+	const state = level === "ok" ? undefined : options.low === true ? (level === "critical" ? "Very low" : "Low") : level === "critical" ? "Almost full" : "Getting full"
 	return KitMeter(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { value, min: 0, max, valueText: state === undefined ? words : `${words}, ${state.toLowerCase()}` },
 		view: (meter) =>
 			meter.root(h.div).attrs(sx(styles.root, options.style)).children(
 				h.div.attrs(sx(styles.head)).children(
-					meter.label(h.span).attrs(sx(styles.label)).children(options.label),
+					meter.label(h.span).attrs(sx(styles.label, options.hideLabel && styles.hidden)).children(options.label),
 					meter.value(h.span).attrs({ "aria-hidden": "true", ...sx(styles.value) }).children(words),
 				),
 				meter.track(h.div).attrs(sx(styles.track, options.thin && styles.thin)).children(meter.indicator(h.div).attrs(sx(styles.fill, styles[level]))),

@@ -51,6 +51,10 @@ describe("meter", () => {
 		expect(meterLevel(95, 100)).toBe("critical")
 		expect(meterLevel(6, 10, 0.5, 0.9)).toBe("warn")
 		expect(meterLevel(5, 0)).toBe("ok")
+		expect(meterLevel(72, 100, 0.7, 0.5, true)).toBe("ok")
+		expect(meterLevel(69, 100, 0.7, 0.5, true)).toBe("warn")
+		expect(meterLevel(49, 100, 0.7, 0.5, true)).toBe("critical")
+		expect(meterLevel(15, 100, undefined, undefined, true)).toBe("warn")
 	})
 })
 

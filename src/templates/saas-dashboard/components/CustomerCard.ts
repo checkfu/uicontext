@@ -7,7 +7,9 @@ import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
 import { Badge } from "../../../Badge.ts"
 import { Button } from "../../../Button.ts"
+import { DescriptionList } from "../../../DescriptionList.ts"
 import { Textarea } from "../../../FormControls.ts"
+import { Meter } from "../../../Meter.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
@@ -77,18 +79,9 @@ const styles = stylex.create({
 	name: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	domain: { margin: 0, color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	badges: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
-	facts: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.xl, rowGap: space.md, margin: 0, fontSize: font.sm },
-	term: { color: color.muted },
-	value: { margin: 0, minWidth: 0, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
 	up: { color: color.success },
 	down: { color: color.danger },
-	meter: { display: "flex", alignItems: "center", gap: space.sm },
-	track: { flexGrow: 1, maxWidth: 120, height: 6, borderRadius: corner.pill, backgroundColor: color.selected, overflow: "hidden" },
-	fill: { display: "block", height: "100%", borderRadius: corner.pill },
-	good: { backgroundColor: color.success },
-	fair: { backgroundColor: color.warning },
-	poor: { backgroundColor: color.danger },
-	width: (w: string) => ({ inlineSize: w }),
+	health: { maxInlineSize: 200 },
 	section: { display: "grid", gap: space.md, minWidth: 0 },
 	title: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	list: { display: "grid", gap: 0, margin: 0, padding: 0, listStyle: "none" },
@@ -108,7 +101,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 })
 
-const healthTone = (health: number) => (health >= 70 ? styles.good : health >= 50 ? styles.fair : styles.poor)
 const statusTone = { active: "success", trial: "info", past_due: "danger", cancelling: "warning" } as const
 
 export const CustomerCardNoDeps = Html.component({
@@ -163,29 +155,22 @@ export const CustomerCardNoDeps = Html.component({
 				Badge(h, {}).children(c.plan),
 				!wide && h.a.attrs({ href: customerHref(c.id), ...sx(styles.open) }).children("Open in a tab", FrameIcon(h, "stage", 13)),
 			),
-			h.dl.attrs(sx(styles.facts)).children(
-				h.dt.attrs(sx(styles.term)).children("Revenue"),
-				h.dd.attrs(sx(styles.value)).children(
-					c.status === "trial" ? `Trial, ends ${c.trialEnds === undefined ? "soon" : since(c.trialEnds, now)}` : perMonth(c.mrr),
-					change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change)} in 30 days`),
-				),
-				h.dt.attrs(sx(styles.term)).children("Seats"),
-				h.dd.attrs(sx(styles.value)).children(`${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, "en-US")}`),
-				h.dt.attrs(sx(styles.term)).children("Health"),
-				h.dd.attrs(sx(styles.value, styles.meter)).children(
-					h.span.attrs({ role: "meter", "aria-valuenow": String(c.health), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Health", ...sx(styles.track) })
-						.children(h.span.attrs(sx(styles.fill, healthTone(c.health), styles.width(`${c.health}%`)))),
-					`${c.health} of 100`,
-				),
-				h.dt.attrs(sx(styles.term)).children("Owner"),
-				h.dd.attrs(sx(styles.value)).children(c.owner),
-				h.dt.attrs(sx(styles.term)).children("Contact"),
-				h.dd.attrs(sx(styles.value)).children(h.a.attrs({ href: `mailto:${c.contact.email}` }).children(c.contact.name)),
-				h.dt.attrs(sx(styles.term)).children("Customer since"),
-				h.dd.attrs(sx(styles.value)).children(dateOf(c.signedUp)),
-				h.dt.attrs(sx(styles.term)).children("Last active"),
-				h.dd.attrs(sx(styles.value)).children(since(c.lastActive, now)),
-			),
+			DescriptionList(h, {
+				label: `About ${c.name}`,
+				items: [
+					{ term: "Revenue", value: h.span.children(
+						c.status === "trial" ? `Trial, ends ${c.trialEnds === undefined ? "soon" : since(c.trialEnds, now)}` : perMonth(c.mrr),
+						change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change)} in 30 days`),
+					) },
+					{ term: "Seats", value: `${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, "en-US")}` },
+					// a low score is the trouble: amber under 70, red under 50
+					{ term: "Health", value: Meter(h, { label: "Health", hideLabel: true, value: c.health, valueText: `${c.health} of 100`, low: true, warn: 0.7, critical: 0.5, thin: true, style: styles.health }) },
+					{ term: "Owner", value: c.owner },
+					{ term: "Contact", value: h.a.attrs({ href: `mailto:${c.contact.email}` }).children(c.contact.name) },
+					{ term: "Customer since", value: dateOf(c.signedUp) },
+					{ term: "Last active", value: since(c.lastActive, now) },
+				],
+			}),
 			ActivityList(h, activity, now),
 		)
 		const noteList = h.section.attrs({ "aria-labelledby": `${titleId}-notes`, ...sx(styles.section) }).children(
