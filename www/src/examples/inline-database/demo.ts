@@ -6,13 +6,13 @@ import { viewOf } from "../../../../src/domain/Record.ts"
 import { Board } from "../../../../src/Board.ts"
 import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { Item, Value, type Property } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { only } from "../../../../src/Emit.ts"
 
 // A hiring tracker inside a page. InlineDatabase draws the frame: the collection's title, its saved
 // views and the add button. The app draws the records in the `view` slot with any record view, here
-// a Table for "All candidates" and a Board for "By stage".
+// a DataGrid for "All candidates" and a Board for "By stage".
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
@@ -87,7 +87,7 @@ export const HiringTracker = Html.component({
 					}),
 				)
 				: h.div.attrs(sx(styles.grid(`${(records.length + 1) * 37 + 46}px`))).children(
-					Table(h, {
+					DataGrid(h, {
 						key: "table",
 						props: { label: title, records, fields, title: { label: "Candidate", width: 220, editable: true }, selectable: false, rowHeight: 37, ...(added === null ? {} : { focusRecord: added }) },
 						onEmit: only({

@@ -9,7 +9,7 @@ import { type Item, Value, View, viewOf } from "../../../domain/Record.ts"
 import { Input } from "../../../FormControls.ts"
 import { Edit } from "../../../Property.ts"
 import { QueryView } from "../../../QueryView.ts"
-import { Table } from "../../../Table.ts"
+import { DataGrid } from "../../../DataGrid.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
@@ -101,7 +101,7 @@ export const RecordListNoDeps = Html.component({
 		const fields = kind === "company" ? companyFields : personFields(companies)
 		const noun = kind === "company" ? "Companies" : "People"
 		const view = model.view ?? viewOf({ sort: [{ key: kind === "company" ? "openDeals" : "lastTouch", direction: "desc" }] })
-		const table = () => Table(h, {
+		const table = () => DataGrid(h, {
 			key: kind,
 			props: {
 				label: noun, agentId: `crm-${kind}-table`, records, fields, view, outcomes: model.outcomes,

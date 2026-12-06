@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Item, Outcome, type Property, Value } from "../../src/Property.ts"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { Toaster } from "../../src/Toast.ts"
 import { find, mount, until } from "./harness.ts"
 
@@ -69,7 +69,7 @@ const Host = Html.component({
 		Toaster(h, {
 			children: [
 				h.div.attrs({ style: "height: 360px" }).children(
-					Table(h, {
+					DataGrid(h, {
 						props: {
 							label: "Companies",
 							title: { label: "Company", editable: true },

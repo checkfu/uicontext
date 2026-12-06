@@ -218,9 +218,9 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"status-timeline": ["Status Timeline", "The steps something goes through, with when each happened: an order, a deploy, an incident.", "src/StatusTimeline.ts"],
 	},
 	"Records": {
-		"data-grid": ["Data Grid", "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.", "src/Table.ts"],
+		"data-grid": ["Data Grid", "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.", "src/DataGrid.ts"],
 		"pivot-table": ["Pivot Table", "Records summed two ways, such as revenue by region and quarter, with totals on both edges and cells tinted by size.", "src/PivotTable.ts"],
-		table: ["Table", "A simple read-only table with a caption, row headers and an empty state.", "src/DataTable.ts"],
+		table: ["Table", "A simple read-only table with a caption, row headers and an empty state.", "src/Table.ts"],
 		"group-header": ["Group Header", "The line over a group of rows with its count, sticky while they scroll, folding the group.", "src/GroupHeader.ts"],
 		"description-list": ["Description List", "A record's facts as label and value pairs, in rows or columns, with Copy for ids.", "src/DescriptionList.ts"],
 		"fact-grid": ["Fact Grid", "A few numbers about one thing, such as a customer's plan and seats, as small tiles.", "src/FactGrid.ts"],

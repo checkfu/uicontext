@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Dialog } from "../../src/Dialog.ts"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({ Opened: {}, Saved: {}, Published: {} })
@@ -36,7 +36,7 @@ const Host = Html.component({
 						),
 				],
 			}),
-			Table(h, {
+			DataGrid(h, {
 				key: "table",
 				props: {
 					label: "Projects",

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { Item, Value } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { collectionKeymap, gridKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
@@ -45,7 +45,7 @@ export const IssueGrid = Html.component({
 	view: (h, { records, outcomes, view }) =>
 		h.div.attrs(sx(styles.stack)).children(
 			h.div.attrs(sx(styles.frame)).children(
-				Table(h, {
+				DataGrid(h, {
 					props: {
 						label: "Issues",
 						records,

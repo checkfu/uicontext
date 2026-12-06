@@ -8,7 +8,7 @@ import { Board } from "../../../../src/Board.ts"
 import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
 import { RecordList } from "../../../../src/RecordList.ts"
 import { Item, Value } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
@@ -125,7 +125,7 @@ export const IssueViews = Html.component({
 				view.layout === "board"
 					? Board(h, { key: "board", props, onEmit: shared })
 					: view.layout === "table"
-						? Table(h, {
+						? DataGrid(h, {
 								key: "table",
 								props: { ...props, title: { label: "Issue", width: 300 }, resizable: true },
 								onEmit: only({

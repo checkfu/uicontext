@@ -5,7 +5,7 @@ import { expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { RecordList } from "../../src/RecordList.ts"
 import type { Item, Property } from "../../src/Property.ts"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 const items: ReadonlyArray<Item> = [
@@ -68,7 +68,7 @@ const Host = Html.component({
 			h.button.attrs({ id: "reverse", type: "button" }).on("click", Message.Reverse()).children("Reverse"),
 			h.button.attrs({ id: "clear", type: "button" }).on("click", Message.Clear()).children("Clear projects"),
 			h.props.kind === "table"
-				? Table(h, {
+				? DataGrid(h, {
 						props: {
 							label: props.label,
 							records: props.items,

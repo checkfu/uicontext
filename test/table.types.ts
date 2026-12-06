@@ -2,7 +2,7 @@ import { type Component, type View, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expectTypeOf } from "vitest"
-import { DataTable } from "../src/DataTable.ts"
+import { Table } from "../src/Table.ts"
 import { SettingsSection } from "../src/Settings.ts"
 
 type Message = { readonly _tag: "Opened" }
@@ -13,7 +13,7 @@ declare const h: Html.H<Message>
 declare const rows: ReadonlyArray<Row>
 declare const action: View.Content<Message, CellService>
 
-const text = DataTable(h, {
+const text = Table(h, {
 	rows,
 	rowKey: (row) => row.id,
 	columns: [
@@ -24,7 +24,7 @@ const text = DataTable(h, {
 })
 expectTypeOf<View.Requirements<typeof text>>().toEqualTypeOf<never>()
 
-const interactive = h.div.children(DataTable(h, {
+const interactive = h.div.children(Table(h, {
 	rows,
 	rowKey: (row) => row.id,
 	columns: [
@@ -38,7 +38,7 @@ expectTypeOf<View.Requirements<typeof interactive>>().toEqualTypeOf<CellService>
 const Events = UiSchema.TaggedEnum({ Opened: {} })
 
 const Groups = Html.component({
-	name: "DataTableTypeFixture",
+	name: "TableTypeFixture",
 	props: Schema.Struct({ show: Schema.Boolean }),
 	model: Schema.Struct({}),
 	message: Events,
@@ -50,7 +50,7 @@ const Groups = Html.component({
 		children: [
 			h.div.children(h.props.show
 				? [
-					DataTable(h, {
+					Table(h, {
 						rows,
 						rowKey: (row) => row.id,
 						columns: [{ key: "name", heading: "Name", cell: (row) => row.name }],

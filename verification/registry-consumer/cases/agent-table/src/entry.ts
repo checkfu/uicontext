@@ -4,7 +4,7 @@ import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AgentConfirm, layer as confirmLayer } from "./ui/uicontext/components/agent/AgentConfirm.ts"
 import { layer as pageLayer } from "./ui/uicontext/components/agent/AgentPage.ts"
-import { Table } from "./ui/uicontext/components/Table.ts"
+import { DataGrid } from "./ui/uicontext/components/DataGrid.ts"
 import "./base.css"
 
 const Message = UiSchema.TaggedEnum({ Archived: { items: Schema.Array(Schema.String) } })
@@ -16,7 +16,7 @@ const App = Html.component({
 	init: () => ({ archived: [] }),
 	update: { Archived: ($, { items }) => $.evolve({ archived: (all) => [...all, ...items] }) },
 	view: (h, { archived }) => h.div.children(
-		Table(h, {
+		DataGrid(h, {
 			props: {
 				agentId: "consumer-table",
 				label: "Workflows",
@@ -43,7 +43,7 @@ const App = Html.component({
 })
 
 const main = BrowserHost.mount(App, {}, document.querySelector("main")!).pipe(
-	Layer.provide(pageLayer({ allow: { actions: ["Table.RequestedSelection", "Table.ClickedAction"] } })),
+	Layer.provide(pageLayer({ allow: { actions: ["DataGrid.RequestedSelection", "DataGrid.ClickedAction"] } })),
 	Layer.provide(confirmLayer()),
 )
 Effect.runFork(Layer.launch(main))

@@ -7,7 +7,7 @@ import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import { viewOf } from "../src/domain/Record.ts"
 import { Item, Outcome, type Property, Value } from "../src/Property.ts"
-import { Table, TableEvents, TableMessage, type TableProps } from "../src/Table.ts"
+import { DataGrid, DataGridEvents, DataGridMessage, type DataGridProps } from "../src/DataGrid.ts"
 import { showToast, ToastProvider } from "../src/Toast.ts"
 import { renderHtml } from "./kitHarness.ts"
 
@@ -39,7 +39,7 @@ const item = (n: number, status: string): Item => ({
 
 const items = [item(1, "todo"), item(2, "doing"), item(3, "todo"), item(4, "done")]
 
-const props = (extra: Partial<TableProps> = {}): TableProps => ({
+const props = (extra: Partial<DataGridProps> = {}): DataGridProps => ({
 	label: "Projects",
 	records: items,
 	fields: properties,
@@ -53,73 +53,73 @@ const props = (extra: Partial<TableProps> = {}): TableProps => ({
 })
 
 const key = (k: string, extra: Partial<{ shift: boolean; alt: boolean; mod: boolean }> = {}) =>
-	TableMessage.PressedKey({ key: k, shift: false, alt: false, mod: false, ...extra })
+	DataGridMessage.PressedKey({ key: k, shift: false, alt: false, mod: false, ...extra })
 
 describe("Table logic", () => {
 	it("focuses a cell on the first click and edits it on the second", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.PressedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.ClickedCell({ item: "p1", key: "status" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.PressedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.ClickedCell({ item: "p1", key: "status" }))
 		expect(s.model.editing).toBeNull()
-		s.send(TableMessage.PressedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.ClickedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.PressedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.ClickedCell({ item: "p1", key: "status" }))
 		expect(s.model.editing).toEqual({ item: "p1", key: "status" })
-		s.send(TableMessage.PickedEditorOption({ value: "done" }))
+		s.send(DataGridMessage.PickedEditorOption({ value: "done" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(TableEvents.RequestedEdit({ request, item: "p1", key: "status", value: "done" }))
+		s.emitted(DataGridEvents.RequestedEdit({ request, item: "p1", key: "status", value: "done" }))
 		expect(s.model.editing).toBeNull()
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 	})
 
 	it("starts an edit with a typed character, and Tab saves and moves right", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p2", key: "budget" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p2", key: "budget" }))
 		s.send(key("-"))
 		s.resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.editing).toEqual({ item: "p2", key: "budget" })
 		expect(s.model.draft).toBe("-")
-		s.send(TableMessage.UpdatedDraft({ text: "-50" }))
-		s.send(TableMessage.PressedEditorKey({ key: "Tab", shift: false }))
+		s.send(DataGridMessage.UpdatedDraft({ text: "-50" }))
+		s.send(DataGridMessage.PressedEditorKey({ key: "Tab", shift: false }))
 		const request = s.model.pending[0]!.request
-		s.emitted(TableEvents.RequestedEdit({ request, item: "p2", key: "budget", value: -50 }))
+		s.emitted(DataGridEvents.RequestedEdit({ request, item: "p2", key: "budget", value: -50 }))
 		expect(s.model.focus).toEqual({ item: "p2", key: "days" })
 		expect(s.model.editing).toBeNull()
 	})
 
 	it("edits the title when it's editable, and clears a cell with Delete", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p3", key: "title" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p3", key: "title" }))
 		s.send(key("F2"))
 		s.resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.draft).toBe("Project 3")
-		s.send(TableMessage.UpdatedDraft({ text: "Renamed" })).send(TableMessage.SubmittedDraft())
+		s.send(DataGridMessage.UpdatedDraft({ text: "Renamed" })).send(DataGridMessage.SubmittedDraft())
 		const first = s.model.pending[0]!.request
-		s.emitted(TableEvents.RequestedEdit({ request: first, item: "p3", key: "title", value: "Renamed" }))
+		s.emitted(DataGridEvents.RequestedEdit({ request: first, item: "p3", key: "title", value: "Renamed" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
-		s.send(TableMessage.FocusedCell({ item: "p3", key: "budget" }))
+		s.send(DataGridMessage.FocusedCell({ item: "p3", key: "budget" }))
 		s.send(key("Delete"))
 		const second = s.model.pending.at(-1)!.request
-		s.emitted(TableEvents.RequestedEdit({ request: second, item: "p3", key: "budget", value: null }))
+		s.emitted(DataGridEvents.RequestedEdit({ request: second, item: "p3", key: "budget", value: null }))
 	})
 
 	it("won't edit a computed column or a read-only table", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "days" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "days" }))
 		s.send(key("5"))
 		expect(s.model.editing).toBeNull()
-		const r = Story.start(Table, props({ readOnly: "You can view this table, not edit it." }))
-		r.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		const r = Story.start(DataGrid, props({ readOnly: "You can view this table, not edit it." }))
+		r.send(DataGridMessage.FocusedCell({ item: "p1", key: "budget" }))
 		r.send(key("Enter"))
 		expect(r.model.editing).toBeNull()
-		r.send(TableMessage.CommittedEdit({ item: "p1", key: "budget", value: 5 }))
+		r.send(DataGridMessage.CommittedEdit({ item: "p1", key: "budget", value: 5 }))
 		expect(r.model.pending).toEqual([])
 	})
 
 	it("pastes a block of tab-separated text, one request per cell, skipping read-only cells", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.PastedText({ text: "Done\t700\t9\nin progress\t800\t9\n" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.PastedText({ text: "Done\t700\t9\nin progress\t800\t9\n" }))
 		const sent = s.model.pending.map((e) => [e.item, e.key, e.value])
 		expect(sent).toEqual([
 			["p1", "status", "done"],
@@ -130,15 +130,15 @@ describe("Table logic", () => {
 	})
 
 	it("cycles a header's sort as a new view, and Shift adds a second key", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.ClickedHeader({ key: "budget" }))
-		s.emitted(TableEvents.RequestedView({ view: viewOf({ sort: [{ key: "budget", direction: "asc" }] }) }))
-		const sorted = Story.start(Table, props({ view: { sort: [{ key: "budget", direction: "asc" }] } }))
-		sorted.send(TableMessage.ClickedHeader({ key: "budget" }))
-		sorted.emitted(TableEvents.RequestedView({ view: viewOf({ sort: [{ key: "budget", direction: "desc" }] }) }))
-		sorted.send(TableMessage.ClickedHeader({ key: "status", shift: true }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.ClickedHeader({ key: "budget" }))
+		s.emitted(DataGridEvents.RequestedView({ view: viewOf({ sort: [{ key: "budget", direction: "asc" }] }) }))
+		const sorted = Story.start(DataGrid, props({ view: { sort: [{ key: "budget", direction: "asc" }] } }))
+		sorted.send(DataGridMessage.ClickedHeader({ key: "budget" }))
+		sorted.emitted(DataGridEvents.RequestedView({ view: viewOf({ sort: [{ key: "budget", direction: "desc" }] }) }))
+		sorted.send(DataGridMessage.ClickedHeader({ key: "status", shift: true }))
 		sorted.emitted(
-			TableEvents.RequestedView({
+			DataGridEvents.RequestedView({
 				view: viewOf({
 					sort: [
 						{ key: "budget", direction: "asc" },
@@ -147,32 +147,32 @@ describe("Table logic", () => {
 				}),
 			}),
 		)
-		const desc = Story.start(Table, props({ view: { sort: [{ key: "budget", direction: "desc" }], hidden: ["days"] } }))
-		desc.send(TableMessage.ClickedHeader({ key: "budget" }))
+		const desc = Story.start(DataGrid, props({ view: { sort: [{ key: "budget", direction: "desc" }], hidden: ["days"] } }))
+		desc.send(DataGridMessage.ClickedHeader({ key: "budget" }))
 		// the rest of the view comes along
-		desc.emitted(TableEvents.RequestedView({ view: viewOf({ sort: [], hidden: ["days"] }) }))
+		desc.emitted(DataGridEvents.RequestedView({ view: viewOf({ sort: [], hidden: ["days"] }) }))
 	})
 
 	it("resizes a column by dragging or with Alt+Arrow, asking for the view's widths", () => {
-		const s = Story.start(Table, props({ view: { widths: { status: 200 } } }))
-		s.send(TableMessage.PressedResize({ key: "budget", x: 300 }))
-		s.send(TableMessage.MovedResize({ x: 340 }))
+		const s = Story.start(DataGrid, props({ view: { widths: { status: 200 } } }))
+		s.send(DataGridMessage.PressedResize({ key: "budget", x: 300 }))
+		s.send(DataGridMessage.MovedResize({ x: 340 }))
 		expect(s.model.resizing?.width).toBe(172)
-		s.send(TableMessage.ReleasedResize())
-		s.emitted(TableEvents.RequestedView({ view: viewOf({ widths: { status: 200, budget: 172 } }) }))
+		s.send(DataGridMessage.ReleasedResize())
+		s.emitted(DataGridEvents.RequestedView({ view: viewOf({ widths: { status: 200, budget: 172 } }) }))
 		expect(s.model.resizing).toBeNull()
-		s.send(TableMessage.FocusedCell({ item: ":header", key: "status" }))
+		s.send(DataGridMessage.FocusedCell({ item: ":header", key: "status" }))
 		s.send(key("ArrowRight", { alt: true }))
-		s.emitted(TableEvents.RequestedView({ view: viewOf({ widths: { status: 216 } }) }))
+		s.emitted(DataGridEvents.RequestedView({ view: viewOf({ widths: { status: 216 } }) }))
 		// a press without a drag asks for nothing
-		s.send(TableMessage.PressedResize({ key: "budget", x: 300 }))
-		s.send(TableMessage.ReleasedResize())
+		s.send(DataGridMessage.PressedResize({ key: "budget", x: 300 }))
+		s.send(DataGridMessage.ReleasedResize())
 		expect(s.current.emitted).toEqual([])
 	})
 
 	it("follows the view: hidden fields and their order, a filter, and Hide field from the menu", () => {
 		const s = Story.start(
-			Table,
+			DataGrid,
 			props({
 				hideable: true,
 				view: {
@@ -182,9 +182,9 @@ describe("Table logic", () => {
 				},
 			}),
 		)
-		s.send(TableMessage.ClickedHideColumn({ key: "budget" }))
+		s.send(DataGridMessage.ClickedHideColumn({ key: "budget" }))
 		s.emitted(
-			TableEvents.RequestedView({
+			DataGridEvents.RequestedView({
 				view: viewOf({
 					hidden: ["summary", "budget"],
 					order: ["shipped", "status"],
@@ -196,23 +196,23 @@ describe("Table logic", () => {
 
 	it("adds a column and runs a column's action", () => {
 		const s = Story.start(
-			Table,
+			DataGrid,
 			props({ addColumn: "Add a field", columnActions: [{ id: "hide", label: "Hide field" }] }),
 		)
-		s.send(TableMessage.ClickedAddColumn())
-		s.emitted(TableEvents.RequestedAddColumn())
-		s.send(TableMessage.ToggledColumnMenu({ key: "budget", open: true }))
+		s.send(DataGridMessage.ClickedAddColumn())
+		s.emitted(DataGridEvents.RequestedAddColumn())
+		s.send(DataGridMessage.ToggledColumnMenu({ key: "budget", open: true }))
 		expect(s.model.columnMenu).toBe("budget")
-		s.send(TableMessage.ClickedColumnAction({ key: "budget", action: "hide" }))
-		s.emitted(TableEvents.RequestedColumnAction({ key: "budget", action: "hide" }))
+		s.send(DataGridMessage.ClickedColumnAction({ key: "budget", action: "hide" }))
+		s.emitted(DataGridEvents.RequestedColumnAction({ key: "budget", action: "hide" }))
 		expect(s.model.columnMenu).toBeNull()
-		s.send(TableMessage.ClickedColumnAction({ key: "budget", action: "nope" }))
+		s.send(DataGridMessage.ClickedColumnAction({ key: "budget", action: "nope" }))
 		expect(s.current.emitted).toEqual([])
 	})
 
 	it("groups rows under headers that fold with Left and open with Right, and adds into a group", () => {
-		const s = Story.start(Table, props({ view: { groupBy: "status" }, create: "Add a project" }))
-		s.send(TableMessage.FocusedCell({ item: "g:todo", key: "title" }))
+		const s = Story.start(DataGrid, props({ view: { groupBy: "status" }, create: "Add a project" }))
+		s.send(DataGridMessage.FocusedCell({ item: "g:todo", key: "title" }))
 		s.send(key("ArrowLeft"))
 		expect(s.model.collapsed).toEqual(["todo"])
 		s.send(key("ArrowDown"))
@@ -222,20 +222,20 @@ describe("Table logic", () => {
 		s.send(key("ArrowDown"))
 		expect(s.model.focus).toEqual({ item: "p2", key: "title" })
 		s.resolve(HtmlCommand.Focus, { found: true })
-		s.send(TableMessage.FocusedCell({ item: "g:todo", key: "title" }))
+		s.send(DataGridMessage.FocusedCell({ item: "g:todo", key: "title" }))
 		s.send(key("ArrowRight"))
 		expect(s.model.collapsed).toEqual([])
-		s.send(TableMessage.ClickedCreate({ group: "doing" }))
-		s.emitted(TableEvents.RequestedCreate({ group: "doing" }))
-		s.send(TableMessage.ClickedCreate({}))
-		s.emitted(TableEvents.RequestedCreate({}))
+		s.send(DataGridMessage.ClickedCreate({ group: "doing" }))
+		s.emitted(DataGridEvents.RequestedCreate({ group: "doing" }))
+		s.send(DataGridMessage.ClickedCreate({}))
+		s.emitted(DataGridEvents.RequestedCreate({}))
 	})
 
 	it("pastes down the open rows only, past a folded group", () => {
-		const s = Story.start(Table, props({ view: { groupBy: "status" } }))
-		s.send(TableMessage.ToggledGroup({ group: "doing" }))
-		s.send(TableMessage.FocusedCell({ item: "p3", key: "budget" }))
-		s.send(TableMessage.PastedText({ text: "1\n2\n" }))
+		const s = Story.start(DataGrid, props({ view: { groupBy: "status" } }))
+		s.send(DataGridMessage.ToggledGroup({ group: "doing" }))
+		s.send(DataGridMessage.FocusedCell({ item: "p3", key: "budget" }))
+		s.send(DataGridMessage.PastedText({ text: "1\n2\n" }))
 		expect(s.model.pending.map((e) => [e.item, e.value])).toEqual([
 			["p3", 1],
 			["p4", 2],
@@ -243,26 +243,26 @@ describe("Table logic", () => {
 	})
 
 	it("presses a cell's button, by click or Mod+Enter", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.ClickedCellAction({ item: "p2", key: "summary", action: "run" }))
-		s.emitted(TableEvents.RequestedCellAction({ item: "p2", key: "summary", action: "run" }))
-		s.send(TableMessage.FocusedCell({ item: "p2", key: "summary" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.ClickedCellAction({ item: "p2", key: "summary", action: "run" }))
+		s.emitted(DataGridEvents.RequestedCellAction({ item: "p2", key: "summary", action: "run" }))
+		s.send(DataGridMessage.FocusedCell({ item: "p2", key: "summary" }))
 		s.send(key("Enter", { mod: true }))
-		s.emitted(TableEvents.RequestedCellAction({ item: "p2", key: "summary", action: "run" }))
-		s.send(TableMessage.ClickedCellAction({ item: "p1", key: "summary", action: "run" }))
+		s.emitted(DataGridEvents.RequestedCellAction({ item: "p2", key: "summary", action: "run" }))
+		s.send(DataGridMessage.ClickedCellAction({ item: "p1", key: "summary", action: "run" }))
 		expect(s.current.emitted).toEqual([])
 	})
 
 	it("selects rows with Shift+Space and Mod+A, and moves into the header with ArrowUp", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p2", key: "title" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p2", key: "title" }))
 		s.send(key(" ", { shift: true }))
-		s.emitted(TableEvents.Selected({ items: ["p2"] }))
+		s.emitted(DataGridEvents.Selected({ items: ["p2"] }))
 		s.send(key("a", { mod: true }))
-		s.emitted(TableEvents.Selected({ items: ["p1", "p2", "p3", "p4"] }))
-		s.send(TableMessage.ClickedAction({ action: "trash" }))
-		s.emitted(TableEvents.RequestedAction({ action: "trash", items: ["p1", "p2", "p3", "p4"] }))
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		s.emitted(DataGridEvents.Selected({ items: ["p1", "p2", "p3", "p4"] }))
+		s.send(DataGridMessage.ClickedAction({ action: "trash" }))
+		s.emitted(DataGridEvents.RequestedAction({ action: "trash", items: ["p1", "p2", "p3", "p4"] }))
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "budget" }))
 		s.send(key("ArrowUp"))
 		expect(s.model.focus).toEqual({ item: ":header", key: "budget" })
 	})
@@ -318,7 +318,7 @@ const company = (n: number, extra: Partial<Item["values"]> = {}): Item => ({
 	cells: n === 3 ? { health: { status: "error", note: "Division by zero" } } : {},
 })
 
-const crm = (extra: Partial<TableProps> = {}): TableProps => ({
+const crm = (extra: Partial<DataGridProps> = {}): DataGridProps => ({
 	label: "Companies",
 	records: [company(1), company(2), company(3)],
 	fields: crmFields,
@@ -331,14 +331,14 @@ const crm = (extra: Partial<TableProps> = {}): TableProps => ({
 	...extra,
 })
 
-type TableStory = Story.Steps<typeof Table>
+type TableStory = Story.Steps<typeof DataGrid>
 
 /**
  * Sends `messages`, then acknowledges every event and settles every focus move they caused, as the
  * runtime would. Returns the edits requested among the events, as [row, field, value].
  */
-const act = (s: TableStory, ...messages: ReadonlyArray<TableMessage>) => {
-	const emitted: Array<TableEvents> = []
+const act = (s: TableStory, ...messages: ReadonlyArray<DataGridMessage>) => {
+	const emitted: Array<DataGridEvents> = []
 	const acknowledge = () => {
 		const [first, ...rest] = s.current.emitted
 		if (first === undefined) return
@@ -362,55 +362,55 @@ const act = (s: TableStory, ...messages: ReadonlyArray<TableMessage>) => {
 
 describe("Table with every field kind", () => {
 	it("picks a rating from its stars, or sets it with a digit", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "rating" }), key("Enter"))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "rating" }), key("Enter"))
 		expect(s.model.editing).toEqual({ item: "a1", key: "rating" })
-		expect(act(s, TableMessage.PickedEditorOption({ value: "4" }))).toEqual([["a1", "rating", 4]])
+		expect(act(s, DataGridMessage.PickedEditorOption({ value: "4" }))).toEqual([["a1", "rating", 4]])
 		expect(s.model.editing).toBeNull()
-		expect(act(s, TableMessage.FocusedCell({ item: "a2", key: "rating" }), key("5"))).toEqual([["a2", "rating", 5]])
+		expect(act(s, DataGridMessage.FocusedCell({ item: "a2", key: "rating" }), key("5"))).toEqual([["a2", "rating", 5]])
 	})
 
 	it("links several records from the relation's searchable menu, which stays open", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "contact" }), key("O", { shift: true }))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "contact" }), key("O", { shift: true }))
 		expect(s.model.editing).toEqual({ item: "a1", key: "contact" })
 		expect(s.model.query).toBe("O")
-		expect(act(s, TableMessage.PickedEditorOption({ value: "c2", checked: true }))).toEqual([
+		expect(act(s, DataGridMessage.PickedEditorOption({ value: "c2", checked: true }))).toEqual([
 			["a1", "contact", ["c1", "c2"]],
 		])
 		expect(s.model.editing).toEqual({ item: "a1", key: "contact" })
-		expect(act(s, TableMessage.PickedEditorOption({ value: "c1", checked: false }))).toEqual([
+		expect(act(s, DataGridMessage.PickedEditorOption({ value: "c1", checked: false }))).toEqual([
 			["a1", "contact", ["c2"]],
 		])
 	})
 
 	it("edits files as URLs, checks an email, and clears files with Delete", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "files" }), key("F2"))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "files" }), key("F2"))
 		expect(s.model.draft).toBe("https://files.example.com/msa.pdf")
 		expect(
 			act(
 				s,
-				TableMessage.UpdatedDraft({ text: "https://files.example.com/msa.pdf https://files.example.com/sow.docx" }),
-				TableMessage.SubmittedDraft(),
+				DataGridMessage.UpdatedDraft({ text: "https://files.example.com/msa.pdf https://files.example.com/sow.docx" }),
+				DataGridMessage.SubmittedDraft(),
 			),
 		).toEqual([["a1", "files", ["https://files.example.com/msa.pdf", "https://files.example.com/sow.docx"]]])
-		expect(act(s, TableMessage.FocusedCell({ item: "a2", key: "files" }), key("Delete"))).toEqual([["a2", "files", []]])
-		act(s, TableMessage.FocusedCell({ item: "a2", key: "email" }))
-		expect(act(s, key("F2"), TableMessage.UpdatedDraft({ text: "not an address" }), TableMessage.SubmittedDraft())).toEqual(
+		expect(act(s, DataGridMessage.FocusedCell({ item: "a2", key: "files" }), key("Delete"))).toEqual([["a2", "files", []]])
+		act(s, DataGridMessage.FocusedCell({ item: "a2", key: "email" }))
+		expect(act(s, key("F2"), DataGridMessage.UpdatedDraft({ text: "not an address" }), DataGridMessage.SubmittedDraft())).toEqual(
 			[],
 		)
 		expect(
-			act(s, key("F2"), TableMessage.UpdatedDraft({ text: "billing@example.com" }), TableMessage.SubmittedDraft()),
+			act(s, key("F2"), DataGridMessage.UpdatedDraft({ text: "billing@example.com" }), DataGridMessage.SubmittedDraft()),
 		).toEqual([["a2", "email", "billing@example.com"]])
 	})
 
 	it("never edits a rollup or a formula", () => {
-		const s = Story.start(Table, crm())
+		const s = Story.start(DataGrid, crm())
 		for (const field of ["deals", "health"]) {
-			act(s, TableMessage.FocusedCell({ item: "a1", key: field }), key("Enter"), key("Delete"), key("7"))
+			act(s, DataGridMessage.FocusedCell({ item: "a1", key: field }), key("Enter"), key("Delete"), key("7"))
 			expect(s.model.editing).toBeNull()
-			act(s, TableMessage.CommittedEdit({ item: "a1", key: field, value: 1 }))
+			act(s, DataGridMessage.CommittedEdit({ item: "a1", key: field, value: 1 }))
 		}
 		expect(s.model.pending).toEqual([])
 	})
@@ -418,26 +418,26 @@ describe("Table with every field kind", () => {
 
 describe("Table's triage keys and Peek", () => {
 	it("moves with j and k, selects with x, and extends with Shift+J, without starting an edit", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "email" }), key("j"))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "email" }), key("j"))
 		expect(s.model.focus).toEqual({ item: "a2", key: "email" })
 		expect(s.model.editing).toBeNull()
 		act(s, key("k"))
 		expect(s.model.focus).toEqual({ item: "a1", key: "email" })
-		s.send(key("x")).emitted(TableEvents.Selected({ items: ["a1"] }))
-		s.send(key("J", { shift: true })).emitted(TableEvents.Selected({ items: ["a1", "a2"] }))
+		s.send(key("x")).emitted(DataGridEvents.Selected({ items: ["a1"] }))
+		s.send(key("J", { shift: true })).emitted(DataGridEvents.Selected({ items: ["a1", "a2"] }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.focus).toEqual({ item: "a2", key: "email" })
-		s.send(key("x")).emitted(TableEvents.Selected({ items: ["a1"] }))
+		s.send(key("x")).emitted(DataGridEvents.Selected({ items: ["a1"] }))
 		expect(s.model.editing).toBeNull()
 	})
 
 	it("opens a field's picker with its shortcut and applies the pick to every selected row", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "email" }), key("x"), key("j"), key("x"), key("s"))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "email" }), key("x"), key("j"), key("x"), key("s"))
 		expect(s.model.editing).toEqual({ item: "a2", key: "stage" })
 		expect(s.model.shortcut).toEqual({ field: "stage", targets: ["a1", "a2"] })
-		s.send(TableMessage.PickedEditorOption({ value: "won" }))
+		s.send(DataGridMessage.PickedEditorOption({ value: "won" }))
 		const requests = s.current.emitted.flatMap((e) => (e._tag === "RequestedEdit" ? [e.request] : []))
 		expect(new Set(requests).size).toBe(2)
 		expect(act(s)).toEqual([
@@ -460,45 +460,45 @@ describe("Table's triage keys and Peek", () => {
 	})
 
 	it("anchors a hidden field's picker on the row's title, and closing it returns focus", () => {
-		const s = Story.start(Table, crm({ view: { hidden: ["stage"] } }))
-		act(s, TableMessage.FocusedCell({ item: "a2", key: "arr" }), key("s"))
+		const s = Story.start(DataGrid, crm({ view: { hidden: ["stage"] } }))
+		act(s, DataGridMessage.FocusedCell({ item: "a2", key: "arr" }), key("s"))
 		expect(s.model.editing).toEqual({ item: "a2", key: "title" })
-		s.send(TableMessage.RequestedCloseEditor())
+		s.send(DataGridMessage.RequestedCloseEditor())
 		expect(s.model.editing).toBeNull()
 		expect(s.model.focus).toEqual({ item: "a2", key: "arr" })
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 	})
 
 	it("peeks with Space, steps with j and k, and closes back onto the row's cell", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "arr" }), key(" "))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "arr" }), key(" "))
 		expect(s.model.peek).toBe("a1")
-		act(s, TableMessage.SteppedPeek({ by: 1 }))
+		act(s, DataGridMessage.SteppedPeek({ by: 1 }))
 		expect(s.model.peek).toBe("a2")
 		expect(s.model.focus).toEqual({ item: "a2", key: "arr" })
-		act(s, TableMessage.SteppedPeek({ by: -1 }), TableMessage.SteppedPeek({ by: -1 }))
+		act(s, DataGridMessage.SteppedPeek({ by: -1 }), DataGridMessage.SteppedPeek({ by: -1 }))
 		expect(s.model.peek).toBe("a1")
-		s.send(TableMessage.ClosedPeek())
+		s.send(DataGridMessage.ClosedPeek())
 		expect(s.model.peek).toBeNull()
 		expect(s.model.focus).toEqual({ item: "a1", key: "arr" })
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 		// the row's Peek button opens it too; Space on a checkbox still toggles it
-		act(s, TableMessage.ClickedPeek({ item: "a3" }))
+		act(s, DataGridMessage.ClickedPeek({ item: "a3" }))
 		expect(s.model.peek).toBe("a3")
-		act(s, TableMessage.ClosedPeek())
-		expect(act(s, TableMessage.FocusedCell({ item: "a3", key: "won" }), key(" "))).toEqual([["a3", "won", true]])
+		act(s, DataGridMessage.ClosedPeek())
+		expect(act(s, DataGridMessage.FocusedCell({ item: "a3", key: "won" }), key(" "))).toEqual([["a3", "won", true]])
 		expect(s.model.peek).toBeNull()
 	})
 
 	it("posts a refused edit as a toast once, and the old value comes back", () => {
-		const s = Story.start(Table, crm())
-		act(s, TableMessage.FocusedCell({ item: "a1", key: "rating" }), key("3"))
+		const s = Story.start(DataGrid, crm())
+		act(s, DataGridMessage.FocusedCell({ item: "a1", key: "rating" }), key("3"))
 		const request = s.model.pending[0]!.request
 		s.props(crm({ outcomes: [{ _tag: "Refused", request, reason: "Ratings lock after a deal closes." }] }))
 		expect(s.current.subscriptions().join(" ")).toContain(request)
 		// a ToastProvider above the grid
 		s.shared(ToastProvider, {} as never)
-		s.send(TableMessage.RefusedEdits({ requests: [request] }))
+		s.send(DataGridMessage.RefusedEdits({ requests: [request] }))
 		s.sent(
 			ToastProvider,
 			showToast({
@@ -547,7 +547,7 @@ const Page = Html.component({
 	},
 	view: (h, model) =>
 		h.div.children(
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					...props({
 						records: model.items,
@@ -581,7 +581,7 @@ const setup = (refuse: boolean) =>
 		const registry = Agent.makeRegistry()
 		const tools = makeTools({
 			registry,
-			allow: { actions: ["Table.*"] },
+			allow: { actions: ["DataGrid.*"] },
 			policy: { decide: (step) => Effect.succeed(step.consequential ? "refuse" : "allow") },
 		})
 		const tool = (name: string) => (input: { readonly [key: string]: Agent.Json }) =>
@@ -688,7 +688,7 @@ describe("Table on the server", () => {
 	})
 
 	it("renders a grouped table as a treegrid with group rows", async () => {
-		const html = await renderHtml(Table, props({ view: { groupBy: "status" } }))
+		const html = await renderHtml(DataGrid, props({ view: { groupBy: "status" } }))
 		expect(html).toContain('role="treegrid"')
 		expect(html).toMatch(/aria-level="1"[^>]*aria-expanded="true"|aria-expanded="true"[^>]*aria-level="1"/u)
 		expect(html).toContain('aria-label="Status: Todo, 2 rows"')
@@ -697,7 +697,7 @@ describe("Table on the server", () => {
 
 	it("shows the view's fields in its order, without hidden ones, and only the rows its filter keeps", async () => {
 		const html = await renderHtml(
-			Table,
+			DataGrid,
 			props({
 				view: {
 					hidden: ["summary"],
@@ -717,7 +717,7 @@ describe("Table on the server", () => {
 
 	it("shows every kind: stars, a currency right-aligned, links, file chips and #ERROR", async () => {
 		const html = await renderHtml(
-			Table,
+			DataGrid,
 			crm({ fields: crmFields.map((f) => (f.key === "deals" ? { ...f, error: "Unknown field Deal" } : f)) }),
 		)
 		expect(html).toContain('aria-label="2 of 5"')
@@ -732,22 +732,22 @@ describe("Table on the server", () => {
 })
 
 describe("Table ranges, fill, undo and columns", () => {
-	type S = ReturnType<typeof Story.start<typeof Table>>
+	type S = ReturnType<typeof Story.start<typeof DataGrid>>
 	const focusDone = (s: S) => s.resolve(HtmlCommand.Focus, { found: true })
 	const ack = (s: S) => {
 		for (const event of [...s.current.emitted]) s.emitted(event)
 	}
 
 	it("stretches a range with Shift+Arrow and fills it from one pasted value", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "budget" }))
 		s.send(key("ArrowDown", { shift: true }))
 		focusDone(s)
 		s.send(key("ArrowDown", { shift: true }))
 		focusDone(s)
 		expect(s.model.range).toEqual({ item: "p1", key: "budget" })
 		expect(s.model.focus).toEqual({ item: "p3", key: "budget" })
-		s.send(TableMessage.PastedText({ text: "450\n" }))
+		s.send(DataGridMessage.PastedText({ text: "450\n" }))
 		expect(s.model.pending.map((e) => [e.item, e.key, e.value])).toEqual([
 			["p1", "budget", 450],
 			["p2", "budget", 450],
@@ -761,11 +761,11 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("stretches a range by Shift+click and by dragging across cells, and clears it with Delete", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.PressedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.EnteredCell({ item: "p2", key: "budget" }))
-		s.send(TableMessage.ReleasedPointer())
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.PressedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.EnteredCell({ item: "p2", key: "budget" }))
+		s.send(DataGridMessage.ReleasedPointer())
 		focusDone(s)
 		expect(s.model.range).toEqual({ item: "p1", key: "status" })
 		expect(s.model.focus).toEqual({ item: "p2", key: "budget" })
@@ -777,11 +777,11 @@ describe("Table ranges, fill, undo and columns", () => {
 			["p2", "status", null],
 			["p2", "budget", null],
 		])
-		const t = Story.start(Table, props())
-		t.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
-		t.send(TableMessage.PressedCell({ item: "p4", key: "budget", shift: true }))
-		t.send(TableMessage.FocusedCell({ item: "p4", key: "budget" }))
-		t.send(TableMessage.ClickedCell({ item: "p4", key: "budget", shift: true }))
+		const t = Story.start(DataGrid, props())
+		t.send(DataGridMessage.FocusedCell({ item: "p1", key: "budget" }))
+		t.send(DataGridMessage.PressedCell({ item: "p4", key: "budget", shift: true }))
+		t.send(DataGridMessage.FocusedCell({ item: "p4", key: "budget" }))
+		t.send(DataGridMessage.ClickedCell({ item: "p4", key: "budget", shift: true }))
 		expect(t.model.editing).toBeNull()
 		expect(t.model.range).toEqual({ item: "p1", key: "budget" })
 		t.send(key("Escape"))
@@ -789,12 +789,12 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("fills down with Mod+D: the range's top row, or the row above", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p2", key: "status" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p2", key: "status" }))
 		s.send(key("d", { mod: true }))
 		expect(s.model.pending.map((e) => [e.item, e.key, e.value])).toEqual([["p2", "status", "todo"]])
-		const t = Story.start(Table, props())
-		t.send(TableMessage.FocusedCell({ item: "p2", key: "budget" }))
+		const t = Story.start(DataGrid, props())
+		t.send(DataGridMessage.FocusedCell({ item: "p2", key: "budget" }))
 		t.send(key("ArrowDown", { shift: true }))
 		focusDone(t)
 		t.send(key("ArrowDown", { shift: true }))
@@ -807,27 +807,27 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("edits every row of a range in one column, or every selected row, from one editor", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "status" }))
 		s.send(key("ArrowDown", { shift: true }))
 		focusDone(s)
 		s.send(key("Enter"))
 		expect(s.model.targets).toEqual(["p1"])
-		s.send(TableMessage.PickedEditorOption({ value: "done" }))
+		s.send(DataGridMessage.PickedEditorOption({ value: "done" }))
 		expect(s.model.pending.map((e) => [e.item, e.value])).toEqual([
 			["p2", "done"],
 			["p1", "done"],
 		])
-		const t = Story.start(Table, props())
-		t.send(TableMessage.ClickedSelect({ item: "p1", shift: false }))
+		const t = Story.start(DataGrid, props())
+		t.send(DataGridMessage.ClickedSelect({ item: "p1", shift: false }))
 		ack(t)
-		t.send(TableMessage.ClickedSelect({ item: "p3", shift: false }))
+		t.send(DataGridMessage.ClickedSelect({ item: "p3", shift: false }))
 		ack(t)
-		t.send(TableMessage.FocusedCell({ item: "p3", key: "budget" }))
+		t.send(DataGridMessage.FocusedCell({ item: "p3", key: "budget" }))
 		t.send(key("7"))
 		focusDone(t)
 		expect(t.model.targets).toEqual(["p1"])
-		t.send(TableMessage.SubmittedDraft())
+		t.send(DataGridMessage.SubmittedDraft())
 		expect(t.model.pending.map((e) => [e.item, e.value])).toEqual([
 			["p3", 7],
 			["p1", 7],
@@ -835,9 +835,9 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("undoes the last batch with Mod+Z and redoes it with Mod+Shift+Z", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.PastedText({ text: "Done\t700" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.PastedText({ text: "Done\t700" }))
 		expect(s.model.history).toHaveLength(1)
 		const settled = (records: ReadonlyArray<Item>) =>
 			records.map((r) => (r.id === "p1" ? { ...r, values: { ...r.values, status: "done", budget: 700 } } : r))
@@ -853,7 +853,7 @@ describe("Table ranges, fill, undo and columns", () => {
 		])
 		expect(s.model.history).toHaveLength(0)
 		expect(s.model.future).toHaveLength(1)
-		s.send(TableMessage.ClickedRedo())
+		s.send(DataGridMessage.ClickedRedo())
 		ack(s)
 		focusDone(s)
 		expect(s.model.pending.slice(-2).map((e) => [e.key, e.value])).toEqual([
@@ -865,33 +865,33 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("freezes columns from the column menu and moves columns by drag or Alt+Shift+Arrow", () => {
-		const s = Story.start(Table, props({ freezable: true, movable: true }))
-		s.send(TableMessage.ClickedFreezeColumn({ key: "budget" }))
-		s.emitted(TableEvents.RequestedView({ view: viewOf({ frozen: 2 }) }))
-		const frozen = Story.start(Table, props({ freezable: true, view: { frozen: 2 } }))
-		frozen.send(TableMessage.ClickedFreezeColumn({ key: "budget" }))
-		frozen.emitted(TableEvents.RequestedView({ view: viewOf({ frozen: 0 }) }))
-		s.send(TableMessage.StartedColumnDrag({ key: "summary" }))
-		s.send(TableMessage.DroppedColumn({ key: "summary", on: "status", after: false }))
-		s.emitted(TableEvents.RequestedView({ view: viewOf({ order: ["summary", "status", "budget", "days", "shipped"] }) }))
+		const s = Story.start(DataGrid, props({ freezable: true, movable: true }))
+		s.send(DataGridMessage.ClickedFreezeColumn({ key: "budget" }))
+		s.emitted(DataGridEvents.RequestedView({ view: viewOf({ frozen: 2 }) }))
+		const frozen = Story.start(DataGrid, props({ freezable: true, view: { frozen: 2 } }))
+		frozen.send(DataGridMessage.ClickedFreezeColumn({ key: "budget" }))
+		frozen.emitted(DataGridEvents.RequestedView({ view: viewOf({ frozen: 0 }) }))
+		s.send(DataGridMessage.StartedColumnDrag({ key: "summary" }))
+		s.send(DataGridMessage.DroppedColumn({ key: "summary", on: "status", after: false }))
+		s.emitted(DataGridEvents.RequestedView({ view: viewOf({ order: ["summary", "status", "budget", "days", "shipped"] }) }))
 		expect(s.model.dragging).toBeNull()
-		s.send(TableMessage.FocusedCell({ item: ":header", key: "status" }))
+		s.send(DataGridMessage.FocusedCell({ item: ":header", key: "status" }))
 		s.send(key("ArrowRight", { alt: true, shift: true }))
-		s.emitted(TableEvents.RequestedView({ view: viewOf({ order: ["budget", "status", "days", "summary", "shipped"] }) }))
-		const fixed = Story.start(Table, props())
-		fixed.send(TableMessage.DroppedColumn({ key: "summary", on: "status", after: false }))
+		s.emitted(DataGridEvents.RequestedView({ view: viewOf({ order: ["budget", "status", "days", "summary", "shipped"] }) }))
+		const fixed = Story.start(DataGrid, props())
+		fixed.send(DataGridMessage.DroppedColumn({ key: "summary", on: "status", after: false }))
 		expect(fixed.current.emitted).toEqual([])
 	})
 
 	it("Enter saves and moves down; a value the field can't take keeps the editor open and says why", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "budget" }))
 		s.send(key("4"))
 		focusDone(s)
-		s.send(TableMessage.UpdatedDraft({ text: "lots" })).send(TableMessage.SubmittedDraft())
+		s.send(DataGridMessage.UpdatedDraft({ text: "lots" })).send(DataGridMessage.SubmittedDraft())
 		expect(s.model.editing).toEqual({ item: "p1", key: "budget" })
 		expect(s.model.said).toBe("Budget takes a number.")
-		s.send(TableMessage.UpdatedDraft({ text: "450" })).send(TableMessage.SubmittedDraft())
+		s.send(DataGridMessage.UpdatedDraft({ text: "450" })).send(DataGridMessage.SubmittedDraft())
 		ack(s)
 		focusDone(s)
 		expect(s.model.editing).toBeNull()
@@ -900,25 +900,25 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("a second click edits a picker but not a number; the row number focuses the row's first cell", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "budget" }))
-		s.send(TableMessage.PressedCell({ item: "p1", key: "budget" }))
-		s.send(TableMessage.ClickedCell({ item: "p1", key: "budget" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "budget" }))
+		s.send(DataGridMessage.PressedCell({ item: "p1", key: "budget" }))
+		s.send(DataGridMessage.ClickedCell({ item: "p1", key: "budget" }))
 		expect(s.model.editing).toBeNull()
-		s.send(TableMessage.ClickedRowNumber({ item: "p3" }))
+		s.send(DataGridMessage.ClickedRowNumber({ item: "p3" }))
 		focusDone(s)
 		expect(s.model.focus).toEqual({ item: "p3", key: "title" })
 	})
 
 	it("Mod+Z in an editor with nothing typed undoes the grid's last change", () => {
-		const s = Story.start(Table, props())
-		s.send(TableMessage.FocusedCell({ item: "p1", key: "status" }))
-		s.send(TableMessage.PastedText({ text: "Done" }))
+		const s = Story.start(DataGrid, props())
+		s.send(DataGridMessage.FocusedCell({ item: "p1", key: "status" }))
+		s.send(DataGridMessage.PastedText({ text: "Done" }))
 		ack(s)
-		s.send(TableMessage.FocusedCell({ item: "p2", key: "budget" }))
+		s.send(DataGridMessage.FocusedCell({ item: "p2", key: "budget" }))
 		s.send(key("F2"))
 		focusDone(s)
-		s.send(TableMessage.PressedEditorUndo())
+		s.send(DataGridMessage.PressedEditorUndo())
 		ack(s)
 		focusDone(s)
 		expect(s.model.editing).toBeNull()
@@ -926,9 +926,9 @@ describe("Table ranges, fill, undo and columns", () => {
 	})
 
 	it("draws comfortable rows taller than compact ones", async () => {
-		const compact = await renderHtml(Table, props())
-		const comfortable = await renderHtml(Table, props({ density: "comfortable" }))
+		const compact = await renderHtml(DataGrid, props())
+		const comfortable = await renderHtml(DataGrid, props({ density: "comfortable" }))
 		expect(comfortable).not.toBe(compact)
-		expect(await renderHtml(Table, props({ density: "comfortable", rowHeight: 32 }))).toBe(compact)
+		expect(await renderHtml(DataGrid, props({ density: "comfortable", rowHeight: 32 }))).toBe(compact)
 	})
 })

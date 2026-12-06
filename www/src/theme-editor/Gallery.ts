@@ -22,7 +22,7 @@ import { Outcome } from "../../../src/domain/Outcome.ts"
 import { View as RecordView, viewOf } from "../../../src/domain/Record.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Item, Value } from "../../../src/Property.ts"
-import { Table } from "../../../src/Table.ts"
+import { DataGrid } from "../../../src/DataGrid.ts"
 import { ConversationView } from "../../../src/Conversation.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../examples/_shared/issues.ts"
 import { only } from "../../../src/Emit.ts"
@@ -87,7 +87,7 @@ const GalleryGrid = Html.component({
 	},
 	view: (h, { records, outcomes, view }) =>
 		h.div.attrs(sx(styles.grid)).children(
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					label: "Issues",
 					agentId: h.props.agentId,

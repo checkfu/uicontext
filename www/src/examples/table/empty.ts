@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { DataTable } from "../../../../src/DataTable.ts"
+import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -17,7 +17,7 @@ const deploys: ReadonlyArray<Deploy> = []
 
 export const NoDeploys = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
-		DataTable(h, {
+		Table(h, {
 			caption: "Deploys today",
 			rows: deploys,
 			rowKey: (deploy) => deploy.id,

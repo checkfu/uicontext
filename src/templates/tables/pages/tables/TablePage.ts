@@ -20,7 +20,7 @@ import { Edit } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { Table } from "../../../../Table.ts"
+import { DataGrid } from "../../../../DataGrid.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, corner, space, stroke } from "../../../../tokens.stylex.ts"
@@ -350,7 +350,7 @@ export const TablePageNoDeps = Html.component({
 							onEmit: { ...common, RequestedSubmit: ({ request, values }) => TablePageMessage.RequestedSubmit({ request, values }) } }),
 					))
 				default:
-					return Table(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
+					return DataGrid(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
 						title: { label: table === "Companies" ? "Company" : "Name", width: 200, editable: true },
 						create: `New ${one}`, openable: true, resizable: true, hideable: true, addColumn: "Add a field", rowHeight: 36,
 						columnActions: [{ id: "edit", label: "Edit field" }] },

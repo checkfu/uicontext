@@ -8,7 +8,7 @@ import { View } from "../../../../domain/Record.ts"
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { Input } from "../../../../FormControls.ts"
 import { QueryView } from "../../../../QueryView.ts"
-import { Table } from "../../../../Table.ts"
+import { DataGrid } from "../../../../DataGrid.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
@@ -113,7 +113,7 @@ export const CustomersPageNoDeps = Html.component({
 		const result = h.queries.customers
 		const all = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Customer>)
 		const shown = all.filter((c) => matches(c, model.query) && (model.show === "all" || (model.show === "risk" ? atRisk(c) : c.status === "trial")))
-		const table = () => Table(h, {
+		const table = () => DataGrid(h, {
 			props: {
 				label: "Accounts", agentId: "dashboard-customers-table", records: shown.map(customerItem), fields: customerFields,
 				view: model.view ?? { sort: [{ key: "mrr", direction: "desc" }] },

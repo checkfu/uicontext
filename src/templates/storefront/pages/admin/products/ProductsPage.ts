@@ -8,7 +8,7 @@ import { accepted, Outcome, pending, refused } from "../../../../../domain/Outco
 import { type Item, type Property, Value, View } from "../../../../../domain/Record.ts"
 import { Input } from "../../../../../FormControls.ts"
 import { QueryView } from "../../../../../QueryView.ts"
-import { Table } from "../../../../../Table.ts"
+import { DataGrid } from "../../../../../DataGrid.ts"
 import { SegmentedControl } from "../../../../../SegmentedControl.ts"
 import { sx } from "../../../../../Sx.ts"
 import { space } from "../../../../../tokens.stylex.ts"
@@ -111,7 +111,7 @@ export const ProductsPageNoDeps = Html.component({
 		const words = model.q.toLowerCase().split(/\s+/u).filter(Boolean)
 		const shown = all.filter((p) => (model.status === "all" || p.status === model.status) && words.every((w) => `${p.title} ${p.kind} ${p.tags.join(" ")} ${p.variants.map((v) => v.sku).join(" ")}`.toLowerCase().includes(w)))
 		const n = (status: string) => all.filter((p) => status === "all" || p.status === status).length
-		const table = () => h.div.attrs(sx(styles.grid)).children(Table(h, {
+		const table = () => h.div.attrs(sx(styles.grid)).children(DataGrid(h, {
 			key: "products",
 			props: {
 				label: "Products", agentId: "storefront-products-table", records: shown.map(productItem), fields, view: model.view ?? { widths: { status: 130, inventory: 124, variants: 116, price: 120, kind: 130, rating: 110 } }, outcomes: model.outcomes,

@@ -6,7 +6,7 @@ import { Button } from "../../../src/Button.ts"
 import { type FieldShortcut, View, type ViewInput, viewOf } from "../../../src/domain/Record.ts"
 import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
-import { Table } from "../../../src/Table.ts"
+import { DataGrid } from "../../../src/DataGrid.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
@@ -287,8 +287,8 @@ const styles = stylex.create({
 	keys: { maxWidth: 560 },
 })
 
-export const TableSection = Html.component({
-	name: "TableSection",
+export const DataGridSection = Html.component({
+	name: "DataGridSection",
 	model: Schema.Struct({
 		/** the rows the person changed, by id (added rows included); the rest come from the sample */
 		edited: Schema.Record(Schema.String, Item),
@@ -401,7 +401,7 @@ export const TableSection = Html.component({
 				Toaster(h, {
 					children: [
 						h.div.attrs(sx(styles.frame)).children(
-							Table(h, {
+							DataGrid(h, {
 								props: {
 									label: "Companies",
 									agentId: "gallery-companies",

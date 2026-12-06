@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Detail } from "../../src/Detail.ts"
 import { Edit, Outcome, type Item, type Property } from "../../src/Property.ts"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -45,7 +45,7 @@ const Host = Html.component({
 			: item
 		return h.div.children(
 			h.div.attrs({ id: "grid" }).children(
-				Table(h, {
+				DataGrid(h, {
 					props: { label: "Records", records: [item], fields: [property], outcomes: model.outcomes, selectable: false },
 					onEmit: {
 						RequestedEdit: (edit) => Message.Edited({ source: "grid", edit }),

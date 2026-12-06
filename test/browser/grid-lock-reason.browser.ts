@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A cell that can't be edited says why: the reason is the cell's description, so a screen reader
@@ -12,7 +12,7 @@ const Host = Html.component({ name: "LockHost", model: Schema.Struct({}), messag
 	update: {},
 	view: (h) =>
 		h.div.attrs({ style: "height: 400px; display: flex; flex-direction: column" }).children(
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					label: "Invoices",
 					title: { label: "Invoice", editable: true },

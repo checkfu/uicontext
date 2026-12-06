@@ -4353,9 +4353,9 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
-          "path": "src/Table.ts",
+          "path": "src/DataGrid.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Table.ts"
+          "target": "~/src/ui/uicontext/components/DataGrid.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -4445,9 +4445,9 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/DataTable.ts",
+          "path": "src/Table.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DataTable.ts"
+          "target": "~/src/ui/uicontext/components/Table.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -13765,9 +13765,9 @@
           "target": "~/src/ui/uicontext/components/CsvImport.ts"
         },
         {
-          "path": "src/DataTable.ts",
+          "path": "src/Table.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DataTable.ts"
+          "target": "~/src/ui/uicontext/components/Table.ts"
         },
         {
           "path": "src/DateDivider.ts",
@@ -14465,9 +14465,9 @@
           "target": "~/src/ui/uicontext/components/TabStrip.ts"
         },
         {
-          "path": "src/Table.ts",
+          "path": "src/DataGrid.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Table.ts"
+          "target": "~/src/ui/uicontext/components/DataGrid.ts"
         },
         {
           "path": "src/Tabs.ts",

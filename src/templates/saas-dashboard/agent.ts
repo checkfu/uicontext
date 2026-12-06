@@ -34,7 +34,7 @@ export const allow: AllowList = {
 		"SettingsPage.*",
 		"AppShell.*",
 		"TabStrip.*",
-		"Table.*",
+		"DataGrid.*",
 		"Chart.*",
 		"Members.*",
 	],

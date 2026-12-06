@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 const HostMessage = UiSchema.TaggedEnum({ ToggledPanel: {} })
@@ -15,7 +15,7 @@ const Host = Html.component({
 	init: () => ({ panel: false }),
 	update: { ToggledPanel: ($) => $.evolve({ panel: (open) => !open }) },
 	view: (h, model) => {
-		const grid = Table(h, {
+		const grid = DataGrid(h, {
 			props: {
 				label: "Records",
 				title: { label: "Name", editable: true },

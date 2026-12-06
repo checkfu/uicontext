@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 import { only } from "../../../../src/Emit.ts"
@@ -29,7 +29,7 @@ export const FrozenTitleGrid = Html.component({
 	update: { ChangedView: ($, { view }) => $.evolve({ view }) },
 	view: (h, { view }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					label: "Issues",
 					// several grids on one page each need their own id for agents

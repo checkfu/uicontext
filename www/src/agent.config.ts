@@ -64,7 +64,7 @@ export const allow: AllowList = {
 		"StepPanel.*",
 		"Suggestion.*",
 		"Summary.*",
-		"Table.*",
+		"DataGrid.*",
 		"Conversation.*",
 		"Timeline.*",
 		"ToolRules.*",

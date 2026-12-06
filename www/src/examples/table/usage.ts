@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { DataTable } from "../../../../src/DataTable.ts"
+import { Table } from "../../../../src/Table.ts"
 
 interface Project {
 	readonly id: string
@@ -8,7 +8,7 @@ interface Project {
 }
 
 export const ProjectTable = <M>(h: Html.H<M>, projects: ReadonlyArray<Project>) =>
-	DataTable(h, {
+	Table(h, {
 		caption: "Projects",
 		rows: projects,
 		rowKey: (project) => project.id,

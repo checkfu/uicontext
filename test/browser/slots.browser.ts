@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { EmptyList } from "../../www/src/examples/record-list/empty.ts"
 import { NoMatches } from "../../www/src/examples/record-list/own-empty.ts"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { EmptyState } from "../../src/States.ts"
 import { issueFields } from "../../www/src/examples/_shared/issues.ts"
 import { mount, until } from "./harness.ts"
@@ -42,7 +42,7 @@ it("does the same for a table", async () => {
 			init: () => ({}),
 			update: ($) => $.model,
 			view: (h) =>
-				Table(h, {
+				DataGrid(h, {
 					props: { label: "Issues", records: [], fields: issueFields, title: { label: "Issue" }, empty: { title: "No rows here" } },
 					...(own ? { slots: { empty: EmptyState(h, { title: "Import a spreadsheet" }) } } : {}),
 				}),

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Badge } from "../../../../src/Badge.ts"
-import { DataTable } from "../../../../src/DataTable.ts"
+import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -20,7 +20,7 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 
 export const InvoiceTable = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
-		DataTable(h, {
+		Table(h, {
 			caption: "Invoices this month",
 			rows: invoices,
 			rowKey: (invoice) => invoice.id,

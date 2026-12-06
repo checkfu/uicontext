@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { Edit, type Item, Value } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields } from "../_shared/issues.ts"
 import { only } from "../../../../src/Emit.ts"
@@ -90,7 +90,7 @@ export const LargeBacklog = Html.component({
 	},
 	view: (h, { edits, outcomes, view }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					label: "Backlog",
 					agentId: "table:backlog",

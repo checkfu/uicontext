@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { dealFields, deals } from "./deals.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
@@ -67,7 +67,7 @@ export const BigDeals = Html.component({
 				}),
 			}),
 			h.div.attrs(sx(styles.frame)).children(
-				Table(h, {
+				DataGrid(h, {
 					props: {
 						label: "Deals",
 						agentId: "deals-grouped-grid",

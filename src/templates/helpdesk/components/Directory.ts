@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { DataTable } from "../../../DataTable.ts"
+import { Table } from "../../../Table.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 
@@ -45,7 +45,7 @@ export const DirectoryTable = <M>(h: Html.H<M>, options: {
 		cell: (row: Row<M>): View.Input<M, never> => row.cells[i] as View.Input<M, never>,
 	})
 	const [first, ...rest] = options.columns
-	return h.div.attrs(sx(directory.card)).children(DataTable(h, {
+	return h.div.attrs(sx(directory.card)).children(Table(h, {
 		label: options.label,
 		density: "compact",
 		hover: true,

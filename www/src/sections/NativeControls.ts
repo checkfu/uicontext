@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import { Callout } from "../../../src/Callout.ts"
-import { DataTable } from "../../../src/DataTable.ts"
+import { Table } from "../../../src/Table.ts"
 import { FormField, Input, Select } from "../../../src/FormControls.ts"
 import { StatusBadge } from "../../../src/StatusBadge.ts"
 import { PageHeader } from "../../../src/PageHeader.ts"
@@ -67,7 +67,7 @@ export const NativeControlsSection = Html.component({
 					),
 					Button(h, { type: "submit", tone: "primary", style: styles.submit }).children("Apply Filters"),
 				),
-			DataTable(h, {
+			Table(h, {
 				caption: "Workflow runs",
 				rows: rows.filter((row) =>
 					row.name.toLowerCase().includes(model.name.toLowerCase()) && (model.status === "" || model.status === row.status),

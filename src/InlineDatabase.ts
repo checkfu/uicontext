@@ -24,7 +24,7 @@ import { localeSource, t } from "./Locale.ts"
 //     key: block.id,
 //     props: { block: block.id, title: "Launch tasks", views, view: model.view, count: tasks.length },
 //     onEmit: { RequestedView: ({ view }) => Msg.PickedView({ view }), ... },
-//     slots: { view: Table(h, { ... }) },
+//     slots: { view: DataGrid(h, { ... }) },
 //   })
 
 export const DatabaseLayout = Schema.Literals(["table", "board", "gallery", "list", "calendar"])

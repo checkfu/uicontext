@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../src/Button.ts"
 import { Callout } from "../../src/Callout.ts"
 import { CopyButton } from "../../src/CopyButton.ts"
-import { DataTable } from "../../src/DataTable.ts"
+import { Table } from "../../src/Table.ts"
 import { FormField, Input, Select, Textarea } from "../../src/FormControls.ts"
 import { type Glyph, GlyphView } from "../../src/Glyph.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
@@ -202,7 +202,7 @@ export const ControlPreview = Html.component({
 					)
 			case "table":
 				return h.div.attr("class", "preview-wide").children(
-					DataTable(h, {
+					Table(h, {
 						caption: "Projects",
 						rows: projects,
 						rowKey: ({ id }) => id,

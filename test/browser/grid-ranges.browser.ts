@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
 import { Item, type Property, Value } from "../../src/Property.ts"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A pretend app that accepts every edit, so edits, pastes, fills and undo show in the cells. The
@@ -61,7 +61,7 @@ const Host = Html.component({
 	view: (h, model) =>
 		h.div.children(
 			h.textarea.attrs({ id: "clip", "aria-label": "Clipboard source" }),
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					label: "Deals",
 					records: model.records,

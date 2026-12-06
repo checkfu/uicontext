@@ -45,7 +45,7 @@ const previews = {
 	"empty-state": Component.lazy("StatesSection", () => import("./States.ts").then((m) => m.StatesSection)),
 	suggestions: Component.lazy("SuggestSection", () => import("./Suggest.ts").then((m) => m.SuggestSection)),
 	"ai-summary": Component.lazy("SummarySection", () => import("./Summary.ts").then((m) => m.SummarySection)),
-	"data-grid": Component.lazy("TableSection", () => import("./Table.ts").then((m) => m.TableSection)),
+	"data-grid": Component.lazy("DataGridSection", () => import("./DataGrid.ts").then((m) => m.DataGridSection)),
 	"tabs": Component.lazy("TabsSection", () => import("./Tabs.ts").then((m) => m.TabsSection)),
 	"timeline": Component.lazy("TimelineSection", () => import("./Timeline.ts").then((m) => m.TimelineSection)),
 	"usage": Component.lazy("UsageSection", () => import("./Usage.ts").then((m) => m.UsageSection)),

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { viewOf } from "../../../../src/domain/Record.ts"
 import { Item, Value } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
@@ -54,7 +54,7 @@ export const EditingGrid = Html.component({
 	view: (h, { records, outcomes, last }) =>
 		h.div.attrs(sx(styles.stack)).children(
 			h.div.attrs(sx(styles.frame)).children(
-				Table(h, {
+				DataGrid(h, {
 					props: {
 						label: "Issues",
 						// several grids on one page each need their own id for agents

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Item, Property } from "../../../domain/Record.ts"
 import { ancestorsOf } from "../../../PageTree.ts"
-import { Table } from "../../../Table.ts"
+import { DataGrid } from "../../../DataGrid.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { teamspaceOf } from "../domain/Brain.ts"
@@ -74,7 +74,7 @@ export const WikiIndex = <M>(h: Html.H<M>, options: {
 			h.h2.attrs({ id: `wiki-${options.wiki}`, ...sx(styles.title) }).children(options.everywhere ? "All wiki pages" : "Pages in this wiki"),
 			h.span.attrs(sx(styles.meta)).children(`${formatCount(rows.length, "page")}${attention === 0 ? "" : ` · ${fmt(attention)} need a look`}`),
 		),
-		h.div.attrs(sx(styles.stage, styles.height(`${Math.min(rows.length, 14) * 37 + 46}px`))).children(Table(h, {
+		h.div.attrs(sx(styles.stage, styles.height(`${Math.min(rows.length, 14) * 37 + 46}px`))).children(DataGrid(h, {
 			key: `wiki:${options.wiki}`,
 			props: {
 				label: options.everywhere ? "All wiki pages" : "Pages in this wiki",

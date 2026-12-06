@@ -63,7 +63,7 @@ export const allow: AllowList = {
 		"Editor.*",
 		"Comments.*",
 		"Share.*",
-		"Table.*",
+		"DataGrid.*",
 	],
 	tasks: tasks.map((task) => task.name),
 }

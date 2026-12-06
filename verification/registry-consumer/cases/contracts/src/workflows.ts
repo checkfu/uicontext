@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { Outcome, type Property, Value } from "./ui/uicontext/components/Property.ts"
-import { Table } from "./ui/uicontext/components/Table.ts"
+import { DataGrid } from "./ui/uicontext/components/DataGrid.ts"
 
 const Status = Schema.Literals(["Ready", "Paused"])
 const isStatus = Schema.is(Status)
@@ -95,7 +95,7 @@ export const Workflows = Html.component({
 				h.p.children("Press Enter on a status to edit it. Try pausing Billing sync to see a refused save."),
 			),
 			h.div.attr("class", "table").children(
-				Table(h, {
+				DataGrid(h, {
 					key: "workflows",
 					props: {
 						agentId: "workflows",

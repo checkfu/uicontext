@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { DataTable } from "../../../../src/DataTable.ts"
+import { Table } from "../../../../src/Table.ts"
 
 interface Account {
 	readonly id: string
@@ -16,7 +16,7 @@ const accounts: ReadonlyArray<Account> = [
 ]
 
 export const Directory = <M>(h: Html.H<M>) =>
-	DataTable(h, {
+	Table(h, {
 		label: "Accounts",
 		density: "compact",
 		hover: true,

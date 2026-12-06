@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { Item, type Property, Value } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
@@ -127,7 +127,7 @@ export const CompanyGrid = Html.component({
 		Toaster(h, {
 			children: [
 				h.div.attrs(sx(styles.frame)).children(
-					Table(h, {
+					DataGrid(h, {
 						props: {
 							label: "Companies",
 							records,

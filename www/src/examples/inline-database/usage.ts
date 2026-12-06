@@ -10,7 +10,7 @@ const Message = UiSchema.TaggedEnum({
 	AddedTask: {},
 })
 
-// the frame around a record view: pass the Table, Board or List that shows the current view
+// the frame around a record view: pass the Data Grid, Board or List that shows the current view
 export const Tasks = (h: Html.H<typeof Message.Type>, view: string, count: number, records: View.Content<typeof Message.Type>) =>
 	InlineDatabase(h, {
 		props: {

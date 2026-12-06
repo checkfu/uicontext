@@ -22,7 +22,7 @@ import { Share } from "../../../../Share.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { Table } from "../../../../Table.ts"
+import { DataGrid } from "../../../../DataGrid.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -857,7 +857,7 @@ export const PagePageNoDeps = Html.component({
 													: h.div
 														.attrs(sx(styles.stage, styles.height(`${Math.max(3, items.length + 1) * 37 + 46}px`)))
 														.children(
-															Table(h, {
+															DataGrid(h, {
 																key: `${block.id}:${view.id}`,
 																props: {
 																	label: found.title,

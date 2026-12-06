@@ -34,7 +34,7 @@ const main = BrowserHost.mount(App, {}, root).pipe(
 	Layer.provide(SaveWorkflow.layer),
 	Layer.provide(pageLayer({
 		allow: {
-			actions: ["Table.CommittedEdit", "Table.RequestedSelection"],
+			actions: ["DataGrid.CommittedEdit", "DataGrid.RequestedSelection"],
 			tasks: [archiveSelection.name],
 		},
 		tasks: [archiveSelection],

@@ -52,7 +52,7 @@ export const allow: AllowList = {
 		"ProductEditorPage.*",
 		"DiscountsPage.*",
 		"AppShell.*",
-		"Table.*",
+		"DataGrid.*",
 	],
 	tasks: tasks.map((task) => task.name),
 }

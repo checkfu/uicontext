@@ -42,7 +42,7 @@ export const allow: AllowList = {
 		"Tables.*",
 		"TablePage.*",
 		"AppShell.*",
-		"Table.*",
+		"DataGrid.*",
 		"Board.*",
 		"RecordList.*",
 		"Calendar.*",

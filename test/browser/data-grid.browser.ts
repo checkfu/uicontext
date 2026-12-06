@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Table } from "../../src/Table.ts"
+import { DataGrid } from "../../src/DataGrid.ts"
 import { find, mount, until } from "./harness.ts"
 
 const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
@@ -17,7 +17,7 @@ const Host = Html.component({
 	update: { Heard: ($, { event }) => $.evolve({ heard: (heard) => [...heard, event] }) },
 	view: (h, model) =>
 		h.div.children(
-			Table(h, {
+			DataGrid(h, {
 				props: {
 					label: "Projects",
 					title: { label: "Name", editable: true },
@@ -181,7 +181,7 @@ describe("K-TABLE in the browser", () => {
 	})
 
 	it("fades its end while columns lie past it, and not once scrolled there", async () => {
-		const mounted = mount(Table, {
+		const mounted = mount(DataGrid, {
 			label: "Deals",
 			title: { label: "Deal" },
 			records: [{ id: "d1", title: "Northwind Freight", values: { a: "1", b: "2", c: "3", d: "4" } }],
@@ -197,7 +197,7 @@ describe("K-TABLE in the browser", () => {
 	})
 
 	it("choosing a row shows its actions without moving the rows", async () => {
-		const mounted = mount(Table, {
+		const mounted = mount(DataGrid, {
 			label: "Deals",
 			title: { label: "Deal" },
 			records: [
@@ -215,7 +215,7 @@ describe("K-TABLE in the browser", () => {
 	})
 
 	it("in a narrow frame the footer's notes wrap whole, never a word per line", async () => {
-		const mounted = mount(Table, {
+		const mounted = mount(DataGrid, {
 			label: "Deals",
 			title: { label: "Deal" },
 			records: [{ id: "d1", title: "Northwind Freight", values: {} }],
@@ -241,7 +241,7 @@ describe("K-TABLE in the browser", () => {
 			view: (h, model) =>
 				h.div.children(
 					h.button.attrs({ type: "button", id: "add" }).on("click", AddMessage.Added()).children("Add"),
-					Table(h, {
+					DataGrid(h, {
 						props: {
 							label: "Candidates",
 							title: { label: "Candidate", editable: true },

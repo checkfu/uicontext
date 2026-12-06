@@ -7,7 +7,7 @@ import { Editor, EditorComment, type MentionOption } from "../../../../src/Edito
 import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { PageTitle } from "../../../../src/PageTitle.ts"
 import { Item, Value, type Property } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
+import { DataGrid } from "../../../../src/DataGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
@@ -176,7 +176,7 @@ export const SpecPage = Html.component({
 										view: h.div
 											.attrs(sx(styles.grid(`${(tasks.length + 1) * 37 + 46}px`)))
 											.children(
-												Table(h, {
+												DataGrid(h, {
 													key: `${b.id}:${model.view}`,
 													props: { label: "Launch tasks", records: tasks, fields: taskFields, title: { label: "Task", width: 260 }, selectable: false, rowHeight: 37 },
 													onEmit: only({

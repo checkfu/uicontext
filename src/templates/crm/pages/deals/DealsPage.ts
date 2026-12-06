@@ -13,7 +13,7 @@ import { Input } from "../../../../FormControls.ts"
 import { filterItems, ViewToolbar } from "../../../../Filter.ts"
 import { Edit } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
-import { Table } from "../../../../Table.ts"
+import { DataGrid } from "../../../../DataGrid.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -220,7 +220,7 @@ export const DealsPageNoDeps = Html.component({
 		const total = shown.reduce((s, i) => s + ((i.values["amount"] as number | null) ?? 0), 0)
 		const weightedTotal = shown.reduce((s, i) => s + ((i.values["weighted"] as number | null) ?? 0), 0)
 		const creating = model.creating
-		const table = () => Table(h, {
+		const table = () => DataGrid(h, {
 			key: `deals:${saved?.id ?? "unsaved"}`,
 			props: {
 				label: "Deals", agentId: "crm-deals-table", records, fields, view: view ?? {}, outcomes: model.outcomes,

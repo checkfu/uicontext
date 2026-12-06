@@ -11,7 +11,7 @@ import { addMonths, DateRange, formatRange, previousPeriod, startOfMonth } from 
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Avatar } from "../../../../Avatar.ts"
-import { DataTable } from "../../../../DataTable.ts"
+import { Table } from "../../../../Table.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
@@ -182,7 +182,7 @@ export const ReportsPageNoDeps = Html.component({
 			),
 			h.section.attrs({ "aria-labelledby": "by-owner", ...sx(styles.card) }).children(
 				h.h2.attrs({ id: "by-owner", ...sx(styles.cardTitle) }).children("By teammate"),
-				DataTable(h, {
+				Table(h, {
 					label: "By teammate",
 					density: "compact",
 					empty: "No teammates yet.",
