@@ -503,6 +503,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Updating", "/docs/updating", pageAt("/docs/updating").description),
 			link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 			link("Use with coding agents", "/docs/agents", pageAt("/docs/agents").description),
+			link("Testing", "/docs/testing", pageAt("/docs/testing").description),
 			link("Quality", "/quality", pageAt("/quality").description),
 			link("Components", "/docs/components", pageAt("/docs/components").description),
 			link("Blocks", "/blocks", pageAt("/blocks").description),
