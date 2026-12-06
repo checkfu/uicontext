@@ -278,7 +278,7 @@ export const Cart = Html.component({
 		const goods = props.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) - (props.discount?.amount ?? 0)
 		const free = props.freeShippingAt !== undefined && goods >= props.freeShippingAt
 		const totals = orderTotals({
-			lines: props.lines,
+			lines: props.lines.map((l) => ({ id: l.id, name: l.name, quantity: l.quantity, unitPrice: l.unitPrice })),
 			...(props.discount === undefined ? {} : { discount: props.discount }),
 			...(props.shipping === undefined ? {} : { shipping: free ? 0 : props.shipping }),
 			...(props.taxRate === undefined ? {} : { taxRate: props.taxRate }),
