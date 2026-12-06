@@ -391,7 +391,7 @@ export const visibleFields = <F extends { readonly key: string }>(
 export const RecordViewEvents = {
 	/** a value the person changed; answer through `outcomes` with the same `request` */
 	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	/** open the record's page */
+	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Deal({ params: { id: item } })))` */
 	RequestedOpen: { item: Schema.String },
 	/** a new record, in the group it was added from ("" for the empty group) */
 	RequestedCreate: {

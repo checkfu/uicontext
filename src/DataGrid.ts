@@ -28,6 +28,7 @@ import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
+import { gridVars } from "./grid.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
@@ -1018,16 +1019,16 @@ const styles = stylex.create({
 		textAlign: "start",
 		fontWeight: 500,
 		fontSize: font.sm,
-		color: color.muted,
+		color: gridVars.headerText,
 		whiteSpace: "nowrap",
 		overflow: "hidden",
-		backgroundColor: color.panel,
+		backgroundColor: gridVars.headerBackground,
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
+		borderBottomColor: gridVars.line,
 		borderInlineEndWidth: stroke.hairline,
 		borderInlineEndStyle: "solid",
-		borderInlineEndColor: color.line,
+		borderInlineEndColor: gridVars.line,
 		userSelect: "none",
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -1089,7 +1090,7 @@ const styles = stylex.create({
 		insetInlineStart: tableLead.width,
 		zIndex: 1,
 		// fixed shape: a line and a soft shadow, so what scrolls beneath reads as beneath
-		boxShadow: `1px 0 0 ${color.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
+		boxShadow: `1px 0 0 ${gridVars.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
 	},
 	frozenTitleOpenable: { insetInlineStart: tableLead.openable },
 	thFrozen: { zIndex: 3 },
@@ -1164,7 +1165,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
+		borderBottomColor: gridVars.line,
 		cursor: "default",
 		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
@@ -1223,10 +1224,10 @@ const styles = stylex.create({
 		backgroundColor: "inherit",
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
-		borderBottomColor: color.line,
+		borderBottomColor: gridVars.line,
 		borderInlineEndWidth: stroke.hairline,
 		borderInlineEndStyle: "solid",
-		borderInlineEndColor: color.line,
+		borderInlineEndColor: gridVars.line,
 		cursor: "default",
 		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,

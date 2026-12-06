@@ -230,6 +230,20 @@ const signInRoutes = `export const AppRoute = Route.union({
   NotFound: Route.make("/*"),
 })`
 
+const openPage = `import { Command, Router } from "effect/ui"
+import { AppRoute } from "./routes.ts"
+
+const open = (id: string) => Router.push(AppRoute, AppRoute.Deal({ params: { id } })).pipe(Command.asNoop)
+
+// in update: the grid asks to open a row, and the app goes to its page
+OpenedDeal: ($, { id }) => $.run(open(id)),
+
+// in the view
+DataGrid(h, {
+  props: { label: "Deals", records, fields, openable: true },
+  onEmit: only({ RequestedOpen: ({ item }) => Message.OpenedDeal({ id: item }) }),
+})`
+
 const signInApp = `export const app = createApp({
   routes: AppRoute,
   auth: true,
@@ -374,6 +388,10 @@ export const installation: Guide = {
 					{ words: "Press Say hello: the dialog opens, takes focus, and gives it back to the button when it closes." },
 				] },
 			] },
+		] },
+		{ id: "open-page", title: "Go to another page", blocks: [
+			{ words: "A link goes there by itself. To go from code, such as when a list asks to open a record, run `Router.push` with the route." },
+			{ code: openPage, label: "a page that opens a record" },
 		] },
 		{ id: "sign-in", title: "Add sign-in", blocks: [
 			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },
