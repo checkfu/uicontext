@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Code, CommandBlock, DocHeader, pageNeighbors, Section } from "./Docs.ts"
 import { agents } from "./agentsGuide.ts"
+import { testing } from "./testingGuide.ts"
 import { type Guide, type GuideBlock, guideLinks, installation, intro, updating } from "./guides.ts"
 import { Icon } from "./icons.ts"
 import { InstallBlock } from "./Install.ts"
@@ -54,3 +55,5 @@ export const Updating = <M>(h: Html.H<M>): View.Content<M> => GuidePage(h, updat
 export const updatingLinks = guideLinks(updating)
 export const AgentSetup = <M>(h: Html.H<M>): View.Content<M> => GuidePage(h, agents)
 export const agentSetupLinks = guideLinks(agents)
+export const Testing = <M>(h: Html.H<M>): View.Content<M> => GuidePage(h, testing)
+export const testingLinks = guideLinks(testing)

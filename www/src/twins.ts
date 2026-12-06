@@ -436,7 +436,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
  * then one per component group, the templates, and one per group of blocks. Each page is in one part.
  */
 const fullParts: ReadonlyArray<{ readonly file: string; readonly title: string; readonly pages: ReadonlySet<string> }> = [
-	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", "/docs/ai-interfaces", "/docs/agents", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
+	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", "/docs/ai-interfaces", "/docs/agents", "/docs/testing", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
 	...categories.map(({ id, title, items }) => ({ file: `/llms-full-components-${id}.txt`, title: `Components: ${title}`, pages: new Set(items.map(({ slug }) => `/docs/components/${slug}`)) })),
 	{ file: "/llms-full-apps.txt", title: "App templates", pages: new Set(Object.keys(starters).map((slug) => `/blocks/${slug}`)) },
 	...Object.entries(blockCategories).map(([category, { title }]) => ({

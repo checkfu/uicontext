@@ -21,6 +21,7 @@ import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
 export const agentsHref = "/docs/agents"
+export const testingHref = "/docs/testing"
 
 /** A one-line command with a copy button, for page headers. */
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
@@ -42,6 +43,7 @@ export const docPages = [
 	{ href: "/docs/updating", label: "Updating" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: agentsHref, label: "Coding agents" },
+	{ href: testingHref, label: "Testing" },
 	{ href: "/quality", label: "Quality" },
 	{ href: componentIndex, label: "Components" },
 ] as const

@@ -148,6 +148,15 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "docs/testing":
+			return {
+				title: "Testing",
+				description: "Test your app the way people and agents use it: find pieces by role and name, or work them through their agent contracts.",
+				path: "/docs/testing",
+				crumbs: [docs, { name: "Testing", path: "/docs/testing" }],
+				kind: "doc",
+				index: true,
+			}
 		case "quality":
 			return {
 				title: "Quality",
@@ -225,6 +234,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/updating",
 	"/docs/ai-interfaces",
 	"/docs/agents",
+	"/docs/testing",
 	"/quality",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),

@@ -10,10 +10,10 @@ import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } fro
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
-	ComponentDocument, DocsLayout, DocsNav, agentsHref, aiInterfacesHref, componentLinks, docPages,
+	ComponentDocument, DocsLayout, DocsNav, agentsHref, testingHref, aiInterfacesHref, componentLinks, docPages,
 	preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
-import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, Updating, updatingLinks } from "./Installation.ts"
+import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, Testing, testingLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
@@ -37,6 +37,7 @@ export const SiteRoute = Route.union({
 	Updating: Route.make("/docs/updating"),
 	AiInterfaces: Route.make(aiInterfacesHref),
 	Agents: Route.make(agentsHref),
+	Testing: Route.make(testingHref),
 	Quality: Route.make("/quality"),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
@@ -278,6 +279,7 @@ const SiteNoDeps = Html.component({
 				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Agents": return DocsLayout(h, current, [AgentSetup(h)], agentSetupLinks)
+				case "Testing": return DocsLayout(h, current, [Testing(h)], testingLinks)
 				case "Quality": return DocsLayout(h, current, [QualityPage(h, { fallback })], qualityLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))

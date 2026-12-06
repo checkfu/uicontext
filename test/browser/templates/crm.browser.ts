@@ -5,6 +5,7 @@ import { CrmTemplate } from "../../../src/templates/crm/App.ts"
 import { CrmRoute } from "../../../src/templates/crm/routes.ts"
 import { CrmFixture } from "../../../src/templates/crm/services/Crm.ts"
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
+import { screen } from "../../../src/testing/Screen.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The CRM as a whole app on its in-memory Router: the pipeline moves a deal and takes it back, a
@@ -102,6 +103,15 @@ describe("crm template", () => {
 		await userEvent.click([...root.querySelectorAll("a")].find((a) => a.textContent === "See your people")!)
 		await userEvent.type(await find(root, 'input[aria-label="Search people"]'), "Rosa")
 		await until(() => text(root).includes("Rosa Delacroix"), "the new person is listed")
+	})
+
+	it("reports each teammate's won and open amounts", async () => {
+		const ui = screen(start(CrmRoute.Reports()), { user: userEvent })
+		const byTeammate = ui.table("By teammate")
+		expect(await byTeammate.columns()).toEqual(["Teammate", "Won", "Deals won", "Win rate", "Open pipeline"])
+		const jordan = byTeammate.row("Jordan Ellis")
+		expect(await jordan.cell("Won").text()).toMatch(/^\$[\d,.]+K?$/u)
+		expect(await jordan.cell("Open pipeline").text()).toMatch(/^\$/u)
 	})
 
 	it("holds a thousand deals and very long names", async () => {

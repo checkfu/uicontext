@@ -99,6 +99,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		locale: ["Locale", "One language for the app: its labels, number, date and currency formats, and reading direction.", "src/Locale.ts"],
 		"german-labels": ["German Labels", "Every piece's screen-reader labels and tooltips in German.", "src/locale/de.ts"],
 		"theme-spec": ["Theme Spec", "A design language on one sheet, drawn from its tokens, from type and color to motion.", "src/ThemeSpec.ts", "src/ThemeSignature.ts", "src/themeSpec.stylex.ts"],
+		testing: ["Testing", "Helpers for an app's tests: find pieces by role and name and work them like a person, or through their agent contracts.", "src/testing/Screen.ts", "src/testing/Agents.ts"],
 		"app-frame": [
 			"App Frame",
 			"The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",
@@ -431,6 +432,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 export const whenInstead: Readonly<Record<string, readonly [instead: string, when: string]>> = {
 	"app-setup": ["app-bootstrap", "you want routes, sign-in and the shell wired for you, not just the build"],
 	"app-bootstrap": ["app-setup", "you only need the build and the page set up, and will write the app's start yourself"],
+	testing: ["agent-tools", "agents, not your tests, should read and work the page"],
 	themes: ["theme-spec", "you want one sheet that shows a theme, not the tokens themselves"],
 	"theme-spec": ["themes", "you want the tokens themselves, not a sheet that shows them"],
 	locale: ["german-labels", "you also want the German labels to pass it"],

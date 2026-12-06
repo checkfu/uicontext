@@ -4,6 +4,7 @@ import { userEvent } from "vitest/browser"
 import { EmailTemplate } from "../../../src/templates/email/App.ts"
 import { MailFixture } from "../../../src/templates/email/services/Mail.ts"
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
+import { screen } from "../../../src/testing/Screen.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The mail client as a whole app on its in-memory Router: a keyboard triage session with undo, two
@@ -121,6 +122,17 @@ describe("email template", () => {
 		expect(subject.value).toBe("Invoice 2049 cancelled")
 		expect(root.querySelector("[data-compose] [contenteditable]")?.textContent).toContain("Hi Daniel, attached is the countersigned MSA.")
 		expect(root.querySelectorAll("[data-compose]").length, "no second draft opened").toBe(1)
+	})
+
+	it("splits the inbox into Important and Other, each with its unread count", async () => {
+		const ui = screen(start(), { user: userEvent })
+		await ui.waitForText("Fernhill homepage: last round of feedback")
+		const inbox = ui.tabs("Inbox")
+		expect(await inbox.names()).toEqual([expect.stringMatching(/^Important \d+$/u), expect.stringMatching(/^Other \d+$/u)])
+		await inbox.select("Other")
+		expect(await inbox.selected()).toMatch(/^Other/u)
+		await ui.waitForText("Tidewater billing")
+		expect(ui.text()).not.toContain("Fernhill homepage: last round of feedback")
 	})
 
 	it("searches with operators and groups what it finds", async () => {

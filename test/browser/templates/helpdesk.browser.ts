@@ -5,6 +5,7 @@ import { HelpdeskTemplate } from "../../../src/templates/helpdesk/App.ts"
 import { HelpdeskRoute, ticketRoute } from "../../../src/templates/helpdesk/routes.ts"
 import { HelpdeskFixture } from "../../../src/templates/helpdesk/services/Helpdesk.ts"
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
+import { screen } from "../../../src/testing/Screen.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The helpdesk as a whole app on its in-memory Router: keyboard triage solves a ticket and takes it
@@ -83,6 +84,18 @@ describe("helpdesk template", () => {
 		await userEvent.keyboard("Hi Diego, we've rolled back the change. Can you retry a card now?")
 		expect(reply.value).toBe("Hi Diego, we've rolled back the change. Can you retry a card now?")
 		expect(document.querySelector('[aria-label="Notifications"]')?.textContent ?? "").not.toContain("Solved")
+	})
+
+	it("merges a ticket into the one picked from the merge dialog", async () => {
+		const ui = screen(start(ticketRoute("4744")), { user: userEvent })
+		await ui.button("Merge").click()
+		const merge = ui.dialog("Merge #4744 into another ticket")
+		const tickets = merge.searchList("Find a ticket")
+		await tickets.search("4819")
+		expect(await tickets.options()).toEqual([expect.stringContaining("Charged twice for the December invoice")])
+		await tickets.pick("#4819")
+		await merge.button("Merge into #4819").click()
+		await screen(document).waitForText("Merged #4744 into #4819")
 	})
 
 	it("holds a 50-message ticket with long names and links at phone width", async () => {
