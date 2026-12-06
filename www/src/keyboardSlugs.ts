@@ -12,7 +12,8 @@ const slugs = new Set([
 	"multi-select", "context-menu", "toggle-group", "tree-view",
 	"file-browser", "shift-planner", "time-grid", "tree-select", "org-chart", "tab-strip", "gallery", "lightbox",
 	"image-compare", "image-annotator", "text-annotator", "json-viewer", "trace-view", "request-builder",
-	"cohort-table", "notification-matrix", "swatch-picker",
+	"cohort-table", "notification-matrix", "swatch-picker", "field-editor", "form-view", "step-picker", "step-panel",
+	"page-title", "inline-database", "deliverable-viewer", "emoji-picker", "inbox", "diff", "flow-diagram",
 ])
 
 export const hasKeyboard = (slug: string): boolean => slugs.has(slug)

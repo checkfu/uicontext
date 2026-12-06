@@ -458,6 +458,78 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["tab"], does: "Reach the swatches once, on the one picked", native: true },
 		{ keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], does: "Pick the previous or the next color", native: true },
 	],
+	"field-editor": [
+		{ keys: ["enter"], does: "In a choice, add one below it" },
+		{ keys: ["backspace"], does: "In an empty choice, remove it" },
+		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the choice up or down" },
+		{ keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], does: "On a color, pick the previous or the next" },
+		{ keys: ["home", "end"], does: "On a color, pick the first or the last" },
+	],
+	"form-view": [
+		{ keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], does: "In a choice or a rating, pick the previous or the next" },
+		{ keys: ["home", "end"], does: "Pick the first or the last" },
+		{ keys: ["enter"], does: "In a link field, add the link" },
+	],
+	"step-picker": [
+		{ keys: ["letters"], does: "Search apps and steps" },
+		{ keys: ["arrowdown", "arrowup"], does: "Move the highlight" },
+		{ keys: ["home", "end"], does: "Go to the first or the last option" },
+		{ keys: ["enter"], does: "Pick the highlighted option" },
+		{ keys: ["backspace"], does: "In an empty search, go back to the apps" },
+		{ keys: ["escape"], does: "Clear the search, go back, then close" },
+	],
+	"step-panel": [
+		{ keys: ["arrowdown", "arrowup"], does: "In the data search, move the highlight" },
+		{ keys: ["enter"], does: "Insert the highlighted data; in a one-line field, save it" },
+		{ keys: ["arrowleft", "arrowright"], does: "Step over a data pill" },
+		{ keys: ["backspace", "delete"], does: "Remove the pill before or after the caret" },
+		{ keys: ["enter", "escape"], does: "Renaming the step, keep the name or cancel" },
+	],
+	"page-title": [
+		{ keys: ["enter", "arrowdown"], does: "In the title, move on to the page" },
+		{ keys: ["enter"], does: "In the icon search, pick the first match" },
+		{ keys: ["arrowdown"], does: "In the icon search, move into the icons" },
+		{ keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], does: "Move between icons" },
+		{ keys: ["home", "end"], does: "Go to the first or the last icon" },
+		{ keys: ["arrowup", "arrowdown"], does: "Repositioning the cover, move it a little" },
+		{ keys: ["pageup", "pagedown"], does: "Repositioning the cover, move it a lot" },
+		{ keys: ["enter", "escape"], does: "Keep the cover’s place, or cancel" },
+	],
+	"inline-database": [
+		{ keys: ["arrowleft", "arrowright"], does: "Show the previous or the next view" },
+		{ keys: ["home", "end"], does: "Show the first or the last view" },
+		{ keys: ["enter", "escape"], does: "Renaming the title, keep it or cancel" },
+	],
+	"deliverable-viewer": [
+		{ keys: ["arrowright", "arrowdown", "pagedown", "space"], does: "Go to the next page or slide" },
+		{ keys: ["arrowleft", "arrowup", "pageup"], does: "Go to the previous one" },
+		{ keys: ["home", "end"], does: "Go to the first or the last" },
+	],
+	"emoji-picker": [
+		{ keys: ["letters"], does: "Search emoji" },
+		{ keys: ["enter"], does: "In the search, pick the first match" },
+		{ keys: ["arrowdown"], does: "In the search, move into the emoji" },
+		{ keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], does: "Move between emoji; up from the top row goes back to the search" },
+		{ keys: ["home", "end"], does: "Go to the first or the last emoji" },
+	],
+	inbox: [
+		{ keys: ["arrowdown", "j"], does: "Next item" },
+		{ keys: ["arrowup", "k"], does: "Previous item" },
+		{ keys: ["home", "end"], does: "Go to the first or the last item" },
+		{ keys: ["e"], does: "Mark it done" },
+		{ keys: ["u"], does: "Mark it read or unread" },
+		{ keys: ["s"], does: "Snooze it, or wake a snoozed one" },
+		{ keys: ["z"], does: "Undo" },
+		{ keys: ["arrowdown", "arrowup"], does: "In the snooze choices, move between them" },
+	],
+	diff: [
+		{ keys: ["arrowdown", "arrowup"], does: "On a comment button, move it to the next or the previous line" },
+		{ keys: ["home", "end"], does: "Move it to the first or the last line" },
+	],
+	"flow-diagram": [
+		{ keys: ["arrowdown", "arrowup"], does: "Move to the next or the previous step" },
+		{ keys: ["home", "end"], does: "Go to the first or the last step" },
+	],
 }
 
 /** Pages that show the same component under another name. */
