@@ -27,7 +27,7 @@ describe("testAgents", () => {
 	it("finds a piece by component and label, and says what's mounted when an id is wrong", () =>
 		run(Effect.gen(function* () {
 			const agents = testAgents({ timeout: 50 })
-			const options = [{ value: "todo", label: "Todo", glyph: { kind: "status", status: "todo" } }, { value: "done", label: "Done", glyph: { kind: "status", status: "done" } }]
+			const options = [{ value: "todo", label: "Todo", glyph: { _tag: "Ring" as const, color: "gray", progress: 0, label: "Todo" } }, { value: "done", label: "Done", glyph: { _tag: "Ring" as const, color: "green", progress: 1, label: "Done" } }]
 			yield* TestHost.mount(Picker, { name: "Status", options, selected: "todo", empty: options[0] }).pipe(Effect.provide(agents.layer))
 			yield* TestHost.settle
 			expect(yield* agents.find("Picker", "Status").snapshot).toEqual({ value: "todo", label: "Todo" })
