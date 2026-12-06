@@ -5,7 +5,8 @@ import { color, corner, elevation, font, motion, space } from "../../../tokens.s
 import { inStock, isOnSale, priceRange, stockOf } from "../domain/Shop.ts"
 import type { Product } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
-import { Dot, Price, Stars } from "./Bits.ts"
+import { RatingDisplay } from "../../../Rating.ts"
+import { Dot, Price } from "./Bits.ts"
 import { ProductImage } from "./ProductArt.ts"
 import { cardMarker } from "./shop.stylex.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -95,7 +96,7 @@ export const ProductCard = <M>(h: Html.H<M>, options: CardOptions<M>) => {
 			h.a.attrs({ href: link, ...sx(styles.title) }).children(product.title),
 			h.div.attrs(sx(styles.row)).children(
 				Price(h, { price: range.min, compareAt: range.compareAt, from: range.min !== range.max }),
-				product.reviews > 0 && Stars(h, product.rating, { count: product.reviews, id: `card-${product.id}` }),
+				product.reviews > 0 && RatingDisplay(h, { value: product.rating, count: product.reviews, locale: "en-US" }),
 			),
 			h.div.attrs(sx(styles.row)).children(
 				product.colors.length > 1 && h.span.attrs({ role: "img", "aria-label": `${product.colors.length} colors`, ...sx(styles.dots) }).children(

@@ -9,6 +9,7 @@ import {
 	addressProblems, bySize, deliveryOptions, emptyAddress, localDay, normalizePostal, offered, parseMoney, refundAmount, salesByDay, totalsOf, variantFor, withEdits,
 } from "../../src/templates/storefront/domain/Shop.ts"
 import type { Cart, Product } from "../../src/templates/storefront/domain/Store.ts"
+import { variantSetOf } from "../../src/templates/storefront/components/ProductOptions.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { Store, type StoreFixture, StoreFixtureRef, StoreTimeZone } from "../../src/templates/storefront/services/Store.ts"
 
@@ -199,6 +200,16 @@ describe("storefront: pure pieces", () => {
 		const tee = (await catalog()).find((p) => p.handle === "everyday-crew-tee")!
 		expect(variantFor(tee, "M", "Sage")).toMatchObject({ size: "M", color: "Sage" })
 		expect(variantFor(tee, null, "Sage")).toBeUndefined()
+	})
+
+	it("hands the kit's picker color then size, with no size to pick in One size", async () => {
+		const products = await catalog()
+		const tee = variantSetOf(products.find((p) => p.handle === "everyday-crew-tee")!)
+		expect(tee.options.map((o) => o.name)).toEqual(["Color", "Size"])
+		expect(tee.variants[0]!.values).toHaveLength(2)
+		const beanie = variantSetOf(products.find((p) => p.handle === "ribbed-merino-beanie")!)
+		expect(beanie.options.map((o) => o.name)).toEqual(["Color"])
+		expect(beanie.variants.every((v) => v.values.length === 1)).toBe(true)
 	})
 
 	it("keeps each variant row when sizes or colors change, and adds new pairs at the price given", () => {

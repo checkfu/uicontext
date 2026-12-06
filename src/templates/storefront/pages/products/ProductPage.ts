@@ -12,13 +12,14 @@ import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { Price, QuantityStepper, Stars, srOnly, linkButton } from "../../components/Bits.ts"
+import { RatingDisplay } from "../../../../Rating.ts"
+import { Price, QuantityStepper, srOnly, linkButton } from "../../components/Bits.ts"
 import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
 import { FocusById, TrackZoom, WatchVisible } from "../../components/mounts.ts"
 import { type ArtView, artViews, ProductImage } from "../../components/ProductArt.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
 import { galleryMarker, zoomVars } from "../../components/shop.stylex.ts"
-import { VariantPicker } from "../../components/VariantPicker.ts"
+import { ProductOptions } from "../../components/ProductOptions.ts"
 import { arrival, FREE_SHIPPING, firstInStock, money, variantFor, variantLabel, localDay } from "../../domain/Shop.ts"
 import type { Product, ProductDetail, Review } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
@@ -163,6 +164,7 @@ const styles = stylex.create({
 	reviews: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "280px minmax(0, 1fr)" }, gap: 48, alignItems: "start" },
 	summaryCard: { display: "grid", gap: space.lg, alignContent: "start" },
 	average: { display: "flex", alignItems: "baseline", gap: space.md },
+	noReviews: { fontSize: font.sm, color: color.muted },
 	averageValue: { fontSize: 44, fontWeight: 650, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 },
 	bars: { display: "grid", gap: space.xs },
 	bar: {
@@ -329,15 +331,15 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 					h.div.attrs(sx(styles.head)).children(
 						h.h1.attrs(sx(styles.title)).children(product.title),
 						product.reviews > 0
-							? h.a.attrs({ href: "#reviews", ...sx(styles.ratingLink) }).children(Stars(h, product.rating, { count: product.reviews, id: "product-rating" }))
-							: Stars(h, 0, { count: 0, id: "product-rating" }),
+							? h.a.attrs({ href: "#reviews", ...sx(styles.ratingLink) }).children(RatingDisplay(h, { value: product.rating, count: product.reviews, locale: "en-US" }))
+							: h.span.attrs(sx(styles.noReviews)).children("No reviews yet"),
 						shown !== undefined && h.div.attrs({ "aria-live": "polite" }).children(
 							Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
 							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving)}`),
 						),
 					),
 					h.p.attrs(sx(styles.description)).children(product.description),
-					h.div.attrs({ id: "product-picker" }).children(h.div.attrs({ id: "product-picker-size", ...sx(styles.picker) }).children(VariantPicker(h, {
+					h.div.attrs({ id: "product-picker" }).children(h.div.attrs({ id: "product-picker-size", ...sx(styles.picker) }).children(ProductOptions(h, {
 						id: "product-picker", product, size, color: shade, missingSize: model.tried && needsSize,
 						onSize: (s) => ProductPageMessage.PickedSize({ size: s }), onColor: (c) => ProductPageMessage.PickedColor({ color: c }),
 					}))),
@@ -375,7 +377,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 				? EmptyState(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
 				: h.div.attrs(sx(styles.reviews)).children(
 						h.div.attrs(sx(styles.summaryCard)).children(
-							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), Stars(h, average, { large: true, id: "reviews-average" })),
+							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), RatingDisplay(h, { value: average, size: "lg", hideScore: true })),
 							h.p.attrs(sx(styles.reviewMeta)).children(`Based on ${formatNumber(total, "en-US")} ${total === 1 ? "review" : "reviews"}`),
 							h.div.attrs({ role: "group", "aria-label": "Filter reviews by stars", ...sx(styles.bars) }).children(detail.histogram.map((n, i) => {
 								const stars = 5 - i
@@ -435,7 +437,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 
 const ReviewItem = (h: H, r: Review) =>
 	h.li.key(r.id).attrs(sx(styles.review)).children(
-		Stars(h, r.rating, { id: `review-${r.id}` }),
+		RatingDisplay(h, { value: r.rating, hideScore: true }),
 		h.h3.attrs(sx(styles.reviewTitle)).children(r.title),
 		h.p.attrs(sx(styles.reviewBody)).children(r.body),
 		h.p.attrs(sx(styles.reviewMeta)).children(

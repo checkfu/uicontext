@@ -74,12 +74,6 @@ export const variantFor = (product: Product, size: string | null, color: string 
 	product.variants.find((v) => v.offered && v.size === (product.sizes.length === 0 ? null : size) && v.color === (product.colors.length === 0 ? null : color))
 
 /** Whether a size has stock in the chosen color (or any color, with none chosen). */
-export const sizeAvailable = (product: Product, size: string, color: string | null) =>
-	product.variants.some((v) => v.offered && v.size === size && (color === null || product.colors.length === 0 || v.color === color) && v.stock > 0)
-
-export const colorAvailable = (product: Product, color: string, size: string | null) =>
-	product.variants.some((v) => v.offered && v.color === color && (size === null || product.sizes.length === 0 || v.size === size) && v.stock > 0)
-
 /** The first variant that's in stock, for a card's quick add and the page's starting pick. */
 export const firstInStock = (product: Product) => offered(product).find((v) => v.stock > 0) ?? offered(product)[0]
 

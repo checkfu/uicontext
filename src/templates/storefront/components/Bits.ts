@@ -4,9 +4,8 @@ import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { money, swatch } from "../domain/Shop.ts"
-import { formatNumber } from "../../../domain/Format.ts"
 
-// Small pieces every shop screen shares: a price with its sale, stars, a color swatch and the
+// Small pieces every shop screen shares: a price with its sale, a color swatch and the
 // quantity stepper. Numbers use tabular figures so a total that changes doesn't jiggle its row.
 
 const styles = stylex.create({
@@ -16,10 +15,6 @@ const styles = stylex.create({
 	now: { color: color.fg, fontWeight: 500 },
 	sale: { color: color.danger },
 	was: { color: color.faint, textDecorationLine: "line-through", fontSize: "0.9em" },
-	stars: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	starRow: { display: "inline-flex", gap: 1, flexShrink: 0 },
-	star: { inlineSize: 14, blockSize: 14, flexShrink: 0 },
-	starLg: { inlineSize: 18, blockSize: 18 },
 	dot: {
 		display: "inline-block", flexShrink: 0, inlineSize: 14, blockSize: 14, borderRadius: corner.pill,
 		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 16%, transparent)`,
@@ -56,32 +51,11 @@ export const Price = <M>(h: Html.H<M>, options: { readonly price: number; readon
 	)
 }
 
-const STAR = "M8 1.3l2 4.1 4.5.6-3.3 3.1.8 4.5L8 11.5l-4 2.1.8-4.5L1.5 6l4.5-.6z"
-
 /** A link drawn as a button: "Shop all", "Check out". */
 export const linkButton = (options: ButtonOptions = {}) => sx(...buttonStyle(options), styles.plainLink)
 
 /** Read out, not shown: words the eye gets from the layout. */
 export const srOnly = styles.hidden
-
-/** Five stars filled to `rating`, with the count beside them when given. */
-export const Stars = <M>(h: Html.H<M>, rating: number, options: { readonly count?: number; readonly large?: boolean; readonly id?: string } = {}) =>
-	h.span.attrs(sx(styles.stars)).children(
-		h.span.attrs({ role: "img", "aria-label": `${rating.toFixed(1)} out of 5 stars`, ...sx(styles.starRow) }).children(
-			[0, 1, 2, 3, 4].map((i) => {
-				const fill = Math.max(0, Math.min(1, rating - i))
-				const id = `${options.id ?? "star"}-${i}-${Math.round(fill * 10)}`
-				return h.svg.key(String(i)).attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.star, options.large && styles.starLg) }).children(
-					h.defs.children(h.linearGradient.attrs({ id }).children(
-						h.stop.attrs({ offset: String(fill), "stop-color": "currentColor" }),
-						h.stop.attrs({ offset: String(fill), "stop-color": "currentColor", "stop-opacity": "0.22" }),
-					)),
-					h.path.attrs({ d: STAR, fill: `url(#${id})` }),
-				)
-			}),
-		),
-		options.count !== undefined && h.span.children(options.count === 0 ? "No reviews yet" : `(${formatNumber(options.count, "en-US")})`),
-	)
 
 /** A color's dot, sized for a card's row of colors. */
 export const Dot = <M>(h: Html.H<M>, name: string | null, style?: Style) =>

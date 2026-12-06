@@ -60,9 +60,10 @@ const styles = stylex.create({
 	display: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	small: { position: "relative", display: "inline-flex" },
 	smallIcon: { inlineSize: 16, blockSize: 16, maxInlineSize: "none", flexShrink: 0 },
+	largeIcon: { inlineSize: 22, blockSize: 22 },
 	empty: { color: color.lineStrong },
 	full: { color: color.caution },
-	part: { position: "absolute", insetBlock: 0, insetInlineStart: 0, overflow: "hidden", color: color.caution },
+	part: { position: "absolute", display: "flex", insetBlock: 0, insetInlineStart: 0, overflow: "hidden", color: color.caution },
 	score: { color: color.fg, fontWeight: 600 },
 })
 
@@ -139,6 +140,10 @@ export interface RatingDisplayOptions {
 	readonly count?: number
 	/** The reader's locale, for the numbers. */
 	readonly locale?: string
+	/** 16px stars, or 22px for a reviews summary; `sm` by default. */
+	readonly size?: "sm" | "lg"
+	/** Leaves out the number beside the stars, where it's shown larger elsewhere or the stars are a single review's. */
+	readonly hideScore?: boolean
 	readonly style?: Style
 }
 
@@ -154,12 +159,12 @@ export const RatingDisplay = <M>(h: Html.H<M>, options: RatingDisplayOptions) =>
 			Array.from({ length: max }, (_, i) => {
 				const fill = Math.max(0, Math.min(1, value - i))
 				return h.span.key(String(i)).attrs(sx(styles.small, fill >= 1 ? styles.full : styles.empty)).children(
-					Star(h, styles.smallIcon),
-					fill > 0 && fill < 1 ? h.span.attrs(sx(styles.part, values.fill(`${Math.round(fill * 100)}%`))).children(Star(h, styles.smallIcon)) : null,
+					Star(h, [styles.smallIcon, options.size === "lg" && styles.largeIcon]),
+					fill > 0 && fill < 1 ? h.span.attrs(sx(styles.part, values.fill(`${Math.round(fill * 100)}%`))).children(Star(h, [styles.smallIcon, options.size === "lg" && styles.largeIcon])) : null,
 				)
 			}),
 		),
-		h.span.attrs(sx(styles.score)).children(score),
+		options.hideScore === true ? null : h.span.attrs(sx(styles.score)).children(score),
 		count === undefined ? null : h.span.children(`(${count})`),
 	)
 }

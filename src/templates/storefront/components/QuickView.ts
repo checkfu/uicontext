@@ -9,9 +9,10 @@ import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { firstInStock, variantFor } from "../domain/Shop.ts"
 import { CartEdit, Product } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
-import { Price, QuantityStepper, Stars } from "./Bits.ts"
+import { RatingDisplay } from "../../../Rating.ts"
+import { Price, QuantityStepper } from "./Bits.ts"
 import { ProductImage } from "./ProductArt.ts"
-import { VariantPicker } from "./VariantPicker.ts"
+import { ProductOptions } from "./ProductOptions.ts"
 
 // A product over the grid: its picture, price, color, size and quantity, and Add to bag, without
 // leaving the list. Mount it with the product's id as its key while it's open, so each product
@@ -90,9 +91,9 @@ export const QuickView = Html.component({
 						h.div.attrs(sx(styles.head)).children(
 							h.p.attrs({ "aria-hidden": "true", ...sx(styles.title) }).children(p.title),
 							shown !== undefined && Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
-							p.reviews > 0 && Stars(h, p.rating, { count: p.reviews, id: `quick-${p.id}` }),
+							p.reviews > 0 && RatingDisplay(h, { value: p.rating, count: p.reviews, locale: "en-US" }),
 						),
-						VariantPicker(h, {
+						ProductOptions(h, {
 							id: `quick-${p.id}`, product: p, size: model.size, color: model.color, missingSize: model.tried && needsSize,
 							onSize: (size) => QuickViewMessage.PickedSize({ size }), onColor: (c) => QuickViewMessage.PickedColor({ color: c }),
 						}),
