@@ -15,7 +15,8 @@ import { eventTints } from "../../../../schedule/TimeGrid.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { choice, color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { SwatchPicker } from "../../../../SwatchPicker.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { BookingTag, EventTypeRecord, me } from "../../domain/Scheduling.ts"
@@ -93,12 +94,6 @@ const styles = stylex.create({
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
 	form: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlockEnd: space.lg },
 	lengths: { display: "flex", flexWrap: "wrap", gap: space.md },
-	colors: { display: "flex", flexWrap: "wrap", gap: space.sm },
-	swatch: {
-		inlineSize: 24, blockSize: 24, borderRadius: corner.pill, borderWidth: 2, borderStyle: "solid", borderInlineStartWidth: 2, padding: 0, cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
-	},
-	swatchOn: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 4px ${color.fg}` },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })
 
@@ -215,10 +210,15 @@ export const EventTypesPageNoDeps = Html.component({
 							Input(h).attrs({ ...attrs, value: editing.draft.location, placeholder: "Video call, a phone number or an address" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "location", value }))),
 						FormField(h, { id: "type-description", label: "What it's for", optional: true }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", value: editing.draft.description ?? "" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "description", value }))),
-						FormField(h, { id: "type-color", label: "Color", group: true }, (field) =>
-							h.div.attrs({ role: "radiogroup", "aria-labelledby": field["aria-labelledby"], ...sx(styles.colors) }).children(eventColors.map((c) =>
-								h.button.key(c).attrs({ type: "button", role: "radio", "aria-checked": editing.draft.color === c ? "true" : "false", "aria-label": c, ...sx(styles.swatch, eventTints[c], editing.draft.color === c && styles.swatchOn) })
-									.on("click", EventTypesPageMessage.PickedColor({ value: c }))))),
+						SwatchPicker(h, {
+							name: "type-color",
+							label: "Color",
+							size: "sm",
+							// the theme's own colors, so each swatch matches its event in light and dark
+							swatches: eventColors.map((c) => ({ value: choice[c], name: c[0]!.toUpperCase() + c.slice(1), ink: "scheme" as const })),
+							value: choice[editing.draft.color],
+							onChange: (value) => EventTypesPageMessage.PickedColor({ value: eventColors.find((c) => choice[c] === value) ?? "gray" }),
+						}),
 						editing.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(editing.error),
 					),
 				],

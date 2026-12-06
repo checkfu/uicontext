@@ -28,6 +28,7 @@ const paint = stylex.create({
 	ring: (ring: string) => ({ boxShadow: ring }),
 })
 
+const inks = { light: "#fff", dark: "#111", scheme: "light-dark(#fff, #111)" } as const
 const ringOf = (fill: string) => `0 0 0 2px ${color.panel}, 0 0 0 4px ${fill}`
 
 const styles = stylex.create({
@@ -70,8 +71,11 @@ export interface Swatch {
 	readonly value: string
 	/** Its name, said to a screen reader and shown on hover: "Ocean blue". */
 	readonly name: string
-	/** The check's color on this swatch: "light" on a dark color, "dark" on a pale one. Guessed from a hex value otherwise. */
-	readonly ink?: "light" | "dark"
+	/**
+	 * The check's color on this swatch: "light" on a dark color, "dark" on a pale one, "scheme" for a
+	 * theme color that's dark on a light page and pale on a dark one. Guessed from a hex value otherwise.
+	 */
+	readonly ink?: "light" | "dark" | "scheme"
 }
 
 export interface SwatchPickerOptions<M> {
@@ -113,7 +117,7 @@ const checkMark = <M>(h: Html.H<M>) =>
 /** A row of color swatches as radio buttons: one choice, arrow keys between. */
 export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): View.Content<M> => {
 	const size = options.size ?? "md"
-	const one = (value: string | null, name: string, ink: "light" | "dark") => {
+	const one = (value: string | null, name: string, ink: "light" | "dark" | "scheme") => {
 		const chosen = options.value === value
 		const id = `${options.name}-${value === null ? "none" : value.replace(/[^a-z0-9]/gi, "")}`
 		return h.label
@@ -122,7 +126,7 @@ export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): 
 				title: name,
 				...sx(
 					styles.swatch, sizes[size], options.shape === "square" && styles.square, value === null && styles.none, chosen && styles.chosen, styles.focus,
-					value !== null && paint.fill(value, ink === "light" ? "#fff" : "#111"), value !== null && chosen && paint.ring(ringOf(value)),
+					value !== null && paint.fill(value, inks[ink]), value !== null && chosen && paint.ring(ringOf(value)),
 				),
 			})
 			.children(
