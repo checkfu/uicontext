@@ -330,7 +330,7 @@ const styles = stylex.create({
 	// emails often share a long domain, so the whole address wraps rather than losing its end
 	email: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	labels: { display: "grid" },
-	stacked: { gridRow: 1, gridColumn: 1 },
+	stacked: { gridRow: "1", gridColumn: "1" },
 	unseen: { visibility: "hidden" },
 	tag: { fontSize: font.xs, color: color.faint },
 	expired: { fontSize: font.xs, color: color.warning, fontWeight: 500 },
