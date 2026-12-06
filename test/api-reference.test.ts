@@ -17,6 +17,18 @@ describe("API reference", () => {
 		expect(api["board"]?.files).toContain("src/ui/uicontext/components/Board.ts")
 	})
 
+	it("lists the fields of the data a prop takes, and a component finished from a core file", () => {
+		const entry = (slug: string, name: string) => api[slug]?.entries.find((e) => e.name === name)
+		const message = entry("conversation", "ConversationMessage")
+		expect(message?.kind).toBe("type")
+		expect(message?.props.map((row) => row.name)).toEqual(expect.arrayContaining(["id", "actor", "body", "streaming", "steps"]))
+		expect(entry("conversation", "ToolCall")?.kind).toBe("type")
+		// `Html.component(CommandMenuLogic)`: props and events from the core's definition
+		expect(entry("command-menu", "CommandMenu")?.props.map((row) => row.name)).toContain("commands")
+		expect(entry("command-menu", "CommandItem")?.props.map((row) => row.name)).toContain("shortcut")
+		expect(entry("composer", "Composer")?.events.map((row) => row.name)).toContain("RequestedSend")
+	})
+
 	it("shows the values a type stands for, not how it's written", () => {
 		const rows = (slug: string, name: string) => api[slug]?.entries.find((entry) => entry.name === name)?.props ?? []
 		const type = (slug: string, name: string, prop: string) => rows(slug, name).find((row) => row.name === prop)?.type

@@ -1,7 +1,8 @@
 // Builds the docs' API reference from each catalog item's source: the props, events and slots of
 // every component (its Effect Schemas and their doc comments), the options of every view function
-// (its exported `…Options` interface), what agents may do through each component's contract, and
-// the files and packages the item installs.
+// (its exported `…Options` interface), the fields of the data its props take (`messages:
+// ConversationMessage[]` lists ConversationMessage's), what agents may do through each component's
+// contract, and the files and packages the item installs.
 //
 // `bun scripts/api-reference.ts` writes www/src/generated/ (not committed): install, dev, typecheck, test
 // and build run it, and the dev server reruns it when the source changes.
@@ -27,7 +28,7 @@ export interface ApiAction {
 }
 export interface ApiEntry {
 	readonly name: string
-	readonly kind: "component" | "function"
+	readonly kind: "component" | "function" | "type"
 	readonly props: ReadonlyArray<ApiRow>
 	readonly events: ReadonlyArray<ApiRow>
 	readonly slots: ReadonlyArray<string>
@@ -338,6 +339,8 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	const unwrap = (node: T.Node | undefined): T.ObjectExpression | null =>
 		node === undefined ? null : node.type === "TSAsExpression" || node.type === "TSSatisfiesExpression" ? unwrap(node.expression) : objectArg(node)
 	const spread: Spread = (node) => {
+		// `...Message.fields`: the fields of the struct named Message
+		if (node.type === "MemberExpression" && memberName(node.property) === "fields" && node.object.type === "Identifier") return structOf(node.object.name, true)
 		if (node.type !== "Identifier") return null
 		const local = declarations.get(node.name)
 		if (local !== undefined) {
@@ -349,6 +352,26 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		const other = declarationsOf(imported.file)
 		const object = unwrap(other.declarations.get(imported.name))
 		return object === null ? null : { object, source: other.source }
+	}
+	// the files components here were defined in (`Html.component(CommandMenuLogic)`): their data is this item's too
+	const definedIn: Array<string> = []
+	/** `const X = Schema.Struct({ … })` here, or imported from a file beside this one: its fields and their source. */
+	const structOf = (name: string, domain = false): { readonly object: T.ObjectExpression; readonly source: string } | null => {
+		const imported = imports.get(name)
+		const defined = definedIn.find((other) => declarationsOf(other).declarations.has(name))
+		const found = declarations.has(name)
+			? { init: declarations.get(name), source }
+			: imported !== undefined && (domain || !imported.file.includes("/domain/"))
+				? { init: declarationsOf(imported.file).declarations.get(imported.name), source: declarationsOf(imported.file).source }
+				: defined === undefined
+					? undefined
+					: { init: declarationsOf(defined).declarations.get(name), source: declarationsOf(defined).source }
+		let init: T.Node | undefined = found?.init
+		while (init?.type === "CallExpression" && init.callee.type === "MemberExpression" && ["pipe", "annotate"].includes(memberName(init.callee.property) ?? "")) init = init.callee.object
+		if (found === undefined || init?.type !== "CallExpression" || init.callee.type !== "MemberExpression") return null
+		if (init.callee.object.type !== "Identifier" || init.callee.object.name !== "Schema" || memberName(init.callee.property) !== "Struct") return null
+		const object = init.arguments[0]
+		return object?.type === "ObjectExpression" ? { object, source: found.source } : null
 	}
 	const lookup = (name: string): T.Expression | undefined => {
 		const local = declarations.get(name)
@@ -405,13 +428,30 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	traverseFast(ast.program, (node) => {
 		if (node.type !== "CallExpression" || node.callee.type !== "MemberExpression") return
 		if (node.callee.object.type !== "Identifier" || node.callee.object.name !== "Html" || memberName(node.callee.property) !== "component") return
-		const options = node.arguments[0]
+		let options = node.arguments[0]
+		let own = { source, declarations: declarations as ReadonlyMap<string, T.Expression>, spread }
+		// `Html.component(CommandMenuLogic)`: a core file's `Definition.logic({ … })`, from `Component.define({ … })`
+		if (options?.type === "Identifier") {
+			const imported = imports.get(options.name)
+			if (imported === undefined) return
+			const other = declarationsOf(imported.file)
+			let init: T.Node | undefined = other.declarations.get(imported.name)
+			if (init?.type === "CallExpression" && init.callee.type === "MemberExpression" && memberName(init.callee.property) === "logic" && init.callee.object.type === "Identifier") {
+				init = other.declarations.get(init.callee.object.name)
+			}
+			if (init?.type !== "CallExpression" || init.arguments[0]?.type !== "ObjectExpression") return
+			options = init.arguments[0]
+			own = { source: other.source, declarations: other.declarations, spread: noSpreads }
+			definedIn.push(imported.file)
+		}
 		if (options?.type !== "ObjectExpression") return
+		const resolveOwn = (node: T.Node | undefined): T.Node | undefined =>
+			node?.type === "Identifier" ? (own.declarations.get(node.name) ?? node) : node
 		// `{ name: "X", ...definition }`: the spread object's fields count as the call's own
 		const fields = options.properties.flatMap((p): ReadonlyArray<T.ObjectProperty> => {
 			if (p.type === "ObjectProperty") return [p]
 			if (p.type !== "SpreadElement") return []
-			const spread = resolve(p.argument)
+			const spread = resolveOwn(p.argument)
 			return spread?.type === "ObjectExpression" ? spread.properties.filter((q): q is T.ObjectProperty => q.type === "ObjectProperty") : []
 		})
 		const field = (key: string) => fields.find((p) => memberName(p.key) === key)?.value
@@ -419,14 +459,14 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		if (name?.type !== "StringLiteral") return
 		const binding = bindings.get(node) ?? (exported.has(name.value) ? name.value : undefined)
 		if (binding === undefined) return
-		const props = objectArg(resolve(field("props")) as T.Node | undefined)
-		const events = objectArg(resolve(field("events")) as T.Node | undefined)
+		const props = objectArg(resolveOwn(field("props")) as T.Node | undefined)
+		const events = objectArg(resolveOwn(field("events")) as T.Node | undefined)
 		const slots = field("slots")
 		entries.push({
 			name: binding,
 			kind: "component",
-			props: props === null ? [] : propsFrom(props, source, spread),
-			events: events === null ? [] : eventsFrom(events, source, spread),
+			props: props === null ? [] : propsFrom(props, own.source, own.spread),
+			events: events === null ? [] : eventsFrom(events, own.source, own.spread),
 			slots: slots?.type === "ArrayExpression" ? slots.elements.flatMap((e) => (e?.type === "StringLiteral" ? [e.value] : [])) : [],
 			agent: agents.get(name.value) ?? agents.get(binding) ?? [],
 		})
@@ -488,6 +528,19 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		if (rows.length === 0) continue
 		entries.push({ name: component, kind: "function", props: rows, events: [], slots: [], agent: [] })
 	}
+	// the data the props take, and the data inside that: `messages: ConversationMessage[]`
+	const named = (rows: ReadonlyArray<ApiRow>) => rows.flatMap((row) => row.type.match(/\b[A-Z][A-Za-z0-9]*\b/gu) ?? [])
+	const queue = entries.flatMap((e) => named(e.props))
+	for (let i = 0; i < queue.length; i++) {
+		const name = queue[i]!
+		if (entries.some((e) => e.name === name)) continue
+		const struct = structOf(name)
+		if (struct === null) continue
+		const rows = propsFrom(struct.object, struct.source, spread)
+		if (rows.length === 0) continue
+		entries.push({ name, kind: "type", props: rows, events: [], slots: [], agent: [] })
+		queue.push(...named(rows))
+	}
 	// documented components first, then the rest, each in source order
 	return entries.filter((e) => e.props.length + e.events.length + e.agent.length > 0)
 }
@@ -519,7 +572,7 @@ export const buildApi = (): Readonly<Record<string, ApiItem>> => {
 			const brought = installed(registry.items, slug)
 			result[slug] = {
 				// configuration and stylesheets have no API to list
-				entries: sources.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf),
+				entries: sources.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf).filter((entry, i, all) => all.findIndex((e) => e.name === entry.name) === i),
 				styling: [...new Set(brought.flatMap((item) => item.files.map((file) => file.path)))].filter((path) => path.endsWith(".stylex.ts")).sort().flatMap(stylingOf),
 				files: [...new Set(brought.flatMap((item) => item.files).map((f) => f.target.replace(/^~\//u, "")))].filter((f) => !f.endsWith("/LICENSE")).sort(),
 				dependencies: [...new Set(brought.flatMap((item) => item.dependencies ?? []))].sort().map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),

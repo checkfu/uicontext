@@ -175,8 +175,8 @@ const apiSection = (slug: string) => {
 	return [
 		"## API reference",
 		...entries.map((entry) => [
-			single ? null : `### ${entry.name} (${entry.kind === "component" ? "component" : "view function"})`,
-			entry.props.length === 0 ? null : `**${entry.kind === "component" ? "Props" : "Options"}**\n\n${propsTable(entry)}`,
+			single ? null : `### ${entry.name} (${entry.kind === "component" ? "component" : entry.kind === "type" ? "type" : "view function"})`,
+			entry.props.length === 0 ? null : `**${entry.kind === "component" ? "Props" : entry.kind === "type" ? "Fields" : "Options"}**\n\n${propsTable(entry)}`,
 			entry.events.length === 0 ? null : `**Events**\n\n${table(["Event", "Payload", "Description"], entry.events.map((row) => [code(row.name, true), code(row.type, true), cell(row.description)]))}`,
 			entry.slots.length === 0 ? null : `**Slots**: ${entry.slots.map((slot) => code(slot)).join(", ")}`,
 			entry.agent.length === 0 ? null : `**Agent actions**\n\n${table(["Action", "Description"], entry.agent.map((action) => [`${code(action.name, true)}${action.consequential ? " (asks first)" : ""}`, cell(action.description)]))}`,

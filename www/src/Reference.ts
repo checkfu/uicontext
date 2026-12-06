@@ -39,10 +39,10 @@ const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<
 	// A Default column with nothing in it is noise: show it only when some prop has a default.
 	const defaults = entry.props.some((row) => row.default !== null)
 	return h.div.key(entry.name).attr("class", "api-entry").children(
-		single ? null : h.h3.attrs({ id: `api-${entry.name.toLowerCase()}` }).children(entry.name, h.span.attr("class", "api-kind").children(entry.kind === "component" ? "Component" : "View function")),
+		single ? null : h.h3.attrs({ id: `api-${entry.name.toLowerCase()}` }).children(entry.name, h.span.attr("class", "api-kind").children(entry.kind === "component" ? "Component" : entry.kind === "type" ? "Type" : "View function")),
 		...(entry.props.length === 0 ? [] : [
-			h.h4.children(entry.kind === "component" ? "Props" : "Options"),
-			Table(h, `${entry.name} ${entry.kind === "component" ? "props" : "options"}`, defaults ? ["Name", "Type", "Default", "Description"] : ["Name", "Type", "Description"], PropRows(h, entry.props, defaults), defaults ? "props" : "props api-table--no-default"),
+			h.h4.children(entry.kind === "component" ? "Props" : entry.kind === "type" ? "Fields" : "Options"),
+			Table(h, `${entry.name} ${entry.kind === "component" ? "props" : entry.kind === "type" ? "fields" : "options"}`, defaults ? ["Name", "Type", "Default", "Description"] : ["Name", "Type", "Description"], PropRows(h, entry.props, defaults), defaults ? "props" : "props api-table--no-default"),
 		]),
 		...(entry.events.length === 0 ? [] : [
 			h.h4.children("Events"),
