@@ -16,6 +16,9 @@ import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 // (one marked as the usual pick), every feature compared in a table, and the questions people ask
 // before they pay. The person's current plan says so instead of offering itself. A plan without a
 // price ("Talk to us") asks for contact. Choosing a plan is a request: the app opens checkout.
+//
+// Signed in, it changes the plan: pass `current` and `period`, and each other plan offers a switch.
+// `bare` drops the headline and the page's padding, for a dialog that names itself.
 
 export const BillingPeriod = Schema.Literals(["monthly", "yearly"])
 export type BillingPeriod = typeof BillingPeriod.Type
@@ -45,14 +48,19 @@ export const ComparisonGroup = Schema.Struct({ title: Schema.String, rows: Schem
 export const FaqEntry = Schema.Struct({ question: Schema.String, answer: Schema.String })
 
 export const PricingProps = Schema.Struct({
-	title: Schema.String,
+	/** the headline; left out with `bare` */
+	title: Schema.optional(Schema.String),
 	lede: Schema.optional(Schema.String),
 	currency: Schema.String,
 	plans: Schema.Array(PricingPlan),
 	comparison: Schema.optional(Schema.Array(ComparisonGroup)),
 	faq: Schema.optional(Schema.Array(FaqEntry)),
-	/** the signed-in workspace's plan, if any */
+	/** the signed-in workspace's plan, if any: its button says so, and the others offer a switch */
 	current: Schema.optional(Schema.String),
+	/** the period it opens on: the workspace's own when signed in; yearly by default */
+	period: Schema.optional(BillingPeriod),
+	/** no headline and no page padding, the plans side by side from 600px: inside a dialog */
+	bare: Schema.optional(Schema.Boolean),
 	locale: Schema.optional(Schema.String),
 	/** 2 when pricing is one section of a longer page: the title is an h2 and the plans' names h3s */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
@@ -90,6 +98,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, "@container (min-width: 720px)": 32 },
 		paddingBlock: { default: 40, "@container (min-width: 720px)": 64 },
 	},
+	columnBare: { gap: space.xl, paddingInline: 0, paddingBlock: 0 },
 	head: { display: "grid", justifyItems: "center", gap: space.lg, textAlign: "center" },
 	// every marketing section's headline: one size, the theme's display face and weight
 	title: { margin: 0, fontFamily: typography.displayFamily, fontSize: marketingType.title, lineHeight: 1.12, fontWeight: typography.displayWeight, letterSpacing: marketingType.tight, textWrap: "balance" },
@@ -105,6 +114,14 @@ const styles = stylex.create({
 		marginInline: "auto",
 		inlineSize: "100%",
 	},
+	plansBare: {
+		// one column per plan, however many
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px)": "none" },
+		gridAutoColumns: "minmax(0, 1fr)",
+		gridAutoFlow: { default: "row", "@container (min-width: 600px)": "column" },
+		maxWidth: { default: 440, "@container (min-width: 600px)": "none" },
+	},
+	planBare: { padding: space.xl, boxShadow: "none" },
 	// each card takes four rows of the list's grid, so names, prices, buttons and features line up across cards
 	plan: {
 		position: "relative",
@@ -132,7 +149,7 @@ const styles = stylex.create({
 	custom: { fontSize: 28, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.2 },
 	per: { fontSize: font.sm, color: color.muted, lineHeight: 1.35 },
 	was: { fontSize: font.sm, color: color.muted, textDecoration: "line-through", fontVariantNumeric: "tabular-nums" },
-	features: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, lineHeight: 1.45 },
+	features: { display: "grid", alignContent: "start", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, lineHeight: 1.45 },
 	feature: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, alignItems: "start" },
 	check: { color: color.success, marginTop: 1 },
 	featureLead: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontWeight: 500 },
@@ -226,7 +243,7 @@ export const Pricing = Html.component({
 	events: PricingEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: () => ({ period: "yearly" as const }),
+	init: ({ props }) => ({ period: props.period ?? "yearly" }),
 	update: {
 		PickedPeriod: ($, { period }) => $.evolve({ period: period === "monthly" ? "monthly" : "yearly" }),
 		ClickedPlan: ($, { plan }) => $.emit(PricingEvents.RequestedPlan({ plan, period: $.model.period })),
@@ -239,11 +256,14 @@ export const Pricing = Html.component({
 		const section = (props.headingLevel ?? props.level) === 2
 		const top = section ? h.h2 : h.h1
 		const sub = section ? h.h3 : h.h2
-		return (section ? h.section.attrs({ "aria-labelledby": "pricing-title", ...sx(styles.root) }) : h.div.attrs(sx(styles.root))).children(
-			h.div.attrs(sx(styles.column)).children(
+		const bare = props.bare === true
+		const signedIn = props.current !== undefined
+		const named = !bare && props.title !== undefined
+		return (section && named ? h.section.attrs({ "aria-labelledby": "pricing-title", ...sx(styles.root) }) : h.div.attrs(sx(styles.root))).children(
+			h.div.attrs(sx(styles.column, bare && styles.columnBare)).children(
 				h.header.attrs(sx(styles.head)).children(
-					top.attrs({ id: "pricing-title", ...sx(styles.title) }).children(props.title),
-					props.lede !== undefined && h.p.attrs(sx(styles.lede)).children(props.lede),
+					named && top.attrs({ id: "pricing-title", ...sx(styles.title) }).children(props.title),
+					!bare && props.lede !== undefined && h.p.attrs(sx(styles.lede)).children(props.lede),
 					h.div.attrs(sx(styles.period)).children(
 						SegmentedControl(h, {
 							label: "Billing period",
@@ -256,11 +276,17 @@ export const Pricing = Html.component({
 						saving > 0 && Badge(h, { tone: "success", pill: true }).children(`Save ${saving}% yearly`),
 					),
 				),
-				h.ul.attrs({ "aria-label": "Plans", ...sx(styles.list, styles.plans) }).children(
+				h.ul.attrs({ "aria-label": "Plans", ...sx(styles.list, styles.plans, bare && styles.plansBare) }).children(
 					props.plans.map((plan) => {
 						const price = yearly ? plan.yearly : plan.monthly
 						const current = plan.id === props.current
-						return h.li.key(plan.id).attrs({ "aria-labelledby": `plan-${plan.id}`, ...sx(styles.plan, plan.highlight && styles.planHighlight) }).children(
+						// the current plan at the other period is a switch of period
+						const kept = current && (props.period === undefined || props.period === period)
+						const action = kept ? "Current plan"
+							: current ? `Switch to ${period}`
+							: signedIn && price !== null ? `Switch to ${plan.name}`
+							: plan.cta
+						return h.li.key(plan.id).attrs({ "aria-labelledby": `plan-${plan.id}`, ...sx(styles.plan, bare && styles.planBare, plan.highlight && styles.planHighlight) }).children(
 							h.div.attrs(sx(styles.planHead)).children(
 								sub.attrs({ id: `plan-${plan.id}`, ...sx(styles.planName) }).children(
 									plan.name,
@@ -282,9 +308,9 @@ export const Pricing = Html.component({
 								price === 0 && plan.note !== undefined && h.span.attrs(sx(styles.per)).children(plan.note),
 							),
 							Button(h, { tone: plan.highlight === true ? "primary" : "neutral", size: "lg", style: styles.cta })
-								.disabled(current)
+								.disabled(kept)
 								.on("click", PricingMessage.ClickedPlan({ plan: plan.id }))
-								.children(current ? "Current plan" : plan.cta),
+								.children(action),
 							h.ul.attrs({ "aria-label": `${plan.name} includes`, ...sx(styles.features) }).children(
 								plan.features.map((feature, i) =>
 									i === 0 && feature.endsWith(", plus")

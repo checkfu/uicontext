@@ -23,23 +23,23 @@ const styles = stylex.create({
 	anchor: { scrollMarginBlockStart: 72 },
 })
 
-export interface LandingPageOptions<M> {
+export interface LandingPageOptions<M, R = never> {
 	readonly nav: SiteNavProps
 	readonly hero: HeroOptions<M>
 	readonly tour?: Parameters<typeof FeatureTabs<M>>[1]
 	readonly features?: Parameters<typeof FeatureGrid<M>>[1]
 	readonly stats?: Parameters<typeof Stats<M>>[1]
 	readonly testimonials?: Parameters<typeof Testimonials<M>>[1]
-	/** the Pricing block, with `headingLevel: 2` */
-	readonly pricing?: View.Content<M>
+	/** the Pricing block, with `headingLevel: 2`; a component that needs services (a router to open checkout) fits */
+	readonly pricing?: View.Content<M, R>
 	readonly faq?: Parameters<typeof Faq<M>>[1]
 	readonly cta?: Parameters<typeof CtaBanner<M>>[1]
 	readonly footer: Parameters<typeof FooterLarge<M>>[1]
 }
 
-const at = <M>(h: Html.H<M>, id: string, content: View.Content<M>) => h.div.key(id).attrs({ id, ...sx(styles.anchor) }).children(content)
+const at = <M, R>(h: Html.H<M>, id: string, content: View.Content<M, R>) => h.div.key(id).attrs({ id, ...sx(styles.anchor) }).children(content)
 
-export const LandingPage = <M>(h: Html.H<M>, options: LandingPageOptions<M>) =>
+export const LandingPage = <M, R = never>(h: Html.H<M>, options: LandingPageOptions<M, R>) =>
 	h.div.attrs(sx(styles.page)).children(
 		SiteNav(h, { key: "site-nav", props: { sticky: true, ...options.nav } }),
 		h.main.children(

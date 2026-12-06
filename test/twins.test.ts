@@ -78,6 +78,14 @@ describe("Markdown twins", () => {
 		expect(button).toContain("pnpm dlx shadcn@latest add https://uicontext.com/r/button.json")
 	})
 
+	it("shows a block wired up, from its preview", () => {
+		const billing = files.get("/blocks/billing.md") ?? ""
+		expect(billing).toContain("## Usage")
+		expect(billing).toContain("export const BillingPreview = ")
+		expect(billing).not.toContain("export const CheckoutPreview = ")
+		expect(files.get("/blocks/landing-page.md")).toContain("export const LandingPagePreview = ")
+	})
+
 	it("lists a template's pieces and structure", () => {
 		const template = files.get("/blocks/issue-tracker.md") ?? ""
 		for (const heading of ["## Screens", "## Pieces", "## Structure", "## Where your backend plugs in"]) expect(template).toContain(heading)

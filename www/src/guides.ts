@@ -161,6 +161,7 @@ export const app = createApp({
 })`
 
 const entry = `import "./ui/uicontext/app-setup/webmcp.ts"
+import "@fontsource-variable/inter"
 import "./base.css"
 import { app } from "./app.ts"
 
@@ -365,6 +366,8 @@ export const installation: Guide = {
 			] },
 			{ title: "Add the bootstrap and the shell", blocks: [
 				{ command: "npx shadcn@latest add https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json https://uicontext.com/r/sidebar.json", label: "Copy the bootstrap command" },
+				{ words: "And Inter, the face the type is tuned for. Without it, headlines fall back to the system's sans and read cramped." },
+				{ command: "npm install @fontsource-variable/inter", label: "Copy the font command" },
 			] },
 			{ title: "Write the routes, the app and the entry", blocks: [
 				{ words: "`src/routes.ts` lists the pages: one Home, and a catch-all for the rest." },

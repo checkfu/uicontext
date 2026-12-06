@@ -56,6 +56,22 @@ const Host = Html.component({
 		),
 })
 
+// accepts every invitation at once, as an app does once it's sent
+const AcceptingMessage = UiSchema.TaggedEnum({ Sent: {} })
+const Accepting = Html.component({
+	name: "Accepting",
+	model: Schema.Struct({ accepted: Schema.Boolean }),
+	message: AcceptingMessage,
+}).make({
+	init: () => ({ accepted: false }),
+	update: { Sent: ($) => $.evolve({ accepted: true }) },
+	view: (h, model) =>
+		Members(h, {
+			props: { ...base, outcome: model.accepted ? { _tag: "Accepted", request: "invite" } : null },
+			onEmit: { RequestedInvite: () => AcceptingMessage.Sent() },
+		}),
+})
+
 const heard = (root: TestHost.TestRoot<any, any, any, any>) => Locator.textOf(root.get(Locator.tag("output")))
 
 describe("K-MEMBERS", () => {
@@ -110,6 +126,25 @@ describe("K-MEMBERS", () => {
 				yield* TestHost.settle
 				expect(shown.all(Locator.attr("role", "status")).map((s) => Locator.textOf(s)).join(" ")).toContain("https://app.test/join/i1?code=k")
 				expect(shown.text()).toContain("Copy")
+			}),
+		))
+
+	it("empties the email once the invitation is accepted, and keeps the button's width as its words change", () =>
+		run(
+			Effect.gen(function* () {
+				const root = yield* TestHost.mount(Accepting, {})
+				yield* TestHost.settle
+				const field = () => root.get(Locator.attr("type", "email"))
+				Locator.fire(field(), "input", { value: "dee@example.com" })
+				yield* TestHost.settle
+				expect(field().props?.["value"]).toBe("dee@example.com")
+				Locator.fire(root.get(Locator.attr("aria-label", "Invite someone")), "submit", {})
+				yield* TestHost.settle
+				expect(field().props?.["value"] ?? "").toBe("")
+				// every label stays in the button; only the current one is read
+				const labels = root.all(Locator.tag("span")).filter((s) => ["Make invitation link", "Send invitation"].includes(Locator.textOf(s)))
+				expect(labels).toHaveLength(2)
+				expect(labels.filter((s) => s.attrs?.["aria-hidden"] === undefined).map((s) => Locator.textOf(s))).toEqual(["Make invitation link"])
 			}),
 		))
 

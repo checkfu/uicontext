@@ -15,7 +15,7 @@ import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.t
 import { templateThemes } from "../../tokens/source.ts"
 import { patterns } from "./AiInterfaces.ts"
 import { checkedBy, kb, kindLabel, report, summary } from "./Quality.ts"
-import { sourceText, templateFiles } from "./BlockSource.ts"
+import { blockUsage, sourceText, templateFiles } from "./BlockSource.ts"
 import { type CatalogItem, categories, componentOf, installCommand, sourceHref } from "./components.ts"
 import { type ContractSlug, contractOf } from "./ComponentContracts.ts"
 import { examplesOf, loadText } from "./examples/index.ts"
@@ -285,12 +285,14 @@ const blockTwin = async (slug: keyof typeof blocks) => {
 	const path = `/blocks/${slug}`
 	const files: ReadonlyArray<string> = [block.source, ...block.files]
 	const sources = await Promise.all(files.map(async (file) => fence(await sourceText(file), "ts", file)))
+	const usage = await blockUsage(slug)
 	return doc(
 		header(block.title, block.description, path),
 		`A screen in ${blockCategories[block.category].title}. Preview it at ${absolute(`${path}/preview`)}.`,
 		"## Installation",
 		install(slug),
 		["## Components used", (block.uses as ReadonlyArray<string>).map(itemLine).join("\n")],
+		usage !== undefined && ["## Usage", "The preview's own code: the block with sample data, answering what it asks the way an app does.", fence(usage)],
 		["## Source", files.length === 1 ? "As written in the repository:" : `As written in the repository. ${code(block.source)} is the screen; the other files are pieces it imports.`, ...sources],
 	)
 }

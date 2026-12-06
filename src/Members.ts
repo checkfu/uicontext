@@ -99,6 +99,8 @@ const invitingOf = (props: MembersProps) => pendingOf(props.outcome) === "invite
 
 const MembersModel = Schema.Struct({
 	email: Schema.String,
+	/** the email the last invitation went to; the field empties once the app accepts it */
+	sent: Schema.NullOr(Schema.String),
 	role: Schema.NullOr(Schema.String),
 	removing: Schema.NullOr(Schema.String),
 	copied: Schema.NullOr(Schema.Boolean),
@@ -108,6 +110,10 @@ const MembersModel = Schema.Struct({
 	shown: Schema.Number,
 })
 type MembersModel = typeof MembersModel.Type
+
+/** The invite field's text: empty once the invitation it holds is accepted, ready for the next one. */
+const emailOf = (props: MembersProps, model: MembersModel) =>
+	props.outcome?._tag === "Accepted" && props.outcome.request === "invite" && model.email === model.sent ? "" : model.email
 
 export const MembersMessage = UiSchema.TaggedEnum({
 	UpdatedEmail: { email: Schema.String },
@@ -235,7 +241,7 @@ const MembersAgent = Agent.contract({
 		SubmittedInvite: {
 			description: "Make an invitation link with the chosen email and role. Target: { email, role }",
 			consequential: true,
-			target: (model, props) => ({ email: model.email.trim(), role: inviteRoleOf(props, model) }),
+			target: (model, props) => ({ email: emailOf(props, model).trim(), role: inviteRoleOf(props, model) }),
 			enabled: (_m, p) => p.invite !== undefined && !invitingOf(p),
 		},
 		PickedRole: {
@@ -323,6 +329,9 @@ const styles = stylex.create({
 	name: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere" },
 	// emails often share a long domain, so the whole address wraps rather than losing its end
 	email: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
+	labels: { display: "grid" },
+	stacked: { gridArea: "1 / 1" },
+	unseen: { visibility: "hidden" },
 	tag: { fontSize: font.xs, color: color.faint },
 	expired: { fontSize: font.xs, color: color.warning, fontWeight: 500 },
 	role: {
@@ -388,16 +397,16 @@ export const Members = Html.component({
 	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, removing: null, copied: null }),
 }).make({
-	init: () => ({ email: "", role: null, removing: null, copied: null, query: "", shown: PAGE }),
+	init: () => ({ email: "", sent: null, role: null, removing: null, copied: null, query: "", shown: PAGE }),
 	subscriptions: ($) => [MembersAgent($)],
 	update: {
-		UpdatedEmail: ($, { email }) => $.evolve({ email }),
+		UpdatedEmail: ($, { email }) => $.evolve({ email, sent: null }),
 		PickedInviteRole: ($, { role }) => ($.props.invite?.roles.includes(role) === true ? $.evolve({ role }) : $.model),
 		SubmittedInvite: ($) =>
 			$.props.invite === undefined || invitingOf($.props)
 				? $.model
-				: $.evolve({ copied: null }).emit(
-						MembersEvents.RequestedInvite({ email: $.model.email.trim(), role: inviteRoleOf($.props, $.model) }),
+				: $.evolve({ copied: null, email: emailOf($.props, $.model), sent: emailOf($.props, $.model) }).emit(
+						MembersEvents.RequestedInvite({ email: emailOf($.props, $.model).trim(), role: inviteRoleOf($.props, $.model) }),
 					),
 		PickedRole: ($, { person, role }) =>
 			roleProblem($.props, person, role) === undefined && personOf($.props, person)?.role !== role && pendingOf($.props.outcome) !== person
@@ -615,6 +624,7 @@ export const Members = Html.component({
 				),
 			)
 
+		const email = emailOf(props, model)
 		const invite =
 			props.invite !== undefined &&
 			h.form
@@ -628,7 +638,7 @@ export const Members = Html.component({
 								h.label.attrs({ for: emailId, ...sx(styles.label) }).children(t(h, "members.emailOptional")),
 								h.input
 									.attrs({ id: emailId, type: "email", autocomplete: "off", placeholder: t(h, "members.nameExampleCom"), ...sx(field.input) })
-									.value(model.email)
+									.value(email)
 									.on("input", ({ value }) => MembersMessage.UpdatedEmail({ email: value })),
 							),
 						props.invite.roles.length > 1 &&
@@ -648,7 +658,17 @@ export const Members = Html.component({
 						h.button
 							.attrs({ type: "submit", ...sx(...buttonStyle({ tone: "primary", emphasis: "solid" })) })
 							.disabled(invitingOf(props))
-							.children(invitingOf(props) ? t(h, "members.makingTheLink") : (model.email.trim() === "" ? t(h, "members.makeInvitationLink") : t(h, "members.sendInvitation"))),
+							// every label in one cell, the current one shown: the button keeps the widest one's width
+							.children(h.span.attrs(sx(styles.labels)).children(
+								[
+									["making", t(h, "members.makingTheLink")],
+									["link", t(h, "members.makeInvitationLink")],
+									["send", t(h, "members.sendInvitation")],
+								].map(([key, text]) => {
+									const shown = key === (invitingOf(props) ? "making" : email.trim() === "" ? "link" : "send")
+									return h.span.key(key!).attrs({ "aria-hidden": shown ? undefined : "true", ...sx(styles.stacked, !shown && styles.unseen) }).children(text)
+								}),
+							)),
 					),
 					roleDescription !== undefined &&
 						props.invite.roles.length > 1 &&
