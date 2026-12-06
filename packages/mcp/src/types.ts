@@ -39,6 +39,8 @@ export interface Piece {
 	readonly example: { readonly file: string; readonly code: string } | null
 	/** the docs page's examples, by title */
 	readonly examples: ReadonlyArray<{ readonly title: string; readonly description: string }>
+	/** the token groups apps theme it by: `stylex.createTheme(group, { var: value })` around the piece */
+	readonly styling?: ReadonlyArray<{ readonly name: string; readonly file: string; readonly vars: ReadonlyArray<readonly [name: string, fallback: string, description: string]> }>
 	/** a block's source file, for reading after install */
 	readonly source?: string
 	/** an old install name: the piece it now installs */

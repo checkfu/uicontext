@@ -54,8 +54,10 @@ const related: ReadonlyArray<ReadonlyArray<string>> = [
 	["log", "run", "event", "trace", "terminal"],
 	["workflow", "automation", "flow", "trigger", "step"],
 	["automation", "workflow", "trigger", "run"],
-	["approval", "approve", "confirm", "decision", "consent", "permission"],
-	["approve", "approval", "confirm"],
+	["approval", "approve", "confirm", "confirmation", "decision", "consent", "permission"],
+	["translate", "translation", "language", "locale", "label", "i18n", "rtl"],
+	["language", "locale", "translation", "label"],
+	["approve", "approval", "confirm", "confirmation"],
 	["review", "approval", "diff", "change"],
 	["agent", "assistant", "bot", "ai", "llm"],
 	["assistant", "agent", "ai", "chat"],
@@ -269,7 +271,7 @@ const fieldLine = ([name, type, required, fallback, description]: ApiField) =>
 
 const partSection = (part: ApiPart) =>
 	[
-		`### ${part.name} (${part.kind === "component" ? "component" : part.kind === "type" ? "type" : "view function"})`,
+		`### ${part.name} (${part.kind})`,
 		part.props.length === 0 ? "" : `${part.kind === "component" ? "Props" : part.kind === "type" ? "Fields" : "Options"}:\n${part.props.map(fieldLine).join("\n")}`,
 		part.events.length === 0 ? "" : `Events it emits (handle in \`onEmit\`):\n${part.events.map(fieldLine).join("\n")}`,
 		part.slots.length === 0 ? "" : `Slots: ${part.slots.map((slot) => `\`${slot}\``).join(", ")}`,
@@ -298,10 +300,12 @@ export const formatPiece = (index: McpIndex, piece: Piece): string => {
 		const app = index.apps.find((a) => a.slug === piece.name)
 		if (app !== undefined) return formatApp(index, app)
 	}
-	const appNames = piece.apps.map((slug) => {
+	// a few apps say where to look; every app says nothing
+	const appNames = piece.apps.slice(0, 4).map((slug) => {
 		const app = index.apps.find((a) => a.slug === slug)
 		return app === undefined ? `\`${slug}\`` : `\`${slug}\` (${app.title})`
 	})
+	const moreApps = piece.apps.length - appNames.length
 	return [
 		`# ${piece.title} (\`${piece.name}\`)`,
 		piece.description,
@@ -316,11 +320,16 @@ export const formatPiece = (index: McpIndex, piece: Piece): string => {
 			piece.packages.length === 0 ? "" : ` Packages: ${piece.packages.map((name) => `\`${name}\``).join(", ")} (pin versions as in get_setup).`,
 		].join(""),
 		piece.uses.length === 0 ? "" : `Builds on (installed with it): ${piece.uses.map((name) => pieceLine(index, name)).join(", ")}.`,
-		appNames.length === 0 ? "" : `Used in these app templates: ${appNames.join(", ")}. Call get_app to see how.`,
+		appNames.length === 0 ? "" : `Used in app templates: ${appNames.join(", ")}${moreApps > 0 ? ` and ${moreApps} more` : ""}. Call get_app to see how.`,
 		piece.source === undefined ? "" : `Its screen is \`${piece.source.replace(/^src\//u, "src/ui/uicontext/components/")}\` once installed; read it for the props it takes.`,
-		piece.example === null ? "" : `## Example\nThe smallest working use, from \`${piece.example.file}\`:\n\n${fence(piece.example.code)}`,
+		piece.example === null ? "" : `## Example\n\n${fence(piece.example.code)}`,
 		piece.examples.length === 0 ? "" : `More examples on the docs page:\n${piece.examples.map((example) => `- ${example.title}${example.description === "" ? "" : `: ${example.description}`}`).join("\n")}`,
 		piece.api.length === 0 ? "" : `## API\n\n${piece.api.map(partSection).join("\n\n")}`,
+		piece.styling === undefined ? "" : [
+			"## Styling",
+			"Prefer a variant prop above. For other values, theme a group around the piece: `h.div.attrs(sx(stylex.createTheme(group, { var: value }))).children(piece)`.",
+			...piece.styling.map((group) => `- \`${group.name}\` from \`${group.file}\`: ${group.vars.map(([name, fallback]) => `\`${name}\` (${fallback})`).join(", ")}`),
+		].join("\n"),
 	].filter((line) => line !== "").join("\n\n")
 }
 

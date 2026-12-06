@@ -519,14 +519,23 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 			if (rows.length > 0) entries.push({ name, kind: "function", props: rows, events: [], slots: [], agent: [] })
 		}
 	}
+	// `export const screen = (root, options: ScreenOptions)`: the entry takes the function's own name
+	const exportedFunctions = ast.program.body.flatMap((statement) =>
+		statement.type === "ExportNamedDeclaration" && statement.declaration?.type === "VariableDeclaration"
+			? statement.declaration.declarations.flatMap((d) => (d.id.type === "Identifier" ? [d.id.name] : []))
+			: [])
 	for (const [name, declaration] of interfaces) {
 		// a private options interface isn't part of the item's API
 		if (!name.endsWith("Options") || documentedInterfaces.has(name) || !exportedInterfaces.has(name)) continue
-		const component = name.slice(0, -"Options".length)
-		if (component === "" || entries.some((e) => e.name === component)) continue
+		const base = name.slice(0, -"Options".length)
+		// the function it configures, by name; or, when that's named otherwise (`CiteChip` takes
+		// `CiteOptions`), the interface itself
+		const fn = exportedFunctions.find((f) => f.toLowerCase() === base.toLowerCase())
+		const component = fn ?? name
+		if (base === "" || entries.some((e) => e.name === component)) continue
 		const rows = interfaceRows(declaration.body, source, contextOf(declaration.typeParameters))
 		if (rows.length === 0) continue
-		entries.push({ name: component, kind: "function", props: rows, events: [], slots: [], agent: [] })
+		entries.push({ name: component, kind: fn === undefined ? "type" : "function", props: rows, events: [], slots: [], agent: [] })
 	}
 	// the data the props take, and the data inside that: `messages: ConversationMessage[]`
 	const named = (rows: ReadonlyArray<ApiRow>) => rows.flatMap((row) => row.type.match(/\b[A-Z][A-Za-z0-9]*\b/gu) ?? [])

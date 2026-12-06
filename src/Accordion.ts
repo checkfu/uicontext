@@ -117,7 +117,7 @@ export interface AccordionOptions<M, I extends AccordionItemData> {
 	/** Names the accordion among others in the same view; needed for more than one. */
 	readonly key?: string
 	readonly items: ReadonlyArray<I>
-	/** The values of the open items. The caller keeps them and stores what `onToggle` asks for. */
+	/** The values of the open items. The caller keeps them and stores what `onOpenChange` asks for. */
 	readonly open: ReadonlyArray<string>
 	/** Several items open at once; one at a time by default, so opening one closes the others. */
 	readonly multiple?: boolean
@@ -166,7 +166,7 @@ export interface DisclosureOptions<M, C extends View.Children<M>> {
 	readonly key?: string
 	/** The button's words: "Advanced options", "Show 3 earlier steps". */
 	readonly title: string
-	/** Whether it's open. The caller keeps it and stores what `onToggle` asks for. */
+	/** Whether it's open. The caller keeps it and stores what `onOpenChange` asks for. */
 	readonly open: boolean
 	readonly onOpenChange: (open: boolean) => M
 	readonly disabled?: boolean

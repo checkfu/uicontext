@@ -13,6 +13,7 @@ import { piecesOf } from "../www/templates.plugin.ts"
 import { buildApi, type ApiRow } from "./api-reference.ts"
 import { blockCategories, blocks } from "./blocks.ts"
 import { catalog, itemUrl, renamed, whenInstead } from "./catalog.ts"
+import { componentHref } from "../www/src/components.ts"
 import { starters } from "./starters.ts"
 import { buildItems } from "./registry-items.ts"
 
@@ -36,6 +37,8 @@ const install = (name: string) => `npx ${shadcn} add ${itemUrl(name)}`
 /** `effect@4.2.0` → `effect`, `@stylexjs/stylex@0.19.2` → `@stylexjs/stylex` */
 const packageName = (spec: string) => spec.replace(/^(@?[^@]+)@.*$/u, "$1")
 const field = (row: ApiRow): ApiField => [row.name, row.type, row.required, row.default, row.description]
+/** a prop kept only for old code: agents should write the new one */
+const current = (row: ApiRow) => !/^@deprecated\b/u.test(row.description)
 
 export const buildIndex = (): McpIndex => {
 	// the items as this checkout builds them, so a change that adds or removes one reads true before CI commits registry.json
@@ -63,7 +66,8 @@ export const buildIndex = (): McpIndex => {
 		const files = readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".still.ts")).sort()
 		const examples = files.flatMap((name) => {
 			const meta = exampleMetaOf(readFileSync(`${dir}/${name}`, "utf8"), `${dir}/${name}`).example
-			return meta === null ? [] : [{ order: meta.order ?? Number.MAX_SAFE_INTEGER, title: meta.title, description: meta.description ?? "" }]
+			// a title alone ("Worst case") tells an agent nothing
+			return meta === null || (meta.description ?? "") === "" ? [] : [{ order: meta.order ?? Number.MAX_SAFE_INTEGER, title: meta.title, description: meta.description ?? "" }]
 		}).sort((a, b) => a.order - b.order).map(({ title, description }) => ({ title, description }))
 		const usage = `${dir}/usage.ts`
 		const example = existsSync(usage) ? { file: usage, code: displaySource(readFileSync(usage, "utf8")) } : null
@@ -74,10 +78,29 @@ export const buildIndex = (): McpIndex => {
 		(api[slug]?.entries ?? []).map((entry) => ({
 			name: entry.name,
 			kind: entry.kind,
-			props: entry.props.map(field),
-			events: entry.events.map(field),
+			props: entry.props.filter(current).map(field),
+			events: entry.events.filter(current).map(field),
 			slots: entry.slots,
 			agent: entry.agent.map((action) => [action.name, action.description, action.consequential] as const),
+		}))
+
+	// every token group's file, where the install puts it: a group may come with a piece it builds on
+	const groupFiles = new Map<string, string>()
+	for (const item of registry.items) {
+		for (const file of item.files) {
+			if (!file.path.endsWith(".stylex.ts") || groupFiles.has(file.path)) continue
+			groupFiles.set(file.path, file.target.replace(/^~\//u, ""))
+		}
+	}
+	const groupFile = (name: string) =>
+		[...groupFiles].find(([path]) => new RegExp(`^export const ${name}\\b`, "mu").test(readFileSync(path, "utf8")))?.[1] ?? ""
+
+	/** Its token groups, with the installed file that exports each. */
+	const stylingOf = (slug: string) =>
+		(api[slug]?.styling ?? []).map((group) => ({
+			name: group.name,
+			file: groupFile(group.name),
+			vars: group.vars.map((v) => [v.name, v.default, v.description] as const),
 		}))
 
 	/** Other catalog pieces whose files this item installs: what it builds on. */
@@ -126,11 +149,12 @@ export const buildIndex = (): McpIndex => {
 			...base,
 			kind: "component",
 			category: group,
-			url: `${site}/docs/components/${slug}`,
+			url: `${site}${componentHref(slug)}`,
 			uses: usesOf(item),
 			apps: appsOf(slug),
 			api: apiOf(slug),
 			...examplesOf(slug),
+			...((api[slug]?.styling ?? []).length === 0 ? {} : { styling: stylingOf(slug) }),
 			...(now === undefined ? {} : { renamedTo: now }),
 			...(whenInstead[slug] === undefined ? {} : { instead: whenInstead[slug] }),
 		}

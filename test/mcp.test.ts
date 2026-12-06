@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { describe, expect, it } from "vitest"
 import { formatSetup, makeSearcher } from "../packages/mcp/src/query.ts"
 import { makeWorker } from "../packages/mcp/src/worker.ts"
 import { buildIndex } from "../scripts/mcp-index.ts"
-import { catalog } from "../scripts/catalog.ts"
+import { catalog, itemUrl } from "../scripts/catalog.ts"
+import { componentHref } from "../www/src/components.ts"
 import { buildItems } from "../scripts/registry-items.ts"
 import { displaySource } from "../www/src/exampleText.ts"
 import { searchCases } from "./mcp-search-cases.ts"
@@ -12,6 +13,16 @@ import { searchCases } from "./mcp-search-cases.ts"
 const index = buildIndex()
 const registry = { items: buildItems() }
 const names = new Set(index.pieces.map((piece) => piece.name))
+
+/** What a source file exports by name: declarations, and names re-exported in braces. */
+const exportsOf = (file: string) => {
+	const source = readFileSync(file, "utf8")
+	const declared = [...source.matchAll(/^export (?:declare )?(?:const|let|function|interface|type|class|enum) (\w+)/gmu)].map((m) => m[1]!)
+	const listed = [...source.matchAll(/^export (?:type )?\{([^}]*)\}/gmu)].flatMap((m) => m[1]!.split(",").map((part) => part.trim().split(/\s+as\s+/u).at(-1)!.replace(/^type\s+/u, "")))
+	return new Set([...declared, ...listed].filter((name) => name !== ""))
+}
+/** Where an example's import lives in this repository. */
+const sourceOf = (path: string) => path.replace(/^(?:\.\/ui\/uicontext\/components|src\/ui\/uicontext\/components)\//u, "src/")
 
 describe("the MCP index", () => {
 	it("covers every registry item", () => {
@@ -30,6 +41,55 @@ describe("the MCP index", () => {
 			expect(piece.example.code, piece.name).toMatch(/(?:from |import )"\.\/ui\/uicontext\//u)
 			expect(piece.example.code, piece.name).not.toContain("../../../")
 		}
+	})
+
+	it("matches the catalog: every piece's name, words, install command and docs page", () => {
+		const slugs = Object.values(catalog).flatMap((group) => Object.entries(group))
+		for (const [slug, [title, description]] of slugs) {
+			const piece = index.pieces.find((p) => p.name === slug)
+			expect(piece, slug).toBeDefined()
+			expect([piece!.title, piece!.description], slug).toEqual([title, description])
+			expect(piece!.install, slug).toBe(`npx shadcn@latest add ${itemUrl(slug)}`)
+			expect(piece!.url, slug).toBe(`https://uicontext.com${componentHref(slug)}`)
+		}
+		const components = index.pieces.filter((p) => p.kind === "component" && p.renamedTo === undefined).map((p) => p.name)
+		expect(components.sort()).toEqual(slugs.map(([slug]) => slug).sort())
+	})
+
+	it("names only what the source exports today: no renamed parts, imports or callbacks, no deprecated props", () => {
+		const stale: Array<string> = []
+		// a part may be a type from a piece it builds on; a renamed one is exported nowhere. A type
+		// may be the private shape of a prop, described but not imported.
+		const sources = [...new Set(registry.items.flatMap((i) => i.files.map((f) => f.path)))].filter((path) => path.endsWith(".ts"))
+		const exported = new Set(sources.flatMap((path) => [...exportsOf(path)]))
+		const declared = new Set(sources.flatMap((path) => [...readFileSync(path, "utf8").matchAll(/^(?:export )?(?:const|interface|type) (\w+)/gmu)].map((m) => m[1]!)))
+		for (const piece of index.pieces) {
+			for (const part of piece.api) {
+				if (!(part.kind === "type" ? declared : exported).has(part.name)) stale.push(`${piece.name}: ${part.name} isn't in the source`)
+				const own = new Set([...part.props, ...part.events].map(([name]) => name))
+				for (const [name, , , , words] of [...part.props, ...part.events]) {
+					if (/^@deprecated\b/u.test(words)) stale.push(`${piece.name}: ${part.name}.${name} is deprecated`)
+					// a callback a description names is one the part has (`onBlur` is a Form mode)
+					for (const [, callback] of words.matchAll(/`(on[A-Z]\w*)`/gu)) if (!own.has(callback!) && callback !== "onBlur") stale.push(`${piece.name}: ${part.name}.${name} names ${callback}`)
+				}
+			}
+			for (const [, list, from] of (piece.example?.code ?? "").matchAll(/^import (?:type )?\{([^}]*)\} from "(\.\/ui\/uicontext\/components\/[^"]+)"/gmu)) {
+				const file = sourceOf(from!)
+				if (!existsSync(file)) {
+					stale.push(`${piece.name}: example imports ${from}`)
+					continue
+				}
+				const has = exportsOf(file)
+				for (const name of list!.split(",").map((n) => n.trim().replace(/^type\s+/u, "").split(/\s+as\s+/u)[0]!).filter((n) => n !== "")) {
+					if (!has.has(name)) stale.push(`${piece.name}: example imports ${name} from ${from}`)
+				}
+			}
+			for (const group of piece.styling ?? []) {
+				const file = sourceOf(group.file)
+				if (!existsSync(file) || !exportsOf(file).has(group.name)) stale.push(`${piece.name}: ${group.name} isn't in ${group.file}`)
+			}
+		}
+		expect(stale).toEqual([])
 	})
 
 	it("points only at pieces and apps that exist", () => {

@@ -25,4 +25,7 @@ export const searchCases: ReadonlyArray<readonly [query: string, expected: Reado
 	["rich text editor with slash commands", ["editor"]],
 	["sign in page with email and password", ["sign-in-form", "sign-in"]],
 	["switch between the models that answer", ["model-picker"]],
+	["approve an agent's tool call", ["tool-confirmation", "approval"]],
+	["translate the UI into French", ["locale", "french-labels"]],
+	["test my app's pages like a person would", ["testing"]],
 ]
