@@ -1,6 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Glyph.ts"
@@ -9,7 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
@@ -51,14 +52,6 @@ const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
-	tabs: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
-	tab: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
-		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", fontVariantNumeric: "tabular-nums",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
-	},
-	tabOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.xl, paddingBlock: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	check: { inlineSize: 18, blockSize: 18, marginBlockStart: 2, accentColor: color.accent, cursor: "pointer" },
@@ -110,14 +103,16 @@ export const SavedPageNoDeps = Html.component({
 		const open = items.filter((x) => !x.done).toSorted((a, b) => Number(isDue(b.remindAt)) - Number(isDue(a.remindAt)))
 		const done = items.filter((x) => x.done)
 		const shown = model.filter === "open" ? open : done
-		const tab = (filter: "open" | "done", label: string, n: number) =>
-			h.button.key(filter).attrs({ type: "button", "aria-pressed": `${model.filter === filter}`, ...sx(styles.tab, model.filter === filter && styles.tabOn) })
-				.on("click", SavedPageMessage.ClickedFilter({ filter }))
-				.children(label, h.span.attrs({ "aria-hidden": "true" }).children(n === 0 ? "" : String(n)))
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Saved"),
-				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.tabs) }).children(tab("open", "In progress", open.length), tab("done", "Done", done.length)),
+				SegmentedControl(h, {
+					label: "Show",
+					size: "sm",
+					value: model.filter,
+					options: [{ value: "open", label: "In progress", count: open.length }, { value: "done", label: "Done", count: done.length }],
+					onChange: (filter) => SavedPageMessage.ClickedFilter({ filter: filter === "done" ? "done" : "open" }),
+				}),
 			),
 			!AsyncResult.isSuccess(result)
 				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading saved messages", shape: "rows", count: 3 }))

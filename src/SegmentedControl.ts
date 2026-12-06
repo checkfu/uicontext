@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { RadioGroup as KitRadioGroup } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
+import { formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
@@ -22,6 +23,8 @@ export interface Segment {
 	readonly label: string
 	/** a short glyph before the label, such as "☰"; hidden from screen readers */
 	readonly icon?: string
+	/** How many it holds, after the label: "In progress 3". None shows for 0. */
+	readonly count?: number
 	readonly disabled?: boolean
 }
 
@@ -96,6 +99,7 @@ const styles = stylex.create({
 	segmentSm: { paddingInline: space.md, fontSize: font.xs },
 	text: { overflow: "hidden", textOverflow: "ellipsis" },
 	icon: { flexShrink: 0, fontSize: font.sm, lineHeight: 1 },
+	count: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 
 // The indicator's width for each number of segments, and its offset for each place: one segment
@@ -197,6 +201,7 @@ export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptio
 								segment.icon !== undefined &&
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(segment.icon),
 								h.span.attrs(sx(styles.text)).children(segment.label),
+								segment.count !== undefined && segment.count > 0 && h.span.attrs(sx(styles.count)).children(formatNumber(segment.count)),
 							),
 					),
 				),

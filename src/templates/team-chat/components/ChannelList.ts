@@ -2,6 +2,7 @@ import { Component, UiSchema } from "effect/ui"
 import { iconStroke } from "../../../IconStroke.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
@@ -94,20 +95,6 @@ const styles = stylex.create({
 	titles: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, minWidth: 0 },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	count: { flexShrink: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	segmented: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
-	segment: {
-		...pressable,
-		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 36 },
-		paddingInline: space.md,
-		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
-		backgroundColor: "transparent",
-		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
-		fontFamily: "inherit",
-		fontSize: font.sm,
-		fontWeight: 500,
-	},
-	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
 	// the table: a real table on a wide frame, stacked cards on a narrow one
 	table: { inlineSize: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: font.sm, display: { default: "table", [narrow]: "block" } },
 	thead: { display: { default: "table-header-group", [narrow]: "none" } },
@@ -479,12 +466,13 @@ export const ChannelList = Html.component({
 						h.h2.attrs(sx(styles.title)).children(list.title),
 						h.span.attrs(sx(styles.count)).children(formatCount(list.items.length, "item")),
 					),
-					h.div.attrs({ role: "group", "aria-label": "View", ...sx(styles.segmented) }).children(
-						...(["table", "board"] as const).map((v) =>
-							h.button.key(v).attrs({ type: "button", "aria-pressed": `${v === view}`, ...sx(styles.segment, v === view && styles.segmentOn) })
-								.on("click", ChannelListMessage.ClickedView({ view: v }))
-								.children(v === "table" ? "Table" : "Board")),
-					),
+					SegmentedControl(h, {
+						label: "View",
+						size: "sm",
+						value: view,
+						options: [{ value: "table", label: "Table" }, { value: "board", label: "Board" }],
+						onChange: (v) => ChannelListMessage.ClickedView({ view: v === "board" ? "board" : "table" }),
+					}),
 					Button(h, { size: "sm", tone: "primary" }).on("click", ChannelListMessage.ClickedAddItem({ status: "todo" })).children("Add item"),
 				),
 				view === "table" ? table : board,
