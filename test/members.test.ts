@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
+import { only } from "../src/Emit.ts"
 import { Members, type MembersProps } from "../src/Members.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
@@ -68,7 +69,7 @@ const Accepting = Html.component({
 	view: (h, model) =>
 		Members(h, {
 			props: { ...base, outcome: model.accepted ? { _tag: "Accepted", request: "invite" } : null },
-			onEmit: { RequestedInvite: () => AcceptingMessage.Sent() },
+			onEmit: only({ RequestedInvite: () => AcceptingMessage.Sent() }),
 		}),
 })
 
