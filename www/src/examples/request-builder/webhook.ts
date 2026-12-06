@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { only } from "../../../../src/Emit.ts"
 import { HttpRequest, RequestBuilder } from "../../../../src/RequestBuilder.ts"
 import { sx } from "../../../../src/Sx.ts"
 
@@ -44,7 +45,7 @@ export const FailedDelivery = Html.component({
 						body: "<html><body><h1>502 Bad Gateway</h1>The upstream server timed out after 30 seconds.</body></html>",
 					},
 				},
-				onEmit: { RequestedChange: ({ value }) => Message.Edited({ request: value }) },
+				onEmit: only({ RequestedChange: ({ value }) => Message.Edited({ request: value }) }),
 			}),
 		),
 })
