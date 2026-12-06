@@ -33,8 +33,8 @@ const styles = stylex.create({
 		// edges when the frame runs past them. With no frame, the whole screen.
 		insetBlockStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame top, 0px))" },
 		insetBlockEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame bottom, 0px))" },
-		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame start, 0px))" },
-		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame end, 0px))" },
+		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame self-start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame self-end, 0px))" },
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "opacity",
@@ -47,8 +47,8 @@ const styles = stylex.create({
 		position: "fixed",
 		insetBlockStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame top, 0px))" },
 		insetBlockEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame bottom, 0px))" },
-		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame start, 0px))" },
-		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame end, 0px))" },
+		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame self-start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame self-end, 0px))" },
 		display: "grid",
 		// one definite cell, so the window's height can be a share of the frame's
 		gridTemplateRows: "minmax(0, 1fr)",

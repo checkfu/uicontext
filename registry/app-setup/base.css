@@ -146,4 +146,8 @@ body {
 	pre {
 		font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 	}
+	/* Japanese has no spaces, so a line may break mid-word; under lang="ja" it breaks between phrases */
+	:lang(ja) {
+		word-break: auto-phrase;
+	}
 }

@@ -4,6 +4,10 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { countLabel, directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
 import { de } from "../src/locale/de.ts"
+import { fr } from "../src/locale/fr.ts"
+import { es } from "../src/locale/es.ts"
+import { ja } from "../src/locale/ja.ts"
+import { ar } from "../src/locale/ar.ts"
 import { PivotTable } from "../src/PivotTable.ts"
 import { RunHistory } from "../src/Runs.ts"
 import { DatePicker } from "../src/DatePicker.ts"
@@ -98,9 +102,24 @@ describe("locale", () => {
 		expect(t({}, key as never)).toBe(en[key].replaceAll(/\{\w+\}/gu, (m) => m))
 	})
 
-	it("gives the German every English key, with the same placeholders", () => {
+	// a language may add plural forms English lacks (Arabic's zero, two, few and many), and its "one"
+	// may name the one without the number ("بطاقة واحدة")
+	it.each([["German", de], ["French", fr], ["Spanish", es], ["Japanese", ja], ["Arabic", ar]] as const)("gives the %s every English key, with the same placeholders", (_, labels) => {
 		const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1]).sort()
-		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
-		for (const [key, text] of Object.entries(en)) expect(holes((de as Record<string, string>)[key] ?? ""), key).toEqual(holes(text))
+		const own = labels as Record<string, string>
+		const extra = Object.keys(own).filter((key) => !(key in en))
+		expect(extra.filter((key) => !/^count\.\w+\.(zero|two|few|many)$/u.test(key) || !(`${key.replace(/\.\w+$/u, "")}.other` in en))).toEqual([])
+		expect(Object.keys(en).filter((key) => !(key in own))).toEqual([])
+		for (const [key, text] of Object.entries(en)) {
+			const theirs = holes(own[key] ?? "")
+			if (/^count\.\w+\.one$/u.test(key) && theirs.length === 0) continue
+			expect(theirs, key).toEqual(holes(text))
+		}
+		for (const key of extra) expect(holes(own[key]!).filter((hole) => hole !== "n"), key).toEqual([])
+	})
+
+	it("reads Arabic right to left from the language alone", () => {
+		expect(directionOf("ar-EG")).toBe("rtl")
+		expect(directionOf("ja-JP")).toBe("ltr")
 	})
 })
