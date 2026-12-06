@@ -33,6 +33,7 @@ export interface Guide {
 
 
 const variantExample = `// a variant: a prop from a short list
+// the Data Grid, from Table.ts
 Table(h, { props: { label: "Deals", records, fields, density: "comfortable" } })
 
 // a token group: themed around the piece
@@ -74,7 +75,7 @@ export const intro: Guide = {
 			{ words: "Components never fetch or save data. They show what you pass in and ask for changes with events. Your app decides, then answers with an outcome." },
 		] },
 		{ id: "customize", title: "Customize a piece", blocks: [
-			{ words: "A view function such as `Button` takes a `style` and applies it last. A stateful component such as `Table` takes data, so it offers three ways in. Use the first one that fits." },
+			{ words: "A view function such as `Button` takes a `style` and applies it last. A stateful component such as the Data Grid (`Table`) takes data, so it offers three ways in. Use the first one that fits." },
 			{ terms: [
 				["A variant", "A choice from a short list, set as a prop: `density`, `size`, `tone`. It's typed and agents can see it."],
 				["A token group", "A value that isn't a short list, such as a column width or a chart color. Set it with `stylex.createTheme` on an element around the piece. The Styling section of a component's API reference lists its groups."],

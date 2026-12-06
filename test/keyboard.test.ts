@@ -67,6 +67,7 @@ describe("Keyboard tables", () => {
 		const does = (slug: string) => (keyboardOf(slug) ?? []).map((row) => row.does)
 		expect(does("record-list")).toContain("Next record")
 		expect(does("data-grid")).toContain("Fill down from the range's top row, or from the row above")
-		expect(keyboardOf("table")).toBe(keyboardOf("data-grid"))
+		// the read-only Table takes no keys of its own; the Data Grid does
+		expect(keyboardOf("table")).toBeUndefined()
 	})
 })

@@ -3,7 +3,7 @@ import type { Guide } from "./guides.ts"
 // The Testing page's words, as data: the page renders it and its Markdown twin prints it.
 
 const browserExample = `import { userEvent } from "vitest/browser"
-import { screen } from "./ui/uicontext/testing/Screen.ts"
+import { screen } from "./ui/uicontext/components/testing/Screen.ts"
 
 it("merges a ticket into the one picked", async () => {
   const ui = screen(document, { user: userEvent })
@@ -16,7 +16,7 @@ it("merges a ticket into the one picked", async () => {
 })`
 
 const agentsExample = `import { TestHost } from "effect/ui/testing"
-import { testAgents } from "./ui/uicontext/testing/Agents.ts"
+import { testAgents } from "./ui/uicontext/components/testing/Agents.ts"
 
 it("sets an issue's status", () =>
   Effect.gen(function* () {

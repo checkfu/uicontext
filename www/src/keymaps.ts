@@ -333,7 +333,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 }
 
 /** Pages that show the same component under another name. */
-const same: Readonly<Record<string, string>> = { table: "data-grid", "date-time-picker": "date-picker" }
+const same: Readonly<Record<string, string>> = { "date-time-picker": "date-picker" }
 
 /** The Keyboard table for a component page, or undefined when it takes no keys of its own. */
 export const keyboardOf = (slug: string): ReadonlyArray<KeyRow> | undefined => {

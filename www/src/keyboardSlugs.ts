@@ -6,7 +6,7 @@ const slugs = new Set([
 	"segmented-control", "radio-group", "rating", "accordion", "slider", "number-input", "one-time-code", "carousel",
 	"resizable-panels", "toast", "date-field", "date-picker", "date-range-picker", "date-time-picker", "page-tree", "sidebar",
 	"menubar",
-	"layer-tree", "record-list", "board", "data-grid", "table", "calendar", "timeline", "editor", "composer", "comments",
+	"layer-tree", "record-list", "board", "data-grid", "calendar", "timeline", "editor", "composer", "comments",
 	"canvas", "canvas",
 	"action-toolbar", "navigation-menu",
 	"multi-select", "context-menu", "toggle-group", "tree-view",
