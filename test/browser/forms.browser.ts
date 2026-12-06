@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
+import { FormField, Input } from "../../src/FormControls.ts"
 import { fieldId, make } from "../../src/forms/Form.ts"
 import { CreateWorkspaceForm } from "../../www/src/examples/form/demo.ts"
 import { WorkspaceSettingsPage } from "../../www/src/examples/form-layout/demo.ts"
@@ -191,4 +192,44 @@ it("onboarding: Continue checks only this step, Skip goes to the review, and a r
 	mounted.push(again)
 	await until(() => text(again.root, "#onboarding-step-title") === "Review" && (again.root.textContent ?? "").includes("Picked up where you left off."), "the draft is picked up")
 	localStorage.removeItem("uicontext:draft:onboarding-example")
+})
+
+// Leaving a field for Save shows its error on blur. The error must not push Save away mid-press, or
+// the press lands beside the button and the form never submits.
+const Pressed = make(Schema.Struct({ name: Schema.Trim.check(Schema.isNonEmpty({ message: "Name the plant" })) }))
+const PressedMessage = UiSchema.TaggedEnum({ Typed: { value: Schema.String }, Blurred: {}, Submitted: {} })
+const PressedForm = Html.component({
+	name: "PressedForm",
+	model: Schema.Struct({ form: Pressed.State, submits: Schema.Number }),
+	message: PressedMessage,
+}).make({
+	init: () => ({ form: Pressed.init({ name: "" }), submits: 0 }),
+	update: {
+		Typed: ($, { value }) => $.evolve({ form: (form) => Pressed.change(form, "name", value) }),
+		Blurred: ($) => $.evolve({ form: (form) => Pressed.blur(form, "name") }),
+		Submitted: ($) => $.evolve({ form: (form) => Pressed.submit(form), submits: (n) => n + 1 }),
+	},
+	view: (h, { form, submits }) => {
+		const name = Pressed.validate(form).field("name")
+		return h.form.attrs({ novalidate: "", "data-submits": String(submits) }).on("submit", PressedMessage.Submitted()).children(
+			FormField(h, { id: fieldId("pressed", "name"), label: "Name", required: true, ...(name.error === undefined ? {} : { error: name.error }) }, (attrs) =>
+				Input(h, { invalid: name.error !== undefined }).attrs(attrs).value(form.values.name)
+					.on("input", ({ value }) => PressedMessage.Typed({ value }))
+					.on("blur", PressedMessage.Blurred())),
+			h.button.attrs({ type: "submit" }).children("Save"),
+		)
+	},
+})
+
+it("a press on Save that blurs an empty required field still submits", async () => {
+	const m = mount(PressedForm, {}, { width: 420, height: 300 })
+	mounted.push(m)
+	const name = await find<HTMLInputElement>(m.root, "#pressed-name")
+	await userEvent.click(name)
+	const save = await find<HTMLButtonElement>(m.root, "button[type=submit]")
+	const before = save.getBoundingClientRect().top
+	await userEvent.click(save)
+	await until(() => text(m.root, "#pressed-name-error") === "Name the plant", "the blur shows the error")
+	expect(save.getBoundingClientRect().top).toBe(before)
+	await until(() => m.root.querySelector("form")?.getAttribute("data-submits") === "1", "the press submits")
 })

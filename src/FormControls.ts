@@ -52,6 +52,9 @@ const styles = stylex.create({
 	inlineLabel: { gridRow: "1", fontWeight: 400, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	error: { display: "flex", alignItems: "flex-start", gap: space.xs, margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
+	// the error's line, held open while there's no error, so the first error doesn't move what's below
+	// a line of its text, or the 14px icon nudged 2px down where that is taller
+	reserved: { margin: 0, fontSize: font.sm, minBlockSize: "max(1lh, 16px)" },
 	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
 	control: {
 		boxSizing: "border-box",
@@ -246,6 +249,12 @@ export interface FieldOptions {
 	/** Where an async check stands, in the error's place while there's no error: "Checking…", "acme is available". */
 	readonly status?: { readonly tone: "pending" | "success"; readonly text: string }
 	/**
+	 * Keeps a line under the control for the error while there's none, so an error shown on blur
+	 * doesn't push what's below (a Save someone is pressing) out from under the pointer. On by
+	 * default for a required stacked field; turn it on for one with other checks, such as an email.
+	 */
+	readonly reserveError?: boolean
+	/**
 	 * where the label sits: above the control (text fields, selects, a radio group), or beside it, with
 	 * the control first (a checkbox) or last (a switch in a settings row); `stacked` by default
 	 */
@@ -289,6 +298,7 @@ export const FormField = <M, C extends View.Input<M, unknown>>(
 	control: (attrs: FieldControlAttrs) => C,
 ) => {
 	const { id, label, description, error, hint, hintOver = false, required = false, optional = false, status, layout = "stacked", group = false, style } = options
+	const reserve = layout === "stacked" && (options.reserveError ?? required)
 	const descriptionId = description ? `${id}-description` : undefined
 	const errorId = error ? `${id}-error` : undefined
 	const tone = errorId !== undefined ? "error" : status?.tone
@@ -326,7 +336,7 @@ export const FormField = <M, C extends View.Input<M, unknown>>(
 			id: `${id}-error`,
 			role: "status",
 			...sx(
-				tone === undefined ? styles.empty : tone === "error" ? styles.error : styles.status,
+				tone === undefined ? (reserve ? styles.reserved : styles.empty) : tone === "error" ? styles.error : styles.status,
 				tone === "success" && styles.statusSuccess,
 				tone !== undefined && text,
 			),
