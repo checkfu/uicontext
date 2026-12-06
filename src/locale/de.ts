@@ -2719,6 +2719,8 @@ export const de: Translation = {
 	"variantEditor.anotherVariantHasThis": "Eine andere Variante hat diese SKU",
 	"variantEditor.changeTheSelectedVariants": "Ausgewählte Varianten ändern",
 	"variantEditor.clear": "Löschen",
+	"variantEditor.compareAt": "Vergleichspreis",
+	"variantEditor.compareAtAbovePrice": "Über dem Preis angeben oder leer lassen",
 	"variantEditor.fillSkus": "SKUs ausfüllen",
 	"variantEditor.lengthSelected": "{length} ausgewählt",
 	"variantEditor.name": "Name",

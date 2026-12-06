@@ -37,6 +37,18 @@ describe("variant editor", () => {
 		expect(textOf(html)).toContain("4 variants · 4 offered")
 		expect(textOf(html)).toContain("S · 2")
 	})
+
+	it("takes a compare-at price, marked when it isn't above the price, and keeps fixed options' names", async () => {
+		const value = { options, variants: rebuildVariants(options, [], 48).map((v, i) => ({ ...v, compareAt: i === 0 ? 40 : 60 })) }
+		const html = await ssr(page((h) => VariantEditor(h, {
+			props: { label: "Variants", value, price: 48, locale: "en-US", compareAt: true, fixedOptions: true, suggestions: { Size: ["S", "M", "L"] } },
+		})), {})
+		expect(html).toContain("aria-label=\"Compare at, S / Black\"")
+		expect(html.match(/aria-label="Compare at, [^"]+"[^>]*aria-invalid="true"|aria-invalid="true"[^>]*aria-label="Compare at, [^"]+"/g)?.length).toBe(1)
+		// no name fields or Remove buttons: the app owns the options
+		expect(textOf(html)).not.toContain("Remove")
+		expect(textOf(html)).not.toContain("Add another option")
+	})
 })
 
 describe("tree select", () => {

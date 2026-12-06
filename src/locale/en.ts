@@ -2718,6 +2718,8 @@ export const en = {
 	"variantEditor.anotherVariantHasThis": "Another variant has this SKU",
 	"variantEditor.changeTheSelectedVariants": "Change the selected variants",
 	"variantEditor.clear": "Clear",
+	"variantEditor.compareAt": "Compare at",
+	"variantEditor.compareAtAbovePrice": "Set it above the price, or leave it empty",
 	"variantEditor.fillSkus": "Fill SKUs",
 	"variantEditor.lengthSelected": "{length} selected",
 	"variantEditor.name": "Name",

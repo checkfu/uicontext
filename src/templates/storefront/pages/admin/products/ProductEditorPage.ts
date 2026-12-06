@@ -5,7 +5,6 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
-import { Checkbox } from "../../../../../Checkbox.ts"
 import { FormField, Input, InputGroup, inGroup, Select, Textarea } from "../../../../../FormControls.ts"
 import { FieldGrid, FormBody, FormSection, fullRow, SaveBar } from "../../../../../forms/FormLayout.ts"
 import { QueryView } from "../../../../../QueryView.ts"
@@ -14,14 +13,14 @@ import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
 import { TagInput } from "../../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
-import { color, corner, density, font, space, stroke } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { admin } from "../../../components/admin.ts"
-import { Dot } from "../../../components/Bits.ts"
 import { ProductImage } from "../../../components/ProductArt.ts"
 import { count, money, palette, parseMoney, sizeOrder } from "../../../domain/Shop.ts"
 import { CatalogTag, Kind, Media, type Product, ProductDraft, type Variant } from "../../../domain/Store.ts"
+import { VariantEditor, VariantSet } from "../../../../../VariantEditor.ts"
 import { GetAdminProduct } from "../../../queries/GetAdminProduct.ts"
 import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
@@ -44,6 +43,30 @@ export const rebuildVariants = (variants: ReadonlyArray<Variant>, sizes: Readonl
 		}
 	}
 	return rows
+}
+
+/** The draft's sizes, colors and variants as the variant editor shows them: colors first, prices in dollars. */
+const variantSetOf = (d: ProductDraft): VariantSet => ({
+	options: [{ name: "Color", values: d.colors }, { name: "Size", values: d.sizes }],
+	variants: d.variants.map((v) => ({
+		values: [v.color, v.size].filter((x) => x !== null),
+		price: v.price / 100, compareAt: v.compareAt === null ? null : v.compareAt / 100, sku: v.sku, stock: v.stock, offered: v.offered,
+	})),
+})
+
+/** The editor's set back on the draft: sizes sorted, each row keeping its id, prices in cents. */
+const withVariantSet = (d: ProductDraft, set: VariantSet, base: number): ProductDraft => {
+	const colors = set.options[0]?.values ?? []
+	const unsorted = set.options[1]?.values ?? []
+	const sizes = [...unsorted].sort((a, b) => (sizeOrder.includes(a) && sizeOrder.includes(b) ? sizeOrder.indexOf(a) - sizeOrder.indexOf(b) : 0))
+	const rows = set.variants.map((row): Variant => {
+		const color = colors.length > 0 ? row.values[0] ?? null : null
+		const size = unsorted.length > 0 ? row.values[colors.length > 0 ? 1 : 0] ?? null : null
+		const id = d.variants.find((v) => v.size === size && v.color === color)?.id ?? ""
+		const cents = (n: number | null | undefined) => (n === null || n === undefined ? null : Math.round(n * 100))
+		return { id, sku: row.sku, size, color, price: cents(row.price) ?? 0, compareAt: cents(row.compareAt), stock: row.stock ?? 0, offered: row.offered }
+	})
+	return { ...d, sizes, colors, variants: rebuildVariants(rows, sizes, colors, base) }
 }
 
 export const draftOf = (p: Product): ProductDraft => ({
@@ -74,7 +97,7 @@ export const ProductEditorPageMessage = UiSchema.TaggedEnum({
 	RequestedColors: { tags: Schema.Array(Schema.String) },
 	RequestedTags: { tags: Schema.Array(Schema.String) },
 	UpdatedVariant: { index: Schema.Number, field: Schema.Literals(["price", "compareAt", "sku", "stock"]), value: Schema.String },
-	ToggledOffered: { index: Schema.Number, checked: Schema.Boolean },
+	ChangedVariants: { value: VariantSet },
 	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	SucceededReadFile: { media: Media },
 	FailedReadFile: { name: Schema.String },
@@ -110,6 +133,8 @@ const EditorModel = Schema.Struct({
 	error: Schema.NullOr(Schema.String),
 	uploads: Schema.Number,
 	saved: Schema.Boolean,
+	/** counts Discards, so the variant grid starts over from what's saved */
+	discards: Schema.Number,
 })
 type EditorModel = typeof EditorModel.Type
 
@@ -141,12 +166,6 @@ const styles = stylex.create({
 	mediaActions: { display: "flex", gap: space.xxs, flexWrap: "wrap" },
 	margin: { display: "flex", gap: space.xl, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
 	marginValue: { color: color.fg, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-	matrixWrap: { overflowX: "auto", borderRadius: `calc(${corner.card} - 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
-	cell: { paddingBlock: space.xs, paddingInline: space.sm, paddingInlineStart: { default: space.sm, ":first-child": space.lg }, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, verticalAlign: "middle" },
-	variantName: { display: "flex", alignItems: "center", gap: space.sm, whiteSpace: "nowrap", fontWeight: 500 },
-	cellInput: { minInlineSize: "5rem", inlineSize: "5.5rem", blockSize: density.control, minBlockSize: density.control, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums" },
-	skuInput: { minInlineSize: "8rem", fontFamily: font.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
-	off: { opacity: 0.45 },
 	totals: { margin: 0, fontSize: font.sm, color: color.muted },
 	snippet: { display: "grid", gap: 2, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, overflowWrap: "anywhere" },
 	snippetUrl: { color: color.muted, fontSize: font.xs },
@@ -165,7 +184,7 @@ export const ProductEditorPageNoDeps = Html.component({
 	queries: { product: { query: GetAdminProduct, args: ({ props }) => (props.id === null ? undefined : { id: props.id }) } },
 	restore: (model) => ({ ...model, saving: false, uploads: 0 }),
 }).make({
-	init: ($) => ({ draft: $.props.id === null ? blank : null, basePrice: "", saving: false, error: null, uploads: 0, saved: false }),
+	init: ($) => ({ draft: $.props.id === null ? blank : null, basePrice: "", saving: false, error: null, uploads: 0, saved: false, discards: 0 }),
 	subscriptions: ($) => [EditorAgent($)],
 	update: ($, message) => {
 		const saved = $.props.id === null ? blank : AsyncResult.isSuccess($.queries.product) ? draftOf($.queries.product.value) : undefined
@@ -211,14 +230,14 @@ export const ProductEditorPageNoDeps = Html.component({
 					return field === "price" ? { ...v, price: cents ?? v.price } : { ...v, compareAt: value.trim() === "" ? null : cents ?? v.compareAt }
 				}),
 			})),
-			ToggledOffered: ({ index, checked }) => edit((d) => ({ ...d, variants: d.variants.map((v, i) => (i === index ? { ...v, offered: checked } : v)) })),
+			ChangedVariants: ({ value }) => edit((d) => withVariantSet(d, value, base)),
 			PickedFiles: ({ files }) => files.reduce((step, file, i) => step.run(ReadImage.make({ file, id: `m-${$.model.uploads + i}-${file.name}` })), $.evolve({ uploads: (n) => n + files.length })),
 			SucceededReadFile: ({ media }) => edit((d) => ({ ...d, media: [...d.media, media] })),
 			FailedReadFile: ({ name }) => $.evolve({ error: `${name} couldn’t be read. Try another file.` }),
 			ClickedRemoveMedia: ({ id }) => edit((d) => ({ ...d, media: d.media.filter((m) => m.id !== id) })),
 			ClickedCoverMedia: ({ id }) => edit((d) => ({ ...d, media: [...d.media.filter((m) => m.id === id), ...d.media.filter((m) => m.id !== id)] })),
 			SubmittedProduct: () => ($.model.saving || $.model.draft === null ? $.model : $.evolve({ saving: true, error: null }).run(SaveProduct.make({ id: $.props.id, draft: $.model.draft }).pipe(Command.afterRefetch("3 seconds")))),
-			ClickedDiscard: () => $.evolve({ draft: $.props.id === null ? blank : null, basePrice: "", error: null }),
+			ClickedDiscard: () => $.evolve({ draft: $.props.id === null ? blank : null, basePrice: "", error: null, discards: (n) => n + 1 }),
 			SucceededSaveProduct: ({ id }) => {
 				const step = $.evolve({ saving: false, draft: null, saved: true }).send(ToastProvider, showToast({ id: `saved:${id}`, title: $.props.id === null ? "Product added" : "Product saved", variant: "success" }))
 				return $.props.id === null ? step.run(Router.replace(StoreRoute, StoreRoute.ProductEditor({ params: { id } })).pipe(Command.asNoop)) : step
@@ -269,7 +288,6 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 	const seoTitle = d.seo.title || d.title
 	const seoText = d.seo.description || d.description
 	const field = (id: "title" | "handle" | "description" | "seoTitle" | "seoDescription") => (value: string) => ProductEditorPageMessage.UpdatedField({ field: id, value })
-	const named = (v: Variant) => [v.color, v.size].filter(Boolean).join(" / ") || "Default"
 	return h.form.attrs({ novalidate: "", "aria-label": isNew ? "New product" : `Edit ${saved.title}` }).on("submit", ProductEditorPageMessage.SubmittedProduct(), { preventDefault: true }).children(
 		h.div.attrs(sx(styles.layout)).children(
 			FormBody(h, [
@@ -311,35 +329,14 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 					),
 				] }),
 				FormSection(h, { title: "Variants", description: "Each size and color pair is a variant with its own price, SKU and stock. Untick a pair that isn’t made.", children: [
-					FieldGrid(h, [
-						TagInput(h, { key: "sizes", props: { label: "Sizes", tags: d.sizes, suggestions: ["XS", "S", "M", "L", "XL", "XXL", "One size"], placeholder: "Add a size" }, onEmit: { RequestedTags: ({ tags }) => ProductEditorPageMessage.RequestedSizes({ tags }) } }),
-						TagInput(h, { key: "colors", props: { label: "Colors", tags: d.colors, suggestions: Object.keys(palette), placeholder: "Add a color" }, onEmit: { RequestedTags: ({ tags }) => ProductEditorPageMessage.RequestedColors({ tags }) } }),
-					]),
-					h.div.attrs(sx(styles.matrixWrap)).children(h.table.attrs({ "aria-label": "Variants", ...sx(admin.table) }).children(
-						h.thead.children(h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(admin.th) }).children(h.span.attrs({ "aria-label": "Sold" }).children("✓")),
-							h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Variant"),
-							h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Price"),
-							h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Compare at"),
-							h.th.attrs({ scope: "col", ...sx(admin.th) }).children("SKU"),
-							h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Stock"),
-						)),
-						h.tbody.children(d.variants.map((v, i) => {
-							const label = named(v)
-							return h.tr.key(`${v.size ?? ""}/${v.color ?? ""}`).attrs({ "data-variant": label, ...sx(!v.offered && styles.off) }).children(
-								h.td.attrs(sx(styles.cell)).children(Checkbox(h, { key: `offered-${i}`, checked: v.offered, ariaLabel: `Sell ${label}`, onToggle: (checked) => ProductEditorPageMessage.ToggledOffered({ index: i, checked }) })),
-								h.th.attrs({ scope: "row", ...sx(styles.cell) }).children(h.span.attrs(sx(styles.variantName)).children(v.color !== null && Dot(h, v.color), label)),
-								h.td.attrs(sx(styles.cell)).children(Input(h, { style: styles.cellInput }).attrs({ "aria-label": `Price of ${label}`, inputmode: "decimal" }).value((v.price / 100).toFixed(2))
-									.on("change", ({ value }) => ProductEditorPageMessage.UpdatedVariant({ index: i, field: "price", value }))),
-								h.td.attrs(sx(styles.cell)).children(Input(h, { style: styles.cellInput }).attrs({ "aria-label": `Compare-at price of ${label}`, inputmode: "decimal", placeholder: "—" }).value(v.compareAt === null ? "" : (v.compareAt / 100).toFixed(2))
-									.on("change", ({ value }) => ProductEditorPageMessage.UpdatedVariant({ index: i, field: "compareAt", value }))),
-								h.td.attrs(sx(styles.cell)).children(Input(h, { style: styles.skuInput }).attrs({ "aria-label": `SKU of ${label}`, autocomplete: "off", spellcheck: "false" }).value(v.sku)
-									.on("change", ({ value }) => ProductEditorPageMessage.UpdatedVariant({ index: i, field: "sku", value }))),
-								h.td.attrs(sx(styles.cell)).children(Input(h, { style: styles.cellInput }).attrs({ "aria-label": `Stock of ${label}`, inputmode: "numeric" }).value(String(v.stock))
-									.on("change", ({ value }) => ProductEditorPageMessage.UpdatedVariant({ index: i, field: "stock", value }))),
-							)
-						})),
-					)),
+					VariantEditor(h, {
+						key: `variants:${model.discards}`,
+						props: {
+							label: "Variant grid", value: variantSetOf(d), price: low / 100, currency: "USD", locale: "en-US", compareAt: true, fixedOptions: true,
+							suggestions: { Size: ["XS", "S", "M", "L", "XL", "XXL", "One size"], Color: Object.keys(palette) }, skuPrefix: d.handle.split("-").map((w) => w[0] ?? "").join("").toUpperCase(),
+						},
+						onEmit: only({ RequestedChange: ({ value }) => ProductEditorPageMessage.ChangedVariants({ value }) }),
+					}),
 					h.p.attrs(sx(styles.totals)).children(`${count(offered.length, "variant")} for sale · ${count(stock, "unit")} in stock`),
 				] }),
 				FormSection(h, { title: "Search listing", description: "How the product shows in search engines and when its link is shared.", children: [FieldGrid(h, [
