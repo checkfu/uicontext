@@ -1,6 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
@@ -194,8 +195,6 @@ const styles = stylex.create({
 	inviteLine: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	answers: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	going: { fontSize: font.sm, color: color.muted, marginInlineEnd: space.xs },
-	answer: { minWidth: 72 },
-	answerOn: { backgroundColor: color.fg, color: color.panel, boxShadow: "none" },
 	replies: { display: "flex", flexWrap: "wrap", gap: space.sm, paddingTop: space.sm },
 	preview: { display: "grid", gap: space.md, justifyItems: "center" },
 	previewImage: { maxWidth: "100%", maxHeight: "min(70dvh, 640px)", borderRadius: `calc(${corner.card} - 4px)`, objectFit: "contain", backgroundColor: color.raised },
@@ -539,10 +538,16 @@ const Invitation = (h: Html.H<ThreadViewMessage>, m: Message, response: InviteRe
 				h.p.attrs(sx(styles.inviteLine)).children(MailIcon(h, "people", 14), `${displayName(invite.organizer)} is organizing · ${count(invite.guests, "guest")}`),
 			),
 		),
-		h.div.attrs({ role: "group", "aria-label": "Going?", ...sx(styles.answers) }).children(
-			h.span.attrs(sx(styles.going)).children("Going?"),
-			answers.map((a) => h.button.key(a.value).attrs({ type: "button", "aria-pressed": `${response === a.value}`, ...sx(...buttonStyle({ size: "sm" }), styles.answer, response === a.value && styles.answerOn) })
-				.on("click", ThreadViewMessage.PickedResponse({ message: m.id, response: a.value })).children(response === a.value && MailIcon(h, "check", 14), a.label)),
+		h.div.attrs(sx(styles.answers)).children(
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.going) }).children("Going?"),
+			SegmentedControl(h, {
+				key: `going-${m.id}`,
+				label: "Going?",
+				size: "sm",
+				value: response,
+				options: answers,
+				onChange: (value) => ThreadViewMessage.PickedResponse({ message: m.id, response: answers.find((x) => x.value === value)?.value ?? "maybe" }),
+			}),
 		),
 	)
 }
