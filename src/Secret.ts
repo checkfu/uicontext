@@ -93,8 +93,10 @@ const missing = (inputs: ReadonlyArray<SecretInput>, values: Readonly<Record<str
 		return value === undefined || Redacted.value(value).trim() === ""
 	})
 
-const requiredText = (empty: ReadonlyArray<SecretInput>) =>
-	`${empty.map((input) => input.label).join(" and ")} ${empty.length === 1 ? "is" : "are"} required.`
+const requiredText = (from: object, empty: ReadonlyArray<SecretInput>) =>
+	t(from, empty.length === 1 ? "secret.isRequired" : "secret.areRequired", {
+		names: new Intl.ListFormat(localeOf(from, undefined), { type: "conjunction" }).format(empty.map((input) => input.label)),
+	})
 
 const redact = (fields: Readonly<Record<string, string>>) =>
 	Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, Redacted.make(value)]))
@@ -632,7 +634,7 @@ export const SecretField = Html.component({
 			}
 			const empty = missing(inputsOf($.props), values)
 			if (empty.length > 0) {
-				return $.evolve({ problem: requiredText(empty) })
+				return $.evolve({ problem: requiredText($, empty) })
 			}
 			return $.evolve({ mode: "view", problem: null, reveal: false, attempt: $.model.attempt + 1 }).emit(
 				SecretFieldEvents.RequestedSave({ values }),
@@ -940,7 +942,7 @@ export const Vault = Html.component({
 			}
 			const empty = missing(item?.inputs ?? [DEFAULT_INPUT("a new value")], values)
 			if (empty.length > 0) {
-				return $.evolve({ problem: requiredText(empty) })
+				return $.evolve({ problem: requiredText($, empty) })
 			}
 			return $.evolve({ replacing: null, problem: null, reveal: false, attempt: $.model.attempt + 1 }).emit(
 				VaultEvents.RequestedReplace({ id, values }),

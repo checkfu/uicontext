@@ -17,7 +17,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, localeSource, t, withLocale } from "./Locale.ts"
 
 // Memory: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or
@@ -203,10 +203,9 @@ const canReset = (p: MemoryViewerProps) =>
 		? p.status !== "loading" && (p.resetScope?.count ?? 1) > 0
 		: p.entries.some((e) => e.state === "remembered" && e.readOnly === undefined))
 
-const resetDescription = (p: MemoryViewerProps) => {
+const resetDescription = (from: object, p: MemoryViewerProps) => {
 	if (p.resetScope?.description !== undefined) return p.resetScope.description
-	const count = resetCount(p) ?? 0
-	return `All ${count} remembered ${count === 1 ? "entry is" : "entries are"} removed for good.`
+	return t(from, "memory.removesForGood", { entries: countLabel(from, resetCount(p) ?? 0, "entry") })
 }
 
 const resetTarget = (p: MemoryViewerProps): Schema.Json => {
@@ -728,7 +727,7 @@ export const MemoryViewer = Html.component({
 						? `“${forgetting.text}” The agent won't use it again.`
 						: model.resetting === 1
 							? (p.resetText ?? "Everything remembered here is removed.")
-							: resetDescription(p),
+							: resetDescription(h, p),
 				confirmDisabled: forgetting === undefined && hasResetScope(p) && !canReset(p),
 				confirmLabel: forgetting !== undefined ? t(h, "memory.forget") : (model.resetting === 1 ? t(h, "memory.continue") : t(h, "memory.resetMemory")),
 				onCancel: MemoryViewerMessage.ClickedCancel(),

@@ -2,11 +2,10 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { formatCount } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // VideoPlayer: a video with the page's own controls: a product tour, a lesson, a recorded demo, a
 // clip attached to a bug. Play, back and forward 10 seconds, a position bar that shows what's loaded,
@@ -46,10 +45,10 @@ const clock = (seconds: number): string => {
 	return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`
 }
 
-const spoken = (seconds: number) => {
+const spoken = (from: object, seconds: number) => {
 	const s = Math.max(0, Math.floor(seconds))
 	const m = Math.floor(s / 60)
-	return m === 0 ? formatCount(s, "second") : s % 60 === 0 ? formatCount(m, "minute") : `${formatCount(m, "minute")} ${formatCount(s % 60, "second")}`
+	return m === 0 ? countLabel(from, s, "second") : s % 60 === 0 ? countLabel(from, m, "minute") : `${countLabel(from, m, "minute")} ${countLabel(from, s % 60, "second")}`
 }
 
 export const VideoPlayerProps = Schema.Struct({
@@ -499,7 +498,7 @@ export const VideoPlayer = Html.component({
 								step: "any",
 								value: String(Math.min(model.time, duration)),
 								"aria-label": t(h, "videoPlayer.position"),
-								"aria-valuetext": t(h, "videoPlayer.spokenOfSpokenValue", { spoken: spoken(model.time), spoken2: spoken(duration), value: (current === -1 ? "" : `, ${chapters[current]!.label}`) }),
+								"aria-valuetext": t(h, "videoPlayer.spokenOfSpokenValue", { spoken: spoken(h, model.time), spoken2: spoken(h, duration), value: (current === -1 ? "" : `, ${chapters[current]!.label}`) }),
 								...sx(styles.range),
 							}),
 						),

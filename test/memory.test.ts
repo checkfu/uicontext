@@ -192,7 +192,7 @@ describe("MemoryViewer's agent contract", () => {
 		))
 
 	it.each([
-		{ scope: { count: 26 }, description: "All 26 remembered entries are removed for good.", target: { id: "m", entries: 26 } },
+		{ scope: { count: 26 }, description: "Removes 26 entries for good.", target: { id: "m", entries: 26 } },
 		{
 			scope: { description: "All pages and their saved notes are cleared." },
 			description: "All pages and their saved notes are cleared.",

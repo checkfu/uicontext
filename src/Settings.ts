@@ -24,6 +24,9 @@ export const settingsStyles = stylex.create({
 		paddingBottom: 64,
 	},
 	wide: { maxWidth: 1120 },
+	// a page block inside another page: no scrolling body of its own, the page's column holds it
+	nested: { display: "flex", flexDirection: "column", gap: { default: 40, "@container (max-width: 560px)": space.xxl }, minWidth: 0 },
+	nestedTitle: { fontSize: font.xl },
 	intro: { display: "flex", flexDirection: "column", gap: space.sm },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	lead: { margin: 0, maxWidth: "65ch", fontSize: font.base, lineHeight: 1.6, color: color.muted },
@@ -49,7 +52,10 @@ export const settingsStyles = stylex.create({
 	padded: { paddingBlock: space.xl, gap: space.xl },
 })
 
-/** The page's scrolling body with its title and a sentence about the page. */
+/**
+ * The page's scrolling body with its title and a sentence about the page. With `headingLevel: 2` it's
+ * one part of a page that has its own title: a titled section, no scrolling body of its own.
+ */
 export const SettingsBody = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
 	options: {
@@ -57,13 +63,29 @@ export const SettingsBody = <M, C extends View.Children<M>>(
 		readonly title: string
 		/** a sentence under the title about what the page sets */
 		readonly lead?: string
-		/** a wider column, for tables of members or keys */
+		/** a wider column, for a page that stands alone; account pages share the usual one, so switching between them keeps the width */
 		readonly wide?: boolean
+		/** 2 when it's part of a page with its own `h1`; its sections' headings follow one level down */
+		readonly headingLevel?: 1 | 2
 		/** the page's sections */
 		readonly children: C
 	},
-) =>
-	h.div
+) => {
+	if (options.headingLevel === 2) {
+		const id = `settings-page-${options.title.replaceAll(/[^A-Za-z0-9]+/g, "-").toLowerCase()}`
+		return h.section
+			.attrs({ "aria-labelledby": id, ...sx(settingsStyles.nested) })
+			.children(
+				h.div
+					.attrs(sx(settingsStyles.intro))
+					.children(
+						h.h2.attrs({ id, ...sx(settingsStyles.title, settingsStyles.nestedTitle) }).children(options.title),
+						options.lead !== undefined && h.p.attrs(sx(settingsStyles.lead)).children(options.lead),
+					),
+				options.children,
+			)
+	}
+	return h.div
 		.attrs(sx(settingsStyles.body))
 		.children(
 			h.div
@@ -78,6 +100,10 @@ export const SettingsBody = <M, C extends View.Children<M>>(
 					options.children,
 				),
 		)
+}
+
+/** The heading level of a page block's sections: one below the page's title. */
+export const sectionLevel = (pageLevel: 1 | 2 | undefined): 2 | 3 => (pageLevel === 2 ? 3 : 2)
 
 /** One titled section; `card` false leaves the children unframed (a table brings its own frame). */
 export const SettingsSection = <M, C extends View.Children<M>, A extends View.Children<M> = never>(
@@ -93,6 +119,8 @@ export const SettingsSection = <M, C extends View.Children<M>, A extends View.Ch
 		readonly card?: "plain" | "padded" | "flush" | false
 		/** extra StyleX styles for the section */
 		readonly style?: Style
+		/** 3 in a page block that's part of another page; 2 by default */
+		readonly headingLevel?: 2 | 3
 		/** the section's rows or fields */
 		readonly children: C
 	},
@@ -108,7 +136,7 @@ export const SettingsSection = <M, C extends View.Children<M>, A extends View.Ch
 					h.div
 						.attrs(sx(settingsStyles.headText))
 						.children(
-							h.h2.attrs({ id, ...sx(settingsStyles.heading) }).children(options.title),
+							h[`h${options.headingLevel ?? 2}`].attrs({ id, ...sx(settingsStyles.heading) }).children(options.title),
 							options.description !== undefined && h.p.attrs(sx(settingsStyles.description)).children(options.description),
 						),
 					options.aside,

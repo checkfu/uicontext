@@ -181,13 +181,18 @@ const checkCounts = (checks: ReadonlyArray<PullRequestCheck>) => ({
 	pending: checks.filter((c) => c.status === "pending").length,
 	skipped: checks.filter((c) => c.status === "skipped").length,
 })
-const checksSummary = (checks: ReadonlyArray<PullRequestCheck>) => {
+const checksSummary = (checks: ReadonlyArray<PullRequestCheck>, from: object = {}) => {
 	const n = checkCounts(checks)
+	const all = countLabel(from, checks.length, "check")
+	const passed =
+		n.passed === 1 ? t(from, "pullRequest.checkPassed", { checks: countLabel(from, 1, "check") })
+			: n.passed === 0 ? t(from, "pullRequest.noChecksRan")
+			: t(from, "pullRequest.allChecksPassed", { checks: countLabel(from, n.passed, "check") })
 	return n.failed > 0
-		? { tone: "danger" as const, text: checks.length === 1 ? "1 check failed" : `${n.failed} of ${checks.length} checks failed` }
+		? { tone: "danger" as const, text: n.failed === checks.length ? t(from, "pullRequest.checksFailed", { checks: all }) : t(from, "pullRequest.someChecksFailed", { n: n.failed, checks: all }) }
 		: n.pending > 0
-			? { tone: "info" as const, text: checks.length === 1 ? "1 check running" : `${n.pending} of ${checks.length} checks running` }
-			: { tone: "success" as const, text: `${n.passed === 1 ? "1 check passed" : n.passed === 0 ? "No checks ran" : `All ${n.passed} checks passed`}${n.skipped > 0 ? `, ${n.skipped} skipped` : ""}` }
+			? { tone: "info" as const, text: n.pending === checks.length ? t(from, "pullRequest.checksRunning", { checks: all }) : t(from, "pullRequest.someChecksRunning", { n: n.pending, checks: all }) }
+			: { tone: "success" as const, text: n.skipped > 0 ? t(from, "pullRequest.nSkipped", { summary: passed, n: n.skipped }) : passed }
 }
 
 /** What the person did here: re-ran a check, so the checks stay open while it runs and after. */
@@ -455,7 +460,7 @@ export const PullRequestCard = Html.component({
 		const waitingOn = pendingOf(p.outcome)
 		const blockers = mergeBlockers(p)
 		const showMerge = live(p) && (p.can.includes("merge") || p.mergeable !== undefined || p.requiredApprovals !== undefined)
-		const summary = checks.length === 0 ? undefined : checksSummary(checks)
+		const summary = checks.length === 0 ? undefined : checksSummary(checks, h)
 		const stateColor =
 			p.state === "merged"
 				? styles.stateMerged

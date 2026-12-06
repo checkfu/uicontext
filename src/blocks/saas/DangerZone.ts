@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
-import { SettingsBody, SettingsSection, settingsStyles } from "../../Settings.ts"
+import { SettingsBody, SettingsSection, settingsStyles, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
@@ -19,6 +19,8 @@ import { localeSource } from "../../Locale.ts"
 // happen by a stray click, and says what's lost. The app does the work and passes back its answer.
 
 export const DangerZoneProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	workspace: Schema.String,
 	/** people who could own the workspace */
 	admins: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String })),
@@ -106,6 +108,7 @@ export const DangerZone = Html.component({
 		const typedProblem = model.tried && !confirmsName(model.typed, props.workspace) ? `Type ${props.workspace} exactly to confirm.` : undefined
 		return h.div.children(
 			SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 				title: "Advanced",
 				lead: "Export, transfer or delete this workspace.",
 				children: [
@@ -113,6 +116,7 @@ export const DangerZone = Html.component({
 					exportAnswer?._tag === "Accepted" && FormAlert(h, { tone: "success", text: `Your export is being prepared. We’ll email a download link to ${props.email}.` }),
 					transfer?._tag === "Accepted" && FormAlert(h, { tone: "success", text: "Ownership transferred. You’re now an admin." }),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Danger zone",
 						card: false,
 						children: [h.div.attrs(sx(settingsStyles.card, styles.card)).children(

@@ -6,7 +6,7 @@ import { Button, buttonStyle } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { Avatar } from "../../Glyph.ts"
-import { SettingsBody, SettingsSaveBar, type SettingsSaveState, SettingsSection } from "../../Settings.ts"
+import { SettingsBody, SettingsSaveBar, type SettingsSaveState, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { TimeZonePicker } from "../../TimeZonePicker.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
@@ -31,6 +31,8 @@ export const Profile = Schema.Struct({
 export type Profile = typeof Profile.Type
 
 export const ProfileSettingsProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	profile: Profile,
 	/** the app's instant, ISO, for the time zone list */
 	now: Schema.String,
@@ -176,10 +178,12 @@ export const ProfileSettings = Html.component({
 				: emailProblem(model.newEmail)
 		const uploading = isPending(photo)
 		return SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 			title: "Profile",
 			lead: "How you appear to your team.",
 			children: [
 				SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 					title: "Photo",
 					children: [h.div.attrs(sx(styles.photoRow)).children(
 						h.span.attrs(sx(styles.avatar)).children(Avatar(h, { id: profile.id, name: draft.name.trim() === "" ? profile.name : draft.name, ...(profile.photo === undefined ? {} : { image: profile.photo }) }, 64)),
@@ -205,6 +209,7 @@ export const ProfileSettings = Html.component({
 				}),
 				h.form.attrs({ novalidate: "", "aria-label": "Profile details" }).on("submit", ProfileSettingsMessage.ClickedSave()).children(
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Details",
 						children: [h.div.attrs(sx(styles.fields)).children(
 							h.div.attrs(sx(styles.pair)).children(
@@ -237,6 +242,7 @@ export const ProfileSettings = Html.component({
 					}),
 				),
 				SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 					title: "Email",
 					description: "You sign in with this address, and notifications go to it.",
 					children: [model.changingEmail

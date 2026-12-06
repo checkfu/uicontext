@@ -7,7 +7,7 @@ import { Button } from "../../Button.ts"
 import { Dialog } from "../../Dialog.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
-import { SettingsBody, SettingsSection } from "../../Settings.ts"
+import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
@@ -42,6 +42,8 @@ export const Passkey = Schema.Struct({
 export type Passkey = typeof Passkey.Type
 
 export const SecuritySettingsProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	/** formatted by the app: "Changed 4 months ago" */
 	passwordChanged: Schema.NullOr(Schema.String),
 	twoFactor: Schema.Struct({ on: Schema.Boolean, method: Schema.optional(Schema.String), codesLeft: Schema.optional(Schema.Number) }),
@@ -152,11 +154,13 @@ export const SecuritySettings = Html.component({
 			)
 		return h.div.children(
 			SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 				title: "Security",
 				lead: "How you sign in, and where you’re signed in.",
 				children: [
 					refusal !== null && FormAlert(h, { tone: "danger", text: refusal }),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Sign-in",
 						children: [
 							h.div.attrs(sx(styles.row)).children(
@@ -197,6 +201,7 @@ export const SecuritySettings = Html.component({
 						],
 					}),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Passkeys",
 						description: "Sign in with your fingerprint, face or screen lock instead of a password.",
 						aside: [Button(h, { size: "sm" })
@@ -227,6 +232,7 @@ export const SecuritySettings = Html.component({
 									)],
 					}),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Sessions",
 						description: "Devices signed in to your account. Sign out any you don’t recognize, then change your password.",
 						aside: [others.length > 0 && Button(h, { size: "sm" })

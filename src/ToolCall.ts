@@ -2,7 +2,6 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
-import { formatCount } from "./domain/Format.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
@@ -218,8 +217,8 @@ const icon = <M>(h: Html.H<M>, d: string, style: Style, size = 14) =>
 	)
 
 /** "8 sources": what a call shows at its end, from its own words or its sources. */
-export const callSummary = (call: Pick<ToolCall, "summary" | "sources">) =>
-	call.summary ?? ((call.sources ?? []).length > 0 ? formatCount(call.sources!.length, "source") : undefined)
+export const callSummary = (call: Pick<ToolCall, "summary" | "sources">, from: object = {}) =>
+	call.summary ?? ((call.sources ?? []).length > 0 ? countLabel(from, call.sources!.length, "source") : undefined)
 
 /** The host a source lives on, for its line: "docs.example.dev". */
 export const hostOf = (citation: Citation) => {
@@ -258,7 +257,7 @@ export const ToolCallRow = <M>(h: Html.H<M>, call: ToolCall, options: { readonly
 	const live = running(call)
 	const sources = call.sources ?? []
 	const opens = !live && (sources.length > 0 || call.input !== undefined || call.result !== undefined)
-	const meta = live ? undefined : callSummary(call)
+	const meta = live ? undefined : callSummary(call, h)
 	const prefix = `${options.key ?? "tool"}:${call.id}`
 	const head = [
 		h.span.attrs(sx(styles.mark)).children(icon(h, toolPaths.get(call.tool ?? "") ?? TOOL, null)),

@@ -4,10 +4,9 @@ import { Combobox } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { formatCount } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 
@@ -225,7 +224,7 @@ export const SearchList = Html.component({
 							)
 						}),
 					),
-					box.status(h.div).attrs(sx(styles.hidden)).children(model.query.trim() === "" ? "" : formatCount(shown.length, "result")),
+					box.status(h.div).attrs(sx(styles.hidden)).children(model.query.trim() === "" ? "" : countLabel(h, shown.length, "result")),
 				),
 		})
 	},

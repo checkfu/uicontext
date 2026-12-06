@@ -8,7 +8,7 @@ import { Dialog, DialogBody } from "../../Dialog.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Textarea } from "../../FormControls.ts"
-import { SettingsBody, SettingsSection } from "../../Settings.ts"
+import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
@@ -22,6 +22,8 @@ import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 // and every invoice with its PDF. Cancelling asks why (optional) and says what happens before it
 // happens: access to the end of the period, data kept, and how to come back. A plan set to cancel
 // says when, and offers to keep it. The app does every change; the page asks and reads props.
+// A plan change happens in the app's own dialog (Pricing, signed in); pass its answer as the
+// `plan` outcome and the page says it's changing, then that it changed, or why it didn't.
 
 export const BillingPlan = Schema.Struct({
 	name: Schema.String,
@@ -64,6 +66,8 @@ export const Invoice = Schema.Struct({
 export type Invoice = typeof Invoice.Type
 
 export const BillingProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	currency: Schema.String,
 	plan: BillingPlan,
 	usage: Schema.Array(BillingUsage),
@@ -73,7 +77,7 @@ export const BillingProps = Schema.Struct({
 	invoices: Schema.Array(Invoice),
 	/** when the first invoice comes, said while there are none: "December 14" */
 	firstInvoice: Schema.optional(Schema.String),
-	/** the app's answer: request `cancel` or `resume` */
+	/** the app's answer: request `cancel`, `resume`, or `plan` for a change made in the app's plan dialog */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	locale: Schema.optional(Schema.String),
 })
@@ -187,7 +191,7 @@ export const Billing = Html.component({
 }).make({
 	init: () => ({ cancelling: false, reason: null, note: "" }),
 	update: {
-		ClickedChangePlan: ($) => $.emit(BillingEvents.RequestedChangePlan()),
+		ClickedChangePlan: ($) => (isPending(outcomeOf($.props.outcome, "plan")) ? $.model : $.emit(BillingEvents.RequestedChangePlan())),
 		ClickedCancel: ($) => $.evolve({ cancelling: true }),
 		ClosedCancel: ($) => $.evolve({ cancelling: false }),
 		PickedReason: ($, { reason }) => $.evolve({ reason }),
@@ -204,18 +208,23 @@ export const Billing = Html.component({
 		const money = (n: number) => formatMoney(n, currencyOf(h, props.currency), given("locale", localeOf(h, props.locale)))
 		const cancel = outcomeOf(props.outcome, "cancel")
 		const resume = outcomeOf(props.outcome, "resume")
-		const refused = cancel?._tag === "Refused" ? cancel.reason : resume?._tag === "Refused" ? resume.reason : null
+		const change = outcomeOf(props.outcome, "plan")
+		const refused = [cancel, resume, change].find((o) => o?._tag === "Refused")
+		const changed = change?._tag === "Accepted"
 		const ending = plan.cancelsOn !== undefined
 		const fact = (label: string, value: string) =>
 			h.div.attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factLabel)).children(label), h.dd.attrs(sx(styles.factValue)).children(value))
 		return h.div.children(
 			SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 				title: "Billing",
 				lead: "Your plan, usage, payment method and invoices.",
 				children: [
-					refused !== null && FormAlert(h, { tone: "danger", text: refused }),
+					refused?._tag === "Refused" && FormAlert(h, { tone: "danger", text: refused.reason }),
+					changed && FormAlert(h, { tone: "success", text: `You’re on ${plan.name}, billed ${plan.period === "yearly" ? "yearly" : "monthly"}.` }),
 					plan.status === "past_due" && FormAlert(h, { tone: "danger", text: "Your last payment failed. Update your card to keep your plan." }),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Plan",
 						card: "plain",
 						children: [h.div.attrs(sx(styles.planCard)).children(
@@ -235,7 +244,10 @@ export const Billing = Html.component({
 												.on("click", BillingMessage.ClickedResume())
 												.children(isPending(resume) ? "Keeping…" : "Keep my plan")
 										: [
-												Button(h).on("click", BillingMessage.ClickedChangePlan()).children("Change plan"),
+												Button(h)
+													.attr("aria-disabled", isPending(change) ? "true" : undefined)
+													.on("click", BillingMessage.ClickedChangePlan())
+													.children(isPending(change) ? "Changing…" : "Change plan"),
 												Button(h, { emphasis: "ghost", tone: "danger" })
 													.attr("aria-disabled", isPending(cancel) ? "true" : undefined)
 													.on("click", BillingMessage.ClickedCancel())
@@ -251,6 +263,7 @@ export const Billing = Html.component({
 						)],
 					}),
 					props.usage.length > 0 && SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Usage",
 						description: "What this workspace used against its plan.",
 						children: [h.div.attrs(sx(styles.meters)).children(
@@ -270,6 +283,7 @@ export const Billing = Html.component({
 						)],
 					}),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Payment method",
 						children: [
 							h.div.attrs(sx(styles.cardRow)).children(
@@ -293,6 +307,7 @@ export const Billing = Html.component({
 						],
 					}),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Invoices",
 						card: "flush",
 						children:

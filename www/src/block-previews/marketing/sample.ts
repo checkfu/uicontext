@@ -3,12 +3,12 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { NavItem } from "../../../../src/blocks/marketing/Nav.ts"
 import type { Logo, Stat, Testimonial } from "../../../../src/blocks/marketing/Proof.ts"
-import type { SiteBrand } from "../../../../src/blocks/marketing/Section.ts"
+import type { Brand } from "../../../../src/blocks/Brand.ts"
 
 // The made-up product the marketing previews sell: Tidewater, where product teams track issues, run
 // automations, read their numbers and hand routine work to an agent. Its screens are the app blocks.
 
-export const brand: SiteBrand = { name: "Tidewater", letter: "T", href: "#" }
+export const brand: Brand = { name: "Tidewater", letter: "T", href: "#" }
 export const start = { label: "Start free", href: "#signup" }
 export const signIn = { label: "Sign in", href: "#signin" }
 export const demo = { label: "Book a demo", href: "#demo" }

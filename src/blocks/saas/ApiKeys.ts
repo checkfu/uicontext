@@ -7,7 +7,7 @@ import { Button } from "../../Button.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
-import { SettingsBody, SettingsSection } from "../../Settings.ts"
+import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { ShownOnce } from "../../Secret.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
@@ -42,6 +42,8 @@ export const ApiKey = Schema.Struct({
 export type ApiKey = typeof ApiKey.Type
 
 export const ApiKeysProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	keys: Schema.Array(ApiKey),
 	/** the key the app just made, shown once */
 	created: Schema.optional(Schema.NullOr(Schema.Struct({ name: Schema.String, value: Schema.Redacted(Schema.String) }))),
@@ -148,11 +150,13 @@ export const ApiKeys = Html.component({
 		const nameProblem = model.tried ? requiredProblem(model.name, "Name the key, so you know what uses it.") : undefined
 		return h.div.children(
 			SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 				title: "API keys",
 				lead: "Keys let scripts and other services use this workspace as you.",
 				children: [
 					revokeRefused !== null && FormAlert(h, { tone: "danger", text: revokeRefused }),
 					SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 						title: "Keys",
 						description: "Send a key in the Authorization header. Keep keys out of code you share.",
 						aside: [Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(Icon(h, "plus", 14), "Create key")],

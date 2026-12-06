@@ -5,7 +5,7 @@ import { Redacted, Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Member, MemberRole, Members, PendingInvitation } from "../../Members.ts"
-import { SettingsBody, SettingsSection } from "../../Settings.ts"
+import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { sx } from "../../Sx.ts"
 import { space } from "../../tokens.stylex.ts"
@@ -16,6 +16,8 @@ import { localeSource } from "../../Locale.ts"
 // the seat count is the app's call (add a seat, or refuse with a reason); the page says what happens.
 
 export const TeamSettingsProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	people: Schema.NullOr(Schema.Array(Member)),
 	roles: Schema.Array(MemberRole),
 	me: Schema.String,
@@ -73,11 +75,12 @@ export const TeamSettings = Html.component({
 		const { seats } = props
 		const full = seats.limit !== null && seats.used >= seats.limit
 		return SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 			title: "Team",
 			lead: "Who’s in this workspace, and what they can do.",
-			wide: true,
 			children: [
 				SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 					title: "Seats",
 					aside: [seats.limit !== null && Button(h, { size: "sm" }).on("click", TeamSettingsMessage.ClickedAddSeats()).children("Add seats")],
 					children: [h.div.attrs(sx(styles.seats)).children(
@@ -92,6 +95,7 @@ export const TeamSettings = Html.component({
 					)],
 				}),
 				SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 					title: "Members",
 					card: false,
 					children: [Members(h, {

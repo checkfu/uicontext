@@ -10,7 +10,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
-import { Action, BrandLink, SiteBrand, sectionStyles } from "./Section.ts"
+import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
 import { only } from "../../Emit.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -48,7 +48,7 @@ export const NavItem = Schema.Union([NavLink, NavGroup])
 export type NavItem = typeof NavItem.Type
 
 export const SiteNavProps = Schema.Struct({
-	brand: SiteBrand,
+	brand: Brand,
 	items: Schema.Array(NavItem),
 	/** the quiet link at the end: "Sign in" */
 	signIn: Schema.optional(Action),

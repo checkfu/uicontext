@@ -7,7 +7,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // Poll: a question with choices, to vote on and see how it went: lunch in a team channel, a date for
 // the offsite, which feature next. Before voting it's a list of choices (one, or several with
@@ -225,7 +225,7 @@ export const Poll = Html.component({
 		const results = pollResults(p.choices, props.counts)
 		const meta = [
 			p.author === undefined ? null : `Asked by ${p.author}`,
-			props.voters === 1 ? "1 vote" : `${formatNumber(props.voters, localeOf(h, props.locale))} votes`,
+			countLabel(h, props.voters, "vote", localeOf(h, props.locale)),
 			p.multiple ? "Pick any" : null,
 			p.anonymous ? "Anonymous" : null,
 			closed ? "Closed" : left,

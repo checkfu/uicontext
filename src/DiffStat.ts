@@ -4,7 +4,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { diffLines } from "./Diff.ts"
-import { localeOf } from "./Locale.ts"
+import { countLabel, localeOf, t } from "./Locale.ts"
 
 // Diff Stat: the size of a change, "+297 −2", in green and red. It goes everywhere a change is
 // named: a workspace row, a file in a list, a pull request, a branch. Numbers never truncate and use
@@ -39,13 +39,13 @@ export const changeCount = (before: string, after: string) => {
 export const sumChanges = (changes: ReadonlyArray<{ readonly additions: number; readonly deletions: number }>) =>
 	changes.reduce((sum, c) => ({ additions: sum.additions + c.additions, deletions: sum.deletions + c.deletions }), { additions: 0, deletions: 0 })
 
-/** "297 lines added, 2 removed": the stat in words. */
-export const diffStatText = (additions: number, deletions: number, locale?: string) => {
-	const lines = (n: number) => `${formatNumber(n, locale)} ${n === 1 ? "line" : "lines"}`
-	if (additions === 0 && deletions === 0) return "No changes"
-	if (deletions === 0) return `${lines(additions)} added`
-	if (additions === 0) return `${lines(deletions)} removed`
-	return `${lines(additions)} added, ${formatNumber(deletions, locale)} removed`
+/** "297 lines added, 2 removed": the stat in words; in the reader's language when given `h`. */
+export const diffStatText = (additions: number, deletions: number, locale?: string, from: object = {}) => {
+	const lines = (n: number) => countLabel(from, n, "line", locale)
+	if (additions === 0 && deletions === 0) return t(from, "diffStat.noChanges")
+	if (deletions === 0) return t(from, "diffStat.added", { lines: lines(additions) })
+	if (additions === 0) return t(from, "diffStat.removed", { lines: lines(deletions) })
+	return t(from, "diffStat.addedRemoved", { lines: lines(additions), removed: formatNumber(deletions, locale) })
 }
 
 const styles = stylex.create({
@@ -78,7 +78,7 @@ const styles = stylex.create({
 export const DiffStat = <M>(h: Html.H<M>, o: DiffStatOptions) => {
 	const shown = (n: number) => o.hideZero !== true || n !== 0
 	const nothing = o.additions === 0 && o.deletions === 0
-	return h.span.attrs({ "aria-label": diffStatText(o.additions, o.deletions, localeOf(h, o.locale)), role: "img", ...sx(styles.root, styles[o.size ?? "xs"], o.boxed && styles.boxed) }).children(
+	return h.span.attrs({ "aria-label": diffStatText(o.additions, o.deletions, localeOf(h, o.locale), h), role: "img", ...sx(styles.root, styles[o.size ?? "xs"], o.boxed && styles.boxed) }).children(
 		nothing && o.hideZero === true
 			? h.span.attrs({ "aria-hidden": "true", ...sx(styles.none) }).children("0")
 			: [

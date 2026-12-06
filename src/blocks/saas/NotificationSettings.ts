@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Checkbox } from "../../Checkbox.ts"
 import { FormField, Select } from "../../FormControls.ts"
-import { SettingsBody, SettingsSection } from "../../Settings.ts"
+import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
@@ -27,6 +27,8 @@ export const NotificationEvent = Schema.Struct({
 export const NotificationGroup = Schema.Struct({ title: Schema.String, events: Schema.Array(NotificationEvent) })
 
 export const NotificationSettingsProps = Schema.Struct({
+	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	channels: Schema.Array(NotificationChannel),
 	groups: Schema.Array(NotificationGroup),
 	/** which channels are on, as `event:channel` keys */
@@ -151,11 +153,13 @@ export const NotificationSettings = Html.component({
 		const events = props.groups.flatMap((g) => g.events)
 		const emailOn = events.some((e) => on.has(cellKey(e.id, "email")))
 		return SettingsBody(h, {
+				headingLevel: props.headingLevel ?? 1,
 			title: "Notifications",
 			lead: "Choose what reaches you, and where.",
 			children: [
 				props.error != null && FormAlert(h, { tone: "danger", text: props.error }),
 				SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 					title: "What you hear about",
 					card: "plain",
 					children: [h.table.attrs(sx(styles.table)).children(
@@ -215,6 +219,7 @@ export const NotificationSettings = Html.component({
 					)],
 				}),
 				SettingsSection(h, {
+					headingLevel: sectionLevel(props.headingLevel),
 					title: "Email digest",
 					description: emailOn ? "Activity you missed, gathered in one email." : "Turn on an email notification above to get a digest.",
 					children: [h.div.attrs(sx(styles.digest)).children(

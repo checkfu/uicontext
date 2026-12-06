@@ -16,19 +16,17 @@ import { brand, customers, demo, faq, footerColumns, legal, signIn, start, stats
 
 const Message = UiSchema.TaggedEnum({
 	SelectedTab: { value: Schema.String },
-	ToggledFaq: { open: Schema.Array(Schema.String) },
 	RequestedPlan: { plan: Schema.String },
 })
 
 export const LandingPagePreview = Html.component({
 	name: "LandingPagePreview",
-	model: Schema.Struct({ tab: Schema.String, open: Schema.Array(Schema.String) }),
+	model: Schema.Struct({ tab: Schema.String }),
 	message: Message,
 }).make({
-	init: () => ({ tab: "issues", open: [] }),
+	init: () => ({ tab: "issues" }),
 	update: {
 		SelectedTab: ($, { value }) => $.evolve({ tab: value }),
-		ToggledFaq: ($, { open }) => $.evolve({ open }),
 		RequestedPlan: ($) => $.model,
 	},
 	view: (h, model) =>
@@ -75,7 +73,7 @@ export const LandingPagePreview = Html.component({
 				props: { headingLevel: 2, title: "Pricing that grows with your team", lede: "Start free. Pay per person when you need more.", currency: "USD", plans },
 				onEmit: { RequestedPlan: ({ plan }) => Message.RequestedPlan({ plan }) },
 			}),
-			faq: { title: "Questions before you start", items: faq, open: model.open, onOpenChange: (open) => Message.ToggledFaq({ open }), contact: { label: "Ask us anything else", href: "#contact" }, muted: true },
+			faq: { title: "Questions before you start", items: faq, contact: { label: "Ask us anything else", href: "#contact" }, muted: true },
 			cta: { brand: true, title: "Move your team over this week", lede: "Import from a spreadsheet or another tracker. We’ll help with the first project.", primary: start, secondary: demo },
 			footer: { brand, blurb: "Issues, automations and reports for product teams. Made in Lisbon and Accra.", columns: footerColumns, legal, fine: "© 2026 Tidewater, Inc." },
 		}),

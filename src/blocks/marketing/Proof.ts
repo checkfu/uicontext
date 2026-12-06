@@ -75,7 +75,10 @@ const styles = stylex.create({
 	logoExtra: { display: { default: "none", "@container (min-width: 560px)": "grid" } },
 	logoCell: { display: "grid", placeItems: "center", blockSize: { default: 88, "@container (min-width: 768px)": 112 }, backgroundColor: color.panel, paddingInline: space.lg },
 	// quotes flow in columns, so short and long ones pack without gaps
-	quotes: { columnCount: { default: 1, "@container (min-width: 768px)": 2, "@container (min-width: 1024px)": 3 }, columnGap: space.xl, margin: 0, padding: 0, listStyle: "none" },
+	quotes: { columnCount: { default: 1, "@container (min-width: 768px)": 2, "@container (min-width: 1024px)": 3 }, columnGap: space.xl, marginBlock: 0, marginInline: 0, padding: 0, listStyle: "none" },
+	// one or two quotes take as many columns as they have, so no column stands empty
+	quotesTwo: { columnCount: { default: 1, "@container (min-width: 768px)": 2 }, maxInlineSize: "56rem", marginInline: "auto" },
+	quotesOne: { columnCount: 1, maxInlineSize: "40rem", marginInline: "auto" },
 	quoteItem: { breakInside: "avoid", marginBlockEnd: space.xl },
 	quoteCard: {
 		display: "grid",
@@ -212,7 +215,7 @@ export const Testimonials = <M>(h: Html.H<M>, options: { readonly id?: string; r
 				...(options.lede === undefined ? {} : { lede: options.lede }),
 			}),
 			options.featured !== undefined && BigQuote(h, options.featured),
-			h.ul.attrs(sx(styles.quotes)).children(
+			h.ul.attrs(sx(styles.quotes, options.testimonials.length === 2 && styles.quotesTwo, options.testimonials.length === 1 && styles.quotesOne)).children(
 				options.testimonials.map((t) =>
 					h.li.key(t.name).attrs(sx(styles.quoteItem)).children(
 						h.figure.attrs(sx(styles.quoteCard)).children(

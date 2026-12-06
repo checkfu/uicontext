@@ -6,6 +6,7 @@ import { buttonStyle } from "../../Button.ts"
 import { type Style, sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, typography } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
+import { Brand, brandLetter } from "../Brand.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 
 // What the marketing sections share: the section frame (a container, so every section lays itself
@@ -16,9 +17,11 @@ import { rhythm, type } from "./marketing.stylex.ts"
 export const Action = Schema.Struct({ label: Schema.String, href: Schema.String })
 export type Action = typeof Action.Type
 
-/** The product's name and mark. `letter` draws the mark when there's no logo file. */
-export const SiteBrand = Schema.Struct({ name: Schema.String, letter: Schema.String, href: Schema.String })
-export type SiteBrand = typeof SiteBrand.Type
+export { Brand } from "../Brand.ts"
+/** @deprecated Use `Brand`. */
+export const SiteBrand = Brand
+/** @deprecated Use `Brand`. */
+export type SiteBrand = Brand
 
 export const sectionStyles = stylex.create({
 	root: {
@@ -315,8 +318,8 @@ export const ArrowLink = <M>(h: Html.H<M>, action: Action, style?: Style) =>
 	)
 
 /** The product's mark and name, linking home. */
-export const BrandLink = <M>(h: Html.H<M>, brand: SiteBrand, style?: Style) =>
-	h.a.attrs({ href: brand.href, ...sx(sectionStyles.brand, sectionStyles.focus, style) }).children(
-		h.span.attrs({ "aria-hidden": "true", ...sx(sectionStyles.mark) }).children(brand.letter),
+export const BrandLink = <M>(h: Html.H<M>, brand: Brand, style?: Style) =>
+	h.a.attrs({ href: brand.href ?? "/", ...sx(sectionStyles.brand, sectionStyles.focus, style) }).children(
+		h.span.attrs({ "aria-hidden": "true", ...sx(sectionStyles.mark) }).children(brandLetter(brand)),
 		brand.name,
 	)

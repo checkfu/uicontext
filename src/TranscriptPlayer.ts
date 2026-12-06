@@ -2,7 +2,7 @@ import { Mount, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { formatCount, formatPercent } from "./domain/Format.ts"
+import { formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -51,10 +51,10 @@ export const clock = (seconds: number): string => {
 }
 
 /** Spoken form of a clock, for screen readers: "1 minute 7 seconds". */
-const spokenClock = (seconds: number) => {
+const spokenClock = (from: object, seconds: number) => {
 	const s = Math.max(0, Math.floor(seconds))
 	const m = Math.floor(s / 60)
-	return m === 0 ? formatCount(s, "second") : s % 60 === 0 ? formatCount(m, "minute") : `${formatCount(m, "minute")} ${formatCount(s % 60, "second")}`
+	return m === 0 ? countLabel(from, s, "second") : s % 60 === 0 ? countLabel(from, m, "minute") : `${countLabel(from, m, "minute")} ${countLabel(from, s % 60, "second")}`
 }
 
 export const TranscriptPlayerProps = Schema.Struct({
@@ -416,7 +416,7 @@ export const TranscriptPlayer = Html.component({
 					step: "0.1",
 					value: String(Math.min(model.time, duration)),
 					"aria-label": t(h, "transcriptPlayer.position"),
-					"aria-valuetext": t(h, "transcriptPlayer.spokenclockOfSpokenclock", { spokenClock: spokenClock(model.time), spokenClock2: spokenClock(duration) }),
+					"aria-valuetext": t(h, "transcriptPlayer.spokenclockOfSpokenclock", { spokenClock: spokenClock(h, model.time), spokenClock2: spokenClock(h, duration) }),
 					...sx(styles.position),
 				}),
 				Select(h, { size: "sm", style: styles.rate })

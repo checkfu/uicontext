@@ -8,7 +8,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Channel Sidebar: a chat app's list of conversations, in sections: Starred, the reader's own
 // sections ("Launch"), Channels, Direct messages, Apps. Each row says what it is (# public, a lock for
@@ -354,9 +354,9 @@ export const ConversationIcon = <M>(h: Html.H<M>, row: Pick<SidebarRow, "id" | "
 
 /** "Design crit, 2 mentions, muted": what a row says to a screen reader. */
 // in the order the row shows: the name, then its count, then the rest
-const spoken = (row: SidebarRow) => [
+const spoken = (from: object, row: SidebarRow) => [
 	row.name,
-	(row.mentions ?? 0) > 0 ? `${row.mentions} ${row.kind === "dm" || row.kind === "group" ? "new" : row.mentions === 1 ? "mention" : "mentions"}` : row.unread === true ? "unread" : null,
+	(row.mentions ?? 0) > 0 ? (row.kind === "dm" || row.kind === "group" ? `${row.mentions} new` : countLabel(from, row.mentions!, "mention")) : row.unread === true ? "unread" : null,
 	row.kind === "public" ? "channel" : row.kind === "private" ? "private channel" : null,
 	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
 	row.muted === true ? "muted" : null,
@@ -479,7 +479,7 @@ export const ChannelSidebar = Html.component({
 											: undefined, { preventDefault: true })
 									: link
 								return h.li.key(row.id).attrs(sx(styles.item, model.dragging !== null && model.dragging !== row.id && dropLine(section.id, index) && styles.dropLine)).children(
-									moving.children(...Spoken(h, spoken(row),
+									moving.children(...Spoken(h, spoken(h, row),
 										ConversationIcon(h, row),
 										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
 										// keeps the name and the count apart as words; the flex row drops it

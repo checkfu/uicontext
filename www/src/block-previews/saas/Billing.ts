@@ -5,6 +5,7 @@ import { AuthFrame, AuthHeader } from "../../../../src/blocks/saas/AuthFrame.ts"
 import { Billing, type Invoice } from "../../../../src/blocks/saas/Billing.ts"
 import { Checkout } from "../../../../src/blocks/saas/Checkout.ts"
 import { Pricing, type PricingPlan } from "../../../../src/blocks/saas/Pricing.ts"
+import { Faq } from "../../../../src/blocks/marketing/Sections.ts"
 import { Button } from "../../../../src/Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
 import { brand, previewState, Settle, worstCase } from "./sample.ts"
@@ -36,7 +37,8 @@ export const PricingPreview = Html.component({
 	view: (h, { chose }) =>
 		chose !== null
 			? AuthFrame(h, { brand, children: [AuthHeader(h, { title: "Next: checkout", lede: `You picked ${chose}. Your app opens checkout here.` }), Button(h, { emphasis: "outline" }).on("click", PricingMessage.ClickedBack()).children("Back to pricing")] })
-			: Pricing(h, {
+			: h.div.children(
+					Pricing(h, {
 					props: {
 						title: "Plans that grow with your team",
 						lede: "Start free. Upgrade when you need more projects, automations or control.",
@@ -60,15 +62,20 @@ export const PricingPreview = Html.component({
 								{ label: "Response time", values: { free: "3 days", pro: "1 day", business: "4 hours" } },
 							] },
 						],
-						faq: [
+					},
+					onEmit: { RequestedPlan: ({ plan, period }) => PricingMessage.RequestedPlan({ plan, period }) },
+				}),
+					// the questions people ask before they pay: the page's Faq section, keeping its own open state
+					Faq(h, {
+						title: "Questions",
+						items: [
 							{ question: "What counts as a seat?", answer: "Anyone who can sign in to your workspace. Clients you share a project with are free." },
 							{ question: "Can I change plans later?", answer: "Yes. Upgrades start at once and you pay the difference for the rest of the period. Downgrades start at the next renewal." },
 							{ question: "What happens when the trial ends?", answer: "You choose a plan, or the workspace moves to Free. Nothing is deleted." },
 							{ question: "Do you offer discounts for nonprofits and schools?", answer: "Yes, half off any paid plan. Write to us from your organization’s email." },
 						],
-					},
-					onEmit: { RequestedPlan: ({ plan, period }) => PricingMessage.RequestedPlan({ plan, period }) },
-				}),
+					}),
+				),
 })
 
 // ---------------------------------------------------------------------------

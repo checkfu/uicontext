@@ -9,7 +9,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { given, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, given, localeOf, localeSource, t } from "./Locale.ts"
 
 // Tool Call Group: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past
@@ -59,15 +59,30 @@ const order: ReadonlyArray<ToolCallKind> = ["read", "search", "list", "fetch", "
 
 const live = (status: RunStatus) => status === "running" || status === "queued"
 
-/** "Read 4 files, edited 2 files, ran 3 commands": the calls in one sentence, by kind. */
-export const toolCallSummary = (calls: ReadonlyArray<ToolCall>, locale?: string) => {
+// each kind's summary, and the noun its count takes
+const summaries = {
+	read: ["toolCallGroup.readCount", "file"],
+	list: ["toolCallGroup.listedCount", "folder"],
+	edit: ["toolCallGroup.editedCount", "file"],
+	create: ["toolCallGroup.createdCount", "file"],
+	delete: ["toolCallGroup.deletedCount", "file"],
+	run: ["toolCallGroup.ranCount", "command"],
+	fetch: ["toolCallGroup.fetchedCount", "page"],
+	browse: ["toolCallGroup.openedCount", "page"],
+	other: ["toolCallGroup.calledCount", "tool"],
+} as const
+
+/** "Read 4 files, edited 2 files, ran 3 commands": the calls in one sentence, by kind; in the reader's language when given `h`. */
+export const toolCallSummary = (calls: ReadonlyArray<ToolCall>, locale?: string, from: object = {}) => {
 	const parts = order.flatMap((kind) => {
 		const n = calls.filter((c) => c.kind === kind).length
 		if (n === 0) return []
-		const [past, , one, other] = words[kind]
-		if (kind === "search") return [`${past} ${n === 1 ? "once" : `${formatNumber(n, locale)} times`}`]
-		if (kind === "think") return [`${past} ${n === 1 ? "once" : `${formatNumber(n, locale)} times`}`]
-		return [`${past} ${formatNumber(n, locale)} ${n === 1 ? one : other}`]
+		if (kind === "search" || kind === "think") {
+			const [once, times] = kind === "search" ? (["toolCallGroup.searchedOnce", "toolCallGroup.searchedTimes"] as const) : (["toolCallGroup.thoughtOnce", "toolCallGroup.thoughtTimes"] as const)
+			return [n === 1 ? t(from, once) : t(from, times, { times: countLabel(from, n, "time", locale) })]
+		}
+		const [key, noun] = summaries[kind]
+		return [t(from, key, { count: countLabel(from, n, noun, locale) })]
 	})
 	return parts.map((p, i) => (i === 0 ? p : p.charAt(0).toLowerCase() + p.slice(1))).join(", ")
 }
@@ -264,7 +279,7 @@ export const ToolCallGroup = Html.component({
 				.children(
 					current !== undefined ? Spinner(h, "Running") : Icon(h, "m6 4 4 4-4 4", styles.chevron, open && styles.chevronOpen),
 					h.span.attrs(sx(styles.summary)).children(
-						current !== undefined ? `${callWords(current)} ${shortTarget(current)}` : toolCallSummary(props.calls, localeOf(h, props.locale)),
+						current !== undefined ? `${callWords(current)} ${shortTarget(current)}` : toolCallSummary(props.calls, localeOf(h, props.locale), h),
 					),
 					failed > 0 && h.span.attrs(sx(styles.count, styles.failed)).children(t(h, "toolCallGroup.formatnumberFailed", { formatNumber: formatNumber(failed, localeOf(h, props.locale)) })),
 					current !== undefined && props.calls.length > 1 && h.span.attrs(sx(styles.count)).children(t(h, "toolCallGroup.formatnumberCalls", { formatNumber: formatNumber(props.calls.length, localeOf(h, props.locale)) })),

@@ -5,13 +5,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { formatCount } from "./domain/Format.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // Deliverable Viewer: the finished file an agent hands back, and a viewer to read it before you take it.
 //
@@ -114,11 +113,11 @@ export const deliverableFormat = (name: string) => /\.([a-z0-9]+)$/iu.exec(name)
 export const pageCount = (content: DeliverableContent) =>
 	content._tag === "Slides" ? content.slides.length : content._tag === "Document" ? content.pages.length : 0
 
-/** "8 slides", "3 pages", "2 sheets". */
-export const deliverableDetail = (content: DeliverableContent, locale?: string) =>
-	content._tag === "Slides" ? formatCount(content.slides.length, "slide", "slides", locale)
-		: content._tag === "Document" ? formatCount(content.pages.length, "page", "pages", locale)
-		: formatCount(content.sheets.length, "sheet", "sheets", locale)
+/** "8 slides", "3 pages", "2 sheets"; in the reader's language when given `h`. */
+export const deliverableDetail = (content: DeliverableContent, locale?: string, from: object = {}) =>
+	content._tag === "Slides" ? countLabel(from, content.slides.length, "slide", locale)
+		: content._tag === "Document" ? countLabel(from, content.pages.length, "page", locale)
+		: countLabel(from, content.sheets.length, "sheet", locale)
 
 // ---------------------------------------------------------------------------
 // Pages
@@ -356,7 +355,7 @@ export interface DeliverableCardOptions<M> {
 
 /** The finished file in the conversation: kind, name, "Slides · PPTX · 8 slides", Open and Download. */
 export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions<M>) => {
-	const meta = [deliverableKind(options.content), deliverableFormat(options.name), deliverableDetail(options.content, localeOf(h, options.locale))].filter((part) => part !== "").join(" · ")
+	const meta = [deliverableKind(options.content), deliverableFormat(options.name), deliverableDetail(options.content, localeOf(h, options.locale), h)].filter((part) => part !== "").join(" · ")
 	const open = options.open === true
 	return h.div.attrs({ role: "group", "aria-label": options.name, ...sx(card.card, open && card.open, options.style) }).children(
 		KindTile(h, options.name, card.tile),

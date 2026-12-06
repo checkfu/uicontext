@@ -1,5 +1,6 @@
-import type { View } from "effect/ui"
-import type { Html } from "effect/ui/html"
+import { type View, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
@@ -219,17 +220,49 @@ export interface FaqItem {
 	readonly answer: string
 }
 
-/** The questions people ask before they buy, beside the section's header on a wide screen. */
+const questions = <M>(h: Html.H<M>, key: string, items: ReadonlyArray<FaqItem>, open: ReadonlyArray<string>, onOpenChange: (open: ReadonlyArray<string>) => M) =>
+	Accordion(h, {
+		key,
+		items: items.map((item) => ({ value: item.question, title: item.question })),
+		open,
+		onOpenChange,
+		headingLevel: 3,
+		style: styles.faqItems,
+		panel: (item) => h.p.attrs(sx(styles.faqAnswer)).children(items.find((q) => q.question === item.value)?.answer ?? ""),
+	})
+
+const FaqQuestionsMessage = UiSchema.TaggedEnum({ Toggled: { open: Schema.Array(Schema.String) } })
+
+/** The questions keeping their own open state, for a page with no Model of its own. */
+const FaqQuestions = Html.component({
+	name: "FaqQuestions",
+	props: Schema.Struct({ id: Schema.String, items: Schema.Array(Schema.Struct({ question: Schema.String, answer: Schema.String })) }),
+	model: Schema.Struct({ open: Schema.Array(Schema.String) }),
+	message: FaqQuestionsMessage,
+}).make({
+	init: () => ({ open: [] }),
+	update: { Toggled: ($, { open }) => $.evolve({ open }) },
+	view: (h, model) => questions(h, h.props.id, h.props.items, model.open, (open) => FaqQuestionsMessage.Toggled({ open })),
+})
+
+/**
+ * The questions people ask before they buy, beside the section's header on a wide screen. Without
+ * `open`, the questions keep their own state; pass `open` and `onOpenChange` to keep it yourself.
+ */
 export const Faq = <M>(
 	h: Html.H<M>,
 	options: Header & {
 		readonly items: ReadonlyArray<FaqItem>
-		/** the open questions; the caller keeps them */
-		readonly open: ReadonlyArray<string>
-		readonly onOpenChange: (open: ReadonlyArray<string>) => M
 		/** under the header: "Write to us" for questions not on the list */
 		readonly contact?: Action
-	},
+	} & (
+		| {
+				/** the open questions, when the caller keeps them */
+				readonly open: ReadonlyArray<string>
+				readonly onOpenChange: (open: ReadonlyArray<string>) => M
+			}
+		| { readonly open?: undefined; readonly onOpenChange?: undefined }
+	),
 ) => {
 	const id = options.id ?? "faq-title"
 	return Section(h, {
@@ -237,15 +270,9 @@ export const Faq = <M>(
 		...optional("muted", options.muted),
 		children: h.div.attrs(sx(styles.faq)).children(
 			h.div.attrs(sx(styles.faqHeader)).children(headerOf(h, id, options, false, options.contact === undefined ? undefined : ArrowLink(h, options.contact))),
-			Accordion(h, {
-				key: id,
-				items: options.items.map((item) => ({ value: item.question, title: item.question })),
-				open: options.open,
-				onOpenChange: options.onOpenChange,
-				headingLevel: 3,
-				style: styles.faqItems,
-				panel: (item) => h.p.attrs(sx(styles.faqAnswer)).children(options.items.find((q) => q.question === item.value)?.answer ?? ""),
-			}),
+			options.open === undefined
+				? FaqQuestions(h, { key: id, props: { id, items: options.items } })
+				: questions(h, id, options.items, options.open, options.onOpenChange),
 		),
 	})
 }

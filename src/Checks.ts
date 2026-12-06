@@ -42,13 +42,13 @@ export const checksSummary = (checks: ReadonlyArray<Pick<CheckRun, "status">>) =
 }
 
 /** "2 failed", "3 of 5 running", "All 6 passed": the checks in a few words. */
-export const checksText = (checks: ReadonlyArray<Pick<CheckRun, "status">>, locale?: string) => {
+export const checksText = (checks: ReadonlyArray<Pick<CheckRun, "status">>, locale?: string, from: object = {}) => {
 	const { state, counts } = checksSummary(checks)
 	switch (state) {
-		case "none": return "No checks"
-		case "failed": return `${formatNumber(counts.failed, locale)} failed`
-		case "pending": return `${formatNumber(counts.pending, locale)} running`
-		case "passed": return counts.passed === 1 ? "Passed" : `All ${formatNumber(counts.passed, locale)} passed`
+		case "none": return t(from, "checks.noChecks")
+		case "failed": return t(from, "checks.nFailed", { n: formatNumber(counts.failed, locale) })
+		case "pending": return t(from, "checks.nRunning", { n: formatNumber(counts.pending, locale) })
+		case "passed": return counts.passed === 1 ? t(from, "checks.passed") : t(from, "checks.allPassed", { n: formatNumber(counts.passed, locale) })
 	}
 }
 
@@ -184,7 +184,7 @@ export const ChecksBadge = <M>(h: Html.H<M>, checks: ReadonlyArray<CheckRun>, lo
 	const { state } = checksSummary(checks)
 	return h.span.attrs(sx(badgeStyles.badge)).children(
 		state === "none" ? null : state === "pending" ? Spinner(h, "Checks running") : Mark(h, state === "passed" ? marks.passed : marks.failed, state === "passed" ? styles.ok : styles.bad),
-		checksText(checks, locale),
+		checksText(checks, locale, h),
 	)
 }
 

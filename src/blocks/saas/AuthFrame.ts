@@ -6,20 +6,13 @@ import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, density } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
+import { type Brand, brandLetter } from "../Brand.ts"
 
 // The frame every sign-in screen shares: the product's mark above a card, and the legal line under
 // it. With an `aside` it splits: the form on one side, a customer's words or a product picture on
 // the other, which folds away on narrow screens so the form always comes first.
 
-/** The product a screen belongs to: its name, and one letter for its mark when there's no logo. */
-export const Brand = Schema.Struct({
-	name: Schema.String,
-	/** one letter on the accent; the name's first letter by default */
-	letter: Schema.optional(Schema.String),
-	/** where the mark links: the marketing site or the app's root */
-	href: Schema.optional(Schema.String),
-})
-export type Brand = typeof Brand.Type
+export { Brand } from "../Brand.ts"
 
 /** A customer's words beside a split screen. */
 export const Testimonial = Schema.Struct({
@@ -211,7 +204,7 @@ export const authStyles = stylex.create({
 
 /** The product's mark and name, linked when it has an `href`. */
 export const BrandMark = <M>(h: Html.H<M>, brand: Brand) => {
-	const content = [Mark(h, brand.letter ?? brand.name.slice(0, 1).toUpperCase(), 28), h.span.children(brand.name)] as const
+	const content = [Mark(h, brandLetter(brand), 28), h.span.children(brand.name)] as const
 	return brand.href === undefined
 		? h.div.attrs(sx(authStyles.brand)).children(...content)
 		: h.a.attrs({ href: brand.href, ...sx(authStyles.brand) }).children(...content)
@@ -230,7 +223,7 @@ export const LegalLine = <M>(h: Html.H<M>, legal: LegalLinks) =>
 /** The quote panel of a split screen. */
 const TestimonialPanel = <M>(h: Html.H<M>, brand: Brand, testimonial: Testimonial) =>
 	h.aside.attrs({ "aria-label": "What customers say", ...sx(authStyles.aside) }).children(
-		h.div.attrs(sx(authStyles.asideMark)).children(h.span.attrs({ "aria-hidden": "true", ...sx(authStyles.asideTile) }).children(brand.letter ?? brand.name.slice(0, 1).toUpperCase()), brand.name),
+		h.div.attrs(sx(authStyles.asideMark)).children(h.span.attrs({ "aria-hidden": "true", ...sx(authStyles.asideTile) }).children(brandLetter(brand)), brand.name),
 		h.figure.attrs(sx(authStyles.quote)).children(
 			h.blockquote.attrs(sx(authStyles.quoteText)).children(`“${testimonial.quote}”`),
 			h.figcaption.attrs(sx(authStyles.quoteWho)).children(

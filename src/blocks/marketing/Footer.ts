@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../tokens.stylex.ts"
 import { rhythm } from "./marketing.stylex.ts"
-import { type Action, BrandLink, type SiteBrand } from "./Section.ts"
+import { type Action, type Brand, BrandLink } from "./Section.ts"
 
 // The page's foot. `FooterSimple` is one row: the mark, a few links and the small print, wrapping
 // on a phone. `FooterLarge` adds a line on the product, columns of links (two to a row on a
@@ -89,7 +89,7 @@ const Links = <M>(h: Html.H<M>, label: string, links: ReadonlyArray<Action>, col
 	)
 
 /** One row: the mark, the links, and the small print. */
-export const FooterSimple = <M>(h: Html.H<M>, options: { readonly brand: SiteBrand; readonly links: ReadonlyArray<Action>; readonly fine: string }) =>
+export const FooterSimple = <M>(h: Html.H<M>, options: { readonly brand: Brand; readonly links: ReadonlyArray<Action>; readonly fine: string }) =>
 	h.footer.attrs(sx(styles.root)).children(
 		h.div.attrs(sx(styles.inner, styles.simple)).children(
 			BrandLink(h, options.brand),
@@ -107,7 +107,7 @@ export interface FooterColumn {
 export const FooterLarge = <M>(
 	h: Html.H<M>,
 	options: {
-		readonly brand: SiteBrand
+		readonly brand: Brand
 		readonly blurb: string
 		readonly columns: ReadonlyArray<FooterColumn>
 		readonly legal: ReadonlyArray<Action>

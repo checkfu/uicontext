@@ -684,7 +684,11 @@ export const TypingIndicator = <M>(h: Html.H<M>, actors: ReadonlyArray<Actor>) =
 				h.span.attrs(sx(styles.dot, styles.dot2)),
 				h.span.attrs(sx(styles.dot, styles.dot3)),
 			),
-			`${names(actors)} ${actors.length === 1 ? "is" : "are"} typing…`,
+			actors.length === 1
+				? t(h, "channel.isTyping", { name: actors[0]!.name })
+				: actors.length === 2
+					? t(h, "channel.twoTyping", { name: actors[0]!.name, other: actors[1]!.name })
+					: t(h, "channel.manyTyping", { name: actors[0]!.name, others: countLabel(h, actors.length - 1, "other") }),
 		],
 	)
 

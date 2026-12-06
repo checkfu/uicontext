@@ -6,15 +6,15 @@ import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, typography } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, typography } from "../../tokens.stylex.ts"
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { Icon } from "./Icons.ts"
 import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 
 // A pricing page: a monthly or yearly switch that says what a year saves, the plans side by side
-// (one marked as the usual pick), every feature compared in a table, and the questions people ask
-// before they pay. The person's current plan says so instead of offering itself. A plan without a
+// (one marked as the usual pick) and every feature compared in a table; the questions people ask
+// before they pay go in the Faq section below it. The person's current plan says so instead of offering itself. A plan without a
 // price ("Talk to us") asks for contact. Choosing a plan is a request: the app opens checkout.
 //
 // Signed in, it changes the plan: pass `current` and `period`, and each other plan offers a switch.
@@ -45,7 +45,6 @@ export type PricingPlan = typeof PricingPlan.Type
 /** A row of the comparison table: a check, a dash, or words per plan id. */
 export const ComparisonRow = Schema.Struct({ label: Schema.String, values: Schema.Record(Schema.String, Schema.Union([Schema.Boolean, Schema.String])) })
 export const ComparisonGroup = Schema.Struct({ title: Schema.String, rows: Schema.Array(ComparisonRow) })
-export const FaqEntry = Schema.Struct({ question: Schema.String, answer: Schema.String })
 
 export const PricingProps = Schema.Struct({
 	/** the headline; left out with `bare` */
@@ -54,7 +53,6 @@ export const PricingProps = Schema.Struct({
 	currency: Schema.String,
 	plans: Schema.Array(PricingPlan),
 	comparison: Schema.optional(Schema.Array(ComparisonGroup)),
-	faq: Schema.optional(Schema.Array(FaqEntry)),
 	/** the signed-in workspace's plan, if any: its button says so, and the others offer a switch */
 	current: Schema.optional(Schema.String),
 	/** the period it opens on: the workspace's own when signed in; yearly by default */
@@ -205,34 +203,8 @@ const styles = stylex.create({
 	td: { paddingBlock: space.md, paddingInline: space.lg, textAlign: "center", color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	tdHead: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	yes: { color: color.fg, display: "inline-flex" },
-	faq: { display: "grid", maxWidth: 760, marginInline: "auto", inlineSize: "100%" },
-	details: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	summary: {
-		display: "flex",
-		alignItems: "center",
-		justifyContent: "space-between",
-		gap: space.lg,
-		paddingBlock: space.lg,
-		fontSize: font.base,
-		fontWeight: 500,
-		cursor: "pointer",
-		listStyle: "none",
-		"::-webkit-details-marker": { display: "none" },
-		borderRadius: corner.tag,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		outlineOffset: 2,
-	},
-	chevron: {
-		display: "inline-flex",
-		color: color.muted,
-		transitionProperty: "transform",
-		transitionDuration: motion.base,
-		transitionTimingFunction: motion.easeOut,
-		transform: { default: "none", ":is(details[open] *)": "rotate(180deg)" },
-	},
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	list: { margin: 0, padding: 0, listStyle: "none" },
-	answer: { margin: 0, paddingBottom: space.lg, maxWidth: "65ch", fontSize: font.sm, lineHeight: 1.6, color: color.muted },
 })
 
 export const Pricing = Html.component({
@@ -350,17 +322,6 @@ export const Pricing = Html.component({
 										),
 									),
 								),
-							),
-						),
-					),
-				),
-				props.faq !== undefined && props.faq.length > 0 && h.section.attrs({ "aria-labelledby": "pricing-faq", ...sx(styles.section) }).children(
-					sub.attrs({ id: "pricing-faq", ...sx(styles.sectionTitle) }).children("Questions"),
-					h.div.attrs(sx(styles.faq)).children(
-						props.faq.map((entry) =>
-							h.details.key(entry.question).attrs(sx(styles.details)).children(
-								h.summary.attrs(sx(styles.summary)).children(entry.question, h.span.attrs(sx(styles.chevron)).children(Icon(h, "chevronDown", 16))),
-								h.p.attrs(sx(styles.answer)).children(entry.answer),
 							),
 						),
 					),

@@ -1172,7 +1172,7 @@ export const Board = Html.component({
 				said:
 					edits.length === 0
 						? model.said
-						: `${field.label} ${many && checked === false ? "without" : "set to"} ${label} on ${edits.length === 1 ? "1 card" : `${edits.length} cards`}.`,
+						: `${field.label} ${many && checked === false ? "without" : "set to"} ${label} on ${countLabel($, edits.length, "card")}.`,
 				...(many ? {} : { picking: null, query: "", following: picking.item, focus: picking.item }),
 			})
 			for (const edit of edits) step = step.emit(BoardEvents.RequestedEdit(edit))
