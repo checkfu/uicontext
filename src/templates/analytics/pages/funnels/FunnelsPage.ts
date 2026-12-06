@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { chart } from "../../../../charts/chart.stylex.ts"
+import { CohortTable } from "../../../../CohortTable.ts"
 import { Funnel, funnelRates } from "../../../../charts/Funnel.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -12,7 +12,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
-import { count, day, localDate, number, percent, signedPercent } from "../../components/format.ts"
+import { count, day, localDate, percent, signedPercent } from "../../components/format.ts"
 import { type Funnels, Segment } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
 import { ReloadReports } from "../../queries/ReloadReports.ts"
@@ -36,26 +36,8 @@ const styles = stylex.create({
 	figure: { fontVariantNumeric: "tabular-nums", color: color.fg, fontWeight: 600 },
 	up: { color: color.success },
 	down: { color: color.danger },
-	scroll: { overflowX: "auto" },
-	table: { borderCollapse: "separate", borderSpacing: 3, fontSize: font.xs, fontVariantNumeric: "tabular-nums", minWidth: "100%" },
-	th: { fontWeight: 500, color: color.muted, textAlign: "center", paddingBlock: space.xs, paddingInline: space.sm, whiteSpace: "nowrap" },
-	thStart: { textAlign: "start" },
-	week: { textAlign: "start", paddingInline: space.sm, whiteSpace: "nowrap", color: color.fg, fontSize: font.sm },
-	users: { textAlign: "end", paddingInline: space.sm, color: color.muted, whiteSpace: "nowrap" },
-	cell: { minWidth: 52, height: 34, textAlign: "center", borderRadius: `calc(${corner.control} - 2px)`, color: color.fg, whiteSpace: "nowrap" },
-	empty: { backgroundColor: "transparent", color: color.faint },
-	l0: { backgroundColor: chart.q0 },
-	l1: { backgroundColor: chart.q1 },
-	l2: { backgroundColor: chart.q2 },
-	l3: { backgroundColor: chart.q3, color: "light-dark(white, #0b1220)" },
-	l4: { backgroundColor: chart.q4, color: "light-dark(white, #0b1220)" },
-	l5: { backgroundColor: chart.q5, color: "light-dark(white, #0b1220)" },
-	legend: { display: "flex", alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	swatch: { width: 14, height: 10, borderRadius: `calc(${corner.tag} - 4px)` },
 })
 
-const level = (share: number) => (share >= 0.8 ? styles.l5 : share >= 0.45 ? styles.l4 : share >= 0.3 ? styles.l3 : share >= 0.2 ? styles.l2 : share >= 0.1 ? styles.l1 : styles.l0)
 
 export const FunnelsPageNoDeps = Html.component({
 	name: "FunnelsPage",
@@ -98,28 +80,23 @@ export const FunnelsPageNoDeps = Html.component({
 						? "Pick a step to see how many made it from the one before."
 						: `${count(steps.find((s) => s.id === picked.id)?.users ?? 0, "person", "people")} reached “${picked.label}”.`),
 				),
-				h.section.key("retention").attrs({ "aria-labelledby": "retention", ...sx(styles.card) }).children(
-					h.div.attrs(sx(styles.head)).children(
-						h.h2.attrs({ id: "retention", ...sx(styles.title) }).children("Weekly retention"),
-						h.div.attrs({ "aria-hidden": "true", ...sx(styles.legend) }).children("Fewer", [styles.l0, styles.l1, styles.l2, styles.l3, styles.l4, styles.l5].map((l, i) => h.span.key(String(i)).attrs(sx(styles.swatch, l))), "More"),
-					),
+				h.section.key("retention").attrs({ "aria-label": "Weekly retention", ...sx(styles.card) }).children(
+					CohortTable(h, {
+						key: "retention",
+						props: {
+							id: "retention-table",
+							label: "Weekly retention",
+							period: "Week",
+							cohorts: cohorts.map((c) => ({
+								id: c.week,
+								label: `Week of ${day(c.week, today)}`,
+								size: c.users,
+								values: c.retained.filter((share) => share !== null).map((share) => Math.round(share * c.users)),
+							})),
+							locale: "en-US",
+						},
+					}),
 					h.p.attrs(sx(styles.sub)).children("Each row is a week’s signups; each cell, the share of them active that many weeks later."),
-					h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
-						h.caption.attrs(sx(styles.srOnly)).children("Weekly retention by signup week"),
-						h.thead.children(h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Signed up"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("People"),
-							Array.from({ length: 8 }, (_, w) => h.th.key(String(w)).attrs({ scope: "col", ...sx(styles.th) }).children(w === 0 ? "Week 0" : `${w}`)),
-						)),
-						h.tbody.children(cohorts.map((c) => h.tr.key(c.week).children(
-							h.th.attrs({ scope: "row", ...sx(styles.week) }).children(`Week of ${day(c.week, today)}`),
-							h.td.attrs(sx(styles.users)).children(number(c.users)),
-							c.retained.map((share, w) => h.td.key(String(w)).attrs({
-								title: share === null ? "Not yet" : `${percent(share, 1)} active in week ${w}`,
-								...sx(styles.cell, share === null ? styles.empty : level(share)),
-							}).children(share === null ? "" : percent(share, 0))),
-						))),
-					)),
 				),
 			]
 		}

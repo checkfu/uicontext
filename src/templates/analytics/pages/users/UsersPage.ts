@@ -8,6 +8,7 @@ import { Avatar } from "../../../../Avatar.ts"
 import { Badge } from "../../../../Badge.ts"
 import { Sparkline } from "../../../../charts/Sparkline.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
+import { FactGrid } from "../../../../FactGrid.ts"
 import { Input, Select } from "../../../../FormControls.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -76,10 +77,6 @@ const styles = stylex.create({
 	profileName: { margin: 0, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
 	profileEmail: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	badges: { display: "flex", flexWrap: "wrap", gap: space.xs },
-	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md, margin: 0 },
-	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
-	factLabel: { fontSize: font.xs, color: color.muted },
-	factValue: { margin: 0, fontSize: font.base, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 	section: { display: "grid", gap: space.sm },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	events: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
@@ -199,7 +196,6 @@ const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, 
 }
 
 const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, now: string) => {
-	const fact = (label: string, value: string) => h.div.attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factLabel)).children(label), h.dd.attrs(sx(styles.factValue)).children(value))
 	return h.div.attrs(sx(styles.sheet)).children(
 		h.div.attrs(sx(styles.profile)).children(
 			Avatar(h, { id: user.id, name: user.name, size: "xl", decorative: true }),
@@ -212,10 +208,16 @@ const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, no
 				),
 			),
 		),
-		h.dl.attrs(sx(styles.facts)).children(
-			fact("Signed up", since(user.signedUp, now)), fact("Last seen", since(user.lastSeen, now)),
-			fact("Sessions", number(user.sessions)), fact("Revenue", user.revenue === 0 ? "—" : money(user.revenue)),
-		),
+		FactGrid(h, {
+			label: `${user.name}’s numbers`,
+			columns: 2,
+			facts: [
+				{ label: "Signed up", value: since(user.signedUp, now) },
+				{ label: "Last seen", value: since(user.lastSeen, now) },
+				{ label: "Sessions", value: number(user.sessions) },
+				{ label: "Revenue", value: user.revenue === 0 ? "—" : money(user.revenue) },
+			],
+		}),
 		h.section.attrs(sx(styles.section)).children(
 			h.h3.attrs(sx(styles.sectionTitle)).children("Sessions, last 4 weeks"),
 			Sparkline(h, { values: activity, label: `${user.name}’s sessions a day over the last four weeks`, width: "fill", height: 48, area: true }),

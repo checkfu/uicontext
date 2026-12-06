@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
+import { BarList } from "../../../BarList.ts"
 import { Button } from "../../../Button.ts"
 import { Chart } from "../../../charts/Chart.ts"
 import type { ChartFormat, ChartSeries } from "../../../charts/Data.ts"
@@ -14,7 +15,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
@@ -64,20 +65,6 @@ const styles = stylex.create({
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	hint: { margin: 0, fontSize: font.xs, color: color.faint },
-	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums", tableLayout: "fixed" },
-	th: { textAlign: "end", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	thStart: { textAlign: "start", width: "46%" },
-	td: { textAlign: "end", paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
-	tdStart: { textAlign: "start", overflow: "hidden", textOverflow: "ellipsis" },
-	// the row's share drawn behind its name, so the table reads as a bar chart too
-	barCell: { position: "relative", isolation: "isolate" },
-	bar: { position: "absolute", insetBlock: 4, insetInlineStart: 0, zIndex: -1, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.accent} 9%, transparent)` },
-	share: (size: string) => ({ inlineSize: size }),
-	rowButton: { display: "block", width: "100%", textAlign: "start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } },
-		fontFamily: "inherit", fontSize: "inherit", cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
-		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	path: { fontFamily: font.mono, fontSize: font.xs },
 	up: { color: color.success },
 	down: { color: color.danger },
 	muted: { color: color.faint },
@@ -164,8 +151,6 @@ export const OverviewPageNoDeps = Html.component({
 		]
 		const metricLabel = { revenue: "Revenue", visitors: "Visitors", signups: "Signups" }[model.metric]
 		const onChart = { Highlighted: () => undefined, RequestedSelect: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined }
-		const maxSource = Math.max(1, ...(data?.sources ?? []).map((s) => s.visitors))
-		const maxPage = Math.max(1, ...(data?.pages ?? []).map((p) => p.visitors))
 		const body = () => h.div.attrs(sx(styles.body)).children(
 			h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(
 				stat("Visitors", "visitors", undefined),
@@ -195,46 +180,35 @@ export const OverviewPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.grid)).children(
 				h.section.attrs({ "aria-labelledby": "top-pages", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "top-pages", ...sx(styles.cardTitle) }).children("Top pages"),
-					h.table.attrs(sx(styles.table)).children(
-						h.thead.children(h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Page"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Visitors"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Views"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Bounce"),
-						)),
-						h.tbody.children((data?.pages ?? []).map((p) => h.tr.key(p.path).children(
-							h.td.attrs({ title: p.path, ...sx(styles.td, styles.tdStart, styles.barCell) }).children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, styles.share(`${(p.visitors / maxPage) * 100}%`)) }),
-								h.span.attrs(sx(styles.path)).children(p.path),
-							),
-							h.td.attrs(sx(styles.td)).children(compact(p.visitors)),
-							h.td.attrs(sx(styles.td)).children(compact(p.views)),
-							h.td.attrs(sx(styles.td)).children(percent(p.bounce, 0)),
-						))),
-					),
+					BarList(h, {
+						label: "Top pages",
+						headings: ["Page", "Visitors", "Views", "Bounce"],
+						sorted: false,
+						format: compact,
+						items: (data?.pages ?? []).map((p) => ({ id: p.path, label: p.path, value: p.visitors, columns: [compact(p.views), percent(p.bounce, 0)] })),
+					}),
 				),
 				h.section.attrs({ "aria-labelledby": "top-sources", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.cardHead)).children(
 						h.h2.attrs({ id: "top-sources", ...sx(styles.cardTitle) }).children("Sources"),
 						h.p.attrs(sx(styles.hint)).children("Click one to filter by it"),
 					),
-					h.table.attrs(sx(styles.table)).children(
-						h.thead.children(h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Source"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Visitors"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Conversion"),
-							compare && h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Change"),
-						)),
-						h.tbody.children((data?.sources ?? []).map((s) => h.tr.key(s.source).children(
-							h.td.attrs(sx(styles.td, styles.tdStart, styles.barCell)).children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, styles.share(`${(s.visitors / maxSource) * 100}%`)) }),
-								h.button.attrs({ type: "button", "aria-label": `Filter by source ${s.source}`, ...sx(styles.rowButton) }).on("click", OverviewPageMessage.ClickedSource({ source: s.source })).children(s.source),
-							),
-							h.td.attrs(sx(styles.td)).children(number(s.visitors)),
-							h.td.attrs(sx(styles.td)).children(percent(s.conversion, 2)),
-							compare && h.td.attrs(sx(styles.td, s.change === null ? styles.muted : s.change >= 0 ? styles.up : styles.down)).children(s.change === null ? "—" : signedPercent(s.change)),
-						))),
-					),
+					BarList(h, {
+						label: "Sources",
+						headings: compare ? ["Source", "Visitors", "Conversion", "Change"] : ["Source", "Visitors", "Conversion"],
+						sorted: false,
+						format: number,
+						onPick: (source) => OverviewPageMessage.ClickedSource({ source }),
+						items: (data?.sources ?? []).map((s) => ({
+							id: s.source,
+							label: s.source,
+							value: s.visitors,
+							columns: [
+								percent(s.conversion, 2),
+								compare && h.span.attrs(sx(s.change === null ? styles.muted : s.change >= 0 ? styles.up : styles.down)).children(s.change === null ? "—" : signedPercent(s.change)),
+							].filter((c) => c !== false),
+						})),
+					}),
 				),
 			),
 			h.div.attrs(sx(styles.head)).children(

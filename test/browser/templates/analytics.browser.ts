@@ -51,9 +51,10 @@ describe("analytics template", () => {
 
 	it("narrows the segment to a source from the table, and clears it", async () => {
 		const root = start()
-		await until(() => root.querySelector('button[aria-label="Filter by source Referral"]') !== null, "the sources load")
+		const referral = () => [...root.querySelectorAll<HTMLButtonElement>('ul[aria-label="Sources"] button')].find((b) => b.textContent?.startsWith("Referral"))
+		await until(() => referral() !== undefined, "the sources load")
 		const before = stats(root)
-		await userEvent.click(root.querySelector<HTMLButtonElement>('button[aria-label="Filter by source Referral"]')!)
+		await userEvent.click(referral()!)
 		await until(() => (root.querySelector('[aria-label="Segment"]')?.textContent ?? "").includes("Source is Referral"), "the segment shows the source")
 		await until(() => stats(root) !== before && /\d/u.test(stats(root)), "the numbers narrow")
 		await userEvent.click([...root.querySelectorAll('[aria-label="Segment"] button')].find((b) => b.textContent === "Clear")!)

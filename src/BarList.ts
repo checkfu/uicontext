@@ -8,7 +8,10 @@ import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 // BarList: ranked rows, each with a bar behind it as long as its share of the largest: top pages,
 // referrers, countries, products by revenue, the events a user fires most. The label and the value
 // are text, so the list reads on its own; the bar is drawing only. Largest first unless `sorted`
-// is false. With `href` a row is a link to its own report.
+// is false. With `href` a row is a link to its own report; with `onPick` it's a button, as for a
+// row that filters the page by it. `columns` adds more numbers after the value, each under its
+// heading, as a top-pages table has views and bounce beside visitors; in a narrow list they give way
+// and the value stays.
 //
 //   BarList(h, { label: "Top pages", items: [{ id: "/pricing", label: "/pricing", value: 4210 }, …] })
 //   BarList(h, { label: "Revenue by plan", items, format: (n) => usd.format(n), share: true })
@@ -57,6 +60,24 @@ const styles = stylex.create({
 	value: { flexShrink: 0, fontVariantNumeric: "tabular-nums", fontWeight: 500, unicodeBidi: "plaintext" },
 	share: { flexShrink: 0, unicodeBidi: "plaintext", inlineSize: "3.2em", textAlign: "end", fontVariantNumeric: "tabular-nums", color: color.muted },
 	head: { display: "flex", justifyContent: "space-between", gap: space.md, paddingInline: space.sm, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	headLabel: { flexGrow: 1 },
+	// value and extra columns line up row to row once there's more than one number
+	column: { flexShrink: 0, inlineSize: "4.25rem", textAlign: "end", fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },
+	// too narrow for every number: the extra columns give way and the value stays
+	extra: { display: { default: null, "@container (max-width: 26rem)": "none" } },
+	frame: { containerType: "inline-size", minInlineSize: 0 },
+	button: {
+		inlineSize: "100%",
+		borderWidth: 0,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		fontFamily: "inherit",
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+	},
 	icon: { display: "inline-flex", flexShrink: 0 },
 })
 
@@ -68,6 +89,8 @@ export interface BarListItem<M> {
 	readonly icon?: View.Content<M>
 	/** Makes the row a link to its own report. */
 	readonly href?: string
+	/** More numbers after the value, in the order of `headings` past the first two: views, bounce. */
+	readonly columns?: ReadonlyArray<View.Content<M>>
 }
 
 export interface BarListOptions<M> {
@@ -79,8 +102,10 @@ export interface BarListOptions<M> {
 	readonly format?: (value: number) => string
 	/** Shows each row's share of the total after its value. */
 	readonly share?: boolean
-	/** Column headings over the rows: ["Page", "Views"]. */
-	readonly headings?: readonly [string, string]
+	/** Column headings over the rows: ["Page", "Views"], then one per extra column. */
+	readonly headings?: ReadonlyArray<string>
+	/** Makes each row a button that asks for this: filter the page by it. */
+	readonly onPick?: (id: string) => M
 	/** Keeps the given order instead of putting the largest first. */
 	readonly sorted?: boolean
 	/** Draws only this many rows. */
@@ -104,21 +129,31 @@ export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Conte
 	const shares = barShares(rows.map((r) => r.value))
 	const total = options.items.reduce((sum, r) => sum + Math.max(0, r.value), 0)
 	const format = options.format ?? ((n: number) => formatNumber(n, options.locale))
-	return h.div.attrs(sx(options.style)).children(
-		options.headings === undefined ? null : h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children(options.headings[0]), h.span.children(options.headings[1])),
+	const wide = options.items.some((r) => (r.columns?.length ?? 0) > 0)
+	const headings = options.headings ?? []
+	return h.div.attrs(sx(wide && styles.frame, options.style)).children(
+		headings.length === 0
+			? null
+			: h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(
+				h.span.attrs(sx(styles.headLabel)).children(headings[0]),
+				headings.slice(1).map((text, i) => h.span.key(String(i)).attrs(sx(wide && styles.column, i > 0 && styles.extra)).children(text)),
+			),
 		h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(
 			rows.map((row, i) => {
 				const inner = [
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, share.of(shares[i]!.toFixed(4))) }),
 					row.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(row.icon),
 					h.span.attrs({ dir: "auto", title: row.label, ...sx(styles.label) }).children(row.label),
-					h.span.attrs(sx(styles.value)).children(format(row.value)),
+					h.span.attrs(sx(styles.value, wide && styles.column)).children(format(row.value)),
 					options.share === true ? h.span.attrs(sx(styles.share)).children(percent(total === 0 ? 0 : Math.max(0, row.value) / total, options.locale)) : null,
+					(row.columns ?? []).map((cell, k) => h.span.key(`c${k}`).attrs(sx(styles.column, styles.extra)).children(cell)),
 				]
 				return h.li.key(row.id).children(
-					row.href === undefined
-						? h.div.attrs(sx(styles.row)).children(...inner)
-						: h.a.attrs({ href: row.href, ...sx(styles.row, styles.link, styles.coarse) }).children(...inner),
+					row.href !== undefined
+						? h.a.attrs({ href: row.href, ...sx(styles.row, styles.link, styles.coarse) }).children(...inner)
+						: options.onPick !== undefined
+							? h.button.attrs({ type: "button", ...sx(styles.row, styles.button, styles.coarse) }).on("click", options.onPick(row.id)).children(...inner)
+							: h.div.attrs(sx(styles.row)).children(...inner),
 				)
 			}),
 		),
