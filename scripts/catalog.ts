@@ -99,7 +99,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		locale: ["Locale", "One language for the app: its labels, number, date and currency formats, and reading direction.", "src/Locale.ts"],
 		"german-labels": ["German Labels", "Every piece's screen-reader labels and tooltips in German.", "src/locale/de.ts"],
 		"theme-spec": ["Theme Spec", "A design language on one sheet, drawn from its tokens, from type and color to motion.", "src/ThemeSpec.ts", "src/ThemeSignature.ts", "src/themeSpec.stylex.ts"],
-		testing: ["Testing", "Helpers for an app's tests: find pieces by role and name and work them like a person, or through their agent contracts.", "src/testing/Screen.ts", "src/testing/Agents.ts"],
+		testing: ["Testing", "Helpers for an app's tests: find pieces by role and name and work them like a person, or through their agent contracts.", "src/testing/Screen.ts", "src/testing/Agents.ts", "src/testing/Mount.ts"],
 		"app-frame": [
 			"App Frame",
 			"The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",

@@ -2,12 +2,30 @@ import type { Guide } from "./guides.ts"
 
 // The Testing page's words, as data: the page renders it and its Markdown twin prints it.
 
-const browserExample = `import { userEvent } from "vitest/browser"
-import { screen } from "./ui/uicontext/components/testing/Screen.ts"
+const configExample = `import stylex from "@stylexjs/unplugin"
+import { playwright } from "@vitest/browser-playwright"
+import { defineConfig } from "vitest/config"
+
+export default defineConfig({
+  plugins: [stylex.vite({ devMode: "full", useCSSLayers: true, lightningcssOptions: { targets: {} } })],
+  test: {
+    include: ["src/**/*.test.ts"],
+    browser: { enabled: true, provider: playwright(), headless: true, instances: [{ browser: "chromium" }] },
+  },
+})`
+
+const browserExample = `import { afterEach, it } from "vitest"
+import { userEvent } from "vitest/browser"
+import { mount, type Mounted } from "./ui/uicontext/components/testing/Mount.ts"
+import { TicketPage } from "./TicketPage.ts"
+import "./base.css"
+
+let app: Mounted
+afterEach(() => app.unmount())
 
 it("merges a ticket into the one picked", async () => {
-  const ui = screen(document, { user: userEvent })
-  await ui.table("Tickets").row("#4744").click()
+  app = mount(TicketPage, { id: "4744" }, { user: userEvent })
+  const ui = app.ui
   await ui.button("Merge").click()
   const merge = ui.dialog("Merge #4744 into another ticket")
   await merge.searchList("Find a ticket").pick("#4819")
@@ -36,6 +54,12 @@ export const testing: Guide = {
 		{ id: "install", title: "Install", blocks: [
 			{ words: "Two helpers for your own tests. They come with no test runner: use them from Vitest, in a browser or on Effect UI's `TestHost`." },
 			{ install: "testing" },
+		] },
+		{ id: "setup", title: "Set up Vitest", blocks: [
+			{ words: "The browser helpers run in Vitest's browser mode, with StyleX so pieces look as they do in the app." },
+			{ command: "npm i -D vitest @vitest/browser-playwright playwright", label: "Copy the install command" },
+			{ code: configExample, label: "vitest.config.ts", lang: "ts" },
+			{ words: "`mount` puts a component on the test's page and gives back its `root`, a `ui` screen over the whole page, and `unmount`. Pass the services it needs from outside as `layer`." },
 		] },
 		{ id: "screen", title: "Page objects in a browser", blocks: [
 			{ words: "`screen` finds the kit's pieces as a person does, by role and name, and works them as a person does. Pass your runner's user events so clicks and keys are real." },
