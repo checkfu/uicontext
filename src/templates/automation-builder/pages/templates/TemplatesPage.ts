@@ -9,6 +9,7 @@ import { field } from "../../../../FormControls.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
+import { Chip, ChipList } from "../../../../Chip.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
@@ -52,7 +53,6 @@ const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	search: { flexGrow: 1, flexBasis: "16rem", minWidth: 0, height: `calc(${density.control} + 4px)` },
 	folder: { width: { default: "auto", [narrow]: "100%" }, height: 36, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
-	cats: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 17rem), 1fr))", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	card: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: corner.card, backgroundColor: color.panel,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, [hover]: { default: color.line, ":hover": color.lineStrong } },
@@ -141,10 +141,8 @@ export const TemplatesPageNoDeps = Html.component({
 						.on("change", ({ value }) => TemplatesPageMessage.PickedFolder({ folder: value }))
 						.children(folders.map((f) => h.option.key(f.id).attrs({ value: f.id }).children(`Add to ${f.name}`))),
 				),
-				categories.length > 1 && h.div.attrs({ role: "group", "aria-label": "Category", ...sx(styles.cats) }).children(
-					[ALL, ...categories].map((c) => h.button.key(c || "all").attrs({ type: "button", "aria-pressed": model.category === c ? "true" : "false", ...sx(frame.segment, model.category === c && frame.segmentOn) })
-						.on("click", TemplatesPageMessage.PickedCategory({ category: c })).children(c === ALL ? "All" : c)),
-				),
+				categories.length > 1 && ChipList(h, { label: "Category" }, [ALL, ...categories].map((c) =>
+					Chip(h, { label: c === ALL ? "All" : c, selected: model.category === c, onPress: TemplatesPageMessage.PickedCategory({ category: c }) }))),
 				QueryView(h, result, {
 					label: "Loading templates",
 					loading: () => SkeletonList(h, { label: "Loading templates", shape: "rows", count: 4 }),

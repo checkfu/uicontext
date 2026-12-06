@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
+import { BarList } from "../../../../BarList.ts"
 import { Button } from "../../../../Button.ts"
 import { field } from "../../../../FormControls.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
@@ -166,14 +167,6 @@ const styles = stylex.create({
 	autoreplay: { display: "flex", alignItems: "center", gap: space.sm },
 	usage: { width: "100%", maxWidth: 880, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },
 	card: { display: "grid", gap: space.md, padding: space.xl, borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
-	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
-	th: { textAlign: "start", paddingBlock: space.sm, paddingInline: space.sm, color: color.faint, fontWeight: 500, fontSize: font.xs,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowWrap: "anywhere" },
-	rowHead: { textAlign: "start", fontWeight: 400 },
-	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	bar: { display: "block", height: 6, borderRadius: corner.pill, backgroundColor: color.accent, minWidth: 2 },
-	barCell: { width: "30%" },
 	stack: { display: "grid", gap: space.xl },
 	settingNote: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
 	label: { display: { default: "inline", [narrow]: "none" } },
@@ -470,7 +463,6 @@ const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, { r
 	}))
 
 const UsageReport = <M>(h: Html.H<M>, u: TaskUsage, now: string) => {
-	const top = Math.max(1, ...u.byWorkflow.map((w) => w.tasks))
 	return [
 		h.section.key("month").attrs({ "aria-label": "This month", ...sx(styles.card) }).children(
 			UsageMeter(h, { label: "Tasks", scope: u.plan, used: u.used, limit: u.limit, unit: "tasks", period: "this month", resets: `Resets ${resetsAfter(now)}`,
@@ -478,20 +470,12 @@ const UsageReport = <M>(h: Html.H<M>, u: TaskUsage, now: string) => {
 			h.p.attrs(sx(styles.settingNote)).children("A task is one action step that did its work. Triggers, filters, paths, tests and steps a replay reuses are free."),
 		),
 		h.section.key("by-workflow").attrs({ "aria-label": "By workflow", ...sx(styles.card) }).children(
-			u.byWorkflow.length === 0 ? EmptyState(h, { title: "No tasks yet this month" }) : h.table.attrs(sx(styles.table)).children(
-				h.thead.children(h.tr.children(
-					h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Workflow"),
-					h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Runs"),
-					h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Tasks"),
-					h.th.attrs({ scope: "col", ...sx(styles.th, styles.barCell) }).children(h.span.attrs(sx(frame.hideNarrow)).children("Share")),
-				)),
-				h.tbody.children(u.byWorkflow.map((w) => h.tr.key(w.id).children(
-					h.th.attrs({ scope: "row", ...sx(styles.td, styles.rowHead) }).children(h.a.attrs({ href: workflowHref(w.id), ...sx(styles.link) }).children(w.title)),
-					h.td.attrs(sx(styles.td, styles.num)).children(formatNumber(w.runs, "en-US")),
-					h.td.attrs(sx(styles.td, styles.num)).children(formatNumber(w.tasks, "en-US")),
-					h.td.attrs(sx(styles.td, styles.barCell)).children(h.span.attrs({ "aria-hidden": "true", class: sx(styles.bar).class, style: `width:${Math.round((w.tasks / top) * 100)}%` })),
-				))),
-			),
+			u.byWorkflow.length === 0 ? EmptyState(h, { title: "No tasks yet this month" }) : BarList(h, {
+				label: "Tasks by workflow",
+				headings: ["Workflow", "Tasks", "Runs"],
+				format: (n) => formatNumber(n, "en-US"),
+				items: u.byWorkflow.map((w) => ({ id: w.id, label: w.title, value: w.tasks, href: workflowHref(w.id), columns: [formatNumber(w.runs, "en-US")] })),
+			}),
 		),
 	]
 }
