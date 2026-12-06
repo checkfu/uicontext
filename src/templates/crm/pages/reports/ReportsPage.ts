@@ -79,6 +79,18 @@ const summarize = (deals: ReadonlyArray<Deal>, range: DateRange) => {
 
 const change = (now: number | null, before: number | null) => (now === null || before === null || before === 0 ? undefined : (now - before) / before)
 
+const ReportsPageAgent = Agent.contract({
+	component: "ReportsPage",
+	message: ReportsPageMessage,
+	id: () => "crm-reports",
+	label: () => "Reports",
+	snapshot: { schema: Schema.Struct({ range: Schema.NullOr(DateRange) }), from: (model: { readonly range: DateRange | null }) => ({ range: model.range }) },
+	actions: {
+		PickedRange: { description: "Report on deals closed between two ISO dates, { start, end }" },
+		PickedMeasure: { description: "Chart won and lost deals by amount or by count" },
+	},
+})
+
 export const ReportsPageNoDeps = Html.component({
 	name: "ReportsPage",
 	props: Schema.Struct({ now: Schema.String }),
@@ -88,17 +100,7 @@ export const ReportsPageNoDeps = Html.component({
 	queries: { deals: { query: ListDeals, args: () => ({}) } },
 }).make({
 	init: () => ({ range: null, measure: "amount" }),
-	subscriptions: ($) => [Agent.contract({
-		component: "ReportsPage",
-		message: ReportsPageMessage,
-		id: () => "crm-reports",
-		label: () => "Reports",
-		snapshot: { schema: Schema.Struct({ range: Schema.NullOr(DateRange) }), from: (model: { readonly range: DateRange | null }) => ({ range: model.range }) },
-		actions: {
-			PickedRange: { description: "Report on deals closed between two ISO dates, { start, end }" },
-			PickedMeasure: { description: "Chart won and lost deals by amount or by count" },
-		},
-	})($)],
+	subscriptions: ($) => [ReportsPageAgent($)],
 	update: {
 		PickedRange: ($, { range }) => $.evolve({ range }),
 		PickedMeasure: ($, { measure }) => $.evolve({ measure: Schema.is(Measure)(measure) ? measure : "amount" }),

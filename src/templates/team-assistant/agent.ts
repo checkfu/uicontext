@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in the team assistant. The page's fixed tools (snapshot, query, act)
 // reach every component listed in `allow`; the task tools are named shortcuts. Answering Scout's
@@ -29,7 +29,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"TeamAssistant.*",
 		"ChannelPage.*",
@@ -40,4 +40,4 @@ export const allow: AllowList = {
 		"Approval.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

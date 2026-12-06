@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { ThreadChange } from "./domain/Mail.ts"
 
 // What a browser agent may do in the mail client. The page's three fixed tools (snapshot, query,
@@ -45,7 +45,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: ["Email.*", "MailPage.*", "SettingsPage.*", "AppShell.*"],
 	tasks: tasks.map((task) => task.name),
-}
+})

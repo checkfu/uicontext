@@ -1,5 +1,6 @@
 import { Cause, Context, Effect, Exit, Layer, Schema } from "effect"
-import { type AgentEntry, AgentError, AgentRegistry, inputProblem, type Json, jsonSchemaOf as json, makeRegistry } from "./Agent.ts"
+import { type AgentEntry, AgentError, AgentRegistry, declaredContracts, inputProblem, type Json, jsonSchemaOf as json, makeRegistry } from "./Agent.ts"
+import type { KitContracts } from "./kitContracts.ts"
 import * as WebMcp from "./WebMcp.ts"
 
 // The page's agent layer: the mounted contracts become three fixed WebMCP tools (`page_snapshot`,
@@ -11,11 +12,92 @@ import * as WebMcp from "./WebMcp.ts"
  * Entries are "Component.Action" ("Picker.PickedOption"), "Component.*" for all of a component's
  * actions, or a bare "Component" for one agents may read but not act on. Any entry naming a
  * component lists it in `page_snapshot`, even while none of its actions is available (a gate with
- * nothing left to click). Task tools are listed by name in `tasks`.
+ * nothing left to click). Task tools are listed by name in `tasks`. Write it with `allowList`, which
+ * checks the names as you type them.
  */
 export interface AllowList {
 	readonly actions: ReadonlyArray<string>
 	readonly tasks?: ReadonlyArray<string>
+}
+
+/** Components whose agent name changed: an allow list that still says the old one gets nothing. */
+export const renamedComponents = { Table: "DataGrid", List: "RecordList" } as const
+type Renamed = typeof renamedComponents
+
+/** An entry as written, or the reason it can't work, which TypeScript shows as the error. */
+export type CheckedEntry<E extends string> = string extends E ? E
+	: E extends `${infer C}.${infer A}` ? (
+		C extends keyof Renamed ? `${C} is now ${Renamed[C]}: write ${Renamed[C]}.${A}`
+		: C extends keyof KitContracts ? (A extends "*" | KitContracts[C] ? E : `${C} has no action ${A}`)
+		: E
+	)
+	: E extends keyof Renamed ? `${E} is now ${Renamed[E]}`
+	: E
+
+/**
+ * An allow list, checked as you write it: a kit component's name that changed, or an action it
+ * doesn't have, is a type error. The app's own components pass; the page warns about those at run
+ * time if no loaded code declares them.
+ */
+export const allowList = <const A extends ReadonlyArray<string>>(allow: {
+	readonly actions: A & { readonly [K in keyof A]: CheckedEntry<A[K]> }
+	readonly tasks?: ReadonlyArray<string>
+}): AllowList => allow
+
+const distance = (a: string, b: string) => {
+	const row = Array.from({ length: b.length + 1 }, (_, j) => j)
+	for (let i = 1; i <= a.length; i++) {
+		let diagonal = row[0]!
+		row[0] = i
+		for (let j = 1; j <= b.length; j++) {
+			const above = row[j]!
+			row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, diagonal + (a[i - 1]!.toLowerCase() === b[j - 1]!.toLowerCase() ? 0 : 1))
+			diagonal = above
+		}
+	}
+	return row[b.length]!
+}
+
+const closest = (name: string, among: Iterable<string>) => {
+	let best: { readonly name: string; readonly distance: number } | undefined
+	for (const candidate of among) {
+		const d = distance(name, candidate)
+		if (best === undefined || d < best.distance) best = { name: candidate, distance: d }
+	}
+	return best !== undefined && best.distance <= Math.max(2, Math.floor(name.length / 3)) ? best.name : undefined
+}
+
+/**
+ * The allow list's entries that name no declared component or action, each with the closest name
+ * there is. An entry for a component no loaded code declares is left out unless a name is close
+ * to it, so a page that loads later isn't mistaken for a typo.
+ */
+export const unknownEntries = (
+	allow: AllowList,
+	contracts: ReadonlyMap<string, ReadonlyArray<string>> = declaredContracts(),
+): ReadonlyArray<{ readonly entry: string; readonly suggestion: string }> =>
+	allow.actions.flatMap((entry) => {
+		const dot = entry.indexOf(".")
+		const component = dot === -1 ? entry : entry.slice(0, dot)
+		const rest = dot === -1 ? "" : entry.slice(dot)
+		const renamed = (renamedComponents as Readonly<Record<string, string>>)[component]
+		if (renamed !== undefined && !contracts.has(component)) return [{ entry, suggestion: `${renamed}${rest}` }]
+		const actions = contracts.get(component)
+		if (actions === undefined) {
+			const near = closest(component, contracts.keys())
+			return near === undefined ? [] : [{ entry, suggestion: `${near}${rest}` }]
+		}
+		const action = rest.slice(1)
+		if (action === "" || action === "*" || actions.includes(action)) return []
+		const near = closest(action, actions)
+		return [{ entry, suggestion: near === undefined ? `${component}.*` : `${component}.${near}` }]
+	})
+
+/** Says, once, which allow-list entries match nothing an agent could reach. */
+const warnUnknown = (allow: AllowList) => {
+	for (const { entry, suggestion } of unknownEntries(allow)) {
+		console.warn(`The agent allow list names "${entry}", which no loaded component declares, so it allows nothing. Did you mean "${suggestion}"?`)
+	}
 }
 
 /** One step an agent asked for, decoded and checked, as the app's policy sees it. */
@@ -349,6 +431,11 @@ export const layer = (options: {
 		Effect.gen(function* () {
 			const registry = makeRegistry()
 			const policy = yield* AgentPolicy
+			// once the page's code has loaded, so the contracts it declares are known
+			if (typeof window !== "undefined") {
+				if (document.readyState === "complete") setTimeout(() => warnUnknown(options.allow), 0)
+				else window.addEventListener("load", () => warnUnknown(options.allow), { once: true })
+			}
 			yield* WebMcp.register(
 				makeTools({
 					registry,

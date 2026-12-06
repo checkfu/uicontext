@@ -25,6 +25,12 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 
 const OrgsPageMessage = UiSchema.TaggedEnum({ SearchedOrgs: { query: Schema.String }, ClickedRetry: {} })
 
+const OrgsPageAgent = Agent.contract({
+	component: "OrgsPage", message: OrgsPageMessage, id: () => "helpdesk-orgs", label: () => "Organizations",
+	snapshot: { schema: Schema.Struct({ search: Schema.String }), from: (model: { readonly query: string }) => ({ search: model.query }) },
+	actions: { SearchedOrgs: { description: "Search organizations by name or domain" } },
+})
+
 export const OrgsPageNoDeps = Html.component({
 	name: "OrgsPage",
 	props: Schema.Struct({ now: Schema.String }),
@@ -38,11 +44,7 @@ export const OrgsPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({ query: "" }),
-	subscriptions: ($) => [Agent.contract({
-		component: "OrgsPage", message: OrgsPageMessage, id: () => "helpdesk-orgs", label: () => "Organizations",
-		snapshot: { schema: Schema.Struct({ search: Schema.String }), from: (model: { readonly query: string }) => ({ search: model.query }) },
-		actions: { SearchedOrgs: { description: "Search organizations by name or domain" } },
-	})($)],
+	subscriptions: ($) => [OrgsPageAgent($)],
 	update: {
 		SearchedOrgs: ($, { query }) => $.evolve({ query }),
 		ClickedRetry: ($) => $.run(ReloadDesk.make()),

@@ -1,4 +1,4 @@
-import type { AllowList, TaskTool } from "../../src/agent/AgentPage.ts"
+import { type AllowList, allowList, type TaskTool } from "../../src/agent/AgentPage.ts"
 import { manifests } from "../../scripts/starters.ts"
 
 // The app templates' own tools, so an agent can operate a template in its preview as it would the
@@ -9,7 +9,7 @@ const templates = manifests.flatMap(({ dir }) => agents[`../../src/templates/${d
 export const tasks: ReadonlyArray<TaskTool> = templates.flatMap((template) => template.tasks)
 
 // These actions can change the gallery’s in-memory examples.
-export const allow: AllowList = {
+export const allow = allowList({
 	tasks: tasks.map((task) => task.name),
 	actions: [...new Set([...templates.flatMap((template) => template.allow.actions), 
 		"AccountMenu.*",
@@ -73,4 +73,4 @@ export const allow: AllowList = {
 		"ViewToolbar.*",
 		"FlowDiagram.*",
 	])],
-}
+})

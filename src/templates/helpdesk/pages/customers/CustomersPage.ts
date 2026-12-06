@@ -27,6 +27,12 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 
 const CustomersPageMessage = UiSchema.TaggedEnum({ SearchedCustomers: { query: Schema.String }, ClickedRetry: {} })
 
+const CustomersPageAgent = Agent.contract({
+	component: "CustomersPage", message: CustomersPageMessage, id: () => "helpdesk-customers", label: () => "Customers",
+	snapshot: { schema: Schema.Struct({ search: Schema.String }), from: (model: { readonly query: string }) => ({ search: model.query }) },
+	actions: { SearchedCustomers: { description: "Search customers by name, email or organization" } },
+})
+
 export const CustomersPageNoDeps = Html.component({
 	name: "CustomersPage",
 	props: Schema.Struct({ now: Schema.String }),
@@ -40,11 +46,7 @@ export const CustomersPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({ query: "" }),
-	subscriptions: ($) => [Agent.contract({
-		component: "CustomersPage", message: CustomersPageMessage, id: () => "helpdesk-customers", label: () => "Customers",
-		snapshot: { schema: Schema.Struct({ search: Schema.String }), from: (model: { readonly query: string }) => ({ search: model.query }) },
-		actions: { SearchedCustomers: { description: "Search customers by name, email or organization" } },
-	})($)],
+	subscriptions: ($) => [CustomersPageAgent($)],
 	update: {
 		SearchedCustomers: ($, { query }) => $.evolve({ query }),
 		ClickedRetry: ($) => $.run(ReloadDesk.make()),

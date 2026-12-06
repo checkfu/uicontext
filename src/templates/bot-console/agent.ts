@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in Bots. The page's three fixed tools (snapshot, query, act) reach
 // every component listed in `allow`; the task tools below are named shortcuts for what people ask
@@ -37,7 +37,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Bots.*",
 		"BotPage.*",
@@ -53,4 +53,4 @@ export const allow: AllowList = {
 		"ConnectorCard.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

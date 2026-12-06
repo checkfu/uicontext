@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { PageSection } from "../../PageTree.ts"
 
 // What a browser agent may do in the company brain. The page's three fixed tools (snapshot, query,
@@ -46,7 +46,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"DocWorkspace.*",
 		"DocPages.*",
@@ -66,4 +66,4 @@ export const allow: AllowList = {
 		"DataGrid.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

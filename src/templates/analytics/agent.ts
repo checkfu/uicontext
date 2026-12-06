@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { DateRange } from "../../dates/DateMath.ts"
 import { Dimension } from "./domain/Analytics.ts"
 
@@ -31,7 +31,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Analytics.*",
 		"OverviewPage.*",
@@ -39,9 +39,7 @@ export const allow: AllowList = {
 		"EventsPage.*",
 		"SettingsPage.*",
 		"AppShell.*",
-		"Chart.*",
 		"Members.*",
-		"ApiKeys.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { NewDeal, Stage } from "./domain/Crm.ts"
 
 // What a browser agent may do in the CRM. The page's three fixed tools (snapshot, query, act) reach
@@ -37,7 +37,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Crm.*",
 		"PipelinePage.*",
@@ -54,4 +54,4 @@ export const allow: AllowList = {
 		"Detail.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

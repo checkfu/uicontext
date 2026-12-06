@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { QueueView } from "./domain/Helpdesk.ts"
 
 // What a browser agent may do in the helpdesk. The page's three fixed tools (snapshot, query, act)
@@ -31,7 +31,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Helpdesk.*",
 		"QueuePage.*",
@@ -51,4 +51,4 @@ export const allow: AllowList = {
 		"CommandMenu.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

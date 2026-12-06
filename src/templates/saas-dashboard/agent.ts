@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in the dashboard. The page's three fixed tools (snapshot, query, act)
 // reach every component listed in `allow`; the task tools below are named shortcuts for the things
@@ -22,7 +22,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Dashboard.*",
 		"OverviewPage.*",
@@ -35,8 +35,7 @@ export const allow: AllowList = {
 		"AppShell.*",
 		"TabStrip.*",
 		"DataGrid.*",
-		"Chart.*",
 		"Members.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

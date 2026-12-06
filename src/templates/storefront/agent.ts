@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { CartEdit } from "./domain/Store.ts"
 
 // What a browser agent may do in the shop. The page's three fixed tools (snapshot, query, act) reach
@@ -38,21 +38,17 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Storefront.*",
 		"StoreShell.*",
 		"ProductPage.*",
-		"CollectionPage.*",
-		"CartPage.*",
 		"CheckoutPage.*",
-		"AccountOrderPage.*",
 		"AdminOrderPage.*",
-		"OrdersPage.*",
 		"ProductEditorPage.*",
 		"DiscountsPage.*",
 		"AppShell.*",
 		"DataGrid.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

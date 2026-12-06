@@ -268,13 +268,20 @@ const same = (a: Json | undefined, b: Json | undefined): boolean => {
 	)
 }
 
+// Every contract declared so far, by component, with its actions' names: filled as modules load,
+// so an allow list can be checked against what the app's code declares.
+const declared = new Map<string, ReadonlyArray<string>>()
+
+/** The components with agent contracts in the code loaded so far, and their actions. */
+export const declaredContracts = (): ReadonlyMap<string, ReadonlyArray<string>> => declared
+
 /**
  * Declares a component's agent contract. Put the result in the component's `subscriptions`:
  * `subscriptions: ($) => [PickerAgent($)]`.
  */
-export const contract =
-	<Model, Props, Msg extends { readonly _tag: string }, Snapshot>(spec: ContractSpec<Model, Props, Msg, Snapshot>) =>
-	(current: { readonly model: Model; readonly props: Props }) => {
+export const contract = <Model, Props, Msg extends { readonly _tag: string }, Snapshot>(spec: ContractSpec<Model, Props, Msg, Snapshot>) => {
+	declared.set(spec.component, Object.keys(spec.actions))
+	return (current: { readonly model: Model; readonly props: Props }) => {
 		type State = { readonly model: Model; readonly props: Props }
 		const encodeSnapshot = Schema.encodeSync(Schema.toCodecJson(spec.snapshot.schema))
 		const decodeMessage = Schema.decodeUnknownEffect(Schema.toCodecJson(spec.message))
@@ -456,3 +463,4 @@ export const contract =
 			},
 		)
 	}
+}

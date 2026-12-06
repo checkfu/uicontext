@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do on the whiteboard: the same moves a person makes, through the same
 // `update`. Erasing and deleting ask a person first; the Assistant's drafts wait for Accept.
@@ -42,7 +42,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: ["Whiteboard.*", "BoardPage.*", "CanvasViewport.*", "Comments.*"],
 	tasks: tasks.map((task) => task.name),
-}
+})

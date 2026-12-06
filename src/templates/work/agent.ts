@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in Work. The page's fixed tools (snapshot, query, act) reach every
 // component listed in `allow`; the task tools are named shortcuts. Approvals and permissions are a
@@ -23,7 +23,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Work.*",
 		"HomePage.*",
@@ -33,7 +33,6 @@ export const allow: AllowList = {
 		"DeliverableViewer.*",
 		"AppShell.*",
 		"Composer.*",
-		"Menu.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

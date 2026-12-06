@@ -64,6 +64,16 @@ const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 })
 
+const ArticlesPageAgent = Agent.contract({
+	component: "ArticlesPage", message: ArticlesPageMessage, id: () => "helpdesk-articles", label: () => "Knowledge base",
+	snapshot: { schema: Schema.Struct({ search: Schema.String, filter: Schema.String }), from: (model: { readonly query: string; readonly filter: string }) => ({ search: model.query, filter: model.filter }) },
+	actions: {
+		SearchedArticles: { description: "Search articles by title or text" },
+		PickedFilter: { description: "Show all articles, only published ones, or only drafts" },
+		ClickedNew: { description: "Start a new draft article and open it" },
+	},
+})
+
 export const ArticlesPageNoDeps = Html.component({
 	name: "ArticlesPage",
 	props: Schema.Struct({ now: Schema.String }),
@@ -74,15 +84,7 @@ export const ArticlesPageNoDeps = Html.component({
 	restore: (model) => ({ ...model, creating: false }),
 }).make({
 	init: () => ({ query: "", filter: "all", creating: false }),
-	subscriptions: ($) => [Agent.contract({
-		component: "ArticlesPage", message: ArticlesPageMessage, id: () => "helpdesk-articles", label: () => "Knowledge base",
-		snapshot: { schema: Schema.Struct({ search: Schema.String, filter: Schema.String }), from: (model: { readonly query: string; readonly filter: string }) => ({ search: model.query, filter: model.filter }) },
-		actions: {
-			SearchedArticles: { description: "Search articles by title or text" },
-			PickedFilter: { description: "Show all articles, only published ones, or only drafts" },
-			ClickedNew: { description: "Start a new draft article and open it" },
-		},
-	})($)],
+	subscriptions: ($) => [ArticlesPageAgent($)],
 	update: {
 		SearchedArticles: ($, { query }) => $.evolve({ query }),
 		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),

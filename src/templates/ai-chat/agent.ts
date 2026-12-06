@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in the chat app. The page's fixed tools (snapshot, query, act) reach
 // every component listed in `allow`; the task tools are named shortcuts. Deleting a chat is
@@ -22,7 +22,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"AiChat.*",
 		"ChatPage.*",
@@ -34,7 +34,6 @@ export const allow: AllowList = {
 		"ArtifactPanel.*",
 		"ProjectKnowledge.*",
 		"AppShell.*",
-		"Menu.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

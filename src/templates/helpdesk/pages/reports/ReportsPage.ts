@@ -74,6 +74,12 @@ const summarize = (facts: ReadonlyArray<TicketFact>, range: DateRange) => {
 const change = (now: number | null, before: number | null, period: string) =>
 	now === null || before === null || before === 0 ? undefined : { value: (now - before) / before, period }
 
+const ReportsPageAgent = Agent.contract({
+	component: "ReportsPage", message: ReportsPageMessage, id: () => "helpdesk-reports", label: () => "Reports",
+	snapshot: { schema: Schema.Struct({ range: Schema.NullOr(DateRange) }), from: (model: { readonly range: DateRange | null }) => ({ range: model.range }) },
+	actions: { PickedRange: { description: "Report on tickets between two ISO dates, { start, end }" } },
+})
+
 export const ReportsPageNoDeps = Html.component({
 	name: "ReportsPage",
 	props: Schema.Struct({ now: Schema.String }),
@@ -83,11 +89,7 @@ export const ReportsPageNoDeps = Html.component({
 	queries: { facts: { query: ListFacts, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) } },
 }).make({
 	init: () => ({ range: null }),
-	subscriptions: ($) => [Agent.contract({
-		component: "ReportsPage", message: ReportsPageMessage, id: () => "helpdesk-reports", label: () => "Reports",
-		snapshot: { schema: Schema.Struct({ range: Schema.NullOr(DateRange) }), from: (model: { readonly range: DateRange | null }) => ({ range: model.range }) },
-		actions: { PickedRange: { description: "Report on tickets between two ISO dates, { start, end }" } },
-	})($)],
+	subscriptions: ($) => [ReportsPageAgent($)],
 	update: {
 		PickedRange: ($, { range }) => $.evolve({ range }),
 		ClickedRetry: ($) => $.run(ReloadDesk.make()),

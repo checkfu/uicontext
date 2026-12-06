@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
 // What a browser agent may do in the scheduling app. The page's three fixed tools (snapshot, query,
 // act) reach every component listed in `allow`; the task tools below are named shortcuts for what
@@ -43,7 +43,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Scheduling.*",
 		"CalendarPage.*",
@@ -56,4 +56,4 @@ export const allow: AllowList = {
 		"AppShell.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

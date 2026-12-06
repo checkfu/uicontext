@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
+import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 import { TableName } from "./domain/Base.ts"
 
 // What a browser agent may do in the database. The page's three fixed tools (snapshot, query, act)
@@ -37,7 +37,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	},
 ]
 
-export const allow: AllowList = {
+export const allow = allowList({
 	actions: [
 		"Tables.*",
 		"TablePage.*",
@@ -53,4 +53,4 @@ export const allow: AllowList = {
 		"AssistantPanel.*",
 	],
 	tasks: tasks.map((task) => task.name),
-}
+})

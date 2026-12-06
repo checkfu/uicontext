@@ -105,6 +105,17 @@ const ArticlePageModel = Schema.Struct({
 })
 type ArticlePageModel = typeof ArticlePageModel.Type
 
+const ArticlePageAgent = Agent.contract({
+	component: "ArticlePage", message: ArticlePageMessage, id: (props: { readonly id: string }) => `helpdesk-article:${props.id}`, label: () => "Article editor",
+	snapshot: { schema: Schema.Struct({ id: Schema.String, unsaved: Schema.Boolean }), from: (model: ArticlePageModel, props) => ({ id: props.id, unsaved: model.version !== model.saved }) },
+	actions: {
+		EditedTitle: { description: "Set the article's title" },
+		EditedBody: { description: "Replace the article's Markdown text" },
+		PickedSection: { description: `Move the article to a section: ${sections.join(", ")}` },
+		ClickedPublish: { description: "Publish the article to the help center (true) or take it back to a draft (false)" },
+	},
+})
+
 export const ArticlePageNoDeps = Html.component({
 	name: "ArticlePage",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
@@ -115,16 +126,7 @@ export const ArticlePageNoDeps = Html.component({
 	restore: (model) => ({ ...model, error: null }),
 }).make({
 	init: () => ({ draft: null, version: 0, saved: 0, error: null, pane: "write", wide: true }),
-	subscriptions: ($) => [Agent.contract({
-		component: "ArticlePage", message: ArticlePageMessage, id: (props: { readonly id: string }) => `helpdesk-article:${props.id}`, label: () => "Article editor",
-		snapshot: { schema: Schema.Struct({ id: Schema.String, unsaved: Schema.Boolean }), from: (model: ArticlePageModel, props) => ({ id: props.id, unsaved: model.version !== model.saved }) },
-		actions: {
-			EditedTitle: { description: "Set the article's title" },
-			EditedBody: { description: "Replace the article's Markdown text" },
-			PickedSection: { description: `Move the article to a section: ${sections.join(", ")}` },
-			ClickedPublish: { description: "Publish the article to the help center (true) or take it back to a draft (false)" },
-		},
-	})($)],
+	subscriptions: ($) => [ArticlePageAgent($)],
 	update: {
 		EditedTitle: ($, { title }) => {
 			const patch = edited($.model, $.queries.article, (d) => ({ ...d, title }))
