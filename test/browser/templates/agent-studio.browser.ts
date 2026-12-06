@@ -227,7 +227,7 @@ describe("agent studio template: Conductor parity", () => {
 		await until(() => root.querySelector('ul[aria-label="Usage by repository"] li') !== null, "the usage loads")
 		expect(root.querySelector("meter")).not.toBeNull()
 		expect(text(root)).toContain("Resets Jan 1")
-		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.firstElementChild?.textContent)
+		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.querySelector("[title]")?.textContent)
 		expect(repos).toEqual(expect.arrayContaining(["fieldwork/web", "fieldwork/api"]))
 		expect(root.querySelector('ul[aria-label="Usage by model"] li')).not.toBeNull()
 	})
@@ -300,7 +300,7 @@ describe("agent studio template: inside an app", () => {
 		const named = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), (ws) => Workspaces.of({ ...ws, repos: Effect.map(ws.repos, (rs) => rs.map((r) => ({ ...r, name: `Acme ${r.id.split("/")[1]}` }))) }))).pipe(Layer.provide(Workspaces.sample))
 		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesBackend, named))
 		await until(() => text(root).includes("Acme web"), "the repositories load")
-		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.firstElementChild?.textContent)
+		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.querySelector("[title]")?.textContent)
 		expect(repos.sort()).toEqual(["Acme api", "Acme web"])
 		expect(text(root)).not.toContain("fieldwork/")
 	})
@@ -310,7 +310,7 @@ describe("agent studio template: inside an app", () => {
 		try {
 			const root = mountWith({ route: StudioRoute.Usage() }, Layer.empty)
 			await until(() => root.querySelector('ul[aria-label="Usage by model"] li') !== null, "the usage loads")
-			const names = () => [...root.querySelectorAll('ul[aria-label="Usage by model"] li')].map((li) => li.firstElementChild?.textContent)
+			const names = () => [...root.querySelectorAll('ul[aria-label="Usage by model"] li')].map((li) => li.querySelector("[title]")?.textContent)
 			// only the models something was spent on
 			expect(names()).not.toContain("Ember Pro")
 			setModels([{ id: "quill-4", name: "Provider Quill" }, { id: "quill-4-deep", name: "Provider Quill Deep" }].map((m) => ({ ...m, price: { input: 3, output: 15 } })))

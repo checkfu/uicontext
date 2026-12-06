@@ -6,6 +6,9 @@ import { AsyncResult } from "effect/reactivity"
 import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { formatCost, formatTokenCount } from "../../../../TurnFooter.ts"
 import { UsageMeter } from "../../../../Usage.ts"
+import { BarList } from "../../../../BarList.ts"
+import { FactGrid } from "../../../../FactGrid.ts"
+import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { chatsOf, models, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
@@ -28,10 +31,6 @@ const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg } },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
-	tiles: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.md, margin: 0 },
-	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
-	tileLabel: { margin: 0, fontSize: font.xs, color: color.muted, fontFamily: font.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
-	tileValue: { margin: 0, fontSize: 26, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	label: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, fontFamily: font.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
@@ -57,12 +56,6 @@ const styles = stylex.create({
 	bar: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 640px)": "none" } },
 	fill: { blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
 	groups: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 720px)": "minmax(0, 1fr)" }, gap: space.xxl },
-	modelList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	models: { display: "grid", gridTemplateColumns: "minmax(0, 10rem) minmax(0, 1fr) 4rem 5rem", alignItems: "center", columnGap: space.lg, fontSize: font.sm },
-	sort: { display: "inline-flex", gap: 2, padding: 2, borderRadius: corner.control, backgroundColor: color.raised },
-	sortButton: { minBlockSize: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted, fontFamily: font.mono, fontSize: font.xs, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	sortOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
-	ellipsis: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
 })
 
@@ -103,22 +96,27 @@ export const UsagePageNoDeps = Html.component({
 				h.h2.attrs({ id, ...sx(styles.label) }).children(title),
 				list.length === 0
 					? h.p.attrs(sx(styles.empty)).children("Nothing spent yet.")
-					: h.ul.attrs({ "aria-label": label, ...sx(styles.modelList) }).children(list.map((m) => {
-						const share = total.tokens === 0 ? 0 : m.tokens / total.tokens
-						return h.li.key(m.name).attrs(sx(styles.models)).children(
-							h.span.attrs({ title: m.name, ...sx(styles.ellipsis) }).children(m.name),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(h.span.attrs({ ...sx(styles.fill), style: `inline-size:${Math.round(share * 100)}%;display:block` })),
-							h.span.attrs({ "aria-label": `${Math.round(share * 100)}% of tokens`, ...sx(styles.num) }).children(`${Math.round(share * 100)}%`),
-							h.span.attrs(sx(styles.num)).children(formatCost(m.cost)),
-						)
-					})),
+					: BarList(h, {
+						label,
+						headings: [title === "Models" ? "Model" : "Repository", "Cost", "Tokens"],
+						format: formatCost,
+						sorted: false,
+						items: list.map((m) => ({ id: m.name, label: m.name, value: m.cost, columns: [formatTokenCount(m.tokens)] })),
+					}),
 			)
 		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.body)).children(
 			h.h1.attrs(sx(styles.title)).children("Usage"),
-			h.dl.attrs(sx(styles.tiles)).children(
-				([["Workspaces", formatNumber(all.length)], ["Est. cost", formatCost(total.cost)], ["Tokens", formatTokenCount(total.tokens)]] as const).map(([label, value]) =>
-					h.div.key(label).attrs(sx(styles.tile)).children(h.dt.attrs(sx(styles.tileLabel)).children(label), h.dd.attrs(sx(styles.tileValue)).children(value))),
-			),
+			FactGrid(h, {
+				label: "This month",
+				columns: 3,
+				minWidth: 96,
+				size: "lg",
+				facts: [
+					{ label: "Workspaces", value: formatNumber(all.length) },
+					{ label: "Est. cost", value: formatCost(total.cost) },
+					{ label: "Tokens", value: formatTokenCount(total.tokens) },
+				],
+			}),
 			budget !== null && UsageMeter(h, {
 				label: "Budget", used: Math.round(total.cost * 100) / 100, limit: budget.dollars, unit: "USD", period: budget.period,
 				...(budget.resets === undefined ? {} : { resets: budget.resets }), ...(budget.atLimit === undefined ? {} : { atLimit: budget.atLimit }),
@@ -130,9 +128,13 @@ export const UsagePageNoDeps = Html.component({
 			h.section.attrs({ "aria-labelledby": "usage-workspaces", ...sx(styles.section) }).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.h2.attrs({ id: "usage-workspaces", ...sx(styles.label) }).children("Workspaces"),
-					h.div.attrs({ role: "group", "aria-label": "Sort by", ...sx(styles.sort) }).children((["cost", "tokens"] as const).map((by) =>
-						h.button.key(by).attrs({ type: "button", "aria-pressed": `${model.by === by}`, ...sx(styles.sortButton, model.by === by && styles.sortOn) })
-							.on("click", UsagePageMessage.ClickedSort({ by })).children(by === "cost" ? "Cost" : "Tokens"))),
+					SegmentedControl(h, {
+						label: "Sort by",
+						size: "sm",
+						value: model.by,
+						options: [{ value: "cost", label: "Cost" }, { value: "tokens", label: "Tokens" }],
+						onChange: (by) => UsagePageMessage.ClickedSort({ by: by === "tokens" ? "tokens" : "cost" }),
+					}),
 				),
 				rows.length === 0
 					? h.p.attrs(sx(styles.empty)).children("No agent has run yet this month.")
