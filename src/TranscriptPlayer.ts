@@ -91,10 +91,10 @@ const DriveAudio = Mount.makeStream("TranscriptPlayer.DriveAudio", {}, (node: HT
 			Effect.sync(() => {
 				const audio = node.querySelector("audio")
 				if (audio === null) return () => undefined
-				const pane = node.querySelector<HTMLElement>("[data-transcript-pane]")
 				let shown = -1
 				const follow = () => {
 					// keep the spoken line in view inside the list, without moving the page
+					const pane = node.querySelector<HTMLElement>("[data-transcript-pane]")
 					if (pane === null || audio.paused) return
 					const line = [...pane.querySelectorAll<HTMLElement>("[data-start]")].findIndex((el) => audio.currentTime >= Number(el.dataset.start) && audio.currentTime < Number(el.dataset.end))
 					if (line === -1 || line === shown) return
@@ -334,6 +334,43 @@ const countIn = (text: string, query: string) => {
 	return n
 }
 
+// The lines on their own, so a tick of the clock that doesn't change the spoken line redraws nothing here
+const TranscriptLines = Html.component({
+	name: "TranscriptLines",
+	props: Schema.Struct({ segments: Schema.Array(TranscriptSegment), active: Schema.Number, query: Schema.String, locale: Schema.optional(Schema.String) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	reads: { locale: localeSource },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => {
+		const { segments, active, query, locale } = h.props
+		const hue = new Map(talkTime(segments).map((t, i) => [t.speaker, speakerHues[i % speakerHues.length]!]))
+		return h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": t(h, "transcriptPlayer.transcriptFormatcount", { formatCount: countLabel(h, segments.length, "line", localeOf(h, locale)) }), ...sx(styles.pane) }).children(
+			segments.map((s, i) => {
+				const isActive = i === active
+				const faded = query !== "" && countIn(s.text, query) === 0
+				return h.li
+					.key(`${s.start}`)
+					.attrs({ "data-start": String(s.start), "data-end": String(s.end), "aria-current": isActive ? "true" : undefined, ...sx(styles.line, isActive && styles.lineActive, faded && styles.lineFaded, isActive && values.edge(hue.get(s.speaker)!)) })
+					.children(
+						h.button
+							.attrs({ type: "button", "data-seek": String(s.start), "aria-label": t(h, "transcriptPlayer.playFromClockSpeaker", { clock: clock(s.start), speaker: s.speaker }), ...sx(styles.stamp) })
+							.children(clock(s.start)),
+						h.div.attrs(sx(styles.body)).children(
+							h.span.attrs(sx(styles.speaker)).children(
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, values.fill(hue.get(s.speaker)!)) }),
+								s.speaker,
+							),
+							h.p.attrs(sx(styles.text)).children(...marked(h, s.text, query)),
+						),
+					)
+			}),
+		)
+	},
+})
+
 /** A recording and its transcript together: the spoken line lit, any line's time plays from there. */
 export const TranscriptPlayer = Html.component({
 	name: "TranscriptPlayer",
@@ -407,27 +444,7 @@ export const TranscriptPlayer = Html.component({
 					.on("input", ({ value }) => TranscriptPlayerMessage.ChangedQuery({ query: value })),
 				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : (hits === 0 ? t(h, "transcriptPlayer.noMatches") : countLabel(h, hits, "match", localeOf(h, props.locale)))),
 			),
-			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": t(h, "transcriptPlayer.transcriptFormatcount", { formatCount: countLabel(h, segments.length, "line", localeOf(h, props.locale)) }), ...sx(styles.pane) }).children(
-				segments.map((s, i) => {
-					const isActive = i === active
-					const faded = query !== "" && countIn(s.text, query) === 0
-					return h.li
-						.key(`${s.start}`)
-						.attrs({ "data-start": String(s.start), "data-end": String(s.end), "aria-current": isActive ? "true" : undefined, ...sx(styles.line, isActive && styles.lineActive, faded && styles.lineFaded, isActive && values.edge(hue.get(s.speaker)!)) })
-						.children(
-							h.button
-								.attrs({ type: "button", "data-seek": String(s.start), "aria-label": t(h, "transcriptPlayer.playFromClockSpeaker", { clock: clock(s.start), speaker: s.speaker }), ...sx(styles.stamp) })
-								.children(clock(s.start)),
-							h.div.attrs(sx(styles.body)).children(
-								h.span.attrs(sx(styles.speaker)).children(
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, values.fill(hue.get(s.speaker)!)) }),
-									s.speaker,
-								),
-								h.p.attrs(sx(styles.text)).children(...marked(h, s.text, query)),
-							),
-						)
-				}),
-			),
+			TranscriptLines(h, { key: "lines", props: { segments, active, query, ...(props.locale !== undefined && { locale: props.locale }) } }),
 		)
 	},
 })

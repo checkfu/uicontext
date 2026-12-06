@@ -237,6 +237,21 @@ const asNode = (e: JsonEntry): TreeNode => ({
 	...(e.kind === "object" || e.kind === "array" || e.kind === "range" ? { hasChildren: e.size > 0 } : {}),
 })
 
+// Flattening a large value is the costly step: do it once per value, not on every key and render.
+interface Flat {
+	readonly entries: ReadonlyArray<JsonEntry>
+	readonly nodes: ReadonlyArray<TreeNode>
+}
+const flats = new WeakMap<object, Flat>()
+const flatOf = (value: unknown): Flat => {
+	const cached = typeof value === "object" && value !== null ? flats.get(value) : undefined
+	if (cached !== undefined) return cached
+	const entries = jsonEntries(value)
+	const flat = { entries, nodes: entries.filter((e) => e.id !== "$").map(asNode) }
+	if (typeof value === "object" && value !== null) flats.set(value, flat)
+	return flat
+}
+
 /** The text in parts, the ones that match the query marked. */
 const highlight = <M>(h: Html.H<M>, text: string, query: string) => {
 	const q = query.trim().toLowerCase()
@@ -266,7 +281,7 @@ export const JsonViewer = Html.component({
 	init: () => ({ open: null, focus: null, typed: "", query: "" }),
 	update: {
 		ClickedRow: ($, { id }) => {
-			const entries = jsonEntries($.props.value)
+			const { entries } = flatOf($.props.value)
 			const open = $.model.open ?? openToDepth(entries, $.props.depth ?? 1)
 			const entry = entries.find((e) => e.id === id)
 			if (entry === undefined || entry.size === 0) return $.evolve({ focus: id })
@@ -274,10 +289,10 @@ export const JsonViewer = Html.component({
 		},
 		FocusedRow: ($, { id }) => ($.model.focus === id ? $.model : $.evolve({ focus: id })),
 		PressedKey: ($, { id, key }) => {
-			const entries = jsonEntries($.props.value)
+			const { entries, nodes } = flatOf($.props.value)
 			const open = $.model.open ?? openToDepth(entries, $.props.depth ?? 1)
 			const shown = [...open, ...searchJson(entries, $.model.query).reveal]
-			const rows = visibleRows(entries.filter((e) => e.id !== "$").map(asNode), shown)
+			const rows = visibleRows(nodes, shown)
 			// Enter and Space open and close; the tree's other keys move and open as a tree's do
 			const turned = key === "Enter" || key === " " ? (rows.find((r) => r.node.id === id)?.open === null ? "" : open.includes(id) ? "ArrowLeft" : "ArrowRight") : key
 			if (turned === "") return $.model
@@ -289,20 +304,20 @@ export const JsonViewer = Html.component({
 		},
 		ChangedQuery: ($, { query }) => {
 			// bring the first match into the frame, without taking focus from the search field
-			const first = [...searchJson(jsonEntries($.props.value), query).matches][0]
+			const first = [...searchJson(flatOf($.props.value).entries, query).matches][0]
 			const step = $.evolve({ query })
 			return first === undefined ? step : step.run(HtmlCommand.scrollIntoView(Row.at(first), silent, { block: "nearest" }))
 		},
-		ClickedExpandAll: ($) => $.evolve({ open: jsonEntries($.props.value).filter((e) => e.size > 0).map((e) => e.id) }),
+		ClickedExpandAll: ($) => $.evolve({ open: flatOf($.props.value).entries.filter((e) => e.size > 0).map((e) => e.id) }),
 		ClickedCollapseAll: ($) => $.evolve({ open: [] }),
 	},
 	view: (h, model) => {
 		const props = h.props
-		const entries = jsonEntries(props.value)
+		const { entries, nodes } = flatOf(props.value)
 		const byId = new Map(entries.map((e) => [e.id, e]))
 		const open = model.open ?? openToDepth(entries, props.depth ?? 1)
 		const found = searchJson(entries, model.query)
-		const rows = visibleRows(entries.filter((e) => e.id !== "$").map(asNode), [...open, ...found.reveal])
+		const rows = visibleRows(nodes, [...open, ...found.reveal])
 		const root = entries[0]!
 		const stop = rows.find((r) => r.node.id === model.focus)?.node.id ?? rows[0]?.node.id
 		const bar = props.searchable !== true
