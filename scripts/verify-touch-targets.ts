@@ -101,7 +101,8 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 	/** what the ancestors that clip leave of a box: from the parent, or from the element itself */
 	// A hit area may run past the edge of a canvas (`data-canvas`) and the frame that rounds it: the
 	// reader pans to bring a pin at the edge into reach, so only what's drawn there has to show.
-	const clipOf = (el: Element, self = false, hit = false): Box => {
+	// `scrollers` counts a box that scrolls (overflow auto or scroll) as clipping too, as it does on screen
+	const clipOf = (el: Element, self = false, hit = false, scrollers = false): Box => {
 		let clip: Box = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }
 		let canvas: Box | undefined
 		const same = (x: Box, y: Box) => Math.abs(x.left - y.left) < 1 && Math.abs(x.right - y.right) < 1 && Math.abs(x.top - y.top) < 1 && Math.abs(x.bottom - y.bottom) < 1
@@ -109,11 +110,12 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 			const s = getComputedStyle(a)
 			if (hit && a.hasAttribute("data-canvas")) canvas = boxOf(a)
 			if (canvas !== undefined && same(canvas, boxOf(a))) continue
-			if (/hidden|clip/u.test(s.overflowX) || /hidden|clip/u.test(s.overflowY)) {
+			const clips = scrollers ? /hidden|clip|auto|scroll/u : /hidden|clip/u
+			if (clips.test(s.overflowX) || clips.test(s.overflowY)) {
 				const r = boxOf(a)
 				clip = intersect(clip, {
-					left: /hidden|clip/u.test(s.overflowX) ? r.left : -Infinity, right: /hidden|clip/u.test(s.overflowX) ? r.right : Infinity,
-					top: /hidden|clip/u.test(s.overflowY) ? r.top : -Infinity, bottom: /hidden|clip/u.test(s.overflowY) ? r.bottom : Infinity,
+					left: clips.test(s.overflowX) ? r.left : -Infinity, right: clips.test(s.overflowX) ? r.right : Infinity,
+					top: clips.test(s.overflowY) ? r.top : -Infinity, bottom: clips.test(s.overflowY) ? r.bottom : Infinity,
 				})
 			}
 		}
@@ -149,9 +151,9 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 			}
 			return box
 		}
-		const clip = clipOf(el)
-		const seen = intersect(drawn, clip)
-		// cut off by a clipping ancestor: scrolled away, or a slide not showing
+		// cut off by a clipping ancestor: scrolled away (part way out of a scroller, such as the last
+		// column of a wide table on a phone), or a slide not showing
+		const seen = intersect(drawn, clipOf(el, false, false, true))
 		if (width(seen) < width(drawn) - 1 || height(seen) < height(drawn) - 1) continue
 		// a visually hidden control (a slider's range input) takes presses on what draws it: its parent
 		const s = getComputedStyle(el)
