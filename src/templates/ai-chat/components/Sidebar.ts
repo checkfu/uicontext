@@ -1,5 +1,6 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { Avatar } from "../../../Avatar.ts"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -93,7 +94,6 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
 	who: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.3, fontSize: font.sm },
 	whoName: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs },
@@ -178,7 +178,6 @@ export const SidebarNoDeps = Html.component({
 	view: (h, model) => {
 		const result = h.queries.list
 		const list = AsyncResult.getOrElse(result, () => undefined)
-		const initials = h.props.account.name.split(/\s+/u).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()
 		return h.div.attrs(sx(styles.body)).children(
 			h.a.attrs({ href: homeHref(), ...sx(styles.new) }).children(
 				FrameIcon(h, "plus"),
@@ -208,7 +207,7 @@ export const SidebarNoDeps = Html.component({
 					}),
 			),
 			h.div.attrs(sx(styles.footer)).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(initials),
+				Avatar(h, { id: h.props.account.name, name: h.props.account.name, size: "sm", decorative: true }),
 				h.span.attrs(sx(styles.who)).children(
 					h.span.attrs(sx(styles.whoName)).children(h.props.account.name),
 					h.span.attrs(sx(styles.whoMeta)).children(h.props.account.meta),
