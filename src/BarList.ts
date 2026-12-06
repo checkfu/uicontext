@@ -90,7 +90,7 @@ export interface BarListItem<M> {
 	/** Makes the row a link to its own report. */
 	readonly href?: string
 	/** More numbers after the value, in the order of `headings` past the first two: views, bounce. */
-	readonly columns?: ReadonlyArray<View.Content<M>>
+	readonly columns?: ReadonlyArray<string | View.Content<M>>
 }
 
 export interface BarListOptions<M> {
