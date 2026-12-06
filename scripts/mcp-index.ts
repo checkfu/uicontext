@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { posix } from "node:path"
 import type { App, ApiField, ApiPart, Category, McpIndex, Piece } from "../packages/mcp/src/types.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
-import { displaySource } from "../www/src/exampleText.ts"
+import { cutExport, displaySource, previewEntry, usageOf } from "../www/src/exampleText.ts"
 import { flagshipSlugs } from "../www/src/landing/flagships.ts"
 import { installation } from "../www/src/guides.ts"
 import { piecesOf } from "../www/templates.plugin.ts"
@@ -74,6 +74,17 @@ export const buildIndex = (): McpIndex => {
 		return { example, examples }
 	}
 
+	// a block shows the way its docs page does: its preview, the block wired to sample data
+	const previewMap = readFileSync("www/src/Blocks.ts", "utf8")
+	const blockExample = (slug: string) => {
+		const entry = previewEntry(previewMap, slug)
+		if (entry === undefined) return null
+		const file = `www/src/${entry.file}`
+		const text = readFileSync(file, "utf8")
+		const cut = cutExport(text, entry.name)
+		return cut === undefined ? null : { file, code: usageOf(text, cut) }
+	}
+
 	const apiOf = (slug: string): ReadonlyArray<ApiPart> =>
 		(api[slug]?.entries ?? []).map((entry) => ({
 			name: entry.name,
@@ -135,7 +146,7 @@ export const buildIndex = (): McpIndex => {
 		if (block !== undefined) {
 			return {
 				...base, kind: "block", category: `Blocks: ${blockCategories[block.category].title}`, url: `${site}/blocks/${item.name}`,
-				uses: block.uses, apps: [], api: [], example: null, examples: [], source: block.source,
+				uses: block.uses, apps: [], api: [], example: blockExample(item.name), examples: [], source: block.source,
 			}
 		}
 		const now = renamed[item.name]

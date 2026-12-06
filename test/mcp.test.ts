@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import { formatSetup, makeSearcher } from "../packages/mcp/src/query.ts"
 import { makeWorker } from "../packages/mcp/src/worker.ts"
 import { buildIndex } from "../scripts/mcp-index.ts"
+import { blocks } from "../scripts/blocks.ts"
 import { catalog, itemUrl } from "../scripts/catalog.ts"
 import { componentHref } from "../www/src/components.ts"
 import { buildItems } from "../scripts/registry-items.ts"
@@ -36,10 +37,32 @@ describe("the MCP index", () => {
 		}
 		for (const piece of index.pieces) {
 			if (piece.example === null) continue
-			expect(piece.example.code, piece.name).toBe(displaySource(readFileSync(piece.example.file, "utf8")))
+			// a block's is its preview, cut from the file: the block test below checks it
+			if (piece.kind !== "block") expect(piece.example.code, piece.name).toBe(displaySource(readFileSync(piece.example.file, "utf8")))
 			// the code names the piece's own files, where the install puts them
 			expect(piece.example.code, piece.name).toMatch(/(?:from |import )"\.\/ui\/uicontext\//u)
 			expect(piece.example.code, piece.name).not.toContain("../../../")
+		}
+	})
+
+	it("gives every block its preview as usage: its own source imported, every other name imported, shown or named as the app's", () => {
+		for (const [slug, block] of Object.entries(blocks)) {
+			const example = index.pieces.find((p) => p.name === slug)?.example
+			expect(example, slug).toBeTruthy()
+			const code = example!.code
+			expect(code, slug).toContain(`from "${displaySource(`"../../../../${block.source}"`).slice(1, -1)}"`)
+			const text = readFileSync(example!.file, "utf8")
+			// what the preview file imports or declares at the top level, so a cut could leave it behind
+			const names = [
+				...[...text.matchAll(/^import (?:type )?(?:\{([^}]*)\}|\* as (\w+)) from/gmu)].flatMap((m) => m[2] !== undefined ? [m[2]] : m[1]!.split(",").map((n) => n.trim().replace(/^type\s+/u, "").split(/\s+as\s+/u).at(-1)!)),
+				...[...text.matchAll(/^(?:export )?const (\w+)/gmu)].map((m) => m[1]!),
+			].filter((n) => n !== "")
+			const lines = code.split("\n")
+			const head = lines.filter((l) => l.startsWith("import ") || l.startsWith("// your app's own")).join("\n")
+			const body = lines.filter((l) => !head.includes(l) || l === "").join("\n")
+			const used = (where: string, name: string) => new RegExp(`(?<![\\w.])${name}(?![\\w])`, "u").test(where)
+			const declaredHere = (name: string) => new RegExp(`^(?:export )?const ${name}\\b`, "mu").test(body)
+			expect(names.filter((name) => used(body, name) && !declaredHere(name) && !used(head, name)), slug).toEqual([])
 		}
 	})
 

@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect"
 import { CopyButton } from "../../src/CopyButton.ts"
 import { liveRegion, sx } from "../../src/Sx.ts"
 import { sourceHref } from "./components.ts"
+import { cutExport, previewEntry } from "./exampleText.ts"
 
 const sources = import.meta.glob<string>(["../../src/blocks/**/*.ts", "../../src/templates/**/*.ts"], { query: "?raw", import: "default" })
 
@@ -20,18 +21,10 @@ const previewMap = import.meta.glob<string>("./Blocks.ts", { query: "?raw", impo
  * way an app uses it. Found through the previews map in Blocks.ts; undefined for a block without one.
  */
 export const blockUsage = async (slug: string): Promise<string | undefined> => {
-	const map = await previewMap["./Blocks.ts"]!()
-	const entry = new RegExp(`^\\t"?${slug}"?: Component\\.lazy\\("\\w+", \\(\\) => import\\("(\\./block-previews/[^"]+)"\\)\\.then\\(\\(m\\) => m\\.(\\w+)\\)`, "mu").exec(map)
-	if (entry === null) return undefined
-	const [, file, name] = entry
-	const text = await previewSources[file!]?.()
-	if (text === undefined) return undefined
-	const start = text.indexOf(`export const ${name} = `)
-	if (start === -1) return undefined
-	// to the next top-level declaration or section rule
-	const rest = text.slice(start + 1)
-	const end = rest.search(/\n(?:export |const |\/\/ -{8})/u)
-	return text.slice(start, end === -1 ? undefined : start + 1 + end).trimEnd()
+	const entry = previewEntry(await previewMap["./Blocks.ts"]!(), slug)
+	if (entry === undefined) return undefined
+	const text = await previewSources[`./${entry.file}`]?.()
+	return text === undefined ? undefined : cutExport(text, entry.name)
 }
 
 /** A block's or template's file, as written: "src/blocks/Dashboard.ts". */
