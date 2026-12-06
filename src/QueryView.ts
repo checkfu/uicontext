@@ -42,7 +42,11 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	readonly ready: (value: A, state: { readonly refreshing: boolean }) => View.Input<M, R>
 }
 
-/** A query's loading, failed, empty and ready states, so a failure is never shown as loading or as empty. */
+/**
+ * A query's loading, failed, empty and ready states, so a failure is never shown as loading or as
+ * empty. It returns content, not an element: a component's view puts it in one,
+ * `h.div.children(QueryView(h, …))`.
+ */
 export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.AsyncResult<A, E>, options: QueryViewOptions<A, E, M, R>): View.Input<M, R> => {
 	if (AsyncResult.isSuccess(result)) {
 		const value = result.value

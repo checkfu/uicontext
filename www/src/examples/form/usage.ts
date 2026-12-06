@@ -9,7 +9,7 @@ export const Profile = make(
 	Schema.Struct({
 		name: Schema.Trim.check(Schema.isNonEmpty({ message: "Enter your name" })).annotate({ title: "Name" }),
 		email: Schema.String.check(Schema.isPattern(/^[^\s@]+@[^\s@]+$/u, { message: "Enter an email address, like sam@example.com" })),
-		team: Schema.optionalKey(Schema.String),
+		team: Schema.optionalKey(Schema.String), // may stay empty; every other field is required
 	}),
 )
 
