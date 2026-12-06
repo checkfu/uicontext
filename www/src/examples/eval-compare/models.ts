@@ -1,5 +1,7 @@
-import type { Html } from "effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
 import { EvalCompare, type EvalCase } from "../../../../src/EvalCompare.ts"
 import { sx } from "../../../../src/Sx.ts"
 
@@ -36,21 +38,33 @@ const cases: ReadonlyArray<EvalCase> = [
 	},
 ]
 
-export const ModelSizes = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.wrap)).children(
-		EvalCompare(h, {
-			key: "models",
-			props: {
-				id: "models",
-				label: "Invoice extraction by model size",
-				variants: [
-					{ id: "small", name: "Small", detail: "fastest" },
-					{ id: "medium", name: "Medium" },
-					{ id: "large", name: "Large", detail: "slowest" },
-				],
-				cases,
-			},
-		}),
-	)
+const Message = UiSchema.TaggedEnum({ Judged: { verdicts: Schema.Record(Schema.String, Schema.String) } })
+
+export const ModelSizes = Html.component({
+	name: "ModelSizes",
+	model: Schema.Struct({ verdicts: Schema.Record(Schema.String, Schema.String) }),
+	message: Message,
+}).make({
+	init: () => ({ verdicts: {} }),
+	update: { Judged: ($, { verdicts }) => $.evolve({ verdicts }) },
+	view: (h, model) =>
+		h.div.attrs(sx(styles.wrap)).children(
+			EvalCompare(h, {
+				key: "models",
+				props: {
+					id: "models",
+					label: "Invoice extraction by model size",
+					variants: [
+						{ id: "small", name: "Small", detail: "fastest" },
+						{ id: "medium", name: "Medium" },
+						{ id: "large", name: "Large", detail: "slowest" },
+					],
+					cases,
+					value: model.verdicts,
+				},
+				onEmit: { RequestedChange: ({ value }) => Message.Judged({ verdicts: value }) },
+			}),
+		),
+})
 
 export const example = { title: "Three at once", description: "Scores without pass/fail checks: the head compares mean score and latency, and Medium matches Large at a third of the wait.", order: 1 }
