@@ -269,8 +269,8 @@ const fieldLine = ([name, type, required, fallback, description]: ApiField) =>
 
 const partSection = (part: ApiPart) =>
 	[
-		`### ${part.name} (${part.kind === "component" ? "component" : "view function"})`,
-		part.props.length === 0 ? "" : `${part.kind === "component" ? "Props" : "Options"}:\n${part.props.map(fieldLine).join("\n")}`,
+		`### ${part.name} (${part.kind === "component" ? "component" : part.kind === "type" ? "type" : "view function"})`,
+		part.props.length === 0 ? "" : `${part.kind === "component" ? "Props" : part.kind === "type" ? "Fields" : "Options"}:\n${part.props.map(fieldLine).join("\n")}`,
 		part.events.length === 0 ? "" : `Events it emits (handle in \`onEmit\`):\n${part.events.map(fieldLine).join("\n")}`,
 		part.slots.length === 0 ? "" : `Slots: ${part.slots.map((slot) => `\`${slot}\``).join(", ")}`,
 		part.agent.length === 0 ? "" : `What agents may do through it:\n${part.agent.map(([name, description, consequential]) => `- \`${name}\`${consequential ? " (a person confirms)" : ""}${description === "" ? "" : `: ${description}`}`).join("\n")}`,

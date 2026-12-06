@@ -7,7 +7,7 @@ export type ApiField = readonly [name: string, type: string, required: boolean, 
 
 export interface ApiPart {
 	readonly name: string
-	readonly kind: "component" | "function"
+	readonly kind: "component" | "function" | "type"
 	readonly props: ReadonlyArray<ApiField>
 	readonly events: ReadonlyArray<ApiField>
 	readonly slots: ReadonlyArray<string>
