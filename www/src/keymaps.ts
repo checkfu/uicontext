@@ -237,6 +237,12 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["enter"], does: "Fill in the highlighted suggestion" },
 		{ keys: ["escape"], does: "Close the suggestions; again, clear the text" },
 	],
+	"search-list": [
+		{ keys: ["letters"], does: "Type; the list follows" },
+		{ keys: ["arrowdown", "arrowup"], does: "Move through the list" },
+		{ keys: ["home", "end"], does: "Go to the first or the last item" },
+		{ keys: ["enter"], does: "Pick the highlighted item" },
+	],
 	sidebar: [
 		{ keys: ["arrowdown", "arrowup"], does: "Move between links" },
 		{ keys: ["arrowright"], does: "Open a section, or move into it" },

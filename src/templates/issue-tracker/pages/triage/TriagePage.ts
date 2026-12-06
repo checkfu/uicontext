@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -7,8 +7,9 @@ import { buttonStyle } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import type { Item } from "../../../../domain/Record.ts"
 import { ago } from "../../components/ago.ts"
-import { Input } from "../../../../FormControls.ts"
+import { only } from "../../../../Emit.ts"
 import { GlyphView } from "../../../../Glyph.ts"
+import { SearchList } from "../../../../SearchList.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { BlocksView } from "../../../../EditorBlocks.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -49,8 +50,6 @@ export const TriagePageMessage = UiSchema.TaggedEnum({
 	/** 2, or Duplicate: pick the issue it duplicates */
 	RequestedMerge: { id: Schema.String },
 	UpdatedMergeQuery: { query: Schema.String },
-	PressedMergeKey: { key: Schema.String },
-	HoveredMergeTarget: { index: Schema.Number },
 	ClosedMerge: {},
 	SucceededTriage: { id: Schema.String, text: Schema.String },
 	FailedTriage: { id: Schema.String, reason: Schema.String },
@@ -79,7 +78,7 @@ const TriagePageModel = Schema.Struct({
 	/** decided here and waiting on the backend: hidden from the queue */
 	handled: Schema.Array(Schema.String),
 	/** the duplicate picker: which issue, what's typed, which match is highlighted */
-	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String, active: Schema.Number })),
+	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String })),
 })
 type TriagePageModel = typeof TriagePageModel.Type
 
@@ -114,14 +113,6 @@ const styles = stylex.create({
 	bar: { display: { default: "flex", "@container (max-width: 640px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
 	barKeys: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	loading: { padding: space.xl },
-	mergeList: { display: "grid", margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto", overscrollBehavior: "contain" },
-	mergeRow: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.row, paddingInline: space.md, borderRadius: corner.control, cursor: "pointer",
-		color: color.fg, fontSize: font.sm,
-	},
-	mergeOn: { backgroundColor: color.selected },
-	mergeKey: { color: color.faint, flexShrink: 0, fontVariantNumeric: "tabular-nums" },
-	mergeTitle: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mergeBody: { display: "grid", gap: space.md },
 })
 
@@ -207,26 +198,8 @@ export const TriagePageNoDeps = Html.component({
 			return $.evolve({ handled: (h) => [...h, id], focus: next?.id ?? null, merge: null })
 				.run(TriageIssue.make({ id, decision }).pipe(Command.afterRefetch("3 seconds")))
 		},
-		RequestedMerge: ($, { id }) => $.evolve({ merge: { id, query: "", active: 0 } }),
-		UpdatedMergeQuery: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query, active: 0 }) }),
-		HoveredMergeTarget: ($, { index }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, active: index }) }),
-		PressedMergeKey: ($, { key }) => {
-			const merge = $.model.merge
-			if (merge === null) return $.model
-			const issues = AsyncResult.getOrElse($.queries.issues, () => [])
-			const targets = mergeTargets(issues, issues.find((i) => i.id === merge.id), merge.query)
-			if (key === "Enter") {
-				const into = targets[merge.active]
-				if (into === undefined) return $.model
-				const queue = queueOf(issues, $.model.handled)
-				const at = queue.findIndex((i) => i.id === merge.id)
-				const next = queue[at + 1] ?? queue[at - 1]
-				return $.evolve({ handled: (h) => [...h, merge.id], focus: next?.id ?? null, merge: null })
-					.run(TriageIssue.make({ id: merge.id, decision: { _tag: "Merge", into: into.id } }).pipe(Command.afterRefetch("3 seconds")))
-			}
-			const by = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0
-			return $.evolve({ merge: { ...merge, active: Math.min(Math.max(0, targets.length - 1), Math.max(0, merge.active + by)) } })
-		},
+		RequestedMerge: ($, { id }) => $.evolve({ merge: { id, query: "" } }),
+		UpdatedMergeQuery: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
 		ClosedMerge: ($) => $.evolve({ merge: null }),
 		SucceededTriage: ($, { text }) => $.send(ToastProvider, showToast({ id: `triaged:${text}`, title: text, variant: "success", timeout: 2500 })),
 		FailedTriage: ($, { id, reason }) =>
@@ -325,28 +298,17 @@ export const TriagePageNoDeps = Html.component({
 			}),
 			Dialog(h, { open: model.merge !== null, title: merging === undefined ? "Mark as duplicate" : `${merging.id} duplicates…`, size: "md", onOpenChange: () => TriagePageMessage.ClosedMerge(), children: [
 				DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
-					Input(h).attrs({
-						type: "search", role: "combobox", "aria-expanded": "true", "aria-controls": "merge-targets", autofocus: "", autocomplete: "off",
-						"aria-label": "Find the issue it duplicates", placeholder: "Find an issue by title or key…",
-						"aria-activedescendant": targets[model.merge?.active ?? 0] === undefined ? undefined : `merge-${targets[model.merge?.active ?? 0]!.id}`,
-					})
-						.value(model.merge?.query ?? "")
-						.on("input", ({ value }) => TriagePageMessage.UpdatedMergeQuery({ query: value }))
-						.on("keydown", HtmlKeyboard.shortcuts(["ArrowDown", "ArrowUp", "Enter"].map((key) => ({ key, whileTyping: true, whileModal: true, message: TriagePageMessage.PressedMergeKey({ key }) }))), { preventDefault: true }),
-					targets.length === 0
-						? h.p.attrs(sx(styles.quiet)).children("No issue matches.")
-						: h.ul.attrs({ id: "merge-targets", role: "listbox", "aria-label": "Issues", ...sx(styles.mergeList) }).children(...targets.map((t, index) => {
-							const glyph = statusGlyph(t.values["status"])
-							return h.li.key(t.id)
-								.attrs({ id: `merge-${t.id}`, role: "option", "aria-selected": `${index === model.merge?.active}`, ...sx(styles.mergeRow, index === model.merge?.active && styles.mergeOn) })
-								.on("pointermove", () => (index === model.merge?.active ? undefined : TriagePageMessage.HoveredMergeTarget({ index })))
-								.on("click", () => (model.merge === null ? undefined : decide(model.merge.id, { _tag: "Merge", into: t.id })))
-								.children(
-									glyph !== undefined && GlyphView(h, glyph),
-									h.span.attrs(sx(styles.mergeKey)).children(t.id),
-									h.span.attrs(sx(styles.mergeTitle)).children(t.title),
-								)
-						})),
+					SearchList(h, {
+						key: `merge:${model.merge?.id}`,
+						props: {
+							label: "Find the issue it duplicates", placeholder: "Find an issue by title or key…", filter: "none", empty: "No issue matches.",
+							items: targets.map((t) => ({ value: t.id, key: t.id, label: t.title, glyph: statusGlyph(t.values["status"]) })),
+						},
+						onEmit: only({
+							Searched: ({ query }) => TriagePageMessage.UpdatedMergeQuery({ query }),
+							Picked: ({ value }) => (model.merge === null ? undefined : decide(model.merge.id, { _tag: "Merge", into: value })),
+						}),
+					}),
 				)]),
 			] }),
 			TrackerCommands(h, {

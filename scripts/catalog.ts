@@ -158,6 +158,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		separator: ["Separator", "A line between groups, across or down, with a word in it such as or, a day or New.", "src/Separator.ts"],
 		"date-divider": ["Date Divider", "The line that splits a feed by day, such as Today or Yesterday, and a helper that groups items by day.", "src/DateDivider.ts"],
 		autocomplete: ["Autocomplete", "A text field that suggests as you type and keeps what you write, from a list or looked up as the text changes.", "src/Autocomplete.ts"],
+		"search-list": ["Search List", "A filter box over a list you pick one from, drawn in place for a dialog: arrows move, Enter picks.", "src/SearchList.ts", "src/Glyph.ts"],
 	},
 	"Forms": {
 		form: ["Form", "A form built from one Effect Schema. Errors read in plain words, and focus goes to the first field to fix.", "src/forms/Form.ts", "src/forms/FormLayout.ts"],
@@ -658,6 +659,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"checkbox-group": ["multi-select", "the choices are too many to show at once"],
 	"separator": ["form-layout", "you are laying out a form's sections"],
 	"autocomplete": ["combobox", "people must pick from the list, not type their own value"],
+	"search-list": ["combobox", "the choice sits in a form or a row, not a dialog of its own"],
 	"signature-pad": ["file-field", "people upload a signed document instead"],
 	"menubar": ["menu", "the app needs one menu, not a row of them"],
 	"sortable-list": ["board", "the rows move between stages, not just up and down"],
