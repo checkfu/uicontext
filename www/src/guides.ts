@@ -132,6 +132,7 @@ export const AppRoute = Route.union({
 
 const appModule = `import { createApp } from "./ui/uicontext/components/app/createApp.ts"
 import { AppShell } from "./ui/uicontext/components/AppShell.ts"
+import { Nav } from "./ui/uicontext/components/Nav.ts"
 import { AppRoute } from "./routes.ts"
 
 export const app = createApp({
@@ -141,11 +142,21 @@ export const app = createApp({
       Home: () => h.h1.children("Hello"),
       NotFound: () => h.h1.children("Page not found"),
     }),
-  shell: (h, { page }) =>
+  shell: (h, { page, route }) =>
     AppShell(h, {
       props: { label: "Workspace" },
       onEmit: () => undefined,
-      slots: { sidebar: h.nav.children(h.a.attr("href", "/").children("Home")), main: page },
+      slots: {
+        sidebar: Nav(h, {
+          props: {
+            label: "Workspace",
+            current: route._tag === "Home" ? "home" : "",
+            sections: [{ id: "pages", items: [{ id: "home", label: "Home", href: "/" }] }],
+          },
+          onEmit: () => undefined,
+        }),
+        main: page,
+      },
     }),
 })`
 
@@ -178,7 +189,8 @@ const newAppTree = `my-app/
       ├─ app-setup/webmcp.ts
       └─ components/
          ├─ app/createApp.ts
-         └─ AppShell.ts`
+         ├─ AppShell.ts
+         └─ Nav.ts`
 
 const helloModel = `import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -352,7 +364,7 @@ export const installation: Guide = {
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
 			] },
 			{ title: "Add the bootstrap and the shell", blocks: [
-				{ command: "npx shadcn@latest add https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json", label: "Copy the bootstrap command" },
+				{ command: "npx shadcn@latest add https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json https://uicontext.com/r/sidebar.json", label: "Copy the bootstrap command" },
 			] },
 			{ title: "Write the routes, the app and the entry", blocks: [
 				{ words: "`src/routes.ts` lists the pages: one Home, and a catch-all for the rest." },

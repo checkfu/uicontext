@@ -28,6 +28,7 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	readonly loading?: () => View.Input<M, R>
 	/** whether a value counts as nothing to show; with `empty`, that's what shows instead */
 	readonly isEmpty?: (value: A) => boolean
+	/** what shows when `isEmpty` holds, such as an EmptyState */
 	readonly empty?: () => View.Input<M, R>
 	/** the app's words for its failures, by rejection tag, as `sentenceOf` takes them */
 	readonly copy?: Readonly<Record<string, string | RejectionCopy>>
