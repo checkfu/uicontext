@@ -53,6 +53,7 @@ import { ListThreads } from "../queries/ListThreads.ts"
 import { ReloadMail } from "../queries/ReloadMail.ts"
 import { href, listRoute, MailRoute, SIDEBAR, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
+import { Tabs } from "../../../Tabs.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { SidebarButton } from "../../../AppShell.ts"
@@ -692,14 +693,10 @@ const styles = stylex.create({
 	title: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 32 },
 	titleText: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleCount: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	tabs: { display: "flex", gap: space.xs },
-	tab: { position: "relative", display: "inline-flex", alignItems: "center", gap: space.sm, height: density.control, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	tabOn: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	tabCount: { minWidth: 18, height: 18, paddingInline: 5, borderRadius: corner.pill, display: "inline-grid", placeItems: "center", fontSize: font.xs, fontVariantNumeric: "tabular-nums",
-		backgroundColor: color.fg, color: color.panel, boxSizing: "border-box" },
-	tabCountQuiet: { backgroundColor: color.hover, color: color.muted },
+	headOpen: { paddingBottom: 0, borderBottomWidth: 0 },
+	splitTabs: { flexGrow: 1, minHeight: 0, gap: 0 },
+	splitBar: { paddingInline: space.lg },
+	splitBulk: { paddingBlock: space.xs, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	bulk: { display: "flex", alignItems: "center", gap: space.xxs, minHeight: 32, flexWrap: "wrap" },
 	bulkCount: { fontSize: font.sm, fontWeight: 600, marginInlineEnd: "auto", paddingInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { margin: 0, fontSize: font.xs, color: color.caution },
@@ -783,9 +780,6 @@ const MailView = MailPageDef.view((h, model) => {
 	)
 	const inboxRows = all.filter((t) => inBox(t, "inbox", now))
 	const unread = (important: boolean) => inboxRows.filter((t) => t.unread && isImportant(t) === important).length
-	const splitTab = (split: Split, label: string, n: number) => h.button.key(split).attrs({
-		type: "button", role: "tab", "aria-selected": `${model.split === split}`, ...sx(styles.tab, model.split === split && styles.tabOn),
-	}).on("click", MailPageMessage.PickedSplit({ split })).children(label, n > 0 && h.span.attrs({ "aria-label": `${n} unread`, ...sx(styles.tabCount, model.split !== split && styles.tabCountQuiet) }).children(formatNumber(n)))
 	const parsed = query === null ? null : parseSearch(query)
 	const selecting = model.selected.length > 0
 	const heading = selecting
@@ -805,7 +799,7 @@ const MailView = MailPageDef.view((h, model) => {
 				loaded && h.span.attrs({ "aria-live": "polite", ...sx(styles.titleCount) }).children(count(flat.length, "result")),
 			)
 			: box === "inbox"
-				? h.div.attrs({ role: "tablist", "aria-label": "Inbox", ...sx(styles.tabs) }).children(splitTab("important", "Important", unread(true)), splitTab("other", "Other", unread(false)))
+				? null
 				: h.div.attrs(sx(styles.title)).children(
 					h.h1.attrs(sx(styles.titleText)).children(boxLabel(box, labels)),
 					loaded && h.span.attrs(sx(styles.titleCount)).children(isPlain ? "" : count(flat.length, "conversation")),
@@ -855,9 +849,25 @@ const MailView = MailPageDef.view((h, model) => {
 		}
 		return QueryView(h, threads, { label: "Loading mail", loading: skeleton, copy: { Unreachable: "Couldn’t load your mail." }, retry, ready: conversations })
 	}
+	// the inbox's two halves are tabs along the head's rule, the selection's actions under them
+	const split = query === null && box === "inbox"
 	const listPane = h.section.attrs({ "aria-label": query !== null ? "Search results" : boxLabel(box, labels), ...sx(styles.listPane, open !== null && styles.hideNarrow) }).children(
-		h.div.attrs(sx(styles.head)).children(h.div.attrs(sx(styles.searchRow)).children(SidebarButton(h, { sidebarId: SIDEBAR, label: "Show mailboxes" }), searchBox), heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
-		h.div.attrs({ "data-list-scroll": "", ...sx(styles.scroll) }).children(rows()),
+		h.div.attrs(sx(styles.head, split && styles.headOpen)).children(h.div.attrs(sx(styles.searchRow)).children(SidebarButton(h, { sidebarId: SIDEBAR, label: "Show mailboxes" }), searchBox), !split && heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
+		split
+			? Tabs(h, {
+				label: "Inbox",
+				variant: "underline",
+				value: model.split,
+				items: [{ value: "important", label: "Important", count: unread(true) }, { value: "other", label: "Other", count: unread(false) }],
+				onChange: (split) => MailPageMessage.PickedSplit({ split }),
+				panelMode: "shared",
+				style: styles.splitTabs,
+				toolbarStyle: styles.splitBar,
+				panelStyle: styles.scroll,
+				beforePanels: selecting && h.div.attrs(sx(styles.splitBulk)).children(heading),
+				panel: rows,
+			})
+			: h.div.attrs(sx(styles.scroll)).children(rows()),
 	)
 
 	// --- the reader
