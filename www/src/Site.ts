@@ -8,7 +8,7 @@ import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
 import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
-import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
+import { categories, componentHref, componentIndex, componentOf, itemGuides } from "./components.ts"
 import {
 	ComponentDocument, DocsLayout, DocsNav, agentsHref, testingHref, aiInterfacesHref, componentLinks, docPages,
 	preloadComponentDocument, qualityLinks,
@@ -141,7 +141,7 @@ const words = (text: string) => text.toLowerCase().split(/\W+/u).filter((word) =
 /** Every page the header search finds: the docs, each component by its group, and the blocks. */
 const searchCommands: ReadonlyArray<CommandItem> = [
 	...docPages.map(({ href, label }) => ({ id: href, label, group: "Docs" })),
-	...categories.flatMap(({ title, items }) => items.map(({ slug, title: name, description }) => ({
+	...categories.flatMap(({ title, items }) => items.filter(({ slug }) => itemGuides[slug] === undefined).map(({ slug, title: name, description }) => ({
 		id: componentHref(slug),
 		label: name,
 		group: "Components",

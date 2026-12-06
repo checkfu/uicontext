@@ -3,7 +3,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { CodeLines } from "./Code.ts"
 import { contractOf } from "./ComponentContracts.ts"
-import { categories, componentHref, componentIndex, componentOf, components, previewOf, sourceHref } from "./components.ts"
+import { categories, componentHref, componentIndex, componentOf, components, itemGuides, previewOf, sourceHref } from "./components.ts"
 import type { CatalogItem } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { examplesOf } from "./examples/index.ts"
@@ -61,7 +61,7 @@ export const DocsNav = <M>(h: Html.H<M>, current: string): View.Content<M> =>
 		categories.map(({ id, title, items }) =>
 			h.div.key(id).attr("class", "sidebar-group").children(
 				h.h2.children(title),
-				items.map(({ slug, title }) => {
+				items.filter(({ slug }) => itemGuides[slug] === undefined).map(({ slug, title }) => {
 					const href = componentHref(slug)
 					return h.a.key(slug).attrs({ href, "aria-current": href === current ? "page" : undefined }).children(title)
 				}),

@@ -2,7 +2,9 @@ import { catalog, itemUrl } from "../../scripts/catalog.ts"
 import { isSectionSlug } from "./sections/index.ts"
 
 export const componentIndex = "/docs/components"
-export const componentHref = (slug: string) => `${componentIndex}/${slug}`
+/** items whose docs are a guide: the sidebar and search list the guide, not the item */
+export const itemGuides: Readonly<Record<string, string>> = { testing: "/docs/testing" }
+export const componentHref = (slug: string) => itemGuides[slug] ?? `${componentIndex}/${slug}`
 export const sourceHref = (path: string) => `https://github.com/checkfu/uicontext/blob/main/${path}`
 export const installCommand = (...slugs: ReadonlyArray<string>) => `npx shadcn@latest add ${slugs.map(itemUrl).join(" ")}`
 export const categories = Object.entries(catalog).map(([title, entries]) => ({
