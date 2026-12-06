@@ -54,8 +54,11 @@ export const buildIndex = (): McpIndex => {
 	const appPieces = new Map(Object.values(starters).map((t) => [t.slug, piecesOf(t.dir).pieces]))
 	const appsOf = (slug: string) => [...appPieces].filter(([, pieces]) => pieces.includes(slug)).map(([app]) => app)
 
+	// a language's labels have no page of their own: they show the way the Locale piece does
+	const sharedExample = (slug: string) => (slug.endsWith("-labels") && !existsSync(`${examplesRoot}/${slug}`) ? "locale" : slug)
+
 	const examplesOf = (slug: string) => {
-		const dir = `${examplesRoot}/${slug}`
+		const dir = `${examplesRoot}/${sharedExample(slug)}`
 		if (!existsSync(dir)) return { example: null, examples: [] }
 		const files = readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".still.ts")).sort()
 		const examples = files.flatMap((name) => {

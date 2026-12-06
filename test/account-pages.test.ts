@@ -1,3 +1,4 @@
+import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
@@ -13,12 +14,14 @@ import { SettingsBody, SettingsSection } from "../src/Settings.ts"
 import { toolCallSummary } from "../src/ToolCallGroup.ts"
 import { run, ssr } from "./kit-harness.ts"
 
+const Quiet = UiSchema.TaggedEnum({ Noop: {} })
+
 // A marketing site and its signed-in account area, built from the blocks: a FAQ with no Model, a
 // plan change the billing page confirms, one h1 per page, and counts in the reader's language.
 
-const QuestionsPage = Html.component({ name: "QuestionsPage", model: Schema.Struct({}) }).make({
+const QuestionsPage = Html.component({ name: "QuestionsPage", model: Schema.Struct({}), message: Quiet }).make({
 	init: () => ({}),
-	update: {},
+	update: { Noop: ($) => $.model },
 	view: (h) =>
 		Faq(h, {
 			title: "Questions",
@@ -38,9 +41,9 @@ const billing: BillingProps = {
 	invoices: [],
 }
 
-const SettingsPage = Html.component({ name: "SettingsPage", model: Schema.Struct({}) }).make({
+const SettingsPage = Html.component({ name: "SettingsPage", model: Schema.Struct({}), message: Quiet }).make({
 	init: () => ({}),
-	update: {},
+	update: { Noop: ($) => $.model },
 	view: (h) =>
 		SettingsBody(h, {
 			title: "Settings",

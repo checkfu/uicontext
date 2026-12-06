@@ -210,7 +210,7 @@ it.each(["light", "dark"] as const)("confirms the full reset scope with native k
 		const questions = page.getByRole("dialog", { name: "Reset all memory?" })
 		await questions.getByRole("button", { name: "Continue" }).click()
 		const final = page.getByRole("dialog", { name: /Are you sure/u })
-		await expect.element(final.getByText("All 26 remembered entries are removed for good.", { exact: true })).toBeVisible()
+		await expect.element(final.getByText("Removes 26 entries for good.", { exact: true })).toBeVisible()
 		await userEvent.keyboard("{Escape}")
 		await expect.element(action).toHaveFocus()
 		expect(document.activeElement).toBe(opener)
