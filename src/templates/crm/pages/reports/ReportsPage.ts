@@ -11,6 +11,7 @@ import { addMonths, DateRange, formatRange, previousPeriod, startOfMonth } from 
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Avatar } from "../../../../Avatar.ts"
+import { DataTable } from "../../../../DataTable.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
@@ -51,13 +52,7 @@ const styles = stylex.create({
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	cardHint: { margin: 0, fontSize: font.sm, color: color.muted },
-	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	th: { textAlign: "end", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm,
-		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
-	thStart: { textAlign: "start" },
-	td: { textAlign: "end", paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	who: { display: "flex", alignItems: "center", gap: space.sm, textAlign: "start", minWidth: 0 },
-	scroll: { overflowX: "auto" },
 })
 
 const months = (range: DateRange) => {
@@ -184,26 +179,20 @@ export const ReportsPageNoDeps = Html.component({
 			),
 			h.section.attrs({ "aria-labelledby": "by-owner", ...sx(styles.card) }).children(
 				h.h2.attrs({ id: "by-owner", ...sx(styles.cardTitle) }).children("By teammate"),
-				h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
-					h.thead.children(h.tr.children(
-						h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Teammate"),
-						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Won"),
-						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Deals won"),
-						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Win rate"),
-						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Open pipeline"),
-					)),
-					h.tbody.children(team.map((t) => {
-						const s = summarize(deals.filter((d) => d.owner === t.id), range)
-						const pipe = open.filter((d) => d.owner === t.id).reduce((x, d) => x + (d.amount ?? 0), 0)
-						return h.tr.key(t.id).children(
-							h.th.attrs({ scope: "row", ...sx(styles.td) }).children(h.span.attrs(sx(styles.who)).children(Avatar(h, { id: t.id, name: t.name, size: "sm", decorative: true }), t.name)),
-							h.td.attrs(sx(styles.td)).children(money(s.wonAmount)),
-							h.td.attrs(sx(styles.td)).children(String(s.won.length)),
-							h.td.attrs(sx(styles.td)).children(s.winRate === null ? "—" : percentOf(s.winRate)),
-							h.td.attrs(sx(styles.td)).children(money(pipe)),
-						)
-					})),
-				)),
+				DataTable(h, {
+					label: "By teammate",
+					density: "compact",
+					empty: "No teammates yet.",
+					rows: team.map((t) => ({ t, s: summarize(deals.filter((d) => d.owner === t.id), range), pipe: open.filter((d) => d.owner === t.id).reduce((x, d) => x + (d.amount ?? 0), 0) })),
+					rowKey: ({ t }) => t.id,
+					columns: [
+						{ key: "who", heading: "Teammate", rowHeader: true, cell: ({ t }) => h.span.attrs(sx(styles.who)).children(Avatar(h, { id: t.id, name: t.name, size: "sm", decorative: true }), t.name) },
+						{ key: "won", heading: "Won", numeric: true, cell: ({ s }) => money(s.wonAmount) },
+						{ key: "deals", heading: "Deals won", numeric: true, optional: true, cell: ({ s }) => String(s.won.length) },
+						{ key: "rate", heading: "Win rate", numeric: true, optional: true, cell: ({ s }) => (s.winRate === null ? "—" : percentOf(s.winRate)) },
+						{ key: "pipeline", heading: "Open pipeline", numeric: true, cell: ({ pipe }) => money(pipe) },
+					],
+				}),
 			),
 		)
 		return h.div.attrs(sx(frame.page)).children(
