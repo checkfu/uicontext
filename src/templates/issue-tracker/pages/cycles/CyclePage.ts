@@ -192,7 +192,7 @@ export const CyclePageNoDeps = Html.component({
 					),
 					h.h1.attrs(sx(styles.title)).children(cycleName(cycle)),
 					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all), h.span.children(cycleWhen(cycle, now))),
-					...CycleProgress(h, { cycle, issues: all, now }),
+					CycleProgress(h, { cycle, issues: all, now }),
 					totals.unfinished.length > 0 && next !== undefined && state !== "upcoming" &&
 						h.div.attrs(sx(styles.rollover)).children(
 							h.p.attrs(sx(styles.rolloverText)).children(
