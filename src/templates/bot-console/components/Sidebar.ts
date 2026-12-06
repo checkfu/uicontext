@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Avatar } from "../../../Avatar.ts"
 import { field } from "../../../FormControls.ts"
 import { formatStamp } from "../../../domain/Time.ts"
 import { AgentGroup, AgentList, AgentRow } from "../../../AgentList.ts"
@@ -53,10 +54,8 @@ const styles = stylex.create({
 	plus: { display: "grid", placeItems: "center", width: { default: 24, [coarse]: 36 }, height: { default: 24, [coarse]: 36 }, borderRadius: corner.tag, color: color.muted, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	foot: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md, paddingTop: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	me: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontSize: 10, fontWeight: 600 },
 })
 
-const initials = (name: string) => name.split(/\s+/u).filter((w) => w !== "").map((w) => w[0]!).join("").slice(0, 2).toUpperCase()
 
 export type SidebarPage = "today" | "directory" | "schedule" | "new" | "connections" | "other"
 
@@ -142,7 +141,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 		h.nav.attrs({ "aria-label": "Account", ...sx(styles.foot) }).children(
 			nav(connectionsHref(), "connections", "plug", "Connections"),
 			h.div.attrs(sx(styles.link)).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.me) }).children(initials(me.name)),
+				Avatar(h, { id: me.name, name: me.name, size: "sm", decorative: true }),
 				h.span.attrs(sx(styles.label)).children(me.name),
 			),
 		),
