@@ -76,6 +76,7 @@ export const TimesheetProps = Schema.Struct({
 	days: Schema.Array(Schema.String),
 	/** Projects people can log time to. */
 	projects: Schema.Array(TimeProject),
+	/** The rows; the app keeps them and hears each change. */
 	value: Schema.Array(TimeRow),
 	/** Last week's rows, for Copy last week. */
 	previous: Schema.optional(Schema.Array(TimeRow)),
@@ -263,23 +264,23 @@ const freshId = (rows: ReadonlyArray<TimeRow>, project: string) => {
 export const Timesheet = Html.component({
 	name: "Timesheet",
 	props: TimesheetProps,
+	// the rows are the app's: drawn from `value`, changed only by asking
 	model: Schema.Struct({
-		rows: Schema.Array(TimeRow),
-		// what people typed, while it differs from the hours shown; invalid text stays here
+		// what people typed: shown while it reads as the app's hours; invalid text stays here
 		drafts: Schema.Record(Schema.String, Schema.String),
 	}),
 	message: TimesheetMessage,
 	events: TimesheetEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ rows: props.value, drafts: {} }),
+	init: () => ({ drafts: {} }),
 	update: {
 		ChangedCell: ($, { row, day, text }) => {
 			const drafts = { ...$.model.drafts, [cellKey(row, day)]: text }
 			const hours = parseHours(text)
 			if (hours === null || hours > 24) return $.evolve({ drafts })
-			const rows = $.model.rows.map((r) => (r.id !== row ? r : { ...r, hours: $.props.days.map((_, d) => (d === day ? hours : r.hours[d] ?? 0)) }))
-			return $.evolve({ rows, drafts }).emit(TimesheetEvents.RequestedChange({ value: rows }))
+			const rows = $.props.value.map((r) => (r.id !== row ? r : { ...r, hours: $.props.days.map((_, d) => (d === day ? hours : r.hours[d] ?? 0)) }))
+			return $.evolve({ drafts }).emit(TimesheetEvents.RequestedChange({ value: rows }))
 		},
 		BlurredCell: ($, { row, day }) => {
 			const key = cellKey(row, day)
@@ -292,42 +293,42 @@ export const Timesheet = Html.component({
 			return $.evolve({ drafts })
 		},
 		PressedCellKey: ($, { row, day, key }) => {
-			const at = $.model.rows.findIndex((r) => r.id === row)
+			const at = $.props.value.findIndex((r) => r.id === row)
 			if (key === "Escape") {
 				const { [cellKey(row, day)]: _, ...drafts } = $.model.drafts
 				return $.evolve({ drafts })
 			}
 			const to = key === "ArrowUp" ? at - 1 : key === "ArrowDown" || key === "Enter" ? at + 1 : -1
-			const target = $.model.rows[to]
+			const target = $.props.value[to]
 			if (target === undefined) return $.model
 			return $.evolve({}).run(HtmlCommand.focus(Cell.at(cellKey(target.id, day)), silent), HtmlCommand.select(Cell.at(cellKey(target.id, day)), silent))
 		},
 		ChoseProject: ($, { project }) => {
 			if (project === "" || $.props.readOnly === true) return $.model
-			const id = freshId($.model.rows, project)
-			const rows = [...$.model.rows, { id, project, hours: $.props.days.map(() => 0) }]
-			return $.evolve({ rows }).emit(TimesheetEvents.RequestedChange({ value: rows })).run(HtmlCommand.focus(Cell.at(cellKey(id, 0)), silent))
+			const id = freshId($.props.value, project)
+			const rows = [...$.props.value, { id, project, hours: $.props.days.map(() => 0) }]
+			return $.emit(TimesheetEvents.RequestedChange({ value: rows })).run(HtmlCommand.focus(Cell.at(cellKey(id, 0)), silent))
 		},
 		ClickedRemoveRow: ($, { row }) => {
-			const rows = $.model.rows.filter((r) => r.id !== row)
+			const rows = $.props.value.filter((r) => r.id !== row)
 			const drafts = Object.fromEntries(Object.entries($.model.drafts).filter(([k]) => !k.startsWith(`${row}|`)))
-			return $.evolve({ rows, drafts }).emit(TimesheetEvents.RequestedChange({ value: rows }))
+			return $.evolve({ drafts }).emit(TimesheetEvents.RequestedChange({ value: rows }))
 		},
 		ClickedCopyPrevious: ($) => {
-			const have = new Set($.model.rows.map((r) => r.project))
-			let rows = $.model.rows
+			const have = new Set($.props.value.map((r) => r.project))
+			let rows = $.props.value
 			for (const p of $.props.previous ?? []) {
 				if (have.has(p.project)) continue
 				have.add(p.project)
 				rows = [...rows, { id: freshId(rows, p.project), project: p.project, hours: $.props.days.map(() => 0) }]
 			}
-			return rows === $.model.rows ? $.model : $.evolve({ rows }).emit(TimesheetEvents.RequestedChange({ value: rows }))
+			return rows === $.props.value ? $.model : $.emit(TimesheetEvents.RequestedChange({ value: rows }))
 		},
 		ClickedSubmit: ($) => {
-			const total = weekTotals($.model.rows, $.props.projects, $.props.days.length).week
+			const total = weekTotals($.props.value, $.props.projects, $.props.days.length).week
 			return total === 0 || $.props.readOnly === true || Object.keys($.model.drafts).some((k) => parseHours($.model.drafts[k]!) === null)
 				? $.model
-				: $.emit(TimesheetEvents.RequestedSubmit({ value: $.model.rows, total }))
+				: $.emit(TimesheetEvents.RequestedSubmit({ value: $.props.value, total }))
 		},
 	},
 	view: (h, model) => {
@@ -338,7 +339,7 @@ export const Timesheet = Html.component({
 		const readOnly = props.readOnly === true
 		const days = props.days.map((d) => dayNames(d, locale))
 		const projects = new Map(props.projects.map((p) => [p.id, p]))
-		const totals = weekTotals(model.rows, props.projects, props.days.length)
+		const totals = weekTotals(props.value, props.projects, props.days.length)
 		const invalid = Object.entries(model.drafts).filter(([, t]) => {
 			const n = parseHours(t)
 			return n === null || n > 24
@@ -346,7 +347,7 @@ export const Timesheet = Html.component({
 		const hoursText = (n: number) => (n === 0 ? (style === "clock" ? "0:00" : "0") : formatHours(n, style, locale))
 		const target = props.target
 		const fraction = target === undefined || target <= 0 ? 0 : Math.min(1, totals.week / target)
-		const used = new Set(model.rows.map((r) => r.project))
+		const used = new Set(props.value.map((r) => r.project))
 		const copyable = (props.previous ?? []).some((r) => !used.has(r.project))
 		const removeIcon = h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true" }).children(
 			h.path.attrs({ d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round" }),
@@ -370,9 +371,9 @@ export const Timesheet = Html.component({
 						),
 					),
 					h.tbody.children(
-						model.rows.length === 0
+						props.value.length === 0
 							? h.tr.children(h.td.attrs({ colspan: String(props.days.length + 2), ...sx(styles.td, styles.empty) }).children(readOnly ? t(h, "timesheet.noHoursThisWeek") : t(h, "timesheet.noProjectsYetAdd")))
-							: model.rows.map((r) => {
+							: props.value.map((r) => {
 								const p = projects.get(r.project)
 								const name = p?.name ?? r.project
 								const rowTotal = r.hours.reduce((a, b) => a + b, 0)
@@ -398,10 +399,12 @@ export const Timesheet = Html.component({
 									),
 									days.map((d, i) => {
 										const key = cellKey(r.id, i)
-										const draft = model.drafts[key]
-										const parsed = draft === undefined ? 0 : parseHours(draft)
-										const bad = draft !== undefined && (parsed === null || parsed > 24)
 										const hours = r.hours[i] ?? 0
+										const typed = model.drafts[key]
+										const parsed = typed === undefined ? 0 : parseHours(typed)
+										const bad = typed !== undefined && (parsed === null || parsed > 24)
+										// typed text shows while it's unreadable or still reads as the app's hours
+										const draft = bad || parsed === hours ? typed : undefined
 										return h.td.key(`c${i}`).attrs(sx(styles.td, d.weekend && styles.weekend)).children(
 											readOnly
 												? h.span.attrs(sx(styles.shown)).children(formatHours(hours, style, locale))

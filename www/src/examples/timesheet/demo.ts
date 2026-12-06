@@ -52,7 +52,7 @@ export const MyWeek = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			Timesheet(h, {
 				key: "week",
-				props: { label: "Week of 2 March", days: week, projects, value: entries, previous: lastWeek, target: 40, locale: "en-GB" },
+				props: { label: "Week of 2 March", days: week, projects, value: model.entries, previous: lastWeek, target: 40, locale: "en-GB" },
 				onEmit: {
 					RequestedChange: ({ value }) => Message.Edited({ entries: value }),
 					RequestedSubmit: ({ total }) => Message.Submitted({ total }),

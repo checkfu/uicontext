@@ -128,6 +128,7 @@ export const formatAddress = (address: Address, countryName: string): ReadonlyAr
 export const AddressInputProps = Schema.Struct({
 	/** What the address is for: "Shipping address". */
 	label: Schema.String,
+	/** The address; the app keeps it and hears each change. */
 	value: Address,
 	/** Countries offered, first ones first; every country with a format by default. */
 	countries: Schema.optional(Schema.Array(Schema.String)),
@@ -204,8 +205,8 @@ const autofill: Record<Field, string> = { line1: "address-line1", line2: "addres
 export const AddressInput = Html.component({
 	name: "AddressInput",
 	props: AddressInputProps,
+	// the address is the app's: drawn from `value`, changed only by asking
 	model: Schema.Struct({
-		address: Address,
 		// fields left at least once: their problems show from then on
 		left: Schema.Array(Schema.String),
 	}),
@@ -213,43 +214,43 @@ export const AddressInput = Html.component({
 	events: AddressInputEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ address: props.value, left: [] }),
+	init: () => ({ left: [] }),
 	update: {
 		ChoseCountry: ($, { country }) => {
 			const f = formatOf(country)
 			// a region from another country's list doesn't carry over
-			const region = f.regions === undefined ? $.model.address.region : f.regions.some(([code]) => code === $.model.address.region) ? $.model.address.region : ""
-			const address = { ...$.model.address, country, region }
-			return $.evolve({ address }).emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
+			const region = f.regions === undefined ? $.props.value.region : f.regions.some(([code]) => code === $.props.value.region) ? $.props.value.region : ""
+			const address = { ...$.props.value, country, region }
+			return $.emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 		},
 		ChangedLine1: ($, { text }) => {
 			const picked = ($.props.suggestions ?? []).find((s) => s.label === text)
 			if (picked !== undefined) {
 				const address = picked.address
-				return $.evolve({ address }).emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
+				return $.emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 			}
-			const address = { ...$.model.address, line1: text }
-			const changed = $.evolve({ address }).emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
+			const address = { ...$.props.value, line1: text }
+			const changed = $.emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 			return text.trim().length < 3 ? changed : changed.emit(AddressInputEvents.RequestedSuggestions({ query: text, country: address.country }))
 		},
 		ChangedField: ($, { field, text }) => {
-			const address = { ...$.model.address, [field]: text }
-			return $.evolve({ address }).emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
+			const address = { ...$.props.value, [field]: text }
+			return $.emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 		},
 		LeftField: ($, { field }) => {
-			const f = formatOf($.model.address.country)
+			const f = formatOf($.props.value.country)
 			const left = $.model.left.includes(field) ? $.model.left : [...$.model.left, field]
 			// postcodes settle into the country's capitals when left
-			if (field !== "postal" || f.upper !== true || $.model.address.postal === $.model.address.postal.toUpperCase()) return $.evolve({ left })
-			const address = { ...$.model.address, postal: $.model.address.postal.toUpperCase().trim() }
-			return $.evolve({ left, address }).emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
+			if (field !== "postal" || f.upper !== true || $.props.value.postal === $.props.value.postal.toUpperCase()) return $.evolve({ left })
+			const address = { ...$.props.value, postal: $.props.value.postal.toUpperCase().trim() }
+			return $.evolve({ left }).emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 		},
 	},
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "address"
 		const locale = localeOf(h, props.locale)
-		const a = model.address
+		const a = props.value
 		const f = formatOf(a.country)
 		const codes = props.countries ?? Object.keys(addressFormats)
 		const offered = codes.includes(a.country) ? codes : [a.country, ...codes]

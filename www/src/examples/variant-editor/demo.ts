@@ -30,16 +30,16 @@ const Message = UiSchema.TaggedEnum({ Changed: { value: VariantSet } })
 
 export const Shirt = Html.component({
 	name: "Shirt",
-	model: Schema.Struct({ said: Schema.String }),
+	model: Schema.Struct({ value: VariantSet, said: Schema.String }),
 	message: Message,
 }).make({
-	init: () => ({ said: "" }),
-	update: { Changed: ($, { value }) => $.evolve({ said: `Saved ${value.variants.length} variants.` }) },
+	init: () => ({ value: shirt, said: "" }),
+	update: { Changed: ($, { value }) => $.evolve({ value, said: `Saved ${value.variants.length} variants.` }) },
 	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			VariantEditor(h, {
 				key: "shirt",
-				props: { label: "Variants", value: shirt, price: 48, skuPrefix: "TEE", locale: "en-US" },
+				props: { label: "Variants", value: model.value, price: 48, skuPrefix: "TEE", locale: "en-US" },
 				onEmit: { RequestedChange: ({ value }) => Message.Changed({ value }) },
 			}),
 			h.p.attrs({ "aria-live": "polite", ...sx(styles.said) }).children(model.said),

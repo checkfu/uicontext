@@ -21,8 +21,8 @@ import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 // isn't above the price. With `fixedOptions`, the app names the options and people only type their
 // values, picking from `suggestions` if given.
 //
-// It keeps its own edits, and takes `value` again when the app changes it to something else, as an
-// agent might. To throw the edits away, as on Discard, give it a new `key`.
+// The app owns the value: each edit is asked for, and a number typed in a cell is asked for when
+// the cell is left. A change the app refuses, or makes itself (a Discard, an agent), shows as it is.
 //
 //   VariantEditor(h, { props: { label: "Variants", value: model.variants, price: 48 },
 //     onEmit: { RequestedChange: ({ value }) => Msg.ChangedVariants({ value }) } })
@@ -52,19 +52,6 @@ export const combinations = (options: ReadonlyArray<ProductOption>): ReadonlyArr
 	options.filter((o) => o.values.length > 0).reduce<ReadonlyArray<ReadonlyArray<string>>>((rows, o) => rows.flatMap((r) => o.values.map((v) => [...r, v])), [[]])
 
 const keyOf = (values: ReadonlyArray<string>) => values.join(" / ")
-
-const sameSet = (a: VariantSet, b: VariantSet) => a === b || JSON.stringify(a) === JSON.stringify(b)
-
-interface EditorState {
-	readonly value: VariantSet
-	readonly base: VariantSet
-	readonly drafts: { readonly [id: string]: string }
-	readonly selected: ReadonlyArray<string>
-}
-
-/** The editor's state, or a fresh one from `value` when the app changed it since: a Discard, a load. */
-const live = <S extends EditorState>(model: S, props: { readonly value: VariantSet }): S =>
-	sameSet(props.value, model.base) || sameSet(props.value, model.value) ? model : { ...model, value: props.value, base: props.value, drafts: {}, selected: [] }
 
 /** The variants for these options: rows already there keep their price, SKU and stock; new ones start at `price`. */
 export const rebuildVariants = (options: ReadonlyArray<ProductOption>, variants: ReadonlyArray<ProductVariant>, price: number | null): ReadonlyArray<ProductVariant> => {
@@ -191,19 +178,12 @@ const styles = stylex.create({
 	skuCell: { inlineSize: "100%", minInlineSize: "8rem" },
 })
 
-const synced = ($: { readonly model: EditorState; readonly props: { readonly value: VariantSet } }) => {
-	const m = live($.model, $.props)
-	return { value: m.value, base: m.base, drafts: m.drafts, selected: m.selected }
-}
-
 /** A product's options as names and values, every combination as a row with price, SKU, stock and offered, with bulk edits. */
 export const VariantEditor = Html.component({
 	name: "VariantEditor",
 	props: VariantEditorProps,
+	// the options and variants are the app's: drawn from `value`, changed only by asking
 	model: Schema.Struct({
-		value: VariantSet,
-		// the app's value the edits started from; a different one replaces them
-		base: VariantSet,
 		// text in a cell while it's typed, by `${key}|${field}`
 		drafts: Schema.Record(Schema.String, Schema.String),
 		selected: Schema.Array(Schema.String),
@@ -214,89 +194,90 @@ export const VariantEditor = Html.component({
 	events: VariantEditorEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ value: props.value, base: props.value, drafts: {}, selected: [], bulkPrice: "", bulkStock: "" }),
+	init: () => ({ drafts: {}, selected: [], bulkPrice: "", bulkStock: "" }),
 	update: {
 		RenamedOption: ($, { index, name }) => {
-			const options = live($.model, $.props).value.options.map((o, i) => (i === index ? { ...o, name } : o))
-			const value = { ...live($.model, $.props).value, options }
-			return $.evolve({ ...synced($), value }).emit(VariantEditorEvents.RequestedChange({ value }))
+			const options = $.props.value.options.map((o, i) => (i === index ? { ...o, name } : o))
+			const value = { ...$.props.value, options }
+			return $.emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 		ChangedValues: ($, { index, values }) => {
-			const options = live($.model, $.props).value.options.map((o, i) => (i === index ? { ...o, values } : o))
-			const value = { options, variants: rebuildVariants(options, live($.model, $.props).value.variants, $.props.price ?? null) }
+			const options = $.props.value.options.map((o, i) => (i === index ? { ...o, values } : o))
+			const value = { options, variants: rebuildVariants(options, $.props.value.variants, $.props.price ?? null) }
 			const keys = new Set(value.variants.map((v) => keyOf(v.values)))
-			return $.evolve({ ...synced($), value, selected: live($.model, $.props).selected.filter((k) => keys.has(k)) }).emit(VariantEditorEvents.RequestedChange({ value }))
+			return $.evolve({ selected: $.model.selected.filter((k) => keys.has(k)) }).emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 		AddedOption: ($) => {
-			const taken = new Set(live($.model, $.props).value.options.map((o) => o.name))
+			const taken = new Set($.props.value.options.map((o) => o.name))
 			const name = suggestedNames.find((n) => !taken.has(n)) ?? ""
-			const options = [...live($.model, $.props).value.options, { name, values: [] }]
-			const value = { ...live($.model, $.props).value, options }
-			return $.evolve({ ...synced($), value }).emit(VariantEditorEvents.RequestedChange({ value })).run(HtmlCommand.focus(OptionName.at(String(options.length - 1)), silent))
+			const options = [...$.props.value.options, { name, values: [] }]
+			const value = { ...$.props.value, options }
+			return $.emit(VariantEditorEvents.RequestedChange({ value })).run(HtmlCommand.focus(OptionName.at(String(options.length - 1)), silent))
 		},
 		RemovedOption: ($, { index }) => {
-			const options = live($.model, $.props).value.options.filter((_, i) => i !== index)
+			const options = $.props.value.options.filter((_, i) => i !== index)
 			// each row keeps its other values; the first row of each new combination wins
-			const variants = rebuildVariants(options, live($.model, $.props).value.variants.map((v) => ({ ...v, values: v.values.filter((_, i) => i !== index) })), $.props.price ?? null)
+			const variants = rebuildVariants(options, $.props.value.variants.map((v) => ({ ...v, values: v.values.filter((_, i) => i !== index) })), $.props.price ?? null)
 			const value = { options, variants }
-			return $.evolve({ ...synced($), value, selected: [] }).emit(VariantEditorEvents.RequestedChange({ value }))
+			return $.evolve({ selected: [] }).emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 		TypedCell: ($, { key, field, text }) => {
-			if (field !== "sku") return $.evolve({ ...synced($), drafts: { ...live($.model, $.props).drafts, [`${key}|${field}`]: text } })
-			const value = { ...live($.model, $.props).value, variants: live($.model, $.props).value.variants.map((v) => (keyOf(v.values) === key ? { ...v, sku: text } : v)) }
-			return $.evolve({ ...synced($), value }).emit(VariantEditorEvents.RequestedChange({ value }))
+			if (field !== "sku") return $.evolve({ drafts: { ...$.model.drafts, [`${key}|${field}`]: text } })
+			const value = { ...$.props.value, variants: $.props.value.variants.map((v) => (keyOf(v.values) === key ? { ...v, sku: text } : v)) }
+			return $.emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 		LeftCell: ($, { key, field }) => {
 			const id = `${key}|${field}`
-			const text = live($.model, $.props).drafts[id]
+			const text = $.model.drafts[id]
 			if (field === "sku" || text === undefined) return $.model
-			const { [id]: _, ...drafts } = live($.model, $.props).drafts
+			const { [id]: _, ...drafts } = $.model.drafts
 			const n = readNumber(text)
 			// unreadable text stays in the field, marked, until it's fixed
 			if (n === undefined) return $.model
-			const value = { ...live($.model, $.props).value, variants: live($.model, $.props).value.variants.map((v) => (keyOf(v.values) !== key ? v : field === "price" ? { ...v, price: n } : field === "compareAt" ? { ...v, compareAt: n } : { ...v, stock: n === null ? null : Math.round(n) })) }
-			return $.evolve({ ...synced($), value, drafts }).emit(VariantEditorEvents.RequestedChange({ value }))
+			const value = { ...$.props.value, variants: $.props.value.variants.map((v) => (keyOf(v.values) !== key ? v : field === "price" ? { ...v, price: n } : field === "compareAt" ? { ...v, compareAt: n } : { ...v, stock: n === null ? null : Math.round(n) })) }
+			return $.evolve({ drafts }).emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 		PressedEnter: ($, { key, field, back }) => {
-			const keys = live($.model, $.props).value.variants.map((v) => keyOf(v.values))
+			const keys = $.props.value.variants.map((v) => keyOf(v.values))
 			const next = keys[keys.indexOf(key) + (back ? -1 : 1)]
 			return next === undefined ? $.model : $.run(HtmlCommand.focus(CellRef.at(`${next}|${field}`), silent))
 		},
 		ToggledOffered: ($, { key, offered }) => {
-			const value = { ...live($.model, $.props).value, variants: live($.model, $.props).value.variants.map((v) => (keyOf(v.values) === key ? { ...v, offered } : v)) }
-			return $.evolve({ ...synced($), value }).emit(VariantEditorEvents.RequestedChange({ value }))
+			const value = { ...$.props.value, variants: $.props.value.variants.map((v) => (keyOf(v.values) === key ? { ...v, offered } : v)) }
+			return $.emit(VariantEditorEvents.RequestedChange({ value }))
 		},
-		ToggledRow: ($, { key, on }) => $.evolve({ ...synced($), selected: on ? [...live($.model, $.props).selected.filter((k) => k !== key), key] : live($.model, $.props).selected.filter((k) => k !== key) }),
-		ToggledAll: ($, { on }) => $.evolve({ ...synced($), selected: on ? live($.model, $.props).value.variants.map((v) => keyOf(v.values)) : [] }),
-		TypedBulk: ($, { field, text }) => (field === "price" ? $.evolve({ ...synced($), bulkPrice: text }) : $.evolve({ ...synced($), bulkStock: text })),
+		ToggledRow: ($, { key, on }) => $.evolve({ selected: on ? [...$.model.selected.filter((k) => k !== key), key] : $.model.selected.filter((k) => k !== key) }),
+		ToggledAll: ($, { on }) => $.evolve({ selected: on ? $.props.value.variants.map((v) => keyOf(v.values)) : [] }),
+		TypedBulk: ($, { field, text }) => (field === "price" ? $.evolve({ bulkPrice: text }) : $.evolve({ bulkStock: text })),
 		AppliedBulk: ($, { field }) => {
 			const n = readNumber(field === "price" ? $.model.bulkPrice : $.model.bulkStock)
 			if (n === undefined || n === null) return $.model
-			const picked = new Set(live($.model, $.props).selected)
-			const value = { ...live($.model, $.props).value, variants: live($.model, $.props).value.variants.map((v) => (picked.has(keyOf(v.values)) ? (field === "price" ? { ...v, price: n } : { ...v, stock: Math.round(n) }) : v)) }
-			const drafts = Object.fromEntries(Object.entries(live($.model, $.props).drafts).filter(([k]) => !(k.endsWith(`|${field}`) && picked.has(k.slice(0, -field.length - 1)))))
-			return $.evolve({ ...synced($), value, drafts, ...(field === "price" ? { bulkPrice: "" } : { bulkStock: "" }) }).emit(VariantEditorEvents.RequestedChange({ value }))
+			const picked = new Set($.model.selected)
+			const value = { ...$.props.value, variants: $.props.value.variants.map((v) => (picked.has(keyOf(v.values)) ? (field === "price" ? { ...v, price: n } : { ...v, stock: Math.round(n) }) : v)) }
+			const drafts = Object.fromEntries(Object.entries($.model.drafts).filter(([k]) => !(k.endsWith(`|${field}`) && picked.has(k.slice(0, -field.length - 1)))))
+			return $.evolve({ drafts, ...(field === "price" ? { bulkPrice: "" } : { bulkStock: "" }) }).emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 		ClickedFillSkus: ($) => {
 			const prefix = ($.props.skuPrefix ?? "SKU").trim()
-			const value = { ...live($.model, $.props).value, variants: live($.model, $.props).value.variants.map((v) => (v.sku.trim() !== "" ? v : { ...v, sku: [prefix, ...v.values.map(abbrev)].filter((x) => x !== "").join("-") })) }
-			return $.evolve({ ...synced($), value }).emit(VariantEditorEvents.RequestedChange({ value }))
+			const value = { ...$.props.value, variants: $.props.value.variants.map((v) => (v.sku.trim() !== "" ? v : { ...v, sku: [prefix, ...v.values.map(abbrev)].filter((x) => x !== "").join("-") })) }
+			return $.emit(VariantEditorEvents.RequestedChange({ value }))
 		},
 	},
-	view: (h, current) => {
+	view: (h, model) => {
 		const props = h.props
-		const model = live(current, props)
 		const base = props.id ?? "variants"
 		const locale = localeOf(h, props.locale)
 		const currency = currencyOf(h, props.currency) ?? "USD"
-		const { options, variants } = model.value
+		const { options, variants } = props.value
+		// rows the app has since taken away drop out of the selection
+		const selected = model.selected.filter((k) => variants.some((v) => keyOf(v.values) === k))
 		const used = options.filter((o) => o.values.length > 0)
 		const offered = variants.filter((v) => v.offered)
 		const stock = offered.reduce((n, v) => n + (v.stock ?? 0), 0)
 		const skuCount = new Map<string, number>()
 		for (const v of variants) if (v.sku.trim() !== "") skuCount.set(v.sku.trim(), (skuCount.get(v.sku.trim()) ?? 0) + 1)
-		const allOn = variants.length > 0 && model.selected.length === variants.length
-		const picked = new Set(model.selected)
+		const allOn = variants.length > 0 && selected.length === variants.length
+		const picked = new Set(selected)
 		const shown = (key: string, field: "price" | "compareAt" | "stock", n: number | null) => model.drafts[`${key}|${field}`] ?? (n === null ? "" : field !== "stock" ? formatNumber(n, locale, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) : String(n))
 		const nameOf = (v: ProductVariant) => (v.values.length === 0 ? "Default" : keyOf(v.values))
 		const row = (v: ProductVariant) => {
@@ -376,7 +357,7 @@ export const VariantEditor = Html.component({
 						? null
 						: h.button.attrs({ type: "button", ...sx(styles.button, styles.add) }).on("click", VariantEditorMessage.AddedOption()).children(options.length === 0 ? t(h, "variantEditor.addOptionsLikeSize") : t(h, "variantEditor.addAnotherOption")),
 				),
-				model.selected.length === 0
+				selected.length === 0
 					? h.div.attrs(sx(styles.bar)).children(
 						h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
 							[
@@ -394,7 +375,7 @@ export const VariantEditor = Html.component({
 							.children(t(h, "variantEditor.fillSkus")),
 					)
 					: h.div.attrs({ role: "group", "aria-label": t(h, "variantEditor.changeTheSelectedVariants"), ...sx(styles.bulk) }).children(
-						h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(t(h, "variantEditor.lengthSelected", { length: model.selected.length })),
+						h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(t(h, "variantEditor.lengthSelected", { length: selected.length })),
 						Input(h, { size: "sm", style: styles.bulkInput })
 							.attrs({ type: "text", inputmode: "decimal", "aria-label": t(h, "variantEditor.priceForTheSelected", { currency }), placeholder: formatMoney(0, currency, { maximumFractionDigits: 0 }, locale).replace(/0/, "…") })
 							.value(model.bulkPrice)
@@ -414,7 +395,7 @@ export const VariantEditor = Html.component({
 						h.thead.children(
 							h.tr.children(
 								h.th.attrs({ scope: "col", ...sx(styles.th, styles.check) }).children(
-									Checkbox(h, { key: "all", checked: allOn, indeterminate: model.selected.length > 0 && !allOn, ariaLabel: "Select every variant", onToggle: (on) => VariantEditorMessage.ToggledAll({ on }) }),
+									Checkbox(h, { key: "all", checked: allOn, indeterminate: selected.length > 0 && !allOn, ariaLabel: "Select every variant", onToggle: (on) => VariantEditorMessage.ToggledAll({ on }) }),
 								),
 								h.th.attrs({ scope: "col", ...sx(styles.th) }).children(used.length === 0 ? t(h, "variantEditor.variant") : used.map((o) => o.name || "Option").join(" / ")),
 								h.th.attrs({ scope: "col", ...sx(styles.th, styles.thNum) }).children(t(h, "variantEditor.priceCurrency", { currency })),
