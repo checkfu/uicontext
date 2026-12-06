@@ -41,7 +41,7 @@ export const SupportDesk = Html.component({
 		return h.div.attrs(sx(styles.wrap)).children(
 			ShiftPlanner(h, {
 				key: "desk",
-				props: { id: "desk", label: "Support desk, week 11", days, people, value: start, maxHours: 40, needs: Object.fromEntries(days.map((d) => [d, 3])), defaultShift: { start: "14:00", end: "22:00" } },
+				props: { id: "desk", label: "Support desk, week 11", days, people, value: model.shifts, maxHours: 40, needs: Object.fromEntries(days.map((d) => [d, 3])), defaultShift: { start: "14:00", end: "22:00" } },
 				onEmit: { RequestedChange: ({ value }) => Message.Edited({ shifts: value }) },
 			}),
 			h.p.attrs(sx(styles.note)).children(`${formatCount(total, "hour")} to pay this week.`),

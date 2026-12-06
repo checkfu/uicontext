@@ -28,11 +28,11 @@ export const WhyItSaidNo = Html.component({
 }).make({
 	init: () => ({ excluded: [] }),
 	update: { Excluded: ($, { ids }) => $.evolve({ excluded: ids }) },
-	view: (h) =>
+	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			RetrievalResults(h, {
 				key: "run",
-				props: { label: "Sources for this answer", query, chunks, cutoff: 0.7 },
+				props: { label: "Sources for this answer", query, chunks, cutoff: 0.7, value: model.excluded },
 				onEmit: { RequestedChange: ({ value }) => Message.Excluded({ ids: value }) },
 			}),
 		),

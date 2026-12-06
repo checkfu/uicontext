@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { FileBrowser, type FileItem } from "../../../../src/FileBrowser.ts"
 
-export const Drive = <M>(h: Html.H<M>, items: ReadonlyArray<FileItem>, on: {
+export const Drive = <M>(h: Html.H<M>, items: ReadonlyArray<FileItem>, folder: string | null, on: {
 	open: (id: string) => M
 	move: (ids: ReadonlyArray<string>, to: string | null) => M
 	rename: (id: string, name: string) => M
@@ -10,7 +10,7 @@ export const Drive = <M>(h: Html.H<M>, items: ReadonlyArray<FileItem>, on: {
 	browse: (folder: string | null) => M
 }) =>
 	FileBrowser(h, {
-		props: { label: "Team drive", items },
+		props: { label: "Team drive", items, value: folder },
 		onEmit: {
 			RequestedOpen: ({ id }) => on.open(id),
 			RequestedMove: ({ ids, to }) => on.move(ids, to),

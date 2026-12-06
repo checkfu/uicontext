@@ -1,5 +1,9 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
+import { FileBrowser } from "../../src/FileBrowser.ts"
 import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { WeeklyReport } from "../../www/src/examples/recurrence-editor/demo.ts"
 import { CreateCustomer } from "../../www/src/examples/request-builder/demo.ts"
@@ -120,4 +124,28 @@ it("builds a schedule from days, times and cron", async () => {
 	await userEvent.click(m.root.querySelector<HTMLInputElement>("input[value=after]")!)
 	await until(() => status.textContent === "Every weekday at 7:00 AM, 10 times", "an end shows in the sentence")
 	expect(m.root.querySelectorAll("ol time").length).toBe(5)
+})
+
+const Asked = UiSchema.TaggedEnum({ Asked: {} })
+
+// a host that hears the request and keeps the folder where it was
+const StaysPut = Html.component({ name: "StaysPut", model: Schema.Struct({ asked: Schema.Number }), message: Asked }).make({
+	init: () => ({ asked: 0 }),
+	update: { Asked: ($) => $.evolve({ asked: $.model.asked + 1 }) },
+	view: (h, model) =>
+		h.div.children(h.output.children(`asked ${model.asked}`), FileBrowser(h, {
+			props: { label: "Drive", value: null, items: [{ id: "a", name: "Archive", kind: "folder", parent: null }, { id: "f", name: "Notes.txt", kind: "file", parent: "a" }] },
+			onEmit: { RequestedChange: () => Asked.Asked() },
+		})),
+})
+
+it("stays in the app's folder when the app doesn't move", async () => {
+	const m = mount(StaysPut, {}, { width: 800 })
+	mounted.push(m)
+	const list = await find<HTMLElement>(m.root, "[role=listbox]")
+	list.focus()
+	await userEvent.keyboard("{ArrowDown}{Enter}")
+	await until(() => m.root.querySelector("output")?.textContent === "asked 1", "the piece asks")
+	expect(m.root.querySelector("[aria-current=page]")?.textContent).toBe("Drive")
+	expect(m.root.querySelector("[role=listbox]")!.textContent).toContain("Archive")
 })

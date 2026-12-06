@@ -1,5 +1,7 @@
-import type { Html } from "effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
 import { FileBrowser, type FileItem } from "../../../../src/FileBrowser.ts"
 import { sx } from "../../../../src/Sx.ts"
 
@@ -17,9 +19,23 @@ const files: ReadonlyArray<FileItem> = [
 	{ id: "a6", name: "results.json", kind: "file", parent: null, size: 15_660, modified: "2026-03-04" },
 ]
 
-export const AgentWorkspace = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.wrap)).children(
-		FileBrowser(h, { key: "workspace", props: { id: "workspace", label: "Workspace", items: files, readOnly: true } }),
-	)
+const Message = UiSchema.TaggedEnum({ Browsed: { folder: Schema.NullOr(Schema.String) } })
+
+export const AgentWorkspace = Html.component({
+	name: "AgentWorkspace",
+	model: Schema.Struct({ folder: Schema.NullOr(Schema.String) }),
+	message: Message,
+}).make({
+	init: () => ({ folder: null }),
+	update: { Browsed: ($, { folder }) => $.evolve({ folder }) },
+	view: (h, model) =>
+		h.div.attrs(sx(styles.wrap)).children(
+			FileBrowser(h, {
+				key: "workspace",
+				props: { id: "workspace", label: "Workspace", items: files, readOnly: true, value: model.folder },
+				onEmit: { RequestedChange: ({ value }) => Message.Browsed({ folder: value }) },
+			}),
+		),
+})
 
 export const example = { title: "An agent's workspace", description: "readOnly: files open, but nothing moves, renames or goes.", order: 1 }

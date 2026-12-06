@@ -36,17 +36,17 @@ const Message = UiSchema.TaggedEnum({
 	Moved: { ids: Schema.Array(Schema.String), to: Schema.NullOr(Schema.String) },
 	Deleted: { ids: Schema.Array(Schema.String) },
 	Created: { parent: Schema.NullOr(Schema.String) },
-	Browsed: {},
+	Browsed: { folder: Schema.NullOr(Schema.String) },
 })
 
 const nameOf = (items: ReadonlyArray<FileItem>, id: string | null) => (id === null ? "Team drive" : items.find((i) => i.id === id)?.name ?? id)
 
 export const TeamDrive = Html.component({
 	name: "TeamDrive",
-	model: Schema.Struct({ items: Schema.Array(FileItem), said: Schema.String, made: Schema.Number }),
+	model: Schema.Struct({ items: Schema.Array(FileItem), folder: Schema.NullOr(Schema.String), said: Schema.String, made: Schema.Number }),
 	message: Message,
 }).make({
-	init: () => ({ items: drive, said: "", made: 0 }),
+	init: () => ({ items: drive, folder: null, said: "", made: 0 }),
 	update: {
 		Opened: ($, { id }) => $.evolve({ said: `Opened ${nameOf($.model.items, id)}.` }),
 		Renamed: ($, { id, name }) => $.evolve({ items: $.model.items.map((i) => (i.id === id ? { ...i, name } : i)), said: `Renamed to ${name}.` }),
@@ -58,7 +58,7 @@ export const TeamDrive = Html.component({
 				grew = false
 				for (const i of $.model.items) if (!gone.has(i.id) && i.parent !== null && gone.has(i.parent)) gone.add(i.id), grew = true
 			}
-			return $.evolve({ items: $.model.items.filter((i) => !gone.has(i.id)), said: `Deleted ${ids.length === 1 ? nameOf($.model.items, ids[0]!) : `${ids.length} items`}.` })
+			return $.evolve({ items: $.model.items.filter((i) => !gone.has(i.id)), folder: $.model.folder !== null && gone.has($.model.folder) ? null : $.model.folder, said: `Deleted ${ids.length === 1 ? nameOf($.model.items, ids[0]!) : `${ids.length} items`}.` })
 		},
 		Created: ($, { parent }) => {
 			const made = $.model.made + 1
@@ -67,20 +67,20 @@ export const TeamDrive = Html.component({
 			for (let n = 2; taken.has(name); n++) name = `New folder ${n}`
 			return $.evolve({ made, items: [...$.model.items, { id: `new${made}`, name, kind: "folder", parent, modified: "2026-03-04" }], said: `Made ${name}.` })
 		},
-		Browsed: ($) => $.evolve({ said: "" }),
+		Browsed: ($, { folder }) => $.evolve({ folder, said: "" }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			FileBrowser(h, {
 				key: "drive",
-				props: { label: "Team drive", items: model.items },
+				props: { label: "Team drive", items: model.items, value: model.folder },
 				onEmit: {
 					RequestedOpen: ({ id }) => Message.Opened({ id }),
 					RequestedRename: ({ id, name }) => Message.Renamed({ id, name }),
 					RequestedMove: ({ ids, to }) => Message.Moved({ ids, to }),
 					RequestedDelete: ({ ids }) => Message.Deleted({ ids }),
 					RequestedCreateFolder: ({ parent }) => Message.Created({ parent }),
-					RequestedChange: () => Message.Browsed(),
+					RequestedChange: ({ value }) => Message.Browsed({ folder: value }),
 				},
 			}),
 			h.p.attrs({ "aria-live": "polite", ...sx(styles.said) }).children(model.said),

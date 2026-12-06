@@ -1,7 +1,9 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
+import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
+import { TextAnnotator } from "../../src/TextAnnotator.ts"
 import { WhyItSaidNo } from "../../www/src/examples/retrieval-results/demo.ts"
 import { CafeRota } from "../../www/src/examples/shift-planner/demo.ts"
 import { SupportEmail } from "../../www/src/examples/text-annotator/demo.ts"
@@ -14,13 +16,10 @@ afterEach(async () => {
 	for (const m of mounted.splice(0)) await m.dispose()
 })
 
-const page = (view: (h: Html.H<never>) => unknown) =>
-	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({ init: () => ({}), update: ($) => $.model, view: (h) => view(h as never) as never })
-
 const cell = (root: HTMLElement, row: number, day: number) => root.querySelectorAll("tbody tr")[row]!.querySelectorAll<HTMLElement>("td")[day]!
 
 it("adds, moves and removes shifts from the keyboard", async () => {
-	const m = mount(page(CafeRota), {}, { width: 1200 })
+	const m = mount(CafeRota, {}, { width: 1200 })
 	mounted.push(m)
 	await find(m.root, "table[role=grid]")
 	const ada = () => m.root.querySelector("tbody tr:first-child th")!.textContent ?? ""
@@ -71,4 +70,28 @@ it("filters by source and excludes a passage", async () => {
 	await until(() => showAll.getAttribute("aria-expanded") === "true", "a long passage opens")
 	await userEvent.click([...m.root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Exclude")!)
 	await until(() => m.root.textContent?.includes("1 excluded") === true && m.root.textContent.includes("Include"), "Exclude takes it out")
+})
+
+const Asked = UiSchema.TaggedEnum({ Asked: {} })
+
+// a host that hears the request and keeps the spans it had
+const Kept = Html.component({ name: "Kept", model: Schema.Struct({ asked: Schema.Number }), message: Asked }).make({
+	init: () => ({ asked: 0 }),
+	update: { Asked: ($) => $.evolve({ asked: $.model.asked + 1 }) },
+	view: (h, model) =>
+		h.div.children(h.output.children(`asked ${model.asked}`), TextAnnotator(h, {
+			props: { label: "Note", text: "Call Ada today.", labels: [{ id: "p", name: "Person" }], value: [] },
+			onEmit: { RequestedChange: () => Asked.Asked() },
+		})),
+})
+
+it("shows the app's spans when the app keeps them", async () => {
+	const m = mount(Kept, {}, { width: 900 })
+	mounted.push(m)
+	const text = await find<HTMLElement>(m.root, "[aria-roledescription='text to label']")
+	text.focus()
+	await userEvent.keyboard("{ArrowRight}1")
+	await until(() => m.root.querySelector("output")?.textContent === "asked 1", "the piece asks")
+	expect(m.root.querySelectorAll("mark").length).toBe(0)
+	expect(m.root.textContent).toContain("0 labels")
 })

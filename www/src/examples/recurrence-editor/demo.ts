@@ -39,7 +39,7 @@ export const WeeklyReport = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			RecurrenceEditor(h, {
 				key: "report",
-				props: { label: "Pipeline report", value: report, from: "2026-03-04T10:30", timeZone: "Europe/Berlin" },
+				props: { label: "Pipeline report", value: model.rule, from: "2026-03-04T10:30", timeZone: "Europe/Berlin" },
 				onEmit: { RequestedChange: ({ value }) => Message.Scheduled({ rule: value }) },
 			}),
 			h.p.attrs(sx(styles.saved)).children(`Saved: ${model.rule.frequency}, ${model.rule.times.join(", ")}`),

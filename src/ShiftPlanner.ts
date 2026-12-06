@@ -91,7 +91,7 @@ export const ShiftPlannerProps = Schema.Struct({
 	/** The days across, in order: "2026-03-02". */
 	days: Schema.Array(Schema.String),
 	people: Schema.Array(ShiftPerson),
-	/** The shifts to start with. */
+	/** The shifts; the app keeps them and hears each change. */
 	value: Schema.Array(Shift),
 	/** People needed on a day, by day; a day short is marked. */
 	needs: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
@@ -274,23 +274,24 @@ const spokenHours = (n: number, locale: string | undefined) => formatCount(Math.
 export const ShiftPlanner = Html.component({
 	name: "ShiftPlanner",
 	props: ShiftPlannerProps,
-	model: Schema.Struct({ shifts: Schema.Array(Shift), focus: Cell, open: Schema.NullOr(Schema.String), next: Schema.Number }),
+	model: Schema.Struct({ focus: Cell, open: Schema.NullOr(Schema.String), next: Schema.Number }),
 	message: ShiftPlannerMessage,
 	events: ShiftPlannerEvents,
 	reads: { locale: localeSource, direction },
 }).make({
-	init: ({ props }) => ({ shifts: props.value, focus: { person: 0, day: 0 }, open: null, next: props.value.length + 1 }),
+	// the shifts are the app's: drawn from `value`, changed only by asking
+	init: ({ props }) => ({ focus: { person: 0, day: 0 }, open: null, next: props.value.length + 1 }),
 	update: {
 		FocusedCell: ($, { person, day }) => $.evolve({ focus: { person, day } }),
 		ClickedCell: ($, { person, day }) => {
-			const fresh = freshId($.model.shifts, $.model.next)
+			const fresh = freshId($.props.value, $.model.next)
 			const shift = newShift($.props, fresh.id, person, day)
 			if (shift === null) return $.model
-			const shifts = [...$.model.shifts, shift]
-			return $.evolve({ shifts, next: fresh.next, focus: { person, day }, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
+			const shifts = [...$.props.value, shift]
+			return $.evolve({ next: fresh.next, focus: { person, day }, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
 		},
 		ClickedShift: ($, { id }) => {
-			const s = $.model.shifts.find((x) => x.id === id)
+			const s = $.props.value.find((x) => x.id === id)
 			if (s === undefined) return $.model
 			const focus = { person: $.props.people.findIndex((p) => p.id === s.person), day: $.props.days.indexOf(s.day) }
 			return $.evolve({ open: id, focus }).run(HtmlCommand.focus(StartRef, silent))
@@ -301,15 +302,15 @@ export const ShiftPlanner = Html.component({
 			const { person, day } = $.model.focus
 			const k = inlineKey(key, $.reads.direction)
 			const step = k === "ArrowRight" ? [0, 1] : k === "ArrowLeft" ? [0, -1] : k === "ArrowDown" ? [1, 0] : k === "ArrowUp" ? [-1, 0] : null
-			const here = $.model.shifts.filter((s) => s.person === $.props.people[person]?.id && s.day === $.props.days[day])
+			const here = $.props.value.filter((s) => s.person === $.props.people[person]?.id && s.day === $.props.days[day])
 			if (step !== null) {
 				const to = { person: Math.min(people - 1, Math.max(0, person + step[0]!)), day: Math.min(days - 1, Math.max(0, day + step[1]!)) }
 				if (alt) {
 					// Alt moves the cell's last shift along with the focus
 					const moving = here.at(-1)
 					if (moving === undefined || (to.person === person && to.day === day)) return $.model
-					const shifts = $.model.shifts.map((s) => (s.id === moving.id ? { ...s, person: $.props.people[to.person]!.id, day: $.props.days[to.day]! } : s))
-					return $.evolve({ shifts, focus: to }).emit(changed(shifts)).run(HtmlCommand.focus(CellRef.at(cellId(to)), silent))
+					const shifts = $.props.value.map((s) => (s.id === moving.id ? { ...s, person: $.props.people[to.person]!.id, day: $.props.days[to.day]! } : s))
+					return $.evolve({ focus: to }).emit(changed(shifts)).run(HtmlCommand.focus(CellRef.at(cellId(to)), silent))
 				}
 				return $.evolve({ focus: to }).run(HtmlCommand.focus(CellRef.at(cellId(to)), silent))
 			}
@@ -320,33 +321,33 @@ export const ShiftPlanner = Html.component({
 			if (k === "Enter" || k === " ") {
 				const last = here.at(-1)
 				if (last !== undefined) return $.evolve({ open: last.id }).run(HtmlCommand.focus(StartRef, silent))
-				const fresh = freshId($.model.shifts, $.model.next)
+				const fresh = freshId($.props.value, $.model.next)
 				const shift = newShift($.props, fresh.id, person, day)
 				if (shift === null) return $.model
-				const shifts = [...$.model.shifts, shift]
-				return $.evolve({ shifts, next: fresh.next, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
+				const shifts = [...$.props.value, shift]
+				return $.evolve({ next: fresh.next, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
 			}
 			if (k === "Delete" || k === "Backspace") {
 				const last = here.at(-1)
 				if (last === undefined) return $.model
-				const shifts = $.model.shifts.filter((s) => s.id !== last.id)
-				return $.evolve({ shifts, open: $.model.open === last.id ? null : $.model.open }).emit(changed(shifts))
+				const shifts = $.props.value.filter((s) => s.id !== last.id)
+				return $.evolve({ open: $.model.open === last.id ? null : $.model.open }).emit(changed(shifts))
 			}
 			return $.model
 		},
 		ChangedStart: ($, { value }) => {
 			if ($.model.open === null || value === "") return $.model
-			const shifts = $.model.shifts.map((s) => (s.id === $.model.open ? { ...s, start: value } : s))
-			return $.evolve({ shifts }).emit(changed(shifts))
+			const shifts = $.props.value.map((s) => (s.id === $.model.open ? { ...s, start: value } : s))
+			return $.emit(changed(shifts))
 		},
 		ChangedEnd: ($, { value }) => {
 			if ($.model.open === null || value === "") return $.model
-			const shifts = $.model.shifts.map((s) => (s.id === $.model.open ? { ...s, end: value } : s))
-			return $.evolve({ shifts }).emit(changed(shifts))
+			const shifts = $.props.value.map((s) => (s.id === $.model.open ? { ...s, end: value } : s))
+			return $.emit(changed(shifts))
 		},
 		ClickedRemove: ($) => {
-			const shifts = $.model.shifts.filter((s) => s.id !== $.model.open)
-			return $.evolve({ shifts, open: null }).emit(changed(shifts)).run(HtmlCommand.focus(CellRef.at(cellId($.model.focus)), silent))
+			const shifts = $.props.value.filter((s) => s.id !== $.model.open)
+			return $.evolve({ open: null }).emit(changed(shifts)).run(HtmlCommand.focus(CellRef.at(cellId($.model.focus)), silent))
 		},
 		ClickedDone: ($) => $.evolve({ open: null }).run(HtmlCommand.focus(CellRef.at(cellId($.model.focus)), silent)),
 	},
@@ -354,11 +355,11 @@ export const ShiftPlanner = Html.component({
 		const props = h.props
 		const base = props.id ?? "shifts"
 		const max = props.maxHours ?? 40
-		const hours = weekHours(model.shifts)
-		const cover = dayCover(model.shifts)
-		const clash = clashes(model.shifts)
+		const hours = weekHours(props.value)
+		const cover = dayCover(props.value)
+		const clash = clashes(props.value)
 		const days = props.days.map((d) => ({ iso: d, ...dayParts(d, localeOf(h, props.locale)) }))
-		const open = model.open === null ? undefined : model.shifts.find((s) => s.id === model.open)
+		const open = model.open === null ? undefined : props.value.find((s) => s.id === model.open)
 		const openPerson = open === undefined ? undefined : props.people.find((p) => p.id === open.person)
 		const openDay = open === undefined ? undefined : days.find((d) => d.iso === open.day)
 		const keys = ({ key, alt }: { readonly key: string; readonly alt: boolean }) =>
@@ -398,7 +399,7 @@ export const ShiftPlanner = Html.component({
 									),
 								),
 								...days.map((d, di) => {
-									const here = model.shifts.filter((s) => s.person === p.id && s.day === d.iso)
+									const here = props.value.filter((s) => s.person === p.id && s.day === d.iso)
 									const focused = model.focus.person === pi && model.focus.day === di
 									return h.td
 										.key(d.iso)

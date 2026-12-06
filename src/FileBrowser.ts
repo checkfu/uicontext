@@ -15,12 +15,12 @@ import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 // keyboard: arrows move, Shift with them selects, Ctrl or Cmd with A takes all, a letter jumps to
 // the next name starting with it, Backspace goes up a folder, F2 renames, Delete deletes. Drag
 // files onto a folder, or onto a folder in the path, to move them; Move to does the same by keyboard.
-// The app owns the files: the browser asks for each change, and shows the items it's given.
+// The app owns the files and the open folder: the browser asks for each change, and shows what it.s given.
 //
-//   FileBrowser(h, { props: { label: "Team drive", items: drive.items },
+//   FileBrowser(h, { props: { label: "Team drive", items: drive.items, value: drive.folder },
 //     onEmit: { RequestedOpen: ({ id }) => Msg.Open({ id }), RequestedMove: ({ ids, to }) => …,
 //       RequestedRename: ({ id, name }) => …, RequestedDelete: ({ ids }) => …,
-//       RequestedCreateFolder: ({ parent }) => …, RequestedChange: () => … } })
+//       RequestedCreateFolder: ({ parent }) => …, RequestedChange: ({ value }) => Msg.Browsed({ folder: value }) } })
 //
 // `pathTo` and `sortItems` work on the items alone.
 
@@ -60,7 +60,7 @@ export const FileBrowserProps = Schema.Struct({
 	/** What the files are: "Team drive". */
 	label: Schema.String,
 	items: Schema.Array(FileItem),
-	/** The folder to open at; the top by default. */
+	/** The open folder; the top when null or left out. The app keeps it and hears each change. */
 	value: Schema.optional(Schema.NullOr(Schema.String)),
 	/** Files can be opened but not changed. */
 	readOnly: Schema.optional(Schema.Boolean),
@@ -307,7 +307,6 @@ export const FileBrowser = Html.component({
 	name: "FileBrowser",
 	props: FileBrowserProps,
 	model: Schema.Struct({
-		folder: Schema.NullOr(Schema.String),
 		selected: Schema.Array(Schema.String),
 		anchor: Schema.NullOr(Schema.String),
 		active: Schema.NullOr(Schema.String),
@@ -321,10 +320,11 @@ export const FileBrowser = Html.component({
 	events: FileBrowserEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ folder: props.value ?? null, selected: [], anchor: null, active: null, renaming: null, over: null, draft: "", sort: { by: "name", descending: false } }),
+	// the open folder is the app's: drawn from `value`, changed only by asking
+	init: () => ({ selected: [], anchor: null, active: null, renaming: null, over: null, draft: "", sort: { by: "name", descending: false } }),
 	update: {
 		ClickedItem: ($, { id, shift, mod }) => {
-			const rows = visible($.props, $.model.folder, $.model.sort).map((i) => i.id)
+			const rows = visible($.props, $.props.value ?? null, $.model.sort).map((i) => i.id)
 			if (shift && $.model.anchor !== null) {
 				const a = rows.indexOf($.model.anchor)
 				const b = rows.indexOf(id)
@@ -342,10 +342,10 @@ export const FileBrowser = Html.component({
 			const item = $.props.items.find((i) => i.id === id)
 			if (item === undefined) return $.model
 			if (item.kind === "file") return $.emit(FileBrowserEvents.RequestedOpen({ id }))
-			return $.evolve({ folder: id, selected: [], anchor: null, active: null, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: id })).run(HtmlCommand.focus(List, silent))
+			return $.evolve({ selected: [], anchor: null, active: null, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: id })).run(HtmlCommand.focus(List, silent))
 		},
 		ClickedCrumb: ($, { folder }) =>
-			$.evolve({ folder, selected: [], anchor: null, active: null, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: folder })).run(HtmlCommand.focus(List, silent)),
+			$.evolve({ selected: [], anchor: null, active: null, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: folder })).run(HtmlCommand.focus(List, silent)),
 		ClickedSort: ($, { by }) => $.evolve({ sort: { by, descending: $.model.sort.by === by ? !$.model.sort.descending : by !== "name" } }),
 		ClickedOpen: ($) => {
 			const id = $.model.selected.length === 1 ? $.model.selected[0]! : null
@@ -353,7 +353,7 @@ export const FileBrowser = Html.component({
 			const item = $.props.items.find((i) => i.id === id)
 			if (item === undefined) return $.model
 			if (item.kind === "file") return $.emit(FileBrowserEvents.RequestedOpen({ id }))
-			return $.evolve({ folder: id, selected: [], anchor: null, active: null }).emit(FileBrowserEvents.RequestedChange({ value: id })).run(HtmlCommand.focus(List, silent))
+			return $.evolve({ selected: [], anchor: null, active: null }).emit(FileBrowserEvents.RequestedChange({ value: id })).run(HtmlCommand.focus(List, silent))
 		},
 		ClickedRename: ($) => {
 			const id = $.model.selected.length === 1 ? $.model.selected[0]! : null
@@ -385,7 +385,7 @@ export const FileBrowser = Html.component({
 			return ids.length === 0 ? $.model : $.evolve({ selected: [] }).emit(FileBrowserEvents.RequestedMove({ ids, to: target }))
 		},
 		ClickedDelete: ($) => ($.model.selected.length === 0 || $.props.readOnly === true ? $.model : $.evolve({ selected: [] }).emit(FileBrowserEvents.RequestedDelete({ ids: $.model.selected }))),
-		ClickedNewFolder: ($) => ($.props.readOnly === true ? $.model : $.emit(FileBrowserEvents.RequestedCreateFolder({ parent: $.model.folder }))),
+		ClickedNewFolder: ($) => ($.props.readOnly === true ? $.model : $.emit(FileBrowserEvents.RequestedCreateFolder({ parent: $.props.value ?? null }))),
 		StartedDrag: ($, { id }) => ($.model.selected.includes(id) ? $.model : $.evolve({ selected: [id], anchor: id, active: id })),
 		DraggedOver: ($, { to }) => $.evolve({ over: to }),
 		Dropped: ($, { to }) => {
@@ -396,7 +396,7 @@ export const FileBrowser = Html.component({
 			return ids.length === 0 ? $.model : $.evolve({ selected: [] }).emit(FileBrowserEvents.RequestedMove({ ids, to }))
 		},
 		PressedKey: ($, { key, shift, mod, alt }) => {
-			const rows = visible($.props, $.model.folder, $.model.sort)
+			const rows = visible($.props, $.props.value ?? null, $.model.sort)
 			const ids = rows.map((i) => i.id)
 			const at = $.model.active === null ? -1 : ids.indexOf($.model.active)
 			const go = (to: number) => {
@@ -413,10 +413,10 @@ export const FileBrowser = Html.component({
 			if (key === "ArrowDown") return go(at + 1)
 			if ((key === "ArrowUp" && alt) || key === "Backspace") {
 				// up a folder, with the one we came from picked
-				const from = $.model.folder
+				const from = $.props.value ?? null
 				if (from === null) return $.model
 				const parent = $.props.items.find((i) => i.id === from)?.parent ?? null
-				return $.evolve({ folder: parent, selected: [from], anchor: from, active: from, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: parent }))
+				return $.evolve({ selected: [from], anchor: from, active: from, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: parent }))
 			}
 			if (key === "ArrowUp") return go(at === -1 ? 0 : at - 1)
 			if (key === "Home") return go(0)
@@ -426,7 +426,7 @@ export const FileBrowser = Html.component({
 				const item = rows.find((i) => i.id === $.model.active)
 				if (item === undefined) return $.model
 				if (item.kind === "file") return $.emit(FileBrowserEvents.RequestedOpen({ id: item.id }))
-				return $.evolve({ folder: item.id, selected: [], anchor: null, active: null, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: item.id }))
+				return $.evolve({ selected: [], anchor: null, active: null, renaming: null }).emit(FileBrowserEvents.RequestedChange({ value: item.id }))
 			}
 			if (key === " " && $.model.active !== null) {
 				const id = $.model.active
@@ -454,8 +454,9 @@ export const FileBrowser = Html.component({
 		const props = h.props
 		const base = props.id ?? "files"
 		const readOnly = props.readOnly === true
-		const rows = visible(props, model.folder, model.sort)
-		const path = pathTo(props.items, model.folder)
+		const folder = props.value ?? null
+		const rows = visible(props, folder, model.sort)
+		const path = pathTo(props.items, folder)
 		const selected = new Set(model.selected)
 		const one = model.selected.length === 1 ? props.items.find((i) => i.id === model.selected[0]) : undefined
 		const folders = sortItems(props.items.filter((i) => i.kind === "folder"), "name", false)
@@ -472,12 +473,12 @@ export const FileBrowser = Html.component({
 				h.nav.attrs({ "aria-label": t(h, "fileBrowser.labelFolderPath", { label: props.label }) }).children(
 					h.ol.attrs(sx(styles.crumbs)).children(
 						h.li.key(TOP).attrs(sx(styles.crumbItem)).children(
-							h.button.attrs({ type: "button", "data-drop": TOP, "data-over": model.over === TOP ? "" : undefined, "aria-current": model.folder === null ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: null })).children(props.label),
+							h.button.attrs({ type: "button", "data-drop": TOP, "data-over": model.over === TOP ? "" : undefined, "aria-current": folder === null ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: null })).children(props.label),
 						),
 						...path.map((f) =>
 							h.li.key(f.id).attrs(sx(styles.crumbItem)).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }).children("/"),
-								h.button.attrs({ type: "button", "data-drop": f.id, "data-over": model.over === f.id ? "" : undefined, "aria-current": f.id === model.folder ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: f.id })).children(f.name),
+								h.button.attrs({ type: "button", "data-drop": f.id, "data-over": model.over === f.id ? "" : undefined, "aria-current": f.id === folder ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: f.id })).children(f.name),
 							)),
 					),
 				),
@@ -507,7 +508,7 @@ export const FileBrowser = Html.component({
 					h.button.attrs({ type: "button", ...sx(styles.sort, styles.sortEnd) }).on("click", FileBrowserMessage.ClickedSort({ by: "size" })).children(sortLabel("size", "Size")),
 				),
 				rows.length === 0
-					? h.p.attrs({ "data-drop": model.folder ?? TOP, "data-over": model.over !== null && model.over === (model.folder ?? TOP) ? "" : undefined, ...sx(styles.empty) }).children(readOnly ? t(h, "fileBrowser.thisFolderIsEmpty") : t(h, "fileBrowser.thisFolderIsEmpty2"))
+					? h.p.attrs({ "data-drop": folder ?? TOP, "data-over": model.over !== null && model.over === (folder ?? TOP) ? "" : undefined, ...sx(styles.empty) }).children(readOnly ? t(h, "fileBrowser.thisFolderIsEmpty") : t(h, "fileBrowser.thisFolderIsEmpty2"))
 					: h.div
 						.ref(List)
 						.attrs({

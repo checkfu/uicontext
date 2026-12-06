@@ -33,7 +33,7 @@ export const SupportEmail = Html.component({
 }).make({
 	init: () => ({ spans: start }),
 	update: { Labeled: ($, { spans }) => $.evolve({ spans }) },
-	view: (h) =>
+	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			TextAnnotator(h, {
 				key: "email",
@@ -47,7 +47,7 @@ export const SupportEmail = Html.component({
 						{ id: "date", name: "Date" },
 						{ id: "ref", name: "Reference" },
 					],
-					value: start,
+					value: model.spans,
 				},
 				onEmit: { RequestedChange: ({ value }) => Message.Labeled({ spans: value }) },
 			}),

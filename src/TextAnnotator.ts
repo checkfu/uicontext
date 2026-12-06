@@ -66,7 +66,7 @@ export const TextAnnotatorProps = Schema.Struct({
 	text: Schema.String,
 	/** Up to nine, numbered 1 to 9 in order for the keyboard. */
 	labels: Schema.Array(AnnotationLabel),
-	/** The spans to start with. */
+	/** The spans; the app keeps them and hears each change. */
 	value: Schema.Array(AnnotationSpan),
 	/** Labels can be read but not changed: a review that's closed. */
 	readOnly: Schema.optional(Schema.Boolean),
@@ -250,7 +250,6 @@ export const TextAnnotator = Html.component({
 	name: "TextAnnotator",
 	props: TextAnnotatorProps,
 	model: Schema.Struct({
-		spans: Schema.Array(AnnotationSpan),
 		cursor: Schema.Number,
 		anchor: Schema.NullOr(Schema.Number),
 		chosen: Schema.NullOr(Schema.Number),
@@ -259,7 +258,8 @@ export const TextAnnotator = Html.component({
 	events: TextAnnotatorEvents,
 	reads: { locale: localeSource, direction },
 }).make({
-	init: ({ props }) => ({ spans: [...props.value].sort((a, b) => a.start - b.start), cursor: 0, anchor: null, chosen: null }),
+	// the spans are the app's: drawn from `value`, changed only by asking
+	init: () => ({ cursor: 0, anchor: null, chosen: null }),
 	update: {
 		PressedKey: ($, { key, shift }) => {
 			const all = words($.props.text)
@@ -278,22 +278,23 @@ export const TextAnnotator = Html.component({
 			if ($.props.readOnly === true) return $.model
 			if (/^[1-9]$/.test(key)) {
 				const label = $.props.labels[Number(key) - 1]
-				const next = label === undefined ? null : labeled($.model, $.props.text, label.id)
-				return next === null ? $.model : $.evolve(next).emit(TextAnnotatorEvents.RequestedChange({ value: next.spans }))
+				const next = label === undefined ? null : labeled($.model, inOrder($.props.value), $.props.text, label.id)
+				return next === null ? $.model : $.evolve({ anchor: next.anchor, cursor: next.cursor }).emit(TextAnnotatorEvents.RequestedChange({ value: next.spans }))
 			}
 			if (k === "Delete" || k === "Backspace") {
 				const w = all[$.model.cursor]
-				const hit = $.model.chosen ?? $.model.spans.find((s) => w !== undefined && s.start < w.end && s.end > w.start)?.start
+				const now = inOrder($.props.value)
+				const hit = $.model.chosen ?? now.find((s) => w !== undefined && s.start < w.end && s.end > w.start)?.start
 				if (hit === undefined) return $.model
-				const spans = $.model.spans.filter((s) => s.start !== hit)
-				return $.evolve({ spans, chosen: null }).emit(TextAnnotatorEvents.RequestedChange({ value: spans }))
+				const spans = now.filter((s) => s.start !== hit)
+				return $.evolve({ chosen: null }).emit(TextAnnotatorEvents.RequestedChange({ value: spans }))
 			}
 			return $.model
 		},
 		SelectedWords: ($, { from, to }) => $.evolve({ anchor: from, cursor: to, chosen: null }),
 		ClickedLabel: ($, { label }) => {
-			const next = $.props.readOnly === true ? null : labeled($.model, $.props.text, label)
-			return next === null ? $.model : $.evolve(next).emit(TextAnnotatorEvents.RequestedChange({ value: next.spans }))
+			const next = $.props.readOnly === true ? null : labeled($.model, inOrder($.props.value), $.props.text, label)
+			return next === null ? $.model : $.evolve({ anchor: next.anchor, cursor: next.cursor }).emit(TextAnnotatorEvents.RequestedChange({ value: next.spans }))
 		},
 		ClickedSpan: ($, { start }) => {
 			const all = words($.props.text)
@@ -302,8 +303,8 @@ export const TextAnnotator = Html.component({
 		},
 		ClickedRemove: ($) => {
 			if ($.model.chosen === null) return $.model
-			const spans = $.model.spans.filter((s) => s.start !== $.model.chosen)
-			return $.evolve({ spans, chosen: null }).emit(TextAnnotatorEvents.RequestedChange({ value: spans }))
+			const spans = inOrder($.props.value).filter((s) => s.start !== $.model.chosen)
+			return $.evolve({ chosen: null }).emit(TextAnnotatorEvents.RequestedChange({ value: spans }))
 		},
 		ClickedClear: ($) => $.evolve({ anchor: null, chosen: null }),
 	},
@@ -313,16 +314,17 @@ export const TextAnnotator = Html.component({
 		const readOnly = props.readOnly === true
 		const all = words(props.text)
 		const labels = props.labels.slice(0, 9)
+		const spans = inOrder(props.value)
 		const hueOf = new Map(labels.map((l, i) => [l.id, choice[l.hue ?? hueOrder[i % hueOrder.length]!]]))
 		const nameOf = new Map(labels.map((l) => [l.id, l.name]))
 		const lo = model.anchor === null ? null : Math.min(model.anchor, model.cursor)
 		const hi = model.anchor === null ? null : Math.max(model.anchor, model.cursor)
-		const chosen = model.chosen === null ? undefined : model.spans.find((s) => s.start === model.chosen)
+		const chosen = model.chosen === null ? undefined : spans.find((s) => s.start === model.chosen)
 		const picking = lo !== null || chosen !== undefined
 		const pickedText = chosen !== undefined ? props.text.slice(chosen.start, chosen.end) : lo !== null && hi !== null ? props.text.slice(trimmed(all[lo]!).start, trimmed(all[hi]!).end) : ""
 
 		// the text cut at every word's and span's edge; each piece knows its word and its span
-		const edges = [...new Set([0, props.text.length, ...all.flatMap((w) => [w.start, w.end]), ...model.spans.flatMap((sp) => [sp.start, sp.end])])].sort((a, b) => a - b)
+		const edges = [...new Set([0, props.text.length, ...all.flatMap((w) => [w.start, w.end]), ...spans.flatMap((sp) => [sp.start, sp.end])])].sort((a, b) => a - b)
 		const runs: Array<View.Content<typeof TextAnnotatorMessage.Type> | string> = []
 		let open: { span: AnnotationSpan; parts: Array<View.Content<typeof TextAnnotatorMessage.Type> | string> } | null = null
 		const close = () => {
@@ -343,7 +345,7 @@ export const TextAnnotator = Html.component({
 			const from = edges[e]!
 			const to = edges[e + 1]!
 			const wi = all.findIndex((w) => w.start <= from && w.end >= to)
-			const span = model.spans.find((sp) => sp.start <= from && sp.end >= to)
+			const span = spans.find((sp) => sp.start <= from && sp.end >= to)
 			const piece = props.text.slice(from, to)
 			const node = wi === -1
 				? piece
@@ -360,7 +362,7 @@ export const TextAnnotator = Html.component({
 		}
 		close()
 
-		const grouped = labels.map((l) => ({ label: l, spans: model.spans.filter((s) => s.label === l.id) }))
+		const grouped = labels.map((l) => ({ label: l, spans: spans.filter((s) => s.label === l.id) }))
 		return h.div.attrs(sx(styles.wrap)).children(h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.main)).children(
 				readOnly
@@ -404,8 +406,8 @@ export const TextAnnotator = Html.component({
 				),
 			),
 			h.section.attrs({ "aria-labelledby": `${base}-found`, ...sx(styles.side) }).children(
-				h.h3.attrs({ id: `${base}-found`, ...sx(styles.sideTitle) }).children(countLabel(h, model.spans.length, "label", localeOf(h, props.locale))),
-				model.spans.length === 0
+				h.h3.attrs({ id: `${base}-found`, ...sx(styles.sideTitle) }).children(countLabel(h, spans.length, "label", localeOf(h, props.locale))),
+				spans.length === 0
 					? h.p.attrs(sx(styles.empty)).children(t(h, "textAnnotator.nothingLabeledYet"))
 					: h.div.children(
 						grouped.filter((g) => g.spans.length > 0).map((g) =>
@@ -431,18 +433,21 @@ export const TextAnnotator = Html.component({
 	},
 })
 
-/** Labels the chosen span, or the selection, or the word under the cursor: the model's new spans and selection. */
+const inOrder = (spans: ReadonlyArray<AnnotationSpan>) => [...spans].sort((a, b) => a.start - b.start)
+
+/** Labels the chosen span, or the selection, or the word under the cursor: the new spans and selection. */
 const labeled = (
-	model: { readonly spans: ReadonlyArray<AnnotationSpan>; readonly cursor: number; readonly anchor: number | null; readonly chosen: number | null },
+	model: { readonly cursor: number; readonly anchor: number | null; readonly chosen: number | null },
+	spans: ReadonlyArray<AnnotationSpan>,
 	text: string,
 	label: string,
 ): { readonly spans: ReadonlyArray<AnnotationSpan>; readonly anchor: number | null; readonly cursor: number } | null => {
-	if (model.chosen !== null) return { spans: model.spans.map((sp) => (sp.start === model.chosen ? { ...sp, label } : sp)), anchor: null, cursor: model.cursor }
+	if (model.chosen !== null) return { spans: spans.map((sp) => (sp.start === model.chosen ? { ...sp, label } : sp)), anchor: null, cursor: model.cursor }
 	const all = words(text)
 	const lo = Math.min(model.anchor ?? model.cursor, model.cursor)
 	const hi = Math.max(model.anchor ?? model.cursor, model.cursor)
 	const first = all[lo]
 	const last = all[hi]
 	if (first === undefined || last === undefined) return null
-	return { spans: addSpan(model.spans, { start: trimmed(first).start, end: trimmed(last).end, label }), anchor: null, cursor: hi }
+	return { spans: addSpan(spans, { start: trimmed(first).start, end: trimmed(last).end, label }), anchor: null, cursor: hi }
 }

@@ -1,6 +1,8 @@
-import type { Html } from "effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Shift, ShiftPlanner } from "../../../../src/ShiftPlanner.ts"
+import { Schema } from "effect"
+import { Shift, ShiftPlanner } from "../../../../src/ShiftPlanner.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "100%" } })
@@ -30,13 +32,24 @@ const value: ReadonlyArray<Shift> = [
 	{ id: "l1", person: "lena", day: days[6]!, start: "09:00", end: "17:00" },
 ]
 
+const Message = UiSchema.TaggedEnum({ Edited: { shifts: Schema.Array(Shift) } })
+
 // press an empty cell to add a shift; arrows, Enter, Delete and Alt+arrows work in the grid
-export const CafeRota = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.wrap)).children(
-		ShiftPlanner(h, {
-			key: "rota",
-			props: { label: "Week of 2 March", days, people, value, needs: { "2026-03-07": 5, "2026-03-08": 3 }, defaultShift: open, locale: "en-GB" },
-		}),
-	)
+export const CafeRota = Html.component({
+	name: "CafeRota",
+	model: Schema.Struct({ shifts: Schema.Array(Shift) }),
+	message: Message,
+}).make({
+	init: () => ({ shifts: value }),
+	update: { Edited: ($, { shifts }) => $.evolve({ shifts }) },
+	view: (h, model) =>
+		h.div.attrs(sx(styles.wrap)).children(
+			ShiftPlanner(h, {
+				key: "rota",
+				props: { label: "Week of 2 March", days, people, value: model.shifts, needs: { "2026-03-07": 5, "2026-03-08": 3 }, defaultShift: open, locale: "en-GB" },
+				onEmit: { RequestedChange: ({ value }) => Message.Edited({ shifts: value }) },
+			}),
+		),
+})
 
 export const example = { title: "A café's week" }

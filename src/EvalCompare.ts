@@ -264,28 +264,29 @@ const filterNames: Record<EvalFilter, string> = { all: "All", differ: "Disagree"
 export const EvalCompare = Html.component({
 	name: "EvalCompare",
 	props: EvalCompareProps,
-	model: Schema.Struct({ verdicts: Schema.Record(Schema.String, Schema.String), filter: Schema.NullOr(EvalFilter) }),
+	model: Schema.Struct({ filter: Schema.NullOr(EvalFilter) }),
 	message: EvalCompareMessage,
 	events: EvalCompareEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ verdicts: props.value ?? {}, filter: null }),
+	// the verdicts are the app's: drawn from `value`, changed only by asking
+	init: () => ({ filter: null }),
 	update: {
 		ChoseFilter: ($, { filter }) => $.evolve({ filter }),
 		Judged: ($, { caseId, verdict }) => {
-			const verdicts = { ...$.model.verdicts, [caseId]: verdict }
-			return $.evolve({ verdicts }).emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
+			const verdicts = { ...$.props.value, [caseId]: verdict }
+			return $.emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
 		},
 		ClickedClear: ($, { caseId }) => {
-			const { [caseId]: _, ...verdicts } = $.model.verdicts
-			return $.evolve({ verdicts }).emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
+			const { [caseId]: _, ...verdicts } = $.props.value ?? {}
+			return $.emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
 		},
 	},
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "eval"
 		const variants = props.variants
-		const verdicts = model.verdicts
+		const verdicts = props.value ?? {}
 		const filter = model.filter ?? props.filter ?? "all"
 		const summary = variantSummary(variants, props.cases, verdicts)
 		const bestPass = Math.max(...summary.map((s) => (s.checked === 0 ? 0 : s.passed / s.checked)))

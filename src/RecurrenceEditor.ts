@@ -247,6 +247,7 @@ export const fromCron = (line: string, base: Recurrence): { readonly rule: Recur
 export const RecurrenceEditorProps = Schema.Struct({
 	/** What repeats: "Weekly report". */
 	label: Schema.String,
+	/** The rule; the app keeps it and hears each change. */
 	value: Recurrence,
 	/** Now, as a wall-clock time in `timeZone`: "2026-03-04T10:30". The next runs count from here. */
 	from: Schema.String,
@@ -287,6 +288,7 @@ const RecurrenceEditorMessage = UiSchema.TaggedEnum({
 	ChangedCount: { text: Schema.String },
 	ChangedStarts: { value: Schema.String },
 	ChangedCron: { text: Schema.String },
+	LeftCron: {},
 })
 
 const styles = stylex.create({
@@ -409,10 +411,10 @@ const styles = stylex.create({
 })
 
 /** The model after a change: the rule, and the cron line rewritten to match. */
-const withRule = (rule: Recurrence, patch: Partial<Recurrence>) => {
-	const next = { ...rule, ...patch }
-	return { rule: next, cronDraft: toCron(next) ?? "", cronProblem: null }
-}
+const withRule = (rule: Recurrence, patch: Partial<Recurrence>) => ({ rule: { ...rule, ...patch } })
+
+// a change from the form drops the cron being typed: the field shows the rule's own line again
+const typedCron = { cronDraft: null, cronProblem: null } as const
 
 const order = (weekStart: number) => Array.from({ length: 7 }, (_, i) => (i + weekStart) % 7)
 const whole = (text: string, min: number, max: number) => {
@@ -427,103 +429,107 @@ const runText = (run: string, locale: string | undefined) =>
 export const RecurrenceEditor = Html.component({
 	name: "RecurrenceEditor",
 	props: RecurrenceEditorProps,
-	model: Schema.Struct({ rule: Recurrence, cronDraft: Schema.String, cronProblem: Schema.NullOr(Schema.String) }),
+	// the cron line mid-edit, null when the field shows the rule's own
+	model: Schema.Struct({ cronDraft: Schema.NullOr(Schema.String), cronProblem: Schema.NullOr(Schema.String) }),
 	message: RecurrenceEditorMessage,
 	events: RecurrenceEditorEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ rule: props.value, cronDraft: toCron(props.value) ?? "", cronProblem: null }),
+	// the rule is the app's: drawn from `value`, changed only by asking
+	init: () => ({ cronDraft: null, cronProblem: null }),
 	update: {
 		ChoseFrequency: ($, { frequency }) => {
 			if (!Schema.is(Frequency)(frequency)) return $.model
-			const next = withRule($.model.rule, { frequency, interval: 1 })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { frequency, interval: 1 })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedInterval: ($, { text }) => {
 			const n = whole(text, 1, 99)
 			if (n === null) return $.model
-			const next = withRule($.model.rule, { interval: n })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { interval: n })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ToggledWeekday: ($, { day }) => {
-			const days = $.model.rule.weekdays
+			const days = $.props.value.weekdays
 			const has = days.includes(day)
 			// the last day stays: a weekly rule needs one
 			if (has && days.length === 1) return $.model
-			const next = withRule($.model.rule, { weekdays: has ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b) })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { weekdays: has ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b) })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedTime: ($, { index, value }) => {
 			if (parseTime(value) === null) return $.model
-			const next = withRule($.model.rule, { times: $.model.rule.times.map((t, i) => (i === index ? value : t)) })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { times: $.props.value.times.map((t, i) => (i === index ? value : t)) })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedMinute: ($, { text }) => {
 			const n = whole(text, 0, 59)
 			if (n === null) return $.model
-			const next = withRule($.model.rule, { times: [`00:${pad(n)}`] })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { times: [`00:${pad(n)}`] })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ClickedAddTime: ($) => {
-			const last = minutesOf($.model.rule.times).at(-1) ?? 8 * 60
+			const last = minutesOf($.props.value.times).at(-1) ?? 8 * 60
 			const at = Math.min(23 * 60 + 59, last + 8 * 60)
-			const next = withRule($.model.rule, { times: [...$.model.rule.times, `${pad(Math.floor(at / 60))}:${pad(at % 60)}`] })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { times: [...$.props.value.times, `${pad(Math.floor(at / 60))}:${pad(at % 60)}`] })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ClickedRemoveTime: ($, { index }) => {
-			if ($.model.rule.times.length <= 1) return $.model
-			const next = withRule($.model.rule, { times: $.model.rule.times.filter((_, i) => i !== index) })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			if ($.props.value.times.length <= 1) return $.model
+			const next = withRule($.props.value, { times: $.props.value.times.filter((_, i) => i !== index) })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChoseMonthBy: ($, { by }) => {
-			const next = withRule($.model.rule, { monthBy: by })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { monthBy: by })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChoseMonthDay: ($, { text }) => {
-			const next = withRule($.model.rule, { monthDay: Number(text) })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { monthDay: Number(text) })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChoseNth: ($, { text }) => {
-			const next = withRule($.model.rule, { nth: Number(text) })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { nth: Number(text) })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChoseNthWeekday: ($, { text }) => {
-			const next = withRule($.model.rule, { nthWeekday: Number(text) })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { nthWeekday: Number(text) })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChoseEnds: ($, { ends }) => {
-			const r = $.model.rule
+			const r = $.props.value
 			const next = withRule(r, { ends, until: ends === "on" && r.until === "" ? r.starts : r.until })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedUntil: ($, { value }) => {
 			if (Number.isNaN(parseDay(value))) return $.model
-			const next = withRule($.model.rule, { until: value })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { until: value })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedCount: ($, { text }) => {
 			const n = whole(text, 1, 999)
 			if (n === null) return $.model
-			const next = withRule($.model.rule, { count: n })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { count: n })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedStarts: ($, { value }) => {
 			if (Number.isNaN(parseDay(value))) return $.model
-			const next = withRule($.model.rule, { starts: value })
-			return $.evolve(next).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
+			const next = withRule($.props.value, { starts: value })
+			return $.evolve(typedCron).emit(RecurrenceEditorEvents.RequestedChange({ value: next.rule }))
 		},
 		ChangedCron: ($, { text }) => {
 			if (text.trim() === "") return $.evolve({ cronDraft: text, cronProblem: null })
-			const read = fromCron(text, $.model.rule)
+			const read = fromCron(text, $.props.value)
 			if ("problem" in read) return $.evolve({ cronDraft: text, cronProblem: read.problem })
-			return $.evolve({ rule: read.rule, cronDraft: text, cronProblem: null }).emit(RecurrenceEditorEvents.RequestedChange({ value: read.rule }))
+			return $.evolve({ cronDraft: text, cronProblem: null }).emit(RecurrenceEditorEvents.RequestedChange({ value: read.rule }))
 		},
+		// leaving a line that read cleanly shows the app's rule as cron again
+		LeftCron: ($) => ($.model.cronProblem === null ? $.evolve({ cronDraft: null }) : $.model),
 	},
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "repeat"
 		const locale = localeOf(h, props.locale)
-		const r = model.rule
+		const r = props.value
 		const runs = nextRuns(r, props.from, props.preview ?? 5)
 		const cron = toCron(r)
 		const units = { hourly: ["hour", "hours"], daily: ["day", "days"], weekly: ["week", "weeks"], monthly: ["month", "months"] }[r.frequency]
@@ -684,8 +690,9 @@ export const RecurrenceEditor = Html.component({
 									"aria-describedby": `${base}-cron-note`,
 									"aria-invalid": model.cronProblem === null ? undefined : "true",
 								})
-								.value(model.cronDraft)
-								.on("input", ({ value }) => RecurrenceEditorMessage.ChangedCron({ text: value })),
+								.value(model.cronDraft ?? cron ?? "")
+								.on("input", ({ value }) => RecurrenceEditorMessage.ChangedCron({ text: value }))
+								.on("blur", RecurrenceEditorMessage.LeftCron()),
 							h.p.attrs({ id: `${base}-cron-note`, ...sx(model.cronProblem === null ? styles.note : styles.problem) }).children(
 								model.cronProblem ?? (cron === null ? t(h, "recurrenceEditor.cronCanTSay") : t(h, "recurrenceEditor.pasteACronLine")),
 							),

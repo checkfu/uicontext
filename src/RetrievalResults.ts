@@ -164,17 +164,19 @@ const styles = stylex.create({
 export const RetrievalResults = Html.component({
 	name: "RetrievalResults",
 	props: RetrievalResultsProps,
-	model: Schema.Struct({ source: Schema.NullOr(Schema.String), excluded: Schema.Array(Schema.String), open: Schema.Array(Schema.String) }),
+	model: Schema.Struct({ source: Schema.NullOr(Schema.String), open: Schema.Array(Schema.String) }),
 	message: RetrievalResultsMessage,
 	events: RetrievalResultsEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ source: null, excluded: props.value ?? [], open: [] }),
+	// the excluded ids are the app's: drawn from `value`, changed only by asking
+	init: () => ({ source: null, open: [] }),
 	update: {
 		ChoseSource: ($, { source }) => $.evolve({ source: $.model.source === source ? null : source }),
 		ToggledExcluded: ($, { id }) => {
-			const excluded = $.model.excluded.includes(id) ? $.model.excluded.filter((x) => x !== id) : [...$.model.excluded, id]
-			return $.evolve({ excluded }).emit(RetrievalResultsEvents.RequestedChange({ value: excluded }))
+			const now = $.props.value ?? []
+			const excluded = now.includes(id) ? now.filter((x) => x !== id) : [...now, id]
+			return $.emit(RetrievalResultsEvents.RequestedChange({ value: excluded }))
 		},
 		ToggledOpen: ($, { id }) => $.evolve({ open: $.model.open.includes(id) ? $.model.open.filter((x) => x !== id) : [...$.model.open, id] }),
 	},
@@ -182,6 +184,7 @@ export const RetrievalResults = Html.component({
 		const props = h.props
 		const base = props.id ?? "retrieval"
 		const ranked = [...props.chunks].sort((a, b) => b.score - a.score)
+		const excluded = props.value ?? []
 		const terms = queryTerms(props.query)
 		const pattern = terms.length === 0 ? null : new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "giu")
 		const sources = [...new Set(ranked.map((c) => c.source))].map((s) => ({ source: s, count: ranked.filter((c) => c.source === s).length }))
@@ -201,7 +204,7 @@ export const RetrievalResults = Html.component({
 					),
 				)
 			}
-			const out = model.excluded.includes(c.id)
+			const out = excluded.includes(c.id)
 			const below = props.cutoff !== undefined && c.score < props.cutoff
 			const isOpen = model.open.includes(c.id)
 			const long = c.text.length > 240
@@ -240,7 +243,7 @@ export const RetrievalResults = Html.component({
 				h.p.attrs(sx(styles.query)).children(h.span.attrs(sx(styles.queryLabel)).children(t(h, "retrievalResults.searchedFor")), `“${props.query}”`),
 				h.p.attrs({ role: "status", ...sx(styles.tally) }).children(
 					t(h, "retrievalResults.formatcountFromFormatcountFormatnumber", { formatCount: countLabel(h, ranked.length, "passage", localeOf(h, props.locale)), formatCount2: countLabel(h, sources.length, "source", localeOf(h, props.locale)), formatNumber: formatNumber(used, localeOf(h, props.locale)) }),
-					model.excluded.length === 0 ? "" : t(h, "retrievalResults.formatnumberExcluded", { formatNumber: formatNumber(model.excluded.length, localeOf(h, props.locale)) }),
+					excluded.length === 0 ? "" : t(h, "retrievalResults.formatnumberExcluded", { formatNumber: formatNumber(excluded.length, localeOf(h, props.locale)) }),
 				),
 			),
 			sources.length < 2
