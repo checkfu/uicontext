@@ -219,7 +219,7 @@ export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>)
 					.value(current ?? "")
 					.on("change", ({ value }) => (value === "" ? undefined : pick(value)))
 					.children(
-						h.option.attrs({ value: "", disabled: true }).children(`Choose a ${o.name.toLocaleLowerCase()}`),
+						h.option.attrs({ value: "", disabled: "" }).children(`Choose a ${o.name.toLocaleLowerCase()}`),
 						o.values.map((v) => {
 							const state = valueState(set, picked, option, v)
 							return options.hideUnmade === true && state === "unmade" && v !== current
