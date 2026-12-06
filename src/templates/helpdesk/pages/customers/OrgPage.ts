@@ -9,7 +9,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, money, monthYear } from "../../components/format.ts"
-import { Fact, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
+import { Facts, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
 import { DirectoryTable, directory } from "../../components/Directory.ts"
 import { planLabels } from "../../domain/Helpdesk.ts"
 import { GetOrg } from "../../queries/GetOrg.ts"
@@ -50,12 +50,12 @@ export const OrgPageNoDeps = Html.component({
 						h.h1.attrs(sx(profile.title)).children(org.name),
 						h.p.attrs(sx(profile.sub)).children(`${org.domain} · Customer since ${monthYear(org.since)}`),
 					)),
-					h.dl.key("facts").attrs(sx(profile.facts)).children(
-						Fact(h, "Plan", `${planLabels[org.plan]} · ${count(org.seats, "seat")}`),
-						Fact(h, "Lifetime value", money(org.lifetimeValue)),
-						Fact(h, "Tickets", String(tickets.length)),
-						Fact(h, "Satisfaction", satisfactionOf(tickets)),
-					),
+					Facts(h, `About ${org.name}`, [
+						["Plan", `${planLabels[org.plan]} · ${count(org.seats, "seat")}`],
+						["Lifetime value", money(org.lifetimeValue)],
+						["Tickets", String(tickets.length)],
+						["Satisfaction", satisfactionOf(tickets)],
+					]),
 					org.notes !== "" && h.p.key("notes").attrs(sx(profile.notes)).children(org.notes),
 					h.section.key("people").attrs({ "aria-labelledby": "org-people", ...sx(profile.section) }).children(
 						h.h2.attrs({ id: "org-people", ...sx(profile.sectionTitle) }).children(`People · ${people.length}`),

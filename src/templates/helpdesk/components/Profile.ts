@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { FactGrid } from "../../../FactGrid.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { isActive, type Ticket } from "../domain/Helpdesk.ts"
@@ -17,18 +18,15 @@ export const profile = stylex.create({
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
-	facts: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: space.md, margin: 0 },
-	fact: { display: "grid", gap: space.xxs, minWidth: 0, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
-	factLabel: { margin: 0, color: color.muted, fontSize: font.xs },
-	factValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	section: { display: "grid", gap: space.sm },
 	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	card: { padding: space.sm, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	notes: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, maxWidth: "65ch" },
 })
 
-export const Fact = <M>(h: Html.H<M>, label: string, value: string) =>
-	h.div.key(label).attrs(sx(profile.fact)).children(h.dt.attrs(sx(profile.factLabel)).children(label), h.dd.attrs({ title: value, ...sx(profile.factValue) }).children(value))
+/** The row of facts under a profile's name: four across, two on a phone. */
+export const Facts = <M>(h: Html.H<M>, label: string, facts: ReadonlyArray<readonly [string, string]>) =>
+	h.div.key("facts").children(FactGrid(h, { label, columns: 4, minWidth: 140, facts: facts.map(([term, value]) => ({ label: term, value })) }))
 
 /** "92%" of rated tickets were rated good, or "—" before any rating. */
 export const satisfactionOf = (tickets: ReadonlyArray<Ticket>) => {

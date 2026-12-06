@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, space, stroke } from "./tokens.stylex.ts"
+import { color, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // the table's end fades while more columns lie past it, and stops fading once scrolled there
 const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
@@ -33,7 +33,8 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		textAlign: "start",
 		verticalAlign: "middle",
-		overflowWrap: "anywhere",
+		// words stay whole, so a narrow table scrolls rather than break a name; a long url still wraps
+		overflowWrap: "break-word",
 		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
@@ -41,8 +42,18 @@ const styles = stylex.create({
 	},
 	heading: { paddingBlock: space.md, color: color.muted, fontSize: font.sm, fontWeight: 500 },
 	rowHeading: { fontWeight: 500, color: color.fg },
-	numeric: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
+	// a number stays on one line
+	numeric: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	empty: { textAlign: "center", color: color.muted, paddingBlock: space.xxl },
+	compact: { paddingBlock: space.sm },
+	// a table that holds optional columns measures itself, so they fold away when it's narrow
+	frame: { containerType: "inline-size" },
+	optional: { display: { default: null, "@container (max-width: 40rem)": "none" } },
+	hover: {
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+	},
 })
 
 interface Column<Row, M, R> {
@@ -51,6 +62,8 @@ interface Column<Row, M, R> {
 	readonly cell: (row: Row) => View.Input<M, R>
 	readonly numeric?: boolean
 	readonly rowHeader?: boolean
+	/** Folds away when the table is narrower than 40rem, rather than scroll sideways. */
+	readonly optional?: boolean
 	readonly style?: Style
 }
 
@@ -68,13 +81,21 @@ export const DataTable = <M, Row, R = never>(
 		readonly columns: readonly [Column<Row, M, R>, ...ReadonlyArray<Column<Row, M, R>>]
 		/** what the table says when there are no rows */
 		readonly empty: string
+		/** names the table for screen readers when there's no caption, as when a heading above says it */
+		readonly label?: string
+		/** tighter rows, for a directory of people or accounts */
+		readonly density?: "comfortable" | "compact"
+		/** tints the row under the pointer, for rows that link to their record */
+		readonly hover?: boolean
 	},
-): View.WithRequirements<Html.H<M>["div"], NoInfer<R>> => h.div.attrs(sx(styles.viewport)).children(
-	h.table.attrs(sx(styles.table)).children(
+): View.WithRequirements<Html.H<M>["div"], NoInfer<R>> => {
+	const compact = options.density === "compact"
+	return h.div.attrs(sx(styles.viewport, options.columns.some((c) => c.optional === true) && styles.frame)).children(
+	h.table.attrs({ "aria-label": options.label, ...sx(styles.table) }).children(
 		options.caption === undefined ? null : h.caption.attrs(sx(styles.caption)).children(options.caption),
 		h.thead.children(
-			h.tr.children(options.columns.map(({ key, heading, numeric }) =>
-				h.th.key(key).attrs({ scope: "col", ...sx(styles.cell, styles.heading, numeric && styles.numeric) })
+			h.tr.children(options.columns.map(({ key, heading, numeric, optional }) =>
+				h.th.key(key).attrs({ scope: "col", ...sx(styles.cell, styles.heading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional) })
 					.children(heading),
 			)),
 		),
@@ -85,17 +106,18 @@ export const DataTable = <M, Row, R = never>(
 						.children(options.empty),
 				)
 				: options.rows.map((row) =>
-					h.tr.key(options.rowKey(row)).children(
-						options.columns.map(({ key, cell, numeric, rowHeader, style }) =>
+					h.tr.key(options.rowKey(row)).attrs(sx(options.hover && styles.hover)).children(
+						options.columns.map(({ key, cell, numeric, rowHeader, optional, style }) =>
 							rowHeader
 								? h.th.key(key).attrs({
 									scope: "row",
-									...sx(styles.cell, styles.rowHeading, numeric && styles.numeric, style),
+									...sx(styles.cell, styles.rowHeading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style),
 								}).children(cell(row))
-								: h.td.key(key).attrs(sx(styles.cell, numeric && styles.numeric, style)).children(cell(row)),
+								: h.td.key(key).attrs(sx(styles.cell, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style)).children(cell(row)),
 						),
 					),
 				),
 		),
 	),
 )
+}

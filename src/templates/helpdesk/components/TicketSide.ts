@@ -6,6 +6,7 @@ import type { Value } from "../../../domain/Record.ts"
 import type { Glyph } from "../../../Glyph.ts"
 import { Activity } from "../../../Activity.ts"
 import { Picker } from "../../../Picker.ts"
+import { FactGrid } from "../../../FactGrid.ts"
 import { sx } from "../../../Sx.ts"
 import { TagInput } from "../../../TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -38,10 +39,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag },
 	sub: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	email: { color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.sm, margin: 0 },
-	fact: { display: "grid", gap: 2, minWidth: 0 },
-	factLabel: { margin: 0, color: color.faint, fontSize: font.xs },
-	factValue: { margin: 0, fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	orgLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	more: { fontSize: font.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", paddingInline: space.sm,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
@@ -125,12 +122,20 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 				),
 			),
 			h.span.attrs(sx(styles.email)).children(requester.email),
-			h.dl.attrs(sx(styles.facts)).children(
-				fact(h, "Local time", `${theirTime(now, requester.timeZone)}${requester.timeZone === timeZone ? "" : ` · ${requester.city}`}`),
-				org !== null && fact(h, "Plan", `${planLabels[org.plan]} · ${count(org.seats, "seat")}`),
-				org !== null && fact(h, "Lifetime value", money(org.lifetimeValue)),
-				org !== null && fact(h, "Customer since", monthYear(org.since)),
-			),
+			FactGrid(h, {
+				label: `About ${requester.name}`,
+				variant: "plain",
+				columns: 2,
+				minWidth: 96,
+				facts: [
+					{ label: "Local time", value: `${theirTime(now, requester.timeZone)}${requester.timeZone === timeZone ? "" : ` · ${requester.city}`}` },
+					...(org === null ? [] : [
+						{ label: "Plan", value: `${planLabels[org.plan]} · ${count(org.seats, "seat")}` },
+						{ label: "Lifetime value", value: money(org.lifetimeValue) },
+						{ label: "Customer since", value: monthYear(org.since) },
+					]),
+				],
+			}),
 			org !== null && org.notes !== "" && h.p.attrs(sx(styles.notes)).children(org.notes),
 		),
 		h.section.attrs({ "aria-labelledby": "ticket-history", ...sx(styles.card) }).children(
@@ -144,8 +149,5 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 		),
 	)
 }
-
-const fact = <M>(h: Html.H<M>, label: string, value: string) =>
-	h.div.key(label).attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factLabel)).children(label), h.dd.attrs({ title: value, ...sx(styles.factValue) }).children(value))
 
 

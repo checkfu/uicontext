@@ -9,7 +9,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { money, theirTime } from "../../components/format.ts"
-import { Fact, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
+import { Facts, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
 import { planLabels } from "../../domain/Helpdesk.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
@@ -53,12 +53,12 @@ export const CustomerPageNoDeps = Html.component({
 							h.p.attrs(sx(profile.sub)).children([customer.email, customer.phone].filter((x) => x !== null).join(" · ")),
 						),
 					),
-					h.dl.key("facts").attrs(sx(profile.facts)).children(
-						Fact(h, "Local time", `${theirTime(h.props.now, customer.timeZone)} · ${customer.city}`),
-						Fact(h, "Plan", org === null ? "None" : planLabels[org.plan]),
-						Fact(h, "Lifetime value", org === null ? "—" : money(org.lifetimeValue)),
-						Fact(h, "Satisfaction", satisfactionOf(tickets)),
-					),
+					Facts(h, `About ${customer.name}`, [
+						["Local time", `${theirTime(h.props.now, customer.timeZone)} · ${customer.city}`],
+						["Plan", org === null ? "None" : planLabels[org.plan]],
+						["Lifetime value", org === null ? "—" : money(org.lifetimeValue)],
+						["Satisfaction", satisfactionOf(tickets)],
+					]),
 					...TicketSections(h, tickets, h.props.now, customer.name),
 				],
 			}))),
