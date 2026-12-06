@@ -6,7 +6,9 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
 import { buttonStyle } from "../../../Button.ts"
+import { SparkBars } from "../../../charts/SparkBars.ts"
 import { Editor } from "../../../Editor.ts"
+import { FactGrid } from "../../../FactGrid.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
@@ -43,11 +45,6 @@ const styles = stylex.create({
 	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" },
 	previewBody: { maxHeight: 360, overflowY: "auto", overscrollBehavior: "contain", minWidth: 0 },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
-	stats: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md },
-	stat: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
-	statValue: { fontSize: font.xl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
-	statLabel: { color: color.muted, fontSize: font.xs },
-	chart: { display: "block", width: "100%", height: 64, color: color.info },
 	axis: { display: "flex", justifyContent: "space-between", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500 },
 	viewer: { display: "flex", alignItems: "center", gap: space.md, minHeight: 36, minWidth: 0 },
@@ -157,17 +154,6 @@ export const PageHistoryNoDeps = Html.component({
 
 export const PageHistory = PageHistoryNoDeps.pipe(Component.provide(GetVersions.layer.pipe(Layer.provide(DocsLive))))
 
-/** Views per day as bars, today at the end. */
-const Bars = <M>(h: Html.H<M>, days: ReadonlyArray<number>) => {
-	const top = Math.max(1, ...days)
-	const w = 100 / days.length
-	return h.svg.attrs({ viewBox: "0 0 100 40", preserveAspectRatio: "none", role: "img", "aria-label": `Views per day, the last ${days.length} days`, ...sx(styles.chart) })
-		.children(days.map((n, i) => h.rect.key(String(i)).attrs({
-			x: String(i * w + w * 0.15), width: String(w * 0.7), y: String(40 - Math.max(n > 0 ? 1.5 : 0.6, (n / top) * 40)),
-			height: String(Math.max(n > 0 ? 1.5 : 0.6, (n / top) * 40)), rx: "0.6", fill: "currentColor", opacity: n === 0 ? "0.25" : "0.85",
-		})))
-}
-
 export const PageAnalyticsPanelNoDeps = Html.component({
 	name: "PageAnalyticsPanel",
 	props: Schema.Struct({ page: Schema.String, now: Schema.String }),
@@ -184,11 +170,16 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 			const total = days.reduce((a, b) => a + b, 0)
 			const week = days.slice(-7).reduce((a, b) => a + b, 0)
 			return h.div.attrs(sx(styles.root)).children(
-				h.div.attrs(sx(styles.stats)).children(
-					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(formatNumber(total, "en")), h.span.attrs(sx(styles.statLabel)).children("Views, 28 days")),
-					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(formatNumber(viewers.length, "en")), h.span.attrs(sx(styles.statLabel)).children(viewers.length === 1 ? "Reader" : "Readers")),
-				),
-				h.div.children(Bars(h, days), h.div.attrs(sx(styles.axis)).children(h.span.children("4 weeks ago"), h.span.children(`${count(week, "view", "views")} this week`), h.span.children("Today"))),
+				FactGrid(h, {
+					label: "Reach",
+					columns: 2,
+					minWidth: 96,
+					facts: [
+						{ label: "Views, 28 days", value: formatNumber(total, "en") },
+						{ label: viewers.length === 1 ? "Reader" : "Readers", value: formatNumber(viewers.length, "en") },
+					],
+				}),
+				h.div.children(SparkBars(h, { values: days, label: `Views per day, the last ${days.length} days`, width: "fill", height: 64, highlight: -1, locale: "en" }), h.div.attrs(sx(styles.axis)).children(h.span.children("4 weeks ago"), h.span.children(`${count(week, "view", "views")} this week`), h.span.children("Today"))),
 				h.h3.attrs(sx(styles.heading)).children("Read lately by"),
 				viewers.length === 0
 					? h.p.attrs(sx(styles.note)).children("Nobody has opened it in the last 28 days.")
