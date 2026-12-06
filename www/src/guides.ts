@@ -51,7 +51,14 @@ RecordList(h, {
 const localeExample = `import { LocaleProvider, localeSource } from "./ui/uicontext/components/Locale.ts"
 import { de } from "./ui/uicontext/components/locale/de.ts"
 
-// in your root component's view
+// an app from createApp takes it as an option: the page's lang and dir follow
+export const app = createApp({
+  routes: AppRoute,
+  locale: { locale: "de-DE", currency: "EUR", timeZone: "Europe/Berlin", labels: de },
+  page: (h, { route }) => ...,
+})
+
+// your own root component wraps its view instead
 LocaleProvider(h, {
   props: { locale: "de-DE", currency: "EUR", timeZone: "Europe/Berlin", labels: de },
   view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction }).children(app),
@@ -85,7 +92,7 @@ export const intro: Guide = {
 			{ words: "Don't reach into a component with a selector, pass it a class name, or give it a style prop typed `Schema.Any`. The next update to its markup breaks the first. Joined StyleX classes lose their order. A style in props is compared by reference, so the piece redraws on every render. If none of the three fits, edit the component's source: it's yours." },
 		] },
 		{ id: "locale", title: "Locale", blocks: [
-			{ words: "Wrap the app in `LocaleProvider` once. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
+			{ words: "Set the locale once: `createApp`'s `locale` option, or `LocaleProvider` around your own root. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
 			{ demo: "locale" },
 			{ code: localeExample, label: "One locale for the app" },
 			{ words: "Labels live in `locale/en.ts`, keyed by piece. A translation such as `de` is typed against it, so a missing key fails to compile. Keys it doesn't change stay English. Arabic, Hebrew, Persian and Urdu read right to left without being told." },
