@@ -753,6 +753,7 @@ export const WorkflowPageNoDeps = Html.component({
 			}),
 			QueryView(h, result, {
 				label: "Loading workflow",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workflow", shape: "block" })),
 				copy: { Unreachable: "Couldn’t load this workflow." },
 				retry: WorkflowPageMessage.ClickedRetry(),
@@ -899,6 +900,7 @@ export const WorkflowPageNoDeps = Html.component({
 					workflow !== undefined && workflow.changed && h.p.attrs(sx(styles.draftRow)).children(live === null ? "Draft · never published" : "Draft · has changes that aren’t live yet"),
 					h.div.children(QueryView(h, h.queries.versions, {
 						label: "Loading versions",
+						fill: true,
 						loading: () => SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
 						isEmpty: (list) => list.length === 0,
 						empty: () => EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." }),

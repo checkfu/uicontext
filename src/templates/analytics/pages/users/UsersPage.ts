@@ -162,6 +162,7 @@ export const UsersPageNoDeps = Html.component({
 			headings,
 			QueryView(h, result, {
 				label: "Loading users",
+				fill: true,
 				loading: () => SkeletonGroup(h, { label: "Loading users", delay: false, style: styles.list }).children(Array.from({ length: 8 }, (_, i) => h.div.key(String(i)).attrs(sx(styles.skeletonRow)).children(
 					Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "sm", lines: 2 })))),
 				isEmpty: ({ rows }) => rows.length === 0,
@@ -190,6 +191,7 @@ const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, 
 	// a Sheet takes elements, so the four states sit in one
 	return h.div.children(QueryView(h, result, {
 		label: "Loading user",
+		fill: true,
 		loading: () => SkeletonGroup(h, { label: "Loading user" }).children(Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "lg", lines: 3 })),
 		copy: { Unreachable: "Couldn’t load this user." },
 		retry,

@@ -335,6 +335,7 @@ export const OverviewPageNoDeps = Html.component({
 				),
 				QueryView(h, AsyncResult.all({ overview: result, customers: h.queries.customers }), {
 					label: "Loading the overview",
+					fill: true,
 					loading: () => content(),
 					copy: { Unreachable: "Couldn’t load the overview." },
 					retry: OverviewPageMessage.ClickedRetry(),

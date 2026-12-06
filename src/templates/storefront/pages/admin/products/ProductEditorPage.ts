@@ -263,6 +263,7 @@ export const ProductEditorPageNoDeps = Html.component({
 						? EmptyState(h, { heading: "h2", title: "This product doesn’t exist", hint: "It may have been deleted.", actions: [h.a.attrs({ href: href(StoreRoute.Products()) }).children("All products")] })
 						: QueryView(h, result, {
 							label: "Loading the product",
+							fill: true,
 							loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the product", shape: "text", count: 10 })),
 							copy: { Unreachable: "Couldn’t load this product." },
 							retry: ProductEditorPageMessage.ClickedRetry(),

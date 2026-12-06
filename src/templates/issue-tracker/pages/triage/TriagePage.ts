@@ -238,6 +238,7 @@ export const TriagePageNoDeps = Html.component({
 			),
 			QueryView(h, h.queries.issues, {
 				label: "Loading triage",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading triage", shape: "rows", count: 6 })),
 				isEmpty: () => queue.length === 0,
 				empty: () => EmptyState(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." }),

@@ -44,6 +44,7 @@ export const OrgPageNoDeps = Html.component({
 				? [EmptyState(h, { heading: "h2", title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] })]
 				: QueryView(h, result, {
 				label: "Loading organization",
+				fill: true,
 				loading: () => [SkeletonList(h, { label: "Loading organization", shape: "text", count: 6 })],
 				copy: { Unreachable: "Couldn’t load this organization." },
 				retry: OrgPageMessage.ClickedRetry(),

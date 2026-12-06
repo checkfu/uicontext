@@ -92,6 +92,7 @@ export const DashboardPageNoDeps = Html.component({
 			}),
 			h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(result) ? h.div.attrs(sx(admin.body)).children(QueryView(h, result, {
 				label: "Loading the dashboard",
+				fill: true,
 				copy: { Unreachable: "Couldn’t load the dashboard." },
 				retry: DashboardPageMessage.ClickedRetry(),
 				ready: () => null,

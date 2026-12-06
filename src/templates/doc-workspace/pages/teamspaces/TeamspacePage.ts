@@ -126,6 +126,7 @@ export const TeamspacePageNoDeps = Html.component({
 			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
 				QueryView(h, workspace, {
 					label: "Loading teamspace",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading teamspace", shape: "rows", count: 6 })),
 					copy: { Unreachable: "Couldn’t load the teamspace." },
 					retry: TeamspacePageMessage.ClickedRetry(),

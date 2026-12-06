@@ -122,6 +122,7 @@ export const SavedPageNoDeps = Html.component({
 			),
 			QueryView(h, result, {
 				label: "Loading saved messages",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading saved messages", shape: "rows", count: 3 })),
 				isEmpty: () => shown.length === 0,
 				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, model.filter === "open"

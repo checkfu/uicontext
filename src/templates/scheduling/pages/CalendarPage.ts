@@ -439,6 +439,7 @@ export const CalendarPageNoDeps = Html.component({
 
 		const body = QueryView(h, loaded, {
 			label: "Loading the calendar",
+			fill: true,
 			loading: () => h.div.attrs({ role: "status", ...sx(frame.hint, styles.body) }).children("Loading the calendar…"),
 			copy: { Unreachable: "Couldn’t load the calendar." },
 			retry: CalendarPageMessage.ClickedRetry(),

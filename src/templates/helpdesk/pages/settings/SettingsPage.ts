@@ -195,6 +195,7 @@ export const SettingsPageNoDeps = Html.component({
 		const result = h.queries.settings
 		const panel = (value: Tab) => QueryView(h, result, {
 			label: "Loading settings",
+			fill: true,
 			loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
 			copy: { Unreachable: "Couldn’t load settings." },
 			retry: SettingsPageMessage.ClickedRetry(),

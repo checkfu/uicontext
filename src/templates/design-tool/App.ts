@@ -83,9 +83,10 @@ export const DesignToolNoDeps = Html.component({
 		const result = h.queries.file
 		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "FileNotFound")
 		const body = missing
-			? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "This file didn't open", hint: "Check your connection and reload the page." }))
+			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { heading: "h2", title: "This file didn't open", hint: "Check your connection and reload the page." }))
 			: QueryView(h, result, {
 				label: "Opening the file",
+				fill: true,
 				loading: () => h.div.attrs({ "aria-busy": "true", ...sx(styles.loading) }).children(
 					h.div.attrs(sx(styles.loadingBar)).children(SkeletonList(h, { label: "Opening the file", count: 1 })),
 					h.div.attrs(sx(styles.loadingBody)).children(SkeletonList(h, { label: "Loading layers", shape: "rows", count: 8 }), h.div(), SkeletonList(h, { label: "Loading properties", count: 6 })),
@@ -95,7 +96,7 @@ export const DesignToolNoDeps = Html.component({
 				ready: (file) => {
 					const page = route._tag === "Page" ? route.params.page : file.pages[0]!.id
 					if (route._tag === "NotFound" || !file.pages.some((p) => p.id === page)) {
-						return h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+						return h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 							heading: "h2", title: "Page not found", hint: "This file has no page at that link.",
 							actions: [h.a.attrs({ href: pageHref(file.pages[0]!.id) }).children(`Open ${file.pages[0]!.name}`)],
 						}))
@@ -106,7 +107,7 @@ export const DesignToolNoDeps = Html.component({
 					})
 				},
 			})
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(body)
+		return h.div.attrs(sx(frame.root, frame.column)).onMount(FollowLinks()).children(body)
 	},
 })
 

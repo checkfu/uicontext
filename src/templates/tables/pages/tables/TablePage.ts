@@ -323,6 +323,7 @@ export const TablePageNoDeps = Html.component({
 		const agentId = `tables:${key}`
 		const recordView = () => QueryView(h, loaded, {
 			label: `Loading ${noun[table][1]}`,
+			fill: true,
 			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 })),
 			copy: { Unreachable: `Couldn’t load ${noun[table][1]}.` },
 			retry: TablePageMessage.ClickedRetry(),

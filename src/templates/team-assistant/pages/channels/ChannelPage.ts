@@ -325,6 +325,7 @@ export const ChannelPageNoDeps = Html.component({
 			}),
 			QueryView(h, result, {
 				label: `Loading #${name}`,
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading #${name}`, shape: "rows", count: 6 })),
 				copy: { Unreachable: `Couldn’t load #${name}.` },
 				retry,

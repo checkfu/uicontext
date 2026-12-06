@@ -17,6 +17,8 @@ import { localeSource, t } from "./Locale.ts"
 
 const styles = stylex.create({
 	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
+	// in a column that gives it room, the failure takes the rest of it and sits in its middle
+	fill: { display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1 },
 })
 
 export interface QueryViewOptions<A, E, M, R = never> {
@@ -33,6 +35,8 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	readonly failure?: (error: Option.Option<E>) => View.Input<M, R>
 	/** sent by the default failure's Try again button; without it there's no button */
 	readonly retry?: M
+	/** the query is the whole page or panel: the default failure sits in the middle of it */
+	readonly fill?: boolean
 	/** the content; `refreshing` is true while a newer value is on its way */
 	readonly ready: (value: A, state: { readonly refreshing: boolean }) => View.Input<M, R>
 }
@@ -47,7 +51,7 @@ export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.
 	if (AsyncResult.isFailure(result)) {
 		const error = AsyncResult.error(result)
 		if (options.failure !== undefined) return options.failure(error)
-		return h.div.attrs({ role: "alert" }).children(EmptyState(h, {
+		return h.div.attrs({ role: "alert", ...sx(options.fill && styles.fill) }).children(EmptyState(h, {
 			title: sentenceOf(options.copy ?? {}, Option.getOrUndefined(error), "Couldn't load this."),
 			hint: t(h, "queryView.checkYourConnectionThen"),
 			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children(t(h, "queryView.tryAgain"))] }),

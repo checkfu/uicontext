@@ -135,6 +135,7 @@ export const AddressesPageNoDeps = Html.component({
 			),
 			QueryView(h, h.queries.addresses, {
 				label: "Loading addresses",
+				fill: true,
 				loading: () => SkeletonGroup(h, { label: "Loading addresses" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
 				isEmpty: (list) => list.length === 0,
 				empty: () => EmptyState(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] }),

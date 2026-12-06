@@ -106,6 +106,7 @@ export const AccountOrderPageNoDeps = Html.component({
 		? EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] })
 		: QueryView(h, h.queries.order, {
 			label: "Loading the order",
+			fill: true,
 			loading: () => SkeletonGroup(h, { label: "Loading the order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xl" }), Skeleton(h, { style: styles.box }))),
 			copy: { Unreachable: "Couldn’t load this order." },
 			retry: AccountOrderPageMessage.ClickedRetry(),

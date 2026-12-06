@@ -61,6 +61,7 @@ export const SearchPageNoDeps = Html.component({
 			h.h1.attrs(sx(styles.head)).children("Search"),
 			failed ? QueryView(h, result, {
 				label: "Searching",
+				fill: true,
 				copy: { Unreachable: "Couldn’t search messages." },
 				retry: SearchPageMessage.ClickedRetry(),
 				ready: () => null,

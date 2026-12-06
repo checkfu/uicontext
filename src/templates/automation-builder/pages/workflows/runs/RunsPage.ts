@@ -210,6 +210,7 @@ export const RunsPageNoDeps = Html.component({
 			}),
 			QueryView(h, workflow, {
 				label: "Loading runs",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading runs", shape: "rows", count: 5 })),
 				copy: { Unreachable: "Couldn’t load this workflow." },
 				retry,
@@ -223,6 +224,7 @@ export const RunsPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list)).children(QueryView(h, h.queries.runs, {
 							label: "Loading runs",
+							fill: true,
 							loading: () => history("loading"),
 							isEmpty: (list) => list.length === 0,
 							empty: () => EmptyState(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
@@ -233,6 +235,7 @@ export const RunsPageNoDeps = Html.component({
 						})),
 						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail) }).children(QueryView(h, selected, {
 							label: "Loading run",
+							fill: true,
 							loading: () => (runs.length === 0 ? none() : SkeletonList(h, { label: "Loading run", shape: "text", count: 5 })),
 							copy: { Unreachable: "Couldn’t load this run." },
 							retry,

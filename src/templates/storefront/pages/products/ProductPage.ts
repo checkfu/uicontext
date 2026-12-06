@@ -284,6 +284,7 @@ export const ProductPageNoDeps = Html.component({
 			}))
 			: QueryView(h, result, {
 				label: "Loading product",
+				fill: true,
 				loading: () => SkeletonGroup(h, { label: "Loading product" }).children(h.div.attrs(sx(styles.loading)).children(
 					Skeleton(h, { style: styles.loadingImage }),
 					h.div.attrs(sx(styles.loadingInfo)).children(Skeleton(h, { text: "xxl", style: styles.w60 }), Skeleton(h, { text: "xl", style: styles.w30 }), Skeleton(h, { lines: 4 }), Skeleton(h, { style: styles.add })),

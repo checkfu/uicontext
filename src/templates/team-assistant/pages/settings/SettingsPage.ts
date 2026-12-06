@@ -182,6 +182,7 @@ export const SettingsPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: AsyncResult.isSuccess(result) ? `${result.value.name} settings` : "Assistant settings" }] }),
 			QueryView(h, result, {
 				label: "Loading settings",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
 				copy: { Unreachable: "Couldn’t load the assistant’s settings." },
 				retry: SettingsPageMessage.ClickedRetry(),

@@ -126,6 +126,7 @@ export const NotificationsPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading notifications",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading notifications", shape: "rows", count: 5 }),
 					isEmpty: () => shown.length === 0,
 					empty: () => EmptyState(h, { title: model.filter === "unread" ? "You’re all caught up" : model.filter === "mentions" ? "No mentions yet" : "Nothing yet",

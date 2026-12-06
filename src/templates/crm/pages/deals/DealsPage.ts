@@ -278,6 +278,7 @@ export const DealsPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.stage)).children(QueryView(h, AsyncResult.all({ deals: h.queries.deals, views: h.queries.views }), {
 				label: "Loading deals",
+				fill: true,
 				loading: () => table(),
 				copy: { Unreachable: "Couldn’t load deals." },
 				retry: DealsPageMessage.ClickedRetry(),

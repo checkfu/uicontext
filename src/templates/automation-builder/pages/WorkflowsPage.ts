@@ -273,6 +273,7 @@ export const WorkflowsPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading workflows",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading workflows", shape: "rows", count: 5 }),
 					isEmpty: () => inScope.length === 0,
 					empty: () => EmptyState(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",

@@ -919,6 +919,7 @@ export const ChatPageNoDeps = Html.component({
 			loading
 				? QueryView(h, result, {
 					label: "Loading the chat",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the chat", shape: "rows", count: 5 })),
 					copy: { Unreachable: "Couldn’t load this chat." },
 					retry: ChatPageMessage.ClickedRetry(),

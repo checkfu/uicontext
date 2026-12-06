@@ -199,6 +199,7 @@ export const TasksPageNoDeps = Html.component({
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				QueryView(h, result, {
 					label: "Loading tasks",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading tasks", shape: "rows", count: 6 }),
 					isEmpty: () => groups.length === 0,
 					empty: () => EmptyState(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" }),

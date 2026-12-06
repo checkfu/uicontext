@@ -98,6 +98,7 @@ export const TrashPageNoDeps = Html.component({
 			h.p.attrs(sx(styles.intro)).children("Pages stay here until you delete them forever."),
 			QueryView(h, h.queries.trash, {
 				label: "Loading the trash",
+				fill: true,
 				loading: () => SkeletonList(h, { label: "Loading the trash", shape: "rows", count: 3 }),
 				copy: { Unreachable: "Couldn’t load the trash." },
 				retry: TrashPageMessage.ClickedRetry(),

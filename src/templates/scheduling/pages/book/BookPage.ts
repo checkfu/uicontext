@@ -107,6 +107,7 @@ export const BookPageNoDeps = Html.component({
 		const hours = found === null ? undefined : availability[found.person.id]
 		const content = QueryView(h, loaded, {
 			label: "Loading the booking page",
+			fill: true,
 			loading: () => h.p.attrs({ role: "status" }).children("Loading…"),
 			copy: { Unreachable: "Couldn’t load this booking page." },
 			retry: BookPageMessage.ClickedRetry(),

@@ -104,6 +104,7 @@ export const FunnelsPageNoDeps = Html.component({
 		}
 		return h.div.attrs({ "aria-busy": AsyncResult.isSuccess(result) && result.waiting ? "true" : undefined, ...sx(frame.scroll) }).children(h.div.attrs(sx(styles.body)).children(QueryView(h, result, {
 			label: "Loading the funnel",
+			fill: true,
 			loading: () => [
 				h.div.key("funnel").attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the funnel", shape: "block" })),
 				h.div.key("retention").attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading retention", shape: "rows", count: 8 })),

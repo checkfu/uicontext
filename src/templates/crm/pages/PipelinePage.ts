@@ -275,6 +275,7 @@ export const PipelinePageNoDeps = Html.component({
 			}),
 			QueryView(h, dealsResult, {
 				label: "Loading the pipeline",
+				fill: true,
 				loading: () => pipeline(),
 				isEmpty: (all) => !loading && all.length === 0,
 				empty: () => EmptyState(h, {

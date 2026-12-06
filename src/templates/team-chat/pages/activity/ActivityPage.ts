@@ -57,6 +57,7 @@ export const ActivityPageNoDeps = Html.component({
 			h.h1.attrs(sx(styles.head)).children("Activity"),
 			QueryView(h, result, {
 				label: "Loading activity",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading activity", shape: "rows", count: 6 })),
 				copy: { Unreachable: "Couldn’t load your activity." },
 				retry: ActivityPageMessage.ClickedRetry(),

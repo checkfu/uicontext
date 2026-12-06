@@ -475,11 +475,12 @@ export const TicketPageNoDeps = Html.component({
 					!model.wide && Button(h, { size: "sm" }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${model.sheet}` }).on("click", TicketPageMessage.ToggledSheet({ open: true })).children("Details"),
 				],
 			}),
-			missing ? h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+			missing ? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 				heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 				actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
 			})) : QueryView(h, result, {
 				label: "Loading ticket",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading ticket", shape: "text", count: 8 })),
 				copy: { Unreachable: "Couldn’t load this ticket." },
 				retry: TicketPageMessage.ClickedRetry(),

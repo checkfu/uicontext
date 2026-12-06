@@ -730,6 +730,7 @@ export const PagePageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
 				: QueryView(h, detail, {
 					label: "Loading page",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading page", shape: "text", count: 8 })),
 					copy: { Unreachable: "Couldn’t load this page." },
 					retry: PagePageMessage.ClickedRetry(),

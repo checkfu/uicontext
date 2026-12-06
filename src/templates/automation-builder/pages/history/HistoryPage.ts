@@ -394,6 +394,7 @@ export const HistoryPageNoDeps = Html.component({
 								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`),
 							QueryView(h, history, {
 								label: "Loading runs",
+								fill: true,
 								loading: () => list("loading"),
 								isEmpty: () => shown.length === 0,
 								empty: () => EmptyState(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : "Try another outcome, workflow or date.",
@@ -406,6 +407,7 @@ export const HistoryPageNoDeps = Html.component({
 						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail, search.run === undefined && styles.away) }).children(
 							QueryView(h, selected, {
 								label: "Loading run",
+								fill: true,
 								// nothing to open: the list says why
 								loading: () => AsyncResult.isFailure(history) ? null : AsyncResult.isSuccess(history) && shown.length === 0 ? none() : SkeletonList(h, { label: "Loading run", shape: "text", count: 5 }),
 								copy: { Unreachable: "Couldn’t load this run." },
@@ -433,6 +435,7 @@ export const HistoryPageNoDeps = Html.component({
 				// a Sheet takes elements, so the four states sit in one
 				children: [h.div.children(QueryView(h, h.queries.settings, {
 					label: "Loading settings",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading settings", shape: "text", count: 3 }),
 					copy: { Unreachable: "Couldn’t load notification settings." },
 					retry,
@@ -465,6 +468,7 @@ export const resetsAfter = (now: string) => {
 const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, { readonly _tag: string }>, now: string, retry: M) =>
 	h.div.key("usage").attrs(sx(styles.usage)).children(QueryView(h, usage, {
 		label: "Loading task usage",
+		fill: true,
 		loading: () => SkeletonList(h, { label: "Loading task usage", shape: "rows", count: 4 }),
 		copy: { Unreachable: "Couldn’t load task usage." },
 		retry,

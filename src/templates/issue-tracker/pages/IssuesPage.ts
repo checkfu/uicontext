@@ -388,6 +388,7 @@ export const IssuesPageNoDeps = Html.component({
 		}
 		const stage = () => QueryView(h, AsyncResult.all({ issues: issuesResult, views: viewsResult, workspace: h.queries.workspace }), {
 			label: "Loading issues",
+			fill: true,
 			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading issues", shape: "rows", count: 8 })),
 			copy: { Unreachable: "Couldn’t load the issues." },
 			retry: IssuesPageMessage.ClickedRetry(),

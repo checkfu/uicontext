@@ -117,6 +117,7 @@ export const ProjectsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 					label: "Loading projects",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading projects", shape: "rows", count: 3 })),
 					isEmpty: () => projects.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "No projects yet", hint: "A project groups issues toward one outcome and a date." }),

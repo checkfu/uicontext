@@ -136,6 +136,7 @@ export const CustomersPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.grid)).children(QueryView(h, result, {
 				label: "Loading accounts",
+				fill: true,
 				loading: () => table(),
 				copy: { Unreachable: "Couldn’t load accounts." },
 				retry: CustomersPageMessage.ClickedRetry(),

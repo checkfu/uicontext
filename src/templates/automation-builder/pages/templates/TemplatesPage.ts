@@ -147,6 +147,7 @@ export const TemplatesPageNoDeps = Html.component({
 					Chip(h, { label: c === ALL ? "All" : c, selected: model.category === c, onPress: TemplatesPageMessage.PickedCategory({ category: c }) }))),
 				QueryView(h, result, {
 					label: "Loading templates",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading templates", shape: "rows", count: 4 }),
 					copy: { Unreachable: "Couldn’t load templates." },
 					retry: TemplatesPageMessage.ClickedRetry(),

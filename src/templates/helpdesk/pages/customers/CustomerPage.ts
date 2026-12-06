@@ -43,6 +43,7 @@ export const CustomerPageNoDeps = Html.component({
 				? [EmptyState(h, { heading: "h2", title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] })]
 				: QueryView(h, result, {
 				label: "Loading customer",
+				fill: true,
 				loading: () => [SkeletonList(h, { label: "Loading customer", shape: "text", count: 6 })],
 				copy: { Unreachable: "Couldn’t load this customer." },
 				retry: CustomerPageMessage.ClickedRetry(),

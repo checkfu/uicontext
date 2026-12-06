@@ -76,6 +76,7 @@ export const CustomersPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading people",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading people", shape: "rows", count: 8 }),
 					isEmpty: (v) => v.customers.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." }),

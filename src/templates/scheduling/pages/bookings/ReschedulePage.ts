@@ -75,6 +75,7 @@ export const ReschedulePageNoDeps = Html.component({
 		const settled = model.outcome?._tag === "Accepted"
 		const content = QueryView(h, loaded, {
 			label: "Loading the booking",
+			fill: true,
 			loading: () => h.p.attrs({ role: "status" }).children("Loading…"),
 			copy: { Unreachable: "Couldn’t load this booking." },
 			retry: ReschedulePageMessage.ClickedRetry(),

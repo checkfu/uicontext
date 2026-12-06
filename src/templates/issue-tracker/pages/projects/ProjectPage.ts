@@ -300,6 +300,7 @@ export const ProjectPageNoDeps = Html.component({
 		}
 		const body = () => QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 			label: "Loading project",
+			fill: true,
 			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading project", shape: "text", count: 6 })),
 			copy: { Unreachable: "Couldn’t load this project." },
 			retry: ProjectPageMessage.ClickedRetry(),

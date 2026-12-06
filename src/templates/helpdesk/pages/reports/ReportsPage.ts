@@ -193,6 +193,7 @@ export const ReportsPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading the report",
+					fill: true,
 					loading: report,
 					isEmpty: (all) => all.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] }),

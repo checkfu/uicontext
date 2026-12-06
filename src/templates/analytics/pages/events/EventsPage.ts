@@ -137,6 +137,7 @@ export const EventsPageNoDeps = Html.component({
 					.on("input", ({ value }) => EventsPageMessage.SearchedEvents({ query: value })),
 				QueryView(h, h.queries.events, {
 					label: "Loading events",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading events", shape: "rows", count: 8 }),
 					copy: { Unreachable: "Couldn’t load events." },
 					retry,
@@ -154,6 +155,7 @@ export const EventsPageNoDeps = Html.component({
 			),
 			selected === null ? null : h.div.attrs({ "aria-busy": detail.waiting ? "true" : undefined, ...sx(styles.detail) }).children(missing ? EmptyState(h, { heading: "h2", title: "This event isn’t tracked", hint: "Pick one from the list." }) : QueryView(h, detail, {
 				label: "Loading the event",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the event", shape: "block" })),
 				copy: { Unreachable: "Couldn’t load this event." },
 				retry,

@@ -314,6 +314,7 @@ export const CollectionPageNoDeps = Html.component({
 					),
 					QueryView(h, result, {
 						label: "Loading products",
+						fill: true,
 						loading: () => GridSkeleton(h, PAGE_SIZE),
 						isEmpty: () => results.length === 0,
 						empty: () => EmptyState(h, {

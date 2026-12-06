@@ -220,6 +220,7 @@ export const OverviewPageNoDeps = Html.component({
 		)
 		return h.div.attrs(sx(frame.scroll)).children(QueryView(h, result, {
 			label: "Loading the overview",
+			fill: true,
 			loading: body,
 			isEmpty: (o) => !o.hasData,
 			empty: () => Setup(h),

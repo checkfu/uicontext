@@ -177,6 +177,7 @@ export const DiscountsPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				QueryView(h, h.queries.discounts, {
 					label: "Loading discounts",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 }),
 					isEmpty: (list) => list.length === 0,
 					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] })),

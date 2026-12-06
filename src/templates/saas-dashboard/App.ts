@@ -248,7 +248,7 @@ export const DashboardNoDeps = Html.component({
 			Docs: () => DocsPage(h),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "profile", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a screen.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})

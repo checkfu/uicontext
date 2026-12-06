@@ -268,6 +268,7 @@ export const DealPageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: dealsHref }).children("Back to deals")] })
 				: QueryView(h, result, {
 					label: "Loading deal",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading deal", shape: "text", count: 8 }),
 					copy: { Unreachable: "Couldn’t load this deal." },
 					retry: DealPageMessage.ClickedRetry(),

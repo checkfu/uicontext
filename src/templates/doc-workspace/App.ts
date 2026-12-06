@@ -208,7 +208,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 					Trash: () => TrashPage(h, { key: "trash" }),
 					Today: () => TodayPage(h, { key: "today" }),
-					NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+					NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
 						heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 						actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")],
 					})),

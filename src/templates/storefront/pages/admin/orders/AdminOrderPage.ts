@@ -232,6 +232,7 @@ export const AdminOrderPageNoDeps = Html.component({
 				? EmptyState(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] })
 				: QueryView(h, result, {
 					label: "Loading the order",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the order", shape: "text", count: 8 })),
 					copy: { Unreachable: "Couldn’t load this order." },
 					retry: AdminOrderPageMessage.ClickedRetry(),

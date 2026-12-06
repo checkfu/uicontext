@@ -128,6 +128,7 @@ export const BillingPageNoDeps = Html.component({
 					? EmptyState(h, { heading: "h2", title: "No accounts yet", hint: "Billing shows here once you have an account." })
 					: QueryView(h, AsyncResult.all({ customers: h.queries.customers, detail }), {
 						label: "Loading billing",
+						fill: true,
 						loading: () => SkeletonList(h, { label: "Loading billing", shape: "block" }),
 						copy: { Unreachable: "Couldn’t load billing.", DashboardNotFound: "That account isn’t there anymore." },
 						retry: BillingPageMessage.ClickedRetry(),

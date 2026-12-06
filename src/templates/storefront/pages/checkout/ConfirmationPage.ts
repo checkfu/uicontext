@@ -56,6 +56,7 @@ export const ConfirmationPageNoDeps = Html.component({
 		? EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] })
 		: QueryView(h, h.queries.order, {
 			label: "Loading your order",
+			fill: true,
 			loading: () => SkeletonGroup(h, { label: "Loading your order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xxl", lines: 2 }), Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
 			copy: { Unreachable: "Couldn’t load your order." },
 			retry: ConfirmationPageMessage.ClickedRetry(),

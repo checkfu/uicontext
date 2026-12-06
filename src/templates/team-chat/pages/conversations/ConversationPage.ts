@@ -825,6 +825,7 @@ export const ConversationPageNoDeps = Html.component({
 			detail === undefined
 				? QueryView(h, result, {
 					label: `Loading ${label}`,
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${label}`, shape: "rows", count: 6 })),
 					copy: { Unreachable: "Couldn’t load this conversation." },
 					retry,
@@ -835,6 +836,7 @@ export const ConversationPageNoDeps = Html.component({
 					model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
 					QueryView(h, h.queries.tools, {
 						label: "Loading",
+						fill: true,
 						loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 4 })),
 						copy: { Unreachable: model.tab === "canvas" ? "Couldn’t load the canvas." : "Couldn’t load the list." },
 						retry,
@@ -925,6 +927,7 @@ export const ConversationPageNoDeps = Html.component({
 							content: parent === undefined || AsyncResult.isFailure(threadResult)
 								? props.thread === null ? null : QueryView(h, threadResult, {
 									label: "Loading the thread",
+									fill: true,
 									loading: () => SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 }),
 									copy: { ConversationNotFound: "This thread doesn’t exist.", Unreachable: "Couldn’t load this thread." },
 									retry,

@@ -208,6 +208,7 @@ export const CyclePageNoDeps = Html.component({
 		}
 		const body = () => QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 			label: "Loading cycle",
+			fill: true,
 			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycle", shape: "rows", count: 8 })),
 			copy: { Unreachable: "Couldn’t load this cycle." },
 			retry: CyclePageMessage.ClickedRetry(),

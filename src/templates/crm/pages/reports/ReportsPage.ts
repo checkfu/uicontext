@@ -212,6 +212,7 @@ export const ReportsPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading the report",
+					fill: true,
 					loading: () => sections(),
 					isEmpty: (all) => all.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] }),

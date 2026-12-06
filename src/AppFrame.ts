@@ -32,6 +32,9 @@ export const frame = stylex.create({
 	// the same page never find it.
 	root: { height: "100%", minHeight: 0, color: color.fg, backgroundColor: color.app, isolation: "isolate", anchorName: "--app-frame", anchorScope: "--app-frame" },
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
+	// a root whose page fills it, so a page-sized message can sit in the middle
+	column: { display: "flex", flexDirection: "column" },
+	middle: { justifyContent: "center" },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	bar: {
 		display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: space.md, flexShrink: 0,

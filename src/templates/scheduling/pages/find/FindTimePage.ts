@@ -229,6 +229,7 @@ export const FindTimePageNoDeps = Html.component({
 				),
 				QueryView(h, AsyncResult.all({ events: h.queries.events, people: h.queries.people, availability: h.queries.availability }), {
 					label: "Loading calendars",
+					fill: true,
 					loading: () => h.p.attrs({ role: "status", ...sx(styles.hint) }).children("Loading calendars…"),
 					copy: { Unreachable: "Couldn’t load the team’s calendars." },
 					retry: FindTimePageMessage.ClickedRetry(),

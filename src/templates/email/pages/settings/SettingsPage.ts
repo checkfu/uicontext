@@ -189,6 +189,7 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 		}).children(t.label)))
 		const body = QueryView(h, h.queries.settings, {
 			label: "Loading settings",
+			fill: true,
 			loading: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading settings", shape: "text", count: 6 })),
 			copy: { Unreachable: "Couldn’t load your settings." },
 			retry: SettingsPageMessage.ClickedRetry(),

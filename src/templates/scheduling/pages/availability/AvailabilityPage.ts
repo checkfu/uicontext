@@ -111,6 +111,7 @@ export const AvailabilityPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Availability" }], actions: [h.span.attrs({ role: "status", ...sx(styles.status, model.status === "failed" && styles.failed) }).children(status)] }),
 			QueryView(h, AsyncResult.all({ availability: h.queries.availability, events: h.queries.events }), {
 				label: "Loading your hours",
+				fill: true,
 				loading: () => h.p.attrs({ role: "status", ...sx(styles.body, styles.status) }).children("Loading…"),
 				isEmpty: () => value === undefined,
 				empty: () => EmptyState(h, { heading: "h2", title: "No hours set", hint: "Your weekly hours aren’t set up yet." }),

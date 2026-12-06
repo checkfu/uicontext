@@ -74,6 +74,7 @@ export const OrgsPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading organizations",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading organizations", shape: "rows", count: 8 }),
 					isEmpty: (v) => v.orgs.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "No organizations yet", hint: "Organizations show here once their people write in." }),

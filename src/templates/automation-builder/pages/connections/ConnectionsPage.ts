@@ -148,6 +148,7 @@ export const ConnectionsPageNoDeps = Html.component({
 					h.h2.attrs({ id: "connected-title", ...sx(styles.h2) }).children("Connected accounts"),
 					QueryView(h, result, {
 						label: "Loading connections",
+						fill: true,
 						loading: () => SkeletonList(h, { label: "Loading connections", shape: "rows", count: 4 }),
 						copy: { Unreachable: "Couldn’t load your connections." },
 						retry: ConnectionsPageMessage.ClickedRetry(),

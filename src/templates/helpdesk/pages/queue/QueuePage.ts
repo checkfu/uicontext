@@ -276,6 +276,7 @@ export const QueuePageNoDeps = Html.component({
 		const bulk = model.bulk
 		const stage = () => QueryView(h, result, {
 			label: "Loading tickets",
+			fill: true,
 			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading tickets", shape: "rows", count: 10 })),
 			copy: { Unreachable: "Couldn’t load tickets." },
 			retry: QueuePageMessage.ClickedRetry(),

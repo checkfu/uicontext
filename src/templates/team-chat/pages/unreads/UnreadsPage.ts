@@ -142,6 +142,7 @@ export const UnreadsPageNoDeps = Html.component({
 			),
 			QueryView(h, result, {
 				label: "Loading unread messages",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading unread messages", shape: "rows", count: 4 })),
 				isEmpty: () => groups.length === 0,
 				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." })),

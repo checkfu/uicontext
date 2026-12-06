@@ -91,6 +91,7 @@ export const CyclesPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 					label: "Loading cycles",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycles", shape: "rows", count: 3 })),
 					isEmpty: () => cycles.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." }),

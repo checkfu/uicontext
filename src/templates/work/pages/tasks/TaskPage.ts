@@ -397,6 +397,7 @@ export const TaskPageNoDeps = Html.component({
 			: detail === undefined
 				? h.div.attrs(sx(styles.loading)).children(QueryView(h, result, {
 					label: "Loading the task",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading the task", shape: "rows", count: 4 }),
 					copy: { Unreachable: "Couldn’t load this task." },
 					retry: TaskPageMessage.ClickedRetry(),

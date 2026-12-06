@@ -87,6 +87,7 @@ export const InboxPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
 			h.div.attrs(sx(frame.scroll)).children(QueryView(h, h.queries.inbox, {
 				label: "Loading inbox",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading inbox", shape: "rows", count: 5 })),
 				copy: { Unreachable: "Couldn’t load your inbox." },
 				retry: InboxPageMessage.ClickedRetry(),

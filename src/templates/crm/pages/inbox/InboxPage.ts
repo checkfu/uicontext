@@ -161,6 +161,7 @@ export const InboxPageNoDeps = Html.component({
 			),
 			QueryView(h, h.queries.emails, {
 				label: "Loading emails",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading emails", shape: "rows", count: 8 })),
 				isEmpty: () => shown.length === 0,
 				empty: () => EmptyState(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." }),

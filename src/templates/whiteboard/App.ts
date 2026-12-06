@@ -103,11 +103,12 @@ export const WhiteboardNoDeps = Html.component({
 		const section = sectionOf(route)
 		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
 		const body = route._tag === "NotFound"
-			? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 			: AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "BoardNotFound")
-				? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+				? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 				: QueryView(h, result, {
 					label: "Opening the board",
+					fill: true,
 					loading: () => h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening the board", shape: "block" })),
 					copy: { Unreachable: "Couldn’t load this board." },
 					retry: WhiteboardMessage.ClickedRetry(),
@@ -117,7 +118,7 @@ export const WhiteboardNoDeps = Html.component({
 						onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : WhiteboardMessage.RequestedNewBoard()),
 					}),
 				})
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(body)
+		return h.div.attrs(sx(frame.root, frame.column)).onMount(FollowLinks()).children(body)
 	},
 })
 

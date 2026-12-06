@@ -61,6 +61,7 @@ export const ReturnsPageNoDeps = Html.component({
 		),
 		QueryView(h, h.queries.returns, {
 			label: "Loading returns",
+			fill: true,
 			loading: () => SkeletonGroup(h, { label: "Loading returns" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }))),
 			isEmpty: (returns) => returns.length === 0,
 			empty: () => EmptyState(h, { heading: "h3", title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] }),

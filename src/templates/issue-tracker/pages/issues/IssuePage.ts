@@ -464,6 +464,7 @@ export const IssuePageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })
 				: AsyncResult.isSuccess(result) ? detail(result.value) : QueryView(h, result, {
 				label: "Loading issue",
+				fill: true,
 				loading: () => SkeletonList(h, { label: "Loading issue", shape: "text", count: 6 }),
 				copy: { Unreachable: "Couldn’t load this issue." },
 				retry: IssuePageMessage.ClickedRetry(),

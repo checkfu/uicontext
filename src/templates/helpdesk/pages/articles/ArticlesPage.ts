@@ -122,6 +122,7 @@ export const ArticlesPageNoDeps = Html.component({
 				),
 				QueryView(h, result, {
 					label: "Loading articles",
+					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading articles", shape: "rows", count: 8 }),
 					isEmpty: (all) => all.length === 0,
 					empty: () => EmptyState(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] }),

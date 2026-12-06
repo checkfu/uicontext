@@ -631,6 +631,7 @@ export const WorkspacePageNoDeps = Html.component({
 				? EmptyState(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
 				: QueryView(h, result, {
 					label: "Loading workspace",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workspace", shape: "rows", count: 6 })),
 					copy: { Unreachable: "Couldn’t load this workspace." },
 					retry: WorkspacePageMessage.ClickedRetry(),

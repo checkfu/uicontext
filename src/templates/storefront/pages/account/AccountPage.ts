@@ -55,6 +55,7 @@ export const AccountPageNoDeps = Html.component({
 	update: { ClickedRetry: ($) => $.run(ReloadStore.make()) },
 	view: (h) => AccountFrame(h, "orders", QueryView(h, h.queries.orders, {
 		label: "Loading your orders",
+		fill: true,
 		loading: () => SkeletonGroup(h, { label: "Loading your orders" }).children(h.div.attrs(sx(styles.loading)).children([0, 1, 2].map((i) => Skeleton(h, { style: styles.box }).key(String(i))))),
 		isEmpty: (orders) => orders.length === 0,
 		empty: () => EmptyState(h, { heading: "h2", title: "No orders yet", hint: "When you buy something, it shows here with its tracking.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] }),

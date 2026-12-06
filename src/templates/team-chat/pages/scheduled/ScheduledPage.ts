@@ -160,6 +160,7 @@ export const ScheduledPageNoDeps = Html.component({
 			),
 			QueryView(h, result, {
 				label: "Loading scheduled messages",
+				fill: true,
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading scheduled messages", shape: "rows", count: 3 })),
 				isEmpty: () => all.length === 0,
 				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." })),

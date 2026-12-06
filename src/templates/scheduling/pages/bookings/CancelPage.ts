@@ -71,6 +71,7 @@ export const CancelPageNoDeps = Html.component({
 				: millis(booking.end) < millis(h.props.now) ? "This meeting already happened." : undefined
 		const content = QueryView(h, loaded, {
 			label: "Loading the booking",
+			fill: true,
 			loading: () => h.p.attrs({ role: "status" }).children("Loading…"),
 			copy: { Unreachable: "Couldn’t load this booking." },
 			retry: CancelPageMessage.ClickedRetry(),

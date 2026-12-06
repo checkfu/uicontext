@@ -107,6 +107,7 @@ export const SearchPageNoDeps = Html.component({
 				),
 				unreachable && QueryView(h, h.queries.customers, {
 					label: "Loading accounts",
+					fill: true,
 					copy: { Unreachable: "Couldn’t load accounts to search." },
 					retry: SearchPageMessage.ClickedRetry(),
 					ready: () => null,

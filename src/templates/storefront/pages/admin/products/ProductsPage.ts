@@ -139,6 +139,7 @@ export const ProductsPageNoDeps = Html.component({
 				),
 				QueryView(h, h.queries.products, {
 					label: "Loading products",
+					fill: true,
 					loading: table,
 					copy: { Unreachable: "Couldn’t load products." },
 					retry: ProductsPageMessage.ClickedRetry(),

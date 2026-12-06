@@ -164,6 +164,7 @@ export const ArticlePageNoDeps = Html.component({
 				? EmptyState(h, { heading: "h2", title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })
 				: QueryView(h, result, {
 					label: "Loading article",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.pane)).children(SkeletonList(h, { label: "Loading article", shape: "text", count: 8 })),
 					copy: { Unreachable: "Couldn’t load this article." },
 					retry: ArticlePageMessage.ClickedRetry(),

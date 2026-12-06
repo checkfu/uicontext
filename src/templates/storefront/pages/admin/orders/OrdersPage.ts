@@ -110,6 +110,7 @@ export const OrdersPageNoDeps = Html.component({
 				})),
 				QueryView(h, h.queries.orders, {
 					label: "Loading orders",
+					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 })),
 					isEmpty: () => rows.length === 0,
 					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, {
