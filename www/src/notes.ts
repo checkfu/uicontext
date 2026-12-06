@@ -212,6 +212,10 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"A radio group and one Tab stop: the arrow keys move and pick, and screen readers hear \"radio, 2 of 3\".",
 		"The group is named by `label`; the sliding indicator and any icons are hidden from screen readers.",
 	],
+	"page-keys": [
+		"A key someone types into a field, an editor or a role=textbox stays a letter, and keys pressed inside a dialog, menu or popover stay theirs.",
+		"Shortcuts are single keys, so name each one where people see the action (a Kbd beside it, or in the command menu) for those who can't find them otherwise.",
+	],
 	kbd: [
 		"A combination is a `<kbd>` of `<kbd>`s. The caps show symbols, and screen readers hear words instead: \"Command K\", never \"⌘ K\".",
 		"`mod` shows ⌘ on a Mac and Ctrl elsewhere, and is spoken to match.",

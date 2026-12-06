@@ -17,7 +17,7 @@ export const CommandItem = Schema.Struct({
 	parent: Schema.optional(Schema.String),
 	/** other words that find it: ["assign", "owner"] */
 	keywords: Schema.optional(Schema.Array(Schema.String)),
-	/** its shortcut, key by key: ["G", "I"] or ["⌘", "⇧", "C"] */
+	/** its shortcut, key by key: ["G", "I"] or ["⌘", "⇧", "C"]. The menu shows it; bind the keys with `pageKeys` (PageKeys.ts) */
 	shortcut: Schema.optional(Schema.Array(Schema.String)),
 	glyph: Schema.optional(Glyph),
 	/** a quiet detail on the right: the current value, a count */
