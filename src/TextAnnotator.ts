@@ -341,11 +341,16 @@ export const TextAnnotator = Html.component({
 			)
 			open = null
 		}
+		// words and spans are in order and don't overlap: walk them alongside the edges, once
+		let w = 0
+		let sp = 0
 		for (let e = 0; e < edges.length - 1; e++) {
 			const from = edges[e]!
 			const to = edges[e + 1]!
-			const wi = all.findIndex((w) => w.start <= from && w.end >= to)
-			const span = spans.find((sp) => sp.start <= from && sp.end >= to)
+			while (w < all.length && all[w]!.end < to) w++
+			while (sp < spans.length && spans[sp]!.end < to) sp++
+			const wi = w < all.length && all[w]!.start <= from ? w : -1
+			const span = sp < spans.length && spans[sp]!.start <= from ? spans[sp] : undefined
 			const piece = props.text.slice(from, to)
 			const node = wi === -1
 				? piece
