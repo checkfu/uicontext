@@ -46,7 +46,7 @@ export const TaskFilters = Html.component({
 				// one list stays in place and only its rows change
 				panelMode: "shared",
 				items: [
-					{ value: "open", label: `Open ${shown("open").length}` },
+					{ value: "open", label: "Open", count: shown("open").length },
 					{ value: "mine", label: "Mine" },
 					{ value: "done", label: "Done" },
 					{ value: "archived", label: "Archived", disabled: true },

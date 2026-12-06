@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Tabs as HeadlessTabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
+import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
@@ -10,6 +11,8 @@ export interface TabItem<V extends string> {
 	readonly value: V
 	readonly label: string
 	readonly glyph?: string | undefined
+	/** How many it holds, after the label: unread mail, open runs. None shows for 0. */
+	readonly count?: number | undefined
 	readonly disabled?: boolean | undefined
 	/** Keep this tab's panel mounted while another tab is selected. */
 	readonly keepMounted?: boolean | undefined
@@ -81,6 +84,31 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
+	// underline: tabs along a rule, the current one marked by a bar under it, for a page's sections
+	underToolbar: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	underScroller: { paddingBlockEnd: 0, marginBlockEnd: 0 },
+	underList: { gap: space.lg, padding: 0, borderRadius: 0, backgroundColor: "transparent", boxShadow: "none" },
+	underTab: {
+		minHeight: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": `calc(${density.control} + 12px)` },
+		paddingInline: 0,
+		borderRadius: 0,
+		boxShadow: { default: "inset 0 -2px 0 transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `inset 0 -2px 0 ${color.line}` } },
+		outlineOffset: -2,
+	},
+	underCurrent: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },
+	count: {
+		display: "inline-grid",
+		placeItems: "center",
+		minWidth: 18,
+		height: 18,
+		paddingInline: 5,
+		borderRadius: corner.pill,
+		backgroundColor: color.hover,
+		color: color.muted,
+		fontSize: font.xs,
+		fontVariantNumeric: "tabular-nums",
+	},
+	countCurrent: { backgroundColor: color.fg, color: color.panel },
 })
 
 /**
@@ -147,6 +175,8 @@ export const Tabs = <
 		readonly actions?: A
 		/** Content between the tab row and the panels, such as a toolbar. */
 		readonly beforePanels?: B
+		/** `segmented` by default: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections. */
+		readonly variant?: "segmented" | "underline" | undefined
 		/** StyleX styles for the root. */
 		readonly style?: Style
 		/** StyleX styles for the row that holds the tabs and actions. */
@@ -157,6 +187,8 @@ export const Tabs = <
 		readonly tabStyle?: Style
 		/** StyleX styles for the selected tab, applied last. */
 		readonly currentStyle?: Style
+		/** StyleX styles for each panel, as to let one fill a page. */
+		readonly panelStyle?: Style
 	},
 ) =>
 	HeadlessTabs(h, {
@@ -176,20 +208,28 @@ export const Tabs = <
 		},
 		view: (tabs) => {
 			const shared = options.panelMode === "shared"
+			const under = options.variant === "underline"
 			return tabs.root(h.div.attrs(sx(styles.root, options.style))).children(
-				h.div.attrs(sx(styles.toolbar, options.toolbarStyle)).children(
-					h.div.attrs(sx(styles.scroller)).onMount(FollowSelected({ value: options.value })).children(
-					tabs.list(h.div.attrs({ "aria-label": options.label, ...sx(styles.list, options.listStyle) })).children(
-						options.items.map(({ value, label, glyph }) => {
+				h.div.attrs(sx(styles.toolbar, under && styles.underToolbar, options.toolbarStyle)).children(
+					h.div.attrs(sx(styles.scroller, under && styles.underScroller)).onMount(FollowSelected({ value: options.value })).children(
+					tabs.list(h.div.attrs({ "aria-label": options.label, ...sx(styles.list, under && styles.underList, options.listStyle) })).children(
+						options.items.map(({ value, label, glyph, count }) => {
 							const current = value === options.value
 							return tabs
 								.tab({
 									element: h.button.attrs(
-										sx(styles.tab, current && styles.current, options.tabStyle, current && options.currentStyle),
+										sx(
+											styles.tab, under && styles.underTab, current && (under ? styles.underCurrent : styles.current),
+											options.tabStyle, current && options.currentStyle,
+										),
 									),
 									value,
 								})
-								.children(glyph !== undefined && h.span.attr("aria-hidden", "true").children(glyph), label)
+								.children(
+									glyph !== undefined && h.span.attr("aria-hidden", "true").children(glyph),
+									label,
+									count !== undefined && count > 0 && h.span.attrs(sx(styles.count, current && styles.countCurrent)).children(formatNumber(count)),
+								)
 						}),
 					),
 					),
@@ -197,7 +237,7 @@ export const Tabs = <
 				),
 				options.beforePanels,
 				options.items.map(({ value }) => {
-					const panel = tabs.panel({ element: h.div, value })
+					const panel = tabs.panel({ element: h.div.attrs(sx(options.panelStyle)), value })
 					return shared
 						? panel
 								?.key(value === options.value ? "shared-panel" : `inactive:${value}`)

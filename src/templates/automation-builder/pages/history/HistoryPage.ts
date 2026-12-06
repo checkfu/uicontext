@@ -15,6 +15,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 
 import { UsageMeter } from "../../../../Usage.ts"
 import { Sheet } from "../../../../Sheet.ts"
+import { Tabs } from "../../../../Tabs.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -52,6 +53,7 @@ export const HistoryPageMessage = UiSchema.TaggedEnum({
 	PickedWorkflow: { workflow: Schema.String },
 	PickedRange: { range: Schema.String },
 	ClickedClearFilters: {},
+	PickedTab: { tab: Schema.Literals(["runs", "usage"]) },
 	OpenedRun: { id: Schema.String },
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
 	RequestedReplayFromStep: { run: Schema.String, step: Schema.String },
@@ -132,12 +134,9 @@ export class DeleteHistoryRuns extends Command.Service<DeleteHistoryRuns>()("aut
 const stacked = "@container (max-width: 960px)"
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	tab: { display: "inline-flex", alignItems: "center", minHeight: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 44 }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
-		transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	tabOn: { color: color.fg, borderBottomColor: color.fg },
+	tabs: { paddingInline: { default: space.xl, [narrow]: space.lg } },
+	page: { flexGrow: 1, minHeight: 0, gap: 0 },
+	panel: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.md, paddingInline: { default: space.xl, [narrow]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	select: { width: { default: "auto", [narrow]: "100%" }, minWidth: { default: "10rem", [narrow]: 0 }, maxWidth: { default: "16rem", [narrow]: "none" }, flexGrow: { default: 0, [narrow]: 1 }, height: density.control, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
@@ -211,6 +210,7 @@ const HistoryPageAgent = Agent.contract({
 		PickedWorkflow: { description: "Show one workflow's runs, by id; empty for all" },
 		PickedRange: { description: "Show runs from the past day, week or month; empty for all time" },
 		ClickedClearFilters: { description: "Show every run" },
+		PickedTab: { description: "Show the runs or this month's task usage" },
 		OpenedRun: { description: "Open a run beside the list, by id" },
 		RequestedReplayFromStep: { description: "Replay a run from one of its steps, by run and step id" },
 		ToggledAutoreplay: { description: "Turn autoreplay on or off for the workspace" },
@@ -277,6 +277,7 @@ export const HistoryPageNoDeps = Html.component({
 			case "PickedWorkflow": return $.run(go(withSearch(search, "workflow", message.workflow)))
 			case "PickedRange": return $.run(go(withSearch(search, "range", message.range)))
 			case "ClickedClearFilters": return $.run(go(search.tab === undefined ? {} : { tab: search.tab }))
+			case "PickedTab": return $.run(go(message.tab === "runs" ? {} : { tab: message.tab }))
 			case "OpenedRun": return $.run(go({ ...search, run: message.id }))
 			case "RequestedReplay":
 				return $.model.busy ? $.model : $.evolve({ busy: true, notice: null }).run(ReplayHistory.make({ runs: pairs(message.ids), from: message.from, at: now }).pipe(Command.afterRefetch("3 seconds")))
@@ -333,7 +334,6 @@ export const HistoryPageNoDeps = Html.component({
 		const selectedId = AsyncResult.isSuccess(selected) && selected.value !== null ? selected.value.run.id : null
 		const selectedWorkflow = AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value : undefined
 		const usageTab = search.tab === "usage"
-		const tabHref = (tab: "runs" | "usage") => WorkflowRoute.print(WorkflowRoute.History({ search: tab === "runs" ? {} : { tab } }))
 		const chips = [
 			search.status !== undefined && { key: "status", label: `Outcome: ${statusWords[search.status]}`, clear: HistoryPageMessage.PickedStatus({ status: "" }) },
 			search.workflow !== undefined && { key: "workflow", label: `Workflow: ${workflows.find((w) => w.id === search.workflow)?.title ?? search.workflow}`, clear: HistoryPageMessage.PickedWorkflow({ workflow: "" }) },
@@ -358,12 +358,18 @@ export const HistoryPageNoDeps = Html.component({
 				actions: [Button(h, { size: "sm" }).attrs({ "aria-label": "Notification settings" }).on("click", HistoryPageMessage.ClickedNotifications())
 					.children(FrameIcon(h, "bell"), h.span.attrs(sx(styles.label)).children("Notifications"))],
 			}),
-			h.nav.attrs({ "aria-label": "Run history", ...sx(styles.tabs) }).children(
-				h.a.attrs({ href: tabHref("runs"), "aria-current": usageTab ? undefined : "page", ...sx(styles.tab, !usageTab && styles.tabOn) }).children("Runs"),
-				h.a.attrs({ href: tabHref("usage"), "aria-current": usageTab ? "page" : undefined, ...sx(styles.tab, usageTab && styles.tabOn) }).children("Task usage"),
-			),
-			model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),
-			usageTab
+			Tabs(h, {
+				label: "Run history",
+				variant: "underline",
+				value: usageTab ? "usage" : "runs",
+				items: [{ value: "runs", label: "Runs", count: entries.length }, { value: "usage", label: "Task usage" }],
+				onChange: (tab) => HistoryPageMessage.PickedTab({ tab }),
+				panelMode: "shared",
+				style: styles.page,
+				toolbarStyle: styles.tabs,
+				panelStyle: styles.panel,
+				beforePanels: model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),
+				panel: (tab) => tab === "usage"
 				? UsageTab(h, h.queries.usage, now, retry)
 				: [
 					h.div.key("filters").attrs({ role: "group", "aria-label": "Filter runs", ...sx(styles.filters) }).children(
@@ -419,6 +425,7 @@ export const HistoryPageNoDeps = Html.component({
 						),
 					),
 				],
+			}),
 			Sheet(h, {
 				key: "notifications", open: model.notifications, title: "Notifications", size: "sm",
 				description: "Who hears about a failed run, and how.",
