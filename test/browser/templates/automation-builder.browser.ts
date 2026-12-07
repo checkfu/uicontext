@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser"
 import { AutomationBuilder } from "../../../src/templates/automation-builder/App.ts"
 import { WorkflowRoute } from "../../../src/templates/automation-builder/routes.ts"
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
-import { find, mount, until } from "../harness.ts"
+import { find, mount, spokenName, until } from "../harness.ts"
 
 // The workflow builder as a whole app on its in-memory Router: the list, a workflow's editor and
 // its run history; adding a step through the catalog, mapping data into it and testing it; the
@@ -37,7 +37,7 @@ describe("workflow builder template", () => {
 		await until(() => text(root).includes("Load older runs"), "the history shows its first page")
 		const rows = () => root.querySelectorAll("tbody tr").length
 		const before = rows()
-		await userEvent.click([...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Load older runs")!)
+		await userEvent.click([...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => spokenName(b) === "Load older runs")!)
 		await until(() => rows() > before, "older runs show")
 		dispose()
 		const down = start(lead, 1280, true)

@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { SessionTimeoutWorstCase } from "../../www/src/examples/session-timeout/worst-case.ts"
-import { mount, until } from "./harness.ts"
+import { mount, spokenName, until } from "./harness.ts"
 
 // Session timeout by real input: the warning takes focus and counts down, Escape asks to stay, and
 // the end says so once and offers Sign in again.
@@ -11,7 +11,7 @@ afterEach(async () => {
 	for (const m of mounted.splice(0)) await m.dispose()
 })
 
-const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === text && b.checkVisibility())
+const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => spokenName(b) === text && b.checkVisibility())
 const dialog = () => [...document.querySelectorAll<HTMLElement>("[role=alertdialog]")].find((d) => d.checkVisibility())
 
 it("counts down in the reader's digits and asks to stay on Escape", async () => {
