@@ -27,7 +27,10 @@ import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
 import { Calendar } from "../../src/native/Calendar.ts"
 import { Comments } from "../../src/native/Comments.ts"
+import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
+import { ConversationView } from "../../src/native/Conversation.ts"
+import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Members } from "../../src/native/Members.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../src/native/Messaging.ts"
@@ -121,6 +124,16 @@ const screen = (...rows: ReadonlyArray<Draw>): Demo => ({ view: (h) => h.view.st
 
 const row = (...items: ReadonlyArray<Draw>): Draw => (h) => h.view.style(styles(themeOf(h)).row).children(...items.map((item) => item(h)))
 
+/** ChatScreen's layout, a thread over a pinned composer, without the keyboard a drawing has no device for. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const chatScreen = (h: Native.H<Message>, thread: Native.NoTextInput<Message, any>, composer: Native.NoTextInput<Message, any>) => {
+	const t = themeOf(h)
+	return h.view.style({ flex: 1 }).children(
+		h.view.style({ flex: 1 }).children(thread),
+		h.view.style({ borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, paddingHorizontal: t.space.md, paddingVertical: t.space.sm }).children(composer),
+	)
+}
+
 /** A stateful piece, optionally pressed into a state first. */
 const scene = (view: Draw, act?: Demo["act"]): Demo => (act === undefined ? { view } : { view, act })
 
@@ -199,6 +212,22 @@ export const PhoneRoute = Route.union({ Home: Route.make("/"), Issues: Route.mak
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const alan: Actor = { id: "alan", name: "Alan Turing", kind: "person" }
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
+
+const chat = [
+	{ id: "c1", actor: ada, body: "Which invoices are still unpaid?", at: "2026-12-07T09:12:00Z" },
+	{ id: "c2", actor: scout, body: "Three are past due:\n\n- **#1042** Northwind, $1,280, 12 days\n- **#1047** Bluefin, $640, 5 days\n- **#1051** Cedar & Pine, $2,150, 2 days\n\nWant me to send reminders?", at: "2026-12-07T09:12:20Z",
+		reasoning: { seconds: 4 } },
+	{ id: "c3", actor: ada, body: "Yes, but not to Cedar & Pine yet.", at: "2026-12-07T09:13:00Z" },
+]
+
+const channel = [
+	{ id: "m1", actor: alan, body: "Deploy is green. Anyone seeing the login loop still?", at: "2026-12-07T08:40:00Z",
+		reactions: [{ emoji: "👀", count: 2, mine: false, names: ["Ada", "Scout"] }] },
+	{ id: "m2", actor: scout, body: "Checked 40 sessions since the deploy: none looped.", at: "2026-12-07T08:42:00Z",
+		status: { status: "succeeded" as const, label: "Checked sessions", detail: "40 of 40" },
+		replies: { count: 2, participants: [ada, alan], lastAt: "2026-12-07T08:51:00Z" } },
+	{ id: "m3", actor: ada, body: "Closing ENG-41 then. Thanks @Scout.", at: "2026-12-07T08:55:00Z" },
+]
 
 const board: BoardProps = {
 	label: "Tasks",
@@ -523,12 +552,13 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => Button(h, { label: "Share", onPress: noop }),
 		(h) => Popover(h, { id: "share", open: true, label: "Share", onOpenChange: none, children: [h.text.children("Anyone with the link can view.")] }),
 	),
-	glyphs: screen(row(
-		(h) => GlyphView(h, { _tag: "Ring", color: "#5e6ad2", progress: 0.5, label: "In progress" }, 24),
-		(h) => GlyphView(h, { _tag: "Bars", level: 2, label: "High" }, 24),
-		(h) => GlyphView(h, { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false, presence: "away" }, 24),
-		(h) => GlyphView(h, { _tag: "Swatch", color: "#e5484d" }, 24),
-	)),
+	// each with what it stands for, as a row in a list shows it
+	glyphs: screen(
+		row((h) => GlyphView(h, { _tag: "Ring", color: "#5e6ad2", progress: 0.5, label: "In progress" }, 20), (h) => h.text.children("In progress")),
+		row((h) => GlyphView(h, { _tag: "Bars", level: 2, label: "High" }, 20), (h) => h.text.children("High priority")),
+		row((h) => GlyphView(h, { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false, presence: "away" }, 20), (h) => h.text.children("Ada Lovelace, away")),
+		row((h) => GlyphView(h, { _tag: "Swatch", color: "#e5484d" }, 20), (h) => h.text.children("Bug")),
+	),
 	combobox: padded((h) => Combobox(h, { props: { name: "Status", options: [status("todo", "Todo", 0), status("doing", "In progress", 0.5), status("done", "Done", 1)], selected: "todo", empty: status("none", "No status", 0) } }), press("Status: Todo")),
 	gallery: scene((h) => Gallery(h, { props: projects })),
 	lightbox: scene((h) => Lightbox(h, { props: photos }), press("Hall, open full size")),
@@ -541,22 +571,34 @@ export const demos: Readonly<Record<string, Demo>> = {
 			{ term: "Placed", value: "Nov 30, 2026" },
 		],
 	})),
-	settings: screen((h) => SettingsBody(h, {
-		title: "Notifications",
-		lead: "Choose what reaches you.",
-		children: [
-			SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", children: Switch(h, { checked: true, label: "Weekly digest", onToggle: none }) }),
-			SettingsSaveBar(h, { state: "dirty", changes: 1, onSave: noop, onDiscard: noop }),
-		],
-	})),
+	// the save bar sits under the scroll, as a screen pins it
+	settings: scene((h) => h.view.style({ flex: 1 }).children(
+		SettingsBody(h, {
+			title: "Notifications",
+			lead: "Choose what reaches you.",
+			children: [
+				SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", children: Switch(h, { checked: true, label: "Weekly digest", onToggle: none }) }),
+			],
+		}),
+		SettingsSaveBar(h, { state: "dirty", changes: 1, onSave: noop, onDiscard: noop }),
+	)),
 	"setting-list": padded((h) => SettingList(h, { props: { label: "Email", items: settings } })),
 	"date-picker": padded((h) => DatePicker(h, { props: { label: "Due date", value: "2026-12-09", today: "2026-12-07", locale: "en-US" } })),
 	"time-picker": padded((h) => TimePicker(h, { props: { label: "Start", value: "09:30", locale: "en-US", step: 900 } })),
 	"command-menu": padded((h) => CommandMenu(h, { props: { commands, trigger: "Search" } }), press("Search")),
 	// the toaster's body is the app's; drawn here as one view
 	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as never, press("Archive")),
-	composer: scene((h) => h.view.style({ flex: 1, justifyContent: "flex-end" }).children(Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }))),
+	composer: scene((h) => chatScreen(h, h.view, Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }))),
 	members: padded((h) => Members(h, { props: members })),
+	conversation: scene((h) => chatScreen(h,
+		ConversationView(h, { props: { messages: chat, me: ada.id, label: "Scout", locale: "en-US", timeZone: "UTC" } }),
+		Composer(h, { props: { label: "Message Scout", mentionables: [scout, alan] } }),
+	)),
+	channel: scene((h) => chatScreen(h,
+		Channel(h, { props: { label: "#eng", messages: channel, me: ada.id, locale: "en-US", timeZone: "UTC", now: "2026-12-07T10:00:00Z" } }),
+		Composer(h, { props: { label: "Message #eng", mentionables: [scout, alan] } }),
+	)),
+	markdown: padded((h) => Prose(h, { props: { text: "## Release notes\n\nLogin no longer **loops** after a password reset. See [ENG-41](https://example.com) for the fix.\n\n1. Sign out everywhere\n2. Reset the password\n3. Sign in once\n\n- [x] Tests\n- [ ] Docs\n\n> Ship it Friday.\n\n`retry: 3`" } })),
 	reactions: screen((h) => Reactions(h, {
 		reactions: [{ emoji: "👍", count: 2, mine: true, names: ["Ada", "Ben"] }, { emoji: "🎉", count: 1, mine: false, names: ["Cy"] }],
 		onToggle: none,
