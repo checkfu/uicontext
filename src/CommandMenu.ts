@@ -87,6 +87,7 @@ const silent = () => Component.noop
  */
 const FocusPageHeading = Command.make("CommandMenu.FocusPageHeading", {}, () =>
 	Effect.sync(() => {
+		if (typeof requestAnimationFrame === "undefined") return
 		let frames = 0
 		const attempt = () => {
 			const active = document.activeElement
