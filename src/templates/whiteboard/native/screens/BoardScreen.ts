@@ -4,7 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { parseHex } from "../../../../canvas/Color.ts"
+import { defaultInk, defaultSticky, inkOn, parseHex } from "../../../../canvas/Color.ts"
 import { Camera, fitWidth, panBy, stepZoom, zoomAt, zoomLabel } from "../../../../canvas/Camera.ts"
 import { type Box, boxFromPoints, union } from "../../../../canvas/Geometry.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, kindName, type SceneIndex, type Shape } from "../../../../canvas/Scene.ts"
@@ -18,7 +18,7 @@ import { Drawing, Icon, Shape as Path } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { isLightHex, wrapText } from "../../components/exportSvg.ts"
+import { wrapText } from "../../components/exportSvg.ts"
 import { type Board, BoardThread } from "../../domain/Board.ts"
 import { GetBoard } from "../../queries/GetBoard.ts"
 import { SaveThreads } from "../commands.ts"
@@ -58,7 +58,6 @@ type BoardModel = typeof BoardModel.Type
 
 // the board is paper: its colors were picked on white, so it stays light in dark mode too
 const PAPER = "#FAFAF9"
-const INK = "#1E1E1E"
 // room around a shape's path for its stroke and a sketch's wobble
 const PAD = 12
 
@@ -144,7 +143,7 @@ const drawShape = (h: H, theme: Theme, index: SceneIndex, s: Shape, o: { readonl
 		const [a, b] = connectorEnds(index, s)
 		const via = connectorVia(s)
 		const path = routePath(a, b, s.route, via)
-		const color = ink ?? INK
+		const color = ink ?? defaultInk
 		const heads = [headPath(s.startHead ?? "none", path.after, a, width), headPath(s.endHead ?? (s.kind === "arrow" ? "arrow" : "none"), path.before, b, width)].filter((x) => x.d !== "")
 		const area = union([a, b, ...(via ?? [])].map((p) => boxFromPoints(p, p)))!
 		const box = { x: area.x - PAD * 4, y: area.y - PAD * 4, w: area.w + PAD * 8, h: area.h + PAD * 8 }
@@ -191,20 +190,19 @@ const drawShape = (h: H, theme: Theme, index: SceneIndex, s: Shape, o: { readonl
 			const size = s.font?.size ?? 16
 			const align = s.font?.align ?? "left"
 			return [press({ x: s.x, y: s.y, w: s.w, h: s.h }, [
-				h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.3), color: fill ?? INK, textAlign: align, fontWeight: (s.font?.weight ?? 400) >= 600 ? "600" : "400" }).children(wrapText(s.text ?? "", s.w, size).join("\n")),
+				h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.3), color: fill ?? defaultInk, textAlign: align, fontWeight: (s.font?.weight ?? 400) >= 600 ? "600" : "400" }).children(wrapText(s.text ?? "", s.w, size).join("\n")),
 			], { ...turn, ...ring })]
 		}
 		case "sticky": {
 			const size = s.font?.size ?? 18
-			const color = fill ?? "#FFE58F"
-			const light = isLightHex(hexOf(s.fills) ?? "#FFE58F")
+			const color = fill ?? defaultSticky
 			const height = Math.max(s.h, stickyHeight(s, s.text ?? ""))
 			return [press({ x: s.x, y: s.y, w: s.w, h: height }, [
-				h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.35), color: light ? "#18181B" : "#FFFFFF", textAlign: "center" }).children(s.text ?? ""),
+				h.text.style({ fontSize: size, lineHeight: size * (s.font?.lineHeight ?? 1.35), color: inkOn(hexOf(s.fills) ?? defaultSticky), textAlign: "center" }).children(s.text ?? ""),
 			], { ...turn, backgroundColor: color, borderRadius: 2, padding: 16, justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2, ...ring })]
 		}
 		case "draw": {
-			const color = ink ?? INK
+			const color = ink ?? defaultInk
 			const points = s.points ?? []
 			const d = s.highlight === true ? points.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x} ${y}`).join(" ") : inkOutline(points, inkSize(width))
 			const pad = width * 2 + PAD

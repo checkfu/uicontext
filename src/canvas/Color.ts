@@ -71,3 +71,10 @@ export const isLight = (hex: string) => {
 	if (c === null) return true
 	return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255 > 0.6
 }
+
+/** What the canvas paints where a shape names no color: its ink, and a sticky note's paper. */
+export const defaultInk = "#18181B"
+export const defaultSticky = "#FFE58F"
+
+/** The text color that reads on a fill: the default ink on a light one, white on a dark one. */
+export const inkOn = (fill: string) => (isLight(fill) ? defaultInk : "#FFFFFF")

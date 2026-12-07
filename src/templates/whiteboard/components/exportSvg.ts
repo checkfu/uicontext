@@ -1,4 +1,4 @@
-import { toCss } from "../../../canvas/Color.ts"
+import { defaultInk, defaultSticky, inkOn, toCss } from "../../../canvas/Color.ts"
 import { type Box, union } from "../../../canvas/Geometry.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "../../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "../../../canvas/Sketch.ts"
@@ -24,14 +24,6 @@ const n = (v: number) => String(Math.round(v * 100) / 100)
 const paint = (paints: Shape["fills"]) => {
 	const p = (paints ?? []).filter((x) => x.visible !== false).at(-1)
 	return p === undefined ? null : toCss(p.color, p.opacity ?? 1)
-}
-
-export const isLightHex = (hex: string) => {
-	const m = /^#?([0-9a-f]{6})/iu.exec(hex)
-	if (m === null) return true
-	const v = Number.parseInt(m[1]!, 16)
-	const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255
-	return 0.299 * r + 0.587 * g + 0.114 * b > 150
 }
 
 /** Wraps text into lines that fit `width` at `size`, by an average glyph width: what the canvas shows. */
@@ -75,7 +67,7 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 		const [a, b] = connectorEnds(index, s)
 		const via = connectorVia(s)
 		const path = routePath(a, b, s.route, via)
-		const color = ink ?? "#1E1E1E"
+		const color = ink ?? defaultInk
 		const heads = [headPath(s.startHead ?? "none", path.after, a, width), headPath(s.endHead ?? (s.kind === "arrow" ? "arrow" : "none"), path.before, b, width)]
 			.filter((h) => h.d !== "")
 			.map((h) => `<path d="${h.d}" fill="${h.filled ? color : "none"}" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")
@@ -113,20 +105,20 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 			const align = s.font?.align ?? "left"
 			const x = align === "center" ? s.w / 2 : align === "right" ? s.w : 0
 			const lines = wrapText(s.text ?? "", s.w, size)
-			return `<g ${at}${opacity}>${textBlock(lines, x, (lh - size) / 2, size, lh, align === "center" ? "middle" : align === "right" ? "end" : "start", fill ?? "#1E1E1E", familyOf(s, o.sketch), s.font?.weight ?? 400)}</g>${kids}`
+			return `<g ${at}${opacity}>${textBlock(lines, x, (lh - size) / 2, size, lh, align === "center" ? "middle" : align === "right" ? "end" : "start", fill ?? defaultInk, familyOf(s, o.sketch), s.font?.weight ?? 400)}</g>${kids}`
 		}
 		case "sticky": {
 			const size = s.font?.size ?? 18
 			const lh = size * (s.font?.lineHeight ?? 1.35)
-			const color = fill ?? "#FFE58F"
+			const color = fill ?? defaultSticky
 			const lines = wrapText(s.text ?? "", s.w - 32, size)
 			const h = Math.max(s.h, stickyHeight(s, s.text ?? ""))
 			const top = Math.max(16, (h - lines.length * lh) / 2)
 			return `<g ${at}${opacity}><rect y="3" width="${n(s.w)}" height="${n(h)}" fill="#000" opacity="0.08" rx="2"/><rect width="${n(s.w)}" height="${n(h)}" fill="${color}" rx="2"/>${
-				textBlock(lines, s.w / 2, top + (lh - size) / 2, size, lh, "middle", isLightHex(color) ? "#18181B" : "#FFFFFF", familyOf(s, o.sketch), s.font?.weight ?? 400)}</g>${kids}`
+				textBlock(lines, s.w / 2, top + (lh - size) / 2, size, lh, "middle", inkOn(color), familyOf(s, o.sketch), s.font?.weight ?? 400)}</g>${kids}`
 		}
 		case "draw": {
-			const color = ink ?? "#1E1E1E"
+			const color = ink ?? defaultInk
 			if (s.highlight === true) {
 				const d = (s.points ?? []).map(([x, y], i) => `${i === 0 ? "M" : "L"}${n(x)} ${n(y)}`).join(" ")
 				return `<g ${at}${opacity}><path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/></g>`

@@ -15,7 +15,7 @@ import {
 	wheelZoom, zoomAt, zoomLabel,
 } from "./Camera.ts"
 import { canvasColor } from "./canvas.stylex.ts"
-import { isLight, parseHex, toCss } from "./Color.ts"
+import { defaultInk, defaultSticky, inkOn, isLight, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, inkPath, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import {
 	ancestorsOf, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, connectorVia, create, Dash, descendantsOf, FillStyle,
@@ -633,14 +633,14 @@ const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Bo
 					...(style.fillStyle !== undefined && style.fillStyle !== "solid" && { fillStyle: style.fillStyle }), ...faded(style), ...extra,
 				}
 		case "text":
-			return { ...base, text: "", fills: [{ id: `${id}-f`, color: style?.stroke ?? "#18181B" }], font: { ...defaultFont, size: style?.fontSize ?? 16, ...(style?.font !== undefined && { family: style.font }) }, ...faded(style), ...extra }
+			return { ...base, text: "", fills: [{ id: `${id}-f`, color: style?.stroke ?? defaultInk }], font: { ...defaultFont, size: style?.fontSize ?? 16, ...(style?.font !== undefined && { family: style.font }) }, ...faded(style), ...extra }
 		case "sticky":
-			return { ...base, name: "Sticky", text: "", fills: [{ id: `${id}-f`, color: style?.sticky ?? "#FFE58F" }], font: { ...defaultFont, size: 18, lineHeight: 1.35, ...(style?.font !== undefined && { family: style.font }) }, ...extra }
+			return { ...base, name: "Sticky", text: "", fills: [{ id: `${id}-f`, color: style?.sticky ?? defaultSticky }], font: { ...defaultFont, size: 18, lineHeight: 1.35, ...(style?.font !== undefined && { family: style.font }) }, ...extra }
 		case "image":
 			return { ...base, ...extra }
 		default:
 			return {
-				...base, strokes: [{ id: `${id}-s`, color: style?.stroke ?? "#18181B" }], strokeWidth: style?.strokeWidth ?? 2, dash: style?.dash ?? "solid",
+				...base, strokes: [{ id: `${id}-s`, color: style?.stroke ?? defaultInk }], strokeWidth: style?.strokeWidth ?? 2, dash: style?.dash ?? "solid",
 				...((kind === "arrow" || kind === "line") && style?.startHead !== undefined && { startHead: style.startHead }),
 				...((kind === "arrow" || kind === "line") && style?.endHead !== undefined && { endHead: style.endHead }),
 				...faded(style), ...extra,
@@ -1522,7 +1522,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const a = { x: a0.x - ox, y: a0.y - oy }, b = { x: b0.x - ox, y: b0.y - oy }
 		const stroke = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? 2
-		const ink = css(stroke === undefined ? "#18181B" : stroke.color, stroke?.opacity ?? 1)
+		const ink = css(stroke === undefined ? defaultInk : stroke.color, stroke?.opacity ?? 1)
 		const via = connectorVia(s)?.map((p) => ({ x: p.x - ox, y: p.y - oy }))
 		const path = routePath(a, b, s.route, via)
 		const dash = s.dash === "dashed" ? `${width * 3} ${width * 2}` : s.dash === "dotted" ? `0 ${width * 2}` : undefined
@@ -1551,7 +1551,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		const stroke = visiblePaints(s.strokes)[0]
 		const width = s.strokeWidth ?? 2
 		const d = inkPath(s.points ?? [])
-		const ink = css(stroke === undefined ? "#18181B" : stroke.color, stroke?.opacity ?? 1)
+		const ink = css(stroke === undefined ? defaultInk : stroke.color, stroke?.opacity ?? 1)
 		// a whiteboard's pen draws a filled outline that swells and thins with speed
 		const outline = board && s.highlight !== true
 		return h.svg.key(s.id).attrs({ ...attrs, ...sx(styles.svg, place, turn), viewBox: `0 0 ${Math.max(1, s.w)} ${Math.max(1, s.h)}`, preserveAspectRatio: "none", ...(s.opacity !== undefined && s.opacity < 1 && { opacity: String(s.opacity) }) }).children(
@@ -1589,7 +1589,7 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		radiusValue, String(s.opacity ?? 1), fx.filter,
 	)
 	const font = s.font ?? defaultFont
-	const textColor = s.kind === "sticky" ? (isLight(s.fills?.[0]?.color ?? "#FFE58F") ? "#18181B" : "#FFFFFF") : css(visiblePaints(s.fills)[0]?.color ?? "#18181B", visiblePaints(s.fills)[0]?.opacity ?? 1)
+	const textColor = s.kind === "sticky" ? inkOn(s.fills?.[0]?.color ?? defaultSticky) : css(visiblePaints(s.fills)[0]?.color ?? defaultInk, visiblePaints(s.fills)[0]?.opacity ?? 1)
 	const type = s.kind === "text" || s.kind === "sticky"
 		? dyn.type(`${font.family}, ${"Inter, ui-sans-serif, system-ui, sans-serif"}`, px(font.size), String(font.weight), String(font.lineHeight), px(font.letterSpacing), s.kind === "sticky" ? "center" : font.align, textColor)
 		: null
@@ -1869,10 +1869,10 @@ export const CanvasViewport = Html.component({
 				// a new stroke draws as the pointer moves
 				gesture._tag === "Drawing" && h.svg.key("ink").attrs({ ...sx(styles.svg, dyn.place("0px", "0px", "1px", "1px")), width: "1", height: "1", ...(props.drawStyle?.opacity !== undefined && { opacity: String(props.drawStyle.opacity) }) }).children(
 					props.sketch !== undefined && props.tool === "pen"
-						? h.path.attrs({ d: inkOutline(gesture.points, inkSize(props.drawStyle?.strokeWidth ?? 2)), fill: props.drawStyle?.stroke ?? "#18181B", stroke: "none" })
+						? h.path.attrs({ d: inkOutline(gesture.points, inkSize(props.drawStyle?.strokeWidth ?? 2)), fill: props.drawStyle?.stroke ?? defaultInk, stroke: "none" })
 						: h.path.attrs({
 							d: inkPath(gesture.points), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round",
-							stroke: props.tool === "highlighter" ? "rgb(255 212 59 / 0.5)" : props.drawStyle?.stroke ?? "#18181B",
+							stroke: props.tool === "highlighter" ? "rgb(255 212 59 / 0.5)" : props.drawStyle?.stroke ?? defaultInk,
 							"stroke-width": String((props.drawStyle?.strokeWidth ?? 2) * (props.tool === "highlighter" ? 6 : 1)),
 						}),
 				),
@@ -2026,8 +2026,8 @@ export const CanvasViewport = Html.component({
 						? { x: s.x, y: s.y, w: Math.max(s.w, 40), h: Math.max(s.h, font.size * font.lineHeight) }
 						: { x: mid.x - 110, y: mid.y - (lines * font.size * 1.25) / 2, w: 220, h: lines * font.size * 1.25 }
 					const at = toScreen(camera, { x: box0.x, y: box0.y })
-					const textColor = s.kind === "sticky" ? (isLight(s.fills?.[0]?.color ?? "#FFE58F") ? "#18181B" : "#FFFFFF")
-						: conn ? toCss(s.strokes?.[0]?.color ?? "#18181B") : toCss(s.fills?.[0]?.color ?? "#18181B")
+					const textColor = s.kind === "sticky" ? inkOn(s.fills?.[0]?.color ?? defaultSticky)
+						: conn ? toCss(s.strokes?.[0]?.color ?? defaultInk) : toCss(s.fills?.[0]?.color ?? defaultInk)
 					return h.textarea.key(`editor-${s.id}`).ref(DraftRef).attrs({
 						"data-canvas-ui": "",
 						"aria-label": s.kind === "sticky" ? t(h, "viewport.noteText") : (conn ? t(h, "viewport.label") : t(h, "viewport.text")),
