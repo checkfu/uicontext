@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { UiSchema, type View } from "effect/ui"
 import { Locator, Scene } from "effect/ui/testing"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
@@ -418,12 +418,15 @@ const More = Native.component({
 })
 
 // shares a right-to-left locale with what it draws
+const rightToLeft: LocaleValue = { locale: "ar", direction: "rtl", labels: {} }
+
 const RightToLeftLocale = Native.component({
 	name: "RightToLeftLocale",
+	props: Schema.Struct({}),
 	model: Schema.Struct({}),
 	message: Schema.Never,
-	shares: { key: LocaleKey, value: () => ({ locale: "ar", direction: "rtl" as const, labels: {} }), schema: LocaleValue },
-}).make({ init: () => ({}), update: ($) => $.model, parts: () => undefined })
+	shares: { key: LocaleKey, value: () => rightToLeft, schema: LocaleValue },
+}).make({ init: () => ({}), update: ($) => $.model, parts: () => rightToLeft })
 
 const RightToLeft = Native.component({
 	name: "RightToLeft",
@@ -437,7 +440,7 @@ const RightToLeft = Native.component({
 		RightToLeftLocale(h, {
 			props: {},
 			view: () => Slider(h, { label: "Volume", value: model.volume, step: 10, testID: "volume", onMove: (volume) => MoreMessage.MovedVolume({ volume }) }),
-		}),
+		}) as View.Content<typeof MoreMessage.Type>,
 })
 
 const runPlay = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) => effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
