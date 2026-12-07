@@ -1,4 +1,6 @@
+import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { Actor } from "./domain/Actor.ts"
 import { Rating } from "./domain/Chat.ts"
 import { Message } from "./domain/Message.ts"
 import { RunStatus } from "./domain/Run.ts"
@@ -151,3 +153,97 @@ export const SharedLink = Schema.Struct({
 	showName: Schema.Boolean,
 })
 export type SharedLink = typeof SharedLink.Type
+
+// --- grouping --------------------------------------------------------------------------------------
+
+/** Messages from one actor closer together than this read as one turn. */
+export const GROUP_WINDOW_MS = 5 * 60 * 1000
+
+/** A message's place in its group: the first carries the header, the last ends the group's spacing. */
+export interface Grouped<T> {
+	readonly message: T
+	readonly first: boolean
+	readonly last: boolean
+}
+
+const sameDay = (a: Date, b: Date) =>
+	a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+
+/**
+ * Whether `next` continues `previous`'s group: the same actor (and the same person it acts for),
+ * on the same day, within `windowMs` of the message before it. A timestamp that isn't a date never
+ * groups.
+ */
+export const continuesGroup = (
+	previous: Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">,
+	next: Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">,
+	windowMs = GROUP_WINDOW_MS,
+) => {
+	if (previous.actor.id !== next.actor.id || previous.onBehalfOf?.id !== next.onBehalfOf?.id) return false
+	const a = new Date(previous.at)
+	const b = new Date(next.at)
+	if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return false
+	const gap = b.getTime() - a.getTime()
+	return gap >= 0 && gap <= windowMs && sameDay(a, b)
+}
+
+/** Messages in order, each marked first or last in its group of consecutive messages from one actor. */
+export const groupMessages = <T extends Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">>(
+	messages: ReadonlyArray<T>,
+	windowMs = GROUP_WINDOW_MS,
+): ReadonlyArray<Grouped<T>> =>
+	messages.map((message, i) => ({
+		message,
+		first: i === 0 || !continuesGroup(messages[i - 1]!, message, windowMs),
+		last: i === messages.length - 1 || !continuesGroup(message, messages[i + 1]!, windowMs),
+	}))
+
+// --- a conversation with actions ------------------------------------------------------------------
+
+export const ConversationViewProps = Schema.Struct({
+	/** the messages to show, oldest first */
+	messages: Schema.Array(ConversationMessage),
+	/** the signed-in person's id: their messages are right-aligned bubbles */
+	me: Schema.optional(Schema.String),
+	/** the list's accessible name; "Messages" by default */
+	label: Schema.optional(Schema.String),
+	/** who writes what's in the `pending` slot (a Stream); the slot shows only with an actor */
+	pendingActor: Schema.optional(Actor),
+	/** the id agents see this thread by; derived from `label` when left out */
+	agentId: Schema.optional(Schema.String),
+	/** formats each message's ISO `at`; the reader's own when left out */
+	locale: Schema.optional(Schema.String),
+	/** the time zone for message times; the reader's own when left out */
+	timeZone: Schema.optional(Schema.String),
+	/**
+	 * An AI chat's layout: an agent's reply has no name line, its actions sit under it (always shown on the newest), and
+	 * the reader's own message keeps its edit and copy beside it.
+	 */
+	actionsBelow: Schema.optional(Schema.Boolean),
+	/** code blocks in these languages get a button with this label ("Run", "Preview"); a press arrives as action "run-code" */
+	runnable: Schema.optional(Schema.Array(Schema.Struct({ language: Schema.String, label: Schema.String }))),
+})
+export type ConversationViewProps = typeof ConversationViewProps.Type
+
+export const ConversationViewEvents = UiSchema.TaggedEnum({
+	/**
+	 * The person picked an action on a message, such as Copy or Retry. An "edit" of the reader's own
+	 * message (ConversationView) arrives once they save, with the new `body`. Paging through versions
+	 * arrives as "previous-branch" or "next-branch".
+	 */
+	RequestedAction: {
+		message: Schema.String,
+		action: Schema.String,
+		/** an edit's new text, the code to run, or a rating's comment */
+		body: Schema.optional(Schema.String),
+		/** the variant picked from an action's `choices` (a model), or a code block's language */
+		choice: Schema.optional(Schema.String),
+		/** for action "feedback": what went wrong, by id (see `feedbackReasons`) */
+		reasons: Schema.optional(Schema.Array(Schema.String)),
+	},
+})
+
+/** A message by id, and one of its actions. */
+export const messageOf = (props: ConversationViewProps, id: string) => props.messages.find((m) => m.id === id)
+export const actionOf = (props: ConversationViewProps, message: string, action: string) =>
+	messageOf(props, message)?.actions?.find((a) => a.id === action)

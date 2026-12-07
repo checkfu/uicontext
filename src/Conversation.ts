@@ -24,9 +24,22 @@ import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { conversationLabels } from "./locale/en/conversation.ts"
-import { MessageActionIcon, MessageAction, MessageAttachment, MessageArtifact, ConversationMessage } from "./Conversation.core.ts"
+import {
+	actionOf,
+	ConversationMessage,
+	ConversationViewEvents,
+	ConversationViewProps,
+	groupMessages,
+	type Grouped,
+	MessageAction,
+	MessageActionIcon,
+	MessageArtifact,
+	MessageAttachment,
+	messageOf,
+} from "./Conversation.core.ts"
 
 export { MessageActionIcon, MessageAction, MessageAttachment, MessageArtifact, ConversationMessage }
+export { continuesGroup, ConversationViewEvents, ConversationViewProps, GROUP_WINDOW_MS, type Grouped, groupMessages } from "./Conversation.core.ts"
 
 const { t } = labels(conversationLabels)
 
@@ -47,50 +60,6 @@ const { t } = labels(conversationLabels)
 // screens), and a click reports `RequestedAction { message, action }`; the app decides. Agents see
 // the latest messages and take an action through `ClickedMessageAction`, consequential by default,
 // naming the message it applies to.
-
-// --- grouping --------------------------------------------------------------------------------------
-
-/** Messages from one actor closer together than this read as one turn. */
-export const GROUP_WINDOW_MS = 5 * 60 * 1000
-
-/** A message's place in its group: the first carries the header, the last ends the group's spacing. */
-export interface Grouped<T> {
-	readonly message: T
-	readonly first: boolean
-	readonly last: boolean
-}
-
-const sameDay = (a: Date, b: Date) =>
-	a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
-
-/**
- * Whether `next` continues `previous`'s group: the same actor (and the same person it acts for),
- * on the same day, within `windowMs` of the message before it. A timestamp that isn't a date never
- * groups.
- */
-export const continuesGroup = (
-	previous: Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">,
-	next: Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">,
-	windowMs = GROUP_WINDOW_MS,
-) => {
-	if (previous.actor.id !== next.actor.id || previous.onBehalfOf?.id !== next.onBehalfOf?.id) return false
-	const a = new Date(previous.at)
-	const b = new Date(next.at)
-	if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return false
-	const gap = b.getTime() - a.getTime()
-	return gap >= 0 && gap <= windowMs && sameDay(a, b)
-}
-
-/** Messages in order, each marked first or last in its group of consecutive messages from one actor. */
-export const groupMessages = <T extends Pick<ConversationMessage, "actor" | "at" | "onBehalfOf">>(
-	messages: ReadonlyArray<T>,
-	windowMs = GROUP_WINDOW_MS,
-): ReadonlyArray<Grouped<T>> =>
-	messages.map((message, i) => ({
-		message,
-		first: i === 0 || !continuesGroup(messages[i - 1]!, message, windowMs),
-		last: i === messages.length - 1 || !continuesGroup(message, messages[i + 1]!, windowMs),
-	}))
 
 // --- styles ----------------------------------------------------------------------------------------
 
@@ -729,31 +698,6 @@ export const Conversation = <M, P extends View.Children<M> = []>(
 
 // --- ConversationView: a thread with per-message actions -------------------------------------------------
 
-export const ConversationViewProps = Schema.Struct({
-	/** the messages to show, oldest first */
-	messages: Schema.Array(ConversationMessage),
-	/** the signed-in person's id: their messages are right-aligned bubbles */
-	me: Schema.optional(Schema.String),
-	/** the list's accessible name; "Messages" by default */
-	label: Schema.optional(Schema.String),
-	/** who writes what's in the `pending` slot (a Stream); the slot shows only with an actor */
-	pendingActor: Schema.optional(Actor),
-	/** the id agents see this thread by; derived from `label` when left out */
-	agentId: Schema.optional(Schema.String),
-	/** formats each message's ISO `at`; the reader's own when left out */
-	locale: Schema.optional(Schema.String),
-	/** the time zone for message times; the reader's own when left out */
-	timeZone: Schema.optional(Schema.String),
-	/**
-	 * An AI chat's layout: an agent's reply has no name line, its actions sit under it (always shown on the newest), and
-	 * the reader's own message keeps its edit and copy beside it.
-	 */
-	actionsBelow: Schema.optional(Schema.Boolean),
-	/** code blocks in these languages get a button with this label ("Run", "Preview"); a press arrives as action "run-code" */
-	runnable: Schema.optional(Schema.Array(Schema.Struct({ language: Schema.String, label: Schema.String }))),
-})
-export type ConversationViewProps = typeof ConversationViewProps.Type
-
 const ThreadViewModel = Schema.Struct({
 	/** the message whose text was just copied, for a moment */
 	copied: Schema.optional(Schema.NullOr(Schema.String)),
@@ -788,31 +732,9 @@ export const ConversationViewMessage = UiSchema.TaggedEnum({
 	ClickedCancelEdit: {},
 })
 
-export const ConversationViewEvents = UiSchema.TaggedEnum({
-	/**
-	 * The person picked an action on a message, such as Copy or Retry. An "edit" of the reader's own
-	 * message (ConversationView) arrives once they save, with the new `body`. Paging through versions
-	 * arrives as "previous-branch" or "next-branch".
-	 */
-	RequestedAction: {
-		message: Schema.String,
-		action: Schema.String,
-		/** an edit's new text, the code to run, or a rating's comment */
-		body: Schema.optional(Schema.String),
-		/** the variant picked from an action's `choices` (a model), or a code block's language */
-		choice: Schema.optional(Schema.String),
-		/** for action "feedback": what went wrong, by id (see `feedbackReasons`) */
-		reasons: Schema.optional(Schema.Array(Schema.String)),
-	},
-})
-
 const SNAPSHOT_MESSAGES = 10
 const SNAPSHOT_TEXT = 200
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
-
-const messageOf = (props: ConversationViewProps, id: string) => props.messages.find((m) => m.id === id)
-const actionOf = (props: ConversationViewProps, message: string, action: string) =>
-	messageOf(props, message)?.actions?.find((a) => a.id === action)
 
 const ThreadViewAgent = Agent.contract({
 	component: "Conversation",
