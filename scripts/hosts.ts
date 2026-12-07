@@ -62,6 +62,10 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"toggle-group": { title: "Toggle Group", views: { native: ["src/native/ToggleGroup.ts"] } },
 	"segmented-control": { title: "Segmented Control", views: { native: ["src/native/SegmentedControl.ts"] } },
 	"radio-group": { title: "Radio Group", views: { native: ["src/native/RadioGroup.ts"] } },
+	checkbox: { title: "Checkbox", views: { native: ["src/native/Checkbox.ts"] } },
+	"checkbox-group": { title: "Checkbox Group", views: { native: ["src/native/CheckboxGroup.ts"] } },
+	"number-input": { title: "Number Input", views: { native: ["src/native/NumberInput.ts"] } },
+	"one-time-code": { title: "One-Time Code", views: { native: ["src/native/OneTimeCode.ts"] } },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */

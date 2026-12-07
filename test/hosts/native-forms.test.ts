@@ -3,7 +3,17 @@ import { UiSchema } from "effect/ui"
 import { Locator, Scene } from "effect/ui/testing"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
+import { Effect, Redacted } from "effect"
+import { Play, TestHost } from "effect/ui/testing"
+import type { CheckboxOptions as WebCheckboxOptions } from "../../src/Checkbox.ts"
+import type { CheckboxGroupOptions as WebCheckboxGroupOptions } from "../../src/CheckboxGroup.ts"
 import { Button } from "../../src/native/Button.ts"
+import { Checkbox, type CheckboxOptions } from "../../src/native/Checkbox.ts"
+import { CheckboxGroup, type CheckboxGroupOptions } from "../../src/native/CheckboxGroup.ts"
+import { NumberInput, type NumberInputOptions, parsed, stepped } from "../../src/native/NumberInput.ts"
+import { OneTimeCode, type OneTimeCodeOptions } from "../../src/native/OneTimeCode.ts"
+import type { NumberInputOptions as WebNumberInputOptions } from "../../src/NumberInput.ts"
+import type { OneTimeCodeOptions as WebOneTimeCodeOptions } from "../../src/OneTimeCode.ts"
 import { RadioGroup, type RadioGroupOptions } from "../../src/native/RadioGroup.ts"
 import { SegmentedControl, type SegmentedControlOptions } from "../../src/native/SegmentedControl.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
@@ -28,6 +38,11 @@ parity<Covers<ToggleGroupOptions<never>, Omit<WebToggleGroupOptions<never>, "sty
 parity<Covers<SegmentedControlOptions<never>, Omit<WebSegmentedControlOptions<never>, "name" | "field" | "style">>>(true)
 // `id` ties the browser's descriptions to their options; a phone reads each option's description as its hint
 parity<Covers<RadioGroupOptions<never>, Omit<WebRadioGroupOptions<never>, "id" | "name" | "field" | "style">>>(true)
+parity<Covers<CheckboxOptions<never>, Omit<WebCheckboxOptions<never>, "name" | "value" | "field" | "style">>>(true)
+parity<Covers<CheckboxGroupOptions<never>, Omit<WebCheckboxGroupOptions<never>, "id" | "name" | "style">>>(true)
+// `scrub` drags the label, which a phone scrolls instead; a long press on − or + takes the large step
+parity<Covers<NumberInputOptions<never>, Omit<WebNumberInputOptions<never>, "name" | "style" | "scrub">>>(true)
+parity<Covers<OneTimeCodeOptions<never>, Omit<WebOneTimeCodeOptions<never>, "name" | "style">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	Saved: {},
@@ -161,5 +176,150 @@ describe("native form controls", () => {
 		const s = Scene.start(Form, {})
 		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		expect(styleOf(s.get(role("radio", { name: "List" }))).backgroundColor).toBe(dark.color.panel)
+	})
+})
+
+// ---- Checkboxes, codes and numbers --------------------------------------------------------------
+
+const ChoiceMessage = UiSchema.TaggedEnum({
+	ToggledRemember: { checked: Schema.Boolean },
+	ChangedTopics: { topics: Schema.Array(Schema.String) },
+	ChangedCode: { code: Schema.String },
+	EnteredCode: { code: Schema.String },
+	ChangedSeats: { seats: Schema.NullOr(Schema.Number) },
+	SavedSeats: { seats: Schema.NullOr(Schema.Number) },
+})
+
+const Choices = Native.component({
+	name: "Choices",
+	props: Schema.Struct({ showErrors: Schema.optional(Schema.Boolean) }),
+	model: Schema.Struct({
+		remember: Schema.Boolean,
+		topics: Schema.Array(Schema.String),
+		code: Schema.String,
+		entered: Schema.Boolean,
+		seats: Schema.NullOr(Schema.Number),
+		saved: Schema.NullOr(Schema.Number),
+	}),
+	message: ChoiceMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ remember: false, topics: ["news"], code: "", entered: false, seats: 2, saved: null }),
+	update: {
+		ToggledRemember: ($, { checked }) => $.evolve({ remember: () => checked }),
+		ChangedTopics: ($, { topics }) => $.evolve({ topics: () => topics }),
+		ChangedCode: ($, { code }) => $.evolve({ code: () => code }),
+		EnteredCode: ($, { code }) => $.evolve({ code: () => code, entered: () => true }),
+		ChangedSeats: ($, { seats }) => $.evolve({ seats: () => seats }),
+		SavedSeats: ($, { seats }) => $.evolve({ saved: () => seats }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Checkbox(h, { label: "Remember me", checked: model.remember, onToggle: (checked) => ChoiceMessage.ToggledRemember({ checked }) }),
+			CheckboxGroup(h, {
+				legend: "Email me about",
+				all: "Everything",
+				value: model.topics,
+				min: 1,
+				max: 2,
+				...(h.props.showErrors === true ? { showErrors: true } : {}),
+				options: [{ value: "news", label: "News" }, { value: "tips", label: "Tips", description: "Once a week" }, { value: "sales", label: "Sales" }],
+				onChange: (topics) => ChoiceMessage.ChangedTopics({ topics }),
+			}),
+			OneTimeCode(h, {
+				label: "Verification code",
+				value: Redacted.make(model.code),
+				hint: "We sent it to your phone",
+				testID: "code",
+				onChange: (code) => ChoiceMessage.ChangedCode({ code: Redacted.value(code) }),
+				onComplete: (code) => ChoiceMessage.EnteredCode({ code: Redacted.value(code) }),
+			}),
+			NumberInput(h, {
+				label: "Seats",
+				value: model.seats,
+				min: 1,
+				max: 3,
+				testID: "seats",
+				onChange: (seats) => ChoiceMessage.ChangedSeats({ seats }),
+				onCommit: (seats) => ChoiceMessage.SavedSeats({ seats }),
+			}),
+			h.text.children(`topics ${model.topics.join(",")};`),
+			h.text.children(`code ${model.code} ${model.entered ? "entered" : "open"};`),
+		),
+})
+
+/** The element with this test id, holding this value or state. */
+const holding = (testID: string, key: "value" | "accessibilityState", want: unknown) =>
+	Locator.make(`${testID} ${key}=${JSON.stringify(want)}`, (root) =>
+		Locator.elements(root).filter((node) => node.props?.testID === testID && JSON.stringify(node.props?.[key]) === JSON.stringify(want)),
+	)
+
+describe("native checkboxes, codes and numbers", () => {
+	it("Checkbox: one stop named by its label; a press asks to tick it", () => {
+		const s = Scene.start(Choices, {})
+		const remember = role("checkbox", { name: "Remember me" })
+		expect(styleOf(s.get(remember)).accessibilityState).toEqual({ checked: false })
+		s.fire(remember, "press", tap)
+		expect(styleOf(s.get(remember)).accessibilityState).toEqual({ checked: true })
+	})
+
+	it("CheckboxGroup: All shows mixed, ticks every choice, and max holds the rest", () => {
+		const s = Scene.start(Choices, {})
+		s.expect(role("group", { name: "Email me about" })).toExist()
+		const all = role("checkbox", { name: "Everything · 1 of 3" })
+		expect(styleOf(s.get(all)).accessibilityState).toEqual({ checked: "mixed" })
+		expect(styleOf(s.get(role("checkbox", { name: "Tips" }))).accessibilityHint).toBe("Once a week")
+		s.fire(role("checkbox", { name: "Tips" }), "press", tap)
+		s.expect(Locator.text("topics news,tips;")).toExist().expect(Locator.text("That's 2, the most you can choose.")).toExist()
+		expect(styleOf(s.get(role("checkbox", { name: "Sales" }))).accessibilityState).toEqual({ checked: false, disabled: true })
+		s.fire(role("checkbox", { name: "News" }), "press", tap)
+		s.fire(role("checkbox", { name: "Tips" }), "press", tap)
+		s.expect(Locator.text("topics ;")).toExist()
+
+		const shown = Scene.start(Choices, { showErrors: true })
+		shown.fire(role("checkbox", { name: "News" }), "press", tap)
+		shown.expect(Locator.text("Choose at least 1.")).toExist()
+	})
+
+	it("OneTimeCode: one input over the boxes keeps only digits, and a full code completes", () => {
+		const s = Scene.start(Choices, {})
+		const input = Locator.testId("code")
+		expect(styleOf(s.get(input)).accessibilityLabel).toBe("Verification code")
+		expect(styleOf(s.get(input)).accessibilityHint).toBe("We sent it to your phone")
+		s.fire(input, "input", { value: "12a" })
+		s.expect(Locator.text("code 12 open;")).toExist()
+		s.expect(Locator.text("2")).toExist()
+		s.fire(input, "input", { value: "123 4567" })
+		s.expect(Locator.text("code 123456 entered;")).toExist()
+	})
+
+	it("NumberInput: steps hold to the range, typing keeps its text until the field is left", () =>
+		Effect.gen(function* () {
+					const play = yield* Play.make(Choices, {})
+					yield* play.fire(role("button", { name: "Increase Seats" }), "press", tap)
+					expect(play.root.model()?.seats).toBe(3)
+					expect(play.root.model()?.saved).toBe(3)
+					// at the top of the range + can't be pressed
+					yield* play.expect(Locator.make("Increase Seats, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Increase Seats" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
+					// at the top of the range + can't be pressed
+					yield* play.expect(Locator.make("Increase Seats, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Increase Seats" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
+					const field = Locator.testId("seats")
+					yield* play.fire(field, "input", { value: "1." })
+					expect(play.root.model()?.seats).toBe(1)
+					yield* play.expect(holding("seats", "value", "1.")).toExist()
+					yield* play.fire(field, "blur", {})
+					yield* play.expect(holding("seats", "value", "1")).toExist()
+					expect(play.root.model()?.saved).toBe(1)
+		}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise))
+
+	it("parses and steps numbers in a locale", () => {
+		expect(parsed("1.234,5", "de-DE")).toBe(1234.5)
+		expect(parsed("1,234.5", "en-US")).toBe(1234.5)
+		expect(parsed("−3", "en-US")).toBe(-3)
+		expect(parsed("15", "en-US", { style: "percent" })).toBe(0.15)
+		expect(parsed("", "en-US")).toBeNull()
+		expect(stepped(0.1, 0.2)).toBe(0.3)
+		expect(stepped(null, 1, 5)).toBe(5)
+		expect(stepped(9, 5, 0, 10)).toBe(10)
 	})
 })
