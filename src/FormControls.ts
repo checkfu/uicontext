@@ -16,6 +16,9 @@ const chevron =
 	`linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)),
 	linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`
 
+// a browser-filled field's tint, covered by the field's own fill
+const autofilled = `inset 0 0 0 100vmax ${color.panel}`
+
 // the hover hairline: a step from the resting one toward the text color
 const controlHover = `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`
 
@@ -75,11 +78,16 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		paddingInline: { default: space.lg, [stylex.when.ancestor("[data-control-frame]")]: space.md },
 		outline: { default: "none", ":focus": { default: "2px solid transparent", [stylex.when.ancestor("[data-control-frame]")]: "none" } },
+		// a value the browser filled in keeps the field's own colors, not the browser's tint: a fill drawn
+		// inside the field covers the tint, which nothing else can override
 		boxShadow: {
 			default: "none",
+			":autofill": autofilled,
 			":focus-visible": { default: `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
+			":autofill:focus-visible": { default: `${autofilled}, 0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: autofilled },
 			':is([aria-invalid="true"]):focus-visible': { default: `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
 		},
+		WebkitTextFillColor: { default: null, ":autofill": color.fg },
 		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
