@@ -6605,6 +6605,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -16553,6 +16558,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/DragSort.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DragSort.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -33917,6 +33927,11 @@
           "path": "src/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/hint.stylex.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
           "path": "src/inbox.stylex.ts",
