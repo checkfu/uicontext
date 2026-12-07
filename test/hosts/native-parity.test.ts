@@ -46,8 +46,17 @@ describe("native parity", () => {
 			const skips = piece.skips?.native ?? {}
 			// a prop counts as used when the view reads it, or hands the props to a core helper that does
 			const used = (key: string) => new RegExp(`props\\.${key}\\b`, "u").test(source)
-			const helpers = { tools: /\bcan(?:Read|Done)\(props\)/u, records: /\bshownRecords\(/u, cardFields: /\bshownFields\(props\)/u }
-			const reads = (key: string) => used(key) || (helpers[key as keyof typeof helpers]?.test(source) ?? false)
+			const helpers: Readonly<Record<string, RegExp>> = {
+				tools: /\bcan(?:Read|Done)\(props\)/u,
+				records: /\bshownRecords\(/u,
+				cardFields: /\bshownFields\(props\)/u,
+				// the cores' rules read the range and the step
+				min: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
+				max: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
+				unavailable: /\brulesOf\(props\b/u,
+				step: /\bslotsOf\(props\b/u,
+			}
+			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])
 			expect(Object.keys(skips).filter((key) => !keys.includes(key)), "skips for props the core no longer has").toEqual([])
 			expect(Object.keys(skips).filter((key) => used(key)), "skips for props the view now uses").toEqual([])

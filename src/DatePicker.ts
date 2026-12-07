@@ -22,7 +22,6 @@ import {
 } from "./dates/CalendarParts.ts"
 import {
 	boundsOf,
-	clampDate,
 	dateProblem,
 	firstDayOfWeek,
 	formatDate,
@@ -33,12 +32,14 @@ import {
 	parseDate,
 	partsOf,
 	startOfMonth,
-	UnavailableDates,
 } from "./dates/DateMath.ts"
 import { labels, localeSource, withLocale } from "./Locale.ts"
 import { datePickerLabels } from "./locale/en/datePicker.ts"
+import { DatePickerEvents, DatePickerProps, openingMonth, rulesOf } from "./DatePicker.core.ts"
 
 const { t } = labels(datePickerLabels)
+
+export { DatePickerEvents, DatePickerProps } from "./DatePicker.core.ts"
 
 // DatePicker: a DateField with a calendar beside it. The calendar opens from its button or with
 // Alt+ArrowDown: the arrow keys move by day and week, PageUp and PageDown by month (with Shift, by
@@ -59,42 +60,6 @@ const styles = stylex.create({
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
-export const DatePickerProps = Schema.Struct({
-	/** the day, as YYYY-MM-DD, or null for none */
-	value: Schema.NullOr(IsoDate),
-	/** today in the reader's time zone, from the app: the calendar marks it and starts there */
-	today: IsoDate,
-	/** the reader's locale, for the field's order, month names and the week's first day */
-	locale: Schema.optional(Schema.String),
-	/** the visible label, which names the field and the calendar */
-	label: Schema.String,
-	/** keep the label for screen readers only */
-	hideLabel: Schema.optional(Schema.Boolean),
-	/** a hint under the field */
-	description: Schema.optional(Schema.String),
-	/** the app's message about the value; it wins over the field's own */
-	error: Schema.optional(Schema.NullOr(Schema.String)),
-	/** the first day allowed */
-	min: Schema.optional(IsoDate),
-	/** the last day allowed */
-	max: Schema.optional(IsoDate),
-	/** days that can't be picked: listed days and weekdays */
-	unavailable: Schema.optional(UnavailableDates),
-	/** the weekday weeks start on, 0 for Sunday; the locale's when left out */
-	firstDayOfWeek: Schema.optional(Schema.Int),
-	/** the field's id, unique on the page */
-	id: Schema.optional(Schema.String),
-	/** submits the value under this name in a form */
-	name: Schema.optional(Schema.String),
-	required: Schema.optional(Schema.Boolean),
-	disabled: Schema.optional(Schema.Boolean),
-	readOnly: Schema.optional(Schema.Boolean),
-	/** show a clear button while there's a value; on by default */
-	clearable: Schema.optional(Schema.Boolean),
-	/** show the box that takes typed words such as "next fri"; on by default */
-	typing: Schema.optional(Schema.Boolean),
-})
-export type DatePickerProps = typeof DatePickerProps.Type
 
 const DatePickerModel = Schema.Struct({
 	open: Schema.Boolean,
@@ -121,20 +86,8 @@ const DatePickerMessage = UiSchema.TaggedEnum({
 })
 type DatePickerMessage = typeof DatePickerMessage.Type
 
-export const DatePickerEvents = UiSchema.TaggedEnum({
-	/** a day was picked, typed or cleared (null): store it and pass it back as `value` */
-	RequestedChange: { value: Schema.NullOr(IsoDate) },
-})
 
 const idOf = (props: DatePickerProps) => props.id ?? `date-${(props.name ?? props.label).toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
-
-const rulesOf = (props: DatePickerProps) => ({ min: props.min, max: props.max, unavailable: props.unavailable })
-
-/** The month to open on: the value's, else today's, kept inside min and max. */
-const openingMonth = (props: DatePickerProps) => {
-	const { min, max } = boundsOf(rulesOf(props))
-	return startOfMonth(clampDate(props.value ?? props.today, min, max))
-}
 
 /** Agents read the date and its limits, and set it as a person types it. */
 const DatePickerAgent = Agent.contract({

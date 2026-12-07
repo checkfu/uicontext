@@ -16,7 +16,9 @@ import type { NumberInputOptions as WebNumberInputOptions } from "../../src/Numb
 import type { OneTimeCodeOptions as WebOneTimeCodeOptions } from "../../src/OneTimeCode.ts"
 import { RadioGroup, type RadioGroupOptions } from "../../src/native/RadioGroup.ts"
 import { SegmentedControl, type SegmentedControlOptions } from "../../src/native/SegmentedControl.ts"
+import { DatePicker } from "../../src/native/DatePicker.ts"
 import { Slider, type SliderOptions } from "../../src/native/Slider.ts"
+import { TimePicker } from "../../src/native/TimePicker.ts"
 import { TagInput } from "../../src/native/TagInput.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { SliderOptions as WebSliderOptions } from "../../src/Slider.ts"
@@ -428,6 +430,83 @@ describe("native sliders and tags", () => {
 				expect(play.root.model()?.labels).toEqual(["design", "api"])
 				yield* play.fire(input, "submit", { value: "ux" })
 				expect(play.root.model()?.labels).toEqual(["design", "api", "ux"])
+			}),
+		))
+})
+
+// ---- Dates and times ----------------------------------------------------------------------------
+
+const WhenMessage = UiSchema.TaggedEnum({
+	PickedDue: { value: Schema.NullOr(Schema.String) },
+	PickedStart: { value: Schema.NullOr(Schema.String) },
+})
+
+const When = Native.component({
+	name: "When",
+	model: Schema.Struct({ due: Schema.NullOr(Schema.String), start: Schema.NullOr(Schema.String) }),
+	message: WhenMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ due: null, start: "09:00" }),
+	update: {
+		PickedDue: ($, { value }) => $.evolve({ due: () => value }),
+		PickedStart: ($, { value }) => $.evolve({ start: () => value }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			DatePicker(h, {
+				props: { label: "Due date", value: model.due, today: "2026-12-07", locale: "en-US", min: "2026-12-03", unavailable: { weekdays: [0] } },
+				onEmit: { RequestedChange: ({ value }) => WhenMessage.PickedDue({ value }) },
+			}),
+			TimePicker(h, {
+				props: { label: "Start", value: model.start, locale: "en-US", step: 60, min: "08:00", max: "18:00" },
+				onEmit: { RequestedChange: ({ value }) => WhenMessage.PickedStart({ value }) },
+			}),
+		),
+})
+
+describe("native date and time pickers", () => {
+	it("DatePicker: the sheet's month picks a day, steps months, takes words, and holds the rules", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(When, {})
+				yield* play.fire(role("button", { name: "Due date, No date" }), "press", tap)
+				yield* play.expect(Locator.text("December 2026")).toExist()
+				// before min, and Sundays, can't be picked
+				yield* play.expect(Locator.make("Dec 2, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Wednesday, December 2, 2026" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
+				yield* play.fire(role("button", { name: "Next month" }), "press", tap)
+				yield* play.expect(Locator.text("January 2027")).toExist()
+				yield* play.fire(role("button", { name: "Tuesday, January 5, 2027" }), "press", tap)
+				expect(play.root.model()?.due).toBe("2027-01-05")
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Due date, Jan 5, 2027" }), "press", tap)
+				yield* play.expect(Locator.text("January 2027")).toExist()
+				yield* play.fire(role("button", { name: "Previous month" }), "press", tap)
+				yield* play.fire(role("button", { name: "Today" }), "press", tap)
+				expect(play.root.model()?.due).toBe("2026-12-07")
+				yield* play.fire(role("button", { name: "Due date, Dec 7, 2026" }), "press", tap)
+				const words = Locator.make("words", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Type a date"))
+				yield* play.fire(words, "input", { value: "dec 13" })
+				yield* play.expect(Locator.text("Sundays aren't available.")).toExist()
+				yield* play.fire(words, "input", { value: "dec 15" })
+				yield* play.fire(words, "submit", { value: "dec 15" })
+				expect(play.root.model()?.due).toBe("2026-12-15")
+				yield* play.fire(role("button", { name: "Clear due date" }), "press", tap)
+				expect(play.root.model()?.due).toBeNull()
+			}),
+		))
+
+	it("TimePicker: the sheet lists times in range on the reader's clock and ticks the picked one", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(When, {})
+				yield* play.fire(role("button", { name: "Start, 9:00 AM" }), "press", tap)
+				yield* play.expect(role("button", { name: "7:00 AM" })).toBeAbsent()
+				yield* play.expect(role("button", { name: "6:00 PM" })).toExist()
+				yield* play.fire(role("button", { name: "2:00 PM" }), "press", tap)
+				expect(play.root.model()?.start).toBe("14:00")
+				yield* play.fire(role("button", { name: "Clear start" }), "press", tap)
+				expect(play.root.model()?.start).toBeNull()
 			}),
 		))
 })

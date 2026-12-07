@@ -7,13 +7,14 @@ import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour } from "./dates/DateMath.ts"
+import { IsoTime, minutesOf, parseTime } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { FieldMessage } from "./FieldMessage.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource, withLocale } from "./Locale.ts"
 import { timePickerLabels } from "./locale/en/timePicker.ts"
+import { hour12Of, problemOf, slotsOf, timeLabel as label, TimePickerEvents, TimePickerProps } from "./TimePicker.core.ts"
 
 const { t } = labels(timePickerLabels)
 
@@ -30,6 +31,7 @@ const { t } = labels(timePickerLabels)
 
 export { TimeFieldProps, SegmentFieldEvents as TimeFieldEvents } from "./dates/SegmentField.ts"
 export { IsoTime, formatTimeOfDay, parseTime } from "./dates/DateMath.ts"
+export { TimePickerEvents, TimePickerProps } from "./TimePicker.core.ts"
 
 export const TimeField = makeSegmentField("TimeField", "time")
 
@@ -131,32 +133,6 @@ const styles = stylex.create({
 	description: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 
-export const TimePickerProps = Schema.Struct({
-	/** the time, HH:mm on a 24-hour clock, or null for none */
-	value: Schema.NullOr(IsoTime),
-	/** the reader's locale, for the clock and how times read */
-	locale: Schema.optional(Schema.String),
-	/** a 12-hour clock with AM and PM; the locale's clock when left out */
-	hour12: Schema.optional(Schema.Boolean),
-	/** minutes between the times listed; 30 by default */
-	step: Schema.optional(Schema.Int),
-	/** the first time allowed */
-	min: Schema.optional(IsoTime),
-	/** the last time allowed */
-	max: Schema.optional(IsoTime),
-	label: Schema.String,
-	hideLabel: Schema.optional(Schema.Boolean),
-	description: Schema.optional(Schema.String),
-	/** the app's message about the value; it wins over the picker's own */
-	error: Schema.optional(Schema.NullOr(Schema.String)),
-	placeholder: Schema.optional(Schema.String),
-	id: Schema.optional(Schema.String),
-	name: Schema.optional(Schema.String),
-	required: Schema.optional(Schema.Boolean),
-	disabled: Schema.optional(Schema.Boolean),
-	readOnly: Schema.optional(Schema.Boolean),
-})
-export type TimePickerProps = typeof TimePickerProps.Type
 
 const TimePickerModel = Schema.Struct({
 	open: Schema.Boolean,
@@ -177,26 +153,8 @@ const TimePickerMessage = UiSchema.TaggedEnum({
 })
 type TimePickerMessage = typeof TimePickerMessage.Type
 
-export const TimePickerEvents = UiSchema.TaggedEnum({
-	/** a time was picked or typed, or cleared (null): store it and pass it back as `value` */
-	RequestedChange: { value: Schema.NullOr(IsoTime) },
-})
 
 const idOf = (props: TimePickerProps) => props.id ?? `time-${(props.name ?? props.label).toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
-const hour12Of = (props: TimePickerProps) => props.hour12 ?? uses12Hour(props.locale)
-const label = (props: TimePickerProps, time: IsoTime) => formatTimeOfDay(time, props.locale, hour12Of(props))
-
-const problemOf = (props: TimePickerProps, time: IsoTime): string | null => {
-	const say = (t: IsoTime) => label(props, t)
-	if (props.min !== undefined && props.max !== undefined && props.min <= props.max && (time < props.min || time > props.max)) return `Pick a time from ${say(props.min)} to ${say(props.max)}.`
-	if (props.min !== undefined && time < props.min) return `Pick a time at or after ${say(props.min)}.`
-	if (props.max !== undefined && time > props.max) return `Pick a time at or before ${say(props.max)}.`
-	return null
-}
-
-const slotsOf = (props: TimePickerProps) =>
-	timeSlots(props.step ?? 30).filter((t) => problemOf(props, t) === null).map((t) => ({ value: t, label: label(props, t) }))
-
 /** What the list shows for the typed text: the time it reads as first, then the times after it. */
 const matchesOf = (props: TimePickerProps, text: string | null) => {
 	const slots = slotsOf(props)

@@ -116,6 +116,20 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: { native: { agentId: "agents reach the browser's gallery; a phone has no agent transport yet" } },
 	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
+	"date-picker": {
+		title: "Date Picker",
+		core: "src/DatePicker.core.ts",
+		views: { native: ["src/native/DatePicker.ts"] },
+		props: "DatePickerProps",
+		skips: { native: { id: "a form's ids mean nothing on a phone; the label names the field", name: "a phone has no form to submit the day in" } },
+	},
+	"time-picker": {
+		title: "Time Picker",
+		core: "src/TimePicker.core.ts",
+		views: { native: ["src/native/TimePicker.ts"] },
+		props: "TimePickerProps",
+		skips: { native: { id: "a form's ids mean nothing on a phone; the label names the field", name: "a phone has no form to submit the time in" } },
+	},
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
