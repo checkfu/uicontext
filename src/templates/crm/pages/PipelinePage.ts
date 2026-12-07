@@ -130,7 +130,7 @@ export const PipelinePageNoDeps = Html.component({
 	subscriptions: ($) => [
 		PipelineAgent($),
 		// n adds a deal, as the button does; never while typing or with a dialog open
-		pageKeys("Pipeline", [{ key: "n", message: PipelinePageMessage.RequestedNewDeal({}) }]),
+		pageKeys([{ key: "n", message: PipelinePageMessage.RequestedNewDeal({}) }]),
 	],
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) => {

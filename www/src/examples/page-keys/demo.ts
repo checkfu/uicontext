@@ -34,7 +34,7 @@ export const MailShortcuts = Html.component({
 }).make({
 	init: () => ({ last: null }),
 	subscriptions: () => [
-		pageKeys("Mail", [
+		pageKeys([
 			{ key: "c", message: Message.PressedCompose() },
 			{ keys: ["g", "i"], message: Message.PressedGoTo({ place: "inbox" }) },
 			{ keys: ["g", "s"], message: Message.PressedGoTo({ place: "sent" }) },

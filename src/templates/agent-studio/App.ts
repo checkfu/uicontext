@@ -282,7 +282,7 @@ export const AgentStudioNoDeps = Html.component({
 		Router.subscription(StudioRoute, $.model.route, (route) => AgentStudioMessage.ChangedRoute({ route })),
 		clock((now) => AgentStudioMessage.Ticked({ now })),
 		AgentStudioAgent($),
-		!$.model.newOpen && pageKeys("AgentStudio", [{ key: "n", message: AgentStudioMessage.PressedNewKey() }]),
+		!$.model.newOpen && pageKeys([{ key: "n", message: AgentStudioMessage.PressedNewKey() }]),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),

@@ -1,4 +1,5 @@
 import { Component, Mount } from "effect/ui"
+import { HtmlSubscription } from "effect/ui/html"
 import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
@@ -62,16 +63,51 @@ const followOrigin = (node: HTMLElement, selector: string) =>
 		),
 	)
 
+/**
+ * While a light-dismiss popup holds focus, it holds the page too: the page's single-key shortcuts
+ * (PageKeys) stay off, as they do for an open kit menu or a modal dialog.
+ */
+const claimPage = (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let release: (() => void) | undefined
+				const update = (focused: EventTarget | null) => {
+					const holds = node.popover === "auto" && node.matches(":popover-open") && focused instanceof Node && node.contains(focused)
+					if (holds && release === undefined) release = HtmlSubscription.holdModal(node)
+					else if (!holds && release !== undefined) {
+						release()
+						release = undefined
+					}
+				}
+				const focusin = () => update(node.ownerDocument.activeElement)
+				const focusout = (event: FocusEvent) => update(event.relatedTarget)
+				const toggle = () => update(node.ownerDocument.activeElement)
+				node.addEventListener("focusin", focusin)
+				node.addEventListener("focusout", focusout)
+				node.addEventListener("toggle", toggle)
+				return () => {
+					node.removeEventListener("focusin", focusin)
+					node.removeEventListener("focusout", focusout)
+					node.removeEventListener("toggle", toggle)
+					release?.()
+				}
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	)
+
 const Follow = /* @__PURE__ */ Mount.makeStream(
 	"Anchor.Follow",
 	{ args: { track: Positioning.TrackPositionArgs, unless: Schema.optional(Schema.String) } },
 	(node: HTMLElement, args, changes) =>
-		Stream.merge(
+		Stream.mergeAll([
 			followOrigin(node, args.track.anchorSelector),
+			claimPage(node),
 			supported() || (args.unless !== undefined && matchMedia(args.unless).matches)
 				? Stream.empty
 				: Positioning.trackPosition(node, args.track, Stream.map(changes, (next) => next.track)).pipe(Stream.drain),
-		),
+		], { concurrency: "unbounded" }),
 )
 
 /**

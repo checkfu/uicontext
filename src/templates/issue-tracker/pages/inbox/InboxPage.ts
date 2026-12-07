@@ -59,7 +59,7 @@ export const InboxPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({ focusAsked: 0 }),
-	subscriptions: () => [pageKeys("IssueInbox", [
+	subscriptions: () => [pageKeys([
 		{ key: "j", message: InboxPageMessage.PressedMoveKey() },
 		{ key: "k", message: InboxPageMessage.PressedMoveKey() },
 	])],

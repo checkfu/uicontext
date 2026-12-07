@@ -509,7 +509,7 @@ export const Detail = /* @__PURE__ */ Html.component({
 	subscriptions: ($) => [
 		DetailAgent($),
 		($.props.shortcuts ?? []).length > 0 && $.model.editing === null &&
-			pageKeys("Detail", ($.props.shortcuts ?? []).map((s) => ({ key: s.key, message: DetailMessage.ClickedProperty({ key: s.field }) }))),
+			pageKeys(($.props.shortcuts ?? []).map((s) => ({ key: s.key, message: DetailMessage.ClickedProperty({ key: s.field }) }))),
 		RefusalToasts(untoasted($.model.pending, [$.props.record], $.props.outcomes, $.model.toasted), (requests) =>
 			DetailMessage.RefusedEdits({ requests }),
 		),

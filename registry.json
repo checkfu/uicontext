@@ -25039,8 +25039,7 @@
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/kbd",
-        "checkfu/uicontext/menu",
-        "checkfu/uicontext/page-keys"
+        "checkfu/uicontext/menu"
       ],
       "files": [
         {

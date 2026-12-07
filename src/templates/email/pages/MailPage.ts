@@ -448,7 +448,7 @@ export const MailPageNoDeps = MailPageDef.make({
 		snoozing: null, labeling: null, help: false, tip: null, seq: 0 }),
 	subscriptions: ($) => [
 		MailAgent($),
-		pageKeys("Mail", ["j", "k", "o", "e", "#", "!", "s", "l", "b", "r", "a", "f", "u", "/", "z", "x", "U", "I", "?", "Escape"]
+		pageKeys(["j", "k", "o", "e", "#", "!", "s", "l", "b", "r", "a", "f", "u", "/", "z", "x", "U", "I", "?", "Escape"]
 			.filter((key) => key !== "Escape" || $.model.selected.length > 0)
 			.map((key) => ({ key, message: MailPageMessage.PressedShortcut({ key }) }))),
 	],

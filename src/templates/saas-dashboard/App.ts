@@ -196,7 +196,7 @@ export const DashboardNoDeps = Html.component({
 		Router.subscription(DashboardRoute, $.model.route, (route) => DashboardMessage.ChangedRoute({ route })),
 		clock((now) => DashboardMessage.Ticked({ now })),
 		DashboardAgent($),
-		pageKeys("Dashboard", [
+		pageKeys([
 			{ keys: ["g", "o"], message: DashboardMessage.RequestedOpenScreen({ screen: "overview" }) },
 			{ keys: ["g", "c"], message: DashboardMessage.RequestedOpenScreen({ screen: "customers" }) },
 			{ keys: ["g", "b"], message: DashboardMessage.RequestedOpenScreen({ screen: "billing" }) },

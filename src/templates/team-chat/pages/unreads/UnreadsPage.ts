@@ -98,7 +98,7 @@ export const UnreadsPageNoDeps = Html.component({
 }).make({
 	init: () => ({ read: [], focused: null }),
 	subscriptions: ($) => [
-		pageKeys("Unreads", ["j", "k", "e"].map((key) => ({ key, message: UnreadsPageMessage.PressedUnreadKey({ key }) }))),
+		pageKeys(["j", "k", "e"].map((key) => ({ key, message: UnreadsPageMessage.PressedUnreadKey({ key }) }))),
 	],
 	update: {
 		ClickedMarkRead: ($, { conversation, message }) => $.evolve({ read: (all) => [...all, conversation] }).run(MarkConversationRead.make({ conversation, message })),

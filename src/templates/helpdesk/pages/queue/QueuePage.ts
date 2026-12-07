@@ -198,7 +198,7 @@ export const QueuePageNoDeps = Html.component({
 	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0, focusAsked: 0 }),
 	subscriptions: ($) => [
 		QueueAgent($),
-		pageKeys("HelpdeskQueue", [
+		pageKeys([
 			{ key: "j", message: QueuePageMessage.PressedMoveKey() },
 			{ key: "k", message: QueuePageMessage.PressedMoveKey() },
 			{ key: "/", message: QueuePageMessage.PressedSearchKey() },

@@ -199,7 +199,7 @@ export const IssueTrackerNoDeps = Html.component({
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
 		IssueTrackerAgent($),
 		// never while typing, and never with a dialog open
-		pageKeys("IssueTracker", [
+		pageKeys([
 			{ key: "c", message: IssueTrackerMessage.RequestedCreate({ values: {} }) },
 			{ key: "?", shift: true, message: IssueTrackerMessage.RequestedShortcuts() },
 			...goKeys.map(([key]) => ({ keys: ["g", key] as const, message: IssueTrackerMessage.PressedGoKeys({ to: key }) })),

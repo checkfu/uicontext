@@ -264,11 +264,11 @@ export const CalendarPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		CalendarPageAgent($),
 		// C for a new event, T for today, Ctrl+Z (⌘Z) to undo; never while typing or with the editor open
-		$.model.editing === null && pageKeys("Calendar", [
+		$.model.editing === null && pageKeys([
 			{ key: "c", message: CalendarPageMessage.RequestedNewEvent() },
 			{ key: "t", message: CalendarPageMessage.PickedDate({ date: wallTime(millis($.props.now), timeZone).date }) },
-		], ({ key, ctrl, meta, alt, shift, editable, defaultPrevented }) =>
-			!defaultPrevented && !editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z" && $.model.undo.length > 0 ? CalendarPageMessage.PressedUndoKey() : undefined),
+			...($.model.undo.length > 0 ? [{ key: "z", mod: true, shift: false, message: CalendarPageMessage.PressedUndoKey() }] : []),
+		]),
 	],
 	update: ($, message) => {
 		const model = $.model

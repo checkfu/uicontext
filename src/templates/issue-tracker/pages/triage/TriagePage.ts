@@ -162,7 +162,7 @@ export const TriagePageNoDeps = Html.component({
 	// the same keys from anywhere on the page, and from the queue when it has focus (a listbox keeps
 	// page keys out, so it answers them itself)
 	subscriptions: ($) => [
-		$.model.merge === null && pageKeys("Triage", queueKeys(focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)))),
+		$.model.merge === null && pageKeys(queueKeys(focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)))),
 	],
 	update: {
 		ClickedRow: ($, { id }) => $.evolve({ focus: id }),

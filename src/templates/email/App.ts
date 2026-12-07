@@ -227,7 +227,7 @@ export const EmailNoDeps = EmailDef.make({
 		Router.subscription(MailRoute, $.model.route, (route) => EmailMessage.ChangedRoute({ route })),
 		clock((now) => EmailMessage.Ticked({ now })),
 		EmailAgent($),
-		pageKeys("Email", [{ key: "c", message: EmailMessage.PressedCompose() }]),
+		pageKeys([{ key: "c", message: EmailMessage.PressedCompose() }]),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),

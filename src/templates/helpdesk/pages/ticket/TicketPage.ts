@@ -44,7 +44,7 @@ import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { articleHref, customerHref, HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
-import { ownKeys, pageKeys } from "../../../../PageKeys.ts"
+import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
 import { SearchList } from "../../../../SearchList.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
@@ -324,7 +324,7 @@ export const TicketPageNoDeps = Html.component({
 		return [
 			TicketAgent($),
 			loaded && Subscription.make("helpdesk-ticket-loaded", $.props.id, () => Stream.make(TicketPageMessage.LoadedTicket())),
-			$.model.merge === null && pageKeys("HelpdeskTicket", [
+			$.model.merge === null && pageKeys([
 				{ key: "j", message: TicketPageMessage.PressedStep({ by: 1 }) },
 				{ key: "k", message: TicketPageMessage.PressedStep({ by: -1 }) },
 				{ key: "r", message: TicketPageMessage.PressedModeKey({ mode: "reply" }) },
@@ -605,7 +605,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			),
 		},
 	}))
-	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...ownKeys, ...sx(styles.reply, note && styles.replyNote) }).onMount(FocusReply({ ticket: ticket.id, asked: model.focusAsked })).children(h.div.attrs(sx(styles.replyInner)).children(
+	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...sx(styles.reply, note && styles.replyNote) }).onMount(FocusReply({ ticket: ticket.id, asked: model.focusAsked })).children(h.div.attrs(sx(styles.replyInner)).children(
 		h.div.attrs(sx(styles.replyBar)).children(
 			SegmentedControl(h, { label: "Reply or note", size: "sm", value: model.mode, options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Internal note" }],
 				onChange: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),

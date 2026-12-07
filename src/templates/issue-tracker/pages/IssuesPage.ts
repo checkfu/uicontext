@@ -273,7 +273,7 @@ export const IssuesPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		IssuesAgent($),
 		// j and k work from anywhere on the page, as in the list itself
-		pageKeys("Issues", [
+		pageKeys([
 			{ key: "j", message: IssuesPageMessage.PressedMoveKey() },
 			{ key: "k", message: IssuesPageMessage.PressedMoveKey() },
 		]),
