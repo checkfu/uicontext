@@ -13,6 +13,7 @@ import { Avatar } from "../../src/native/Avatar.ts"
 import { Badge } from "../../src/native/Badge.ts"
 import { Button } from "../../src/native/Button.ts"
 import { Callout } from "../../src/native/Callout.ts"
+import { Chart } from "../../src/native/Chart.ts"
 import { Checkbox } from "../../src/native/Checkbox.ts"
 import { CheckboxGroup } from "../../src/native/CheckboxGroup.ts"
 import { Chip, ChipList } from "../../src/native/Chip.ts"
@@ -32,6 +33,7 @@ import { Menu } from "../../src/native/Menu.ts"
 import { Meter, MeterBreakdown } from "../../src/native/Meter.ts"
 import { NumberInput } from "../../src/native/NumberInput.ts"
 import { OneTimeCode } from "../../src/native/OneTimeCode.ts"
+import { PieChart } from "../../src/native/PieChart.ts"
 import { Picker } from "../../src/native/Picker.ts"
 import { Popover } from "../../src/native/Popover.ts"
 import { Progress, ProgressCircle } from "../../src/native/Progress.ts"
@@ -43,6 +45,7 @@ import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../src/native
 import { Sheet } from "../../src/native/Sheet.ts"
 import { Skeleton, SkeletonGroup, SkeletonList } from "../../src/native/Skeleton.ts"
 import { Slider } from "../../src/native/Slider.ts"
+import { Sparkline } from "../../src/native/Sparkline.ts"
 import { StatusBadge } from "../../src/native/StatusBadge.ts"
 import { Switch } from "../../src/native/Switch.ts"
 import { TagInput } from "../../src/native/TagInput.ts"
@@ -179,7 +182,30 @@ const Poster = Native.component({ name: "PhoneToastPoster", model: Schema.Struct
 
 // ---- the demos ------------------------------------------------------------------------------------
 
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"]
+const revenue = [42, 46, 45, 51, 58, 61, 66, 72]
+const costs = [30, 31, 35, 34, 36, 38, 37, 40]
+const usd = { style: "currency", currency: "USD", digits: 0 } as const
+const seriesOf = (id: string, label: string, values: ReadonlyArray<number>, extra: { readonly line?: "dashed"; readonly mark?: "line"; readonly axis?: "end" } = {}) => ({
+	id, label, points: months.map((x, i) => ({ x, y: (values[i] ?? 0) * 1000 })), ...extra,
+})
+const plans = [
+	{ id: "free", label: "Free", value: 1240 },
+	{ id: "pro", label: "Pro", value: 620 },
+	{ id: "team", label: "Team", value: 310 },
+	{ id: "enterprise", label: "Enterprise", value: 74 },
+]
+
 export const demos: Readonly<Record<string, Demo>> = {
+	"line-chart": screen((h) => Chart(h, { type: "line", label: "Revenue and costs", series: [seriesOf("revenue", "Revenue", revenue), seriesOf("costs", "Costs", costs, { line: "dashed" })], format: usd, width: 340, onSelect: none })),
+	"area-chart": screen((h) => Chart(h, { type: "area", label: "Revenue by plan", stacked: "stacked", series: [seriesOf("pro", "Pro", costs), seriesOf("team", "Team", revenue.map((v) => v / 2))], format: usd, width: 340, curve: "smooth" })),
+	"bar-chart": screen((h) => Chart(h, { type: "bar", label: "Signups by month", series: [seriesOf("signups", "Signups", revenue)], width: 340, active: "Jun", onSelect: none })),
+	"combo-chart": screen((h) => Chart(h, { type: "combo", label: "Orders and conversion", series: [seriesOf("orders", "Orders", revenue), { ...seriesOf("rate", "Conversion", costs, { mark: "line", axis: "end" }), points: months.map((x, i) => ({ x, y: (costs[i] ?? 0) / 1000 })) }], endFormat: { style: "percent" }, width: 340 })),
+	"donut-chart": screen((h) => PieChart(h, { label: "Customers by plan", data: plans, center: "customers", onSelect: none })),
+	sparkline: screen(row(
+		(h) => Sparkline(h, { label: "Signups, last 8 months", values: revenue, area: true }),
+		(h) => Sparkline(h, { label: "Costs, last 8 months", values: costs, extremes: true, color: 2, width: 96 }),
+	)),
 	button: screen(
 		row(
 			(h) => Button(h, { label: "Save", tone: "accent", onPress: noop }),

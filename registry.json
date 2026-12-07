@@ -19116,6 +19116,11 @@
           "target": "~/src/ui/uicontext/components/charts/Chart.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -19196,6 +19201,11 @@
           "target": "~/src/ui/uicontext/components/charts/Chart.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -19274,6 +19284,11 @@
           "path": "src/charts/Chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Chart.ts"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -19437,6 +19452,11 @@
           "target": "~/src/ui/uicontext/components/charts/Chart.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -19515,6 +19535,11 @@
           "path": "src/charts/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/PieChart.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
           "path": "src/charts/chart.stylex.ts",
@@ -34425,6 +34450,11 @@
           "target": "~/src/ui/uicontext/components/charts/Chart.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
           "path": "src/charts/Data.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Data.ts"
@@ -34488,6 +34518,11 @@
           "path": "src/charts/Scatter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Scatter.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
           "path": "src/charts/SparkBars.ts",
@@ -41377,6 +41412,566 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "line-chart-native",
+      "type": "registry:item",
+      "title": "Line Chart for the native",
+      "description": "The line chart on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "area-chart-native",
+      "type": "registry:item",
+      "title": "Area Chart for the native",
+      "description": "The area chart on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "bar-chart-native",
+      "type": "registry:item",
+      "title": "Bar Chart for the native",
+      "description": "The bar chart on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "combo-chart-native",
+      "type": "registry:item",
+      "title": "Combo Chart for the native",
+      "description": "The combo chart on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "donut-chart-native",
+      "type": "registry:item",
+      "title": "Donut Chart for the native",
+      "description": "The donut chart on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/en/pieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/PieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "sparkline-native",
+      "type": "registry:item",
+      "title": "Sparkline for the native",
+      "description": "The sparkline on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },

@@ -83,3 +83,56 @@ export const PathIcon = <M>(h: Native.H<M>, d: string, options?: number | IconOp
  * argument is the size, or options.
  */
 export const Icon = <M>(h: Native.H<M>, name: IconName, options?: number | IconOptions): IconElement<M> => PathIcon(h, iconPaths[name], options)
+
+// ---- Drawings ----------------------------------------------------------------------------------------
+// The same SVG views draw a chart: a box of `width` by `height` points holding shapes on the same grid.
+
+export interface ShapeOptions {
+	/** path data in the drawing's points */
+	readonly d: string
+	/** none by default */
+	readonly fill?: string
+	readonly fillOpacity?: number
+	/** none by default */
+	readonly stroke?: string
+	readonly strokeWidth?: number
+	/** dashes and gaps along the line, in points: [4, 3] */
+	readonly dash?: ReadonlyArray<number>
+	/** keeps a shape apart from its siblings when the list changes */
+	readonly key?: string
+}
+
+/** One filled or stroked path in a Drawing. */
+export const Shape = <M>(_h: Native.H<M>, o: ShapeOptions): Native.Element<M, never, {}, "svgPath"> => {
+	const propList = ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", ...(o.fillOpacity === undefined ? [] : ["fillOpacity"]), ...(o.dash === undefined ? [] : ["strokeDasharray"])]
+	return View.withFields(path as Native.Element<M, never, {}, "svgPath">, {
+		...(o.key === undefined ? {} : { elementKey: o.key }),
+		elementProps: {
+			d: o.d,
+			fill: o.fill ?? "none",
+			stroke: o.stroke ?? "none",
+			strokeWidth: o.strokeWidth ?? 0,
+			propList,
+			...(o.fillOpacity === undefined ? {} : { fillOpacity: o.fillOpacity }),
+			...(o.dash === undefined ? {} : { strokeDasharray: o.dash }),
+		},
+	})
+}
+
+export interface DrawingOptions {
+	readonly width: number
+	readonly height: number
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+/** A box of shapes on a grid of its own size in points, hidden from screen readers: the words around it say what it shows. */
+export const Drawing = <M>(_h: Native.H<M>, o: DrawingOptions, shapes: ReadonlyArray<Native.Element<M, never, {}, "svgPath"> | null>): IconElement<M> =>
+	(svg as Native.ViewElement<M, never, Native.ViewEvents, "svgIcon">)
+		.style({ width: o.width, height: o.height })
+		.props({ bbWidth: o.width, bbHeight: o.height, vbWidth: o.width, vbHeight: o.height })
+		.prop("testID", o.testID)
+		.prop("accessible", false)
+		.prop("importantForAccessibility", "no-hide-descendants")
+		.prop("accessibilityElementsHidden", true)
+		.children(...shapes.filter((s) => s !== null)) as IconElement<M>

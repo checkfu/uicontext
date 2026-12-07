@@ -263,6 +263,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	tabs: { title: "Tabs", views: { native: ["src/native/Tabs.ts"] } },
 	"page-header": { title: "Page Header", views: { native: ["src/native/PageHeader.ts"] } },
 	"scroll-area": { title: "Scroll Area", views: { native: ["src/native/ScrollArea.ts"] } },
+	"line-chart": { title: "Line Chart", views: { native: ["src/native/Chart.ts"] } },
+	"area-chart": { title: "Area Chart", views: { native: ["src/native/Chart.ts"] } },
+	"bar-chart": { title: "Bar Chart", views: { native: ["src/native/Chart.ts"] } },
+	"combo-chart": { title: "Combo Chart", views: { native: ["src/native/Chart.ts"] } },
+	"donut-chart": { title: "Donut Chart", views: { native: ["src/native/PieChart.ts"] } },
+	sparkline: { title: "Sparkline", views: { native: ["src/native/Sparkline.ts"] } },
 }
 
 /** Pieces only a phone has, installed as `<name>-native`: a name the catalog doesn't use. */

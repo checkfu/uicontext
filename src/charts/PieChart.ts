@@ -8,7 +8,7 @@ import { ChartDatum, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
 import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry, navigationKeys, slotOf, stepFor } from "./Frame.ts"
-import { round } from "./Scale.ts"
+import { arc, pieSlices } from "./Shapes.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { pieChartLabels } from "../locale/en/pieChart.ts"
 import { EnterNew } from "../Motion.ts"
@@ -69,31 +69,7 @@ const PieChartModel = Schema.Struct({
 	table: Schema.Boolean,
 })
 
-const most = 8
-
-/** The slices to draw: up to eight, the smallest past seven folded into Other. Negative values count as none. */
-export const pieSlices = (data: ReadonlyArray<ChartDatum>): ReadonlyArray<ChartDatum & { readonly index: number }> => {
-	const clean = data.map((d, index) => ({ ...d, value: Math.max(0, d.value), index }))
-	if (clean.length <= most) return clean
-	const ranked = [...clean].sort((a, b) => b.value - a.value)
-	const kept = new Set(ranked.slice(0, most - 1).map((d) => d.id))
-	const other = ranked.slice(most - 1).reduce((sum, d) => sum + d.value, 0)
-	return [...clean.filter((d) => kept.has(d.id)), { id: "other", label: "Other", value: other, color: "quiet", index: most - 1 }]
-}
-
-const arc = (cx: number, cy: number, r: number, inner: number, a0: number, a1: number): string => {
-	const sweep = a1 - a0
-	if (sweep >= Math.PI * 2 - 1e-6) {
-		// a whole ring: two halves, since one arc can't start and end at the same point
-		const mid = a0 + Math.PI
-		return `${arc(cx, cy, r, inner, a0, mid)}${arc(cx, cy, r, inner, mid, a1)}`
-	}
-	const large = sweep > Math.PI ? 1 : 0
-	const p = (radius: number, a: number) => `${round(cx + radius * Math.sin(a))},${round(cy - radius * Math.cos(a))}`
-	return inner > 0
-		? `M${p(r, a0)}A${r},${r} 0 ${large} 1 ${p(r, a1)}L${p(inner, a1)}A${inner},${inner} 0 ${large} 0 ${p(inner, a0)}Z`
-		: `M${cx},${cy}L${p(r, a0)}A${r},${r} 0 ${large} 1 ${p(r, a1)}Z`
-}
+export { pieSlices } from "./Shapes.ts"
 
 const styles = stylex.create({
 	body: {
