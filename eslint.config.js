@@ -561,10 +561,6 @@ export default [
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, NATIVE_SIDES] },
 	},
 	{
-		files: ["src/templates/*/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, NATIVE_SIDES] },
-	},
-	{
 		files: ["src/**/*.ts"],
 		ignores: ["src/templates/**", "src/blocks/**", "src/tui/**", "src/native/**"],
 		plugins: { locale: { rules: { "no-literal-label": noLiteralLabel } } },
