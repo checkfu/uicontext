@@ -141,13 +141,12 @@ const styles = stylex.create({
 })
 
 /** The arrival a route stands for, by the conventional `Claim` and `Join` routes. */
-export const arrivalFromRoute = (route: unknown): Arrival => {
-	if (typeof route !== "object" || route === null || !("_tag" in route)) return { _tag: "SignIn" }
-	const { _tag, params, search } = route as {
-		readonly _tag: string
-		readonly params?: { readonly id?: unknown }
-		readonly search?: { readonly code?: unknown }
-	}
+export const arrivalFromRoute = (route: {
+	readonly _tag: string
+	readonly params?: { readonly id?: unknown } | undefined
+	readonly search?: { readonly code?: unknown } | undefined
+}): Arrival => {
+	const { _tag, params, search } = route
 	const code = search?.code
 	const raw = typeof code === "string" || Redacted.isRedacted(code) ? (code as string | Redacted.Redacted<string>) : undefined
 	if (_tag === "Claim" && raw !== undefined) return arrivalOf({ claim: raw })
@@ -166,6 +165,9 @@ const applySavedScheme = () => {
 		// storage is off: follow the device
 	}
 }
+
+// `Array.isArray` doesn't narrow a readonly array out of a union
+const isStyleList = (theme: AppTheme | ReadonlyArray<Style>): theme is ReadonlyArray<Style> => Array.isArray(theme)
 
 /** Builds the app's root component and its browser entry. */
 export const createApp = <
@@ -190,9 +192,9 @@ export const createApp = <
 	const rootAttrs =
 		theme === undefined
 			? sx(styles.root)
-			: "style" in theme && typeof theme.style === "string" && !Array.isArray(theme)
-				? themeAttrs(theme as AppTheme, sx(styles.root))
-				: sx(styles.root, ...(theme as ReadonlyArray<Style>))
+			: isStyleList(theme)
+				? sx(styles.root, ...theme)
+				: themeAttrs(theme, sx(styles.root))
 
 	const draw = (h: Html.H<AppMessage<Routes["Type"]>>, context: Context<Route, Auth>) => {
 		const page = options.page(h, context)
