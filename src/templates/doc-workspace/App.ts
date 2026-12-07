@@ -8,7 +8,7 @@ import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, PageBar, type FrameLink, type FrameSection } from "../../AppFrame.ts"
 import { Button } from "../../Button.ts"
 import { Menu } from "../../Menu.ts"
@@ -174,7 +174,7 @@ export const DocWorkspaceNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, searchOpen: false }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? DocWorkspaceRoute.Home(), now: clockStart, searchOpen: false, askOpen: false, ask: { question: null, n: 0 } }),
+	init: ($) => ({ route: $.props.route ?? DocWorkspaceRoute.Home(), now: sampleNow, searchOpen: false, askOpen: false, ask: { question: null, n: 0 } }),
 	subscriptions: ($) => [
 		Router.subscription(DocWorkspaceRoute, $.model.route, (route) => DocWorkspaceMessage.ChangedRoute({ route })),
 		clock((now) => DocWorkspaceMessage.Ticked({ now })),

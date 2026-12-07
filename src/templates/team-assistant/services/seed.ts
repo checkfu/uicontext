@@ -1,6 +1,5 @@
 import type { ChannelMessage } from "../../../Channel.ts"
 import { type AssistantSettings, kofi, type ChannelApproval, type ChannelInfo, me, sasha, scout } from "../domain/Team.ts"
-import { fresh } from "../../shared/clock.ts"
 
 // The sample team the in-memory service starts from: a small product team, its channels, and Scout,
 // the agent they mention to triage, summarize and route work. Delete this file once your backend
@@ -48,34 +47,34 @@ export const afterDecision = (approved: boolean, id: string, at: string): Channe
 
 export const seedMessages: Readonly<Record<string, ReadonlyArray<ChannelMessage>>> = {
 	triage: [
-		{ id: "t1", actor: kofi, at: fresh("2026-11-29T17:52:00.000Z"), body: "Heads up: checkout errors are up since the 5 PM deploy. Looking into it." },
+		{ id: "t1", actor: kofi, at: "2026-11-29T17:52:00.000Z", body: "Heads up: checkout errors are up since the 5 PM deploy. Looking into it." },
 		{
-			id: "t2", actor: me, at: fresh("2026-11-30T09:41:00.000Z"),
+			id: "t2", actor: me, at: "2026-11-30T09:41:00.000Z",
 			body: "@Scout can you triage the bugs that came in overnight? Anything that touches checkout goes to Payments.",
-			replies: { count: 3, participants: [scout, kofi, me], lastAt: fresh("2026-11-30T09:58:00.000Z") },
+			replies: { count: 3, participants: [scout, kofi, me], lastAt: "2026-11-30T09:58:00.000Z" },
 			reactions: [{ emoji: "👀", count: 2, mine: false, names: ["Kofi Boateng", "Sasha Ivanova"] }],
 		},
 		{
-			id: "t3", actor: scout, onBehalfOf: me, at: fresh("2026-11-30T09:43:00.000Z"),
+			id: "t3", actor: scout, onBehalfOf: me, at: "2026-11-30T09:43:00.000Z",
 			status: { status: "succeeded", label: "Triaged 14 issues", detail: "9 duplicates closed" },
 			reasoning: { seconds: 11, text: "Search issues opened after 18:00. Match titles and stack traces against open issues. Checkout bugs: payments, cart and invoice components." },
 			body: "Three new bugs touch checkout:\n\n- **PAY-412** Card declined when retrying payment\n- **PAY-415** VAT shown twice on EU invoices\n- **PAY-418** Apple Pay button missing on iPad\n\nI'd like to move them to Payments.",
 			reactions: [{ emoji: "🎉", count: 2, mine: false, names: ["Kofi Boateng", "Sasha Ivanova"] }],
 		},
-		{ id: "t-approve", actor: scout, onBehalfOf: me, at: fresh("2026-11-30T09:43:00.000Z"), body: "" },
+		{ id: "t-approve", actor: scout, onBehalfOf: me, at: "2026-11-30T09:43:00.000Z", body: "" },
 		{
-			id: "t4", actor: scout, at: fresh("2026-11-30T09:44:00.000Z"), ephemeral: true,
+			id: "t4", actor: scout, at: "2026-11-30T09:44:00.000Z", ephemeral: true,
 			body: "Two issues assigned to you were closed as duplicates: **ENG-88** and **ENG-91**. Their reporters were added to the originals.",
 		},
-		{ id: "t5", actor: sasha, at: fresh("2026-11-30T09:46:00.000Z"), body: "Thanks! I'll take PAY-415, VAT is mine." },
-		{ id: "t6", actor: sasha, at: fresh("2026-11-30T09:47:00.000Z"), body: "The invoice template changed on Tuesday, I bet that's it." },
+		{ id: "t5", actor: sasha, at: "2026-11-30T09:46:00.000Z", body: "Thanks! I'll take PAY-415, VAT is mine." },
+		{ id: "t6", actor: sasha, at: "2026-11-30T09:47:00.000Z", body: "The invoice template changed on Tuesday, I bet that's it." },
 	],
 	payments: [
-		{ id: "p1", actor: kofi, at: fresh("2026-11-30T08:15:00.000Z"), body: "Refund volume is back to normal after Friday's fix." },
-		{ id: "p2", actor: sasha, at: fresh("2026-11-30T08:20:00.000Z"), body: "Nice. I’m pairing with design on the new invoice layout next." },
+		{ id: "p1", actor: kofi, at: "2026-11-30T08:15:00.000Z", body: "Refund volume is back to normal after Friday's fix." },
+		{ id: "p2", actor: sasha, at: "2026-11-30T08:20:00.000Z", body: "Nice. I’m pairing with design on the new invoice layout next." },
 	],
 	general: [
-		{ id: "g1", actor: sasha, at: fresh("2026-11-30T09:00:00.000Z"), body: "Standup moves 15 minutes later from now on ☀️" },
+		{ id: "g1", actor: sasha, at: "2026-11-30T09:00:00.000Z", body: "Standup moves 15 minutes later from now on ☀️" },
 	],
 }
 
@@ -83,12 +82,12 @@ export const seedMessages: Readonly<Record<string, ReadonlyArray<ChannelMessage>
 export const seedThreads: Readonly<Record<string, ReadonlyArray<ChannelMessage>>> = {
 	t2: [
 		{
-			id: "r1", actor: scout, onBehalfOf: me, at: fresh("2026-11-30T09:42:00.000Z"),
+			id: "r1", actor: scout, onBehalfOf: me, at: "2026-11-30T09:42:00.000Z",
 			status: { status: "succeeded", label: "Searched issues opened since 6 PM", detail: "14 found" },
 			body: "On it. 14 issues came in overnight; I'm checking them against open reports.",
 		},
-		{ id: "r2", actor: kofi, at: fresh("2026-11-30T09:55:00.000Z"), body: "PAY-412 is from the 5 PM deploy. I'm rolling it back now." },
-		{ id: "r3", actor: me, at: fresh("2026-11-30T09:58:00.000Z"), body: "Thanks Kofi 🙏" },
+		{ id: "r2", actor: kofi, at: "2026-11-30T09:55:00.000Z", body: "PAY-412 is from the 5 PM deploy. I'm rolling it back now." },
+		{ id: "r3", actor: me, at: "2026-11-30T09:58:00.000Z", body: "Thanks Kofi 🙏" },
 	],
 }
 

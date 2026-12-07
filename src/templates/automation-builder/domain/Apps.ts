@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import type { FlowStepKind } from "../../../FlowDiagram.ts"
 import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../StepPanel.ts"
 import type { StepPickerApp } from "../../../StepPicker.ts"
-import { fresh, timeZone } from "../../shared/clock.ts"
+import { timeZone } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
 // The catalog: every app and built-in tool a step can use, what each event asks for, what it
@@ -72,11 +72,11 @@ const formOutputs: ReadonlyArray<OutputSpec> = [
 	{ path: "company", label: "Company", type: "text", sample: "Halcyon Health" },
 	{ path: "company_size", label: "Company size", type: "number", sample: "240" },
 	{ path: "message", label: "Message", type: "text", sample: "We’d like a demo for our care coordination team." },
-	{ path: "submitted_at", label: "Submitted at", type: "date", sample: fresh("2026-11-30T13:40:00Z") },
+	{ path: "submitted_at", label: "Submitted at", type: "date", sample: "2026-11-30T13:40:00Z" },
 ]
 
-/** "Nov 30": the day of a sample time, moved with the clock like the time itself. */
-const day = (iso: string) => formatTime(new Date(fresh(iso)), { locale: "en-US" }, { month: "short", day: "numeric", timeZone })
+/** "Nov 30": the day of a sample time. */
+const day = (iso: string) => formatTime(new Date(iso), { locale: "en-US" }, { month: "short", day: "numeric", timeZone })
 
 export const apps: ReadonlyArray<AppSpec> = [
 	{
@@ -111,12 +111,12 @@ export const apps: ReadonlyArray<AppSpec> = [
 					{ id: "amount", label: "How long", kind: "text", required: true, type: "number", placeholder: "30" },
 					{ id: "unit", label: "Unit", kind: "select", required: true, options: [{ value: "minutes", label: "Minutes" }, { value: "hours", label: "Hours" }, { value: "days", label: "Days" }] },
 				],
-				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: fresh("2026-11-30T14:10:00Z") }],
+				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: "2026-11-30T14:10:00Z" }],
 			},
 			{
 				id: "until", label: "Delay until", kind: "action", description: "Waits until a date and time.", testNote: "Tests skip the wait.",
 				fields: [{ id: "until", label: "Until", kind: "text", required: true, type: "date", placeholder: "2026-12-01 09:00" }],
-				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: fresh("2026-12-01T09:00:00Z") }],
+				outputs: [{ path: "resumed_at", label: "Resumed at", type: "date", sample: "2026-12-01T09:00:00Z" }],
 			},
 		],
 	},
@@ -221,8 +221,8 @@ export const apps: ReadonlyArray<AppSpec> = [
 			outputs: formOutputs,
 			samples: [
 				{ id: "resp-118", label: "Iris Morrow, Halcyon Health", detail: `${day("2026-11-30T13:40:00Z")} · “We’d like a demo for our care coordination team.”`, values: Object.fromEntries(formOutputs.map((o) => [o.path, o.sample])) },
-				{ id: "resp-117", label: "Tomas Reyes, Northwind Freight", detail: `${day("2026-11-29T16:05:00Z")} · No work email`, values: { name: "Tomas Reyes", email: "tomas@reyes.example", work_email: "", company: "Northwind Freight", company_size: "38", message: "Pricing for 40 seats?", submitted_at: fresh("2026-11-29T16:05:00Z") } },
-				{ id: "resp-116", label: "Ana Lindqvist, Brightline Studio", detail: day("2026-11-28T10:12:00Z"), values: { name: "Ana Lindqvist", email: "ana@brightline.example", work_email: "ana@brightline.example", company: "Brightline Studio", company_size: "12", message: "Do you integrate with our calendar?", submitted_at: fresh("2026-11-28T10:12:00Z") } },
+				{ id: "resp-117", label: "Tomas Reyes, Northwind Freight", detail: `${day("2026-11-29T16:05:00Z")} · No work email`, values: { name: "Tomas Reyes", email: "tomas@reyes.example", work_email: "", company: "Northwind Freight", company_size: "38", message: "Pricing for 40 seats?", submitted_at: "2026-11-29T16:05:00Z" } },
+				{ id: "resp-116", label: "Ana Lindqvist, Brightline Studio", detail: day("2026-11-28T10:12:00Z"), values: { name: "Ana Lindqvist", email: "ana@brightline.example", work_email: "ana@brightline.example", company: "Brightline Studio", company_size: "12", message: "Do you integrate with our calendar?", submitted_at: "2026-11-28T10:12:00Z" } },
 			],
 		}],
 	},
@@ -386,10 +386,10 @@ export const apps: ReadonlyArray<AppSpec> = [
 			{
 				id: "event-starting", label: "Event starting soon", kind: "trigger", description: "Starts an hour before an event with an outside guest.", fields: [],
 				outputs: [
-					{ path: "title", label: "Event title", type: "text", sample: "Renewal call: Halcyon Health" }, { path: "start", label: "Starts at", type: "date", sample: fresh("2026-11-30T15:00:00Z") },
+					{ path: "title", label: "Event title", type: "text", sample: "Renewal call: Halcyon Health" }, { path: "start", label: "Starts at", type: "date", sample: "2026-11-30T15:00:00Z" },
 					{ path: "guest", label: "Guest email", type: "email", sample: "iris@halcyonhealth.example" },
 				],
-				samples: [{ id: "ev-221", label: "Renewal call: Halcyon Health", detail: "Today 15:00 · iris@halcyonhealth.example", values: { title: "Renewal call: Halcyon Health", start: fresh("2026-11-30T15:00:00Z"), guest: "iris@halcyonhealth.example" } }],
+				samples: [{ id: "ev-221", label: "Renewal call: Halcyon Health", detail: "Today 15:00 · iris@halcyonhealth.example", values: { title: "Renewal call: Halcyon Health", start: "2026-11-30T15:00:00Z", guest: "iris@halcyonhealth.example" } }],
 			},
 			{
 				id: "create-event", label: "Create event", kind: "action", description: "Adds an event and invites the guests.", testNote: "Testing creates a real event and sends invites.",

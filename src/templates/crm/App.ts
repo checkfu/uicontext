@@ -6,7 +6,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CrmTag, me, Stage } from "./domain/Crm.ts"
@@ -129,7 +129,7 @@ export const CrmNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? CrmRoute.Pipeline(), now: clockStart }),
+	init: ($) => ({ route: $.props.route ?? CrmRoute.Pipeline(), now: sampleNow }),
 	subscriptions: ($) => [
 		Router.subscription(CrmRoute, $.model.route, (route) => CrmMessage.ChangedRoute({ route })),
 		clock((now) => CrmMessage.Ticked({ now })),

@@ -1,6 +1,5 @@
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { ConversationMessage } from "../../../Conversation.ts"
-import { fresh } from "../../shared/clock.ts"
 import type { Connection } from "../domain/Apps.ts"
 import { assistant, builder, type Folder, type RunSettings, type Step, type Version, type Workflow, type WorkflowTemplate } from "../domain/Workflow.ts"
 
@@ -13,7 +12,7 @@ const step = (s: Partial<Step> & Pick<Step, "id" | "kind" | "app" | "event">): S
 	account: null, title: null, fields: {}, disabled: false, test: null, sample: null, paths: [], ...s,
 })
 const rule = (left: string, op: string, right = "") => JSON.stringify({ match: "all", rules: [{ left, op, right }] })
-const tested = (at: string) => ({ status: "succeeded" as const, at: fresh(at), input: {}, output: {}, stale: false })
+const tested = (at: string) => ({ status: "succeeded" as const, at, input: {}, output: {}, stale: false })
 
 export const seedFolders: ReadonlyArray<Folder> = [
 	{ id: "sales", name: "Sales" },
@@ -158,32 +157,32 @@ export const seedWorkflows: ReadonlyArray<Workflow> = [
 
 export const seedVersions: Readonly<Record<string, ReadonlyArray<Version>>> = {
 	"pipeline-digest": [
-		{ number: 3, at: fresh("2026-11-16T15:20:00Z"), by: "Tariq Hassan", note: "Wait five minutes so the CRM finishes its nightly sync.", steps: digest },
-		{ number: 2, at: fresh("2026-11-02T11:05:00Z"), by: "Jonah Okafor", note: "Name the top owner in the message.", steps: digest.filter((s) => s.id !== "wait") },
-		{ number: 1, at: fresh("2026-10-26T09:40:00Z"), by: "Tariq Hassan", note: "", steps: [digest[0]!, digest[3]!] },
+		{ number: 3, at: "2026-11-16T15:20:00Z", by: "Tariq Hassan", note: "Wait five minutes so the CRM finishes its nightly sync.", steps: digest },
+		{ number: 2, at: "2026-11-02T11:05:00Z", by: "Jonah Okafor", note: "Name the top owner in the message.", steps: digest.filter((s) => s.id !== "wait") },
+		{ number: 1, at: "2026-10-26T09:40:00Z", by: "Tariq Hassan", note: "", steps: [digest[0]!, digest[3]!] },
 	],
-	"churn-alert": [{ number: 1, at: fresh("2026-11-20T10:30:00Z"), by: "Priya Sethi", note: "First version.", steps: churn.slice(0, 2) }],
+	"churn-alert": [{ number: 1, at: "2026-11-20T10:30:00Z", by: "Priya Sethi", note: "First version.", steps: churn.slice(0, 2) }],
 	"meeting-prep": [
-		{ number: 2, at: fresh("2026-10-30T10:10:00Z"), by: "Tariq Hassan", note: "Add who owns the contact.", steps: meetingPrep },
-		{ number: 1, at: fresh("2026-10-21T16:00:00Z"), by: "Tariq Hassan", note: "", steps: meetingPrep },
+		{ number: 2, at: "2026-10-30T10:10:00Z", by: "Tariq Hassan", note: "Add who owns the contact.", steps: meetingPrep },
+		{ number: 1, at: "2026-10-21T16:00:00Z", by: "Tariq Hassan", note: "", steps: meetingPrep },
 	],
 	"deal-invoice": [
-		{ number: 2, at: fresh("2026-11-12T10:05:00Z"), by: "Priya Sethi", note: "Only won deals with an amount.", steps: dealInvoice },
-		{ number: 1, at: fresh("2026-11-03T14:00:00Z"), by: "Priya Sethi", note: "", steps: dealInvoice.filter((s) => s.id !== "is-won") },
+		{ number: 2, at: "2026-11-12T10:05:00Z", by: "Priya Sethi", note: "Only won deals with an amount.", steps: dealInvoice },
+		{ number: 1, at: "2026-11-03T14:00:00Z", by: "Priya Sethi", note: "", steps: dealInvoice.filter((s) => s.id !== "is-won") },
 	],
-	"failed-payment": [{ number: 1, at: fresh("2026-11-05T15:10:00Z"), by: "Priya Sethi", note: "First version.", steps: failedPayment }],
+	"failed-payment": [{ number: 1, at: "2026-11-05T15:10:00Z", by: "Priya Sethi", note: "First version.", steps: failedPayment }],
 	"urgent-tickets": [
-		{ number: 4, at: fresh("2026-11-18T09:05:00Z"), by: "Dev Patel", note: "Also catch tickets that say something is down.", steps: urgentTickets },
-		{ number: 3, at: fresh("2026-11-11T13:00:00Z"), by: "Dev Patel", note: "Open a follow-up task.", steps: urgentTickets },
-		{ number: 2, at: fresh("2026-11-04T10:00:00Z"), by: "Dev Patel", note: "Post in #support-escalations, not #support.", steps: urgentTickets.slice(0, 3) },
-		{ number: 1, at: fresh("2026-10-28T09:00:00Z"), by: "Dev Patel", note: "", steps: urgentTickets.slice(0, 3) },
+		{ number: 4, at: "2026-11-18T09:05:00Z", by: "Dev Patel", note: "Also catch tickets that say something is down.", steps: urgentTickets },
+		{ number: 3, at: "2026-11-11T13:00:00Z", by: "Dev Patel", note: "Open a follow-up task.", steps: urgentTickets },
+		{ number: 2, at: "2026-11-04T10:00:00Z", by: "Dev Patel", note: "Post in #support-escalations, not #support.", steps: urgentTickets.slice(0, 3) },
+		{ number: 1, at: "2026-10-28T09:00:00Z", by: "Dev Patel", note: "", steps: urgentTickets.slice(0, 3) },
 	],
-	"support-summary": [{ number: 1, at: fresh("2026-11-14T08:40:00Z"), by: "Dev Patel", note: "First version.", steps: supportSummary }],
+	"support-summary": [{ number: 1, at: "2026-11-14T08:40:00Z", by: "Dev Patel", note: "First version.", steps: supportSummary }],
 	"event-signups": [
-		{ number: 2, at: fresh("2026-11-10T12:10:00Z"), by: "Dev Patel", note: "Send a confirmation email.", steps: eventSignups },
-		{ number: 1, at: fresh("2026-11-03T11:00:00Z"), by: "Dev Patel", note: "", steps: eventSignups.slice(0, 2) },
+		{ number: 2, at: "2026-11-10T12:10:00Z", by: "Dev Patel", note: "Send a confirmation email.", steps: eventSignups },
+		{ number: 1, at: "2026-11-03T11:00:00Z", by: "Dev Patel", note: "", steps: eventSignups.slice(0, 2) },
 	],
-	"new-hire": [{ number: 1, at: fresh("2026-11-02T09:10:00Z"), by: "Tariq Hassan", note: "First version.", steps: newHire }],
+	"new-hire": [{ number: 1, at: "2026-11-02T09:10:00Z", by: "Tariq Hassan", note: "First version.", steps: newHire }],
 }
 
 /** A failure a seed run meets at one step: what the app said, why, and whether it passes on its own. */
@@ -233,37 +232,37 @@ const noEmail: SeedFailure = {
 
 /** Runs the sample service plays from the steps above when it starts, newest first. */
 export const seedRuns: ReadonlyArray<SeedRun> = [
-	{ workflow: "lead-intake", at: fresh("2026-11-30T13:42:00Z"), trigger: "Test", test: true, sample: "resp-117" },
-	{ workflow: "lead-intake", at: fresh("2026-11-30T13:40:00Z"), trigger: "Test", test: true, sample: "resp-118" },
-	{ workflow: "urgent-tickets", at: fresh("2026-11-30T13:10:00Z"), trigger: "New ticket", test: false },
-	{ workflow: "event-signups", at: fresh("2026-11-30T12:55:00Z"), trigger: "New form response", test: false, fail: renamedSheet },
-	{ workflow: "deal-invoice", at: fresh("2026-11-30T11:20:00Z"), trigger: "New deal", test: false },
-	{ workflow: "event-signups", at: fresh("2026-11-30T10:12:00Z"), trigger: "New form response", test: false, fail: renamedSheet },
-	{ workflow: "new-hire", at: fresh("2026-11-30T09:30:00Z"), trigger: "New form response", test: false },
-	{ workflow: "pipeline-digest", at: fresh("2026-11-30T09:00:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "support-summary", at: fresh("2026-11-30T08:30:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "failed-payment", at: fresh("2026-11-30T03:05:00Z"), trigger: "Payment failed", test: false, fail: rateLimit, autoreplay: "failed" },
-	{ workflow: "urgent-tickets", at: fresh("2026-11-30T02:20:00Z"), trigger: "New ticket", test: false, fail: timeout, autoreplay: "succeeded" },
-	{ workflow: "urgent-tickets", at: fresh("2026-11-29T18:45:00Z"), trigger: "New ticket", test: false },
-	{ workflow: "deal-invoice", at: fresh("2026-11-29T16:02:00Z"), trigger: "New deal", test: false, sample: "deal-90" },
-	{ workflow: "event-signups", at: fresh("2026-11-29T15:40:00Z"), trigger: "New form response", test: false, fail: renamedSheet },
-	{ workflow: "urgent-tickets", at: fresh("2026-11-29T09:05:00Z"), trigger: "New ticket", test: false, sample: "t-40912" },
-	{ workflow: "support-summary", at: fresh("2026-11-29T08:30:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "failed-payment", at: fresh("2026-11-28T14:22:00Z"), trigger: "Payment failed", test: false },
-	{ workflow: "urgent-tickets", at: fresh("2026-11-28T12:30:00Z"), trigger: "New ticket", test: false },
-	{ workflow: "deal-invoice", at: fresh("2026-11-28T10:40:00Z"), trigger: "New deal", test: false, fail: noEmail },
-	{ workflow: "support-summary", at: fresh("2026-11-28T08:30:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "meeting-prep", at: fresh("2026-11-27T14:00:00Z"), trigger: "Event starting soon", test: false },
-	{ workflow: "deal-invoice", at: fresh("2026-11-27T14:15:00Z"), trigger: "New deal", test: false },
-	{ workflow: "event-signups", at: fresh("2026-11-27T11:00:00Z"), trigger: "New form response", test: false },
-	{ workflow: "support-summary", at: fresh("2026-11-27T08:30:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "meeting-prep", at: fresh("2026-11-26T10:00:00Z"), trigger: "Event starting soon", test: false },
-	{ workflow: "event-signups", at: fresh("2026-11-26T16:20:00Z"), trigger: "New form response", test: false },
-	{ workflow: "deal-invoice", at: fresh("2026-11-25T09:30:00Z"), trigger: "New deal", test: false },
-	{ workflow: "new-hire", at: fresh("2026-11-24T09:12:00Z"), trigger: "New form response", test: false },
-	{ workflow: "pipeline-digest", at: fresh("2026-11-23T09:00:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "pipeline-digest", at: fresh("2026-11-16T09:00:00Z"), trigger: "Schedule", test: false },
-	{ workflow: "pipeline-digest", at: fresh("2026-11-09T09:00:00Z"), trigger: "Schedule", test: false },
+	{ workflow: "lead-intake", at: "2026-11-30T13:42:00Z", trigger: "Test", test: true, sample: "resp-117" },
+	{ workflow: "lead-intake", at: "2026-11-30T13:40:00Z", trigger: "Test", test: true, sample: "resp-118" },
+	{ workflow: "urgent-tickets", at: "2026-11-30T13:10:00Z", trigger: "New ticket", test: false },
+	{ workflow: "event-signups", at: "2026-11-30T12:55:00Z", trigger: "New form response", test: false, fail: renamedSheet },
+	{ workflow: "deal-invoice", at: "2026-11-30T11:20:00Z", trigger: "New deal", test: false },
+	{ workflow: "event-signups", at: "2026-11-30T10:12:00Z", trigger: "New form response", test: false, fail: renamedSheet },
+	{ workflow: "new-hire", at: "2026-11-30T09:30:00Z", trigger: "New form response", test: false },
+	{ workflow: "pipeline-digest", at: "2026-11-30T09:00:00Z", trigger: "Schedule", test: false },
+	{ workflow: "support-summary", at: "2026-11-30T08:30:00Z", trigger: "Schedule", test: false },
+	{ workflow: "failed-payment", at: "2026-11-30T03:05:00Z", trigger: "Payment failed", test: false, fail: rateLimit, autoreplay: "failed" },
+	{ workflow: "urgent-tickets", at: "2026-11-30T02:20:00Z", trigger: "New ticket", test: false, fail: timeout, autoreplay: "succeeded" },
+	{ workflow: "urgent-tickets", at: "2026-11-29T18:45:00Z", trigger: "New ticket", test: false },
+	{ workflow: "deal-invoice", at: "2026-11-29T16:02:00Z", trigger: "New deal", test: false, sample: "deal-90" },
+	{ workflow: "event-signups", at: "2026-11-29T15:40:00Z", trigger: "New form response", test: false, fail: renamedSheet },
+	{ workflow: "urgent-tickets", at: "2026-11-29T09:05:00Z", trigger: "New ticket", test: false, sample: "t-40912" },
+	{ workflow: "support-summary", at: "2026-11-29T08:30:00Z", trigger: "Schedule", test: false },
+	{ workflow: "failed-payment", at: "2026-11-28T14:22:00Z", trigger: "Payment failed", test: false },
+	{ workflow: "urgent-tickets", at: "2026-11-28T12:30:00Z", trigger: "New ticket", test: false },
+	{ workflow: "deal-invoice", at: "2026-11-28T10:40:00Z", trigger: "New deal", test: false, fail: noEmail },
+	{ workflow: "support-summary", at: "2026-11-28T08:30:00Z", trigger: "Schedule", test: false },
+	{ workflow: "meeting-prep", at: "2026-11-27T14:00:00Z", trigger: "Event starting soon", test: false },
+	{ workflow: "deal-invoice", at: "2026-11-27T14:15:00Z", trigger: "New deal", test: false },
+	{ workflow: "event-signups", at: "2026-11-27T11:00:00Z", trigger: "New form response", test: false },
+	{ workflow: "support-summary", at: "2026-11-27T08:30:00Z", trigger: "Schedule", test: false },
+	{ workflow: "meeting-prep", at: "2026-11-26T10:00:00Z", trigger: "Event starting soon", test: false },
+	{ workflow: "event-signups", at: "2026-11-26T16:20:00Z", trigger: "New form response", test: false },
+	{ workflow: "deal-invoice", at: "2026-11-25T09:30:00Z", trigger: "New deal", test: false },
+	{ workflow: "new-hire", at: "2026-11-24T09:12:00Z", trigger: "New form response", test: false },
+	{ workflow: "pipeline-digest", at: "2026-11-23T09:00:00Z", trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: "2026-11-16T09:00:00Z", trigger: "Schedule", test: false },
+	{ workflow: "pipeline-digest", at: "2026-11-09T09:00:00Z", trigger: "Schedule", test: false },
 ]
 
 /** Workflows to start from. Each copies its steps from a sample workflow: the same ids, untested, with no account chosen. */
@@ -281,8 +280,8 @@ export const seedTemplates: ReadonlyArray<{ readonly template: WorkflowTemplate;
 
 export const seedConversations: Readonly<Record<string, ReadonlyArray<ConversationMessage>>> = {
 	"lead-intake": [
-		{ id: "ask-0", actor: builder, at: fresh("2026-11-30T13:40:00Z"), body: "Make sure sales hears about every big lead, and stop the reply failing." },
-		{ id: "answer-0", actor: assistant, at: fresh("2026-11-30T13:40:00Z"), reasoning: { seconds: 5 },
+		{ id: "ask-0", actor: builder, at: "2026-11-30T13:40:00Z", body: "Make sure sales hears about every big lead, and stop the reply failing." },
+		{ id: "answer-0", actor: assistant, at: "2026-11-30T13:40:00Z", reasoning: { seconds: 5 },
 			body: "The last test failed at the reply: the Mail account’s sign-in expired, so reconnect it. I’d also use the work email for contacts, and post big leads where the account team reads them." },
 	],
 }

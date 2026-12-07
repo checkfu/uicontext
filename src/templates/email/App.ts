@@ -11,7 +11,7 @@ import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, corner, elevation, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { TrackWidth } from "../shared/width.ts"
@@ -234,7 +234,7 @@ const compose = EmailDef.update(($) => {
 })
 
 export const EmailNoDeps = EmailDef.make({
-	init: ($) => ({ route: $.props.route ?? MailRoute.Inbox(), now: clockStart, narrow: false, windows: [], discarded: [], notices: [], seq: 0 }),
+	init: ($) => ({ route: $.props.route ?? MailRoute.Inbox(), now: sampleNow, narrow: false, windows: [], discarded: [], notices: [], seq: 0 }),
 	subscriptions: ($) => [
 		Router.subscription(MailRoute, $.model.route, (route) => EmailMessage.ChangedRoute({ route })),
 		clock((now) => EmailMessage.Ticked({ now })),

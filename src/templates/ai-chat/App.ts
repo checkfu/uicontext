@@ -10,7 +10,7 @@ import { sx } from "../../Sx.ts"
 import { scheme } from "../../themes.stylex.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { TrackWidth } from "../shared/width.ts"
@@ -92,8 +92,11 @@ const AiChatAgent = Agent.contract({
 	},
 })
 
+// when the page loaded, so a new chat's id differs from the last visit's
+const loaded = Date.now().toString(36)
+
 /** A new chat's id: unique in this page, and in the account once its first message is sent. */
-const freshId = (n: number) => `chat-${Date.parse(clockStart).toString(36)}-${n}`
+const freshId = (n: number) => `chat-${loaded}-${n}`
 
 const styles = stylex.create({
 	frame: { containerType: "inline-size" },
@@ -111,7 +114,7 @@ export const AiChatNoDeps = Html.component({
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 	restore: (model) => ({ ...model, settings: false, sharing: null }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? AiChatRoute.Home(), now: clockStart, phone: false, settings: false, sharing: null, fresh: 0 }),
+	init: ($) => ({ route: $.props.route ?? AiChatRoute.Home(), now: sampleNow, phone: false, settings: false, sharing: null, fresh: 0 }),
 	subscriptions: ($) => [
 		Router.subscription(AiChatRoute, $.model.route, (route) => AiChatMessage.ChangedRoute({ route })),
 		clock((now) => AiChatMessage.Ticked({ now })),

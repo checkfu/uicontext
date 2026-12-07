@@ -2,7 +2,6 @@ import { fromMarkdown } from "../../../Blocks.ts"
 import type { ChannelMessage } from "../../../Channel.ts"
 import type { SidebarSection } from "../../../ChannelSidebar.ts"
 import type { LinkPreview } from "../../../MessageCards.ts"
-import { fresh } from "../../shared/clock.ts"
 import type { CallState, Conversation, Person, ScheduledMessage } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc } from "../domain/ChannelTools.ts"
 
@@ -10,10 +9,8 @@ import type { CanvasDoc, ChannelListDoc } from "../domain/ChannelTools.ts"
 // twelve channels a product company keeps open all day, DMs and a group DM, threads, two agents
 // (Scout answers from the workspace, Dispatch files follow-ups), a CI bot, a standup bot, a calendar
 // bot and a lunch poll, two scheduled messages, and a canvas and a list in #launch-q3. Times are
-// written against Monday 13:45 UTC and moved to the moment the page loads. Delete this file once
+// written against Monday 13:45 UTC, where the sample clock starts. Delete this file once
 // your backend serves real conversations.
-
-const at = (iso: string) => fresh(iso)
 
 export const workspaceName = "Northwind Labs"
 
@@ -23,7 +20,7 @@ const person = (id: string, name: string, title: string, timeZone: string, prese
 
 export const me = person("maya", "Maya Chen", "Product designer", "America/Los_Angeles", "active")
 export const ben = person("ben", "Ben Okafor", "Platform engineer", "Europe/Lisbon", "active", { emoji: "📍", text: "Lisbon (UTC+0)" })
-export const mira = person("mira", "Mira Patel", "Design lead", "America/New_York", "active", { emoji: "🎧", text: "Heads down", until: at("2026-11-30T16:00:00.000Z") })
+export const mira = person("mira", "Mira Patel", "Design lead", "America/New_York", "active", { emoji: "🎧", text: "Heads down", until: "2026-11-30T16:00:00.000Z" })
 export const dana = person("dana", "Dana Ruiz", "Engineering manager", "America/Chicago", "active")
 export const theo = person("theo", "Theo Grant", "Product marketing", "Europe/London", "away", { emoji: "🌴", text: "OOO until Mon" })
 export const priya = person("priya", "Priya Nair", "Product manager", "Asia/Kolkata", "active")
@@ -130,7 +127,7 @@ export const unfurlOf = (url: string): LinkPreview | undefined => {
 type Seed = Omit<ChannelMessage, "replies" | "mentioned"> & { readonly reactedBy?: Readonly<Record<string, ReadonlyArray<string>>> }
 
 const msg = (id: string, who: Person, when: string, body: string, extra: Partial<Seed> = {}): Seed => ({
-	id, actor: { id: who.id, name: who.name, kind: who.kind }, at: at(when), body, ...extra,
+	id, actor: { id: who.id, name: who.name, kind: who.kind }, at: when, body, ...extra,
 })
 
 const names = (...ps: ReadonlyArray<Person>) => ps.map((p) => p.name)
@@ -330,7 +327,7 @@ export const muted: ReadonlyArray<string> = ["random"]
 /** The huddle going on in #design-crit when the page loads. */
 export const call: CallState = {
 	conversation: "design-crit",
-	startedAt: at("2026-11-30T13:41:00.000Z"),
+	startedAt: "2026-11-30T13:41:00.000Z",
 	participants: [
 		{ id: mira.id, name: mira.name, speaking: true },
 		{ id: dana.id, name: dana.name, muted: true },
@@ -351,13 +348,13 @@ export const replierOf: Readonly<Record<string, Person>> = { "dm-ben": ben, "dm-
 
 /** Messages the reader wrote to go out later. */
 export const scheduled: ReadonlyArray<ScheduledMessage> = [
-	{ id: "scheduled-1", conversation: "launch-q3", parent: null, body: "Reminder: the press embargo lifts tomorrow at 9 AM Eastern. Nothing public before then, please.", at: at("2026-12-01T16:00:00.000Z") },
-	{ id: "scheduled-2", conversation: "dm-theo", parent: null, body: "Welcome back! Copy questions for the pricing page are in the #design-crit canvas, no rush.", at: at("2026-12-07T17:00:00.000Z") },
+	{ id: "scheduled-1", conversation: "launch-q3", parent: null, body: "Reminder: the press embargo lifts tomorrow at 9 AM Eastern. Nothing public before then, please.", at: "2026-12-01T16:00:00.000Z" },
+	{ id: "scheduled-2", conversation: "dm-theo", parent: null, body: "Welcome back! Copy questions for the pricing page are in the #design-crit canvas, no rush.", at: "2026-12-07T17:00:00.000Z" },
 ]
 
 /** Messages the reader saved for later, oldest first, and the reminder that's due on one. */
 export const saved: ReadonlyArray<string> = ["launch-q3-1", "design-crit-5"]
-export const reminders: Readonly<Record<string, string>> = { "launch-q3-1": at("2026-11-30T13:30:00.000Z") }
+export const reminders: Readonly<Record<string, string>> = { "launch-q3-1": "2026-11-30T13:30:00.000Z" }
 
 /** Block ids that stay the same on the server and in the browser. */
 const blockIds = (prefix: string) => {
@@ -370,7 +367,7 @@ export const canvases: ReadonlyArray<CanvasDoc> = [
 	{
 		conversation: "launch-q3",
 		title: "Q3 launch plan",
-		updatedAt: at("2026-11-30T11:10:00.000Z"),
+		updatedAt: "2026-11-30T11:10:00.000Z",
 		updatedBy: priya.name,
 		blocks: fromMarkdown([
 			"Research and decisions for the September 18 launch, kept with #launch-q3.",
@@ -390,7 +387,7 @@ export const canvases: ReadonlyArray<CanvasDoc> = [
 	{
 		conversation: "design-crit",
 		title: "How we crit",
-		updatedAt: at("2026-11-20T15:00:00.000Z"),
+		updatedAt: "2026-11-20T15:00:00.000Z",
 		updatedBy: mira.name,
 		blocks: fromMarkdown([
 			"## Before you post",
@@ -408,7 +405,7 @@ export const lists: ReadonlyArray<ChannelListDoc> = [
 	{
 		conversation: "launch-q3",
 		title: "Launch tracker",
-		updatedAt: at("2026-11-30T12:00:00.000Z"),
+		updatedAt: "2026-11-30T12:00:00.000Z",
 		items: [
 			{ id: "launch-1", title: "Internal kick-off", status: "done", priority: "p0", owner: "priya", due: "2026-11-20" },
 			{ id: "launch-2", title: "Agency kick-off with Studio Brava", status: "done", priority: "p0", owner: "lena", due: "2026-11-24" },

@@ -13,7 +13,7 @@ import { formatCost } from "../../TurnFooter.ts"
 import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../../tokens.stylex.ts"
-import { clock, clockStart, timeZone } from "../shared/clock.ts"
+import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
@@ -276,7 +276,7 @@ export const AgentStudioNoDeps = Html.component({
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
 	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: clockStart, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null }),
+	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null }),
 	subscriptions: ($) => [
 		Router.subscription(StudioRoute, $.model.route, (route) => AgentStudioMessage.ChangedRoute({ route })),
 		clock((now) => AgentStudioMessage.Ticked({ now })),

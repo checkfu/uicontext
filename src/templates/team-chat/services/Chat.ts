@@ -7,7 +7,6 @@ import type { SidebarRow, SidebarSection } from "../../../ChannelSidebar.ts"
 import type { UserStatus } from "../../../Presence.ts"
 import { type Reaction, toggleReaction } from "../../../Reactions.ts"
 import { parseSearchQuery, type SearchResult } from "../../../Search.ts"
-import { fresh } from "../../shared/clock.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
@@ -214,7 +213,7 @@ const worstState = (): State => {
 			? "Logs at https://observability.northwind.dev/explore?query=service%3Abilling-ledger%20AND%20level%3Aerror&from=now-24h&to=now&refresh=30s"
 			: i % 53 === 0 ? "maximiliana.alexandra.featherstonehaugh-worthington@northwind-laboratories-international.example.com"
 			: `Load-test message ${i + 1}: shard ${i % 16} drained in ${(i % 9) + 1}.${i % 10}s.`
-		return { id: `load-${i + 1}`, actor: { id: who.id, name: who.name, kind: "person" }, at: fresh(new Date(Date.parse("2026-11-28T00:00:00.000Z") + i * 3 * 60_000).toISOString()), body }
+		return { id: `load-${i + 1}`, actor: { id: who.id, name: who.name, kind: "person" }, at: new Date(Date.parse("2026-11-28T00:00:00.000Z") + i * 3 * 60_000).toISOString(), body }
 	})
 	const loadTest: Conversation = {
 		id: "load-test", name: "customer-success-escalations-enterprise-accounts-emea-and-apac", kind: "public",
@@ -233,8 +232,8 @@ const worstState = (): State => {
 		messages: {
 			...base.messages,
 			"load-test": bulk,
-			"dm-max": Array.from({ length: 120 }, (_, i): ChannelMessage => ({ id: `dm-max-${i + 1}`, actor: { id: longName.id, name: longName.name, kind: "person" }, at: fresh(`2026-11-30T1${Math.floor(i / 60)}:${String(i % 60).padStart(2, "0")}:00.000Z`), body: i % 3 === 0 ? "👀" : "ping" })),
-			random: [...(base.messages["random"] ?? []), ...["😂", "🔥🔥", "👍", "🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠"].map((body, i): ChannelMessage => ({ id: `random-x${i}`, actor: { id: longName.id, name: longName.name, kind: "person" }, at: fresh(`2026-11-30T13:0${i}:00.000Z`), body }))],
+			"dm-max": Array.from({ length: 120 }, (_, i): ChannelMessage => ({ id: `dm-max-${i + 1}`, actor: { id: longName.id, name: longName.name, kind: "person" }, at: `2026-11-30T1${Math.floor(i / 60)}:${String(i % 60).padStart(2, "0")}:00.000Z`, body: i % 3 === 0 ? "👀" : "ping" })),
+			random: [...(base.messages["random"] ?? []), ...["😂", "🔥🔥", "👍", "🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠🫠"].map((body, i): ChannelMessage => ({ id: `random-x${i}`, actor: { id: longName.id, name: longName.name, kind: "person" }, at: `2026-11-30T13:0${i}:00.000Z`, body }))],
 		},
 		lastRead: { ...base.lastRead, "load-test": "load-900", "dm-max": null },
 		sections: base.sections.map((s) => s.id === "channels" ? { ...s, rows: [...s.rows, "load-test"] } : s.id === "dms" ? { ...s, rows: ["dm-max", ...s.rows] } : s),

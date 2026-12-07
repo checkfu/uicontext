@@ -10,7 +10,7 @@ import { EmptyState } from "../../States.ts"
 import { sx, liveRegion } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, PageBar, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { localDate } from "./components/format.ts"
@@ -115,7 +115,7 @@ export const AnalyticsNoDeps = Html.component({
 	message: AnalyticsMessage,
 	reads: { locale: localeSource },
 }).make({
-	init: ($) => ({ route: $.props.route ?? AnalyticsRoute.Overview(), now: clockStart, range: null, compare: true, segment: [], before: null }),
+	init: ($) => ({ route: $.props.route ?? AnalyticsRoute.Overview(), now: sampleNow, range: null, compare: true, segment: [], before: null }),
 	subscriptions: ($) => [
 		Router.subscription(AnalyticsRoute, $.model.route, (route) => AnalyticsMessage.ChangedRoute({ route })),
 		clock((now) => AnalyticsMessage.Ticked({ now })),

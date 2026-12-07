@@ -17,7 +17,7 @@ import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../tokens.stylex.ts"
-import { clock, clockStart, timeZone } from "../shared/clock.ts"
+import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { followLinks } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
 import { StatusPanel } from "./components/StatusPanel.ts"
@@ -234,7 +234,7 @@ export const TeamChatNoDeps = Html.component({
 	init: ($) => {
 		const route = $.props.route ?? TeamChatRoute.Home()
 		return {
-			route, now: clockStart, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
+			route, now: sampleNow, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
 			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null, jump: "",
 		}
 	},

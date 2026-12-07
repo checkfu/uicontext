@@ -7,7 +7,7 @@ import { AssistantMode, AssistantPanel } from "../../blocks/AssistantPanel.ts"
 import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
@@ -136,7 +136,7 @@ export const TablesNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, assistant: { ...model.assistant, asking: false, outcomes: [] } }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? TablesRoute.Home(), now: clockStart, assistant: { open: false, mode: "build", asking: false, outcomes: [] } }),
+	init: ($) => ({ route: $.props.route ?? TablesRoute.Home(), now: sampleNow, assistant: { open: false, mode: "build", asking: false, outcomes: [] } }),
 	subscriptions: ($) => [
 		Router.subscription(TablesRoute, $.model.route, (route) => TablesMessage.ChangedRoute({ route })),
 		clock((now) => TablesMessage.Ticked({ now })),

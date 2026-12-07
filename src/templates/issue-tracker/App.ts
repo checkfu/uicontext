@@ -12,7 +12,7 @@ import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, type FrameIconName, type FrameSection } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
@@ -204,7 +204,7 @@ export const IssueTrackerNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, creating: null, fresh: null, shortcuts: false }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: clockStart, creating: null, opened: 0, fresh: null, shortcuts: false, origin: null }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, creating: null, opened: 0, fresh: null, shortcuts: false, origin: null }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),

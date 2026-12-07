@@ -14,7 +14,7 @@ import { iconStroke } from "../../IconStroke.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { Sidebar } from "./components/Sidebar.ts"
@@ -119,7 +119,7 @@ export const WorkAppNoDeps = Html.component({
 	queries: { overview: { query: WatchOverview, args: () => ({}) } },
 	restore: (model) => ({ ...model, permissions: false, notice: null, access: {} }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? WorkRoute.Home(), now: clockStart, permissions: false, access: {}, notice: null }),
+	init: ($) => ({ route: $.props.route ?? WorkRoute.Home(), now: sampleNow, permissions: false, access: {}, notice: null }),
 	subscriptions: ($) => [
 		Router.subscription(WorkRoute, $.model.route, (route) => WorkAppMessage.ChangedRoute({ route })),
 		clock((now) => WorkAppMessage.Ticked({ now })),

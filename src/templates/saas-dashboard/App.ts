@@ -18,7 +18,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
-import { clock, clockStart, sampleClock, since } from "../shared/clock.ts"
+import { clock, sampleClock, sampleNow, since } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CustomerCard, NoCustomer } from "./components/CustomerCard.ts"
@@ -87,7 +87,8 @@ const DashboardModel = Schema.Struct({
 	list: List,
 	/** the period; null for the last 30 days, which moves with today */
 	range: Schema.NullOr(DateRange),
-	syncedAt: Schema.String,
+	/** when the data was last fetched; null until the clock's first tick marks the page load */
+	syncedAt: Schema.NullOr(Schema.String),
 })
 type DashboardModel = typeof DashboardModel.Type
 
@@ -187,8 +188,8 @@ export const DashboardNoDeps = Html.component({
 	init: ($) => {
 		const route = $.props.route ?? DashboardRoute.Overview()
 		return {
-			route, now: clockStart, tabs: openTab(["overview", "customers", "billing"], "billing", tabOf(route)), selected: null, panel: false, list: "all",
-			range: null, syncedAt: clockStart,
+			route, now: sampleNow, tabs: openTab(["overview", "customers", "billing"], "billing", tabOf(route)), selected: null, panel: false, list: "all",
+			range: null, syncedAt: null,
 		}
 	},
 	subscriptions: ($) => [
@@ -205,7 +206,7 @@ export const DashboardNoDeps = Html.component({
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route, tabs: (tabs) => openTab(tabs, tabOf($.model.route), tabOf(route)) }),
-		Ticked: ($, { now }) => $.evolve({ now }),
+		Ticked: ($, { now }) => $.evolve({ now, syncedAt: (at) => at ?? now }),
 		FollowedLink: ($, { href }) => Option.match(DashboardRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedSelectTab: ($, { id }) => (id === tabOf($.model.route) ? $.model : $.run(push(routeOfTab(id)))),
 		RequestedCloseTab: ($, { id }) => {
@@ -348,7 +349,7 @@ export const DashboardNoDeps = Html.component({
 				status: StatusBar(h, {
 					start: h.span.attrs(sx(styles.statusBits)).children(
 						StatusItem(h, { label: "Production", tone: "good", title: "Connected to the production database" }),
-						StatusItem(h, { label: `Synced ${since(model.syncedAt, now, localeOf(h, undefined) ?? "en-US")}` }),
+						StatusItem(h, { label: `Synced ${since(model.syncedAt ?? now, now, localeOf(h, undefined) ?? "en-US")}` }),
 						StatusAction(h, { label: "Sync now", title: "Fetch every account and notification again" }).on("click", DashboardMessage.ClickedSync()),
 					),
 					end: h.span.attrs(sx(styles.statusBits)).children(

@@ -8,7 +8,7 @@ import { HelpButton, StatusBar, StatusItem } from "../../AppShell.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { builder } from "./domain/Workflow.ts"
@@ -85,7 +85,7 @@ export const AutomationBuilderNoDeps = Html.component({
 		usage: { query: GetUsage, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: clockStart }),
+	init: ($) => ({ route: $.props.route ?? WorkflowRoute.Workflows(), now: sampleNow }),
 	subscriptions: ($) => [
 		Router.subscription(WorkflowRoute, $.model.route, (route) => AutomationBuilderMessage.ChangedRoute({ route })),
 		clock((now) => AutomationBuilderMessage.Ticked({ now })),

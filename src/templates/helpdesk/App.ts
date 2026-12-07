@@ -7,7 +7,7 @@ import { CommandMenu, type CommandItem } from "../../CommandMenu.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, type FrameLink, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { RestoreTickets, UnmergeTicket, undoOf, unmergeOf } from "./components/commands.ts"
@@ -123,7 +123,7 @@ export const HelpdeskNoDeps = Html.component({
 		articles: { query: ListArticles, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? HelpdeskRoute.Queue(), now: clockStart, drafts: [] }),
+	init: ($) => ({ route: $.props.route ?? HelpdeskRoute.Queue(), now: sampleNow, drafts: [] }),
 	subscriptions: ($) => [
 		Router.subscription(HelpdeskRoute, $.model.route, (route) => HelpdeskMessage.ChangedRoute({ route })),
 		clock((now) => HelpdeskMessage.Ticked({ now })),

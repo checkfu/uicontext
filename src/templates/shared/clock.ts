@@ -4,19 +4,19 @@ import { formatRelative, formatTime, readerTimeZone } from "../../domain/Time.ts
 
 // Time in a template stays pure: `update` and `view` read `model.now`, never the system clock. The
 // sample world runs on one clock: it reads `sampleNow` when the page loads and moves with real time
-// from there. The root starts at `clockStart`, this subscription sends the sample time every 15
-// seconds so relative times ("2 min ago") move on their own, and services read the same time from
-// `sampleClock`. So a weekday written into the sample data always matches its date, and a due time
-// reads the same on every page.
+// from there. Services read it from `sampleClock`, and the `clock` subscription sends it to the root
+// at once and then every 15 seconds, so relative times ("2 min ago") move on their own. So a weekday
+// written into the sample data always matches its date, and a due time reads the same on every page.
+// Both follow `ClockOffset`, so a host that provides 0 moves pages and services to real time.
 
-/** When the sample data was written, and the moment the sample clock starts from. */
+/**
+ * When the sample data was written, and the moment the sample clock starts from. A root starts its
+ * `now` here; the `clock` subscription sends the real reading at once.
+ */
 export const sampleNow = "2026-11-30T13:45:00.000Z"
 
 // how far the sample clock is from the real one
 const offset = Date.parse(sampleNow) - Date.now()
-
-/** The sample time, in milliseconds since the epoch. */
-export const sampleMillis = (): number => Date.now() + offset
 
 /**
  * How far a template's clock runs from the real one, in milliseconds: the sample's offset by default.
@@ -29,14 +29,6 @@ export const ClockOffset: Context.Reference<number> = Context.Reference<number>(
  * still move time with a test clock.
  */
 export const sampleClock: Effect.Effect<number> = Effect.flatMap(ClockOffset, (by) => Effect.map(Clock.currentTimeMillis, (ms) => ms + by))
-
-/** When the page loaded the template: the clock's first reading. */
-export const clockStart: string = new Date(sampleMillis()).toISOString()
-
-const shift = Date.parse(clockStart) - Date.parse(sampleNow)
-
-/** A sample time, written against `sampleNow`, moved to sit as far from `clockStart`. */
-export const fresh = (iso: string): string => new Date(Date.parse(iso) + shift).toISOString()
 
 /** The person's time zone, read once as the page loads: times show as they'd read them. */
 export const timeZone: string = readerTimeZone()

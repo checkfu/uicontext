@@ -11,7 +11,7 @@ import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, FrameIcon } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
@@ -105,7 +105,7 @@ export const BotsAppNoDeps = Html.component({
 		waiting: { query: WatchWaiting, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? BotsRoute.Today(), now: clockStart, query: "" }),
+	init: ($) => ({ route: $.props.route ?? BotsRoute.Today(), now: sampleNow, query: "" }),
 	subscriptions: ($) => [
 		Router.subscription(BotsRoute, $.model.route, (route) => BotsAppMessage.ChangedRoute({ route })),
 		clock((now) => BotsAppMessage.Ticked({ now })),

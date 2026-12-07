@@ -7,7 +7,7 @@ import { EmptyState } from "../../States.ts"
 import { millis } from "../../schedule/Events.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BookingTag, CalendarTag, me } from "./domain/Scheduling.ts"
@@ -105,7 +105,7 @@ export const SchedulingNoDeps = Html.component({
 		bookings: { query: ListBookings, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? SchedulingRoute.Calendar(), now: clockStart }),
+	init: ($) => ({ route: $.props.route ?? SchedulingRoute.Calendar(), now: sampleNow }),
 	subscriptions: ($) => [
 		Router.subscription(SchedulingRoute, $.model.route, (route) => SchedulingMessage.ChangedRoute({ route })),
 		clock((now) => SchedulingMessage.Ticked({ now })),

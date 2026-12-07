@@ -10,7 +10,7 @@ import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
-import { clock, clockStart } from "../shared/clock.ts"
+import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BagLines, FreeShipping, Summary } from "./components/Bag.ts"
@@ -368,7 +368,7 @@ export const StorefrontNoDeps = Html.component({
 	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, restoring: [] }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? StoreRoute.Home(), now: clockStart, restoring: [] }),
+	init: ($) => ({ route: $.props.route ?? StoreRoute.Home(), now: sampleNow, restoring: [] }),
 	subscriptions: ($) => [
 		Router.subscription(StoreRoute, $.model.route, (route) => StorefrontMessage.ChangedRoute({ route })),
 		clock((now) => StorefrontMessage.Ticked({ now })),
