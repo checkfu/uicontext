@@ -6,11 +6,11 @@ import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
 import { labels } from "../locale/labels.ts"
 import { navLabels } from "../locale/en/nav.ts"
-import { actionRequest, findItem, foldingSection, linkOf, NavEvents, type NavItem, NavProps, type NavSection, openItems, openRequest, type Row, rowsOf, toggling } from "../Nav.core.ts"
+import { actionRequest, findItem, type NavItem, NavLogic, NavMessage, type NavSection, openItems, type Row, rowsOf } from "../Nav.core.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(navLabels)
 
@@ -23,25 +23,12 @@ const { t } = labels(navLabels)
 //   Nav(h, { props: { label: "Workspace", sections, current: "eng" },
 //     onEmit: { RequestedAction: ({ id, action }) => Msg.RequestedItemAction({ id, action }) } })
 
-const NavModel = Schema.Struct({
-	/** items the person opened, and closed, over the app's `expanded` and the current item's parents */
-	expanded: Schema.Array(Schema.String),
-	shut: Schema.Array(Schema.String),
-	/** sections folded by their title */
-	closed: Schema.Array(Schema.String),
-	/** the item whose actions show in a sheet */
-	actions: Schema.NullOr(Schema.String),
-})
-type NavModel = typeof NavModel.Type
+// a phone adds the item whose actions show in a sheet, and the long press that opens it
+const PhoneModel = Schema.Struct({ actions: Schema.NullOr(Schema.String) })
 
-const NavMessage = UiSchema.TaggedEnum({
-	ToggledItem: { id: Schema.String },
-	PressedItem: { id: Schema.String },
-	ToggledSection: { section: Schema.String },
-	PressedAdd: { section: Schema.String },
+const PhoneMessage = UiSchema.TaggedEnum({
 	LongPressedItem: { id: Schema.String },
 	ClosedActions: {},
-	PickedAction: { id: Schema.String, action: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -75,32 +62,13 @@ const styles = themed((t) => ({
 const RIGHT = "M9 6l6 6-6 6"
 const DOWN = "M6 9l6 6 6-6"
 
-export const Nav = Native.component({
-	name: "Nav",
-	props: NavProps,
-	model: NavModel,
-	message: NavMessage,
-	events: NavEvents,
-	reads: { theme: themeSource },
-}).make({
-	init: ($) => ({ expanded: [], shut: [], closed: $.props.closed ?? [], actions: null }),
+export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: PhoneModel }).make({
+	init: () => ({ actions: null }),
 	update: {
-		ToggledItem: ($, { id }) => {
-			const toggled = toggling($.props, $.model, id)
-			return toggled === undefined ? $.model : $.evolve(toggled.change).emit(toggled.event)
-		},
-		PressedItem: ($, { id }) => {
-			const request = openRequest($.props, id)
-			return request === undefined ? $.model : $.emit(request)
-		},
-		ToggledSection: ($, { section }) => $.evolve({ closed: (closed) => foldingSection(closed, section) }),
-		PressedAdd: ($, { section }) => $.emit(NavEvents.RequestedAdd({ section })),
 		LongPressedItem: ($, { id }) => ((findItem($.props, id)?.item.actions?.length ?? 0) > 0 ? $.evolve({ actions: () => id }) : $.model),
 		ClosedActions: ($) => $.evolve({ actions: () => null }),
-		PickedAction: ($, { id, action }) => {
-			const request = actionRequest($.props, id, action)
-			return request === undefined ? $.model : $.evolve({ actions: () => null }).emit(request)
-		},
+		// after the shared rules: a picked action closes the sheet
+		PickedAction: ($, { id, action }) => (actionRequest($.props, id, action) === undefined ? $.model : $.evolve({ actions: () => null })),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -127,7 +95,7 @@ export const Nav = Native.component({
 				item.count !== undefined && h.text.style(s.count).children(formatNumber(item.count)),
 			]
 			const press = {
-				...(hasActions ? { onLongPress: NavMessage.LongPressedItem({ id: item.id }) } : {}),
+				...(hasActions ? { onLongPress: PhoneMessage.LongPressedItem({ id: item.id }) } : {}),
 				props: { pressedStyle: s.pressed },
 			}
 			const style = { ...s.body, ...(item.muted === true ? s.muted : {}) }
@@ -143,7 +111,7 @@ export const Nav = Native.component({
 							.prop("accessibilityHint", hint)
 							.prop("accessibilityState", state)
 							.children(...content)
-					: Pressable(h, { onPress: NavMessage.PressedItem({ id: item.id }), ...press })
+					: Pressable(h, { onPress: NavMessage.ActivatedItem({ id: item.id }), ...press })
 							.style(style)
 							.prop("role", "button")
 							.prop("accessibilityLabel", said)
@@ -175,7 +143,7 @@ export const Nav = Native.component({
 				.children(
 					sec.title !== undefined &&
 						h.view.style(s.head).children(
-							Pressable(h, { onPress: NavMessage.ToggledSection({ section: sec.id }), props: { pressedStyle: s.pressed } })
+							Pressable(h, { onPress: NavMessage.ClickedSection({ section: sec.id }), props: { pressedStyle: s.pressed } })
 								.style(s.title)
 								.prop("role", "button")
 								.prop("accessibilityLabel", sec.title)
@@ -185,7 +153,7 @@ export const Nav = Native.component({
 									PathIcon(h, folded ? RIGHT : DOWN, { size: 12, color: theme.color.faint }),
 								),
 							sec.add !== undefined &&
-								Pressable(h, { onPress: NavMessage.PressedAdd({ section: sec.id }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+								Pressable(h, { onPress: NavMessage.ClickedSectionAdd({ section: sec.id }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
 									.style(s.add)
 									.prop("role", "button")
 									.prop("accessibilityLabel", sec.add)
@@ -207,7 +175,7 @@ export const Nav = Native.component({
 					key: "actions",
 					open: acting !== undefined,
 					title: acting?.label ?? "",
-					onOpenChange: (opened) => (opened ? undefined : NavMessage.ClosedActions()),
+					onOpenChange: (opened) => (opened ? undefined : PhoneMessage.ClosedActions()),
 					children: (acting?.actions ?? []).map((action) =>
 						Pressable(h, action.disabled === undefined ? { onPress: NavMessage.PickedAction({ id: (acting as NavItem).id, action: action.id }), props: { pressedStyle: s.pressed } } : {})
 							.key(action.id)

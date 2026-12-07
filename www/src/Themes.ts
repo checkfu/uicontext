@@ -1,8 +1,8 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { DirectionProvider } from "effect/ui/kit"
 import { Schema } from "effect"
 import * as stylex from "@stylexjs/stylex"
+import { ReadingDirectionProvider } from "../../src/Direction.ts"
 import { sx } from "../../src/Sx.ts"
 import type { Style } from "../../src/Sx.ts"
 import { color, family, motion } from "../../src/tokens.stylex.ts"
@@ -99,8 +99,8 @@ export const DataToggle = <M, D extends keyof typeof dataLabels>(
 	)
 
 /**
- * A preview's content in a reading direction: the kit's provider, so components that handle the arrow
+ * A preview's content in a reading direction: the provider, so components that handle the arrow
  * keys follow it, and `dir` on the element the caller passes, so the layout does.
  */
 export const Directed = <M>(h: Html.H<M>, direction: PreviewDirection, content: () => View.Content<M>) =>
-	DirectionProvider(h, { props: { direction }, view: () => content() })
+	ReadingDirectionProvider(h, { props: { direction }, view: () => content() })

@@ -5,8 +5,10 @@ import { UiSchema } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
+import { directionOf, directionSource, readingDirection } from "../../src/direction/key.ts"
 import { layoutFor, sizeClassOf, splitStack } from "../../src/layout/key.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
+import { ReadingDirectionProvider } from "../../src/native/Direction.ts"
 import { type Hinge, LayoutProvider, layoutOf, layoutSource, splits } from "../../src/native/Layout.ts"
 import { Sheet } from "../../src/native/Sheet.ts"
 import { ThemeProvider, themeSource } from "../../src/native/Theme.ts"
@@ -331,5 +333,35 @@ describe("one set of widths for every host", () => {
 		expect([NARROW, SHELL_MEDIUM]).toEqual([MEDIUM, EXPANDED])
 		const source = await import("node:fs").then((fs) => fs.readFileSync(new URL("../../src/AppFrame.ts", import.meta.url), "utf8"))
 		expect(source).toContain(`@container (max-width: ${MEDIUM - 1}px)`)
+	})
+})
+
+describe("reading direction", () => {
+	const Reader = Native.component({ name: "Reader", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never, reads: { direction: directionSource } }).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => h.text.children(`reads ${readingDirection(h.reads)}`),
+	})
+	const AppAt = (direction: "ltr" | "rtl" | undefined) =>
+		Native.component({ name: "DirectionApp", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ($) => $.model,
+			view: (h) =>
+				LayoutProvider(h, {
+					view: () => (direction === undefined ? Reader(h, { props: {} }) : ReadingDirectionProvider(h, { props: { direction }, view: () => Reader(h, { props: {} }) })),
+				}),
+		})
+	const reads = (direction: "ltr" | "rtl" | undefined, expected: string) =>
+		Effect.gen(function* () {
+			const play = yield* Play.make(AppAt(direction), {})
+			yield* play.expect(Locator.text(`reads ${expected}`)).toExist()
+		}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))), Effect.runPromise)
+
+	it("every app gets one with its layout, left to right on a device that lays out that way", () => reads(undefined, "ltr"))
+	it("a provider nearer in says otherwise", () => reads("rtl", "rtl"))
+	it("follows the language when nothing else says", () => {
+		expect(readingDirection({ locale: { direction: directionOf("ar_EG") } })).toBe("rtl")
+		expect(readingDirection({ direction: "ltr", locale: { direction: "rtl" } })).toBe("ltr")
+		expect(readingDirection({})).toBe("ltr")
 	})
 })

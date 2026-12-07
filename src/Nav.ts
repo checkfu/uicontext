@@ -9,17 +9,17 @@ import { GlyphView } from "./Glyph.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
-import { direction, inlineKey } from "./Direction.ts"
+import { inlineKey, readingDirection } from "./direction/key.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
-import { labels, localeSource } from "./Locale.ts"
-import { actionRequest, ancestorsOf, childrenOf, closing, findItem, foldingSection, isCurrent, linkOf, NavAction, NavEvents, NavItem, NavProps, NavSection, opening, openItems, openRequest, type Row, rowsOf, toggling } from "./Nav.core.ts"
+import { labels } from "./Locale.ts"
+import { actionRequest, ancestorsOf, childrenOf, closing, findItem, isCurrent, linkOf, NavAction, NavEvents, NavItem, NavLogic, NavMessage, NavMessageFields, NavProps, NavSection, opening, openItems, type Row, rowsOf } from "./Nav.core.ts"
 import { navLabels } from "./locale/en/nav.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(navLabels)
 
-export { NavAction, NavEvents, NavItem, NavProps, NavSection }
+export { NavAction, NavEvents, NavItem, NavLogic, NavMessage, NavMessageFields, NavProps, NavSection }
 
 // Sidebar: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -43,11 +43,8 @@ export { NavAction, NavEvents, NavItem, NavProps, NavSection }
 // are requests (`RequestedAction`, `RequestedMove`), and a refused move simply leaves the tree as it
 // was, with the app's notice.
 
-const NavModel = /* @__PURE__ */ Schema.Struct({
-	/** items the person opened, and closed: over the app's `expanded` and the current item's parents */
-	expanded: Schema.Array(Schema.String),
-	shut: Schema.Array(Schema.String),
-	closed: Schema.Array(Schema.String),
+// the browser's own state, beside the shared open, closed and folded items
+const BrowserModel = /* @__PURE__ */ Schema.Struct({
 	focus: Schema.NullOr(Schema.String),
 	/** the item whose actions menu is open, or was last: focus goes back to its row as the menu closes */
 	menu: Schema.NullOr(Schema.String),
@@ -62,18 +59,14 @@ const NavModel = /* @__PURE__ */ Schema.Struct({
 	/** the item moved by keyboard: focus follows it to its new place */
 	following: Schema.NullOr(Schema.String),
 })
-type NavModel = typeof NavModel.Type
+type NavModel = typeof BrowserModel.Type & { readonly expanded: ReadonlyArray<string>; readonly shut: ReadonlyArray<string>; readonly closed: ReadonlyArray<string> }
 
-export const NavMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedSection: { section: Schema.String },
-	ClickedSectionAdd: { section: Schema.String },
+/** What only the browser hears: keys, focus, menus, tooltips and drags. */
+const NavBrowserFields = {
 	PressedRowKey: { id: Schema.String, key: Schema.String },
 	FocusedRow: { id: Schema.String },
-	ToggledItem: { id: Schema.String },
-	ActivatedItem: { id: Schema.String },
 	RequestedOpenActions: { id: Schema.String },
 	RequestedCloseActions: {},
-	PickedAction: { id: Schema.String, action: Schema.String },
 	ClickedItemAction: { id: Schema.String, action: Schema.String },
 	RequestedOpenAddTip: { section: Schema.String },
 	RequestedCloseAddTip: { section: Schema.String },
@@ -90,7 +83,12 @@ export const NavMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	LeftDrop: { id: Schema.String },
 	DroppedOnItem: { id: Schema.String, dragged: Schema.String, y: Schema.Number, height: Schema.Number },
 	EndedDrag: {},
-})
+}
+
+export const NavBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum(NavBrowserFields)
+
+// agents may send either kind
+const NavAgentMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ...NavMessageFields, ...NavBrowserFields })
 
 /** The open items: the app's `expanded` and the current item's parents, as they are now, then the person's own opening and closing. */
 // --- moves -------------------------------------------------------------------------------------------
@@ -222,7 +220,7 @@ interface SnapshotItem {
 
 const NavAgent = Agent.contract({
 	component: "Nav",
-	message: NavMessage,
+	message: NavAgentMessage,
 	id: (props: NavProps) => props.agentId ?? `nav:${props.label}`,
 	label: (_model: NavModel, props) => props.label,
 	snapshot: {
@@ -571,32 +569,22 @@ const ItemDrag = dragSort("Nav.Drag", (event) => {
 		case "drop":
 			return undefined
 		case "cancel":
-			return NavMessage.EndedDrag()
+			return NavBrowserMessage.EndedDrag()
 		case "over":
-			return event.into === "" ? undefined : NavMessage.DraggedOver({ id: event.into, y: event.y, height: event.height })
+			return event.into === "" ? undefined : NavBrowserMessage.DraggedOver({ id: event.into, y: event.y, height: event.height })
 		case "leave":
-			return NavMessage.LeftDrop({ id: event.into })
+			return NavBrowserMessage.LeftDrop({ id: event.into })
 		case "dropOn":
 			return event.into === ""
-				? NavMessage.MovedItem({ id: event.item, into: null })
-				: NavMessage.DroppedOnItem({ id: event.into, dragged: event.item, y: event.y, height: event.height })
+				? NavBrowserMessage.MovedItem({ id: event.item, into: null })
+				: NavBrowserMessage.DroppedOnItem({ id: event.into, dragged: event.item, y: event.y, height: event.height })
 	}
 })
 
 // --- the component -----------------------------------------------------------------------------------
 
-export const Nav = /* @__PURE__ */ Html.component({
-	name: "Nav",
-	props: NavProps,
-	model: NavModel,
-	message: NavMessage,
-	reads: { locale: localeSource, direction },
-	events: NavEvents,
-}).make({
-	init: ($) => ({
-		expanded: [],
-		shut: [],
-		closed: [...($.props.closed ?? [])],
+export const Nav = /* @__PURE__ */ Html.component(NavLogic, { message: NavBrowserMessage, model: BrowserModel }).make({
+	init: () => ({
 		focus: null,
 		menu: null,
 		menuOpen: false,
@@ -608,20 +596,12 @@ export const Nav = /* @__PURE__ */ Html.component({
 	}),
 	subscriptions: ($) => [NavAgent($)],
 	update: {
-		ClickedSection: ($, { section }) => $.evolve({ closed: (closed) => foldingSection(closed, section) }),
-		ClickedSectionAdd: ($, { section }) => $.emit(NavEvents.RequestedAdd({ section })),
 		FocusedRow: ($, { id }) =>
 			$.model.focus === id && ($.model.following === null || $.model.following === id)
 				? $.model
 				: $.evolve({ focus: id, following: $.model.following === id ? id : null }),
-		ToggledItem: ($, { id }) => {
-			const toggled = toggling($.props, $.model, id)
-			return toggled === undefined ? $.model : $.evolve(toggled.change).emit(toggled.event)
-		},
-		ActivatedItem: ($, { id }) => {
-			const request = openRequest($.props, id)
-			return request === undefined ? $.model : $.evolve({ focus: id, following: null }).emit(request)
-		},
+		// after the shared rules: the opened row keeps the focus
+		ActivatedItem: ($, { id }) => (findItem($.props, id) === undefined ? $.model : $.evolve({ focus: id, following: null })),
 		PressedRowKey: ($, { id, key }) => {
 			const found = findItem($.props, id)
 			if (found === undefined) return $.model
@@ -634,7 +614,7 @@ export const Nav = /* @__PURE__ */ Html.component({
 				target === undefined
 					? $.evolve({ typed: "" })
 					: $.evolve({ focus: target.item.id, typed: "" }).run(focusRow(target.item))
-			switch (inlineKey(key, $.reads.direction)) {
+			switch (inlineKey(key, readingDirection($.reads))) {
 				case "ArrowDown":
 					return moveTo(rows[index + 1])
 				case "ArrowUp":
@@ -713,10 +693,8 @@ export const Nav = /* @__PURE__ */ Html.component({
 				: $.evolve({ menu: id, menuOpen: true, menuByKey: false }),
 		RequestedCloseActions: ($) => ($.model.menuOpen ? $.evolve({ menuOpen: false, menuByKey: false }) : $.model),
 		// from the menu, which gives focus back to the row as it closes
-		PickedAction: ($, { id, action }) => {
-			const request = actionRequest($.props, id, action)
-			return request === undefined ? $.model : $.evolve({ menuOpen: false, menuByKey: false }).emit(request)
-		},
+		// after the shared rules: a picked action closes the menu
+		PickedAction: ($, { id, action }) => (actionRequest($.props, id, action) === undefined ? $.model : $.evolve({ menuOpen: false, menuByKey: false })),
 		ClickedItemAction: ($, { id, action }) => {
 			const request = actionRequest($.props, id, action)
 			return request === undefined ? $.model : $.evolve({ menuOpen: false, menuByKey: false }).emit(request).run(focusRow(findItem($.props, id)!.item))
@@ -776,9 +754,9 @@ export const Nav = /* @__PURE__ */ Html.component({
 			onEmit: only({
 				RequestedOpen: ({ triggerId }) => {
 					const id = triggerId === null ? undefined : itemOfTrigger.get(triggerId)
-					return id === undefined ? undefined : NavMessage.RequestedOpenActions({ id })
+					return id === undefined ? undefined : NavBrowserMessage.RequestedOpenActions({ id })
 				},
-				RequestedClose: () => NavMessage.RequestedCloseActions(),
+				RequestedClose: () => NavBrowserMessage.RequestedCloseActions(),
 				Picked: ({ value }) =>
 					menuItem === undefined ? undefined : NavMessage.PickedAction({ id: menuItem.id, action: value }),
 			}),
@@ -787,7 +765,7 @@ export const Nav = /* @__PURE__ */ Html.component({
 					row: Row,
 					tabStop: string | null,
 					rows: ReadonlyArray<Row>,
-				): View.Content<typeof NavMessage.Type> => {
+				): View.Content<typeof NavMessage.Type | typeof NavBrowserMessage.Type> => {
 					const { item } = row
 					const current = isCurrent(props, item)
 					const actions = item.actions ?? []
@@ -851,14 +829,14 @@ export const Nav = /* @__PURE__ */ Html.component({
 						const { key, shift } = press
 						// Alt+arrows move a movable item
 						if (press.alt && !press.ctrl && !press.meta && !shift && item.movable === true && key.startsWith("Arrow")) {
-							return NavMessage.PressedRowKey({ id: item.id, key: `Alt+${key}` })
+							return NavBrowserMessage.PressedRowKey({ id: item.id, key: `Alt+${key}` })
 						}
 						// other shortcuts with a modifier belong to the app (Mod+K) or the browser
 						if (press.ctrl || press.meta || press.alt) return undefined
 						if (key === "F10" && !shift) return undefined
 						if (key === "Enter" && item.href !== undefined) return undefined
 						if (key === " " || key === "Tab" || key === "Escape") return undefined
-						return NavMessage.PressedRowKey({ id: item.id, key })
+						return NavBrowserMessage.PressedRowKey({ id: item.id, key })
 					}
 					const base =
 						item.href === undefined
@@ -876,7 +854,7 @@ export const Nav = /* @__PURE__ */ Html.component({
 							// focus comes back to the row when its actions menu closes
 							(model.menu === item.id ? menu.finalFocus(target) : target)
 								.onMount(FollowFocus({ want: model.following === item.id }))
-								.on("focus", NavMessage.FocusedRow({ id: item.id }))
+								.on("focus", NavBrowserMessage.FocusedRow({ id: item.id }))
 								.on("keydown", onKey, { preventDefault: true })
 								.children(...content),
 							actions.length > 0 &&
@@ -945,8 +923,8 @@ export const Nav = /* @__PURE__ */ Html.component({
 										key: section.id,
 										props: { open: model.addTip === section.id, side: "top", sideOffset: 4 },
 										onEmit: {
-											RequestedOpen: () => NavMessage.RequestedOpenAddTip({ section: section.id }),
-											RequestedClose: () => NavMessage.RequestedCloseAddTip({ section: section.id }),
+											RequestedOpen: () => NavBrowserMessage.RequestedOpenAddTip({ section: section.id }),
+											RequestedClose: () => NavBrowserMessage.RequestedCloseAddTip({ section: section.id }),
 										},
 										// the button's name is its label; the tooltip shows it on hover and keyboard focus
 										view: (tooltip) =>

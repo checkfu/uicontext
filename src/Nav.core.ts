@@ -1,6 +1,9 @@
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
+import { directionSource } from "./direction/key.ts"
 import { Glyph } from "./domain/Glyph.ts"
+import { localeSource } from "./locale/key.ts"
+import { themeSource } from "./theme/key.ts"
 
 // The sidebar's navigation with no host: its sections and items, the events it reports, and the tree
 // its rows walk. The browser's Nav and the phone's draw it.
@@ -227,3 +230,53 @@ export const actionRequest = (props: NavProps, id: string, action: string) => {
 	const chosen = item?.actions?.find((a) => a.id === action)
 	return item === undefined || chosen === undefined || chosen.disabled !== undefined ? undefined : NavEvents.RequestedAction({ id, action, link: linkOf(item) })
 }
+
+// --- the component with no view -----------------------------------------------------------------------
+
+/** What a person does to the nav on any host; each host adds its own gestures. */
+export const NavMessageFields = {
+	ClickedSection: { section: Schema.String },
+	ClickedSectionAdd: { section: Schema.String },
+	ToggledItem: { id: Schema.String },
+	ActivatedItem: { id: Schema.String },
+	PickedAction: { id: Schema.String, action: Schema.String },
+}
+
+export const NavMessage = /* @__PURE__ */ UiSchema.TaggedEnum(NavMessageFields)
+
+const NavDefinition = /* @__PURE__ */ Component.define({
+	name: "Nav",
+	props: NavProps,
+	model: Schema.Struct({
+		/** items the person opened, and closed: over the app's `expanded` and the current item's parents */
+		expanded: Schema.Array(Schema.String),
+		shut: Schema.Array(Schema.String),
+		/** sections folded by their title */
+		closed: Schema.Array(Schema.String),
+	}),
+	message: NavMessage,
+	events: NavEvents,
+	// arrow keys follow the reading direction; native reads the theme its provider shares
+	reads: { locale: localeSource, direction: directionSource, theme: themeSource },
+})
+
+/** The nav with no view: `Html.component(NavLogic)` and `Native.component(NavLogic)` draw it. */
+export const NavLogic = NavDefinition.logic({
+	init: ($) => ({ expanded: [], shut: [], closed: [...($.props.closed ?? [])] }),
+	update: {
+		ClickedSection: ($, { section }) => $.evolve({ closed: (closed) => foldingSection(closed, section) }),
+		ClickedSectionAdd: ($, { section }) => $.emit(NavEvents.RequestedAdd({ section })),
+		ToggledItem: ($, { id }) => {
+			const toggled = toggling($.props, $.model, id)
+			return toggled === undefined ? $.model : $.evolve(toggled.change).emit(toggled.event)
+		},
+		ActivatedItem: ($, { id }) => {
+			const request = openRequest($.props, id)
+			return request === undefined ? $.model : $.emit(request)
+		},
+		PickedAction: ($, { id, action }) => {
+			const request = actionRequest($.props, id, action)
+			return request === undefined ? $.model : $.emit(request)
+		},
+	},
+})

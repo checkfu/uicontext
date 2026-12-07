@@ -92,8 +92,9 @@ describe("native parity", () => {
 				panel: /\bpanelOf\(props\)/u,
 				titleEditable: /\blockedReason\(props\b/u,
 				readOnly: /\blockedReason\(props\b/u,
-				// which nav items are open is the core's rule
+				// which nav items are open is the core's rule, and its shared logic seeds the folded sections
 				expanded: /\bopenItems\(props\b/u,
+				closed: /\bNative\.component\(NavLogic\b/u,
 				// an approval's answer in flight, or refused, is its core's rule
 				outcome: /\b(?:sending|refusalOf)\(props\)/u,
 			}

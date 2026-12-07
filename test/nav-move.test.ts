@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Nav, NavEvents, NavMessage, type NavSection } from "../src/Nav.ts"
+import { LocaleProvider } from "../src/Locale.ts"
+import { Nav, NavBrowserMessage as NavMessage, NavEvents, type NavSection } from "../src/Nav.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-NAV moves: a thing placed twice (links), putting items in order among siblings by drag, Alt+arrows
@@ -39,14 +40,14 @@ const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
 
 const Host = Html.component({
 	name: "Host",
-	props: Schema.Struct({ current: Schema.String }),
+	props: Schema.Struct({ current: Schema.String, locale: Schema.optional(Schema.String) }),
 	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
 	message: HostMessage,
 }).make({
 	init: () => ({ heard: [] }),
 	update: { Heard: ($, { event }) => $.evolve({ heard: (h) => [...h, event] }) },
-	view: (h, model) =>
-		h.div.children(
+	view: (h, model) => {
+		const page = h.div.children(
 			Nav(h, {
 				props: { label: "Workspace", sections, current: h.props.current, agentId: "nav", expanded: ["roadmap"] },
 				onEmit: {
@@ -60,7 +61,10 @@ const Host = Html.component({
 				},
 			}),
 			h.output.children(model.heard.join(" ")),
-		),
+		)
+		const locale = h.props.locale
+		return locale === undefined ? page : LocaleProvider(h, { props: { locale }, view: () => page })
+	},
 })
 
 /** the Nav alone, for the moves a pointer drop asks for */
@@ -99,6 +103,20 @@ describe("K-NAV moves", () => {
 				// the favorite opened; the tree's own placement keeps its own state
 				expect(row(root, "/p/roadmap").attrs).toMatchObject({ "aria-expanded": "true" })
 				Locator.fire(row(root, "/p/roadmap"), "keydown", key("ArrowLeft"))
+				yield* TestHost.settle
+				expect(last(root)).toBe("collapsed:fav:roadmap=roadmap")
+			}),
+		))
+
+	it("in right-to-left text, Left opens an item and Right closes it", () =>
+		run(
+			Effect.gen(function* () {
+				const root = yield* TestHost.mount(Host, { current: "ideas", locale: "ar" })
+				yield* TestHost.settle
+				Locator.fire(row(root, "/p/roadmap"), "keydown", key("ArrowLeft"))
+				yield* TestHost.settle
+				expect(last(root)).toBe("expanded:fav:roadmap=roadmap")
+				Locator.fire(row(root, "/p/roadmap"), "keydown", key("ArrowRight"))
 				yield* TestHost.settle
 				expect(last(root)).toBe("collapsed:fav:roadmap=roadmap")
 			}),

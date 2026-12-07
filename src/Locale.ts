@@ -1,5 +1,6 @@
 import { Html } from "effect/ui/html"
-import { DirectionProvider } from "effect/ui/kit"
+import { directionOf } from "./direction/key.ts"
+import { ReadingDirectionProvider } from "./Direction.ts"
 import type { View } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
@@ -17,10 +18,7 @@ import { labels, localeRead, markProvided } from "./locale/labels.ts"
 export { LocaleKey, labels, localeRead, localeSource, LocaleValue }
 
 
-const rtlLanguages = new Set(["ar", "dv", "fa", "he", "ku", "ps", "sd", "ug", "ur", "yi"])
-
-/** The reading direction a language is written in. */
-export const directionOf = (locale: string): "ltr" | "rtl" => (rtlLanguages.has(locale.split("-")[0]!.toLowerCase()) ? "rtl" : "ltr")
+export { directionOf }
 
 export const LocaleProviderProps = /* @__PURE__ */ Schema.Struct({
 	/** the BCP 47 tag: "de-DE", "ar-EG" */
@@ -59,8 +57,8 @@ const LocaleOwner = /* @__PURE__ */ Html.component({
 
 /**
  * Gives the pieces inside it a language, formats, a reading direction and labels. It draws nothing:
- * set `lang` and `dir` on the element `view` returns. It also provides the direction to
- * `DirectionProvider` readers, so arrow keys follow it.
+ * set `lang` and `dir` on the element `view` returns. It also shares the direction, with the
+ * kit's readers and with pieces on any host, so arrow keys follow it.
  */
 export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: {
 	readonly key?: string
@@ -73,7 +71,7 @@ export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: {
 	LocaleOwner(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: options.props,
-		view: (locale) => DirectionProvider(h, { props: { direction: locale.direction }, view: () => options.view(locale) }),
+		view: (locale) => ReadingDirectionProvider(h, { props: { direction: locale.direction }, view: () => options.view(locale) }),
 	}) as View.Content<M, R>
 
 const { t } = labels(localeLabels)

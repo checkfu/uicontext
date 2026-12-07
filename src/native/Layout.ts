@@ -6,6 +6,7 @@ import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
 import { Router, Subscription, UiSchema } from "effect/ui"
 import { Context, Effect, Layer, Ref, Schema, type Scope, Stream } from "effect"
+import { ReadingDirectionProvider } from "./Direction.ts"
 import { themeOf } from "./Theme.ts"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
@@ -97,8 +98,8 @@ const LayoutOwner = Native.component({
 })
 
 /**
- * Shares the window's size class with the pieces inside it, following each turn and resize. It
- * draws nothing: `view` gets the layout, to choose panes from.
+ * Shares the window's size class with the pieces inside it, following each turn and resize, and the
+ * reading direction with it. It draws nothing: `view` gets the layout, to choose panes from.
  */
 export const LayoutProvider = <M, R = never>(h: Native.H<M>, options: {
 	readonly key?: string
@@ -108,7 +109,8 @@ export const LayoutProvider = <M, R = never>(h: Native.H<M>, options: {
 	LayoutOwner(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: options.props ?? {},
-		view: options.view,
+		// the reading direction comes with the layout, so every app has one
+		view: (layout: LayoutValue) => ReadingDirectionProvider(h, { view: () => options.view(layout) }),
 	}) as View.Content<M, R>
 
 const LayoutReader = Native.component({
