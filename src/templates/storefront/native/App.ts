@@ -72,6 +72,11 @@ const removedLine = (id: string) => {
 	return { index: Number(index), quantity: Number(quantity), variant: variant.join(":") }
 }
 
+/** What the screens need, together: each branch of the stack's match needs only its own. */
+type Screens =
+	| ListCatalog | ListCollections | GetProduct | GetCart | ListAddresses | ListMyOrders | GetMyOrder
+	| EditCart | PlaceOrderCommand | Router.Services | Component.Shared<"ToastProvider">
+
 const StorefrontShell = Native.component({
 	name: "StorefrontShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(StoreRoute) }),
@@ -150,7 +155,7 @@ const StorefrontShell = Native.component({
 					...(model.stack.length > 1 ? { back: { onPress: StorefrontMessage.PressedBack() } } : {}),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) => {
+						screen: (s, { route }): Native.NoTextInput<never, Screens> => {
 							const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now: model.now } })
 							return StoreRoute.match(route, {
 								Home: () => shopScreen("all"),
