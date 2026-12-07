@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest"
+import { dropGuide, guideAt, markLabel, rulerAt, rulerMarks, rulerStep } from "../src/canvas/Rulers.ts"
+import type { Shape } from "../src/canvas/Scene.ts"
+import { snapEdges, snapMove } from "../src/canvas/Snap.ts"
+import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, reduce } from "../src/canvas/Viewport.core.ts"
+
+describe("rulers", () => {
+	it("marks round numbers far enough apart to read, at any zoom", () => {
+		expect(rulerStep(1)).toEqual({ major: 100, minor: 20 })
+		expect(rulerStep(4)).toEqual({ major: 20, minor: 5 })
+		expect(rulerStep(0.1)).toEqual({ major: 1000, minor: 200 })
+		expect(rulerMarks(-30, 250, 100)).toEqual([0, 100, 200])
+		expect(markLabel(1200)).toBe("1,200")
+		expect(markLabel(-0)).toBe("0")
+	})
+
+	it("knows which ruler a point is on, and which guide is under it", () => {
+		expect(rulerAt({ x: 200, y: 10 })).toBe("y")
+		expect(rulerAt({ x: 10, y: 200 })).toBe("x")
+		expect(rulerAt({ x: 10, y: 10 })).toBe(null)
+		const camera = { x: 0, y: 0, zoom: 2 }
+		expect(guideAt(camera, [{ axis: "x", at: 50 }, { axis: "y", at: 10 }], { x: 102, y: 300 })).toBe(0)
+		expect(guideAt(camera, [{ axis: "x", at: 50 }], { x: 110, y: 300 })).toBe(-1)
+	})
+
+	it("adds, moves and deletes guides", () => {
+		const guides = [{ axis: "x" as const, at: 10 }]
+		expect(dropGuide(guides, { axis: "y", index: -1, at: 40 }, false)).toEqual([...guides, { axis: "y", at: 40 }])
+		expect(dropGuide(guides, { axis: "x", index: 0, at: 30 }, false)).toEqual([{ axis: "x", at: 30 }])
+		expect(dropGuide(guides, { axis: "x", index: 0, at: 30 }, true)).toEqual([])
+	})
+
+	it("snaps a move and a resize to a guide", () => {
+		const lines = [{ axis: "x" as const, at: 103 }]
+		expect(snapMove({ x: 0, y: 0, w: 100, h: 50 }, [], 5, lines).dx).toBe(3)
+		expect(snapEdges({ x: 0, y: 0, w: 98, h: 50 }, [], 5, { x: "end", y: null }, lines).box.w).toBe(103)
+	})
+})
+
+describe("dragging a guide on the canvas", () => {
+	const shapes: ReadonlyArray<Shape> = [{ id: "a", kind: "rect", name: "A", parent: null, x: 100, y: 100, w: 50, h: 50 }]
+	const props: CanvasViewportProps = { label: "Page", shapes, selection: [], tool: "select", rulers: true, guides: [{ axis: "x", at: 300 }] }
+	const model: CanvasViewportModel = {
+		camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
+		editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+	}
+	const keys = { shift: false, alt: false, mod: false }
+	const press = (x: number, y: number) => CanvasViewportMessage.PressedPointer({ x, y, button: 0, clicks: 1, target: null, handle: null, label: false, ...keys })
+	const move = (x: number, y: number) => CanvasViewportMessage.MovedPointer({ x, y, target: null, pressed: true, ...keys })
+	const release = (x: number, y: number) => CanvasViewportMessage.ReleasedPointer({ x, y, target: null, ...keys })
+	const drag = (from: readonly [number, number], to: readonly [number, number], p = props) => {
+		const a = reduce(p, model, press(...from))
+		const b = reduce(p, a.model, move(...to))
+		return reduce(p, b.model, release(...to)).events
+	}
+
+	it("pulls a new guide from the top ruler", () => {
+		expect(drag([400, 10], [400, 240])).toEqual([{ _tag: "RequestedGuides", guides: [{ axis: "x", at: 300 }, { axis: "y", at: 240 }] }])
+	})
+
+	it("moves a guide, and deletes it when dropped on its ruler", () => {
+		expect(drag([301, 400], [350, 400])).toEqual([{ _tag: "RequestedGuides", guides: [{ axis: "x", at: 350 }] }])
+		expect(drag([301, 400], [8, 400])).toEqual([{ _tag: "RequestedGuides", guides: [] }])
+	})
+
+	it("adds nothing for a press on a ruler, and nothing without edit", () => {
+		expect(drag([400, 10], [420, 12])).toEqual([])
+		expect(drag([400, 10], [400, 240], { ...props, can: ["comment"] })).toEqual([])
+	})
+})

@@ -38,16 +38,21 @@ const edges = (b: Box, axis: "x" | "y"): ReadonlyArray<readonly [Edge, number]> 
 
 const span = (b: Box, axis: "x" | "y") => (axis === "x" ? [b.y, b.y + b.h] as const : [b.x, b.x + b.w] as const)
 
-/** The smallest move on one axis that lines up an edge of `moving` with an edge of a target. */
-const bestOffset = (moving: Box, targets: ReadonlyArray<Box>, axis: "x" | "y", threshold: number, only?: ReadonlyArray<Edge>) => {
+/** A line a box snaps to on one axis: a ruler guide at `at`. */
+export interface SnapLine {
+	readonly axis: "x" | "y"
+	readonly at: number
+}
+
+/** The smallest move on one axis that lines up an edge of `moving` with an edge of a target, or a line. */
+const bestOffset = (moving: Box, targets: ReadonlyArray<Box>, axis: "x" | "y", threshold: number, only?: ReadonlyArray<Edge>, lines: ReadonlyArray<SnapLine> = []) => {
 	let best: number | null = null
+	const at = [...targets.flatMap((t) => edges(t, axis).map(([, v]) => v)), ...lines.filter((l) => l.axis === axis).map((l) => l.at)]
 	for (const [edge, value] of edges(moving, axis)) {
 		if (only !== undefined && !only.includes(edge)) continue
-		for (const t of targets) {
-			for (const [, target] of edges(t, axis)) {
-				const d = target - value
-				if (Math.abs(d) <= threshold && (best === null || Math.abs(d) < Math.abs(best))) best = d
-			}
+		for (const target of at) {
+			const d = target - value
+			if (Math.abs(d) <= threshold && (best === null || Math.abs(d) < Math.abs(best))) best = d
 		}
 	}
 	return best
@@ -119,9 +124,9 @@ const equalGaps = (b: Box, targets: ReadonlyArray<Box>, axis: "x" | "y", thresho
  * Snaps a moving box to its neighbours. Edge alignment wins over equal spacing on an axis when both
  * are in reach, since it's the stronger cue.
  */
-export const snapMove = (moving: Box, targets: ReadonlyArray<Box>, threshold: number): SnapResult => {
-	const ex = bestOffset(moving, targets, "x", threshold)
-	const ey = bestOffset(moving, targets, "y", threshold)
+export const snapMove = (moving: Box, targets: ReadonlyArray<Box>, threshold: number, lines: ReadonlyArray<SnapLine> = []): SnapResult => {
+	const ex = bestOffset(moving, targets, "x", threshold, undefined, lines)
+	const ey = bestOffset(moving, targets, "y", threshold, undefined, lines)
 	const gx = ex === null ? equalGaps(moving, targets, "x", threshold) : null
 	const gy = ey === null ? equalGaps(moving, targets, "y", threshold) : null
 	const dx = ex ?? gx?.d ?? 0
@@ -132,19 +137,18 @@ export const snapMove = (moving: Box, targets: ReadonlyArray<Box>, threshold: nu
 }
 
 /**
- * Snaps the edges a resize moves. `edgesX`/`edgesY` say which edges the handle drags; the others
- * stay put.
+ * Snaps the edges a resize moves. `moved` says which edges the handle drags; the others stay put.
  */
-export const snapEdges = (b: Box, targets: ReadonlyArray<Box>, threshold: number, moved: { readonly x: "start" | "end" | null; readonly y: "start" | "end" | null }): { readonly box: Box; readonly guides: ReadonlyArray<Guide> } => {
+export const snapEdges = (b: Box, targets: ReadonlyArray<Box>, threshold: number, moved: { readonly x: "start" | "end" | null; readonly y: "start" | "end" | null }, lines: ReadonlyArray<SnapLine> = []): { readonly box: Box; readonly guides: ReadonlyArray<Guide> } => {
 	let { x, y, w, h } = b
 	if (moved.x !== null) {
-		const d = bestOffset(b, targets, "x", threshold, [moved.x])
+		const d = bestOffset(b, targets, "x", threshold, [moved.x], lines)
 		if (d !== null) {
 			if (moved.x === "start") { x += d; w -= d } else w += d
 		}
 	}
 	if (moved.y !== null) {
-		const d = bestOffset(b, targets, "y", threshold, [moved.y])
+		const d = bestOffset(b, targets, "y", threshold, [moved.y], lines)
 		if (d !== null) {
 			if (moved.y === "start") { y += d; h -= d } else h += d
 		}

@@ -7,6 +7,7 @@ import { Effect, Option, Schema } from "effect"
 import { type Camera, toScreen, toWorld, zoomLabel } from "../../canvas/Camera.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../canvas/Color.ts"
 import { type Box, boxFromPoints, type Point, union } from "../../canvas/Geometry.ts"
+import { dropGuide, guideOnScreen } from "../../canvas/Rulers.ts"
 import { cornersOnScreen, handleAt, handlePoints, pickAt, shapeAt } from "../../canvas/Hit.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "../../canvas/Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "../../canvas/Sketch.ts"
@@ -240,6 +241,12 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	})
 	// before the first measure, a drawing larger than any screen: the canvas clips it
 	const size = model.size.w === 0 ? { w: 2048, h: 2048 } : model.size
+	// ruler guides, across the canvas; one being dragged shows where it lands
+	const shown = g._tag === "Guiding" ? dropGuide(props.guides ?? [], g, g.off) : props.guides ?? []
+	shown.forEach((guide, i) => {
+		const at = guideOnScreen(camera, guide)
+		paths.push(Path(h, { key: `ruler-guide-${i}`, d: guide.axis === "x" ? `M${at},0V${size.h}` : `M0,${at}H${size.w}`, stroke: theme.color.danger, strokeWidth: 1 }))
+	})
 	return Drawing(h, { width: size.w, height: size.h, testID: "canvas-overlay" }, paths)
 }
 

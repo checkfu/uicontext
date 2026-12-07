@@ -709,6 +709,9 @@ export const FilePageNoDeps = Html.component({
 					case "LeftPointer":
 					case "RequestedMoveCamera":
 						return $.set(m)
+					case "RequestedGuides":
+						if (viewOnly) return $.set(m)
+						return save({ ...m, pages: m.pages.map((x) => (x.id === m.page ? { ...x, guides: e.guides } : x)), edit: m.edit + 1 })
 					case "RequestedSelect":
 						return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, openPaint: null })
 					case "RequestedTool":
@@ -1407,6 +1410,8 @@ export const FilePageNoDeps = Html.component({
 							activePin: m.activeThread,
 							wires: m.wires,
 							reveal: m.reveal,
+							rulers: !phone,
+							guides: page?.guides ?? [],
 							idPrefix: `${file.id}-${m.nonce.slice(0, 4)}`,
 							agentId: "design-canvas",
 						},

@@ -33667,7 +33667,7 @@
       "name": "canvas",
       "type": "registry:item",
       "title": "Canvas",
-      "description": "An infinite canvas to pan and zoom, with shapes, selection handles and smart guides.",
+      "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -33942,6 +33942,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
         },
         {
           "path": "src/canvas/Scene.ts",
@@ -37326,7 +37331,7 @@
       "name": "canvas-viewport",
       "type": "registry:item",
       "title": "Canvas",
-      "description": "An infinite canvas to pan and zoom, with shapes, selection handles and smart guides. Renamed to canvas.",
+      "description": "An infinite canvas to pan and zoom, with shapes, selection handles, smart guides and rulers. Renamed to canvas.",
       "registryDependencies": [
         "checkfu/uicontext/canvas"
       ],
@@ -39387,6 +39392,11 @@
           "path": "src/canvas/NumberScrubber.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/NumberScrubber.ts"
+        },
+        {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
         },
         {
           "path": "src/canvas/Scene.ts",
@@ -52381,6 +52391,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
         },
         {
           "path": "src/canvas/Scene.ts",
@@ -73584,6 +73599,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
         },
         {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
+        },
+        {
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
@@ -74019,6 +74039,11 @@
           "path": "src/canvas/Hit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Rulers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
         },
         {
           "path": "src/canvas/Scene.ts",

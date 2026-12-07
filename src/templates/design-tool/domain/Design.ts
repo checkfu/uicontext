@@ -1,3 +1,4 @@
+import { RulerGuide } from "../../../canvas/Rulers.ts"
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { CanvasWire, type Paint, Shape } from "../../../canvas/Scene.ts"
@@ -10,7 +11,8 @@ import { formatNumber } from "../../../domain/Format.ts"
 // and dark values; prototype links between frames; comment threads pinned to the canvas; and its
 // saved versions.
 
-export const DesignPage = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, shapes: Schema.Array(Shape) })
+/** A page of the file: its shapes, and the ruler guides kept with it so every editor sees the same lines. */
+export const DesignPage = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, shapes: Schema.Array(Shape), guides: Schema.optional(Schema.Array(RulerGuide)) })
 export type DesignPage = typeof DesignPage.Type
 
 export const TokenMode = /* @__PURE__ */ Schema.Literals(["light", "dark"])

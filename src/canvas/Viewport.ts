@@ -13,6 +13,7 @@ import { canvasColor } from "./canvas.stylex.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, inkPath, intersects, type Point, round, union } from "./Geometry.ts"
 import { cornersOnScreen, handlePoints, marqueeCandidates } from "./Hit.ts"
+import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
 import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
@@ -338,6 +339,16 @@ const styles = stylex.create({
 	image: { backgroundSize: "cover", backgroundPosition: "center" },
 	overlay: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
 	handle: { pointerEvents: "all" },
+	guideX: { pointerEvents: "stroke", cursor: "ew-resize" },
+	guideY: { pointerEvents: "stroke", cursor: "ns-resize" },
+	ruler: { position: "absolute", overflow: "hidden", backgroundColor: color.panel, color: color.muted, userSelect: "none", touchAction: "none" },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	rulerTop: { top: 0, left: 0, right: 0, height: 20, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "ns-resize" },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	rulerLeft: { top: 0, left: 0, bottom: 0, width: 20, borderRightWidth: 1, borderRightStyle: "solid", borderRightColor: color.line, cursor: "ew-resize" },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
+	rulerCorner: { top: 0, left: 0, width: 20, height: 20, borderRightWidth: 1, borderBottomWidth: 1, borderRightStyle: "solid", borderBottomStyle: "solid", borderRightColor: color.line, borderBottomColor: color.line },
+	rulerSvg: { position: "absolute", inset: 0, width: "100%", height: "100%", fontSize: 10, fill: "currentColor" },
 	label: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
@@ -790,6 +801,38 @@ const MeasureLines = (h: H, camera: Camera, measures: ReadonlyArray<Measure>) =>
 	return h.line.key(`measure-${i}`).attrs({ x1: String(a.x), y1: String(a.y), x2: String(z.x), y2: String(z.y), stroke: "currentColor", "stroke-width": "1" })
 })
 
+/** Rulers along the top and left, marked in world units, with the dragged guide's place on its ruler. */
+const Rulers = (h: H, camera: Camera, size: { readonly w: number; readonly h: number }, guiding: { readonly axis: "x" | "y"; readonly at: number; readonly off: boolean } | null) => {
+	const { major, minor } = rulerStep(camera.zoom)
+	// `marked`: the world axis a ruler counts along. The top one counts x and makes horizontal guides.
+	const ruler = (marked: "x" | "y") => {
+		const top = marked === "x"
+		const from = camera[marked] + RULER / camera.zoom, to = camera[marked] + (top ? size.w : size.h) / camera.zoom
+		const on = (v: number) => round((v - camera[marked]) * camera.zoom, 1)
+		const ticks = rulerMarks(from, to, minor).map((v) => {
+			const long = Math.abs(v / major - Math.round(v / major)) < 1e-6
+			const p = on(v)
+			return top ? `M${p} ${long ? 10 : 15}V20` : `M${long ? 10 : 15} ${p}H20`
+		}).join("")
+		// a left label reads upwards from its mark: one too near the corner would run under it
+		const labels = rulerMarks(from, to, major).filter((v) => top || on(v) - 3 - markLabel(v).length * 6 > RULER).map((v) => {
+			const p = on(v)
+			return top
+				? h.svgText.key(`m-${v}`).attrs({ x: String(p + 3), y: "9" }).children(markLabel(v))
+				: h.svgText.key(`m-${v}`).attrs({ x: "0", y: "0", transform: `translate(9 ${p - 3}) rotate(-90)` }).children(markLabel(v))
+		})
+		const mark = guiding !== null && guiding.axis === marked && !guiding.off ? on(guiding.at) : null
+		return h.div.key(`ruler-${marked}`).attrs(sx(styles.ruler, top ? styles.rulerTop : styles.rulerLeft)).children(
+			h.svg.attrs({ "aria-hidden": "true", ...sx(styles.rulerSvg) }).children(
+				h.path.attrs({ d: ticks, stroke: "currentColor", "stroke-width": "1", fill: "none", opacity: "0.5" }),
+				labels,
+				mark !== null && h.path.attrs({ d: top ? `M${mark} 0V20` : `M0 ${mark}H20`, stroke: "currentColor", "stroke-width": "1", ...sx(overlayTone.guide) }),
+			),
+		)
+	}
+	return h.div.key("rulers").children(ruler("x"), ruler("y"), h.div.key("ruler-corner").attrs(sx(styles.ruler, styles.rulerCorner)))
+}
+
 const overlayTone = stylex.create({
 	agent: { color: canvasColor.agent },
 	selection: { color: canvasColor.selection },
@@ -900,6 +943,8 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const singleConnector = selectionShape !== undefined && isConnector(selectionShape)
 		const guides = gesture._tag === "Moving" ? gesture.guides : resizing?.guides ?? []
 		const gaps = gesture._tag === "Moving" ? gesture.gaps : []
+		const guiding = gesture._tag === "Guiding" ? gesture : null
+		const shownGuides = guiding === null ? props.guides ?? [] : dropGuide(props.guides ?? [], guiding, guiding.off)
 		const selScreen = selBox === null ? null : boxToScreen(camera, turned ? (() => {
 			const c = cornersOnScreen(camera, selBox, selRotation).map((p) => toWorld(camera, p))
 			return union(c.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })))!
@@ -1033,6 +1078,17 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 				}),
 			),
 			// labels: frame names, the size pill, gap and distance values
+			(props.guides !== undefined || guiding !== null) && h.svg.key("guides").attrs({ "aria-hidden": "true", ...sx(styles.overlay, overlayTone.guide) }).children(
+				shownGuides.map((g, i) => {
+					const at = round(guideOnScreen(camera, g), 1)
+					const line = g.axis === "x" ? { x1: String(at), y1: "0", x2: String(at), y2: "100%" } : { x1: "0", y1: String(at), x2: "100%", y2: String(at) }
+					return h.g.key(`g-${i}`).children(
+						h.line.attrs({ ...line, stroke: "currentColor", "stroke-width": "1" }),
+						edit && props.tool === "select" && h.line.attrs({ ...line, stroke: "transparent", "stroke-width": "7", ...sx(g.axis === "x" ? styles.guideX : styles.guideY) }),
+					)
+				}),
+			),
+			props.rulers === true && Rulers(h, camera, model.size, guiding),
 			h.div.key("labels").attrs(sx(styles.layer)).children(
 				frameLabels.map((f) => {
 					const at = toScreen(camera, { x: f.x, y: f.y })

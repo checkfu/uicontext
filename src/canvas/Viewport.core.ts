@@ -14,6 +14,7 @@ import {
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
 import { stickyHeight } from "./Sketch.ts"
+import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
 import { type Gap, type Guide, snapEdges, snapMove } from "./Snap.ts"
 
 // The canvas's rules, for every host: its props, what it remembers, the messages a pointer, a finger,
@@ -103,6 +104,10 @@ export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	background: Schema.optional(Schema.Literals(["dots", "plain"])),
 	/** snap to edges, centres and equal gaps while moving and resizing; on by default */
 	snap: Schema.optional(Schema.Boolean),
+	/** rulers along the top and left; drag from one to add a guide */
+	rulers: Schema.optional(Schema.Boolean),
+	/** lines across the page that moving and resizing snap to; drag one to move it, back onto its ruler to delete it */
+	guides: Schema.optional(Schema.Array(RulerGuide)),
 	minimap: Schema.optional(Schema.Boolean),
 	/**
 	 * Fit a shape (its id) or everything ("all") into view. Each new value moves the camera once;
@@ -153,6 +158,8 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Erasing", { ids: Schema.Array(Schema.String) }),
 	Schema.TaggedStruct("Linking", { from: Schema.String, current: P, to: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Lasering", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
+	/** a ruler guide on the move: `index` -1 for a new one; `off` once it's back over its ruler */
+	Schema.TaggedStruct("Guiding", { axis: Schema.Literals(["x", "y"]), index: Schema.Number, at: Schema.Number, off: Schema.Boolean }),
 ])
 export type Gesture = typeof Gesture.Type
 export const idle: Gesture = { _tag: "Idle" }
@@ -240,6 +247,8 @@ export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	LeftPointer: {},
 	/** the camera settled after a pan or zoom */
 	RequestedMoveCamera: { camera: Camera },
+	/** the ruler guides after one was added, moved or deleted */
+	RequestedGuides: { guides: Schema.Array(RulerGuide) },
 })
 export type CanvasViewportEvents = typeof CanvasViewportEvents.Type
 type ViewportEvent = CanvasViewportEvents
@@ -451,6 +460,14 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			const preEvents = finished?.events ?? []
 			const out = (model: CanvasViewportModel, events: ReadonlyArray<ViewportEvent> = []): Result => ({ model, events: [...preEvents, ...events] })
 			if (message.button === 1 || m.space || props.tool === "hand") return out({ ...pre, gesture: { _tag: "Panning", last: { x: message.x, y: message.y } } })
+			const screen = { x: message.x, y: message.y }
+			const ruler = props.rulers === true ? rulerAt(screen) : null
+			if (ruler !== null) return out(edit ? { ...pre, gesture: { _tag: "Guiding", axis: ruler, index: -1, at: worldAt(m.camera, ruler, screen[ruler]), off: true } } : pre)
+			const guide = edit && props.tool === "select" && message.handle === null ? guideAt(m.camera, props.guides ?? [], screen) : -1
+			if (guide >= 0) {
+				const g = props.guides![guide]!
+				return out({ ...pre, gesture: { _tag: "Guiding", axis: g.axis, index: guide, at: g.at, off: false } })
+			}
 			const tool = props.tool
 			if (tool === "comment") {
 				if (!canComment(props)) return out(pre)
@@ -553,7 +570,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					const bounds = selectionBounds(index, ids)
 					let guides: ReadonlyArray<Guide> = [], gaps: ReadonlyArray<Gap> = []
 					if (bounds !== null && props.snap !== false && !message.mod) {
-						const snapped = snapMove({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), SNAP_PX / m.camera.zoom)
+						const snapped = snapMove({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, snapTargets(index, ids, view), SNAP_PX / m.camera.zoom, props.guides)
 						dx += snapped.dx; dy += snapped.dy
 						guides = snapped.guides; gaps = snapped.gaps
 					}
@@ -580,7 +597,7 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 						const flippedY = (g.handle.includes("s") && to.y < g.from.y) || (g.handle.includes("n") && to.y + to.h > g.from.y + g.from.h)
 						const sideX = g.handle.includes("e") ? (flippedX ? "start" : "end") : g.handle.includes("w") ? (flippedX ? "end" : "start") : null
 						const sideY = g.handle.includes("s") ? (flippedY ? "start" : "end") : g.handle.includes("n") ? (flippedY ? "end" : "start") : null
-						const snapped = snapEdges(to, snapTargets(index, g.ids, view), SNAP_PX / m.camera.zoom, { x: sideX, y: sideY })
+						const snapped = snapEdges(to, snapTargets(index, g.ids, view), SNAP_PX / m.camera.zoom, { x: sideX, y: sideY }, props.guides)
 						to = snapped.box
 						guides = snapped.guides
 					}
@@ -628,6 +645,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				}
 				case "Lasering":
 					return { model: { ...base, gesture: { ...g, points: [...g.points, [p.x, p.y]].slice(-60) as Array<[number, number]> } }, events: presence }
+				case "Guiding": {
+					const screen = { x: message.x, y: message.y }
+					return { model: { ...base, gesture: { ...g, at: worldAt(m.camera, g.axis, screen[g.axis]), off: props.rulers === true && overRuler(g.axis, screen) } }, events: presence }
+				}
 			}
 			return none
 		}
@@ -640,6 +661,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					return none
 				case "Panning":
 					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
+				case "Guiding": {
+					// a press on a ruler that never leaves it adds nothing
+					if (g.off && g.index < 0) return { model: done, events: [] }
+					return { model: done, events: [CanvasViewportEvents.RequestedGuides({ guides: dropGuide(props.guides ?? [], g, g.off) })] }
+				}
 				case "Moving": {
 					if (!g.started) return { model: done, events: g.pick !== null ? [select([g.pick])] : [] }
 					const ids = topmost(index, g.ids)
