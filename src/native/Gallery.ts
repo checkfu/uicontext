@@ -1,5 +1,6 @@
 import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import type { Item } from "../domain/Record.ts"
 import { formatValue } from "../domain/RecordQuery.ts"
@@ -166,10 +167,21 @@ export const Gallery = Native.component(GalleryLogic).make({
 							.prop("accessibilityLabel", props.create)
 							.children(h.text.style(s.plus).prop("importantForAccessibility", "no").children("+"), h.text.style(s.createText).children(props.create)),
 					]
-		return h.scroll
-			.style(s.scroll)
-			.contentContainerStyle({ ...s.body, ...(compact ? s.bodyCompact : {}) })
-			.prop("accessibilityLabel", props.label)
-			.children(rows([...records.map(card), ...create]))
+		// only the rows near the screen are drawn; each keeps its gap below it, which the list measures
+		const lines = rows([...records.map(card), ...create])
+		const gap = (compact ? s.bodyCompact : s.body).gap
+		const keys = lines.map((_, r) => records[r * columns]?.id ?? "create")
+		return VirtualList(h, {
+			props: { keys, itemSize: 220 },
+			view: (list) =>
+				list
+					.list(
+						h.scroll
+							.style(s.scroll)
+							.contentContainerStyle({ padding: (compact ? s.bodyCompact : s.body).padding, paddingBottom: 0 })
+							.prop("accessibilityLabel", props.label),
+					)
+					.children(list.items.map((index) => list.item({ element: h.view.key(keys[index]!).style({ paddingBottom: gap }).children(lines[index]!), index }))),
+		})
 	},
 })
