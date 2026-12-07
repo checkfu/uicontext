@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { posix } from "node:path"
 import { blocks } from "./blocks.ts"
 import { catalog, renamed } from "./catalog.ts"
-import { hostFolders, hostTitles, multiHost, nativeOnly } from "./hosts.ts"
+import { blockNative, hostFolders, hostTitles, multiHost, nativeOnly } from "./hosts.ts"
 import { starters } from "./starters.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
 import packageJson from "../package.json" with { type: "json" }
@@ -238,6 +238,10 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 		}
 	}
 	for (const [name, { title, description, views }] of Object.entries(nativeOnly)) items.push(makeItem(`${name}-native`, title, description, views))
+	for (const [name, { views }] of Object.entries(blockNative)) {
+		const block = blocks[name as keyof typeof blocks]
+		items.push(makeItem(`${name}-native`, `${block.title} on a phone`, block.description, views))
+	}
 	// An Expo app's start: Metro set up for Effect UI, an entry that mounts without React, and a first
 	// screen in the theme. The app's own Expo template brings expo, react and react-native.
 	items.push(makeItem("native-setup", "Native Setup", "Metro set up for Effect UI in an Expo app, an entry that mounts without React, and a first screen in the theme.", [

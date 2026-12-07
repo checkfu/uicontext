@@ -354,12 +354,11 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
 		views: ["src/native/TabBar.ts"],
 	},
-	// the browser's billing page is a block, so the catalog has no piece to pair it with
-	billing: {
-		title: "Billing page on a phone",
-		description: "A customer's plan, usage, card and invoices on a phone, and cancelling knowing what happens.",
-		views: ["src/native/Billing.ts"],
-	},
+}
+
+/** Blocks with a phone counterpart, keyed by the block's name: each installs as `<block>-native`. */
+export const blockNative: Readonly<Record<string, { readonly views: readonly string[] }>> = {
+	billing: { views: ["src/native/Billing.ts"] },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */

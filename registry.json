@@ -45124,7 +45124,7 @@
       "name": "billing-native",
       "type": "registry:item",
       "title": "Billing page on a phone",
-      "description": "A customer's plan, usage, card and invoices on a phone, and cancelling knowing what happens.",
+      "description": "Let customers manage their plan, payment method and invoices, and cancel knowing what happens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
