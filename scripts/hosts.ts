@@ -34,7 +34,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: {
 			native: {
 				shortcut: "a phone has no hardware keyboard for Mod+K",
-				agentId: "agents reach the browser's menu; a phone has no agent transport yet",
+				agentId: "agents reach the browser's menu; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 			},
 		},
 	},
@@ -45,7 +45,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "InboxProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's inbox; a phone has no agent transport yet",
+				agentId: "agents reach the browser's inbox; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				snoozeChoices: "snoozing waits for a native menu",
 				loading: "placeholder rows wait for a native skeleton",
 				density: "rows are touch-sized on a phone",
@@ -59,8 +59,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ComposerProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's composer; a phone has no agent transport yet",
-				attachments: "files attach in the browser only until a native file picker lands",
+				agentId: "agents reach the browser's composer; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+				attachments: "@effect/ui-native has no file or image picker, so files attach in the browser",
 				dropAnywhere: "a phone has no drag and drop of files",
 				editLast: "a phone has no Up key",
 				hints: "a phone has no keys to hint",
@@ -75,7 +75,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/Members.core.ts",
 		views: { native: ["src/native/Members.ts"] },
 		props: "MembersProps",
-		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	reactions: { title: "Reactions", views: { native: ["src/native/Reactions.ts"] } },
 	messaging: { title: "Messaging", views: { native: ["src/native/Messaging.ts"] } },
@@ -87,7 +87,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "BoardProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's board; a phone has no agent transport yet",
+				agentId: "agents reach the browser's board; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				quickAdd: "the + asks the app for a record; a phone has no inline title field yet",
 				selectable: "a long press picks a card up to move it, not to select it",
 				actions: "bulk actions wait for selection on a phone",
@@ -102,7 +102,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "CalendarProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's calendar; a phone has no agent transport yet",
+				agentId: "agents reach the browser's calendar; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				links: "a phone has no URLs to print; the arrows ask with RequestedMonth",
 				perDay: "a day shows dots, and the picked day lists every record",
 				density: "a phone's month has one size of day",
@@ -116,7 +116,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ConversationViewProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's conversation; a phone has no agent transport yet",
+				agentId: "agents reach the browser's conversation; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				runnable: "a phone shows code as text, with nothing to run it in",
 			},
 		},
@@ -128,7 +128,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ChannelProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's channel; a phone has no agent transport yet",
+				agentId: "agents reach the browser's channel; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				editRequest: "Up in an empty composer opens an edit; a phone has no Up key, and Edit sits in the message's sheet",
 				maxHeight: "a phone's screen sizes the timeline",
 			},
@@ -141,7 +141,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "CommentsProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's comments; a phone has no agent transport yet",
+				agentId: "agents reach the browser's comments; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				mac: "a phone has no keycaps to draw",
 			},
 		},
@@ -201,8 +201,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ComboboxProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's picker; a phone has no agent transport yet",
-				agent: "agents reach the browser's picker; a phone has no agent transport yet",
+				agentId: "agents reach the browser's picker; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+				agent: "agents reach the browser's picker; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 			},
 		},
 	},
@@ -211,7 +211,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/Gallery.core.ts",
 		views: { native: ["src/native/Gallery.ts"] },
 		props: "GalleryProps",
-		skips: { native: { agentId: "agents reach the browser's gallery; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's gallery; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	"description-list": { title: "Description List", views: { native: ["src/native/DescriptionList.ts"] } },
 	settings: { title: "Settings", views: { native: ["src/native/Settings.ts"] } },
@@ -220,7 +220,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/SettingList.core.ts",
 		views: { native: ["src/native/SettingList.ts"] },
 		props: "SettingListProps",
-		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	"swipe-list": { title: "Swipe List", core: "src/SwipeList.core.ts", views: { native: ["src/native/SwipeList.ts"] }, props: "SwipeListProps" },
 	"activity-inbox": {
@@ -228,7 +228,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/ActivityInbox.core.ts",
 		views: { native: ["src/native/ActivityInbox.ts"] },
 		props: "ActivityInboxProps",
-		skips: { native: { agentId: "agents reach the browser's inbox; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's inbox; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	approval: {
 		title: "Approval",
@@ -237,7 +237,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ApprovalProps",
 		skips: {
 			native: {
-				digest: "agents answer by digest in the browser; a phone has no agent transport yet",
+				digest: "agents answer by digest in the browser; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				mac: "a phone has no hardware keyboard, so no keycaps",
 			},
 		},
@@ -248,7 +248,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/SearchList.core.ts",
 		views: { native: ["src/native/SearchList.ts"] },
 		props: "SearchListProps",
-		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	"app-frame": { title: "App Frame", views: { native: ["src/native/AppFrame.ts"] } },
 	"app-shell": { title: "App Shell", views: { native: ["src/native/AppShell.ts"] } },
@@ -259,7 +259,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "DetailProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's page; a phone has no agent transport yet",
+				agentId: "agents reach the browser's page; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				shortcuts: "a phone has no hardware keyboard",
 				undoToast: "a phone undoes by editing again; no undo yet",
 				showLocks: "a locked field says why to a screen reader; no lock mark yet",
@@ -271,7 +271,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/Nav.core.ts",
 		views: { native: ["src/native/Nav.ts"] },
 		props: "NavProps",
-		skips: { native: { agentId: "agents reach the browser's sidebar; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's sidebar; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	"record-list": {
 		title: "Record List",
@@ -280,7 +280,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "RecordListProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's list; a phone has no agent transport yet",
+				agentId: "agents reach the browser's list; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				shortcuts: "a phone has no hardware keyboard",
 				reorderable: "rows move by drag in the browser; a phone reorders on its own screen for now",
 			},
@@ -293,7 +293,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "TimelineProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's timeline; a phone has no agent transport yet",
+				agentId: "agents reach the browser's timeline; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				bar: "a phone's bar is too short for marks; the row shows the colorBy glyph",
 			},
 		},
@@ -303,7 +303,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		core: "src/Search.core.ts",
 		views: { native: ["src/native/Search.ts"] },
 		props: "SearchProps",
-		skips: { native: { agentId: "agents reach the browser's search; a phone has no agent transport yet" } },
+		skips: { native: { agentId: "agents reach the browser's search; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
 	"view-toolbar": {
 		title: "View Toolbar",
@@ -312,7 +312,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ViewToolbarProps",
 		skips: {
 			native: {
-				agentId: "agents reach the browser's toolbar; a phone has no agent transport yet",
+				agentId: "agents reach the browser's toolbar; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 				outcome: "a phone saves to the shown view; Save as new is the browser's for now",
 				can: "editing fields and sharing views are the browser's for now",
 				display: "a phone always gathers the layout, grouping, order and fields in one sheet",
