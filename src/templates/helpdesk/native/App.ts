@@ -1,10 +1,9 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -31,6 +30,7 @@ import { TicketScreen } from "./screens/Ticket.ts"
 // The helpdesk on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The queue is the bottom screen and a ticket pushes over it; the tab bar holds the queue,
 // your tickets and customers, and the drawer every view, organizations, articles, reports and settings.
+// On a tablet the places sit in a sidebar, and held sideways a ticket opens beside the queue.
 
 const HelpdeskMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(HelpdeskRoute) },
@@ -42,7 +42,7 @@ const HelpdeskMessage = UiSchema.TaggedEnum({
 
 const HelpdeskModel = Schema.Struct({ stack: RouterStack.Stack(HelpdeskRoute), now: Schema.String, drawer: Schema.Boolean })
 
-const topOf = (stack: RouterStack.Stack<HelpdeskRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<HelpdeskRoute>>) => stack[stack.length - 1]!.route
 
 /** The screens the drawer and the tab bar open, as opposed to one record. */
 const isPlace = (route: HelpdeskRoute) => ["Queue", "View", "Customers", "Orgs", "Articles", "Reports", "Settings", "SettingsTab", "NotFound"].includes(route._tag)
@@ -96,7 +96,6 @@ const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string) =>
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const HelpdeskShell = Native.component({
@@ -104,7 +103,7 @@ const HelpdeskShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(HelpdeskRoute) }),
 	model: HelpdeskModel,
 	message: HelpdeskMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
 	update: {
@@ -124,7 +123,13 @@ const HelpdeskShell = Native.component({
 		clock((now) => HelpdeskMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => !isPlace(route),
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			empty: EmptyState(h, { title: "No ticket open", hint: "Pick one from the list." }),
+		})
+		const top = topOf(panes.list)
 		const link = (route: HelpdeskRoute) => HelpdeskRoute.print(route)
 		const view = (id: QueueView) => ({ id: `view:${id}`, label: queueViews.find((v) => v.id === id)!.label, href: link(viewRoute(id)) })
 		const tabs: FrameSection = { items: [
@@ -143,23 +148,21 @@ const HelpdeskShell = Native.component({
 			] },
 		]
 		return Toaster(h, {
-			children: [
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: "Fernhill Support", mark: "F", href: link(HelpdeskRoute.Queue()) },
 					sections,
 					tabBar: tabs.items,
-					current: currentLink(top),
+					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
 					account: { name: me.name, meta: me.email },
 					navigate: (href) => HelpdeskMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => HelpdeskMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: HelpdeskMessage.PressedBack() } } : {}),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-					}),
+					...(panes.list.length > 1 ? { back: { onPress: HelpdeskMessage.PressedBack() } } : {}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
-			],
+			),
 		})
 	},
 })
@@ -172,7 +175,7 @@ const HelpdeskNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, EditTicket.layer, PostToTicket.layer)

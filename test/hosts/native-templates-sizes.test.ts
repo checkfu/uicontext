@@ -23,6 +23,8 @@ import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { EmailNative } from "../../src/templates/email/native/App.ts"
 import { MailRoute } from "../../src/templates/email/routes.ts"
+import { HelpdeskNative } from "../../src/templates/helpdesk/native/App.ts"
+import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -345,5 +347,19 @@ describe("email at each size", () => {
 				yield* play.fire(firstRow, "press", tap)
 				yield* play.expect(role("button", { name: "Archive" })).toExist()
 				yield* play.expect(role("heading", { name: "Inbox" })).toBeAbsent()
+			})))
+})
+
+describe("helpdesk at each size", () => {
+	const firstTicket = Locator.make("first ticket", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("ticket-row-")).slice(0, 1))
+
+	it("on a tablet: a ticket opens beside the queue", () =>
+		at("tablet", HelpdeskNative, HelpdeskRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(Locator.text("No ticket open")).toExist()
+				yield* play.fire(firstTicket, "press", tap)
+				yield* play.expect(Locator.testId("detail-status")).toExist()
+				yield* play.expect(role("heading", { name: "Tickets" })).toExist()
+				yield* play.expect(firstTicket).toExist()
 			})))
 })
