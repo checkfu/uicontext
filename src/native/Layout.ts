@@ -4,9 +4,9 @@ import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
 import { Router, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
+import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
-export { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, sidebarShows, SizeClass, splits, splitStack }
+export { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack }
 
 // How much room the app has on a phone or a tablet. LayoutProvider follows the window's size as it
 // turns or shares the screen and shares its size class; the frame, sheets and an app's screens read

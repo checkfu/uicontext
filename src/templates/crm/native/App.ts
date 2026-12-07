@@ -6,7 +6,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, pageWidth, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -165,7 +165,7 @@ const CrmShell = Native.component({
 	view: (h, model) => {
 		const layout = layoutOf(h)
 		// the page's width: the window's, less the sidebar beside it
-		const width = layout.width - (sidebarShows(layout) ? themeOf(h).density.sidebar : 0)
+		const width = pageWidth(layout, themeOf(h).density.sidebar)
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,

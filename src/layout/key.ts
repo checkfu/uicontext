@@ -57,6 +57,16 @@ export const layoutFor = (width: number, height: number, hinge: Hinge | null = n
 /** The app's links sit beside the page rather than in a drawer: medium and up, on one screen. */
 export const sidebarShows = (layout: LayoutValue): boolean => layout.size !== "compact" && layout.hinge === null
 
+/**
+ * The app's links sit beside the page: medium and up on one screen, or across a hinge when the page
+ * has no detail to fill the second screen, so the links take the first.
+ */
+export const navigationBeside = (layout: LayoutValue, detail: boolean): boolean => sidebarShows(layout) || (layout.hinge !== null && !detail)
+
+/** The page's width in points: the window's less a sidebar beside it, or across a hinge one screen's. */
+export const pageWidth = (layout: LayoutValue, sidebar: number): number =>
+	layout.hinge !== null ? Math.min(layout.hinge.start, layout.width - layout.hinge.start - layout.hinge.width) : layout.width - (sidebarShows(layout) ? sidebar : 0)
+
 /** A list and the record it opened show side by side: expanded, or one on each screen. */
 export const splits = (layout: LayoutValue): boolean => layout.size === "expanded" || layout.hinge !== null
 

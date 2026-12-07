@@ -6,7 +6,7 @@ import { addDays, DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, sidebarShows } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, pageWidth } from "../../../native/Layout.ts"
 import { SegmentedControl } from "../../../native/SegmentedControl.ts"
 import { ThemeProvider, themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -238,7 +238,7 @@ const AnalyticsNoDeps = Native.component({
 					// charts fit the page: on a tablet the sidebar takes its share
 					view: (layout) =>
 						ReportsOwner(h, {
-							props: { width: layout.width - (sidebarShows(layout) ? t.density.sidebar : 0) },
+							props: { width: pageWidth(layout, t.density.sidebar) },
 							view: () => AnalyticsShell(h, { props: { stack: h.props.stack } }),
 						}),
 				}),

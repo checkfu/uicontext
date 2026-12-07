@@ -1,6 +1,6 @@
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import type * as Native from "@effect/ui-native/Native"
-import { layoutOf, sidebarShows } from "./Layout.ts"
+import { layoutOf, navigationBeside } from "./Layout.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 
@@ -12,7 +12,8 @@ import { themed, themeOf } from "./Theme.ts"
 // It follows the layout its component reads (`reads: { layout: layoutSource }`, from Layout.ts):
 // from a medium window up the navigation stays beside the page in place of the drawer and the tab
 // bar, and a `detail` pane, such as the record a list opened, shows beside the page. Spanned across
-// a hinge, the page and its detail take a screen each.
+// a hinge, the page and its detail take a screen each; a page with no detail takes the second screen,
+// with the navigation on the first, so nothing sits across the hinge.
 //
 //   AppShell(h, { label: "Northstar navigation", header: bar, main: Stack(h, { ... }), tabs: TabBar(h, { ... }),
 //     navigation: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }), title: "Northstar", content: links } })
@@ -84,12 +85,14 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	const layout = layoutOf(h)
 	const navigation = options.navigation
 	const panel = options.panel
-	// the navigation as a column beside the page, or undefined for a drawer
-	const beside = navigation !== undefined && sidebarShows(layout) ? navigation : undefined
 	const detail = options.detail
+	const hinge = layout.hinge
+	// across a hinge with no detail, the navigation fills the first screen and the page the second
+	const spread = hinge !== null && detail === undefined
+	// the navigation as a column beside the page, or undefined for a drawer
+	const beside = navigation !== undefined && navigationBeside(layout, detail !== undefined) ? navigation : undefined
 	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
 	const tabs = beside === undefined && options.tabs
-	const hinge = layout.hinge
 	// One tree at every size, so turning the device keeps each screen and what's in it: the sidebar,
 	// then the page under its bar with the status and tabs, then the detail under its own bar. One
 	// pane fills the width; split, the page is a list's width, or across a hinge one screen's.
@@ -101,7 +104,7 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 			!tabs && h.view.key("backdrop").style(s.backdrop).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
 			h.view.key("frame").style(s.row).children(
 				beside !== undefined &&
-					h.view.key("sidebar").style(s.sidebar).prop("role", "navigation").children(
+					h.view.key("sidebar").style(spread && hinge !== null ? { ...s.sidebar, width: hinge.start, marginEnd: hinge.width } : s.sidebar).prop("role", "navigation").children(
 						h.text.style(s.sidebarTitle).prop("role", "heading").prop("numberOfLines", 1).children(beside.title),
 						h.scroll.style(s.column).contentContainerStyle(s.sidebarBody).children(beside.content),
 						beside.footer !== undefined && h.view.style(s.sidebarFooter).children(beside.footer),

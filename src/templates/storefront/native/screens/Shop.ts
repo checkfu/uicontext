@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { layoutOf, layoutSource, sidebarShows } from "../../../../native/Layout.ts"
+import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { count, inCollection, inStock, money, priceRange } from "../../domain/Shop.ts"
@@ -105,7 +105,7 @@ export const Shop = Native.component({
 		// a short screen (a phone held sideways) narrower, so a card's square fits the height
 		const layout = layoutOf(h)
 		const wide = layout.size !== "compact"
-		const page = layout.width - (sidebarShows(layout) ? theme.density.sidebar : 0) - theme.space.xl * 2
+		const page = pageWidth(layout, theme.density.sidebar) - theme.space.xl * 2
 		const narrowest = Math.min(CARD, layout.height * 0.4)
 		const columns = Math.max(2, Math.floor((page + theme.space.lg) / (narrowest + theme.space.lg)))
 		const cardWidth = (page - theme.space.lg * (columns - 1)) / columns

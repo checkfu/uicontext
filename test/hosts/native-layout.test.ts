@@ -31,7 +31,7 @@ const sections: ReadonlyArray<FrameSection> = [{ items: [issues] }, { label: "Te
 
 const Shell = Native.component({
 	name: "Shell",
-	props: Schema.Struct({ sheet: Schema.Boolean }),
+	props: Schema.Struct({ sheet: Schema.Boolean, single: Schema.Boolean }),
 	model: Schema.Struct({ drawer: Schema.Boolean, sheet: Schema.Boolean }),
 	message: Msg,
 	reads: { theme: themeSource, layout: layoutSource },
@@ -53,7 +53,7 @@ const Shell = Native.component({
 				navigate: (href) => Msg.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }) },
 				main: h.text.children("issue list"),
-				...(splits(layoutOf(h)) ? { detail: h.text.children("issue detail"), detailTitle: "NS-12" } : {}),
+				...(splits(layoutOf(h)) && !h.props.single ? { detail: h.text.children("issue detail"), detailTitle: "NS-12" } : {}),
 			}),
 			Sheet(h, { open: model.sheet, title: "New issue", onOpenChange: () => Msg.ClosedSheet(), children: h.text.children("form") }),
 		),
@@ -61,20 +61,20 @@ const Shell = Native.component({
 
 const App = Native.component({
 	name: "App",
-	props: Schema.Struct({ hinge: Schema.NullOr(Schema.Struct({ start: Schema.Number, width: Schema.Number })), sheet: Schema.Boolean }),
+	props: Schema.Struct({ hinge: Schema.NullOr(Schema.Struct({ start: Schema.Number, width: Schema.Number })), sheet: Schema.Boolean, single: Schema.Boolean }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { props: { hinge: h.props.hinge }, view: () => Shell(h, { props: { sheet: h.props.sheet } }) }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { props: { hinge: h.props.hinge }, view: () => Shell(h, { props: { sheet: h.props.sheet, single: h.props.single } }) }) }),
 })
 
-const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play<unknown, unknown, unknown, unknown>) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean } = {}) =>
+const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play<unknown, unknown, unknown, unknown>) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean; readonly single?: boolean } = {}) =>
 	Effect.gen(function* () {
 		const device = yield* TestDevice.TestDevice
 		device.resize(size)
-		const play = yield* Play.make(App, { hinge: options.hinge ?? null, sheet: options.sheet ?? false })
+		const play = yield* Play.make(App, { hinge: options.hinge ?? null, sheet: options.sheet ?? false, single: options.single ?? false })
 		return yield* journey(play as never)
 	}).pipe(
 		(effect) => effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
@@ -153,10 +153,19 @@ describe("the frame at each size", () => {
 				yield* play.expect(Locator.text("issue detail")).toExist()
 			}), { hinge }))
 
+	it("across two screens with one pane: the links on one screen and the page on the other", () =>
+		at(spanned, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(drawerButton).toBeAbsent()
+				yield* play.expect(tab).toBeAbsent()
+				yield* play.expect(Locator.text("issue list")).toExist()
+			}), { hinge, single: true }))
+
 	it("follows the window as it turns", () =>
 		Effect.gen(function* () {
 			const device = yield* TestDevice.TestDevice
-			const play = yield* Play.make(App, { hinge: null, sheet: false })
+			const play = yield* Play.make(App, { hinge: null, sheet: false, single: false })
 			yield* play.expect(drawerButton).toExist()
 			device.resize(tablet)
 			yield* play.expect(Locator.text("issue detail")).toExist()

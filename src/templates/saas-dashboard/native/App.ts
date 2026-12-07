@@ -5,7 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays } from "../../../dates/DateMath.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
-import { LayoutProvider, layoutSource, sidebarShows } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, pageWidth } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -97,7 +97,7 @@ const DashboardShell = Native.component({
 		const range = { start: addDays(today, -29), end: today }
 		// the page's width: the screen's, less a sidebar beside it; off a device, about a phone's
 		const layout = h.reads.layout
-		const width = layout.width > 0 ? layout.width - (sidebarShows(layout) ? themeOf(h).density.sidebar : 0) : 390
+		const width = layout.width > 0 ? pageWidth(layout, themeOf(h).density.sidebar) : 390
 		const unread = AsyncResult.getOrElse(h.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).length
 		const link = (route: DashboardRoute) => DashboardRoute.print(route)
 		const places: FrameSection = { items: [
