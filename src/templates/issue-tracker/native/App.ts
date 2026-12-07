@@ -2,6 +2,7 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
+import type * as View from "effect/ui/View"
 import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../domain/Record.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
@@ -74,6 +75,30 @@ const titleOf = (route: IssueTrackerRoute): string => {
 	}
 }
 
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: IssueTrackerRoute, now: string) =>
+	IssueTrackerRoute.match(route, {
+		Issues: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+		View: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: params.view } }),
+		Team: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: null } }),
+		TeamView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: params.view } }),
+		MyIssues: () => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: null } }),
+		MyView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: params.view } }),
+		Issue: ({ params }) => IssueScreen(s, { key: `issue:${params.id}`, props: { id: params.id, now } }),
+		// the inbox, triage, cycles and projects stay in the browser for now: a phone shows the issues
+		Inbox: () => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: null } }),
+		Triage: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+		Cycles: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+		Cycle: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+		Projects: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+		Project: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+		NotFound: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
+
 const TrackerShell = Native.component({
 	name: "TrackerShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(IssueTrackerRoute) }),
@@ -132,24 +157,7 @@ const TrackerShell = Native.component({
 					actions: Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) =>
-							IssueTrackerRoute.match(route, {
-								Issues: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-								View: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: params.view } }),
-								Team: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: null } }),
-								TeamView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Team", team: params.team }, view: params.view } }),
-								MyIssues: () => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: null } }),
-								MyView: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: params.view } }),
-								Issue: ({ params }) => IssueScreen(s, { key: `issue:${params.id}`, props: { id: params.id, now: model.now } }),
-								// the inbox, triage, cycles and projects stay in the browser for now: a phone shows the issues
-								Inbox: () => IssueList(s, { key: "list", props: { scope: { _tag: "Mine" }, view: null } }),
-								Triage: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-								Cycles: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-								Cycle: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-								Projects: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-								Project: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-								NotFound: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
-							}),
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 					}),
 				}),
 				model.creating !== null && NewIssue(h, {
