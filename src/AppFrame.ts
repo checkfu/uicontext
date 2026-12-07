@@ -10,6 +10,7 @@ import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
 import type { FrameLink, FrameSection } from "./frame.ts"
 import { ColorDot } from "./ColorDot.ts"
+import { NavigationLinks } from "effect/ui/kit"
 
 const { t } = labels(appFrameLabels)
 
@@ -106,6 +107,8 @@ const side = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
 	top: { display: "flex", flexDirection: "column", gap: space.xxs },
 	section: { display: "flex", flexDirection: "column", gap: space.xxs },
+	list: { margin: 0, padding: 0, listStyle: "none" },
+	item: { display: "flex", flexDirection: "column" },
 	// the links fill the sidebar's height, so a group pinned to its end sits above the account
 	fill: { flexGrow: 1 },
 	end: { marginTop: "auto" },
@@ -204,17 +207,6 @@ export const AppFrame = <
 >(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
 	const { app, sections, current, account, panel } = options
 	const bare = options.sidebar === false || options.withoutSidebar === true
-	const link = (item: FrameLink) => h.a.key(item.id).attrs({
-		href: item.href,
-		"aria-current": item.id === current ? "page" : undefined,
-		...sx(side.link, item.id === current && side.current),
-	}).children(
-		item.dot !== undefined
-			? ColorDot(h, { color: item.dot })
-			: item.icon !== undefined && FrameIcon(h, item.icon),
-		h.span.attrs(sx(side.linkLabel)).children(item.label),
-		item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
-	)
 	return AppShell(h, {
 		props: {
 			label: t(h, "appFrame.nameNavigation", { name: app.name }), agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
@@ -236,10 +228,28 @@ export const AppFrame = <
 				options.sidebar !== undefined && options.sidebar !== false
 					? options.sidebar
 					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top, sections.some((section) => section.end === true) && side.fill) }).children(
-						sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
-							section.label !== undefined && h.span.attrs(sx(side.label)).children(section.label),
-							section.items.map(link),
-						)),
+						sections.map((section, index) => {
+							const id = h.id(`nav-${index}`)
+							return h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
+								section.label !== undefined && h.span.attrs({ id, ...sx(side.label) }).children(section.label),
+								// a list per section: Up and Down move between its links
+								NavigationLinks(h, {
+									key: `links-${index}`,
+									props: { orientation: "vertical" },
+									view: (links) => links.list(h.ul.attrs({ "aria-labelledby": section.label === undefined ? undefined : id, ...sx(side.section, side.list) })).children(
+										section.items.map((item) => links.item(h.li.key(item.id).attrs(sx(side.item))).children(
+											links.link({ element: h.a.attrs({ href: item.href, ...sx(side.link, item.id === current && side.current) }), active: item.id === current }).children(
+												item.dot !== undefined
+													? ColorDot(h, { color: item.dot })
+													: item.icon !== undefined && FrameIcon(h, item.icon),
+												h.span.attrs(sx(side.linkLabel)).children(item.label),
+												item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
+											),
+										)),
+									),
+								}),
+							)
+						}),
 					),
 				account !== undefined && h.div.attrs(sx(side.footer)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(side.avatar) }).children(initials(account.name)),

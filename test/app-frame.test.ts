@@ -43,6 +43,15 @@ describe("AppFrame with sidebar: false", () => {
 		expect(html).toMatch(/aria-label="Hide [^"]*"/u)
 	})
 
+	it("lists each group's links, named by its label, with the current page marked", async () => {
+		const html = await ssr(Frame, { bare: false, pinned: false })
+		expect(html).toMatch(/<li[^>]*><a[^>]*href="\/inbox"[^>]*aria-current="page"|<li[^>]*><a[^>]*aria-current="page"[^>]*href="\/inbox"/u)
+		expect(html.match(/aria-current="page"/gu)).toHaveLength(1)
+		const label = /<span[^>]*id="([^"]+)"[^>]*>Help<\/span>/u.exec(html)?.[1]
+		expect(label).toBeDefined()
+		expect(html).toContain(`<ul aria-labelledby="${label}"`)
+	})
+
 	it("draws no brand, links, account or sidebar button, and keeps the rail and the page", async () => {
 		const html = await ssr(Frame, { bare: true, pinned: false })
 		expect(html).not.toContain('data-shell-region="sidebar"')
