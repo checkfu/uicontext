@@ -1,0 +1,54 @@
+import { Locator, Play } from "effect/ui/testing"
+import { Effect } from "effect"
+import { describe, expect, it } from "vitest"
+import { DiffReviewEvents, type DiffReviewProps } from "../../src/DiffReview.core.ts"
+import { DiffReview, PHONE_LINES } from "../../src/native/DiffReview.ts"
+import { role, run } from "./native.ts"
+
+// Code review on a phone: the browser's core (../../src/DiffReview.core.ts), commented on by touch.
+
+const press = { x: 0, y: 0 }
+
+const props: DiffReviewProps = {
+	id: "ws-1",
+	files: [
+		{ path: "src/retry.ts", before: "export const tries = 1\nexport const wait = 0\n", after: "export const tries = 3\nexport const wait = 1000\n" },
+		{ path: "test/retry.test.ts", before: "", after: "test(\"retries\", () => {})\n", status: "added" },
+	],
+	comments: [{ id: "c1", path: "src/retry.ts", side: "after", line: 2, body: "Back off, don't wait a flat second.", author: "Rohan", state: "draft" }],
+	can: ["comment", "send"],
+}
+
+describe("code review on native", () => {
+	it("shows each file's change, comments on a tapped line and sends the drafts as one review", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(DiffReview, props)
+			yield* play.expect(Locator.text("src/retry.ts")).toExist()
+			yield* play.expect(Locator.text("export const tries = 3")).toExist()
+			yield* play.expect(Locator.text("1 comment on 1 file ")).toExist()
+			yield* play.fire(role("button", { name: "Added 1: export const tries = 3" }), "press", press)
+			yield* play.fire(Locator.testId("review-draft"), "input", { value: "Three is a lot for a webhook." })
+			yield* play.fire(role("button", { name: "Add comment" }), "press", press)
+			expect(play.root.emitted).toEqual([DiffReviewEvents.RequestedAddComment({ id: "ws-1", path: "src/retry.ts", side: "after", line: 1, body: "Three is a lot for a webhook." })])
+			yield* play.fire(role("button", { name: "Send to agent" }), "press", press)
+			expect(play.root.emitted.at(-1)).toEqual(DiffReviewEvents.RequestedSend({ id: "ws-1", comments: ["c1"] }))
+		})))
+
+	it("opens a line's thread, deletes a draft, and shows a refused send", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(DiffReview, { ...props, outcome: { _tag: "Refused", request: "send", reason: "The agent is busy." } })
+			yield* play.expect(role("alert", { name: "The agent is busy." })).toExist()
+			yield* play.fire(role("button", { name: "Added 2: export const wait = 1000, 1 comment" }), "press", press)
+			yield* play.expect(Locator.text("Back off, don't wait a flat second.")).toExist()
+			yield* play.fire(role("button", { name: "Delete this draft comment" }), "press", press)
+			expect(play.root.emitted).toEqual([DiffReviewEvents.RequestedDeleteComment({ id: "ws-1", comment: "c1" })])
+		})))
+
+	it("reads without writing when the person can't comment, and folds a huge file", () =>
+		run(Effect.gen(function* () {
+			const huge = Array.from({ length: PHONE_LINES + 50 }, (_, i) => `line ${i}`).join("\n")
+			const play = yield* Play.make(DiffReview, { ...props, comments: [], can: [], files: [{ path: "big.txt", before: "", after: huge, status: "added" }] })
+			yield* play.expect(role("button", { name: "Added 1: line 0" })).toBeAbsent()
+			yield* play.expect(Locator.text("50 lines more")).toExist()
+		})))
+})

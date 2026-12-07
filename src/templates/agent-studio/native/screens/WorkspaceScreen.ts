@@ -8,6 +8,7 @@ import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
+import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -15,13 +16,12 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { chatRunning, fileStats, modelName, running, statusOf, type Turn, type Workspace } from "../../domain/Workspace.ts"
+import { changedFiles, chatRunning, fileStats, modelName, running, statusOf, type Turn, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
 import { cost, statusTone, statusWords, tokens } from "../words.ts"
-import { formatCount } from "../../../../domain/Format.ts"
 
 // One workspace on a phone, pushed over the list: its chat with the agent, then the files it
 // changed, its pull request's checks and its terminal, one at a time under tabs. The chat answers
@@ -48,6 +48,7 @@ const doneWords = (action: PhoneAction): string | null => {
 		case "Merge": return "Merged"
 		case "Archive": return action.archived ? "Archived" : "Restored"
 		case "Restore": return "Files restored"
+		case "SendReview": return "Review sent to the agent"
 		case "FixChecks": return "Asked the agent to fix the checks"
 		case "UpdateBranch": return "Updating the branch"
 		default: return null
@@ -81,8 +82,6 @@ const styles = themed((t) => ({
 	rowText: { flex: 1, minWidth: 0, gap: 2 },
 	path: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
 	small: { ...t.type.meta, color: t.color.muted },
-	added: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },
-	removed: { ...t.type.meta, color: t.color.danger, fontVariant: ["tabular-nums"] },
 	prTitle: { ...t.type.cardTitle, color: t.color.fg },
 	terminal: { backgroundColor: t.color.raised, borderRadius: t.corner.card, padding: t.space.md, gap: t.space.sm },
 	line: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
@@ -103,7 +102,7 @@ export const WorkspaceScreen = Native.component({
 	update: {
 		PickedPane: ($, { pane }) => $.run(Router.replace(StudioRoute, workspaceRoute($.props.id, pane === "chat" ? undefined : pane)).pipe(Command.asNoop)),
 		Acted: ($, { action }) => {
-			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop") return $.model
+			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
 			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag
@@ -195,22 +194,24 @@ export const WorkspaceScreen = Native.component({
 			})),
 		]
 
-		const changes = h.scroll.key("changes").style(s.body).contentContainerStyle(s.content).children(
+		const changes = h.scroll.key("changes").style(s.body).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			changed.length === 0
 				? EmptyState(h, { title: "No changes yet", hint: "Files the agent changes show here." })
-				: h.view.style({}).children(
-						h.text.style(s.section).prop("role", "heading").children(`${formatCount(changed.length, "file")} changed`),
-						...changed.map((f) =>
-							h.view.key(f.path).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${f.path}, ${f.status}, ${f.additions} added, ${f.deletions} removed`).children(
-								h.view.style(s.rowText).children(
-									h.text.style(s.path).prop("numberOfLines", 2).children(f.path),
-									f.status === "added" && h.text.style(s.small).children("New file"),
-								),
-								h.text.style(s.added).children(`+${f.additions}`),
-								h.text.style(s.removed).children(`−${f.deletions}`),
-							)),
-					),
-			changed.length > 0 && h.text.style(s.hint).children("Read the diff and comment on lines on a computer."),
+				: DiffReview(h, {
+					key: `review-${w.id}`,
+					props: {
+						id: w.id, label: `Changes on ${w.branch}`,
+						files: changedFiles(w).map((f) => ({ path: f.path, before: f.before ?? "", after: f.after, ...(f.before === null ? { status: "added" as const } : {}) })),
+						comments: w.comments, can: w.archived || pr?.state === "merged" ? [] : ["comment", "send"],
+						outcome: model.busy === "SendReview" ? { _tag: "Pending", request: "send" } : null,
+						sendLabel: running(w) ? "Send when the agent is done" : "Send to agent",
+					},
+					onEmit: only({
+						RequestedAddComment: ({ path, side, line, body }) => act({ _tag: "AddComment", path, side, line, body }),
+						RequestedDeleteComment: ({ comment }) => act({ _tag: "DeleteComment", comment }),
+						RequestedSend: () => act({ _tag: "SendReview" }),
+					}),
+				}),
 			h.view.style(s.actions).children(
 				pr === null && changed.length > 0 && Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }),
 				w.behind > 0 && Button(h, { label: `Update from ${w.base}`, emphasis: "outline", busy: model.busy === "UpdateBranch", onPress: act({ _tag: "UpdateBranch" }) }),

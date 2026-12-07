@@ -64,6 +64,8 @@ const styles = stylex.create({
 	},
 	files: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, paddingBlockStart: space.xxs },
+	// a bare Fork alone lines its text up with the row's
+	ghostFirst: { marginInlineStart: `calc(-1 * ${space.md})` },
 	confirm: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginBlockStart: space.xs, padding: space.sm,
 		borderRadius: corner.control, backgroundColor: color.raised,
@@ -129,7 +131,7 @@ export const Checkpoints = /* @__PURE__ */ Html.component(CheckpointsLogic).make
 										.on("click", CheckpointsMessage.ClickedConfirmRestore())
 										.children(t(h, "checkpoints.restore")),
 								)
-							: (restorable || forkable) && h.div.attrs(sx(styles.actions)).children(
+							: (restorable || forkable) && h.div.attrs(sx(styles.actions, !restorable && styles.ghostFirst)).children(
 								restorable && h.button.ref(RestoreButton.at(c.id))
 									.attrs({
 										type: "button",

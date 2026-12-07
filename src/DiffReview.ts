@@ -1,17 +1,16 @@
-import { UiSchema } from "effect/ui"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
-import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
-import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
-import { ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { ChangedFiles, type DiffComment, type DiffSide } from "./Diff.ts"
+import type { ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
+import { type DiffReviewModel, DiffReviewLogic, DiffReviewMessage, type DiffReviewProps, drafts, lineKey, refusalOf, sending, threadAt } from "./DiffReview.core.ts"
+import { countLabel, labels } from "./Locale.ts"
 import { diffReviewLabels } from "./locale/en/diffReview.ts"
 
 const { t } = labels(diffReviewLabels)
@@ -25,63 +24,8 @@ const { t } = labels(diffReviewLabels)
 //   DiffReview(h, { props: { id: "ws-4", files, comments, can: ["comment", "send"] },
 //     onEmit: { RequestedAddComment: ..., RequestedDeleteComment: ..., RequestedSend: ..., RequestedLayout: ... } })
 
-export { ReviewComment, ReviewCommentState }
-
-export const ReviewFile = /* @__PURE__ */ Schema.Struct({
-	path: Schema.String,
-	before: Schema.String,
-	after: Schema.String,
-	status: Schema.optional(Schema.Literals(["added", "removed", "modified", "renamed"])),
-})
-export type ReviewFile = typeof ReviewFile.Type
-
-export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	files: Schema.Array(ReviewFile),
-	comments: Schema.Array(ReviewComment),
-	layout: Schema.optional(Schema.Literals(["unified", "split"])),
-	/** "comment" lets the person write on lines; "send" sends the drafts */
-	can: Schema.Array(Schema.Literals(["comment", "send"])),
-	/** "Send to agent" by default */
-	sendLabel: Schema.optional(Schema.String),
-	/** the app's answer to the last send ("send") */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-	label: Schema.optional(Schema.String),
-	agentId: Schema.optional(Schema.String),
-})
-export type DiffReviewProps = typeof DiffReviewProps.Type
-
-const DiffReviewModel = /* @__PURE__ */ Schema.Struct({
-	open: Schema.NullOr(FileLineRef),
-	draft: Schema.String,
-})
-type DiffReviewModel = typeof DiffReviewModel.Type
-
-const DiffReviewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedLayoutFiles: { layout: Schema.Literals(["unified", "split"]) },
-	RequestedCommentFiles: { path: Schema.String, side: DiffSide, line: Schema.Number },
-	OpenedCommentFiles: { path: Schema.String, comment: Schema.String },
-	UpdatedDraft: { text: Schema.String },
-	ClickedAdd: {},
-	ClickedClose: {},
-	ClickedDelete: { comment: Schema.String },
-	ClickedSend: {},
-	/** an agent writes a comment on a line in one step */
-	RequestedComment: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
-})
-
-export const DiffReviewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedLayout: { id: Schema.String, layout: Schema.Literals(["unified", "split"]) },
-	/** keep a draft comment on a line */
-	RequestedAddComment: { id: Schema.String, path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
-	RequestedDeleteComment: { id: Schema.String, comment: Schema.String },
-	/** send every draft to the agent as one review; answer with outcome "send" */
-	RequestedSend: { id: Schema.String, comments: Schema.Array(Schema.String) },
-})
-
-const drafts = (props: DiffReviewProps) => props.comments.filter((c) => c.state === "draft")
-const sending = (props: DiffReviewProps) => props.outcome?._tag === "Pending"
-const lineKey = (c: { readonly side: string; readonly line: number }) => `${c.side}:${c.line}`
+export { DiffReviewEvents, DiffReviewLogic, DiffReviewMessage, DiffReviewProps, ReviewComment, ReviewCommentState, ReviewFile } from "./DiffReview.core.ts"
+export type { DiffReviewModel } from "./DiffReview.core.ts"
 
 /** The markers on one file's lines: one per line with comments, quiet once every comment there is done. */
 export const markersOf = (comments: ReadonlyArray<ReviewComment>, path: string): ReadonlyArray<DiffComment> => {
@@ -189,51 +133,14 @@ const styles = stylex.create({
 
 const stateWords: Record<ReviewCommentState, string> = { draft: "Draft", sent: "Sent", addressed: "Addressed", resolved: "Resolved" }
 
-export const DiffReview = /* @__PURE__ */ Html.component({
-	name: "DiffReview",
-	props: DiffReviewProps,
-	model: DiffReviewModel,
-	message: DiffReviewMessage,
-	events: DiffReviewEvents,
-	reads: { locale: localeSource },
-	restore: (model) => ({ ...model, open: null }),
-}).make({
-	init: () => ({ open: null, draft: "" }),
+export const DiffReview = /* @__PURE__ */ Html.component(DiffReviewLogic).make({
 	subscriptions: ($) => [DiffReviewAgent($)],
-	update: {
-		RequestedLayoutFiles: ($, { layout }) => $.emit(DiffReviewEvents.RequestedLayout({ id: $.props.id, layout })),
-		RequestedCommentFiles: ($, ref) => ($.props.can.includes("comment") ? $.evolve({ open: ref, draft: "" }) : $.model),
-		OpenedCommentFiles: ($, { path, comment }) => {
-			const [side, line] = comment.split(":")
-			const ref = { path, side: side === "before" ? "before" as const : "after" as const, line: Number(line) }
-			const same = $.model.open !== null && $.model.open.path === path && lineKey($.model.open) === comment
-			return $.evolve({ open: same ? null : ref, draft: "" })
-		},
-		UpdatedDraft: ($, { text }) => $.evolve({ draft: text }),
-		ClickedAdd: ($) => {
-			const open = $.model.open
-			const body = $.model.draft.trim()
-			if (open === null || body === "" || !$.props.can.includes("comment")) return $.model
-			return $.evolve({ draft: "" }).emit(DiffReviewEvents.RequestedAddComment({ id: $.props.id, ...open, body }))
-		},
-		RequestedComment: ($, { path, side, line, body }) =>
-			$.props.can.includes("comment") && body.trim() !== "" && $.props.files.some((f) => f.path === path)
-				? $.evolve({ open: { path, side, line } }).emit(DiffReviewEvents.RequestedAddComment({ id: $.props.id, path, side, line, body: body.trim() }))
-				: $.model,
-		ClickedClose: ($) => $.evolve({ open: null, draft: "" }),
-		ClickedDelete: ($, { comment }) =>
-			$.props.comments.some((c) => c.id === comment && c.state === "draft") ? $.emit(DiffReviewEvents.RequestedDeleteComment({ id: $.props.id, comment })) : $.model,
-		ClickedSend: ($) => {
-			const ids = drafts($.props).map((c) => c.id)
-			return ids.length === 0 || !$.props.can.includes("send") || sending($.props) ? $.model : $.evolve({ open: null }).emit(DiffReviewEvents.RequestedSend({ id: $.props.id, comments: ids }))
-		},
-	},
 	view: (h, model) => {
 		const props = h.props
 		const pending = drafts(props)
 		const open = model.open
-		const here = open === null ? [] : props.comments.filter((c) => c.path === open.path && c.side === open.side && c.line === open.line)
-		const refusal = props.outcome?._tag === "Refused" ? props.outcome.reason : null
+		const here = threadAt(props, open)
+		const refusal = refusalOf(props)
 		const busy = sending(props)
 		const commenting = props.can.includes("comment")
 		return h.div.attrs(sx(styles.root)).children(

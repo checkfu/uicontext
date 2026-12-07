@@ -367,7 +367,8 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	body: { display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0 },
-	session: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0 },
+	// fills its panel, so an empty chat keeps the composer at the bottom
+	session: { display: "flex", flexDirection: "column", flexGrow: 1, blockSize: "100%", minHeight: 0, minWidth: 0 },
 	viewport: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0, minWidth: 0 },
 	scroll: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl },
 	dock: { display: "flex", flexDirection: "column", gap: space.sm, flexShrink: 0, maxInlineSize: 760 + 32, inlineSize: "100%", marginInline: "auto", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.md }, paddingBlockEnd: { default: space.lg, "@container (max-width: 639px)": space.md } },

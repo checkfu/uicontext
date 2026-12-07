@@ -27,6 +27,7 @@ import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
+import { DiffReview } from "../../src/native/DiffReview.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -907,6 +908,20 @@ export const demos: Readonly<Record<string, Demo>> = {
 					{ id: "t3", title: "Round each line before the sum", status: "succeeded", fromPerson: true },
 				],
 			},
+		},
+	})),
+	"code-review": padded((h) => DiffReview(h, {
+		props: {
+			id: "webhook-retries",
+			files: [
+				{
+					path: "src/webhooks/send.ts",
+					before: "export async function deliver(hook, event) {\n  const response = await fetch(hook.url, { method: \"POST\" })\n  if (!response.ok) throw new DeliveryFailed(hook.id)\n}\n",
+					after: "export async function deliver(hook, event) {\n  for (let attempt = 1; ; attempt++) {\n    const response = await fetch(hook.url, { method: \"POST\" })\n    if (response.ok) return\n    if (attempt >= 3) throw new DeliveryFailed(hook.id)\n    await sleep(1000 * 2 ** (attempt - 1))\n  }\n}\n",
+				},
+			],
+			comments: [{ id: "c1", path: "src/webhooks/send.ts", side: "after", line: 5, body: "Read the limit from config.", author: "Rohan Mehta", state: "draft" }],
+			can: ["comment", "send"],
 		},
 	})),
 	checkpoints: padded((h) => Checkpoints(h, {

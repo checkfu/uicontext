@@ -42,6 +42,7 @@ const styles = themed((t) => ({
 	prompt: { ...t.type.body, color: t.color.muted },
 	files: { ...t.type.meta, color: t.color.faint },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingTop: t.space.xs },
+	ghostFirst: { marginStart: -t.space.md },
 	confirm: { gap: t.space.md, marginTop: t.space.xs, padding: t.space.lg, borderRadius: t.corner.control, backgroundColor: t.color.raised },
 	confirmText: { ...t.type.body, color: t.color.fg },
 	buttons: { flexDirection: "row", gap: t.space.sm },
@@ -95,7 +96,7 @@ export const Checkpoints = Native.component(CheckpointsLogic).make({
 									h.view.style(s.grow).children(Button(h, { label: t(h, "checkpoints.restore"), tone: "primary", onPress: CheckpointsMessage.ClickedConfirmRestore() })),
 								),
 							)
-							: (restorable || forkable) && h.view.style(s.actions).children(
+							: (restorable || forkable) && h.view.style(restorable ? s.actions : { ...s.actions, ...s.ghostFirst }).children(
 								restorable && Button(h, {
 									label: t(h, "checkpoints.restore"),
 									size: "sm",
