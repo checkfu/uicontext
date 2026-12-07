@@ -30,10 +30,13 @@ export const LineItem = /* @__PURE__ */ Schema.Struct({
 	quantity: Schema.Number,
 	/** The price of one, before tax. */
 	unitPrice: Schema.Number,
-	/** A fraction: 0.2 for 20%. Without one, the line takes no tax. */
-	taxRate: Schema.optional(Schema.Number),
+	/** A fraction: 0.2 for 20%. Without one, the line takes no tax; a line without one has no `taxRate` key. */
+	taxRate: Schema.optionalKey(Schema.Number),
 })
 export type LineItem = typeof LineItem.Type
+
+/** A line as the app hands it in: as `LineItem`, and `taxRate` may also be `undefined`. */
+const LineItemInput = /* @__PURE__ */ Schema.Struct({ ...LineItem.fields, taxRate: Schema.optional(Schema.Number) })
 
 export interface LineTotals {
 	readonly subtotal: number
@@ -48,7 +51,7 @@ const cents = (n: number) => Math.round(n * 100) / 100
 export const lineAmount = (line: Pick<LineItem, "quantity" | "unitPrice">) => cents(line.quantity * line.unitPrice)
 
 /** Subtotal, tax grouped by rate, and total. Tax is worked out on each rate's sum, not line by line. */
-export const lineTotals = (lines: ReadonlyArray<LineItem>): LineTotals => {
+export const lineTotals = (lines: ReadonlyArray<typeof LineItemInput.Type>): LineTotals => {
 	const byRate = new Map<number, number>()
 	let subtotal = 0
 	for (const line of lines) {
@@ -75,7 +78,7 @@ export const LineItemsProps = /* @__PURE__ */ Schema.Struct({
 	/** What the lines belong to: "Invoice INV-2041". */
 	label: Schema.String,
 	/** The lines; the app keeps them and hears each change. */
-	value: Schema.Array(LineItem),
+	value: Schema.Array(LineItemInput),
 	/** ISO 4217 code; "USD" by default. */
 	currency: Schema.optional(Schema.String),
 	/** Tax rates a line can take, as fractions. Without them there's no tax column. */
@@ -140,7 +143,7 @@ const changed = (rows: ReadonlyArray<Row>) => {
 const textKey = (row: number, field: Field) => `${row}|${field}`
 
 /** A line from the app, written the way it was typed while that still reads as the line. */
-const toRow = (line: LineItem, row: number, texts: { readonly [key: string]: string }, locale: string | undefined): Row => {
+const toRow = (line: typeof LineItemInput.Type, row: number, texts: { readonly [key: string]: string }, locale: string | undefined): Row => {
 	const typed = (field: Field, same: (text: string) => boolean) => {
 		const text = texts[textKey(row, field)]
 		return text !== undefined && same(text) ? text : undefined

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { caseShown, EvalCompare, type EvalCase, variantSummary } from "../src/EvalCompare.ts"
-import { lineAmount, LineItems, lineTotals, parseAmount } from "../src/LineItems.ts"
+import { lineAmount, LineItems, LineItemsEvents, lineTotals, parseAmount } from "../src/LineItems.ts"
 import { activeSegment, clock, talkTime, TranscriptPlayer } from "../src/TranscriptPlayer.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
@@ -37,6 +37,15 @@ describe("line items", () => {
 		expect(html).toContain("aria-label=\"Quantity, line 1, Hours\"")
 		expect(textOf(html)).toContain("$360.00")
 		expect(html).not.toContain("Tax,")
+	})
+
+	it("hands back lines an app's own schema takes, with or without undefined in an optional rate", () => {
+		const Exact = Schema.Struct({ description: Schema.String, quantity: Schema.Number, unitPrice: Schema.Number, taxRate: Schema.optionalKey(Schema.Number) })
+		const Loose = Schema.Struct({ description: Schema.String, quantity: Schema.Number, unitPrice: Schema.Number, taxRate: Schema.optional(Schema.Number) })
+		const event = LineItemsEvents.RequestedChange({ value: [{ description: "Hours", quantity: 1, unitPrice: 10 }], total: 10 })
+		const exact: ReadonlyArray<typeof Exact.Type> = event.value
+		const loose: ReadonlyArray<typeof Loose.Type> = event.value
+		expect([exact.length, loose.length]).toEqual([1, 1])
 	})
 })
 
