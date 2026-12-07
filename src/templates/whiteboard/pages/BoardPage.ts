@@ -403,6 +403,8 @@ const calmChrome = stylex.createTheme(elevation, {
 })
 const calmStroke = stylex.createTheme(stroke, { hairline: "1px", control: "1px" })
 
+const narrowTop = "@container (max-width: 1199px)"
+
 const styles = stylex.create({
 	schemeProbe: { position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none", color: "light-dark(#000000, #ffffff)" },
 	root: {
@@ -422,14 +424,15 @@ const styles = stylex.create({
 	ring: { position: "absolute", inset: 0, borderWidth: 3, borderStyle: "solid", pointerEvents: "none", zIndex: 3 },
 	layer: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 },
 	topStart: { position: "absolute", insetInlineStart: space.md, top: space.md, display: "flex", alignItems: "center", gap: space.xs, maxWidth: "calc(50% - 320px)", minWidth: 0 },
-	topCenter: { position: "absolute", insetInline: 0, top: space.md, display: "grid", justifyItems: "center", gap: space.xs, pointerEvents: "none", paddingInline: space.md },
+	// below this width the tools would run under the corners: they take a row of their own
+	topCenter: { position: "absolute", insetInline: 0, top: { default: space.md, [narrowTop]: 64 }, display: "grid", justifyItems: "center", gap: space.xs, pointerEvents: "none", paddingInline: space.md },
 	topEnd: { position: "absolute", insetInlineEnd: space.md, top: space.md, display: "flex", alignItems: "center", gap: space.xs },
 	bottomStart: { position: "absolute", insetInlineStart: space.md, bottom: space.md, display: "flex", alignItems: "center", gap: space.xs },
 	bottomStartPhone: { bottom: 76 },
 	hit: { pointerEvents: "auto" },
 	bottomCenter: { position: "absolute", insetInline: 0, bottom: space.md, display: "grid", justifyItems: "center", gap: space.xs, paddingInline: space.sm, pointerEvents: "none" },
-	side: { position: "absolute", insetInlineStart: space.md, top: 72, bottom: 72, display: "flex", alignItems: "flex-start", maxHeight: "calc(100% - 144px)" },
-	sidePanel: { position: "absolute", insetInlineEnd: space.md, top: 72, bottom: 72, width: 320, display: "grid", maxHeight: "calc(100% - 144px)" },
+	side: { position: "absolute", insetInlineStart: space.md, top: { default: 72, [narrowTop]: 124 }, bottom: 72, display: "flex", alignItems: "flex-start", maxHeight: { default: "calc(100% - 144px)", [narrowTop]: "calc(100% - 196px)" } },
+	sidePanel: { position: "absolute", insetInlineEnd: space.md, top: { default: 72, [narrowTop]: 124 }, bottom: 72, width: 320, display: "grid", maxHeight: { default: "calc(100% - 144px)", [narrowTop]: "calc(100% - 196px)" } },
 	sideSheet: { position: "absolute", insetInline: space.sm, bottom: 76, top: "auto", maxHeight: "60%", width: "auto" },
 	styleSheet: { position: "absolute", insetInline: space.sm, bottom: 128, top: "auto", maxHeight: "50%" },
 	styleSheetPanel: { width: "auto" },
