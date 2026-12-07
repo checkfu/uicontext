@@ -30,6 +30,13 @@ const RecordsProps = Schema.Struct({
 	view: Schema.NullOr(Schema.String),
 })
 
+// a few fields a row can show on a phone; the browser's grid has room for every column
+const phoneColumns = {
+	deal: [{ key: "amount" }, { key: "company" }, { key: "closeDate" }, { key: "owner", iconOnly: true }],
+	company: [{ key: "industry" }, { key: "location" }, { key: "openDeals" }, { key: "owner", iconOnly: true }],
+	person: [{ key: "role" }, { key: "company" }, { key: "owner", iconOnly: true }],
+} as const
+
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1, padding: t.space.lg },
@@ -79,6 +86,7 @@ export const Records = Native.component({
 							label: "Deals",
 							records: deals.map((d) => dealItem(d, dealHref(d.id), null)),
 							fields: dealFields(companies),
+							columns: phoneColumns.deal,
 							...(saved === undefined ? {} : { view: { ...saved.view, groupBy: saved.view.groupBy ?? "stage" } }),
 							loading,
 							empty: { title: "No deals here", hint: "Deals that match this view show here." },
@@ -92,6 +100,7 @@ export const Records = Native.component({
 								label: "Companies",
 								records: companies.map((c) => companyItem(c, companyHref(c.id), deals, people.filter((p) => p.company === c.id).length)),
 								fields: companyFields,
+								columns: phoneColumns.company,
 								view: { sort: [{ key: "title", direction: "asc" }] },
 								loading,
 								empty: { title: "No companies yet" },
@@ -104,6 +113,7 @@ export const Records = Native.component({
 								label: "People",
 								records: people.map((p) => personItem(p, personHref(p.id))),
 								fields: personFields(companies),
+								columns: phoneColumns.person,
 								view: { sort: [{ key: "title", direction: "asc" }] },
 								loading,
 								empty: { title: "No people yet" },
