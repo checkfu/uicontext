@@ -8,6 +8,7 @@ import { EmptyState } from "../../../native/EmptyState.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { itemCount } from "../domain/Shop.ts"
@@ -55,10 +56,11 @@ const StorefrontModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
+const push = pushTo(StoreRoute)
+
 const link = (route: StoreRoute) => StoreRoute.print(route)
 const bagHref = link(StoreRoute.Cart())
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<StoreRoute>>) => stack[stack.length - 1]!.route
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: StoreRoute): string | undefined => {
@@ -128,7 +130,7 @@ const StorefrontShell = Native.component({
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) =>
-			Option.match(StoreRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(StoreRoute, route).pipe(Command.asNoop)) }),
+			Option.match(StoreRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
 		// the shell draws the toasts, so it can't post one: a line that can't come back stays out of the bag
 		PressedUndo: ($, { variant, quantity, index }) =>
 			$.run(EditCart.make({ edit: { _tag: "Restore", variant, quantity, index } }).pipe(Command.match({

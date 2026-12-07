@@ -7,6 +7,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../..
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { me, type QueueView, queueViews } from "../domain/Helpdesk.ts"
@@ -43,7 +44,6 @@ const HelpdeskMessage = UiSchema.TaggedEnum({
 
 const HelpdeskModel = Schema.Struct({ stack: RouterStack.Stack(HelpdeskRoute), now: Schema.String, drawer: Schema.Boolean })
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<HelpdeskRoute>>) => stack[stack.length - 1]!.route
 
 /** The screens the drawer and the tab bar open, as opposed to one record. */
 const isPlace = (route: HelpdeskRoute) => ["Queue", "View", "Customers", "Orgs", "Articles", "Reports", "Settings", "SettingsTab", "NotFound"].includes(route._tag)

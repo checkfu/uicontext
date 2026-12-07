@@ -9,6 +9,7 @@ import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { layoutSource } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
+import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetConversation } from "../queries/GetConversation.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
@@ -77,7 +78,7 @@ const AiChatNativeNoDeps = Native.component({
 			...(pinned.length === 0 ? [] : [{ label: "Pinned", items: pinned.map(link) }]),
 			...(recent.length === 0 ? [] : [{ label: "Recent", items: recent.map(link) }]),
 		]
-		const top = model.stack[model.stack.length - 1]!.route
+		const top = topOf(model.stack)
 		const title = AiChatRoute.match(top, {
 			Home: () => "New chat",
 			Project: () => "New chat",

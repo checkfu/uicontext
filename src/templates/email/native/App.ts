@@ -11,6 +11,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
+import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { inBox, type Label, MailTag, me, type SystemBox, systemBoxes } from "../domain/Mail.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
@@ -56,7 +57,6 @@ class UndoToast extends Command.Service<UndoToast>()("email/native/UndoToast", {
 
 const EmailNativeModel = Schema.Struct({ stack: RouterStack.Stack(MailRoute), now: Schema.String, drawer: Schema.Boolean })
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<MailRoute>>) => stack[stack.length - 1]!.route
 
 const boxIcons: Readonly<Record<SystemBox, IconName>> = {
 	inbox: "inbox", starred: "star", snoozed: "clock", sent: "send", scheduled: "calendar", drafts: "pencil", all: "mail", spam: "alert", trash: "trash",

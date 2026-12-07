@@ -9,6 +9,7 @@ import { Chip, ChipList } from "../../../native/Chip.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, sidebarShows } from "../../../native/Layout.ts"
 import { SegmentedControl } from "../../../native/SegmentedControl.ts"
 import { ThemeProvider, themed, themeOf, themeSource } from "../../../native/Theme.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { localDate } from "../components/format.ts"
 import { Dimension, dimensionLabel, me, project, Segment } from "../domain/Analytics.ts"
@@ -62,8 +63,7 @@ const ReportsModel = Schema.Struct({
 	segment: Segment,
 })
 
-const push = (route: AnalyticsRoute) => Router.push(AnalyticsRoute, route).pipe(Command.asNoop)
-const topOf = (stack: RouterStack.Stack<AnalyticsRoute>) => stack[stack.length - 1]!.route
+const push = pushTo(AnalyticsRoute)
 
 /** The period a report reads: the day picked, else the last `days` days to today. */
 export const periodOf = (days: number, day: string | null, now: string): DateRange => {

@@ -9,6 +9,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { crmMe, noun, TableName, tableOf, tableSlug } from "../domain/Base.ts"
 import { GetRecord } from "../queries/GetRecord.ts"
 import { ListFields } from "../queries/ListFields.ts"
@@ -39,9 +40,8 @@ const TablesModel = Schema.Struct({
 	adding: Schema.Boolean,
 })
 
-const push = (route: TablesRoute) => Router.push(TablesRoute, route).pipe(Command.asNoop)
+const push = pushTo(TablesRoute)
 
-const topOf = (stack: RouterStack.Stack<TablesRoute>) => stack[stack.length - 1]!.route
 
 /** The table a route is on: the first one at `/` and on an unknown path. */
 const tableAt = (route: TablesRoute): TableName =>

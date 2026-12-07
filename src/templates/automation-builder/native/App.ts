@@ -8,6 +8,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../..
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { builder } from "../domain/Workflow.ts"
 import { GetRun } from "../queries/GetRun.ts"
@@ -46,7 +47,8 @@ const BuilderModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<WorkflowRoute>>) => stack[stack.length - 1]!.route
+const push = pushTo(WorkflowRoute)
+
 
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
@@ -94,7 +96,7 @@ const BuilderShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(WorkflowRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(WorkflowRoute, model.stack, (navigation) => BuilderMessage.Navigated({ navigation })),

@@ -7,6 +7,7 @@ import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, type ServicesOf, sidebarShows, stackPanes } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
+import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetActivity } from "../queries/GetActivity.ts"
 import { GetConversation } from "../queries/GetConversation.ts"
@@ -174,7 +175,7 @@ const TeamChatNativeNoDeps = Native.component({
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
 			tabBar: tabs,
-			current: tabOf(model.stack[model.stack.length - 1]!.route, dms),
+			current: tabOf(topOf(model.stack), dms),
 			title: titleOf(top),
 			// a phone has the tab bar alone; a tablet lists the places beside the page
 			...(sidebarShows(layoutOf(h)) ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),

@@ -7,6 +7,7 @@ import { AppFrame } from "../../../native/AppFrame.ts"
 import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
@@ -32,7 +33,6 @@ const DesignMessage = UiSchema.TaggedEnum({
 
 const DesignModel = Schema.Struct({ stack: RouterStack.Stack(DesignRoute), now: Schema.String, drawer: Schema.Boolean })
 
-const topOf = (stack: RouterStack.Stack<DesignRoute>) => stack[stack.length - 1]!.route
 
 const pageOf = (route: DesignRoute, first: string): string => (route._tag === "Page" ? route.params.page : first)
 

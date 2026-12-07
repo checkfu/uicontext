@@ -35447,6 +35447,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/ar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/ar.ts"
@@ -53911,6 +53916,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -54278,6 +54288,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -54613,6 +54628,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/agentPlan.ts",
@@ -55062,6 +55082,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -55459,6 +55484,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -55806,6 +55836,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/agentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
@@ -56151,6 +56186,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/agentPlan.ts",
@@ -56585,6 +56625,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -56962,6 +57007,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -57299,6 +57349,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -57624,6 +57679,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -58026,6 +58086,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/agentPlan.ts",
@@ -58445,6 +58510,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -58837,6 +58907,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -59207,6 +59282,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",
@@ -59614,6 +59694,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/activityInbox.ts",
@@ -60138,6 +60223,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -60505,6 +60595,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
+        },
+        {
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
@@ -60815,6 +60910,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/layout/stack.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/stack.ts"
         },
         {
           "path": "src/locale/en/appFrame.ts",

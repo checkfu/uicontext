@@ -8,6 +8,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { ListAvailability } from "../queries/ListAvailability.ts"
 import { ListBookings } from "../queries/ListBookings.ts"
@@ -49,7 +50,8 @@ const SchedulingModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<SchedulingRoute>>) => stack[stack.length - 1]!.route
+const push = pushTo(SchedulingRoute)
+
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: SchedulingRoute): string | undefined => {
@@ -123,7 +125,7 @@ const SchedulingShell = Native.component({
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		PressedFindTime: ($) => $.run(Router.push(SchedulingRoute, SchedulingRoute.FindTime()).pipe(Command.asNoop)),
 		PressedUndo: ($, { toast }) => $.run(UndoMove.make({ key: toast.slice("moved:".length) })),
-		Opened: ($, { href }) => Option.match(SchedulingRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(SchedulingRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(SchedulingRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(SchedulingRoute, model.stack, (navigation) => SchedulingMessage.Navigated({ navigation })),

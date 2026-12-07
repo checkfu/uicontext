@@ -10,6 +10,7 @@ import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, sidebarShows, 
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { me } from "../domain/Crm.ts"
@@ -61,9 +62,8 @@ const CrmModel = Schema.Struct({
 	opened: Schema.Number,
 })
 
-const push = (route: CrmRoute) => Router.push(CrmRoute, route).pipe(Command.asNoop)
+const push = pushTo(CrmRoute)
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<CrmRoute>>) => stack[stack.length - 1]!.route
 
 /** A screen the tab bar or the drawer opens, rather than one pushed over a list. */
 const isPlace = (route: CrmRoute) => !(route._tag === "Deal" || route._tag === "Company" || route._tag === "Person" || route._tag === "Email")

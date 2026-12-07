@@ -9,6 +9,7 @@ import { EmptyState } from "../../../native/EmptyState.ts"
 import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
+import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me } from "../domain/Team.ts"
 import { GetChannel } from "../queries/GetChannel.ts"
@@ -36,7 +37,6 @@ const AssistantMessage = UiSchema.TaggedEnum({
 
 const tabHrefs = new Set([homeHref(), settingsHref()])
 
-const topOf = (stack: RouterStack.Stack<TeamAssistantRoute>) => stack[stack.length - 1]!.route
 
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: TeamAssistantRoute, now: string) =>

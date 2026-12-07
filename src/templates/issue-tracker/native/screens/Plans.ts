@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Router, UiSchema } from "effect/ui"
+import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import type { Item } from "../../../../domain/Record.ts"
@@ -9,6 +9,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Progress } from "../../../../native/Progress.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
 import {
 	type Cycle,
@@ -43,7 +44,7 @@ const PlansMessage = UiSchema.TaggedEnum({
 })
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
-const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
+const push = pushTo(IssueTrackerRoute)
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },

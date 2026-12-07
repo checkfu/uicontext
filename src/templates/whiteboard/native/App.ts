@@ -7,6 +7,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetBoard } from "../queries/GetBoard.ts"
 import { ListBoards } from "../queries/ListBoards.ts"
@@ -35,7 +36,8 @@ const WhiteboardModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
-const topOf = (stack: RouterStack.Stack<BoardRoute>) => stack[stack.length - 1]!.route
+const push = pushTo(BoardRoute)
+
 
 /** Each route's screen. */
 const screen = (s: Native.H<never>, route: BoardRoute, now: string) =>
@@ -63,7 +65,7 @@ const WhiteboardShell = Native.component({
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) =>
-			Option.match(BoardRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(BoardRoute, route).pipe(Command.asNoop)) }),
+			Option.match(BoardRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(BoardRoute, model.stack, (navigation) => WhiteboardMessage.Navigated({ navigation })),

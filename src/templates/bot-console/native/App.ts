@@ -10,6 +10,7 @@ import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, me } from "../domain/Bot.ts"
 import { ListMemory } from "../queries/ListMemory.ts"
@@ -54,8 +55,7 @@ const BotsModel = Schema.Struct({
 	opened: Schema.Number,
 })
 
-const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<BotsRoute>>) => stack[stack.length - 1]!.route
+const push = pushTo(BotsRoute)
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: BotsRoute): string | undefined => {

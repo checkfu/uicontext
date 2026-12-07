@@ -9,6 +9,7 @@ import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me, type Task, type TaskState } from "../domain/Work.ts"
 import { WatchOverview } from "../queries/WatchOverview.ts"
@@ -37,9 +38,10 @@ const WorkMessage = UiSchema.TaggedEnum({
 
 const WorkModel = Schema.Struct({ stack: RouterStack.Stack(WorkRoute), now: Schema.String, drawer: Schema.Boolean })
 
+const push = pushTo(WorkRoute)
+
 const link = (route: WorkRoute) => WorkRoute.print(route)
 
-const topOf = (stack: RouterStack.Stack<WorkRoute>) => stack[stack.length - 1]!.route
 
 const currentLink = (route: WorkRoute): string | undefined =>
 	route._tag === "Home" ? "home" : route._tag === "Scheduled" ? "scheduled" : route._tag === "Task" ? `task:${route.params.task}` : undefined
@@ -61,7 +63,7 @@ const WorkShell = Native.component({
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) => Option.match(WorkRoute.parse(href), {
 			onNone: () => $.model,
-			onSome: (route) => $.evolve({ drawer: false }).run(Router.push(WorkRoute, route).pipe(Command.asNoop)),
+			onSome: (route) => $.evolve({ drawer: false }).run(push(route)),
 		}),
 	},
 	subscriptions: ({ model }) => [

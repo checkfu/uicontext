@@ -11,6 +11,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../..
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, homePage, me } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
@@ -62,9 +63,8 @@ const DocModel = Schema.Struct({
 	opened: Schema.Number,
 })
 
-const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route).pipe(Command.asNoop)
+const push = pushTo(DocWorkspaceRoute)
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<DocWorkspaceRoute>>) => stack[stack.length - 1]!.route
 
 /** The wiki page Home shows: the start page, or the first top-level page. */
 const homeOf = (pages: ReadonlyArray<TreePage>) =>

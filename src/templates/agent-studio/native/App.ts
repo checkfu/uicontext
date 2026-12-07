@@ -10,6 +10,7 @@ import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me, statusOf } from "../domain/Workspace.ts"
 import { GetBudget } from "../queries/GetBudget.ts"
@@ -49,9 +50,8 @@ const StudioModel = Schema.Struct({
 	opened: Schema.Number,
 })
 
-const push = (route: StudioRoute) => Router.push(StudioRoute, route).pipe(Command.asNoop)
+const push = pushTo(StudioRoute)
 
-const topOf = (stack: RouterStack.Stack<StudioRoute>) => stack[stack.length - 1]!.route
 
 const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Workspace" ? undefined : "workspaces")
 

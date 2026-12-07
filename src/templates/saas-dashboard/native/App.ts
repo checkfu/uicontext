@@ -10,6 +10,7 @@ import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { localDate } from "../components/format.ts"
 import { company, me, type Notice } from "../domain/Dashboard.ts"
@@ -47,9 +48,8 @@ const DashboardModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
-const push = (route: DashboardRoute) => Router.push(DashboardRoute, route).pipe(Command.asNoop)
+const push = pushTo(DashboardRoute)
 
-const topOf = (stack: RouterStack.Stack<DashboardRoute>) => stack[stack.length - 1]!.route
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: DashboardRoute): string | undefined => {

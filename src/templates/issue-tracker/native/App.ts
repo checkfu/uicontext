@@ -11,6 +11,7 @@ import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../..
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
+import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { me } from "../domain/Issue.ts"
 import { teamOf, teams } from "../domain/Workspace.ts"
@@ -58,9 +59,8 @@ const TrackerModel = Schema.Struct({
 	opened: Schema.Number,
 })
 
-const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
+const push = pushTo(IssueTrackerRoute)
 
-const topOf = (stack: ReadonlyArray<RouterStack.Entry<IssueTrackerRoute>>) => stack[stack.length - 1]!.route
 
 /** A top-level screen, as opposed to one record's page. */
 const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project"
