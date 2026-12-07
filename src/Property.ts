@@ -27,7 +27,7 @@ import {
 } from "./domain/Record.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { propertyLabels } from "./locale/en/property.ts"
-import { motionStyles } from "./Motion.ts"
+import { shimmer } from "./Motion.ts"
 
 const { t } = labels(propertyLabels)
 
@@ -965,7 +965,7 @@ export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>
 		? null
 		: [
 				state.status === "generating" &&
-					h.span.attrs({ role: "img", "aria-label": t(h, "property.beingFilled"), ...sx(motionStyles.shimmer, styles.shimmer) }),
+					h.span.attrs({ role: "img", "aria-label": t(h, "property.beingFilled"), ...sx(shimmer, styles.shimmer) }),
 				state.status === "outdated" &&
 					h.span.attrs({
 						role: "img",

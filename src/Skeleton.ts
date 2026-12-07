@@ -31,18 +31,6 @@ const styles = stylex.create({
 		position: "relative",
 		overflow: "hidden",
 		backgroundColor: color.selected,
-		// a band of light crosses each shape, moved by transform so nothing repaints
-		"::after": {
-			content: "''",
-			position: "absolute",
-			inset: 0,
-			backgroundImage: `linear-gradient(90deg, transparent 0, ${shine} 50%, transparent 100%)`,
-			transform: "translateX(-100%)",
-			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-			animationDuration: "1.6s",
-			animationTimingFunction: motion.easeInOut,
-			animationIterationCount: "infinite",
-		},
 		// with reduced motion the shape breathes in place instead
 		animationName: { default: "none", "@media (prefers-reduced-motion: reduce)": breathe },
 		animationDuration: "2s",
@@ -74,6 +62,25 @@ const styles = stylex.create({
 	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
+const pseudo = stylex.create({
+	// a band of light crosses each shape, moved by transform so nothing repaints
+	band: {
+		"::after": {
+			content: "''",
+			position: "absolute",
+			inset: 0,
+			backgroundImage: `linear-gradient(90deg, transparent 0, ${shine} 50%, transparent 100%)`,
+			transform: "translateX(-100%)",
+			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
+			animationDuration: "1.6s",
+			animationTimingFunction: motion.easeInOut,
+			animationIterationCount: "infinite",
+		},
+	},
+})
+// StyleX types a style with a condition inside a pseudo-element as no style at all, though stylex.attrs applies it
+const band = pseudo.band as unknown as Style
+
 export type SkeletonText = "xs" | "sm" | "base" | "lg" | "xl" | "xxl"
 
 export interface SkeletonOptions {
@@ -96,12 +103,12 @@ export interface SkeletonOptions {
 /** One placeholder shape. Put shapes in a `SkeletonGroup`, which tells assistive technology what's loading. */
 export const Skeleton = <M>(h: Html.H<M>, options: SkeletonOptions = {}) => {
 	const shape = options.shape ?? (options.text !== undefined || options.lines !== undefined ? "text" : "rect")
-	if (shape !== "text") return h.span.attrs({ "aria-hidden": "true", ...sx(styles.shape, styles[shape], options.style) })
+	if (shape !== "text") return h.span.attrs({ "aria-hidden": "true", ...sx(styles.shape, band, styles[shape], options.style) })
 	const size = styles[options.text ?? "base"]
 	const lines = Math.max(1, Math.floor(options.lines ?? 1))
-	if (lines === 1) return h.span.attrs({ "aria-hidden": "true", ...sx(styles.shape, size, styles.text, options.style) })
+	if (lines === 1) return h.span.attrs({ "aria-hidden": "true", ...sx(styles.shape, band, size, styles.text, options.style) })
 	return h.span.attrs({ "aria-hidden": "true", ...sx(styles.lines, size, options.style) }).children(
-		Array.from({ length: lines }, (_, i) => h.span.key(String(i)).attrs(sx(styles.shape, styles.text, i === lines - 1 && styles.last))),
+		Array.from({ length: lines }, (_, i) => h.span.key(String(i)).attrs(sx(styles.shape, band, styles.text, i === lines - 1 && styles.last))),
 	)
 }
 

@@ -8,7 +8,7 @@ import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Si
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { imageCropLabels } from "../locale/en/imageCrop.ts"
-import { motionStyles } from "../Motion.ts"
+import { sheen } from "../Motion.ts"
 
 const { t } = labels(imageCropLabels)
 
@@ -424,7 +424,7 @@ export const ImageCrop = Html.component({
 						.children(
 							h.span.attrs(sx(styles.thirds, model.gesturing && styles.thirdsOn)),
 							h.span.attrs(sx(styles.ring)),
-							image === null && !failed && h.span.attrs(sx(styles.loading, motionStyles.sheen)),
+							image === null && !failed && h.span.attrs(sx(styles.loading, sheen)),
 						),
 					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "imageCrop.thisImageCanT")),
 					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children(t(h, "imageCrop.dragOrUseThe")),

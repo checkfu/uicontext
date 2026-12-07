@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Dialog } from "./Dialog.ts"
 import { GlyphView } from "./Glyph.ts"
 import { KeyHint } from "./Kbd.ts"
-import { sx } from "./Sx.ts"
+import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import {
 	activeIn,
@@ -177,6 +177,26 @@ const CommandMenuAgent = Agent.contract({
 // a band 40% of the bar wide, from just off its start to just past its end
 const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(250%)" } })
 
+const pseudo = stylex.create({
+	// the band that runs along the progress line
+	progress: {
+		"::after": {
+			content: "''",
+			display: "block",
+			width: "40%",
+			height: "100%",
+			backgroundImage: `linear-gradient(90deg, transparent, ${color.focusRing}, transparent)`,
+			transform: "translateX(-100%)",
+			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
+			animationDuration: "1.1s",
+			animationIterationCount: "infinite",
+			animationTimingFunction: motion.easeInOut,
+		},
+	},
+})
+// StyleX types a style with a condition inside a pseudo-element as no style at all, though stylex.attrs applies it
+const progressBand = pseudo.progress as unknown as Style
+
 const styles = stylex.create({
 	dialog: {
 		// near the top on a phone, so its keyboard doesn't cover the results
@@ -296,18 +316,6 @@ const styles = stylex.create({
 		marginInline: `calc(-1 * ${space.lg})`,
 		marginBlockEnd: -1,
 		overflow: "hidden",
-		"::after": {
-			content: "''",
-			display: "block",
-			width: "40%",
-			height: "100%",
-			backgroundImage: `linear-gradient(90deg, transparent, ${color.focusRing}, transparent)`,
-			transform: "translateX(-100%)",
-			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-			animationDuration: "1.1s",
-			animationIterationCount: "infinite",
-			animationTimingFunction: motion.easeInOut,
-		},
 	},
 	statusMore: { paddingBlock: space.md, fontSize: font.xs },
 	status: {
@@ -465,7 +473,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 										{ preventDefault: true },
 									),
 								// a thin bar under the input while the app looks for more results
-								loading && h.div.attrs({ "aria-hidden": "true", ...sx(styles.progress) }),
+								loading && h.div.attrs({ "aria-hidden": "true", ...sx(styles.progress, progressBand) }),
 							),
 							h.div
 								.attrs({

@@ -15,7 +15,7 @@ import { Prose } from "./Prose.ts"
 import { Stream } from "./Stream.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { inlineAiLabels } from "./locale/en/inlineAi.ts"
-import { motionStyles } from "./Motion.ts"
+import { shimmer } from "./Motion.ts"
 
 const { t } = labels(inlineAiLabels)
 
@@ -633,7 +633,7 @@ const cellView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			case "waiting":
 			case "streaming":
 				return [
-					p.result === "" ? h.span.attrs({ role: "status", "aria-label": t(h, "inlineAi.generating"), ...sx(motionStyles.shimmer, styles.shimmer) }) : text(p.result),
+					p.result === "" ? h.span.attrs({ role: "status", "aria-label": t(h, "inlineAi.generating"), ...sx(shimmer, styles.shimmer) }) : text(p.result),
 					can &&
 						h.button
 							.attrs({ type: "button", "aria-label": t(h, "inlineAi.stopGeneratingLabel", { label }), title: t(h, "inlineAi.stop"), ...sx(styles.icon) })

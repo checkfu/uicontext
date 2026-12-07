@@ -17,7 +17,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { artifactLabels } from "./locale/en/artifact.ts"
-import { motionStyles } from "./Motion.ts"
+import { sheen } from "./Motion.ts"
 
 const { t } = labels(artifactLabels)
 
@@ -546,7 +546,7 @@ export const ArtifactCard = Html.component({
 						p.preview !== undefined && status !== "blocked"
 							? h.img.attrs({ src: p.preview.src, alt: p.preview.alt, loading: "lazy", ...sx(styles.image) })
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.placeholderKind) }).children(kindMark(h, p.kind, 32)),
-						status === "generating" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.shimmer, motionStyles.sheen) }),
+						status === "generating" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.shimmer, sheen) }),
 					),
 				menu !== false && h.div.attrs(sx(styles.tileActions)).children(...menu),
 				h.div.attrs(sx(styles.body, styles.tileBody)).children(title, meta, progress),

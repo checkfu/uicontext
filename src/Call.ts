@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { type Style, sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
@@ -103,6 +103,27 @@ const CallAgent = Agent.contract({
 // a soft outer ring that fades in and out; opacity only, so it never repaints
 const pulse = stylex.keyframes({ "0%, 100%": { opacity: 0 }, "50%": { opacity: 1 } })
 
+const pseudo = stylex.create({
+	// the soft outer ring around a speaker's face
+	ring: {
+		"::after": {
+			content: "''",
+			position: "absolute",
+			inset: 0,
+			borderRadius: "inherit",
+			boxShadow: `0 0 0 4px color-mix(in srgb, ${color.success} 45%, transparent)`,
+			pointerEvents: "none",
+			opacity: 0,
+			animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
+			animationDuration: "1.2s",
+			animationIterationCount: "infinite",
+			animationTimingFunction: motion.ease,
+		},
+	},
+})
+// StyleX types a style with a condition inside a pseudo-element as no style at all, though stylex.attrs applies it
+const ring = pseudo.ring as unknown as Style
+
 const styles = stylex.create({
 	bar: {
 		boxSizing: "border-box",
@@ -141,19 +162,6 @@ const styles = stylex.create({
 	face: { position: "relative", display: "grid", borderRadius: corner.pill, transitionProperty: "box-shadow", transitionDuration: motion.base },
 	speaking: {
 		boxShadow: `0 0 0 2px ${color.success}`,
-		"::after": {
-			content: "''",
-			position: "absolute",
-			inset: 0,
-			borderRadius: "inherit",
-			boxShadow: `0 0 0 4px color-mix(in srgb, ${color.success} 45%, transparent)`,
-			pointerEvents: "none",
-			opacity: 0,
-			animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-			animationDuration: "1.2s",
-			animationIterationCount: "infinite",
-			animationTimingFunction: motion.ease,
-		},
 	},
 	mutedMark: {
 		position: "absolute",
@@ -318,7 +326,7 @@ export const Call = Html.component({
 				h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.faces) }).children(
 					...people.slice(0, BAR_FACES).map((p) => h.li.key(p.id).attrs({
 						"aria-label": withNotes(h, p.name, [p.muted === true && t(h, "call.muted"), p.speaking === true && p.muted !== true && t(h, "call.speaking")]),
-						...sx(styles.face, p.speaking === true && p.muted !== true && styles.speaking),
+						...sx(styles.face, p.speaking === true && p.muted !== true && [styles.speaking, ring]),
 					}).children(
 						Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
 						p.muted === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mutedMark) }).children(Icon(h, icons.micOff, 9)),
