@@ -707,6 +707,7 @@ const styles = stylex.create({
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		cursor: "text",
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	editorLong: { minHeight: 76, alignItems: "flex-start", alignContent: "flex-start" },
 	editorInvalid: { borderColor: { default: color.danger, ":focus-within": color.danger } },

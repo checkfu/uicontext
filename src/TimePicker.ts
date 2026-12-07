@@ -62,6 +62,7 @@ const styles = stylex.create({
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	groupInvalid: { borderColor: { default: color.danger, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-within": color.danger } },
 	groupQuiet: { backgroundColor: color.raised, borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong }, ":focus-within": color.fg } },

@@ -520,6 +520,7 @@ const styles = stylex.create({
 		cursor: "text",
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	tokensInvalid: { borderColor: { default: color.danger, ":focus-within": color.danger } },
 	chip: {

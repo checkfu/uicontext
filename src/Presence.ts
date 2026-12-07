@@ -162,6 +162,7 @@ const styles = stylex.create({
 		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	emojiButton: {
 		display: "grid",

@@ -277,6 +277,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		backgroundColor: color.panel,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	amountInput: { fontVariantNumeric: "tabular-nums" },
 	between: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, flexWrap: "wrap" },

@@ -229,7 +229,7 @@ export const pickerStyles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
 	naturalHint: { margin: 0, minBlockSize: 16, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

@@ -77,7 +77,7 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "border-color, box-shadow, transform",

@@ -296,7 +296,7 @@ const styles = stylex.create({
 		cursor: "col-resize",
 		touchAction: "none",
 		userSelect: "none",
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: -2,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		// the line is a hairline; what you grab is wider, and wider still for a finger

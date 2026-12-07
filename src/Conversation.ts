@@ -259,6 +259,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
 		backgroundColor: color.panel,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	editField: {
 		boxSizing: "border-box",
@@ -428,7 +429,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
 })

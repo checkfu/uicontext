@@ -52,7 +52,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,

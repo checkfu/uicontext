@@ -200,7 +200,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 	},
 	formActions: { display: "flex", justifyContent: "flex-end", gap: space.sm },
 	button: {

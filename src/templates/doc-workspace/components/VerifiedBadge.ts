@@ -90,7 +90,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: space.md, alignItems: "center", width: "100%",
 		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover }, color: color.fg,
-		fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer", outline: "none",
+		fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: -2,
 	},
 	optionDetail: { gridColumn: "2", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	pick: { display: "flex", gap: space.sm, paddingInline: space.md, paddingBlock: space.xs },

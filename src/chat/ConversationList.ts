@@ -161,7 +161,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 		"::-webkit-search-cancel-button": { cursor: "pointer" },
 	},

@@ -49,7 +49,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		textAlign: "center",
 		caretColor: color.fg,
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: {
 			default: "none",
 			":focus": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,

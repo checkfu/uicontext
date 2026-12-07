@@ -124,6 +124,7 @@ const styles = stylex.create({
 		},
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.base,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	// files dragged over the composer: the surface says it will take them
 	dropping: {

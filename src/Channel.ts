@@ -1312,7 +1312,7 @@ const menuStyles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		cursor: "pointer",
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" }, outlineOffset: -2,
 	},
 	danger: { color: color.danger },
 	sheet: {

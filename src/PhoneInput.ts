@@ -239,6 +239,7 @@ const styles = stylex.create({
 		zIndex: { default: null, ":focus-within": 1 },
 		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	pickerInvalid: { borderColor: color.danger },
 	pickerDisabled: { cursor: "not-allowed" },

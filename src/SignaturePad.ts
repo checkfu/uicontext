@@ -182,7 +182,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 	},
 	foot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },

@@ -278,6 +278,7 @@ const styles = stylex.create({
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	searchIcon: { flexShrink: 0, color: color.faint },
 	input: {

@@ -253,7 +253,7 @@ const styles = stylex.create({
 		fontFamily: font.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
-		outline: "none",
+		outline: { default: "none", ":focus-visible": "2px solid transparent" },
 		direction: "ltr",
 		tabSize: 2,
 	},

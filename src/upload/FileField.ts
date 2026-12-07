@@ -93,6 +93,7 @@ const styles = stylex.create({
 		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	invalid: { borderColor: color.danger },
 	over: { borderColor: color.fg, borderStyle: "dashed", backgroundColor: `color-mix(in srgb, ${color.fg} 4%, ${color.panel})` },

@@ -41,6 +41,14 @@ const SCRIM = {
 	message: "Dim the page behind a modal with color.scrim.",
 }
 
+// Forced colors (Windows high contrast) drop box shadows and backgrounds and flatten border colors, so
+// a focus ring drawn with them vanishes. Beside such a ring, keep a transparent outline the mode can
+// paint: `outline: { default: "none", ":focus-visible": "2px solid transparent" }`.
+const FOCUS_RING = {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] > ObjectExpression > Property > ObjectExpression:has(Property[key.name='outline'] > Literal[value='none']):has(Property[key.name=/^(boxShadow|borderColor|backgroundColor)$/] Property[key.value=/^:focus(-visible|-within)?$/])",
+	message: "This focus ring disappears in forced colors. Replace outline \"none\" with { default: \"none\", \":focus-visible\": \"2px solid transparent\" }.",
+}
+
 // What makes a page feel like a website on a phone, where it can be caught from the source.
 const mobile = [{
 	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
@@ -552,11 +560,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING] },
 	},
 	{
 		files: ["src/**/*.ts"],

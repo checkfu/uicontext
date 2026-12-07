@@ -416,7 +416,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: "none",
+		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	noMatch: { margin: 0, paddingBlock: space.md, color: color.faint, fontSize: font.sm, textAlign: "center" },
 	linkForm: { display: "flex", gap: space.xs, marginTop: space.md },

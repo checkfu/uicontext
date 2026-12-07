@@ -61,7 +61,7 @@ const styles = stylex.create({
 	searchInput: {
 		inlineSize: "13rem", blockSize: `calc(${density.control} + 4px)`, boxSizing: "border-box", paddingInlineStart: 34, paddingInlineEnd: space.md, borderRadius: corner.pill,
 		borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.fg }, backgroundColor: color.panel, color: color.fg,
-		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none",
+		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: { default: "none", ":focus": "2px solid transparent" },
 		transitionProperty: "border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		"::placeholder": { color: color.faint },
 	},

@@ -149,6 +149,7 @@ const styles = stylex.create({
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	inGroup: {
 		flexGrow: 1,

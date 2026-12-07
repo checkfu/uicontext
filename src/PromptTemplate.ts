@@ -133,6 +133,7 @@ const styles = stylex.create({
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-within": "2px solid transparent" },
 	},
 	editorWarn: { borderColor: color.warning },
 	mirror: {
