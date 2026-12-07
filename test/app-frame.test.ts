@@ -12,7 +12,7 @@ const Message = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
 
 const Frame = Html.component({
 	name: "Frame",
-	props: Schema.Struct({ withoutSidebar: Schema.Boolean, pinned: Schema.Boolean }),
+	props: Schema.Struct({ bare: Schema.Boolean, pinned: Schema.Boolean }),
 	model: Schema.Struct({}),
 	message: Message,
 }).make({
@@ -28,15 +28,15 @@ const Frame = Html.component({
 			],
 			current: "inbox",
 			account: { name: "Ada Park", meta: "Owner" },
-			withoutSidebar: h.props.withoutSidebar,
+			...(h.props.bare ? { sidebar: false as const } : {}),
 			rail: h.nav.attrs({ "aria-label": "Places" }).children(h.a.attrs({ href: "#home" }).children("Home")),
 			main: h.p.children("the page"),
 		}),
 })
 
-describe("AppFrame without a sidebar", () => {
+describe("AppFrame with sidebar: false", () => {
 	it("draws the sidebar, its brand, links, account and button by default", async () => {
-		const html = await ssr(Frame, { withoutSidebar: false, pinned: false })
+		const html = await ssr(Frame, { bare: false, pinned: false })
 		expect(html).toContain('data-shell-region="sidebar"')
 		expect(html).toMatch(/<nav[^>]*aria-label="Northwind"/u)
 		expect(html).toContain("Ada Park")
@@ -44,7 +44,7 @@ describe("AppFrame without a sidebar", () => {
 	})
 
 	it("draws no brand, links, account or sidebar button, and keeps the rail and the page", async () => {
-		const html = await ssr(Frame, { withoutSidebar: true, pinned: false })
+		const html = await ssr(Frame, { bare: true, pinned: false })
 		expect(html).not.toContain('data-shell-region="sidebar"')
 		expect(html).not.toMatch(/<nav[^>]*aria-label="Northwind"/u)
 		expect(html).not.toContain("Inbox")
@@ -57,7 +57,7 @@ describe("AppFrame without a sidebar", () => {
 	it("ignores a request to toggle a sidebar it doesn't draw", () =>
 		run(
 			Effect.gen(function* () {
-				const { act, snapshot } = yield* withAgent(Frame, { withoutSidebar: true, pinned: false }, { allow: ["AppShell.*"] })
+				const { act, snapshot } = yield* withAgent(Frame, { bare: true, pinned: false }, { allow: ["AppShell.*"] })
 				const before = (yield* snapshot("frame")).state
 				yield* act([{ id: "frame", action: "RequestedToggleSidebar" }])
 				expect((yield* snapshot("frame")).state).toEqual(before)
@@ -67,8 +67,8 @@ describe("AppFrame without a sidebar", () => {
 
 describe("AppFrame's pinned link group", () => {
 	it("draws the groups in order, with only the pinned group's styles changed", async () => {
-		const plain = await ssr(Frame, { withoutSidebar: false, pinned: false })
-		const pinned = await ssr(Frame, { withoutSidebar: false, pinned: true })
+		const plain = await ssr(Frame, { bare: false, pinned: false })
+		const pinned = await ssr(Frame, { bare: false, pinned: true })
 		// the pinned group still follows the others and comes before the account
 		for (const html of [plain, pinned]) {
 			expect(html.indexOf("Inbox")).toBeLessThan(html.indexOf("Settings"))

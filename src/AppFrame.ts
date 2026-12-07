@@ -26,7 +26,7 @@ const { t } = labels(appFrameLabels)
 // A full frame adds `rail` (a WorkspaceRail, which carries the account instead of the sidebar),
 // `tabs` (a TabStrip), `status` (a StatusBar), and `panel` with `toggled` for ⌘.
 //
-// A section with `end: true` sits at the foot of the sidebar, above the account. `withoutSidebar`
+// A section with `end: true` sits at the foot of the sidebar, above the account. `sidebar: false`
 // leaves the sidebar out for a page that draws its own navigation, such as an app mounted inside
 // another app's frame: no brand, links, account or sidebar button, and ⌘B passes to the page.
 
@@ -223,12 +223,13 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	readonly sidebarTop?: Top
 	/** in place of the brand at the top of the sidebar: a workspace switcher */
 	readonly sidebarHeader?: Head
-	/** in place of the route links: a list of records */
-	readonly sidebar?: Side
 	/**
-	 * true: no sidebar at all (no brand, links, account or button for it), for a page that draws its
-	 * own navigation, such as a mounted app; the rail, tabs, panel and status bar stay
+	 * in place of the route links: a list of records. false: no sidebar at all (no brand, links,
+	 * account or button for it), for a page that draws its own navigation, such as a mounted app; the
+	 * rail, tabs, panel and status bar stay
 	 */
+	readonly sidebar?: Side | false
+	/** @deprecated Use `sidebar: false`. */
 	readonly withoutSidebar?: boolean | undefined
 	readonly main: Main
 	/** the main region's accessible name: the page or tab it shows */
@@ -270,6 +271,7 @@ export const AppFrame = <
 	const Side extends View.Input<M, unknown> = never,
 >(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
 	const { app, sections, current, account, panel } = options
+	const bare = options.sidebar === false || options.withoutSidebar === true
 	const link = (item: FrameLink) => h.a.key(item.id).attrs({
 		href: item.href,
 		"aria-current": item.id === current ? "page" : undefined,
@@ -293,13 +295,13 @@ export const AppFrame = <
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
 			rail: options.rail,
-			sidebarHeader: options.withoutSidebar === true ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
+			sidebarHeader: bare ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
 				h.span.attrs(sx(side.brandName)).children(app.name),
 			),
-			sidebar: options.withoutSidebar === true ? undefined : h.div.attrs(sx(side.body)).children(
+			sidebar: bare ? undefined : h.div.attrs(sx(side.body)).children(
 				options.sidebarTop !== undefined && h.div.attrs(sx(side.top)).children(options.sidebarTop),
-				options.sidebar !== undefined
+				options.sidebar !== undefined && options.sidebar !== false
 					? options.sidebar
 					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top, sections.some((section) => section.end === true) && side.fill) }).children(
 						sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(

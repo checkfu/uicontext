@@ -68,6 +68,12 @@ export const naming: ReadonlyArray<Naming> = [
 		not: [/\breadonly compact\??: boolean/u, /^\s*compact: Schema\.optional\(Schema\.Boolean\)/u],
 	},
 	{
+		concept: "leaving out a region a piece draws by default",
+		name: "the region's prop set to false: sidebar: false, panelHeader: false",
+		in: "source",
+		not: [/\bwithout[A-Z]\w*\??:/u],
+	},
+	{
 		concept: "the heading level of a piece's title",
 		name: "headingLevel",
 		in: "source",
