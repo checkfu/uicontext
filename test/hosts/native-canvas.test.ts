@@ -1,0 +1,98 @@
+import { Locator, Play } from "effect/ui/testing"
+import { Effect } from "effect"
+import { describe, expect, it } from "vitest"
+import { type Camera, toScreen } from "../../src/canvas/Camera.ts"
+import type { Shape } from "../../src/canvas/Scene.ts"
+import type { CanvasViewportProps } from "../../src/canvas/Viewport.core.ts"
+import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
+import { role, run } from "./native.ts"
+
+// The canvas on a phone: the browser's rules with a finger. A tap selects what the scene's own
+// hit-testing finds, a drag moves it, a handle resizes it, and a drag on empty canvas pans.
+
+const rect = (id: string, x: number, y: number, w: number, h: number, extra: Partial<Shape> = {}): Shape => ({ id, kind: "rect", name: id, parent: null, x, y, w, h, ...extra })
+
+const props: CanvasViewportProps = {
+	label: "Home",
+	shapes: [rect("a", 0, 0, 100, 100, { fills: [{ id: "f", color: "#5B5BD6" }] }), rect("b", 300, 300, 100, 100)],
+	selection: [],
+	tool: "select",
+}
+
+const canvas = Locator.testId("canvas")
+const touch = (x: number, y: number, dx = 0, dy = 0) => ({ x0: x, y0: y, moveX: x + dx, moveY: y + dy, dx, dy, vx: 0, vy: 0, numberActiveTouches: 1 })
+
+const start = (p: CanvasViewportProps) =>
+	Effect.gen(function* () {
+		const play = yield* Play.make(CanvasViewport, p)
+		yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 400, height: 600 } })
+		const moved = play.root.emitted.filter((e) => e._tag === "RequestedMoveCamera").at(-1)
+		const camera = (moved?._tag === "RequestedMoveCamera" ? moved.camera : { x: 0, y: 0, zoom: 1 }) as Camera
+		return { play, at: (x: number, y: number) => toScreen(camera, { x, y }), camera }
+	})
+
+describe("canvas on native", () => {
+	it("draws each shape, fits them in view, and names itself", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, camera } = yield* start(props)
+				yield* play.expect(Locator.testId("shape-a")).toExist()
+				yield* play.expect(Locator.testId("shape-b")).toExist()
+				expect(camera.zoom).toBeLessThan(1)
+				yield* play.expect(role("button", { name: "Zoom in" })).toExist()
+			}),
+		))
+
+	it("selects what a tap lands on, and nothing on empty canvas", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at } = yield* start(props)
+				const p = at(50, 50)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y))
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedSelect").at(-1)).toMatchObject({ ids: ["a"] })
+			}),
+		))
+
+	it("moves the shape a drag starts on, by the world distance", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at, camera } = yield* start({ ...props, selection: ["a"] })
+				const p = at(50, 50)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "pan", touch(p.x, p.y, 40, 0))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y, 40, 0))
+				const change = play.root.emitted.find((e) => e._tag === "RequestedChange")
+				expect(change?._tag === "RequestedChange" && change.changes[0]?._tag === "Patch" ? change.changes[0].patches[0] : null).toMatchObject({ id: "a", patch: { x: Math.round(40 / camera.zoom) } })
+			}),
+		))
+
+	it("resizes from a corner handle a finger's reach away", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at, camera } = yield* start({ ...props, selection: ["a"] })
+				const corner = at(100, 100)
+				// a finger lands near the handle, not on it
+				yield* play.fire(canvas, "panStart", touch(corner.x + 10, corner.y + 10))
+				yield* play.fire(canvas, "pan", touch(corner.x + 10, corner.y + 10, 30, 30))
+				yield* play.fire(canvas, "panEnd", touch(corner.x + 10, corner.y + 10, 30, 30))
+				const change = play.root.emitted.find((e) => e._tag === "RequestedChange")
+				const patch = change?._tag === "RequestedChange" && change.changes[0]?._tag === "Patch" ? change.changes[0].patches[0]?.patch : undefined
+				expect(patch?.w).toBeCloseTo(100 + 30 / camera.zoom, 0)
+			}),
+		))
+
+	it("pans when a drag starts on empty canvas, and selects nothing", () =>
+		run(
+			Effect.gen(function* () {
+				const { play, at, camera } = yield* start(props)
+				const p = at(200, 200)
+				yield* play.fire(canvas, "panStart", touch(p.x, p.y))
+				yield* play.fire(canvas, "pan", touch(p.x, p.y, 60, 0))
+				yield* play.fire(canvas, "panEnd", touch(p.x, p.y, 60, 0))
+				const moved = play.root.emitted.filter((e) => e._tag === "RequestedMoveCamera").at(-1)
+				expect(moved?._tag === "RequestedMoveCamera" ? moved.camera.x : 0).toBeCloseTo(camera.x - 60 / camera.zoom)
+				expect(play.root.emitted.some((e) => e._tag === "RequestedChange")).toBe(false)
+			}),
+		))
+})

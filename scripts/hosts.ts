@@ -353,6 +353,21 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	canvas: {
+		title: "Canvas",
+		core: "src/canvas/Viewport.core.ts",
+		views: { native: ["src/native/canvas/Viewport.ts", "src/native/canvas/Toolbar.ts"] },
+		props: "CanvasViewportProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's canvas; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+				wires: "prototype links draw in the browser for now",
+				background: "the canvas is plain on a phone; dots wait for a native pattern",
+				minimap: "a phone has no room for a minimap",
+				generating: "frames an agent is drawing are outlined in the browser for now",
+			},
+		},
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",

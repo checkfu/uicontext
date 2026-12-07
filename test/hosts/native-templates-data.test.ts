@@ -71,28 +71,42 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("zooms with the bar and selects a layer with a tap", () =>
+	it("zooms, selects a layer with a tap, moves it with a drag, and undoes the move", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.expect(role("heading", { name: "Cover" })).toExist()
-				const cover = seedFile.pages[0]!.shapes.find((s) => s.parent === undefined || s.parent === null)!
-				const zoom = () => Locator.textOf(Locator.testId("zoom").all(play.root.container)[0]!)
+				const canvas = Locator.testId("canvas")
+				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 600 } })
+				const zoom = () => Locator.textOf(Locator.testId("canvas-zoom").all(play.root.container)[0]!)
 				const before = zoom()
 				yield* play.fire(role("button", { name: "Zoom in" }), "press", press)
-				expect(parseInt(zoom())).toBeGreaterThan(parseInt(before))
-				// a drag moves the page under the finger
-				const left = () => (Locator.testId(`layer-${cover.id}`).all(play.root.container)[0]!.props?.["left"] as number)
-				const x0 = left()
-				const gesture = { x0: 100, y0: 100, moveX: 140, moveY: 100, dx: 40, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 }
-				yield* play.fire(Locator.testId("design-pan"), "panStart", gesture)
-				yield* play.fire(Locator.testId("design-pan"), "pan", gesture)
-				yield* play.fire(Locator.testId("design-pan"), "panEnd", gesture)
-				expect(left()).toBeCloseTo(x0 + 40)
-				yield* play.fire(role("button", { name: "Fit" }), "press", press)
-				yield* play.expect(Locator.text(before)).toExist()
-				yield* play.fire(Locator.testId(`layer-${cover.id}`), "press", press)
+				const zoomed = parseInt(zoom())
+				expect(zoomed).toBeGreaterThan(parseInt(before))
+				yield* play.fire(role("button", { name: "Zoom to fit" }), "press", press)
+				expect(parseInt(zoom())).toBeLessThan(zoomed)
+				// where a world point is on screen, from the layer the camera moves and scales
+				const onScreen = (x: number, y: number) => {
+					const t = Locator.testId("canvas-world").all(play.root.container)[0]!.props?.["transform"] as ReadonlyArray<Record<string, number>>
+					const z = t[2]!["scale"]!
+					return { x: t[0]!["translateX"]! + x * z, y: t[1]!["translateY"]! + y * z, z }
+				}
+				const shapes = seedFile.pages[0]!.shapes
+				const cover = shapes.find((s) => s.parent === undefined || s.parent === null)!
+				const child = shapes.find((s) => s.parent === cover.id && s.kind !== "group")!
+				const at = onScreen(child.x + child.w / 2, child.y + child.h / 2)
+				const touch = (dx: number) => ({ x0: at.x, y0: at.y, moveX: at.x + dx, moveY: at.y, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
+				yield* play.fire(canvas, "panStart", touch(0))
+				yield* play.fire(canvas, "panEnd", touch(0))
 				yield* play.expect(role("button", { name: "Inspect" })).toExist()
+				const left = () => Locator.testId(`shape-${child.id}`).all(play.root.container)[0]!.props?.["left"] as number
+				const x0 = left()
+				yield* play.fire(canvas, "panStart", touch(0))
+				yield* play.fire(canvas, "pan", touch(40))
+				yield* play.fire(canvas, "panEnd", touch(40))
+				expect(left()).toBeCloseTo(x0 + Math.round(40 / at.z), 0)
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				expect(left()).toBeCloseTo(x0)
 				yield* play.fire(role("button", { name: "Deselect" }), "press", press)
 				yield* play.expect(role("button", { name: "Inspect" })).toBeAbsent()
 			}),
@@ -105,7 +119,7 @@ describe("design tool on a phone", () => {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Flows/u }), "press", press)
-				yield* play.fire(role("button", { name: "Comment by Tom Okafor: Copy approved ✓" }), "press", press)
+				yield* play.fire(role("button", { name: /^Tom Okafor: Copy approved ✓/u }), "press", press)
 				yield* play.fire(role("button", { name: /^Comments \d/u }), "press", press)
 				yield* play.expect(Locator.text("Copy approved ✓")).toExist()
 				yield* play.fire(Locator.testId("comment-box-t-copy"), "input", { value: "@Pri" })

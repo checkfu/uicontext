@@ -12,12 +12,12 @@ import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetFile } from "../queries/GetFile.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { DesignLive } from "../services/Design.ts"
-import { SaveThread } from "./commands.ts"
+import { SavePage, SaveThread } from "./commands.ts"
 import { CanvasScreen } from "./screens/Canvas.ts"
 
-// The design file on a phone, as a viewer: pan and zoom a page, tap a layer to select it, read its
-// properties, browse the layers, and read and add comments. Drawing and editing stay in the
-// browser. The pages are in the drawer, and a page
+// The design file on a phone or a tablet: pan and zoom a page, select, move, resize and turn
+// layers, draw boxes, ellipses, text and ink, read a layer's properties, browse the layers, and read
+// and add comments. The pages are in the drawer, and a page
 // picked there takes the place of the one showing. Over the same routes, query and service as the
 // browser's.
 
@@ -95,4 +95,4 @@ const DesignNoDeps = Native.component({
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
-export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, SaveThread.layer).pipe(Layer.provideMerge(DesignLive))))
+export const DesignToolNative = DesignNoDeps.pipe(Component.provide(Layer.mergeAll(GetFile.layer, SavePage.layer, SaveThread.layer).pipe(Layer.provideMerge(DesignLive))))

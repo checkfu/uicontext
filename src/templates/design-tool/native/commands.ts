@@ -1,11 +1,12 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Unreachable } from "../../shared/sample.ts"
+import { Shape } from "../../../canvas/Scene.ts"
 import { FileNotFound, FilesTag, PinnedThread } from "../domain/Design.ts"
 import { Design } from "../services/Design.ts"
 
-// The one write the phone makes, over the same `Design` service as the browser's: a comment, as a
-// reply on a thread or a new thread pinned to a layer. The phone never changes the design itself.
+// The phone's writes, over the same `Design` service as the browser's: a page's layers as they're
+// edited, and a comment, as a reply on a thread or a new thread pinned to a layer.
 
 /** Adds `thread` to the file's comment threads, or replaces the one with its id. */
 export class SaveThread extends Command.Service<SaveThread>()("design-tool/native/SaveThread", {
@@ -17,4 +18,16 @@ export class SaveThread extends Command.Service<SaveThread>()("design-tool/nativ
 	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, thread }) =>
 		Effect.flatMap(design.file(file), (f) =>
 			design.saveThreads(file, f.threads.some((t) => t.id === thread.id) ? f.threads.map((t) => (t.id === thread.id ? thread : t)) : [...f.threads, thread]))))
+}
+
+/** Saves one page's layers once a burst of edits settles; a newer save replaces one still waiting. */
+export class SavePage extends Command.Service<SavePage>()("design-tool/native/SavePage", {
+	args: { file: Schema.String, page: Schema.String, shapes: Schema.Array(Shape), at: Schema.String },
+	success: Schema.Void,
+	error: Schema.Union([FileNotFound, Unreachable]),
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ file, page, shapes, at }) =>
+		Effect.andThen(Effect.sleep("700 millis"), Effect.flatMap(design.file(file), (f) =>
+			Effect.asVoid(design.savePages(file, f.pages.map((p) => (p.id === page ? { ...p, shapes } : p)), f.wires, f.dev, at))))))
 }

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { type ToolbarGroup, Toolbar } from "../../../../src/canvas/Toolbar.ts"
-import { CanvasMode, CanvasTool } from "../../../../src/canvas/Viewport.ts"
+import { CanvasMode, CanvasTool } from "../../../../src/canvas/Viewport.core.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 

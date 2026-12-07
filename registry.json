@@ -33313,6 +33313,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
           "path": "src/canvas/Viewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
@@ -33361,6 +33366,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -33568,7 +33578,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/canvas",
+        "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/segmented-control"
@@ -33595,9 +33605,34 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/ToolPalette.ts",
@@ -33610,6 +33645,16 @@
           "target": "~/src/ui/uicontext/components/canvas/Toolbar.ts"
         },
         {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
+          "path": "src/canvas/tools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/tools.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -33618,6 +33663,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -33643,6 +33693,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -38887,6 +38942,11 @@
           "target": "~/src/ui/uicontext/components/canvas/VersionHistory.ts"
         },
         {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
           "path": "src/canvas/Viewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.ts"
@@ -38895,6 +38955,11 @@
           "path": "src/canvas/canvas.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/canvas.stylex.ts"
+        },
+        {
+          "path": "src/canvas/tools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/tools.ts"
         },
         {
           "path": "src/charts/Burn.ts",
@@ -50199,6 +50264,217 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "canvas-core",
+      "type": "registry:item",
+      "title": "Canvas core",
+      "description": "The canvas's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/canvas-model"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "canvas-native",
+      "type": "registry:item",
+      "title": "Canvas for Effect UI Native",
+      "description": "The canvas for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Hit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
+          "path": "src/canvas/tools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/tools.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
+        },
+        {
+          "path": "src/locale/en/viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/native/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Viewport.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -70789,9 +71065,24 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/agent/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
+          "path": "src/canvas/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -70799,9 +71090,39 @@
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
         },
         {
+          "path": "src/canvas/History.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/Hit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Snap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Viewport.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
+        },
+        {
+          "path": "src/canvas/tools.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/tools.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -70934,6 +71255,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolbar.ts"
+        },
+        {
+          "path": "src/locale/en/viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/viewport.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -71014,6 +71345,11 @@
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
         },
         {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -71032,6 +71368,16 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/Toolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Toolbar.ts"
+        },
+        {
+          "path": "src/native/canvas/Viewport.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/Viewport.ts"
         },
         {
           "path": "src/native/tokens.ts",

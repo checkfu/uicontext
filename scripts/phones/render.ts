@@ -126,7 +126,7 @@ const draw = (node: Locator.Node, inText: boolean, layers: Array<string>): strin
 		case "svgIcon": {
 			const w = Number(p["vbWidth"] ?? 24)
 			const h = Number(p["vbHeight"] ?? w)
-			return `<svg viewBox="0 0 ${w} ${h}" style="${css(p, false)};flex-shrink:0;display:block" stroke-linecap="round" stroke-linejoin="round">${kids()}</svg>`
+			return `<svg viewBox="${Number(p["minX"] ?? 0)} ${Number(p["minY"] ?? 0)} ${w} ${h}" style="${css(p, false)};flex-shrink:0;display:block" stroke-linecap="round" stroke-linejoin="round">${kids()}</svg>`
 		}
 		case "svgPath":
 			return `<path d="${esc(String(p["d"] ?? ""))}" fill="${p["fill"] ?? "none"}" stroke="${p["stroke"] ?? "none"}" stroke-width="${p["strokeWidth"] ?? 1}"${p["fillOpacity"] === undefined ? "" : ` fill-opacity="${p["fillOpacity"]}"`}${Array.isArray(p["strokeDasharray"]) ? ` stroke-dasharray="${p["strokeDasharray"].join(" ")}"` : ""}/>`

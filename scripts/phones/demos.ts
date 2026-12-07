@@ -117,6 +117,10 @@ import { Toggle } from "../../src/native/Toggle.ts"
 import { showToast, ToastProvider, Toaster } from "../../src/native/Toast.ts"
 import { ToggleGroup } from "../../src/native/ToggleGroup.ts"
 import { PersonaAvatar } from "../../src/native/Persona.ts"
+import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
+import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
+import { designTools } from "../../src/canvas/tools.ts"
+import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
 // scripts/phones.ts mounts it on TestHost in Node, inside a ThemeProvider, and draws the tree.
@@ -210,6 +214,13 @@ const settings: ReadonlyArray<SettingItem> = [
 	{ id: "mentions", label: "Mentions", description: "When someone mentions you", on: false },
 	{ id: "lang", label: "Language", options: [{ value: "en", label: "English" }, { value: "de", label: "German" }], value: "en" },
 	{ id: "sso", label: "Single sign-on", on: true, readOnly: "Only the Owner can change this." },
+]
+
+const canvasShapes: ReadonlyArray<CanvasShape> = [
+	{ id: "home", kind: "frame", name: "Home", parent: null, x: 0, y: 0, w: 342, h: 560, fills: [{ id: "f", color: "#FFFFFF" }], clip: true },
+	{ id: "title", kind: "text", name: "Title", parent: "home", x: 24, y: 40, w: 294, h: 34, text: "Good morning", fills: [{ id: "t", color: "#18181B" }], font: { family: "Inter", size: 26, weight: 700, lineHeight: 1.3, letterSpacing: 0, align: "left" } },
+	{ id: "card", kind: "rect", name: "Card", parent: "home", x: 24, y: 96, w: 294, h: 140, radius: 16, fills: [{ id: "c", color: "#5B5BD6" }] },
+	{ id: "dot", kind: "ellipse", name: "Avatar", parent: "home", x: 24, y: 256, w: 56, h: 56, fills: [{ id: "d", color: "#F5A524" }] },
 ]
 
 const photos: LightboxProps = {
@@ -743,6 +754,12 @@ export const demos: Readonly<Record<string, Demo>> = {
 		},
 	})),
 	lightbox: scene((h) => Lightbox(h, { props: photos }), press("Hall, open full size")),
+	canvas: scene((h) => h.view.style({ flex: 1 }).children(
+		h.view.style({ flex: 1 }).children(CanvasViewport(h, {
+			props: { label: "Home", shapes: canvasShapes.map((s) => ({ ...s, x: s.x + 24, y: s.y + 40 })), selection: ["card"], tool: "select", peers: [{ id: "ana", name: "Ana", color: "#E5484D", cursor: { x: 240, y: 300 } }] },
+		})),
+		CanvasToolbar(h, { tool: "select", groups: designTools, onToolChange: none }),
+	)),
 	"description-list": screen((h) => DescriptionList(h, {
 		label: "Order",
 		onCopy: none,

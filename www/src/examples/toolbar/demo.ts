@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { designTools, Toolbar } from "../../../../src/canvas/Toolbar.ts"
-import { CanvasMode, CanvasTool } from "../../../../src/canvas/Viewport.ts"
+import { CanvasMode, CanvasTool } from "../../../../src/canvas/Viewport.core.ts"
 
 const Message = UiSchema.TaggedEnum({ PickedTool: { tool: CanvasTool }, PickedMode: { mode: CanvasMode } })
 

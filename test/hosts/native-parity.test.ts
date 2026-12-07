@@ -12,7 +12,7 @@ import { blockNative, multiHost, nativeOnly, nativeShared, webOnly } from "../..
 
 const root = join(import.meta.dirname, "../..")
 const catalogNames = new Set(Object.values(catalog).flatMap((group) => Object.keys(group)))
-const nativeFiles = readdirSync(join(root, "src/native")).map((file) => `src/native/${file}`).sort()
+const nativeFiles = readdirSync(join(root, "src/native"), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts")).map((file) => `src/native/${file}`).sort()
 const nativeViews = Object.entries(multiHost).flatMap(([name, piece]) => (piece.views.native ?? []).map((file) => [name, file] as const))
 
 const BROWSER = [/^effect\/ui\/html/u, /^effect\/ui\/kit/u, /^@stylexjs\//u, /^@opentui\//u, /^@effect\/ui-opentui/u]
@@ -87,7 +87,7 @@ describe("native parity", () => {
 				showEmptyGroup: /\blayoutOf\([^)]*props\)/u,
 				reorderable: /\bplanMove\(/u,
 				// what the reader may do is the comments core's rule
-				can: /\b(?:may|canReact|canReply|canSave|showsRestore|showsFork)\(props\b/u,
+				can: /\b(?:may|canReact|canReply|canSave|showsRestore|showsFork|canEdit)\(props\b/u,
 				// who has read up to a message is the channel core's rule
 				readers: /\breadersAt\(props\b/u,
 				// who may be removed is the core's rule
@@ -119,6 +119,14 @@ describe("native parity", () => {
 				// which nav items are open is the core's rule, and its shared logic seeds the folded sections
 				expanded: /\bopenItems\(props\b/u,
 				closed: /\bNative\.component\(NavLogic\b/u,
+				// the canvas's rules read the mode, the snapping, the reveal and the rest
+				mode: /\bcanEdit\(props\)/u,
+				snap: /\bNative\.component\(CanvasViewportLogic\b/u,
+				reveal: /\bNative\.component\(CanvasViewportLogic\b/u,
+				follow: /\bNative\.component\(CanvasViewportLogic\b/u,
+				idPrefix: /\bNative\.component\(CanvasViewportLogic\b/u,
+				image: /\bNative\.component\(CanvasViewportLogic\b/u,
+				reportPointer: /\bNative\.component\(CanvasViewportLogic\b/u,
 				// an approval's answer in flight, or refused, is its core's rule
 				// as is a delegation's request in flight, or refused
 				outcome: /\b(?:sending|refusalOf|pendingRequest)\(props\)|\b(?:inFlight|refusal)\(props, model\)/u,

@@ -1,0 +1,76 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import { type ToolbarGroup, toolIconPaths } from "../../canvas/tools.ts"
+import type { CanvasMode, CanvasTool } from "../../canvas/Viewport.core.ts"
+import { labels } from "../../locale/labels.ts"
+import { toolbarLabels } from "../../locale/en/toolbar.ts"
+import { PathIcon } from "../Icon.ts"
+import { SegmentedControl } from "../SegmentedControl.ts"
+import { themed, themeOf } from "../Theme.ts"
+
+const { t } = labels(toolbarLabels)
+
+// A canvas's toolbar on a phone or a tablet: the browser's tools, groups and icons (../../canvas/tools.ts)
+// as a row that scrolls sideways. A finger has no flyouts to aim at, so every tool of every group
+// is its own button; the mode switch and the caller's controls (undo, redo) follow them.
+
+export interface ToolbarOptions<M> {
+	readonly tool: CanvasTool
+	readonly groups: ReadonlyArray<ToolbarGroup>
+	readonly onToolChange: (tool: CanvasTool) => M
+	readonly mode?: {
+		readonly value: CanvasMode
+		readonly options: ReadonlyArray<CanvasMode>
+		readonly onChange: (mode: CanvasMode) => M
+	}
+	/** controls after the tools: undo and redo */
+	readonly end?: Native.NoTextInput<M>
+}
+
+const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }
+
+const styles = themed((t) => ({
+	bar: { flexGrow: 0, backgroundColor: t.color.panel, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.xxs, paddingHorizontal: t.space.sm, paddingVertical: t.space.xs },
+	tool: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	on: { backgroundColor: t.color.accent },
+	pressed: { backgroundColor: t.color.hover },
+	sep: { width: t.stroke.hairline, height: 24, marginHorizontal: t.space.xs, backgroundColor: t.color.line },
+} as const))
+
+export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const tools = options.groups.flatMap((group) => group.tools)
+	return h.scroll
+		.horizontal(true)
+		.style(s.bar)
+		.contentContainerStyle(s.row)
+		.prop("showsHorizontalScrollIndicator", false)
+		.prop("accessibilityLabel", t(h, "toolbar.tools"))
+		.prop("role", "toolbar")
+		.children(
+			...tools.map((tool) => {
+				const on = tool.tool === options.tool
+				return Pressable(h, { onPress: options.onToolChange(tool.tool), props: { pressedStyle: on ? s.on : s.pressed } })
+					.key(tool.tool)
+					.style({ ...s.tool, ...(on ? s.on : {}) })
+					.prop("role", "button")
+					.prop("accessibilityLabel", t(h, tool.label))
+					.prop("accessibilityState", { selected: on })
+					.prop("testID", `tool-${tool.tool}`)
+					.children(PathIcon(h, toolIconPaths[tool.tool], { size: 20, color: on ? theme.color.accentFg : theme.color.fg }))
+			}),
+			options.mode !== undefined && h.view.style(s.sep),
+			options.mode !== undefined && SegmentedControl(h, {
+				key: "mode",
+				label: t(h, "toolbar.mode"),
+				size: "sm",
+				value: options.mode.value,
+				options: options.mode.options.map((m) => ({ value: m, label: modeNames[m] })),
+				onChange: (value) => options.mode!.onChange(value as CanvasMode),
+			}),
+			options.end !== undefined && h.view.style(s.sep),
+			options.end,
+		)
+}
