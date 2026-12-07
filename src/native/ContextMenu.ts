@@ -1,6 +1,6 @@
 import { Pressable, type PressableElement } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { type ContextMenuState, eventOf, type MenuEntry, type MenuEvents } from "../Menu.core.ts"
+import { type ContextMenuState, eventOf, type MenuEntry, type MenuEvents, type MenuSubmenu } from "../Menu.core.ts"
 import { Icon } from "./Icon.ts"
 import { menuRows } from "./Menu.ts"
 import { Sheet } from "./Sheet.ts"
@@ -64,7 +64,7 @@ export const ContextMenu = <M>(h: Native.H<M>, options: ContextMenuOptions<M>) =
 		// the row the menu belongs to stays marked while it's open
 		return state.open && state.target === target ? pressable.style(s.open) : pressable
 	}
-	const submenu = state.submenu === null ? undefined : options.entries.find((e) => e._tag === "Submenu" && e.value === state.submenu)
+	const submenu = state.submenu === null ? undefined : options.entries.find((e): e is typeof MenuSubmenu.Type => e._tag === "Submenu" && e.value === state.submenu)
 	const pick = (value: string, checked: boolean | undefined) => {
 		const event = eventOf(options.entries, value, checked)
 		return event === undefined ? undefined : options.onSelect(event, state.target)

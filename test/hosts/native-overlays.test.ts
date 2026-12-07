@@ -34,15 +34,16 @@ parity<Covers<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDial
 // a long press stands in for the right click; the sheet needs a heading the browser's menu doesn't
 parity<Covers<ContextMenuOptions<never>, Omit<WebContextMenuOptions<never, never>, "view">>>(true)
 
-// the body takes native views, and StyleX is the browser's
-parity<Covers<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "children" | "style">>>(true)
+// the body takes native views, StyleX is the browser's, and the toast `action` gets has no browser transition state
+parity<Covers<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "children" | "style" | "action">>>(true)
 
 // a phone opens it as a sheet from the bottom, not beside its trigger; StyleX is the browser's
 parity<Covers<PopoverOptions<never>, Omit<WebPopoverOptions<never, []>, "placement" | "style" | "children">>>(true)
 
 const press = { x: 0, y: 0 }
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
+// a component whose children may need anything reads as needing `unknown`; the test host provides what these do
+const run = <A, E>(effect: Effect.Effect<A, E, unknown>) =>
+	(effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 const dark = { name: "default", scheme: "dark", reduceMotion: false, fonts: {} } as const
 
 const Message = UiSchema.TaggedEnum({
@@ -172,7 +173,7 @@ const MenuScreen = Native.component({
 				entries,
 				onStateChange: (menu) => ({ _tag: "ChangedMenu", menu }) as const,
 				onSelect: (event) => heard(event),
-				view: (area) => [area(h.view, "website").prop("testID", "row-website").children(h.text.children("Website"))],
+				view: (area) => [area(h.view.prop("testID", "row-website").children(h.text.children("Website")), "website")],
 			}),
 		)
 	},
@@ -390,9 +391,9 @@ const GlyphScreen = Native.component({ name: "GlyphScreen", model: Schema.Struct
 describe("native glyphs", () => {
 	it("names a ring, bars and a person for a screen reader, and draws a person's initials", () => {
 		const s = Scene.start(GlyphScreen, {})
-		s.expect(role("image", { name: "In progress" })).toExist()
-		s.expect(role("image", { name: "High" })).toExist()
-		s.expect(role("image", { name: "Ada Lovelace, away" })).toExist()
+		s.expect(role("img", { name: "In progress" })).toExist()
+		s.expect(role("img", { name: "High" })).toExist()
+		s.expect(role("img", { name: "Ada Lovelace, away" })).toExist()
 		s.expect(Locator.text("AL")).toExist()
 	})
 })

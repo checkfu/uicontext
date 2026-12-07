@@ -53,7 +53,8 @@ const arc = (progress: number) => {
 	return `M7 3.5A3.5 3.5 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y}`
 }
 
-const named = <B extends Native.ViewElement<any, any, any, any>>(el: B, label: string) => el.prop("role", "image").prop("accessibilityLabel", label)
+const named = <M>(h: Native.H<M>, style: Native.ViewStyle | undefined, label: string) =>
+	h.view.style(style ?? {}).prop("role", "img").prop("accessibilityLabel", label)
 
 /** Any glyph, at `size` points for a person; the others are 14. */
 export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
@@ -62,7 +63,7 @@ export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
 	switch (glyph._tag) {
 		case "Ring": {
 			const full = glyph.progress >= 1
-			return named(h.view.style(s.box), glyph.label).children(
+			return named(h, s.box, glyph.label).children(
 				full
 					? h.view.style({ ...s.fill, backgroundColor: glyph.color })
 					: h.view.style({ ...s.ring, borderColor: glyph.color, ...(glyph.dashed === true ? { borderStyle: "dashed" } : {}) }),
@@ -73,11 +74,11 @@ export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
 		}
 		case "Bars":
 			if (glyph.alert === true) {
-				return named(h.view.style(s.box), glyph.label).children(
+				return named(h, s.box, glyph.label).children(
 					h.view.style(s.alert).children(PathIcon(h, "M7 3.8v4.1M7 10.1v.1", { viewBox: 14, size: 14, strokeWidth: 1.6, color: t.color.panel })),
 				)
 			}
-			return named(h.view.style(s.bars), glyph.label).children(
+			return named(h, s.bars, glyph.label).children(
 				[0, 1, 2].map((i) =>
 					glyph.level <= 0
 						? h.view.key(String(i)).style(s.dash)
@@ -107,7 +108,7 @@ export const GlyphView = <M>(h: Native.H<M>, glyph: Glyph, size = 16) => {
 								.children(initials(glyph.name)),
 				)
 			const presence = glyph.presence
-			return named(h.view, presence === undefined ? glyph.name : `${glyph.name}, ${presence}`).children(
+			return named(h, undefined, presence === undefined ? glyph.name : `${glyph.name}, ${presence}`).children(
 				face,
 				presence !== undefined &&
 					h.view.style({

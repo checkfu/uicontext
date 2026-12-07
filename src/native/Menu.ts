@@ -1,6 +1,6 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
-import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, radioValue } from "../Menu.core.ts"
+import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue } from "../Menu.core.ts"
 import { Button } from "./Button.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
@@ -49,7 +49,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 	const gutter = entries.some((e) => e._tag === "Checkbox" || e._tag === "Radio")
 	const row = (o: {
 		readonly key: string
-		readonly role: string
+		readonly role: "menuitem" | "checkbox" | "radio"
 		readonly label: string
 		readonly description?: string | undefined
 		readonly disabled?: boolean | undefined
@@ -74,14 +74,14 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 				o.submenu === true && Icon(h, "forward", { size: 16, color: t.color.faint }),
 			)
 	return h.view.style(s.rows).children(
-		entries.flatMap((entry, index) => {
+		...entries.map((entry, index): Native.NoTextInput<M, unknown> => {
 			switch (entry._tag) {
 				case "Item":
-					return [row({ key: entry.value, role: "menuitem", label: entry.label, description: entry.description, disabled: entry.disabled, danger: entry.tone === "danger", onPress: options.pick(entry.value, undefined) })]
+					return row({ key: entry.value, role: "menuitem", label: entry.label, description: entry.description, disabled: entry.disabled, danger: entry.tone === "danger", onPress: options.pick(entry.value, undefined) })
 				case "Checkbox":
-					return [row({ key: entry.value, role: "checkbox", label: entry.label, description: entry.description, disabled: entry.disabled, checked: entry.checked, onPress: options.pick(entry.value, !entry.checked) })]
+					return row({ key: entry.value, role: "checkbox", label: entry.label, description: entry.description, disabled: entry.disabled, checked: entry.checked, onPress: options.pick(entry.value, !entry.checked) })
 				case "Radio":
-					return [
+					return (
 						h.view.key(`radio:${entry.group}`).prop("role", "radiogroup").prop("accessibilityLabel", entry.label).children(
 							entry.label !== undefined && h.text.style(s.heading).prop("role", "heading").children(entry.label),
 							entry.options.map((option) =>
@@ -95,14 +95,14 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 									onPress: options.pick(radioValue(entry.group, option.value), true),
 								})
 							),
-						),
-					]
+						)
+					)
 				case "Separator":
-					return [h.view.key(`separator:${index}`).style(s.separator).prop("importantForAccessibility", "no")]
+					return h.view.key(`separator:${index}`).style(s.separator).prop("importantForAccessibility", "no")
 				case "Label":
-					return [h.text.key(`label:${index}`).style(s.heading).prop("role", "heading").children(entry.label)]
+					return h.text.key(`label:${index}`).style(s.heading).prop("role", "heading").children(entry.label)
 				case "Submenu":
-					return [row({ key: entry.value, role: "menuitem", label: entry.label, disabled: entry.disabled, submenu: true, onPress: options.openSubmenu(entry.value) })]
+					return row({ key: entry.value, role: "menuitem", label: entry.label, disabled: entry.disabled, submenu: true, onPress: options.openSubmenu(entry.value) })
 			}
 		}),
 	)
@@ -113,7 +113,7 @@ export const Menu = Native.component(MenuLogic).make({
 		const props = h.props
 		const t = themeOf(h)
 		const s = styles(t)
-		const submenu = model.submenu === null ? undefined : props.entries.find((e) => e._tag === "Submenu" && e.value === model.submenu)
+		const submenu = model.submenu === null ? undefined : props.entries.find((e): e is typeof MenuSubmenu.Type => e._tag === "Submenu" && e.value === model.submenu)
 		const iconOnly = props.iconOnly === true
 		const icon = props.icon === "chevron"
 			? PathIcon(h, "M3 4.75l3 3 3-3", { viewBox: 12, size: 14 })
