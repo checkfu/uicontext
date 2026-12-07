@@ -1,13 +1,12 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
-import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays } from "../../../dates/DateMath.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
-import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { LayoutProvider, layoutSource, sidebarShows } from "../../../native/Layout.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -34,7 +33,6 @@ import { Overview } from "./screens/Overview.ts"
 const DashboardMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(DashboardRoute) },
 	Ticked: { now: Schema.String },
-	Resized: { width: Schema.Number },
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
@@ -43,8 +41,6 @@ const DashboardMessage = UiSchema.TaggedEnum({
 const DashboardModel = Schema.Struct({
 	stack: RouterStack.Stack(DashboardRoute),
 	now: Schema.String,
-	/** the window's width in points; 0 off a device */
-	width: Schema.Number,
 	drawer: Schema.Boolean,
 })
 
@@ -77,11 +73,10 @@ const DashboardShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { notices: { query: ListNotices, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, width: 0, drawer: false }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DashboardRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
-		Resized: ($, { width }) => $.evolve({ width }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) => Option.match(DashboardRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
@@ -89,14 +84,14 @@ const DashboardShell = Native.component({
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(DashboardRoute, model.stack, (navigation) => DashboardMessage.Navigated({ navigation })),
 		clock((now) => DashboardMessage.Ticked({ now })),
-		Dimensions.onChange(({ window }) => DashboardMessage.Resized({ width: window.width })),
 	],
 	view: (h, model) => {
 		const top = topOf(model.stack)
 		const today = localDate(model.now)
 		const range = { start: addDays(today, -29), end: today }
-		// off a device the window has no size; a phone's is about this wide
-		const width = model.width > 0 ? model.width : 390
+		// the page's width: the screen's, less a sidebar beside it; off a device, about a phone's
+		const layout = h.reads.layout
+		const width = layout.width > 0 ? layout.width - (sidebarShows(layout) ? themeOf(h).density.sidebar : 0) : 390
 		const unread = AsyncResult.getOrElse(h.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).length
 		const link = (route: DashboardRoute) => DashboardRoute.print(route)
 		const places: FrameSection = { items: [
