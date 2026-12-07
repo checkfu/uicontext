@@ -13,7 +13,8 @@ import { screen } from "./phones/render.ts"
 // after the loader, which the kit's picture views need
 const Native = await import("@effect/ui-native/Native")
 const { Play, TestHost } = await import("effect/ui/testing")
-const { Effect, Schema } = await import("effect")
+const { Effect, Layer, Schema } = await import("effect")
+const { TestDevice } = await import("@effect/ui-native/testing")
 const { ThemeProvider, themeFor, themeSource } = await import("../src/native/Theme.ts")
 const RouterStack = await import("effect/ui/RouterStack")
 const { demos, Message, PhoneRoute } = await import("./phones/demos.ts")
@@ -52,7 +53,7 @@ const draw = (slug: string, name: string, scheme: "light" | "dark") =>
 		// drawn before the scope closes, which unmounts the tree
 		const t = themeFor({ name, scheme, reduceMotion: false, fonts: {} })
 		return screen(play.root.container, t.color.app, t.color.fg)
-	}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.provide(RouterStack.layer({ routes: PhoneRoute })), (run) => Effect.runPromise(run as Run.Effect<string, unknown>))
+	}).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))), Effect.provide(RouterStack.layer({ routes: PhoneRoute })), (run) => Effect.runPromise(run as Run.Effect<string, unknown>))
 
 await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })

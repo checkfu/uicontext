@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
 import { Modal } from "@effect/ui-native/kit/Modal"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
@@ -134,10 +135,15 @@ const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: Lay
 			.style(s.frame)
 			.children(
 				scrim,
-				h.view
-					.style({ ...(center ? s.center : side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) })
-					.prop("pointerEvents", "box-none")
-					.children(panel),
+				// the panel rises with the keyboard, so the field being typed in stays in sight
+				KeyboardAvoidingView(h, {
+					props: { behavior: "padding" },
+					view: (avoiding) =>
+						avoiding
+							.root(h.view.style({ ...(center ? s.center : side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) }))
+							.prop("pointerEvents", "box-none")
+							.children(panel),
+				}),
 			),
 	)
 	return modal

@@ -29,7 +29,7 @@ import { Calendar } from "../../src/native/Calendar.ts"
 import { Comments } from "../../src/native/Comments.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
-import { ConversationView } from "../../src/native/Conversation.ts"
+import { ChatScreen, ConversationView } from "../../src/native/Conversation.ts"
 import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Members } from "../../src/native/Members.ts"
@@ -123,16 +123,6 @@ const styles = themed((t: Theme) => ({
 const screen = (...rows: ReadonlyArray<Draw>): Demo => ({ view: (h) => h.view.style(styles(themeOf(h)).body).children(...rows.map((row) => row(h))) })
 
 const row = (...items: ReadonlyArray<Draw>): Draw => (h) => h.view.style(styles(themeOf(h)).row).children(...items.map((item) => item(h)))
-
-/** ChatScreen's layout, a thread over a pinned composer, without the keyboard a drawing has no device for. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const chatScreen = (h: Native.H<Message>, thread: Native.NoTextInput<Message, any>, composer: Native.NoTextInput<Message, any>) => {
-	const t = themeOf(h)
-	return h.view.style({ flex: 1 }).children(
-		h.view.style({ flex: 1 }).children(thread),
-		h.view.style({ borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, paddingHorizontal: t.space.md, paddingVertical: t.space.sm }).children(composer),
-	)
-}
 
 /** A stateful piece, optionally pressed into a state first. */
 const scene = (view: Draw, act?: Demo["act"]): Demo => (act === undefined ? { view } : { view, act })
@@ -588,16 +578,16 @@ export const demos: Readonly<Record<string, Demo>> = {
 	"command-menu": padded((h) => CommandMenu(h, { props: { commands, trigger: "Search" } }), press("Search")),
 	// the toaster's body is the app's; drawn here as one view
 	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as never, press("Archive")),
-	composer: scene((h) => chatScreen(h, h.view, Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }))),
+	composer: scene((h) => ChatScreen(h, { thread: h.view, composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }) })),
 	members: padded((h) => Members(h, { props: members })),
-	conversation: scene((h) => chatScreen(h,
-		ConversationView(h, { props: { messages: chat, me: ada.id, label: "Scout", locale: "en-US", timeZone: "UTC" } }),
-		Composer(h, { props: { label: "Message Scout", mentionables: [scout, alan] } }),
-	)),
-	channel: scene((h) => chatScreen(h,
-		Channel(h, { props: { label: "#eng", messages: channel, me: ada.id, locale: "en-US", timeZone: "UTC", now: "2026-12-07T10:00:00Z" } }),
-		Composer(h, { props: { label: "Message #eng", mentionables: [scout, alan] } }),
-	)),
+	conversation: scene((h) => ChatScreen(h, {
+		thread: ConversationView(h, { props: { messages: chat, me: ada.id, label: "Scout", locale: "en-US", timeZone: "UTC" } }),
+		composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, alan] } }),
+	})),
+	channel: scene((h) => ChatScreen(h, {
+		thread: Channel(h, { props: { label: "#eng", messages: channel, me: ada.id, locale: "en-US", timeZone: "UTC", now: "2026-12-07T10:00:00Z" } }),
+		composer: Composer(h, { props: { label: "Message #eng", mentionables: [scout, alan] } }),
+	})),
 	markdown: padded((h) => Prose(h, { props: { text: "## Release notes\n\nLogin no longer **loops** after a password reset. See [ENG-41](https://example.com) for the fix.\n\n1. Sign out everywhere\n2. Reset the password\n3. Sign in once\n\n- [x] Tests\n- [ ] Docs\n\n> Ship it Friday.\n\n`retry: 3`" } })),
 	reactions: screen((h) => Reactions(h, {
 		reactions: [{ emoji: "👍", count: 2, mine: true, names: ["Ada", "Ben"] }, { emoji: "🎉", count: 1, mine: false, names: ["Cy"] }],

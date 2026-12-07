@@ -303,6 +303,25 @@ describe("a sheet at each size", () => {
 			Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
 			Effect.runPromise,
 		))
+
+	it("rises above the keyboard, so the field being typed in stays in sight", () =>
+		mount(phone, false).pipe(
+			Effect.flatMap((play) => Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				yield* play.expect(panel).toExist()
+				const raised = styled("raised", (s) => s["paddingBottom"] === 300)
+				expect(play.root.all(raised)).toHaveLength(0)
+				// the sheet's frame fills the screen, so a keyboard 300 tall covers its bottom 300
+				device.setMeasure(() => ({ x: 0, y: 0, width: phone.width, height: phone.height }))
+				device.showKeyboard(300)
+				yield* play.expect(raised).toExist()
+				device.hideKeyboard()
+				yield* play.expect(raised).toBeAbsent()
+			})),
+			Effect.scoped,
+			Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+			Effect.runPromise,
+		))
 })
 
 describe("one set of widths for every host", () => {
