@@ -10,6 +10,7 @@
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["@effect/ui-native/assets"]
-  }
+    "types": ["@effect/ui-native/assets", "react-native"]
+  },
+  "include": ["src/**/*.ts"]
 }

@@ -378,7 +378,7 @@ const componentsJson = `{
 export const installation: Guide = {
 	path: "/docs/installation",
 	title: "Installation",
-	description: "Start a new app, add UiContext to an existing one, or install into one package of a monorepo.",
+	description: "Start a new app, add UiContext to an existing one, install into one package of a monorepo, or start a phone app.",
 	trail: [{ href: "/docs", label: "Docs" }, { label: "Installation" }],
 	sections: [
 		{ id: "new-app", title: "Start a new app", blocks: [{ steps: [
@@ -488,6 +488,31 @@ export const installation: Guide = {
 				] },
 				{ title: "Install into the package", blocks: [
 					{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
+				] },
+			] },
+		] },
+		{ id: "phone", title: "Start a phone app", blocks: [
+			{ words: "Pieces with a native view run in an Expo app on iOS and Android, without React. Their pages show a Native install line." },
+			{ steps: [
+				{ title: "Create an Expo app", blocks: [
+					{ command: "npx create-expo-app@latest my-app --template blank-typescript", label: "Copy the Expo create command" },
+					{ command: "cd my-app", label: "Copy the cd command" },
+					{ words: "Add a development build. Some views need native code that Expo Go doesn't have." },
+					{ command: "npx expo install expo-dev-client", label: "Copy the dev client command" },
+				] },
+				{ title: "Add the native setup", blocks: [
+					{ words: "This installs the Metro config, an entry that mounts without React, TypeScript settings and a first screen." },
+					{ command: "npx shadcn@latest add https://uicontext.com/r/native-setup.json", label: "Copy the native setup command" },
+					{ words: "Point the app at the new entry and remove the template's React files:" },
+					{ command: "npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the entry command" },
+				] },
+				{ title: "Add pieces", blocks: [
+					{ words: "A piece's native view installs by its name and `-native`:" },
+					{ command: "npx shadcn@latest add https://uicontext.com/r/button-native.json https://uicontext.com/r/inbox-native.json", label: "Copy the native pieces command" },
+				] },
+				{ title: "Check and run it", blocks: [
+					{ command: "npx tsc -p tsconfig.uicontext.json", label: "Copy the typecheck command" },
+					{ command: "npx expo run:ios", label: "Copy the run command" },
 				] },
 			] },
 		] },
