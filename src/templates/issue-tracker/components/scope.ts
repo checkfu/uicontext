@@ -1,8 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { type Item, type Property, Value, type View } from "../../../domain/Record.ts"
-import { filterItems } from "../../../Filter.ts"
-import { groupItems, sortItems } from "../../../Property.ts"
+import { filterItems, groupItems, sortItems } from "../../../domain/RecordQuery.ts"
 import type { IssueScope } from "../routes.ts"
 
 // What every page shares with the root: the requests a page can't serve itself (a new issue, the

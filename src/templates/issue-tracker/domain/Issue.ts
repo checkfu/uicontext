@@ -169,6 +169,13 @@ const buildFields = (workspace: Workspace, issues: ReadonlyArray<Item>): Readonl
 	]
 }
 
+/** The fields an issue's page shows, in order: the ones it always has, then the ones it uses. */
+export const issuePanel = (issue: Item) => [
+	"status", "priority", "assignee", "estimate", "labels", "cycle", "project", ...(issue.values["project"] == null ? [] : ["milestone"]), "due",
+	...relationKeys.filter((key) => { const v = issue.values[key]; return Array.isArray(v) ? v.length > 0 : v != null }),
+	"team", "created",
+]
+
 /** The fields a list or board shows by default; the rest are a Display toggle away. */
 export const quietFields = ["team", "start", "created", "creator", "subscribers", "milestone", ...relationKeys]
 

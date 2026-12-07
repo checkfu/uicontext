@@ -10,6 +10,9 @@ import { MailRoute } from "../../src/templates/email/routes.ts"
 import { Mail } from "../../src/templates/email/services/Mail.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
+import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
+import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { role } from "./native.ts"
 
 // The work templates on a phone, driven as a person would: the screens over the browser's routes,
@@ -67,5 +70,48 @@ describe("email on native", () => {
 				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
 			}),
 			{ routes: MailRoute },
+		))
+})
+
+/** An issue waiting to be started, as the sample service starts. */
+const todo = await Effect.gen(function* () {
+	const issues = yield* Issues
+	return (yield* issues.list).find((i) => i.values["status"] === "todo")!
+}).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("issue tracker on native", () => {
+	it("opens an issue from the list, moves it to In Progress, and goes back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId(`issue-row-${todo.id}`), "press", press)
+				yield* play.expect(role("heading", { name: todo.id })).toExist()
+				yield* play.expect(role("button", { name: "Status: Todo" })).toExist()
+				yield* play.fire(Locator.testId("detail-status"), "press", press)
+				yield* play.fire(role("radio", { name: "In Progress" }), "press", press)
+				yield* play.expect(role("button", { name: "Status: In Progress" })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(Locator.testId(`issue-row-${todo.id}`)).toExist()
+				yield* play.expect(role("button", { name: new RegExp(`^${todo.id} .*\\. In Progress\\.`, "u") })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("files a new issue from the bar: asks for a title, then offers to open it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "New issue" }), "press", press)
+				yield* play.fire(Locator.testId("new-issue-create"), "press", press)
+				yield* play.expect(Locator.text("Give it a title.")).toExist()
+				yield* play.fire(Locator.testId("new-issue-title"), "input", { value: "Offline banner on checkout" })
+				yield* play.fire(role("switch", { name: "Assign to me" }), "change", { checked: true })
+				yield* play.fire(Locator.testId("new-issue-create"), "press", press)
+				yield* play.expect(Locator.text("Created WEB-")).toExist()
+				yield* play.fire(role("button", { name: "Open" }), "press", press)
+				yield* play.expect(role("button", { name: /Offline banner on checkout/u })).toExist()
+				yield* play.expect(role("button", { name: "Assignee: Kwame Asare" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
 		))
 })
