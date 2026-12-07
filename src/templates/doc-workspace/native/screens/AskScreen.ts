@@ -14,6 +14,7 @@ import { type AskTurn, everywhere } from "../../domain/Brain.ts"
 import { GetChat } from "../../queries/GetChat.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { AskQuestion, ClearChat } from "../commands.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // Ask on a phone: a question to the whole workspace, answered from its pages with numbered sources.
 // A source opens its page at the cited block; a follow-up asks it next. New chat starts over.
@@ -86,7 +87,7 @@ export const AskScreen = Native.component({
 			h.view.key(t.id).style(s.turn).children(
 				h.view.style(s.question).children(h.text.style(s.questionText).children(t.question)),
 				h.text.style(t.found ? s.answer : s.missing).prop("selectable", true).prop("accessibilityLiveRegion", last ? "polite" : "none").children(t.answer),
-				t.sources.length > 0 && h.text.style(s.meta).children(`${t.sources.length} ${t.sources.length === 1 ? "source" : "sources"} from ${t.searched} pages`),
+				t.sources.length > 0 && h.text.style(s.meta).children(`${formatCount(t.sources.length, "source")} from ${formatCount(t.searched, "page")}`),
 				...t.sources.map((src) =>
 					Pressable(h, { onPress: AskMessage.PressedSource({ page: src.page, block: src.block }), props: { pressedStyle: s.sourcePressed } })
 						.key(`${t.id}-${src.n}`)

@@ -44,7 +44,7 @@ const SettingsModel = Schema.Struct({
 const SettingsMessage = UiSchema.TaggedEnum({
 	PickedTab: { tab: Schema.String },
 	Switched: { id: Schema.String, on: Schema.Boolean },
-	Chose: { id: Schema.String, value: Schema.String },
+	PickedChoice: { id: Schema.String, value: Schema.String },
 	EditedVacation: { field: Schema.Literals(["subject", "body"]), value: Schema.String },
 	EditedSignature: { id: Schema.String, field: Schema.Literals(["name", "body"]), value: Schema.String },
 	PressedSave: {},
@@ -78,7 +78,7 @@ export const SettingsScreen = Native.component({
 	update: {
 		PickedTab: ($, { tab }) => $.run(Router.replace(MailRoute, MailRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Switched: ($, { id, on }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, vacation: id === "vacation-on" ? { ...s.vacation, on } : { ...s.vacation, contactsOnly: on } }))),
-		Chose: ($, { value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, defaultSignature: value === "none" ? null : value }))),
+		PickedChoice: ($, { value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, defaultSignature: value === "none" ? null : value }))),
 		EditedVacation: ($, { field, value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, vacation: { ...s.vacation, [field]: value } }))),
 		EditedSignature: ($, { id, field, value }) =>
 			$.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, signatures: s.signatures.map((sig) => (sig.id === id ? { ...sig, [field]: value } : sig)) }))),
@@ -129,7 +129,7 @@ export const SettingsScreen = Native.component({
 									{ id: "vacation-contacts", label: "Only people I know", description: "Skip senders who aren't in your contacts.", on: v.contactsOnly },
 								],
 							},
-							onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedChoice: ({ id, value }) => SettingsMessage.Chose({ id, value }) },
+							onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedChoice: ({ id, value }) => SettingsMessage.PickedChoice({ id, value }) },
 						}),
 						h.view.key("fields").style(s.fields).children(
 							TextField(h, { key: "subject", label: "Subject", value: v.subject, disabled: !v.on, onChange: (value) => SettingsMessage.EditedVacation({ field: "subject", value }), testID: "vacation-subject" }),
@@ -153,7 +153,7 @@ export const SettingsScreen = Native.component({
 										value: settings.defaultSignature ?? "none",
 									}],
 								},
-								onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedChoice: ({ id, value }) => SettingsMessage.Chose({ id, value }) },
+								onEmit: { RequestedSwitch: ({ id, on }) => SettingsMessage.Switched({ id, on }), RequestedChoice: ({ id, value }) => SettingsMessage.PickedChoice({ id, value }) },
 							}),
 							...settings.signatures.map((sig) =>
 								h.view.key(sig.id).style(s.fields).children(

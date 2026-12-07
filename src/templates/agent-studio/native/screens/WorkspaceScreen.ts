@@ -20,6 +20,7 @@ import { ReloadStudio } from "../../queries/Reload.ts"
 import { type Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
 import { cost, statusTone, statusWords, tokens } from "../words.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // One workspace on a phone, pushed over the list: its chat with the agent, then the files it
 // changed, its pull request's checks and its terminal, one at a time under tabs. The chat answers
@@ -195,7 +196,7 @@ export const WorkspaceScreen = Native.component({
 			changed.length === 0
 				? EmptyState(h, { title: "No changes yet", hint: "Files the agent changes show here." })
 				: h.view.style({}).children(
-						h.text.style(s.section).prop("role", "heading").children(`${changed.length} ${changed.length === 1 ? "file" : "files"} changed`),
+						h.text.style(s.section).prop("role", "heading").children(`${formatCount(changed.length, "file")} changed`),
 						...changed.map((f) =>
 							h.view.key(f.path).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${f.path}, ${f.status}, ${f.additions} added, ${f.deletions} removed`).children(
 								h.view.style(s.rowText).children(

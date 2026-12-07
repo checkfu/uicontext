@@ -12,6 +12,7 @@ import { ListTrash } from "../../queries/ListTrash.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { RestorePage } from "../commands.ts"
 import { listStyles, PageRow } from "../rows.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // The trash: pages moved there, newest first, each with Restore. Restoring says so in a toast with
 // Open. Deleting for good stays in the browser.
@@ -50,7 +51,7 @@ export const TrashScreen = Native.component({
 				key: page.id,
 				icon: page.icon ?? "📄",
 				title: page.title,
-				detail: children.length === 0 ? undefined : `With ${children.length} ${children.length === 1 ? "page" : "pages"} inside`,
+				detail: children.length === 0 ? undefined : `With ${formatCount(children.length, "page")} inside`,
 				when: since(deletedAt, h.props.now),
 				onPress: TrashMessage.PressedPage({ page: page.id }),
 				end: Button(h, { label: "Restore", size: "sm", onPress: TrashMessage.PressedRestore({ page: page.id }), testID: `restore-${page.id}` }),

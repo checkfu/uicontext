@@ -10,6 +10,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { accessOptions, nameOf, roles, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // A teamspace on a phone: what it's for, who may find it, what members may do with its pages, and
 // its members. Changing them stays in the browser.
@@ -65,7 +66,7 @@ export const TeamspaceScreen = Native.component({
 				h.text.style(s.muted).children(`Members ${pageAccess.charAt(0).toLowerCase()}${pageAccess.slice(1)} its pages.`),
 			),
 			h.view.style(s.section).children(
-				h.text.style(s.heading).prop("role", "heading").children(`${space.members.length} ${space.members.length === 1 ? "member" : "members"}`),
+				h.text.style(s.heading).prop("role", "heading").children(formatCount(space.members.length, "member")),
 				...space.members.map((m) => h.view.key(m.person).style(s.member).children(
 					Avatar(h, { id: m.person, name: nameOf(m.person), size: "sm", decorative: true }),
 					h.text.style(s.name).prop("numberOfLines", 1).children(nameOf(m.person)),
