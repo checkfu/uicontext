@@ -67,6 +67,11 @@ describe("native parity", () => {
 				emoji: /\btypeahead\(model, props\)/u,
 				// Stop shows while the agent runs
 				running: /\bshowsStop\(model, props\)/u,
+				// a record's detail lists its fields, and says which can change, through its core's rules
+				fields: /\b(?:panelOf|propertyOf|lockedReason)\(props\b/u,
+				panel: /\bpanelOf\(props\)/u,
+				titleEditable: /\blockedReason\(props\b/u,
+				readOnly: /\blockedReason\(props\b/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])

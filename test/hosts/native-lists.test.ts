@@ -6,6 +6,9 @@ import { describe, expect, it } from "vitest"
 import { ActivityInboxEvents, type ActivityItem } from "../../src/ActivityInbox.core.ts"
 import type { DescriptionListOptions as WebDescriptionListOptions } from "../../src/DescriptionList.ts"
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
+import { Detail } from "../../src/native/Detail.ts"
+import { DetailEvents } from "../../src/Detail.core.ts"
+import type { Item, Property } from "../../src/domain/Record.ts"
 import { SearchList } from "../../src/native/SearchList.ts"
 import { TreeView } from "../../src/native/TreeView.ts"
 import { SearchListEvents } from "../../src/SearchList.core.ts"
@@ -297,6 +300,67 @@ describe("native lists and records", () => {
 					SearchListEvents.Picked({ value: "1043" }),
 					SearchListEvents.Searched({ query: "zzz" }),
 				])
+			}),
+		))
+
+	const fields: ReadonlyArray<Property> = [
+		{ key: "status", label: "Status", kind: "select", options: [{ value: "todo", label: "Todo" }, { value: "done", label: "Done" }] },
+		{ key: "labels", label: "Labels", kind: "multiSelect", options: [{ value: "bug", label: "Bug" }, { value: "ui", label: "UI" }] },
+		{ key: "points", label: "Points", kind: "number" },
+		{ key: "urgent", label: "Urgent", kind: "checkbox" },
+	]
+	const task: Item = { id: "t1", title: "Fix the login loop", values: { status: "todo", labels: ["bug"], points: 3, urgent: false } }
+
+	const DetailScreen = Native.component({
+		name: "DetailScreen",
+		props: Schema.Struct({ titleEditable: Schema.Boolean }),
+		model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+		message: UiSchema.TaggedEnum({ Heard: { event: DetailEvents } }),
+		reads: { theme: themeSource },
+	}).make({
+		init: () => ({ heard: [] }),
+		update: { Heard: ($, { event }) => $.evolve({ heard: (all) => [...all, event._tag === "RequestedEdit" ? `${event.key}=${JSON.stringify(event.value)}` : event._tag === "RequestedOpen" ? `open ${event.item}` : event.action] }) },
+		view: (h, model) =>
+			h.view.children(
+				h.text.prop("testID", "heard").children(model.heard.join(", ")),
+				Detail(h, {
+					props: { record: task, fields, titleEditable: h.props.titleEditable, position: { index: 2, count: 40, previous: "t0", next: null } },
+					onEmit: (event) => ({ _tag: "Heard", event }) as const,
+					slots: { body: h.text.children("Users get sent back to sign in.") },
+				}),
+			),
+	})
+
+	it("Detail: a choice opens its options and a pick asks for the edit, showing it at once; a checkbox flips", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: true })
+				yield* play.expect(Locator.text("3 of 40")).toExist()
+				yield* play.expect(Locator.text("Users get sent back to sign in.")).toExist()
+				yield* play.fire(role("button", { name: "Status: Todo" }), "press", press)
+				yield* play.fire(role("radio", { name: "Done" }), "press", press)
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Status: Done" })).toExist()
+				yield* play.fire(Locator.testId("detail-urgent"), "press", press)
+				yield* play.fire(role("button", { name: "Previous record" }), "press", press)
+				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('status="done", urgent=true, open t0')))).toExist()
+			}),
+		))
+
+	it("Detail: a multi-select stays open between picks; a number field takes what's typed; a locked title is a heading", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DetailScreen, { titleEditable: false })
+				yield* play.fire(role("button", { name: "Labels: Bug" }), "press", press)
+				yield* play.fire(role("checkbox", { name: "UI" }), "press", press)
+				yield* play.expect(Locator.tag("modal")).toExist()
+				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.fire(role("button", { name: "Points: 3" }), "press", press)
+				yield* play.fire(Locator.tag("input"), "input", { value: "5" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('labels=["bug","ui"], points=5')))).toExist()
+				yield* play.expect(role("heading", { name: "Fix the login loop" })).toExist()
 			}),
 		))
 })

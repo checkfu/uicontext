@@ -172,6 +172,20 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	"app-frame": { title: "App Frame", views: { native: ["src/native/AppFrame.ts"] } },
 	"app-shell": { title: "App Shell", views: { native: ["src/native/AppShell.ts"] } },
+	"record-detail": {
+		title: "Record Detail",
+		core: "src/Detail.core.ts",
+		views: { native: ["src/native/Detail.ts"] },
+		props: "DetailProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's page; a phone has no agent transport yet",
+				shortcuts: "a phone has no hardware keyboard",
+				undoToast: "a phone undoes by editing again; no undo yet",
+				showLocks: "a locked field says why to a screen reader; no lock mark yet",
+			},
+		},
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",

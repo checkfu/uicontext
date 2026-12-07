@@ -1,0 +1,318 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { choiceItems, DetailEvents, DetailProps, lockedReason, menuKind, NONE, panelOf, pickedValue, propertyOf, shownValue } from "../Detail.core.ts"
+import { type Property, Value } from "../domain/Record.ts"
+import {
+	Edit,
+	editorOf,
+	formatValue,
+	inputText,
+	invalidValue,
+	parseInput,
+	picksMany,
+	prunePending,
+	refusals,
+	sameValue,
+	shownEdit,
+	TITLE,
+} from "../domain/RecordQuery.ts"
+import { labels, localeRead } from "../locale/labels.ts"
+import { localeSource } from "../locale/key.ts"
+import { agentPlanLabels } from "../locale/en/agentPlan.ts"
+import { commentsLabels } from "../locale/en/comments.ts"
+import { detailLabels } from "../locale/en/detail.ts"
+import { dialogLabels } from "../locale/en/dialog.ts"
+import { makeRequestNonce } from "../RequestNonce.ts"
+import { themeSource } from "../theme/key.ts"
+import { Button } from "./Button.ts"
+import { Icon } from "./Icon.ts"
+import { Sheet } from "./Sheet.ts"
+import { TextField } from "./TextField.ts"
+import { mix, themed, themeOf } from "./Theme.ts"
+
+export { DetailBanner, DetailEvents, DetailProps } from "../Detail.core.ts"
+
+// Cancel, Save and Done come from tables that already have them in every language
+const { t } = labels({ ...detailLabels, ...dialogLabels, "comments.save": commentsLabels["comments.save"], "agentPlan.done": agentPlanLabels["agentPlan.done"] })
+
+// Record Detail on a phone: one record's screen. The title, a banner when the record is in a
+// special state, the app's body, the fields as rows, then its activity and footer. A tap on a field
+// edits it: a choice opens a sheet of options (a multi-select stays open between picks), text and
+// numbers open a sheet with a field, a checkbox flips at once. The same props, rules and events as
+// the browser's (../Detail.core.ts): the new value shows at once, `RequestedEdit` asks the app, and
+// a refusal puts the old value back and says why under the field.
+//
+//   Detail(h, { props: { record, fields, titleEditable: true, outcomes }, onEmit: { RequestedEdit: ..., RequestedAction: ..., RequestedOpen: ... }, slots: { body } })
+
+const DetailMessage = UiSchema.TaggedEnum({
+	PressedProperty: { key: Schema.String },
+	UpdatedDraft: { text: Schema.String },
+	SubmittedDraft: {},
+	ClosedEditor: {},
+	PickedOption: { value: Schema.String },
+	DismissedRefusal: { request: Schema.String },
+	PressedAction: { action: Schema.String },
+	PressedBannerAction: {},
+	PressedStep: { by: Schema.Literals([1, -1]) },
+})
+
+const DetailModel = Schema.Struct({
+	nonce: Schema.String,
+	seq: Schema.Number,
+	/** the field being edited, or the title */
+	editing: Schema.NullOr(Schema.String),
+	draft: Schema.String,
+	pending: Schema.Array(Edit),
+	dismissed: Schema.Array(Schema.String),
+})
+
+const keyboardOf = (property: Property) =>
+	property.kind === "number" ? "decimal-pad" : property.kind === "email" ? "email-address" : property.kind === "phone" ? "phone-pad" : property.kind === "url" || property.kind === "files" ? "url" : "default"
+
+const styles = themed((t) => ({
+	root: { gap: t.space.xl, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, flexWrap: "wrap" },
+	trail: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted },
+	position: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	banner: { flexDirection: "row", alignItems: "center", gap: t.space.md, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline },
+	bannerText: { ...t.type.body, flex: 1, color: t.color.fg },
+	title: { ...t.type.pageTitle, color: t.color.fg },
+	titlePressable: { borderRadius: t.corner.control, marginHorizontal: -t.space.xs, paddingHorizontal: t.space.xs },
+	pressed: { backgroundColor: t.color.hover },
+	heading: { ...t.type.cardTitle, color: t.color.fg },
+	fields: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	field: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	label: { ...t.type.body, width: "38%", color: t.color.muted },
+	value: { ...t.type.body, fontSize: t.font.lg, flex: 1, minWidth: 0, color: t.color.fg },
+	empty: { color: t.color.faint },
+	pending: { opacity: 0.6 },
+	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.xs },
+	refusalText: { ...t.type.body, flex: 1, color: t.color.danger },
+	options: { marginHorizontal: -t.space.md },
+	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control, borderCurve: "continuous" },
+	optionLabel: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
+	skeleton: { height: 14, borderRadius: 4, backgroundColor: t.color.selected },
+	skeletonTitle: { height: 28, width: "60%", borderRadius: 6, backgroundColor: t.color.selected },
+} as const))
+
+export const Detail = Native.component({
+	name: "Detail",
+	props: DetailProps,
+	model: DetailModel,
+	message: DetailMessage,
+	events: DetailEvents,
+	slots: ["body", "activity", "footer"],
+	reads: { locale: localeSource, theme: themeSource },
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "" }),
+}).make({
+	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, draft: "", pending: [], dismissed: [] }),
+	update: ($, message) => {
+		const props = $.props
+		const model = $.model
+		const pending = prunePending(model.pending, [props.record], props.outcomes, model.dismissed)
+		const closed = { editing: null, draft: "" }
+		const commit = (key: string, value: Value, keepOpen = false) => {
+			const property = propertyOf(props, key)
+			if (property === undefined || lockedReason(props, key) !== undefined) return $.evolve(closed)
+			const before = shownValue(model, props, key)
+			if (invalidValue(property, value) !== undefined || sameValue(before, value)) return $.evolve(keepOpen ? {} : closed)
+			const request = `${model.nonce}.${model.seq}`
+			return $.evolve({
+				...(keepOpen ? {} : closed),
+				seq: model.seq + 1,
+				pending: [...pending, { request, item: props.record.id, key, value }],
+			}).emit(DetailEvents.RequestedEdit({ request, item: props.record.id, key, value }))
+		}
+		return DetailMessage.match(message, {
+			PressedProperty: ({ key }) => {
+				const property = propertyOf(props, key)
+				if (property === undefined || lockedReason(props, key) !== undefined || editorOf(property) === "none") return $.model
+				if (editorOf(property) === "toggle") return commit(key, shownValue(model, props, key) !== true)
+				return $.evolve({ editing: key, draft: key === TITLE ? String(shownValue(model, props, key) ?? "") : inputText(shownValue(model, props, key)) })
+			},
+			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
+			SubmittedDraft: () => {
+				if (model.editing === null) return $.model
+				const property = propertyOf(props, model.editing)
+				if (property === undefined) return $.evolve(closed)
+				const value = model.editing === TITLE ? model.draft.trim() : parseInput(property, model.draft)
+				return model.editing === TITLE && value === "" ? $.evolve(closed) : commit(model.editing, value)
+			},
+			ClosedEditor: () => (model.editing === null ? $.model : $.evolve(closed)),
+			PickedOption: ({ value }) => {
+				if (model.editing === null) return $.model
+				const key = model.editing
+				const property = propertyOf(props, key)
+				if (property === undefined) return $.evolve(closed)
+				if (picksMany(property)) {
+					const current = shownValue(model, props, key)
+					const list = Array.isArray(current) ? current : []
+					return commit(key, list.includes(value) ? list.filter((v) => v !== value) : [...list, value], true)
+				}
+				return commit(key, pickedValue(property, value === NONE ? null : value))
+			},
+			DismissedRefusal: ({ request }) =>
+				$.evolve({ dismissed: [...model.dismissed.slice(-49), request], pending: pending.filter((e) => e.request !== request) }),
+			PressedAction: ({ action }) =>
+				(props.actions ?? []).some((a) => a.id === action) ? $.emit(DetailEvents.RequestedAction({ action, items: [props.record.id] })) : $.model,
+			PressedBannerAction: () =>
+				props.banner?.action === undefined ? $.model : $.emit(DetailEvents.RequestedAction({ action: props.banner.action.id, items: [props.record.id] })),
+			PressedStep: ({ by }) => {
+				const to = by === 1 ? props.position?.next : props.position?.previous
+				return to === null || to === undefined ? $.model : $.emit(DetailEvents.RequestedOpen({ item: to }))
+			},
+		})
+	},
+	view: (h, model) => {
+		const props = h.props
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const item = props.record
+		const locale = props.locale ?? localeRead(h)?.locale
+
+		if (props.loading === true) {
+			return h.view.style(s.root).prop("accessibilityState", { busy: true }).prop("importantForAccessibility", "no-hide-descendants").children(
+				h.view.style(s.skeletonTitle),
+				[0, 1, 2, 3].map((i) => h.view.key(String(i)).style({ ...s.skeleton, width: `${90 - i * 12}%` as const })),
+			)
+		}
+
+		const refused = refusals(model.pending, [item], props.outcomes).filter((r) => !model.dismissed.includes(r.request))
+		const shown = (key: string) => shownValue(model, props, key)
+		const busy = (key: string) => shownEdit(model.pending, props.outcomes, item, key)._tag === "Pending"
+		const titleText = String(shown(TITLE) ?? "")
+		const titleLocked = lockedReason(props, TITLE)
+		const position = props.position
+		const bannerTone = props.banner?.tone === "neutral" || props.banner === undefined || props.banner === null ? theme.color.muted : theme.color[props.banner.tone]
+
+		const refusal = (key: string) =>
+			refused
+				.filter((r) => r.key === key)
+				.map((r) =>
+					h.view.key(r.request).style(s.refusal).children(
+						h.text.style(s.refusalText).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(r.reason),
+						Button(h, { label: t(h, "detail.dismiss"), size: "sm", emphasis: "ghost", onPress: DetailMessage.DismissedRefusal({ request: r.request }) }),
+					),
+				)
+
+		const field = (property: Property) => {
+			const value = shown(property.key)
+			const text = formatValue(property, value, locale)
+			const none = property.empty ?? `No ${property.label.toLowerCase()}`
+			const locked = lockedReason(props, property.key)
+			const pressable = locked === undefined && editorOf(property) !== "none"
+			const toggle = editorOf(property) === "toggle"
+			return h.view.key(property.key).children(
+				Pressable(h, pressable ? { onPress: DetailMessage.PressedProperty({ key: property.key }), props: { pressedStyle: s.pressed } } : {})
+					.style({ ...s.field, ...(busy(property.key) ? s.pending : {}) })
+					.prop("role", toggle ? "switch" : pressable ? "button" : undefined)
+					.prop("accessibilityLabel", `${property.label}: ${text === "" ? none : text}`)
+					.prop("accessibilityHint", locked)
+					.prop("accessibilityState", { busy: busy(property.key), ...(toggle ? { checked: value === true } : {}), ...(pressable ? {} : { disabled: true }) })
+					.prop("testID", `detail-${property.key}`)
+					.children(
+						h.text.style(s.label).prop("numberOfLines", 1).children(property.label),
+						h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
+						pressable && !toggle && Icon(h, "forward", { size: 14, color: theme.color.faint }),
+					),
+				refusal(property.key),
+			)
+		}
+
+		// the editor: a sheet of choices, or a sheet with one field
+		const editing = model.editing === null ? undefined : propertyOf(props, model.editing)
+		const editor = (() => {
+			if (editing === undefined) return null
+			const onOpenChange = (open: boolean) => (open ? undefined : DetailMessage.ClosedEditor())
+			if (editing.key !== TITLE && menuKind(editing)) {
+				const many = picksMany(editing)
+				return Sheet(h, {
+					key: "editor",
+					open: true,
+					title: editing.label,
+					onOpenChange,
+					children: h.view.style(s.options).prop("role", many ? "list" : "radiogroup").prop("accessibilityLabel", editing.label).children(
+						choiceItems(editing, shown(editing.key), NONE).map((o) =>
+							Pressable(h, { onPress: DetailMessage.PickedOption({ value: o.value }), props: { pressedStyle: s.pressed } })
+								.key(o.value)
+								.style(s.option)
+								.prop("role", many ? "checkbox" : "radio")
+								.prop("accessibilityLabel", o.label)
+								.prop("accessibilityState", { checked: o.checked === true })
+								.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label), o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent })),
+						),
+					),
+					...(many ? { footer: Button(h, { label: t(h, "agentPlan.done"), tone: "primary", onPress: DetailMessage.ClosedEditor() }) } : {}),
+				})
+			}
+			const title = editing.key === TITLE
+			const problem = title ? undefined : model.draft.trim() === "" ? undefined : invalidValue(editing, parseInput(editing, model.draft))
+			return Sheet(h, {
+				key: "editor",
+				open: true,
+				title: title ? t(h, "detail.title") : editing.label,
+				onOpenChange,
+				children: TextField(h, {
+					label: title ? t(h, "detail.title") : editing.label,
+					value: model.draft,
+					onChange: (text) => DetailMessage.UpdatedDraft({ text }),
+					onSubmit: DetailMessage.SubmittedDraft(),
+					multiline: title || editing.kind === "text",
+					keyboard: title ? "default" : keyboardOf(editing),
+					...(editing.kind === "files" ? { description: t(h, "detail.fileUrlsSeparatedBy") } : {}),
+					...(problem === undefined ? {} : { error: problem }),
+					returnKey: "done",
+				}),
+				footer: [
+					Button(h, { label: t(h, "dialog.cancel"), emphasis: "ghost", onPress: DetailMessage.ClosedEditor() }),
+					Button(h, { label: t(h, "comments.save"), tone: "primary", ...(problem === undefined ? { onPress: DetailMessage.SubmittedDraft() } : { disabled: true }) }),
+				],
+			})
+		})()
+
+		return h.view.style(s.root).children(
+			(props.trail !== undefined || position !== undefined || (props.actions ?? []).length > 0) &&
+				h.view.style(s.head).children(
+					h.text.style(s.trail).prop("numberOfLines", 1).prop("accessibilityLabel", props.trail === undefined ? undefined : `${t(h, "detail.trail")}: ${props.trail.join(", ")}`).children((props.trail ?? []).join(" / ")),
+					position !== undefined &&
+						h.view.style(s.actions).children(
+							h.text.style(s.position).children(t(h, "detail.nOfCount", { n: position.index + 1, count: position.count })),
+							Button(h, { label: t(h, "detail.previousRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "back", { size: 16 }), ...(position.previous === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: -1 }) }) }),
+							Button(h, { label: t(h, "detail.nextRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "forward", { size: 16 }), ...(position.next === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: 1 }) }) }),
+						),
+				),
+			(props.actions ?? []).length > 0 &&
+				h.view.style(s.actions).children(
+					(props.actions ?? []).map((a) => Button(h, { label: a.label, size: "sm", tone: a.tone ?? "neutral", onPress: DetailMessage.PressedAction({ action: a.id }) }).key(a.id)),
+				),
+			props.banner !== undefined && props.banner !== null &&
+				h.view
+					.style({ ...s.banner, backgroundColor: mix(bannerTone, theme.color.panel, 0.08), borderColor: mix(bannerTone, theme.color.line, 0.3) })
+					.prop("role", props.banner.tone === "danger" ? "alert" : "status")
+					.children(
+						h.text.style(s.bannerText).children(props.banner.text),
+						props.banner.action !== undefined && Button(h, { label: props.banner.action.label, size: "sm", onPress: DetailMessage.PressedBannerAction() }),
+					),
+			h.view.children(
+				Pressable(h, titleLocked === undefined ? { onPress: DetailMessage.PressedProperty({ key: TITLE }), props: { pressedStyle: s.pressed } } : {})
+					.style({ ...s.titlePressable, ...(busy(TITLE) ? s.pending : {}) })
+					.prop("role", titleLocked === undefined ? "button" : "heading")
+					.prop("accessibilityLabel", titleLocked === undefined ? t(h, "detail.titleTitletextEdit", { titleText }) : titleText)
+					.prop("accessibilityState", busy(TITLE) ? { busy: true } : undefined)
+					.children(h.text.style(s.title).children(titleText)),
+				refusal(TITLE),
+			),
+			h.slots.body,
+			h.view.style({ gap: theme.space.sm }).children(
+				h.text.style(s.heading).prop("role", "heading").children(props.panelLabel ?? t(h, "detail.properties")),
+				h.view.style(s.fields).children(panelOf(props).map(field)),
+			),
+			h.slots.activity,
+			h.slots.footer,
+			editor,
+		)
+	},
+})
