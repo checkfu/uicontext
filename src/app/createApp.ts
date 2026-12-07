@@ -137,7 +137,7 @@ const styles = stylex.create({
 		fontFamily: font.sans,
 		fontSize: font.base,
 	},
-	// the Toaster's wrapper takes no box, so the shell fills the root as before
+	// the Toaster's wrappers take no box, so the shell fills the root as before
 	toaster: { display: "contents" },
 })
 
@@ -218,7 +218,7 @@ export const createApp = <
 		],
 		head: () => [Head.titleTemplate(options.title ?? ((title) => title)), HtmlHead.lang(options.lang ?? options.locale?.locale ?? "en")],
 		view: (h, model) => {
-			const body = [
+			const body = () => [
 				auth === false
 					? draw(h, { route: model.route } as Context<Route, Auth>)
 					: AuthGate(h, {
@@ -231,10 +231,14 @@ export const createApp = <
 						}),
 				offline !== false && ConnectionNotice(h, model.connection, offline),
 				agent !== undefined && AgentConfirm(h, {}),
-			]
-			const app = (dir?: "ltr" | "rtl") => h.div.attrs({ ...rootAttrs, ...(dir === undefined ? {} : { dir }) }).children(
-				options.toaster === false ? body : Toaster(h, { children: body, style: styles.toaster }),
-			)
+			] as const
+			// inside the root, so toasts take its theme
+			const app = (dir?: "ltr" | "rtl") => {
+				const root = h.div.attrs({ ...rootAttrs, ...(dir === undefined ? {} : { dir }) })
+				return options.toaster === false
+					? root.children(...body())
+					: root.children(Toaster(h, { children: [h.div.attrs(sx(styles.toaster)).children(...body())], style: styles.toaster }))
+			}
 			return options.locale === undefined ? app() : LocaleProvider(h, { props: options.locale, view: (locale) => app(locale.direction) })
 		},
 	})
