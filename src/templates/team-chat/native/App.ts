@@ -1,0 +1,154 @@
+import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
+import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { localeSource } from "../../../locale/key.ts"
+import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
+import { themeSource } from "../../../native/Theme.ts"
+import { clock, sampleNow } from "../../shared/clock.ts"
+import { GetActivity } from "../queries/GetActivity.ts"
+import { GetConversation } from "../queries/GetConversation.ts"
+import { GetMe } from "../queries/GetMe.ts"
+import { GetThread } from "../queries/GetThread.ts"
+import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
+import { ChatLive } from "../services/Chat.ts"
+import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
+import { AskAgent, ConversationScreen, conversationTitle, PostMessage } from "./screens/ConversationScreen.ts"
+import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
+import { YouScreen } from "./screens/YouScreen.ts"
+
+// The team chat on a phone, over the browser's routes, queries and service. Home, DMs, Activity
+// and You are the tabs; a conversation and a thread push on top, and Back (or Android's) pops
+// them. It owns the `Chat` service's lifetime, so every screen shares one workspace. main.ts mounts
+// it under NativeRouter; a test mounts it under `RouterStack.layer`.
+
+export const TeamChatNativeMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(TeamChatRoute) },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+	Ticked: { now: Schema.String },
+})
+
+const tab = (id: string, label: string, href: string, icon: FrameLink["icon"], count?: number): FrameLink =>
+	({ id, label, href, icon, ...(count === undefined || count === 0 ? {} : { count }) })
+
+/** The tab a screen belongs to: a conversation sits under DMs when it's one. */
+const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
+	TeamChatRoute.match(route, {
+		Home: () => "home",
+		Conversation: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
+		Thread: ({ params }) => (dms.has(params.id) ? "dms" : "home"),
+		Dms: () => "dms",
+		Activity: () => "activity",
+		Unreads: () => "home",
+		Saved: () => "home",
+		Scheduled: () => "home",
+		Search: () => "home",
+		You: () => "you",
+		NotFound: () => undefined,
+	})
+
+const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
+
+// the browser has these; the phone gets them next
+const notYet = (s: Native.H<never>) =>
+	s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "On the web for now", hint: "Open the team chat in a browser for this.", headingLevel: 2 }))
+
+const TeamChatNativeNoDeps = Native.component({
+	name: "TeamChatNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute) }),
+	model: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute), drawer: Schema.Boolean, now: Schema.String }),
+	message: TeamChatNativeMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
+}).make({
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow }),
+	update: {
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TeamChatRoute, stack, navigation), drawer: () => false }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		// a tab starts its own screen fresh; anything else goes on top
+		Opened: ($, { href }) =>
+			Option.match(TeamChatRoute.parse(href), {
+				onNone: () => $.model,
+				onSome: (route) => $.run((tabHrefs.has(href) ? Router.replace(TeamChatRoute, route) : Router.push(TeamChatRoute, route)).pipe(Command.asNoop)),
+			}),
+		Ticked: ($, { now }) => $.evolve({ now: () => now }),
+	},
+	subscriptions: ({ model }) => [
+		RouterStack.subscription(TeamChatRoute, model.stack, (navigation) => TeamChatNativeMessage.Navigated({ navigation })),
+		clock((now) => TeamChatNativeMessage.Ticked({ now })),
+	],
+	view: (h, model) => {
+		const workspace = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
+		const conversations = workspace?.conversations ?? []
+		const dms = new Set(conversations.filter((c) => c.kind === "dm" || c.kind === "group").map((c) => c.id))
+		const nameOf = (id: string) => {
+			const found = conversations.find((c) => c.id === id)
+			return found === undefined ? "Conversation" : conversationTitle(found)
+		}
+		const titleOf = (route: TeamChatRoute) =>
+			TeamChatRoute.match(route, {
+				Home: () => workspace?.name ?? "Home",
+				Conversation: ({ params }) => nameOf(params.id),
+				Thread: () => "Thread",
+				Dms: () => "DMs",
+				Activity: () => "Activity",
+				Unreads: () => "Unreads",
+				Saved: () => "Saved",
+				Scheduled: () => "Scheduled",
+				Search: () => "Search",
+				You: () => "You",
+				NotFound: () => "Not found",
+			})
+		const tabs = [
+			tab("home", "Home", homeHref(), "chat"),
+			tab("dms", "DMs", dmsHref(), "mail", workspace?.dms),
+			tab("activity", "Activity", activityHref(), "bell", workspace?.activity),
+			tab("you", "You", youHref(), "person"),
+		]
+		const top = model.stack[model.stack.length - 1]!.route
+		const under = model.stack[model.stack.length - 2]?.route
+		const pushed = top._tag === "Conversation" || top._tag === "Thread"
+		return AppFrame(h, {
+			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
+			sections: [{ items: tabs }],
+			tabBar: tabs,
+			current: tabOf(top, dms),
+			title: titleOf(top),
+			sidebar: false,
+			navigate: (href) => TeamChatNativeMessage.Opened({ href }),
+			back: pushed && under !== undefined ? { onPress: TeamChatNativeMessage.PressedBack(), label: titleOf(under) } : undefined,
+			main: Stack(h, {
+				entries: model.stack,
+				screen: (s, { route }) =>
+					TeamChatRoute.match(route, {
+						Home: () => ConversationsScreen(s, { key: "home", props: { only: "all" } }),
+						Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
+						Conversation: ({ params }) => ConversationScreen(s, { key: `c-${params.id}`, props: { id: params.id, thread: null, now: model.now } }),
+						Thread: ({ params }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}`, props: { id: params.id, thread: params.thread, now: model.now } }),
+						Activity: () => ActivityScreen(s, { key: "activity", props: { now: model.now } }),
+						You: () => YouScreen(s, { key: "you", props: {} }),
+						Unreads: () => notYet(s),
+						Saved: () => notYet(s),
+						Scheduled: () => notYet(s),
+						Search: () => notYet(s),
+						NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
+					}),
+			}),
+		})
+	},
+})
+
+export const TeamChatNative = TeamChatNativeNoDeps.pipe(
+	Component.provide(
+		Layer.mergeAll(
+			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
+			PostMessage.layer, AskAgent.layer, MarkActivityRead.layer,
+		).pipe(Layer.provideMerge(ChatLive)),
+	),
+)

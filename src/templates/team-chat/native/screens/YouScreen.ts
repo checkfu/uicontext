@@ -1,0 +1,62 @@
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { formatTime } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../locale/key.ts"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { GetMe } from "../../queries/GetMe.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
+import { Loaded } from "../Loaded.ts"
+
+// You on a phone: who the reader is to everyone else, their status, and whether they're here.
+
+export const YouScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.panel },
+	card: { alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.xxl },
+	name: { ...t.type.pageTitle, color: t.color.fg, textAlign: "center" },
+	title: { ...t.type.body, color: t.color.muted, textAlign: "center" },
+	rows: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	label: { ...t.type.body, color: t.color.muted },
+	value: { ...t.type.body, color: t.color.fg, flexShrink: 1, textAlign: "right" },
+} as const))
+
+export const YouScreen = Native.component({
+	name: "YouScreen",
+	props: Schema.Struct({}),
+	model: Schema.Null,
+	message: YouScreenMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: { me: { query: GetMe, args: () => ({}) } },
+}).make({
+	init: () => null,
+	update: { PressedRetry: ($) => $.run(ReloadChat.make()) },
+	view: (h) => {
+		const s = styles(themeOf(h))
+		const row = (label: string, value: string) =>
+			h.view.key(label).style(s.row).prop("accessible", true).children(h.text.style(s.label).children(label), h.text.style(s.value).children(value))
+		return h.view.style(s.screen).children(
+			Loaded(h, h.queries.me, {
+				label: "Loading your profile",
+				failed: "Couldn't load your profile.",
+				retry: YouScreenMessage.PressedRetry(),
+				ready: ({ person, away, pausedUntil }) =>
+					h.scroll.children(
+						h.view.style(s.card).children(
+							Avatar(h, { id: person.id, name: person.name, size: "xl", presence: away ? "away" : person.presence, decorative: true }),
+							h.text.style(s.name).prop("role", "heading").children(person.name),
+							person.title !== undefined && h.text.style(s.title).children(person.title),
+						),
+						h.view.style(s.rows).children(
+							row("Status", person.status === undefined ? "No status" : `${person.status.emoji} ${person.status.text}`),
+							row("Availability", away ? "Away" : "Active"),
+							row("Notifications", pausedUntil === null ? "On" : `Paused until ${formatTime(pausedUntil, {}, { timeStyle: "short" })}`),
+						),
+					),
+			}),
+		)
+	},
+})
