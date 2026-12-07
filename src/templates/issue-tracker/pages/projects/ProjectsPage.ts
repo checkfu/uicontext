@@ -10,6 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Timeline } from "../../../../Timeline.ts"
 import { Progress } from "../../../../Progress.ts"
+import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
@@ -109,11 +110,14 @@ export const ProjectsPageNoDeps = Html.component({
 			id: p.id, title: p.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: p.id } })),
 			values: { start: p.start, target: p.target, lead: p.lead },
 		}))
-		const segment = (layout: "list" | "timeline", label: string) =>
-			h.button.key(layout).attrs({ type: "button", "aria-pressed": `${model.layout === layout}`, ...sx(frame.segment, model.layout === layout && frame.segmentOn) })
-				.on("click", ProjectsPageMessage.PickedLayout({ layout })).children(label)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [SegmentedControl(h, {
+				label: "Layout",
+				size: "sm",
+				value: model.layout,
+				options: [{ value: "list", label: "List" }, { value: "timeline", label: "Timeline" }],
+				onChange: (layout) => ProjectsPageMessage.PickedLayout({ layout: layout === "timeline" ? "timeline" : "list" }),
+			})] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
 					label: "Loading projects",

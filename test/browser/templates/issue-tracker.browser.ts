@@ -193,3 +193,14 @@ describe("issue tracker template: dialogs", () => {
 		await found(() => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent?.includes("Keyboard shortcuts")), "the shortcuts open")
 	})
 })
+
+describe("issue tracker template: projects", () => {
+	it("switches between the list and the timeline from a radio group", async () => {
+		const root = start(IssueTrackerRoute.Projects())
+		const group = await find(root, '[role="radiogroup"][aria-label="Layout"]')
+		const timeline = [...group.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Timeline")!
+		expect(timeline.getAttribute("aria-checked")).toBe("false")
+		await userEvent.click(timeline)
+		await until(() => timeline.getAttribute("aria-checked") === "true", "Timeline is chosen")
+	})
+})

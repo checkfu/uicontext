@@ -39,7 +39,7 @@ const { t } = labels(appFrameLabels)
 // a compact page, below 640px: the size classes of layout/key.ts, as a container query
 const compact = "@container (max-width: 639px)"
 
-/** Style atoms the templates' pages share: toolbars, segmented toggles, pills, dialogs. */
+/** Style atoms the templates' pages share: toolbars, pills, dialogs. */
 export const frame = stylex.create({
 	// the app's box: sheets and dialogs cover it, not the whole screen, when the app sits inside a page.
 	// The name is scoped to the frame, so overlays outside it (a page's search) and in other frames on
@@ -81,15 +81,7 @@ export const frame = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 20, borderRadius: corner.pill, paddingInline: space.md,
 		fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.selected },
-	// a segmented toggle: the chosen option is a lifted chip on a quiet track
-	segmented: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
-	segment: { display: "inline-flex", alignItems: "center", gap: space.sm, height: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
-		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
-		transitionProperty: "background-color, color, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1 },
-	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}` },
-	// toolbar controls sit at the 32px control height, next to the segmented toggles
+	// toolbar controls sit at the 32px control height
 	control: { minBlockSize: density.control, blockSize: density.control, paddingBlock: 0, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	search: { width: "min(100%, 13rem)", minWidth: 0 },
 	select: { width: "9.5rem", maxWidth: "100%" },
