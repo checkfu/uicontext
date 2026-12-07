@@ -2,12 +2,13 @@ import { Schema } from "effect"
 
 // The records the SaaS blocks show, with no host: a plan and its invoices, API keys, and the
 // notification center's notices. Billing.ts, ApiKeys.ts and NotificationCenter.ts draw them in a
-// browser; an app's domain and a phone's screens import them from here.
+// browser; an app's domain and a phone's screens import them from here. Each is marked pure, so a
+// block that imports one record doesn't ship the others.
 
-export const ApiAccess = Schema.Literals(["read", "write", "admin"])
+export const ApiAccess = /* @__PURE__ */ Schema.Literals(["read", "write", "admin"])
 export type ApiAccess = typeof ApiAccess.Type
 
-export const ApiKey = Schema.Struct({
+export const ApiKey = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** the key's first characters: "tw_live_3f9a" */
@@ -23,7 +24,7 @@ export const ApiKey = Schema.Struct({
 })
 export type ApiKey = typeof ApiKey.Type
 
-export const BillingPlan = Schema.Struct({
+export const BillingPlan = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	/** what the period costs in total */
 	amount: Schema.Number,
@@ -37,7 +38,7 @@ export const BillingPlan = Schema.Struct({
 })
 export type BillingPlan = typeof BillingPlan.Type
 
-export const BillingUsage = Schema.Struct({
+export const BillingUsage = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	used: Schema.Number,
@@ -48,7 +49,7 @@ export const BillingUsage = Schema.Struct({
 	atLimit: Schema.optional(Schema.String),
 })
 
-export const Invoice = Schema.Struct({
+export const Invoice = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "INV-2026-0142" */
 	number: Schema.String,
@@ -64,7 +65,7 @@ export const Invoice = Schema.Struct({
 export type Invoice = typeof Invoice.Type
 
 /** One row of the notification center: who did what to what, and when. */
-export const Notice = Schema.Struct({
+export const Notice = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	actor: Schema.Struct({ id: Schema.String, name: Schema.String }),
 	/** what they did, after their name: "commented on" */
