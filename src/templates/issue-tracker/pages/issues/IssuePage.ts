@@ -40,6 +40,7 @@ import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ChangeAgentWork, ChangeComment, DecideSuggestion, EditIssue } from "../../writes.ts"
 import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
+import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 import { Delegation, working } from "../../../../Delegation.ts"
@@ -62,7 +63,8 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	BlurredDescription: {},
 	SavedDescription: {},
 	FailedDescription: { reason: Schema.String },
-	RequestedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
+	RequestedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String, mentions: Schema.Array(Schema.String) },
+	RequestedCommentReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteComment: { request: Schema.String, comment: Schema.String },
 	SucceededComment: { request: Schema.String },
@@ -192,6 +194,7 @@ const styles = stylex.create({
 
 const IssuePageModel = Schema.Struct({
 	outcomes: Schema.Array(Outcome),
+	reacting: Schema.Array(Reacting),
 	/** the description as the person is writing it; null until they change it */
 	description: Schema.NullOr(Schema.Array(Block)),
 	/** the description changed since it was last sent */
@@ -246,9 +249,9 @@ export const IssuePageNoDeps = Html.component({
 		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [], subPending: [], agentOutcome: null, notices: {} }),
+	restore: (model) => ({ ...model, outcomes: [], reacting: [], commentOutcomes: [], subPending: [], agentOutcome: null, notices: {} }),
 }).make({
-	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, notices: {} }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model, queries }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -269,14 +272,19 @@ export const IssuePageNoDeps = Html.component({
 			: $.model),
 		SavedDescription: ($) => $.model,
 		FailedDescription: ($, { reason }) => $.evolve({ saveError: reason }),
-		RequestedComment: ($, { request, thread, body }) =>
-			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body } }))),
+		RequestedComment: ($, { request, thread, body, mentions }) =>
+			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body, mentions } }))),
+		RequestedCommentReaction: ($, { comment, emoji, on }) => {
+			const request = `react:${comment}:${emoji}:${$.model.reacting.length}:${on}`
+			return $.evolve({ reacting: (all) => [...all, { request, comment, emoji, on }] })
+				.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "React", comment, emoji, on } })))
+		},
 		RequestedEditComment: ($, { request, comment, body }) =>
 			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
 		RequestedDeleteComment: ($, { request, comment }) =>
 			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
-		SucceededComment: ($, { request }) => $.evolve({ commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
-		FailedComment: ($, { request, reason }) => $.evolve({ commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
+		SucceededComment: ($, { request }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
+		FailedComment: ($, { request, reason }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: item } }))),
 		ClickedDetailAction: ($, { action }) => (action === "accept"
 			? $.run(TriageFromPage.make({ id: $.props.id, decision: { _tag: "Accept" } }).pipe(Command.afterRefetch("3 seconds")))
@@ -470,17 +478,18 @@ export const IssuePageNoDeps = Html.component({
 								props: {
 									label: `Comments on ${issue.id}`,
 									agentId: `issue-tracker-comments:${issue.id}`,
-									threads,
+									threads: withReacting(threads, model.reacting, meActor.name),
 									me: meActor,
 									mentionables: members.filter((m) => m.id !== meActor.id),
-									can: ["comment"],
+									can: ["comment", "react"],
 									outcomes: model.commentOutcomes,
 									now: h.props.now,
 									locale: localeOf(h, undefined) ?? "en-US",
 									empty: "",
 								},
 								onEmit: only({
-									RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
+									RequestedPost: ({ request, thread, body, mentions }) => IssuePageMessage.RequestedComment({ request, thread, body, mentions }),
+									RequestedReaction: ({ comment, emoji, on }) => IssuePageMessage.RequestedCommentReaction({ comment, emoji, on }),
 									RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
 									RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
 								}),

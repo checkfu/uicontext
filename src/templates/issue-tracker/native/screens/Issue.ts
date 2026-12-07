@@ -22,6 +22,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeAgentWork, ChangeComment, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
 
@@ -35,7 +36,8 @@ const IssueMessage = UiSchema.TaggedEnum({
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
-	RequestedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
+	RequestedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String, mentions: Schema.Array(Schema.String) },
+	RequestedReaction: { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteComment: { request: Schema.String, comment: Schema.String },
 	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
@@ -80,7 +82,7 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), agentOutcome: Schema.NullOr(Outcome), notices: Schema.Record(Schema.String, Schema.String) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), notices: Schema.Record(Schema.String, Schema.String) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -91,7 +93,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], agentOutcome: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, notices: {} }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
 	subscriptions: ({ queries }) => [
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
@@ -106,9 +108,14 @@ export const IssueScreen = Native.component({
 					onFailure: (e) => IssueMessage.FailedEdit({ request, reason: reasonOf(e) }),
 				})),
 			),
-		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
-		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
-		RequestedComment: ($, { request, thread, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body } }))),
+		SucceededEdit: ($, { request }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
+		FailedEdit: ($, { request, reason }) => $.evolve({ reacting: (all) => all.filter((r) => r.request !== request), outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
+		RequestedComment: ($, { request, thread, body, mentions }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body, mentions } }))),
+		RequestedReaction: ($, { comment, emoji, on }) => {
+			const request = `react:${comment}:${emoji}:${$.model.reacting.length}:${on}`
+			return $.evolve({ reacting: (all) => [...all, { request, comment, emoji, on }] })
+				.run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "React", comment, emoji, on } })).pipe(Command.afterRefetch("3 seconds")))
+		},
 		RequestedEditComment: ($, { request, comment, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
 		RequestedAgentWork: ($, { request, change, body }) =>
 			$.evolve({ agentOutcome: pending(request) }).run(
@@ -186,13 +193,13 @@ export const IssueScreen = Native.component({
 						h.text.style(s.heading).prop("role", "heading").children("Comments"),
 						Comments(h, {
 							key: `comments:${issue.id}`,
-							props: { label: `Comments on ${issue.id}`, threads, me: meActor, mentionables: members.filter((m) => m.id !== meActor.id), can: ["comment"], outcomes: model.outcomes, now: h.props.now, empty: "" },
+							props: { label: `Comments on ${issue.id}`, threads: withReacting(threads, model.reacting, meActor.name), me: meActor, mentionables: members.filter((m) => m.id !== meActor.id), can: ["comment", "react"], outcomes: model.outcomes, now: h.props.now, empty: "" },
 							onEmit: {
-								RequestedPost: ({ request, thread, body }) => IssueMessage.RequestedComment({ request, thread, body }),
+								RequestedPost: ({ request, thread, body, mentions }) => IssueMessage.RequestedComment({ request, thread, body, mentions }),
 								RequestedEdit: ({ request, comment, body }) => IssueMessage.RequestedEditComment({ request, comment, body }),
 								RequestedDelete: ({ request, comment }) => IssueMessage.RequestedDeleteComment({ request, comment }),
 								RequestedResolve: () => undefined,
-								RequestedReaction: () => undefined,
+								RequestedReaction: ({ comment, emoji, on }) => IssueMessage.RequestedReaction({ comment, emoji, on }),
 								RequestedStop: () => undefined,
 							},
 						}),

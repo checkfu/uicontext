@@ -57,12 +57,13 @@ export class TriageIssue extends Command.Service<TriageIssue>()("issue-tracker/T
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision }) => issues.triage(id, decision)))
 }
 
-/** Posts, edits and deletes a comment on an issue: the issue's comments, on either host. */
+/** Posts, edits, deletes and reacts to a comment on an issue: the issue's comments, on either host. */
 export class ChangeComment extends Command.Service<ChangeComment>()("issue-tracker/ChangeComment", {
 	args: {
 		issue: Schema.String,
 		change: Schema.Union([
-			Schema.TaggedStruct("Post", { thread: Schema.NullOr(Schema.String), body: Schema.String }),
+			Schema.TaggedStruct("Post", { thread: Schema.NullOr(Schema.String), body: Schema.String, mentions: Schema.optional(Schema.Array(Schema.String)) }),
+			Schema.TaggedStruct("React", { comment: Schema.String, emoji: Schema.String, on: Schema.Boolean }),
 			Schema.TaggedStruct("Edit", { comment: Schema.String, body: Schema.String }),
 			Schema.TaggedStruct("Delete", { comment: Schema.String }),
 		]),
@@ -73,8 +74,10 @@ export class ChangeComment extends Command.Service<ChangeComment>()("issue-track
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
 		(change._tag === "Post"
-			? issues.comment({ issue, thread: change.thread, body: change.body })
-			: change._tag === "Edit" ? issues.editComment(issue, change.comment, change.body) : issues.deleteComment(issue, change.comment)
+			? issues.comment({ issue, thread: change.thread, body: change.body, ...(change.mentions === undefined ? {} : { mentions: change.mentions }) })
+			: change._tag === "Edit" ? issues.editComment(issue, change.comment, change.body)
+			: change._tag === "React" ? issues.reactToComment(issue, change.comment, change.emoji, change.on)
+			: issues.deleteComment(issue, change.comment)
 		).pipe(Effect.asVoid)))
 }
 

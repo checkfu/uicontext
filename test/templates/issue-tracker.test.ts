@@ -165,6 +165,22 @@ describe("issue tracker: delegating to the agent", () => {
 		})))
 })
 
+describe("issue tracker: comments", () => {
+	it("subscribes whoever a comment mentions, and takes reactions", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const comment = yield* issues.comment({ issue: "WEB-41", thread: null, body: "@Priya Das can you look?", mentions: ["priya", "nobody"] })
+			const after = yield* issues.get("WEB-41")
+			expect(after.issue.values["subscribers"]).toContain("priya")
+			expect(after.issue.values["subscribers"]).not.toContain("nobody")
+			yield* issues.reactToComment("WEB-41", comment.id, "👍", true)
+			const reacted = (yield* issues.get("WEB-41")).threads.flatMap((t) => t.comments).find((c) => c.id === comment.id)
+			expect(reacted?.reactions).toEqual([expect.objectContaining({ emoji: "👍", count: 1, mine: true })])
+			yield* issues.reactToComment("WEB-41", comment.id, "👍", false)
+			expect((yield* issues.get("WEB-41")).threads.flatMap((t) => t.comments).find((c) => c.id === comment.id)?.reactions ?? []).toEqual([])
+		})))
+})
+
 describe("issue tracker: triage suggestions", () => {
 	it("suggests values for issues in triage, never over a person's, and spots a duplicate", () => {
 		expect(likeness("Webhook retries flood our endpoint", "Retry webhooks with exponential backoff")).toBeGreaterThanOrEqual(0.5)

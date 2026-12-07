@@ -59691,6 +59691,7 @@
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/progress",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/reactions",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/record-list",
         "checkfu/uicontext/route-tabs",
@@ -59943,6 +59944,11 @@
           "path": "src/templates/issue-tracker/domain/IssueValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Reacting.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Suggestions.ts",
@@ -66210,6 +66216,7 @@
       "description": "The issue tracker template for Effect UI Native: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "files": [
@@ -66217,6 +66224,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Blocks.ts",
@@ -66249,6 +66261,11 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -66259,9 +66276,24 @@
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
         },
         {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Reactions.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -66272,6 +66304,11 @@
           "path": "src/Suggest.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -66427,6 +66464,11 @@
           "path": "src/locale/en/inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -66654,6 +66696,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Reacting.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Reacting.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Suggestions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Suggestions.ts"
@@ -66792,6 +66839,16 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

@@ -139,6 +139,17 @@ describe("issue tracker template", () => {
 		await until(() => (root.querySelector('section[aria-labelledby="issue-WEB-40-activity"]')?.textContent ?? "").includes("In Review"), "the change shows in the history")
 	})
 
+	it("reacts to a comment, and the reaction stays after the refetch", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
+		const add = await found(() => root.querySelector<HTMLButtonElement>('button[aria-label="Add a reaction"]') ?? undefined, "the comments load")
+		await userEvent.click(add)
+		await userEvent.click(await found(() => document.querySelector<HTMLButtonElement>('button[aria-label="React with 👍"]') ?? undefined, "the picker opens"))
+		const mine = () => root.querySelector('button[aria-label^="👍 1"]')
+		await until(() => mine() !== null, "the reaction shows at once")
+		await new Promise((resolve) => setTimeout(resolve, 3500))
+		expect(mine()).not.toBeNull()
+	})
+
 	it("delegates an issue to the agent, which reports its steps, takes a message and stops", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-41" } }))
 		const panel = () => root.querySelector<HTMLElement>('section[aria-labelledby="delegation-WEB-41"]')?.textContent ?? ""

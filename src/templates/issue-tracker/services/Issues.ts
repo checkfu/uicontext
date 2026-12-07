@@ -3,6 +3,7 @@ import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { Comment, CommentThread } from "../../../domain/Comment.ts"
+import { toggleReaction } from "../../../Reactions.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import {
@@ -13,6 +14,7 @@ import {
 	IssueRefused,
 	labelOptions,
 	meActor,
+	members,
 	type NewComment,
 	type NewIssue,
 	personOptions,
@@ -62,6 +64,8 @@ export class Issues extends Context.Service<Issues, {
 	readonly comment: (comment: NewComment) => Effect.Effect<Comment, IssueRefused | IssueNotFound>
 	readonly editComment: (issue: string, comment: string, body: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly deleteComment: (issue: string, comment: string) => Effect.Effect<void, IssueNotFound>
+	/** adds the signed-in person's reaction to a comment (`on`), or takes it back */
+	readonly reactToComment: (issue: string, comment: string, emoji: string, on: boolean) => Effect.Effect<void, IssueNotFound>
 	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (id: string) => Effect.Effect<void>
@@ -263,7 +267,7 @@ export class Issues extends Context.Service<Issues, {
 				const issue = yield* find(id)
 				yield* Ref.update(descriptions, (all) => ({ ...all, [issue.id]: blocks }))
 			})),
-			comment: ({ issue, thread, body }) => roundTrip(Effect.gen(function* () {
+			comment: ({ issue, thread, body, mentions = [] }) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Write something before you post." })
 				const comment: Comment = { id: yield* freshId("comment"), actor: meActor, at: yield* now, body: body.trim(), mine: true }
@@ -271,6 +275,10 @@ export class Issues extends Context.Service<Issues, {
 				yield* changeThreads(found.id, (all) => thread === null
 					? [...all, { id: threadId, comments: [comment] }]
 					: all.map((t) => (t.id === thread ? { ...t, comments: [...t.comments, comment] } : t)))
+				// whoever the comment mentions follows the issue from now on
+				const subscribers = issueValues(found).subscribers ?? []
+				const added = mentions.filter((id) => !subscribers.includes(id) && members.some((m) => m.id === id))
+				if (added.length > 0) yield* setValues(found.id, { subscribers: [...subscribers, ...added] })
 				return comment
 			})),
 			editComment: (issue, comment, body) => roundTrip(Effect.gen(function* () {
@@ -278,6 +286,12 @@ export class Issues extends Context.Service<Issues, {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "A comment can’t be empty. Delete it instead." })
 				yield* changeThreads(found.id, (all) => all.map((t) => ({
 					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body: body.trim(), edited: true } : c)),
+				})))
+			})),
+			reactToComment: (issue, comment, emoji, on) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				yield* changeThreads(found.id, (all) => all.map((t) => ({
+					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, reactions: toggleReaction(c.reactions ?? [], emoji, on, meActor.name) } : c)),
 				})))
 			})),
 			deleteComment: (issue, comment) => roundTrip(Effect.gen(function* () {

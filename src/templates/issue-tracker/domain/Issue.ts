@@ -30,7 +30,13 @@ export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 export type IssueDetail = typeof IssueDetail.Type
 
 /** A comment to post: a reply in `thread`, or a new thread when it's null. */
-export const NewComment = /* @__PURE__ */ Schema.Struct({ issue: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String })
+export const NewComment = /* @__PURE__ */ Schema.Struct({
+	issue: Schema.String,
+	thread: Schema.NullOr(Schema.String),
+	body: Schema.String,
+	/** the people the comment @-mentions, by id: they're subscribed to the issue */
+	mentions: Schema.optional(Schema.Array(Schema.String)),
+})
 export type NewComment = typeof NewComment.Type
 
 /** What a new issue starts with: a title, its fields (`team` picks its key), and a description in Markdown. */

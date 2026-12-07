@@ -245,7 +245,7 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
-	it("comments on an issue, mentioning a teammate", () =>
+	it("comments on an issue, mentioning a teammate, and reacts", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
@@ -257,6 +257,10 @@ describe("issue tracker on native", () => {
 				yield* play.fire(Locator.testId("post-:new"), "press", press)
 				yield* play.expect(Locator.text("@Priya Das can you check this on Safari?")).toExist()
 				yield* play.expect(Locator.text("Posting…")).toBeAbsent()
+				// a reaction shows at once
+				yield* play.fire(role("button", { name: "Add a reaction" }), "press", press)
+				yield* play.fire(role("button", { name: "React with 👍" }), "press", press)
+				yield* play.expect(role("button", { name: /^👍 1/u })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
