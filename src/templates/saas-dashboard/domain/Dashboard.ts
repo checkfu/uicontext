@@ -125,3 +125,22 @@ export class DashboardRefused extends Schema.TaggedError<DashboardRefused>()("Da
 export const CustomersTag = Query.Tag("dashboard/customers")
 export const NoticesTag = Query.Tag("dashboard/notices")
 export const SettingsTag = Query.Tag("dashboard/settings")
+
+// What settings offer, on either host: where notices go, which events send them, and the roles.
+export const channels = [{ id: "app", label: "In the app" }, { id: "email", label: "Email" }]
+export const groups = [
+	{ title: "Accounts", events: [
+		{ id: "payment", label: "A payment fails", description: "Charges that were declined or couldn’t be made." },
+		{ id: "risk", label: "An account becomes at risk", description: "Health drops below 50, or the account sets itself to cancel." },
+		{ id: "signup", label: "A trial starts" },
+	] },
+	{ title: "Team", events: [
+		{ id: "mention", label: "Someone mentions you", locked: { channels: ["app"], reason: "Mentions always show in the app." } },
+	] },
+]
+export const roles = [
+	{ value: "owner", label: "Owner", description: "Everything, including billing and deleting the workspace." },
+	{ value: "admin", label: "Admin", description: "Manage members and every account." },
+	{ value: "member", label: "Member", description: "Work with accounts and write notes." },
+]
+export const digestOptions = [{ value: "never", label: "Never" }, { value: "daily", label: "Every morning" }, { value: "weekly", label: "Monday mornings" }]

@@ -1,5 +1,5 @@
 import { TestDevice } from "@effect/ui-native/testing"
-import { RouterStack } from "effect/ui"
+import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { TestClock } from "effect/testing"
@@ -336,6 +336,29 @@ describe("saas dashboard on a phone", () => {
 				yield* play.fire(Locator.testId("note-field"), "input", { value: "Wants a usage review in January." })
 				yield* play.fire(role("button", { name: "Save note" }), "press", press)
 				yield* play.expect(Locator.text("Wants a usage review in January.")).toExist()
+			}),
+			{ routes: DashboardRoute },
+		))
+
+	it("saves the profile, turns a notice on, and resends an invitation", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				yield* (yield* Router.Router).navigate("/settings")
+				yield* play.fire(Locator.testId("profile-title"), "input", { value: "Head of revenue" })
+				yield* play.fire(role("button", { name: "Save changes" }), "press", press)
+				yield* play.expect(Locator.text("Profile saved")).toExist()
+				yield* play.fire(role("radio", { name: "Notifications" }), "press", press)
+				yield* play.fire(Locator.testId("setting-signup:email"), "change", { checked: true })
+				yield* play.fire(role("radio", { name: "Team" }), "press", press)
+				yield* play.expect(Locator.text("Sent Nov 27 by Ada")).toExist()
+				yield* play.fire(Locator.testId("resend-inv-1"), "press", press)
+				yield* play.expect(Locator.text("Sent just now by Ada")).toExist()
+				// what was saved shows when you come back
+				yield* play.fire(role("radio", { name: "Notifications" }), "press", press)
+				expect(Locator.all(play.root.container, Locator.testId("setting-signup:email"))[0]?.props.value).toBe(true)
+				yield* play.fire(role("radio", { name: "Profile" }), "press", press)
+				expect(Locator.all(play.root.container, Locator.testId("profile-title"))[0]?.props.value).toBe("Head of revenue")
 			}),
 			{ routes: DashboardRoute },
 		))

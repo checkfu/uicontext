@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
-import { CustomersTag, DashboardRefused, Note, NoticesTag } from "./domain/Dashboard.ts"
+import { Effect, Schema } from "effect"
+import { CustomersTag, DashboardRefused, Note, NoticesTag, SettingsTag } from "./domain/Dashboard.ts"
 import { Dashboard } from "./services/Dashboard.ts"
 
 // The writes both hosts make, over the `Dashboard` service. Each answers with the service's own
@@ -34,4 +34,38 @@ export class RetryPayments extends Command.Service<RetryPayments>()("saas-dashbo
 	invalidates: () => [CustomersTag],
 }) {
 	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ ids }) => dashboard.retryPayments(ids)))
+}
+
+/** A settings change: the profile, what you're notified about, or the team. */
+export const SettingsChange = Schema.Union([
+	Schema.TaggedStruct("Profile", { name: Schema.String, title: Schema.String, zone: Schema.String }),
+	Schema.TaggedStruct("Notify", { keys: Schema.Array(Schema.String), on: Schema.Boolean }),
+	Schema.TaggedStruct("Digest", { digest: Schema.String }),
+	Schema.TaggedStruct("Invite", { email: Schema.String, role: Schema.String }),
+	Schema.TaggedStruct("Role", { person: Schema.String, role: Schema.String }),
+	Schema.TaggedStruct("Remove", { person: Schema.String }),
+	Schema.TaggedStruct("RevokeInvitation", { id: Schema.String }),
+	Schema.TaggedStruct("ResendInvitation", { id: Schema.String }),
+])
+export type SettingsChange = typeof SettingsChange.Type
+
+/** Every settings change, on either host; a refusal says why. */
+export class ChangeSettings extends Command.Service<ChangeSettings>()("dashboard/ChangeSettings", {
+	args: { change: SettingsChange },
+	error: DashboardRefused,
+	mode: "queue",
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ change }): Effect.Effect<void, DashboardRefused> => {
+		switch (change._tag) {
+			case "Profile": return dashboard.saveProfile(change)
+			case "Notify": return dashboard.setNotify(change.keys, change.on)
+			case "Digest": return dashboard.setDigest(change.digest)
+			case "Invite": return dashboard.invite(change.email, change.role)
+			case "Role": return dashboard.setRole(change.person, change.role)
+			case "Remove": return dashboard.removeMember(change.person)
+			case "RevokeInvitation": return dashboard.revokeInvitation(change.id)
+			case "ResendInvitation": return dashboard.resendInvitation(change.id)
+		}
+	}))
 }

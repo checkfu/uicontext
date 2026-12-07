@@ -4,6 +4,7 @@ import { labels } from "../locale/labels.ts"
 import { pickerLabels } from "../locale/en/picker.ts"
 import { ComboboxLogic, ComboboxMessage, matching } from "../Picker.core.ts"
 import { GlyphView } from "./Glyph.ts"
+import type { Glyph } from "../domain/Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
@@ -50,6 +51,9 @@ const styles = themed((t) => ({
 	empty: { ...t.type.body, color: t.color.faint, paddingVertical: t.space.lg, textAlign: "center" },
 } as const))
 
+/** Whether a glyph draws anything: an empty text glyph leaves the label at the start. */
+const drawn = (glyph: Glyph) => glyph._tag !== "Text" || glyph.text !== "" || glyph.icon !== undefined
+
 export const Combobox = Native.component(ComboboxLogic).make({
 	view: (h, model) => {
 		const props = h.props
@@ -71,7 +75,7 @@ export const Combobox = Native.component(ComboboxLogic).make({
 				.prop("accessibilityLabel", `${name}: ${current.label}`)
 				.prop("accessibilityHint", readOnly ? t(h, "picker.nameReadOnly", { name }) : undefined)
 				.children(
-					h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, current.glyph)),
+					drawn(current.glyph) && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, current.glyph)),
 					!iconOnly && h.text.style(s.value).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(current.label),
 				),
 			Sheet(h, {
@@ -103,7 +107,7 @@ export const Combobox = Native.component(ComboboxLogic).make({
 										.prop("accessibilityLabel", o.label)
 										.prop("accessibilityState", { checked, disabled: readOnly })
 										.children(
-											h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph)),
+											drawn(o.glyph) && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph)),
 											h.text.style(s.label).prop("numberOfLines", 1).children(o.label),
 											checked && Icon(h, "check", { size: 18, color: theme.color.accent }),
 										)

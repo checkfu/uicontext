@@ -15,16 +15,18 @@ import { localDate } from "../components/format.ts"
 import { company, me, type Notice } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
+import { GetSettings } from "../queries/GetSettings.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ListNotices } from "../queries/ListNotices.ts"
 import { DashboardRoute } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { DashboardLive } from "../services/Dashboard.ts"
-import { AddNote, MarkRead, RetryPayments } from "../writes.ts"
+import { AddNote, ChangeSettings, MarkRead, RetryPayments } from "../writes.ts"
 import { CustomerScreen } from "./screens/Customer.ts"
 import { Customers } from "./screens/Customers.ts"
 import { Notifications } from "./screens/Notifications.ts"
 import { Overview } from "./screens/Overview.ts"
+import { SettingsScreen } from "./screens/Settings.ts"
 
 // The SaaS dashboard on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The tab bar holds the overview, the accounts and the notifications; an account
@@ -126,11 +128,11 @@ const DashboardShell = Native.component({
 								Billing: () => WebOnly(s, { title: "Billing", href: webUrl("saas-dashboard", link(route)) }),
 								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
 								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now } }),
-								// billing, settings, docs and search stay in the browser for now
+								// billing, docs and search stay in the browser for now
 								Search: () => WebOnly(s, { title: "Search", href: webUrl("saas-dashboard", link(route)) }),
 								Docs: () => WebOnly(s, { title: "Docs", href: webUrl("saas-dashboard", link(route)) }),
-								Settings: () => WebOnly(s, { title: "Settings", href: webUrl("saas-dashboard", link(route)) }),
-								SettingsTab: () => WebOnly(s, { title: "Settings", href: webUrl("saas-dashboard", link(route)) }),
+								Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now: model.now } }),
+								SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now: model.now } }),
 								NotFound: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
 							}),
 					}),
@@ -151,7 +153,7 @@ const DashboardNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DashboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer)
+const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, GetSettings.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer, ChangeSettings.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const DashboardNative = DashboardNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(DashboardLive))))

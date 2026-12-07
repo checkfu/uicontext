@@ -54697,9 +54697,24 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -54747,6 +54762,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -54792,6 +54812,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/descriptionList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
@@ -54807,6 +54832,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
           "path": "src/locale/en/meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
@@ -54815,6 +54845,16 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -54887,6 +54927,11 @@
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
         },
         {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -54897,14 +54942,34 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
           "path": "src/native/Meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Meter.ts"
         },
         {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/SettingList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingList.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -54920,6 +54985,11 @@
           "path": "src/native/Sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/TabBar.ts",
@@ -54992,6 +55062,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Overview.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Settings.ts"
+        },
+        {
           "path": "src/templates/saas-dashboard/queries/GetCustomer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/GetCustomer.ts"
@@ -55000,6 +55075,11 @@
           "path": "src/templates/saas-dashboard/queries/GetOverview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/GetOverview.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/GetSettings.ts"
         },
         {
           "path": "src/templates/saas-dashboard/queries/ListCustomers.ts",

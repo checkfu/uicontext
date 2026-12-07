@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { NotificationSettings } from "../../../../blocks/saas/NotificationSettings.ts"
@@ -14,11 +14,12 @@ import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
-import { me, SettingsTag } from "../../domain/Dashboard.ts"
+import { channels, digestOptions, groups, me, roles } from "../../domain/Dashboard.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../../routes.ts"
-import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
+import { DashboardLive } from "../../services/Dashboard.ts"
+import { ChangeSettings, type SettingsChange } from "../../writes.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
 
@@ -37,46 +38,18 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	RequestedRole: { person: Schema.String, role: Schema.String },
 	RequestedRemove: { person: Schema.String },
 	RequestedRevokeInvitation: { invitation: Schema.String },
+	RequestedResendInvitation: { invitation: Schema.String },
 	SucceededChange: { request: Schema.String },
 	FailedChange: { request: Schema.String, reason: Schema.String },
 	ClickedRetry: {},
 })
 
-const Change = Schema.Union([
-	Schema.TaggedStruct("Profile", { name: Schema.String, title: Schema.String, zone: Schema.String }),
-	Schema.TaggedStruct("Notify", { keys: Schema.Array(Schema.String), on: Schema.Boolean }),
-	Schema.TaggedStruct("Digest", { digest: Schema.String }),
-	Schema.TaggedStruct("Invite", { email: Schema.String, role: Schema.String }),
-	Schema.TaggedStruct("Role", { person: Schema.String, role: Schema.String }),
-	Schema.TaggedStruct("Remove", { person: Schema.String }),
-	Schema.TaggedStruct("RevokeInvitation", { id: Schema.String }),
-])
-
-/** Every settings change; each answers its request. */
-export class ChangeSettings extends Command.Service<ChangeSettings>()("dashboard/ChangeSettings", {
-	args: { request: Schema.String, change: Change },
-	success: SettingsPageMessage,
-	mode: "queue",
-	invalidates: () => [SettingsTag],
-}) {
-	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ request, change }) => {
-		const run = (() => {
-			switch (change._tag) {
-				case "Profile": return dashboard.saveProfile(change)
-				case "Notify": return dashboard.setNotify(change.keys, change.on)
-				case "Digest": return dashboard.setDigest(change.digest)
-				case "Invite": return dashboard.invite(change.email, change.role)
-				case "Role": return dashboard.setRole(change.person, change.role)
-				case "Remove": return dashboard.removeMember(change.person)
-				case "RevokeInvitation": return dashboard.revokeInvitation(change.id)
-			}
-		})()
-		return (run as Effect.Effect<void, { readonly reason: string }>).pipe(Effect.match({
-			onSuccess: () => SettingsPageMessage.SucceededChange({ request }),
-			onFailure: (error) => SettingsPageMessage.FailedChange({ request, reason: error.reason }),
-		}))
+/** A change, answering its request once settled. */
+const changed = (request: string, change: SettingsChange) =>
+	ChangeSettings.make({ change }).pipe(Command.match({
+		onSuccess: () => SettingsPageMessage.SucceededChange({ request }),
+		onFailure: (error) => SettingsPageMessage.FailedChange({ request, reason: error.reason }),
 	}))
-}
 
 const SettingsModel = Schema.Struct({ outcome: Schema.NullOr(Outcome) })
 type SettingsModel = typeof SettingsModel.Type
@@ -92,23 +65,6 @@ const SettingsAgent = Agent.contract({
 		RequestedInvite: { description: "Invite someone to the team by email, as member or admin" },
 	},
 })
-
-const channels = [{ id: "app", label: "In the app" }, { id: "email", label: "Email" }]
-const groups = [
-	{ title: "Accounts", events: [
-		{ id: "payment", label: "A payment fails", description: "Charges that were declined or couldn’t be made." },
-		{ id: "risk", label: "An account becomes at risk", description: "Health drops below 50, or the account sets itself to cancel." },
-		{ id: "signup", label: "A trial starts" },
-	] },
-	{ title: "Team", events: [
-		{ id: "mention", label: "Someone mentions you", locked: { channels: ["app"], reason: "Mentions always show in the app." } },
-	] },
-]
-const roles = [
-	{ value: "owner", label: "Owner", description: "Everything, including billing and deleting the workspace." },
-	{ value: "admin", label: "Admin", description: "Manage members and every account." },
-	{ value: "member", label: "Member", description: "Work with accounts and write notes." },
-]
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
@@ -129,13 +85,14 @@ export const SettingsPageNoDeps = Html.component({
 	subscriptions: ($) => [SettingsAgent($)],
 	update: {
 		SelectedTab: ($, { tab }) => $.evolve({ outcome: null }).run(Router.push(DashboardRoute, tabRoute(tab)).pipe(Command.asNoop)),
-		RequestedSaveProfile: ($, { name, title, zone }) => $.evolve({ outcome: pending("save") }).run(ChangeSettings.make({ request: "save", change: { _tag: "Profile", name, title, zone } })),
-		RequestedNotify: ($, { keys, on }) => $.evolve({ outcome: pending("notify") }).run(ChangeSettings.make({ request: "notify", change: { _tag: "Notify", keys, on } })),
-		RequestedDigest: ($, { digest }) => $.evolve({ outcome: pending("digest") }).run(ChangeSettings.make({ request: "digest", change: { _tag: "Digest", digest } })),
-		RequestedInvite: ($, { email, role }) => $.evolve({ outcome: pending("invite") }).run(ChangeSettings.make({ request: "invite", change: { _tag: "Invite", email, role } })),
-		RequestedRole: ($, { person, role }) => $.evolve({ outcome: pending("role") }).run(ChangeSettings.make({ request: "role", change: { _tag: "Role", person, role } })),
-		RequestedRemove: ($, { person }) => $.evolve({ outcome: pending("remove") }).run(ChangeSettings.make({ request: "remove", change: { _tag: "Remove", person } })),
-		RequestedRevokeInvitation: ($, { invitation }) => $.evolve({ outcome: pending("revoke") }).run(ChangeSettings.make({ request: "revoke", change: { _tag: "RevokeInvitation", id: invitation } })),
+		RequestedSaveProfile: ($, { name, title, zone }) => $.evolve({ outcome: pending("save") }).run(changed("save", { _tag: "Profile", name, title, zone })),
+		RequestedNotify: ($, { keys, on }) => $.evolve({ outcome: pending("notify") }).run(changed("notify", { _tag: "Notify", keys, on })),
+		RequestedDigest: ($, { digest }) => $.evolve({ outcome: pending("digest") }).run(changed("digest", { _tag: "Digest", digest })),
+		RequestedInvite: ($, { email, role }) => $.evolve({ outcome: pending("invite") }).run(changed("invite", { _tag: "Invite", email, role })),
+		RequestedRole: ($, { person, role }) => $.evolve({ outcome: pending(person) }).run(changed(person, { _tag: "Role", person, role })),
+		RequestedRemove: ($, { person }) => $.evolve({ outcome: pending(person) }).run(changed(person, { _tag: "Remove", person })),
+		RequestedRevokeInvitation: ($, { invitation }) => $.evolve({ outcome: pending(invitation) }).run(changed(invitation, { _tag: "RevokeInvitation", id: invitation })),
+		RequestedResendInvitation: ($, { invitation }) => $.evolve({ outcome: pending(invitation) }).run(changed(invitation, { _tag: "ResendInvitation", id: invitation })),
 		SucceededChange: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedChange: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
@@ -160,8 +117,7 @@ export const SettingsPageNoDeps = Html.component({
 					})
 					case "notifications": return NotificationSettings(h, {
 						key: "notifications",
-						props: { channels, groups, on: s.notify, digest: s.digest, error: model.outcome?._tag === "Refused" ? model.outcome.reason : null,
-							digestOptions: [{ value: "never", label: "Never" }, { value: "daily", label: "Every morning" }, { value: "weekly", label: "Monday mornings" }] },
+						props: { channels, groups, on: s.notify, digest: s.digest, error: model.outcome?._tag === "Refused" ? model.outcome.reason : null, digestOptions },
 						onEmit: {
 							RequestedChange: ({ keys, on }) => SettingsPageMessage.RequestedNotify({ keys, on }),
 							RequestedDigest: ({ digest }) => SettingsPageMessage.RequestedDigest({ digest }),
@@ -181,6 +137,7 @@ export const SettingsPageNoDeps = Html.component({
 							RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
 							RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
 							RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
+							RequestedResend: ({ invitation }) => SettingsPageMessage.RequestedResendInvitation({ invitation }),
 							RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
 						}),
 					})

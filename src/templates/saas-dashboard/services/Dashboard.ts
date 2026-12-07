@@ -51,6 +51,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 	readonly setRole: (person: string, role: string) => Effect.Effect<void, DashboardRefused>
 	readonly removeMember: (person: string) => Effect.Effect<void, DashboardRefused>
 	readonly revokeInvitation: (id: string) => Effect.Effect<void>
+	readonly resendInvitation: (id: string) => Effect.Effect<void>
 }>()("dashboard/Dashboard") {
 	/**
 	 * The sample company, answering after a short wait so loading states show. `DashboardFixture`, or in
@@ -187,6 +188,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 				if (person === me.id) return yield* Effect.fail(new DashboardRefused({ reason: "You can’t remove yourself. Ask another owner." }))
 				yield* Ref.update(settings, (s) => ({ ...s, members: s.members.filter((m) => m.id !== person) }))
 			})),
+			resendInvitation: (id) => roundTrip(Ref.update(settings, (s) => ({ ...s, invitations: s.invitations.map((inv) => (inv.id === id ? { ...inv, sent: "Sent just now by Ada" } : inv)) }))),
 			revokeInvitation: (id) => roundTrip(Ref.update(settings, (s) => ({ ...s, invitations: s.invitations.filter((i) => i.id !== id) }))),
 		})
 	}))
