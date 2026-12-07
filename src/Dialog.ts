@@ -167,28 +167,17 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.C
 }
 
 /**
- * Escape pressed in a popup opened inside the dialog (a menu, a combobox, a popover) belongs to that
- * popup: it closes it, and the dialog stays open. The dialog asks to close only on an Escape nothing
- * took, so this marks one aimed at a nested popup as taken before the dialog hears it.
- *
- * It also marks a dialog the keyboard opened or closed (a shortcut, Escape) with `data-instant`, so
- * it shows and leaves at once, as the command menu does; one opened by a click or tap animates.
+ * Marks a dialog the keyboard opened or closed (a shortcut, Escape) with `data-instant`, so it shows
+ * and leaves at once, as the command menu does; one opened by a click or tap animates. Escape in a
+ * popup inside the dialog is that popup's: every popup joins the kit's dismissal stack.
  */
-const KeepLayerEscape = /* @__PURE__ */ Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLElement) =>
+const MarkInstant = /* @__PURE__ */ Mount.makeStream("Dialog.MarkInstant", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				let keyed = false
-				const keydown = (event: KeyboardEvent) => {
+				const keydown = () => {
 					keyed = true
-					if (event.key !== "Escape" || event.isComposing) return
-					const target = event.target
-					if (!(target instanceof Element) || !node.contains(target)) return
-					const dialog = node.querySelector("[data-dialog-portal]")
-					const layer = target.closest("[popover]")
-					if (dialog !== null && layer !== null && layer !== dialog && dialog.contains(layer) && layer.matches(":popover-open")) {
-						event.preventDefault()
-					}
 				}
 				const pointerdown = () => {
 					keyed = false
@@ -248,7 +237,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<
 				"data-toast-avoid": "",
 				...sx(styles.dialog, styles[options.size ?? "md"], options.instant && styles.instant, options.style),
 			})
-		return h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
+		return h.div.attrs(sx(styles.anchor)).onMount(MarkInstant({}).pipe(Mount.map(() => Component.noop))).children(
 			options.trigger?.(dialog),
 			dialog.portal(h.div)?.children(
 				dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant && styles.instant)),

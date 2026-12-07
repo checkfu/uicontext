@@ -1,8 +1,8 @@
 import { Component, Mount } from "effect/ui"
 import { HtmlSubscription } from "effect/ui/html"
-import { Positioning } from "effect/ui/kit"
+import { Dismissal, Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Queue, Schema, Stream } from "effect"
 
 // CSS anchor positioning ties a popup to the element it belongs to. The anchor's view names it
 // (`anchorName(id)`) and the popup's view points at the name (`anchoredTo(id)`), so both are in the
@@ -97,6 +97,34 @@ const claimPage = (node: HTMLElement) =>
 		),
 	)
 
+/**
+ * While a light-dismiss popup is open it joins the kit's dismissal stack, the one Dialog, Popover
+ * and Menu share: Escape or a press outside closes the topmost layer only, so Escape in a picker
+ * inside a dialog closes the picker and the dialog stays. Its anchor counts as inside it.
+ */
+const dismissWhileOpen = (node: HTMLElement, anchor: string) =>
+	Stream.callback<boolean>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const toggle = (event: Event) => Queue.offerUnsafe(queue, (event as ToggleEvent).newState === "open")
+				Queue.offerUnsafe(queue, node.matches(":popover-open"))
+				node.addEventListener("toggle", toggle)
+				return toggle
+			}),
+			(toggle) => Effect.sync(() => node.removeEventListener("toggle", toggle)),
+		),
+	).pipe(
+		Stream.changes,
+		Stream.switchMap((open) =>
+			open && node.popover === "auto"
+				? Dismissal.trackDismissal(node, { insideSelector: anchor, reasons: ["escape-key", "outside-press"] }).pipe(
+					Stream.mapEffect(() => Effect.sync(() => node.matches(":popover-open") && node.hidePopover())),
+					Stream.drain,
+				)
+				: Stream.empty,
+		),
+	)
+
 const Follow = /* @__PURE__ */ Mount.makeStream(
 	"Anchor.Follow",
 	{ args: { track: Positioning.TrackPositionArgs, unless: Schema.optional(Schema.String) } },
@@ -104,6 +132,7 @@ const Follow = /* @__PURE__ */ Mount.makeStream(
 		Stream.mergeAll([
 			followOrigin(node, args.track.anchorSelector),
 			claimPage(node),
+			dismissWhileOpen(node, args.track.anchorSelector),
 			supported() || (args.unless !== undefined && matchMedia(args.unless).matches)
 				? Stream.empty
 				: Positioning.trackPosition(node, args.track, Stream.map(changes, (next) => next.track)).pipe(Stream.drain),
