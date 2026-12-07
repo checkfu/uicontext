@@ -108,6 +108,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */

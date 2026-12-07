@@ -16874,6 +16874,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Lightbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
+        },
+        {
           "path": "src/Lightbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Lightbox.ts"
@@ -16917,6 +16922,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -32854,6 +32864,11 @@
           "target": "~/src/ui/uicontext/components/KeyHints.ts"
         },
         {
+          "path": "src/Lightbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
+        },
+        {
           "path": "src/Lightbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Lightbox.ts"
@@ -37519,6 +37534,109 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "lightbox-core",
+      "type": "registry:item",
+      "title": "Lightbox core",
+      "description": "The lightbox's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Lightbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "lightbox-native",
+      "type": "registry:item",
+      "title": "Lightbox for the native",
+      "description": "The lightbox on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Lightbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/lightbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/lightbox.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Lightbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Lightbox.ts"
         },
         {
           "path": "src/native/Theme.ts",

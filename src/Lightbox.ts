@@ -3,10 +3,11 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Dialog } from "./Dialog.ts"
-import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
+import { inlineKey, mirrorInRtl } from "./Direction.ts"
+import { LightboxEvents, LightboxItem, LightboxLogic, LightboxMessageFields, LightboxProps, wrapIndex, ZOOM } from "./Lightbox.core.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { lightboxLabels } from "./locale/en/lightbox.ts"
 
 const { t } = labels(lightboxLabels)
@@ -21,53 +22,39 @@ const { t } = labels(lightboxLabels)
 //   Lightbox(h, { props: { label: "Photos of the flat", items: photos },
 //     onEmit: { ViewedItem: ({ id }) => Msg.Viewed({ id }) } })
 
-export const LightboxItem = Schema.Struct({
-	id: Schema.String,
-	src: Schema.String,
-	/** What the picture shows, for people who can't see it. */
-	alt: Schema.String,
-	/** A smaller copy for the thumbnail; `src` by default. */
-	thumb: Schema.optional(Schema.String),
-	caption: Schema.optional(Schema.String),
-	/** Who took it or where it's from. */
-	credit: Schema.optional(Schema.String),
-	/** Pixels, so the space is kept while it loads. */
-	width: Schema.Number,
-	height: Schema.Number,
-})
-export type LightboxItem = typeof LightboxItem.Type
+export { LightboxEvents, LightboxItem, LightboxProps }
 
-export const LightboxProps = Schema.Struct({
-	/** What the pictures are: "Photos of the flat". */
-	label: Schema.String,
-	items: Schema.Array(LightboxItem),
-	/** Thumbnails a row; 4 by default, 2 on a phone. */
-	columns: Schema.optional(Schema.Number),
-	/** Starts the ids inside it, unique on the page; "lightbox" by default. */
-	id: Schema.optional(Schema.String),
-})
-export type LightboxProps = typeof LightboxProps.Type
-
-export const LightboxEvents = UiSchema.TaggedEnum({
-	/** A picture was shown full size. */
-	ViewedItem: { id: Schema.String },
-})
-
-const LightboxMessage = UiSchema.TaggedEnum({
-	OpenedAt: { index: Schema.Number },
-	ChangedOpen: { open: Schema.Boolean },
-	Went: { index: Schema.Number },
+// keys only a keyboard has; the rest of the lightbox's messages are the core's
+const LightboxBrowserMessage = UiSchema.TaggedEnum({
+	/** a key in reading order: in right-to-left text Left arrives as Right */
 	PressedKey: { key: Schema.String },
-	ClickedStage: { x: Schema.Number, y: Schema.Number },
-	MovedOnStage: { x: Schema.Number, y: Schema.Number },
-	Swiped: { by: Schema.Number },
-	ClickedZoom: { zoom: Schema.Boolean },
 })
+const LightboxMessage = UiSchema.TaggedEnum({ ...LightboxMessageFields, PressedKey: { key: Schema.String } })
 
 const Thumb = Html.ref("Lightbox.thumb", "button")
 const StripThumb = Html.ref("Lightbox.strip", "button")
 const silent = () => Component.noop
-const ZOOM = 2.5
+const VIEWER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "+", "=", "-", "0"])
+
+// The viewer's keys, Left and Right turned to reading order by the direction the viewer is laid out in.
+const HearKeys = Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =>
+	Stream.callback<typeof LightboxMessage.Type>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					const target = event.target as HTMLElement | null
+					if (!VIEWER_KEYS.has(event.key) || target?.isContentEditable === true || target?.matches("input, textarea, select") === true) return
+					event.preventDefault()
+					const rtl = getComputedStyle(node).direction === "rtl"
+					Queue.offerUnsafe(queue, LightboxMessage.PressedKey({ key: inlineKey(event.key, { direction: rtl ? "rtl" : "ltr" }) }))
+				}
+				node.addEventListener("keydown", keydown)
+				return () => node.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 // Where the pointer is on the picture, as fractions, and whether a press was a swipe. The stage only
 // measures; the view draws the zoom from the Model.
@@ -252,53 +239,23 @@ const icon = <M>(h: Html.H<M>, d: string, mirror = false) =>
 	)
 
 /** Thumbnails that open full size in a dark viewer, one at a time, with arrows, swipes, zoom and a strip. */
-export const Lightbox = Html.component({
-	name: "Lightbox",
-	props: LightboxProps,
-	model: Schema.Struct({
-		open: Schema.Boolean,
-		index: Schema.Number,
-		zoomed: Schema.Boolean,
-		// where the zoom centers, as fractions of the picture
-		x: Schema.Number,
-		y: Schema.Number,
-	}),
-	message: LightboxMessage,
-	events: LightboxEvents,
-	reads: { locale: localeSource, direction },
-}).make({
-	init: () => ({ open: false, index: 0, zoomed: false, x: 0.5, y: 0.5 }),
+export const Lightbox = Html.component(LightboxLogic, { message: LightboxBrowserMessage }).make({
+	// the core decides what shows; these run after it and move the browser's focus and scroll
 	update: {
-		OpenedAt: ($, { index }) => {
-			const item = $.props.items[index]
-			return item === undefined ? $.model : $.evolve({ open: true, index, zoomed: false }).emit(LightboxEvents.ViewedItem({ id: item.id }))
-		},
-		ChangedOpen: ($, { open }) => (open ? $.model : $.evolve({ open: false, zoomed: false }).run(HtmlCommand.focus(Thumb.at(String($.model.index)), silent))),
-		Went: ($, { index }) => {
-			const n = $.props.items.length
-			if (n === 0) return $.model
-			const i = ((index % n) + n) % n
-			return $.evolve({ index: i, zoomed: false, x: 0.5, y: 0.5 })
-				.emit(LightboxEvents.ViewedItem({ id: $.props.items[i]!.id }))
-				.run(HtmlCommand.scrollIntoView(StripThumb.at(String(i)), silent, { block: "nearest", inline: "nearest" }))
-		},
-		Swiped: ($, { by }) => {
-			const n = $.props.items.length
-			const i = (($.model.index + by) % n + n) % n
-			return n === 0 ? $.model : $.evolve({ index: i, zoomed: false }).emit(LightboxEvents.ViewedItem({ id: $.props.items[i]!.id }))
-		},
+		ChangedOpen: ($, { open }) => (open ? $.model : $.run(HtmlCommand.focus(Thumb.at(String($.model.index)), silent))),
+		Went: ($) => ($.props.items.length === 0 ? $.model : $.run(HtmlCommand.scrollIntoView(StripThumb.at(String($.model.index)), silent, { block: "nearest", inline: "nearest" }))),
 		PressedKey: ($, { key }) => {
-			const n = $.props.items.length
-			const k = inlineKey(key, $.reads.direction)
-			const go = (i: number) => {
-				const at = ((i % n) + n) % n
-				return $.evolve({ index: at, zoomed: false, x: 0.5, y: 0.5 }).emit(LightboxEvents.ViewedItem({ id: $.props.items[at]!.id }))
-			}
+			const items = $.props.items
+			const n = items.length
 			if (n === 0) return $.model
-			if (k === "ArrowRight") return go($.model.index + 1)
-			if (k === "ArrowLeft") return go($.model.index - 1)
-			if (k === "Home") return go(0)
-			if (k === "End") return go(n - 1)
+			const go = (i: number) => {
+				const at = wrapIndex(i, n)
+				return $.evolve({ index: at, zoomed: false, x: 0.5, y: 0.5 }).emit(LightboxEvents.ViewedItem({ id: items[at]!.id }))
+			}
+			if (key === "ArrowRight") return go($.model.index + 1)
+			if (key === "ArrowLeft") return go($.model.index - 1)
+			if (key === "Home") return go(0)
+			if (key === "End") return go(n - 1)
 			if (key === "+" || key === "=") return $.evolve({ zoomed: true })
 			if (key === "-" || key === "0") return $.evolve({ zoomed: false, x: 0.5, y: 0.5 })
 			// Left and Right stay for moving between pictures; Up and Down look around a zoomed one
@@ -306,9 +263,6 @@ export const Lightbox = Html.component({
 			if ($.model.zoomed && key === "ArrowDown") return $.evolve({ y: Math.min(1, $.model.y + 0.1) })
 			return $.model
 		},
-		ClickedStage: ($, { x, y }) => ($.model.zoomed ? $.evolve({ zoomed: false }) : $.evolve({ zoomed: true, x, y })),
-		MovedOnStage: ($, { x, y }) => ($.model.zoomed ? $.evolve({ x, y }) : $.model),
-		ClickedZoom: ($, { zoom }) => $.evolve({ zoomed: zoom, ...(zoom ? {} : { x: 0.5, y: 0.5 }) }),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -339,7 +293,7 @@ export const Lightbox = Html.component({
 				style: styles.dialog,
 				children: item === undefined
 					? []
-					: h.div.attrs({ tabindex: "-1", ...sx(styles.viewer) }).on("keydown", ({ key, editable }) => (!editable && (key.startsWith("Arrow") || key === "Home" || key === "End" || key === "+" || key === "=" || key === "-" || key === "0") ? LightboxMessage.PressedKey({ key }) : undefined), { preventDefault: true }).children(
+					: h.div.attrs({ tabindex: "-1", ...sx(styles.viewer) }).onMount(HearKeys({})).children(
 						h.div.attrs(sx(styles.bar)).children(
 							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(t(h, "lightbox.nOfN", { n: model.index + 1, n2: n })),
 							h.button

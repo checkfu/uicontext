@@ -1,10 +1,12 @@
 import * as Native from "@effect/ui-native/Native"
-import { Locator, Scene } from "effect/ui/testing"
 import { UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Locator, Play, Scene, Story, TestHost } from "effect/ui/testing"
+import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import type { FrameIconName } from "../../src/AppFrame.ts"
+import { LightboxCoreMessage, LightboxEvents, LightboxLogic, type LightboxProps } from "../../src/Lightbox.core.ts"
 import { Button } from "../../src/native/Button.ts"
+import { Lightbox } from "../../src/native/Lightbox.ts"
 import { Icon, type IconName, iconPaths, PathIcon } from "../../src/native/Icon.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { role, styleOf } from "./native.ts"
@@ -66,4 +68,66 @@ describe("native icons", () => {
 		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		expect(styleOf(pathOf(s, "check")).stroke).toBe(dark.color.fg)
 	})
+})
+
+// ---- Lightbox ---------------------------------------------------------------------------------------
+
+const photos: LightboxProps = {
+	label: "Photos of the flat",
+	items: ["Kitchen", "Hall", "Bedroom"].map((alt, i) => ({ id: `p${i}`, src: `https://example.com/${i}.jpg`, alt, width: 1200, height: 900, ...(i === 0 ? { caption: "Morning light", credit: "Ana Ruiz" } : {}) })),
+}
+
+const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
+	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
+
+describe("lightbox core", () => {
+	it("opens a picture, goes round the ends, and zooms where it was pressed", () => {
+		const s = Story.start(LightboxLogic, photos)
+		s.send(LightboxCoreMessage.OpenedAt({ index: 2 })).emitted(LightboxEvents.ViewedItem({ id: "p2" }))
+		s.send(LightboxCoreMessage.Swiped({ by: 1 })).emitted(LightboxEvents.ViewedItem({ id: "p0" }))
+		s.send(LightboxCoreMessage.Went({ index: -1 })).emitted(LightboxEvents.ViewedItem({ id: "p2" }))
+		expect(s.model.index).toBe(2)
+		s.send(LightboxCoreMessage.ClickedStage({ x: 0.2, y: 0.8 }))
+		expect(s.model).toMatchObject({ zoomed: true, x: 0.2, y: 0.8 })
+		s.send(LightboxCoreMessage.Went({ index: 0 })).emitted(LightboxEvents.ViewedItem({ id: "p0" }))
+		expect(s.model.zoomed).toBe(false)
+		s.send(LightboxCoreMessage.ChangedOpen({ open: false }))
+		expect(s.model.open).toBe(false)
+	})
+})
+
+describe("lightbox on native", () => {
+	it("a thumbnail opens the viewer; the strip, a swipe and Back move and close", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Lightbox, photos)
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+				yield* play.fire(role("imagebutton", { name: "Hall, open full size" }), "press", { x: 0, y: 0 })
+				yield* play.expect(Locator.tag("modal")).toExist()
+				yield* play.expect(Locator.text("2 of 3")).toExist()
+				yield* play.expect(role("image", { name: "Hall" })).toExist()
+				yield* play.fire(role("button", { name: "1: Kitchen" }), "press", { x: 0, y: 0 })
+				yield* play.expect(Locator.text("Morning light")).toExist()
+				yield* play.expect(Locator.text("Ana Ruiz")).toExist()
+				yield* play.fire(role("image", { name: "Kitchen" }), "panEnd", { x0: 300, y0: 400, moveX: 100, moveY: 410, dx: -200, dy: 10, vx: -1, vy: 0, numberActiveTouches: 0 })
+				yield* play.expect(Locator.text("2 of 3")).toExist()
+				yield* play.fire(role("button", { name: "Zoom in" }), "press", { x: 0, y: 0 })
+				expect(play.root.model()?.zoomed).toBe(true)
+				yield* play.expect(role("button", { name: "Zoom out" })).toExist()
+				yield* play.fire(Locator.tag("modal"), "requestClose", {})
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+			}),
+		))
+
+	it("a press on the picture zooms in at that point", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Lightbox, photos)
+				yield* play.fire(role("imagebutton", { name: "Kitchen, open full size" }), "press", { x: 0, y: 0 })
+				const stage = role("image", { name: "Kitchen" })
+				yield* play.fire(stage, "layout", { layout: { x: 0, y: 100, width: 400, height: 600 } })
+				yield* play.fire(stage, "press", { x: 100, y: 400 })
+				expect(play.root.model()).toMatchObject({ zoomed: true, x: 0.25, y: 0.5 })
+			}),
+		))
 })
