@@ -18823,6 +18823,11 @@
           "target": "~/src/ui/uicontext/components/schedule/Booking.ts"
         },
         {
+          "path": "src/schedule/BookingType.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/BookingType.ts"
+        },
+        {
           "path": "src/schedule/Ics.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/Ics.ts"
@@ -36236,6 +36241,11 @@
           "target": "~/src/ui/uicontext/components/schedule/Booking.ts"
         },
         {
+          "path": "src/schedule/BookingType.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/BookingType.ts"
+        },
+        {
           "path": "src/schedule/EventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/EventDetails.ts"
@@ -48750,6 +48760,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/schedule/BookingType.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/BookingType.ts"
+        },
+        {
           "path": "src/templates/scheduling/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/App.ts"
@@ -48758,6 +48773,11 @@
           "path": "src/templates/scheduling/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/agent.ts"
+        },
+        {
+          "path": "src/templates/scheduling/components/booking.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/components/booking.ts"
         },
         {
           "path": "src/templates/scheduling/domain/Scheduling.ts",
@@ -53061,6 +53081,303 @@
           "path": "src/templates/email/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "scheduling-native",
+      "type": "registry:item",
+      "title": "Scheduling for the native",
+      "description": "The scheduling template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Toast.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/appFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/pageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AppFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
+        },
+        {
+          "path": "src/native/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/CountBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/TabBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/schedule/Availability.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Availability.ts"
+        },
+        {
+          "path": "src/schedule/BookingType.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/BookingType.ts"
+        },
+        {
+          "path": "src/schedule/Events.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/Events.ts"
+        },
+        {
+          "path": "src/templates/scheduling/components/booking.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/components/booking.ts"
+        },
+        {
+          "path": "src/templates/scheduling/domain/Scheduling.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/domain/Scheduling.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/App.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/commands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/commands.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/main.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/Agenda.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/Agenda.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/Availability.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/Availability.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/Book.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/Book.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/BookingPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/BookingPages.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/Bookings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/Bookings.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/Cancel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/Cancel.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/time.ts"
+        },
+        {
+          "path": "src/templates/scheduling/queries/ListAvailability.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListAvailability.ts"
+        },
+        {
+          "path": "src/templates/scheduling/queries/ListBookings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListBookings.ts"
+        },
+        {
+          "path": "src/templates/scheduling/queries/ListEventTypes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListEventTypes.ts"
+        },
+        {
+          "path": "src/templates/scheduling/queries/ListEvents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListEvents.ts"
+        },
+        {
+          "path": "src/templates/scheduling/queries/ListPeople.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListPeople.ts"
+        },
+        {
+          "path": "src/templates/scheduling/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/routes.ts"
+        },
+        {
+          "path": "src/templates/scheduling/services/Scheduling.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/services/Scheduling.ts"
+        },
+        {
+          "path": "src/templates/scheduling/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/services/seed.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",

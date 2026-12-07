@@ -11,7 +11,11 @@ import { me, queueOrder, statusLabel } from "../../src/templates/helpdesk/domain
 import { HelpdeskNative } from "../../src/templates/helpdesk/native/App.ts"
 import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk } from "../../src/templates/helpdesk/services/Helpdesk.ts"
-import { sampleNow } from "../../src/templates/shared/clock.ts"
+import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
+import { pageOf, slotsOf } from "../../src/templates/scheduling/native/screens/Book.ts"
+import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
+import { Scheduling } from "../../src/templates/scheduling/services/Scheduling.ts"
+import { sampleClock, sampleNow } from "../../src/templates/shared/clock.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TablesNative } from "../../src/templates/tables/native/App.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
@@ -129,5 +133,37 @@ describe("tables on native", () => {
 				yield* play.expect(role("button", { name: "Title: New company. Edit" })).toExist()
 			}),
 			{ routes: TablesRoute },
+		))
+})
+
+/** The first open time on the sample's Intro call page. */
+const firstSlot = await Effect.gen(function* () {
+	const s = yield* Scheduling
+	const now = new Date(yield* sampleClock).toISOString()
+	const page = pageOf({ _tag: "Page", host: "esther", type: "intro" }, { types: yield* s.types, people: yield* s.people, availability: yield* s.availability, bookings: yield* s.bookings })!
+	return [...slotsOf(page, yield* s.events, now).values()][0]![0]!
+}).pipe(Effect.provide(Scheduling.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("scheduling on native", () => {
+	it("picks a time on a booking page, books it, and sees it in bookings", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* play.fire(role("tab", { name: "Booking pages" }), "press", press)
+				yield* play.fire(Locator.testId("type-intro"), "press", press)
+				yield* play.expect(role("heading", { name: "Intro call" })).toExist()
+				yield* play.fire(Locator.testId("book-submit"), "press", press)
+				yield* play.expect(Locator.text("Pick a time.")).toExist()
+				yield* play.fire(Locator.testId(`slot-${firstSlot.start}`), "press", press)
+				yield* play.fire(Locator.testId("book-submit"), "press", press)
+				yield* play.expect(Locator.text("Add your name.")).toExist()
+				yield* play.fire(Locator.testId("book-name"), "input", { value: "Ada Lovelace" })
+				yield* play.fire(Locator.testId("book-email"), "input", { value: "ada@example.com" })
+				yield* play.fire(Locator.testId("book-submit"), "press", press)
+				yield* play.expect(Locator.text("Booked")).toExist()
+				yield* play.expect(role("heading", { name: /^Upcoming/u })).toExist()
+				yield* play.expect(Locator.text("Ada Lovelace")).toExist()
+			}),
+			{ routes: SchedulingRoute },
 		))
 })

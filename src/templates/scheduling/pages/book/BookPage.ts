@@ -8,10 +8,10 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
-import { expandEvents, millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
-import { BookingTag, CalendarTag, type EventTypeRecord, type Person, type ScheduleEvent } from "../../domain/Scheduling.ts"
+import { BookingTag, CalendarTag } from "../../domain/Scheduling.ts"
+import { busyOf, typeOf } from "../../components/booking.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
@@ -61,18 +61,7 @@ export const publicStyles = stylex.create({
 	foot: { marginBlockStart: space.xl, fontSize: font.xs, color: color.faint, textAlign: "center" },
 })
 
-/** The host and the event type a link names, or why there's nothing to book. */
-export const typeOf = (types: ReadonlyArray<EventTypeRecord>, people: ReadonlyArray<Person>, host: string, slug: string) => {
-	const type = types.find((t) => t.host === host && t.slug === slug)
-	const person = people.find((p) => p.id === host)
-	return type === undefined || person === undefined ? null : { type, person }
-}
-
-/** The host's busy time for the next few months: what a slot must stay clear of. */
-export const busyOf = (events: ReadonlyArray<ScheduleEvent>, host: string, now: string) =>
-	expandEvents(events.filter((e) => e.calendar === host && e.free !== true), now, new Date(millis(now) + 120 * 86_400_000).toISOString())
-		.filter((o) => o.allDay !== true)
-		.map((o) => ({ start: o.start, end: o.end }))
+export { busyOf, typeOf }
 
 export const BookPageNoDeps = Html.component({
 	name: "BookPage",

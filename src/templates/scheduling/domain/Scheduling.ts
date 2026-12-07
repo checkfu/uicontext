@@ -1,7 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Availability } from "../../../schedule/Availability.ts"
-import { BookingDetails, BookingType } from "../../../schedule/Booking.ts"
+import { BookingDetails, BookingType } from "../../../schedule/BookingType.ts"
 import { EventColor, ScheduleEvent } from "../../../schedule/Events.ts"
 
 // A team's calendars and its public booking pages. People have calendars of events and weekly
