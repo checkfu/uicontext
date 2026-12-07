@@ -119,6 +119,11 @@ export const unknownEntries = (
 		return [{ entry, suggestion: near === undefined ? `${component}.*` : `${component}.${near}` }]
 	})
 
+// a plain function, not Effect code: this is a browser callback that runs once the page's scripts have loaded
+const afterLoad = (run: () => void) => {
+	setTimeout(run, 0)
+}
+
 /** Says, once, which allow-list entries match nothing an agent could reach. */
 const warnUnknown = (allow: AllowList) => {
 	for (const { entry, suggestion } of unknownEntries(allow)) {
@@ -466,7 +471,7 @@ export const layer = (options: {
 			const policy = yield* AgentPolicy
 			// once the page's code has loaded, so the contracts it declares are known
 			if (typeof window !== "undefined") {
-				if (document.readyState === "complete") setTimeout(() => warnUnknown(options.allow), 0)
+				if (document.readyState === "complete") afterLoad(() => warnUnknown(options.allow))
 				else window.addEventListener("load", () => warnUnknown(options.allow), { once: true })
 			}
 			yield* WebMcp.register(

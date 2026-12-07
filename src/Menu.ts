@@ -7,7 +7,7 @@ import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, icon, space, stroke } from "./tokens.stylex.ts"
-import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, radioValue } from "./Menu.core.ts"
+import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue } from "./Menu.core.ts"
 
 export { eventOf, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
 
