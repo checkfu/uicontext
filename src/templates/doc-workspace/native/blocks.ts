@@ -8,19 +8,16 @@ import { themed, themeOf } from "../../../native/Theme.ts"
 import { type Collection, schemaOf } from "../domain/Doc.ts"
 
 // A page's blocks drawn for reading on a phone: headings, lists, to-dos, quotes, callouts, code,
-// pictures, and a database as its records. A to-do ticks in place; in edit mode a text block is a
-// button that opens it for editing. Inline marks show; mentions and links read in the accent color.
+// pictures, and a database as its records. A to-do ticks in place. Inline marks show; mentions and
+// links read in the accent color. Editing is the kit's native Editor.
 
 export interface BlocksOptions<M> {
 	readonly blocks: ReadonlyArray<Block>
 	readonly collections: Readonly<Record<string, Collection>>
 	/** toggles the reader opened */
 	readonly open: ReadonlyArray<string>
-	/** text blocks become buttons that open them for editing */
-	readonly editing: boolean
 	readonly onTick: (block: string, checked: boolean) => M
 	readonly onToggle: (block: string) => M
-	readonly onEdit: (block: string) => M
 	/** a page linked from an embed or a database's record */
 	readonly onOpen: (page: string) => M
 }
@@ -47,7 +44,6 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.muted },
 	record: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	pressed: { backgroundColor: t.color.hover },
-	editable: { borderRadius: t.corner.control, marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm },
 	link: { color: t.color.accent },
 	bold: { fontWeight: t.weight.semibold },
 	italic: { fontStyle: "italic" },
@@ -88,17 +84,16 @@ const hidden = (blocks: ReadonlyArray<Block>, open: ReadonlyArray<string>) => {
 	return out
 }
 
-const textTypes = new Set(["paragraph", "heading1", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code"])
 
 export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
-	const { blocks, editing } = options
+	const { blocks } = options
 	const numbers = numbering(blocks)
 	const skip = hidden(blocks, options.open)
 
 	const text = (block: Block, style: object) =>
-		h.text.style({ ...s.body, ...style }).prop("selectable", !editing).children(...runs(h, s, block.content))
+		h.text.style({ ...s.body, ...style }).prop("selectable", true).children(...runs(h, s, block.content))
 
 	const draw = (block: Block) => {
 		const pad = { marginStart: indentOf(block) * theme.space.xl }
@@ -178,17 +173,6 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 	}
 
 	return h.view.style(s.blocks).children(
-		...blocks.filter((block) => !skip.has(block.id)).map((block) => {
-			const drawn = draw(block)
-			return editing && textTypes.has(block.type) && block.type !== "todo"
-				? Pressable(h, { onPress: options.onEdit(block.id), props: { pressedStyle: s.pressed } })
-					.key(block.id)
-					.style(s.editable)
-					.prop("role", "button")
-					.prop("accessibilityLabel", `Edit: ${plainText(block.content) || "empty line"}`)
-					.prop("testID", `block-${block.id}`)
-					.children(drawn)
-				: h.view.key(block.id).children(drawn)
-		}),
+		...blocks.filter((block) => !skip.has(block.id)).map((block) => h.view.key(block.id).children(draw(block))),
 	)
 }

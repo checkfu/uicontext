@@ -62345,6 +62345,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -62358,11 +62363,6 @@
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
-        },
-        {
-          "path": "src/Menu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -62495,14 +62495,14 @@
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
         },
         {
-          "path": "src/locale/en/composer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
-        },
-        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -62580,11 +62580,6 @@
           "target": "~/src/ui/uicontext/components/native/Comments.ts"
         },
         {
-          "path": "src/native/Composer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Composer.ts"
-        },
-        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -62593,6 +62588,11 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Editor.ts"
         },
         {
           "path": "src/native/EmptyState.ts",
@@ -62608,11 +62608,6 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
-        },
-        {
-          "path": "src/native/Menu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/QueryView.ts",
