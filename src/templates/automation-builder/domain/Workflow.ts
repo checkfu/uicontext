@@ -1,11 +1,11 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
+import { ProposedChange } from "../../../domain/Proposal.ts"
 import type { Actor } from "../../../domain/Actor.ts"
-import { FlowStepKind } from "../../../FlowDiagram.ts"
-import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHolds } from "../../../StepPanel.ts"
-import { RunStep, RunSummary } from "../../../Runs.ts"
-import { ConversationMessage } from "../../../Conversation.ts"
+import { FlowStepKind } from "../../../domain/Flow.ts"
+import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHolds } from "../../../domain/Conditions.ts"
+import { RunStep, RunSummary } from "../../../domain/Run.ts"
+import { ConversationMessage } from "../../../Conversation.core.ts"
 import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
 
 // The workflow builder's nouns. A workflow is a trigger and the steps after it; a paths step

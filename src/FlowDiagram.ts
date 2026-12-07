@@ -13,6 +13,7 @@ import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
+import { FlowStepKind } from "./domain/Flow.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Tip } from "./Tip.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -53,21 +54,7 @@ export type FlowStepStatus = typeof FlowStepStatus.Type
 export const FlowStepAction = Schema.Literals(["move", "remove", "duplicate", "disable"])
 export type FlowStepAction = typeof FlowStepAction.Type
 
-/** What a step is: the trigger, an app's action or search, or one of the product's own tools. */
-export const FlowStepKind = Schema.Literals([
-	"trigger",
-	"action",
-	"search",
-	"filter",
-	"paths",
-	"loop",
-	"delay",
-	"formatter",
-	"code",
-	"approval",
-	"ai",
-])
-export type FlowStepKind = typeof FlowStepKind.Type
+export { FlowStepKind } from "./domain/Flow.ts"
 
 export interface FlowStep {
 	readonly id: string

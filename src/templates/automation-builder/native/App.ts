@@ -1,0 +1,157 @@
+import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
+import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { Toaster } from "../../../native/Toast.ts"
+import { localeSource } from "../../../locale/key.ts"
+import { clock, sampleNow } from "../../shared/clock.ts"
+import { builder } from "../domain/Workflow.ts"
+import { GetRun } from "../queries/GetRun.ts"
+import { GetWorkflow } from "../queries/GetWorkflow.ts"
+import { ListConnections } from "../queries/ListConnections.ts"
+import { ListFolders } from "../queries/ListFolders.ts"
+import { ListHistory } from "../queries/ListHistory.ts"
+import { ListRuns } from "../queries/ListRuns.ts"
+import { ListWorkflows } from "../queries/ListWorkflows.ts"
+import { folderHref, historyHref, homeHref, WorkflowRoute } from "../routes.ts"
+import { WorkflowsLive } from "../services/Workflows.ts"
+import { ReplayRun, SetWorkflowOn, TestWorkflow } from "./commands.ts"
+import { RunList } from "./screens/RunList.ts"
+import { RunScreen } from "./screens/RunScreen.ts"
+import { WorkflowList } from "./screens/WorkflowList.ts"
+import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
+
+// The workflow builder on a phone: a stack of screens over the same routes, queries and service as
+// the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
+// a run's steps. The tab bar holds Workflows and Run history, and the drawer the folders. On a phone
+// you watch workflows: turn one on or off, run a test, replay a failed run. Building and setting up
+// steps stays in the browser's editor.
+
+const BuilderMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(WorkflowRoute) },
+	Ticked: { now: Schema.String },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+})
+
+const BuilderModel = Schema.Struct({
+	stack: RouterStack.Stack(WorkflowRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+})
+
+const topOf = (stack: RouterStack.Stack<WorkflowRoute>) => stack[stack.length - 1]!.route
+
+/** The link a route lights up, in the drawer and the tab bar. */
+const currentLink = (route: WorkflowRoute): string | undefined => {
+	switch (route._tag) {
+		case "Workflows": return route.search.folder === undefined ? "all" : `folder:${route.search.folder}`
+		case "History": return route.search.status === "failed" ? "failed" : "history"
+		default: return undefined
+	}
+}
+
+const BuilderShell = Native.component({
+	name: "AutomationBuilderShell",
+	props: Schema.Struct({ stack: RouterStack.Stack(WorkflowRoute) }),
+	model: BuilderModel,
+	message: BuilderMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: {
+		workflows: { query: ListWorkflows, args: () => ({}) },
+		folders: { query: ListFolders, args: () => ({}) },
+	},
+}).make({
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
+	update: {
+		// a link from the drawer closes it as the screen changes
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(WorkflowRoute, stack, navigation), drawer: false }),
+		Ticked: ($, { now }) => $.evolve({ now }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		Opened: ($, { href }) => Option.match(WorkflowRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(WorkflowRoute, route).pipe(Command.asNoop)) }),
+	},
+	subscriptions: ({ model }) => [
+		RouterStack.subscription(WorkflowRoute, model.stack, (navigation) => BuilderMessage.Navigated({ navigation })),
+		clock((now) => BuilderMessage.Ticked({ now })),
+	],
+	view: (h, model) => {
+		const top = topOf(model.stack)
+		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
+		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
+		const failing = workflows.reduce((n, w) => n + w.failing, 0)
+		const places: FrameSection = { items: [
+			{ id: "all", label: "Workflows", href: homeHref(), icon: "flow" },
+			{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
+		] }
+		const sections: ReadonlyArray<FrameSection> = [
+			{ items: [...places.items, ...(failing === 0 ? [] : [{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell" as const, count: failing }])] },
+			{ label: "Folders", items: folders.map((f) => ({ id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length })) },
+		]
+		const title = (route: WorkflowRoute): string => {
+			switch (route._tag) {
+				case "Workflows": return folders.find((f) => f.id === route.search.folder)?.name ?? "Workflows"
+				case "History": return route.search.status === "failed" ? "Failed runs" : "Run history"
+				case "Workflow": return workflows.find((w) => w.id === route.params.id)?.title ?? "Workflow"
+				case "Runs": return "Runs"
+				case "Run": return "Run"
+				default: return "Workflows"
+			}
+		}
+		return Toaster(h, {
+			children: [
+				AppFrame(h, {
+					app: { name: "Relay", mark: "R", href: homeHref() },
+					sections,
+					tabBar: places.items,
+					current: currentLink(top),
+					title: title(top),
+					account: { name: builder.name, meta: "Workspace" },
+					navigate: (href) => BuilderMessage.Opened({ href }),
+					drawer: { open: model.drawer, onOpenChange: (open) => BuilderMessage.ChangedDrawer({ open }) },
+					...(model.stack.length > 1 ? { back: { onPress: BuilderMessage.PressedBack() } } : {}),
+					main: Stack(h, {
+						entries: model.stack,
+						screen: (s, { route }) => {
+							const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now: model.now } })
+							return WorkflowRoute.match(route, {
+								Workflows: ({ search }) => list(search.folder ?? null),
+								Workflow: ({ params }) => WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now: model.now } }),
+								Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now: model.now } }),
+								Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now: model.now } }),
+								History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now: model.now } }),
+								// templates and connections stay in the browser for now: a phone shows the workflows
+								Templates: () => list(null),
+								Connections: () => list(null),
+								NotFound: () => list(null),
+							})
+						},
+					}),
+				}),
+			],
+		})
+	},
+})
+
+const BuilderNoDeps = Native.component({
+	name: "AutomationBuilderNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(WorkflowRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => BuilderShell(h, { props: { stack: h.props.stack } }) }),
+})
+
+const services = Layer.mergeAll(
+	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListRuns.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
+	SetWorkflowOn.layer, TestWorkflow.layer, ReplayRun.layer,
+)
+
+/** The root for a native entry: the stack comes from the Router the entry provides. */
+export const AutomationBuilderNative = BuilderNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(WorkflowsLive))))

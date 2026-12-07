@@ -1,0 +1,140 @@
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Badge } from "../../../../native/Badge.ts"
+import { Button } from "../../../../native/Button.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { Switch } from "../../../../native/Switch.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { appOf } from "../../domain/Apps.ts"
+import { numbering, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { ListConnections } from "../../queries/ListConnections.ts"
+import { ListRuns } from "../../queries/ListRuns.ts"
+import { runRoute, WorkflowRoute } from "../../routes.ts"
+import { SetWorkflowOn, TestWorkflow } from "../commands.ts"
+import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
+
+// One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
+// a run meets them, each with its app and anything it still needs. The steps are read here; setting
+// one up is done in the browser's editor.
+
+const WorkflowMessage = UiSchema.TaggedEnum({
+	Toggled: { on: Schema.Boolean },
+	SettledToggle: { on: Schema.Boolean },
+	FailedToggle: { reason: Schema.String },
+	PressedTest: {},
+	Tested: { run: Schema.String },
+	FailedTest: {},
+	PressedRuns: {},
+	PressedRun: { run: Schema.String },
+})
+
+const styles = themed((t) => ({
+	head: { padding: t.space.xl, gap: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	description: { ...t.type.body, color: t.color.muted },
+	step: { flexDirection: "row", gap: t.space.md, paddingVertical: t.space.md, paddingEnd: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	number: { ...t.type.meta, width: 36, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
+	stepText: { flex: 1, minWidth: 0, gap: 2 },
+	path: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.sm, paddingEnd: t.space.xl },
+	off: { opacity: 0.5 },
+} as const))
+
+/** Every step and path, depth first, with how deep it sits. */
+type Line = { readonly kind: "step"; readonly step: Step; readonly depth: number } | { readonly kind: "path"; readonly id: string; readonly label: string; readonly depth: number }
+const lines = (steps: ReadonlyArray<Step>, depth = 0): ReadonlyArray<Line> =>
+	steps.flatMap((step): ReadonlyArray<Line> => [
+		{ kind: "step", step, depth },
+		...step.paths.flatMap((p): ReadonlyArray<Line> => [
+			...(step.kind === "loop" ? [] : [{ kind: "path" as const, id: p.id, label: p.label, depth: depth + 1 }]),
+			...lines(p.steps, depth + 1),
+		]),
+	])
+
+export const WorkflowScreen = Native.component({
+	name: "WorkflowScreen",
+	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	model: Schema.Struct({ busy: Schema.Boolean }),
+	message: WorkflowMessage,
+	reads: { theme: themeSource },
+	queries: {
+		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
+		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },
+		connections: { query: ListConnections, args: () => ({}) },
+	},
+}).make({
+	init: () => ({ busy: false }),
+	update: {
+		Toggled: ($, { on }) =>
+			$.run(SetWorkflowOn.make({ id: $.props.id, on }).pipe(Command.match({
+				onSuccess: () => WorkflowMessage.SettledToggle({ on }),
+				onFailure: (e) => WorkflowMessage.FailedToggle({ reason: e._tag === "NeverPublished" ? "Publish it in the browser first." : "This workflow no longer exists." }),
+			}))),
+		SettledToggle: ($, { on }) => $.send(ToastProvider, showToast({ id: `on:${$.props.id}:${on}`, title: on ? "Workflow on" : "Workflow off", variant: "success" })),
+		FailedToggle: ($, { reason }) => $.send(ToastProvider, showToast({ id: `on-failed:${$.props.id}`, title: "Couldn't change it", description: reason, variant: "danger" })),
+		PressedTest: ($) =>
+			$.evolve({ busy: true }).run(TestWorkflow.make({ id: $.props.id, at: $.props.now }).pipe(Command.match({
+				onSuccess: (run) => WorkflowMessage.Tested({ run: run.id }),
+				onFailure: () => WorkflowMessage.FailedTest(),
+			}))),
+		Tested: ($, { run }) => $.evolve({ busy: false }).run(Router.push(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
+		FailedTest: ($) => $.evolve({ busy: false }).send(ToastProvider, showToast({ id: `test-failed:${$.props.id}`, title: "Couldn't run the test", variant: "danger" })),
+		PressedRuns: ($) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)),
+		PressedRun: ($, { run }) => $.run(Router.push(WorkflowRoute, runRoute($.props.id, run)).pipe(Command.asNoop)),
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = { ...shared(theme), ...styles(theme) }
+		const result = h.queries.workflow
+		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 200 })))
+		if (!AsyncResult.isSuccess(result)) {
+			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "WorkflowNotFound")
+			return h.view.style(s.screen).children(EmptyState(h, missing ? { title: "This workflow is gone", hint: "It may have been deleted." } : { title: "Couldn't load this workflow", hint: "Check your connection and go back." }))
+		}
+		const workflow = result.value
+		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
+		const connections = AsyncResult.getOrElse(h.queries.connections, () => [])
+		const numbers = numbering(workflow.steps)
+		const published = workflow.live !== null
+		const indent = (depth: number) => ({ paddingStart: depth * 16 })
+		const drawn = lines(workflow.steps).map((line) => {
+			if (line.kind === "path") return h.text.key(line.id).style({ ...s.path, paddingStart: 52 + line.depth * 16 }).prop("role", "heading").children(`${numbers.get(line.id) ?? ""} ${line.label}`)
+			const step = line.step
+			const app = appOf(step.app)
+			const problem = problemOf(step, workflow.steps, connections)
+			const meta = [app?.name, step.disabled ? "Off" : undefined].filter((x) => x !== undefined).join(" · ")
+			return h.view.key(step.id).style({ ...s.step, ...(step.disabled ? s.off : {}) })
+				.prop("accessible", true)
+				.prop("accessibilityLabel", [`Step ${numbers.get(step.id) ?? ""}`, titleOf(step), meta, problem].filter((x) => x !== undefined && x !== "").join(". "))
+				.prop("testID", `step-${step.id}`)
+				.children(
+					h.text.style({ ...s.number, ...indent(line.depth), width: 36 + line.depth * 16 }).children(numbers.get(step.id) ?? ""),
+					h.view.style(s.stepText).children(
+						h.text.style(s.title).children(titleOf(step)),
+						meta === "" ? null : h.text.style(s.meta).children(meta),
+						problem === undefined ? null : h.text.style(s.danger).children(problem),
+					),
+				)
+		})
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			h.view.style(s.head).children(
+				h.text.style(s.heading).prop("role", "heading").children(workflow.title),
+				workflow.description === "" ? null : h.text.style(s.description).children(workflow.description),
+				published
+					? Switch(h, { label: "On", description: workflow.status === "on" ? "Runs each time its trigger fires." : "Its trigger is ignored while off.", checked: workflow.status === "on", onToggle: (on) => WorkflowMessage.Toggled({ on }), testID: "workflow-on" })
+					: h.view.style(s.actions).children(Badge(h, { label: "Draft", tone: "info", size: "sm" }), h.text.style(s.note).children("Publish it in the browser to turn it on.")),
+				h.view.style(s.actions).children(Button(h, { label: "Run a test", busy: model.busy, busyLabel: "Testing…", onPress: WorkflowMessage.PressedTest(), testID: "run-test" })),
+			),
+			h.text.style(s.section).prop("role", "heading").children("Latest runs"),
+			runs.length === 0
+				? h.text.style({ ...s.note, paddingHorizontal: 20 }).children("No runs yet.")
+				: h.view.children(...runs.slice(0, 3).map((run) => h.view.key(run.id).children(Row(h, { title: runMeta(run, h.props.now), end: RunBadge(h, run), onPress: WorkflowMessage.PressedRun({ run: run.id }), label: `${run.statusLabel ?? runWords[run.status]}. ${runMeta(run, h.props.now)}` })))),
+			runs.length > 3 ? Row(h, { title: `All runs (${runs.length})`, onPress: WorkflowMessage.PressedRuns(), testID: "all-runs" }) : null,
+			h.text.style(s.section).prop("role", "heading").children("Steps"),
+			h.view.children(...drawn),
+		)
+	},
+})

@@ -7,6 +7,10 @@ import { describe, expect, it } from "vitest"
 import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
 import { AnalyticsRoute } from "../../src/templates/analytics/routes.ts"
 import { Analytics } from "../../src/templates/analytics/services/Analytics.ts"
+import { needsLook } from "../../src/templates/automation-builder/domain/Workflow.ts"
+import { AutomationBuilderNative } from "../../src/templates/automation-builder/native/App.ts"
+import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
+import { Workflows } from "../../src/templates/automation-builder/services/Workflows.ts"
 import { layerFacts } from "../../src/templates/design-tool/domain/Design.ts"
 import { DesignToolNative } from "../../src/templates/design-tool/native/App.ts"
 import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
@@ -220,5 +224,64 @@ describe("whiteboard on a phone", () => {
 				expect(transform()).toEqual(before)
 			}),
 			{ routes: BoardRoute },
+		))
+})
+
+// ---- Workflow builder ---------------------------------------------------------------------------------
+
+/** The sample workspace's first failed run that waits for someone, and its workflow. */
+const failed = await Effect.gen(function* () {
+	const workflows = yield* Workflows
+	return (yield* workflows.history).find((e) => needsLook(e.run))!
+}).pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("automation builder on a phone", () => {
+	it("opens a workflow, turns it off, runs a test and reads its steps", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.expect(role("heading", { name: "Workflows" })).toExist()
+				yield* play.fire(Locator.testId("workflow-row-pipeline-digest"), "press", press)
+				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
+				yield* play.expect(Locator.testId("step-weekly")).toExist()
+				yield* play.fire(role("switch", { name: "On" }), "change", { checked: false })
+				yield* play.expect(Locator.text("Workflow off")).toExist()
+				yield* play.fire(Locator.testId("run-test"), "press", press)
+				yield* play.expect(role("heading", { name: "Run" })).toExist()
+				yield* play.expect(Locator.testId("run-step-weekly")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("a draft can't be turned on from the phone and says where to publish it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(Locator.testId("workflow-row-lead-intake"), "press", press)
+				yield* play.expect(Locator.text("Publish it in the browser to turn it on.")).toExist()
+				yield* play.expect(role("switch", { name: "On" })).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
+		))
+
+	it("finds a failed run in the history and replays it", () =>
+		run(
+			Effect.gen(function* () {
+				expect(failed).toBeDefined()
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				yield* play.fire(role("tab", { name: /^Run history/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Run history" })).toExist()
+				yield* play.fire(role("radio", { name: /^Failed/u }), "press", press)
+				yield* play.fire(Locator.testId(`run-row-${failed.run.id}`), "press", press)
+				yield* play.expect(role("heading", { name: "Run" })).toExist()
+				yield* play.fire(Locator.testId("replay"), "press", press)
+				// the replay takes the run's place, so Back leads to the failed runs, where it no longer waits
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Failed runs" })).toExist()
+				yield* play.expect(Locator.testId(`run-row-${failed.run.id}`)).toBeAbsent()
+			}),
+			{ routes: WorkflowRoute },
 		))
 })

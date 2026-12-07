@@ -13,15 +13,14 @@ import { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { Amount, formatAmount } from "./domain/Format.ts"
+import { formatAmount } from "./domain/Format.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime, formatDuration } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { type Step, AgentPlan } from "./AgentPlan.ts"
-import { Actor } from "./domain/Actor.ts"
-import { Outcome, refusalOf } from "./domain/Outcome.ts"
-import { isLive, RunStatus } from "./domain/Run.ts"
+import { refusalOf } from "./domain/Outcome.ts"
+import { isLive, RunStatus, RunStep, RunSummary } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
 import { labels, localeOf, localeSource, timeZoneOf, withLocale } from "./Locale.ts"
@@ -38,45 +37,7 @@ type LabelKey = keyof typeof english
 
 export { RunStatus }
 
-export const RunAction = Schema.Literals(["replay", "replayFromStart", "replayFromStep", "stop", "delete"])
-export type RunAction = typeof RunAction.Type
-
-export const RunSummary = Schema.Struct({
-	id: Schema.String,
-	/** what ran: "Morning digest", "New lead → CRM" */
-	title: Schema.String,
-	status: RunStatus,
-	/** the product's word for the status: "Needs action", "Halted", "Errored" */
-	statusLabel: Schema.optional(Schema.String),
-	/** the badge's tone when the label overrides the status, such as a succeeded run shown as Degraded */
-	statusTone: Schema.optional(Tone),
-	/** why it failed, was skipped or stopped: "Rate limit exceeded", "Stopped by Ada" */
-	reason: Schema.optional(Schema.String),
-	/** what started it: "Schedule", "Webhook", "Mentioned in #support" */
-	trigger: Schema.optional(Schema.String),
-	/** who asked, when an agent ran for someone */
-	onBehalfOf: Schema.optional(Actor),
-	/** ISO 8601 */
-	startedAt: Schema.String,
-	durationMs: Schema.optional(Schema.Number),
-	cost: Schema.optional(Amount),
-	/** the version it ran: "v12" */
-	version: Schema.optional(Schema.String),
-	/** a test run, labelled as such */
-	test: Schema.optional(Schema.Boolean),
-	replayCount: Schema.optional(Schema.Number),
-	/** rows with the same group sit under one heading, in the order they first appear: "Version 12" */
-	group: Schema.optional(Schema.String),
-	/** the run's own page (its session, task or chat turn); otherwise the row emits RequestedOpen */
-	href: Schema.optional(Schema.String),
-	/** replaying it repeats outward actions (messages, writes, charges): a person confirms */
-	sideEffects: Schema.optional(Schema.Boolean),
-	/** what this person may do to this run */
-	can: Schema.Array(RunAction),
-	/** the app's answer to the last request on this run; a refusal shows its reason */
-	outcome: Schema.optional(Outcome),
-})
-export type RunSummary = typeof RunSummary.Type
+export { RunAction, RunStep, RunSummary } from "./domain/Run.ts"
 
 const statusTone: Record<RunStatus, Tone> = {
 	queued: "neutral",
@@ -804,26 +765,6 @@ export const RunHistory = Html.component({
 // RunDetail
 // ---------------------------------------------------------------------------
 
-export const RunStep = Schema.Struct({
-	id: Schema.String,
-	title: Schema.String,
-	status: RunStatus,
-	/** it didn't run again: it succeeded with an earlier run's result */
-	reused: Schema.optional(Schema.Boolean),
-	/** why it failed, was refused or skipped; the link opens the setting that would allow it */
-	reason: Schema.optional(Schema.String),
-	reasonHref: Schema.optional(Schema.String),
-	/** why it happened and what usually fixes it, in plain words: "The CRM allows 100 requests a minute; this import sent 340." */
-	why: Schema.optional(Schema.String),
-	durationMs: Schema.optional(Schema.Number),
-	cost: Schema.optional(Amount),
-	/** already formatted, often JSON */
-	input: Schema.optional(Schema.String),
-	output: Schema.optional(Schema.String),
-	/** what would fix a failed step, as a button: "Reconnect the account", "Open the step" */
-	fix: Schema.optional(Schema.Struct({ label: Schema.String })),
-})
-export type RunStep = typeof RunStep.Type
 
 export const RunDetailProps = Schema.Struct({
 	/** the run's status, trigger, start and duration */

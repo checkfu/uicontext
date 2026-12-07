@@ -1,7 +1,6 @@
 import { Schema } from "effect"
-import type { FlowStepKind } from "../../../FlowDiagram.ts"
-import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../StepPanel.ts"
-import type { StepPickerApp } from "../../../StepPicker.ts"
+import type { FlowStepKind } from "../../../domain/Flow.ts"
+import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../domain/Conditions.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
@@ -411,17 +410,6 @@ export const apps: ReadonlyArray<AppSpec> = [
 
 export const appOf = (id: string) => apps.find((a) => a.id === id)
 export const eventOf = (app: string, event: string) => appOf(app)?.events.find((e) => e.id === event)
-
-/** The catalog as the step picker reads it. */
-export const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
-	id: a.id,
-	name: a.name,
-	category: a.category,
-	description: a.description,
-	...(a.builtIn === undefined ? {} : { builtIn: true }),
-	...(a.disabled === undefined ? {} : { disabled: a.disabled }),
-	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
-}))
 
 /** The kind of step an app's event makes in the flow diagram. */
 export const kindOf = (app: string, event: string): FlowStepKind => {

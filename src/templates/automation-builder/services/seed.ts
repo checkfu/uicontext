@@ -1,5 +1,5 @@
-import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import type { ConversationMessage } from "../../../Conversation.ts"
+import type { ProposedChange } from "../../../domain/Proposal.ts"
+import type { ConversationMessage } from "../../../Conversation.core.ts"
 import type { Connection } from "../domain/Apps.ts"
 import { assistant, builder, type Folder, type RunSettings, type Step, type Version, type Workflow, type WorkflowTemplate } from "../domain/Workflow.ts"
 

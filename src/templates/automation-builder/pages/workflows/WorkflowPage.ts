@@ -25,7 +25,7 @@ import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
-import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, pickerApps } from "../../domain/Apps.ts"
+import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, apps } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
 	emptyConditions, emptyStep, findPath, findStep, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
@@ -41,6 +41,17 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+
+/** The catalog as the step picker reads it. */
+const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
+	id: a.id,
+	name: a.name,
+	category: a.category,
+	description: a.description,
+	...(a.builtIn === undefined ? {} : { builtIn: true }),
+	...(a.disabled === undefined ? {} : { disabled: a.disabled }),
+	events: a.events.map((e) => ({ id: e.id, label: e.label, kind: e.kind, description: e.description })),
+}))
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup

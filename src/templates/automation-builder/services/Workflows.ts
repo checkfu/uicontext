@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import type { RunStep, RunSummary } from "../../../Runs.ts"
-import type { ConversationMessage } from "../../../Conversation.ts"
+import type { ProposedChange } from "../../../domain/Proposal.ts"
+import type { RunStep, RunSummary } from "../../../domain/Run.ts"
+import type { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {

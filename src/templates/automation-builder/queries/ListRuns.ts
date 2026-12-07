@@ -1,6 +1,6 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { RunSummary } from "../../../Runs.ts"
+import { RunSummary } from "../../../domain/Run.ts"
 import { RunsTag, WorkflowNotFound } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
 import { Unreachable } from "../../shared/sample.ts"
