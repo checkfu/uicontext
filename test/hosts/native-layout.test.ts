@@ -191,3 +191,14 @@ describe("a sheet at each size", () => {
 				expect(play.root.all(handle)).toHaveLength(0)
 			}), { sheet: true }))
 })
+
+describe("one set of widths for every host", () => {
+	it("the browser's shell turns at the same widths as the size classes", async () => {
+		const { NARROW, MEDIUM: SHELL_MEDIUM } = await import("../../src/AppShell.ts")
+		const { MEDIUM, EXPANDED } = await import("../../src/layout/key.ts")
+		expect([NARROW, SHELL_MEDIUM]).toEqual([MEDIUM, EXPANDED])
+		const source = await import("node:fs").then((fs) => fs.readFileSync(new URL("../../src/sizeClass.stylex.ts", import.meta.url), "utf8"))
+		expect(source).toContain(`(max-width: ${MEDIUM - 1}px)`)
+		expect(source).toContain(`(min-width: ${EXPANDED}px)`)
+	})
+})
