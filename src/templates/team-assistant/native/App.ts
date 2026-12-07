@@ -2,6 +2,7 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
+import type * as View from "effect/ui/View"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
@@ -36,6 +37,20 @@ const AssistantMessage = UiSchema.TaggedEnum({
 const tabHrefs = new Set([homeHref(), settingsHref()])
 
 const topOf = (stack: RouterStack.Stack<TeamAssistantRoute>) => stack[stack.length - 1]!.route
+
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: TeamAssistantRoute, now: string) =>
+	TeamAssistantRoute.match(route, {
+		Home: () => ChannelsScreen(s, { key: "channels", props: {} }),
+		Channel: ({ params }) => ChannelScreen(s, { key: `c-${params.channel}`, props: { channel: params.channel, thread: null, now } }),
+		Thread: ({ params }) => ChannelScreen(s, { key: `t-${params.channel}-${params.thread}`, props: { channel: params.channel, thread: params.thread, now } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: {} }),
+		NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const AssistantShell = Native.component({
 	name: "TeamAssistantShell",
@@ -100,14 +115,7 @@ const AssistantShell = Native.component({
 				...(under === undefined ? {} : { back: { onPress: AssistantMessage.PressedBack(), label: titleOf(under) } }),
 				main: Stack(h, {
 					entries: model.stack,
-					screen: (s, { route }) =>
-						TeamAssistantRoute.match(route, {
-							Home: () => ChannelsScreen(s, { key: "channels", props: {} }),
-							Channel: ({ params }) => ChannelScreen(s, { key: `c-${params.channel}`, props: { channel: params.channel, thread: null, now: model.now } }),
-							Thread: ({ params }) => ChannelScreen(s, { key: `t-${params.channel}-${params.thread}`, props: { channel: params.channel, thread: params.thread, now: model.now } }),
-							Settings: () => SettingsScreen(s, { key: "settings", props: {} }),
-							NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
-						}),
+					screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 				}),
 			}),
 		})

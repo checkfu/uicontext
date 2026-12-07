@@ -43,8 +43,7 @@ export const ApprovalCard = <M>(h: Native.H<M>, { approval, answering, onPick }:
 		state._tag === "Pending"
 			? h.view.style(s.choices).children(
 				...ordered.map((c) =>
-					Button(h, {
-						key: c.id,
+					h.view.key(c.id).children(Button(h, {
 						label: c.label,
 						tone: c.id === primary?.id ? "primary" : c.tone ?? "neutral",
 						emphasis: c.id === primary?.id ? "solid" : c.id === dismiss?.id ? "ghost" : "outline",
@@ -52,7 +51,7 @@ export const ApprovalCard = <M>(h: Native.H<M>, { approval, answering, onPick }:
 						busyLabel: "Recording…",
 						disabled: answering,
 						onPress: onPick(c.id),
-					})),
+					}))),
 			)
 			: h.text.style(s.answer).prop("accessibilityLiveRegion", "polite").children(
 				state._tag === "Answered"
