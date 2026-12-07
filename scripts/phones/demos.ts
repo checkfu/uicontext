@@ -23,6 +23,7 @@ import type { SwipeItem } from "../../src/SwipeList.core.ts"
 import type { TreeNode } from "../../src/TreeView.core.ts"
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Approval } from "../../src/native/Approval.ts"
+import { Ask } from "../../src/native/Ask.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -864,6 +865,22 @@ export const demos: Readonly<Record<string, Demo>> = {
 			can: ["answer"],
 			expires: "Expires in 30 minutes",
 			state: { _tag: "Pending" },
+		},
+	})),
+	question: padded((h) => Ask(h, {
+		props: {
+			id: "post-where",
+			question: "Where should I post the weekly numbers?",
+			detail: "I'll post there every Monday at 9.",
+			actor: { id: "tally", name: "Tally", kind: "agent" },
+			options: [
+				{ value: "ops", label: "#ops", description: "The whole team sees it" },
+				{ value: "leads", label: "#leads", description: "Only the shift leads" },
+				{ value: "dm", label: "Only to me" },
+			],
+			other: "Somewhere else",
+			can: ["answer"],
+			expires: "Waiting since 8:02 AM",
 		},
 	})),
 }
