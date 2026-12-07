@@ -15,6 +15,7 @@ import { StatusBadge } from "../../src/StatusBadge.ts"
 import * as stylex from "@stylexjs/stylex"
 import { EmptyState } from "../../src/States.ts"
 import { sx } from "../../src/Sx.ts"
+import { preview } from "./previewLayout.ts"
 import { choice, color, corner, elevation, font, priority, space, status, family } from "../../src/tokens.stylex.ts"
 
 // The Themes preview: the theme's tokens as swatches and a type ramp, so the theme dots above it
@@ -186,11 +187,11 @@ export const ControlPreview = Html.component({
 	},
 	view: (h, model): View.Content<typeof Message.Type> => {
 		const row = (children: View.Children<typeof Message.Type, never>) =>
-			h.div.attr("class", "preview-row").children(children)
+			h.div.attrs(sx(preview.row)).children(children)
 		switch (h.props.slug) {
 			case "status":
 				return h.div
-					.attr("class", "preview-stack")
+					.attrs(sx(preview.stack))
 					.children(
 						row([
 							StatusBadge(h, { tone: "neutral", label: "Pending" }),
@@ -201,7 +202,7 @@ export const ControlPreview = Html.component({
 						]),
 					)
 			case "table":
-				return h.div.attr("class", "preview-wide").children(
+				return h.div.attrs(sx(preview.wide)).children(
 					Table(h, {
 						caption: "Projects",
 						rows: projects,
@@ -215,7 +216,7 @@ export const ControlPreview = Html.component({
 					}),
 				)
 			case "page-header":
-				return h.div.attr("class", "preview-wide").children(
+				return h.div.attrs(sx(preview.wide)).children(
 					PageHeader(h, {
 						title: "Projects",
 						headingLevel: 2,
@@ -224,7 +225,7 @@ export const ControlPreview = Html.component({
 					}),
 				)
 			case "input":
-				return h.div.attr("class", "preview-stack").children(
+				return h.div.attrs(sx(preview.stack)).children(
 					FormField(h, { id: "preview-name", label: "Name" }, (attrs) =>
 						Input(h).attrs({ ...attrs, placeholder: "Website refresh" }),
 					),
@@ -279,17 +280,17 @@ export const ControlPreview = Html.component({
 				])
 			case "alert":
 				return h.div
-					.attr("class", "preview-stack")
+					.attrs(sx(preview.stack))
 					.children(
 						Callout(h, { title: "Runs every weekday" }, "This workflow starts at 9:00 in the workspace’s time zone."),
 						Callout(h, { tone: "danger", title: "Couldn’t reach the API" }, "Check the connection’s key in Settings, then run it again."),
 					)
 			case "glyphs":
-				return h.div.attr("class", "preview-stack").children(
+				return h.div.attrs(sx(preview.stack)).children(
 					glyphRows.map((glyphs, i) =>
-						h.div.key(String(i)).attr("class", "preview-row").children(
+						h.div.key(String(i)).attrs(sx(preview.row)).children(
 							glyphs.map(({ glyph, label }) =>
-								h.span.key(label).attr("class", "glyph-sample").children(GlyphView(h, glyph), label)),
+								h.span.key(label).attrs(sx(preview.row)).children(GlyphView(h, glyph), label)),
 						)),
 				)
 			case "themes":
@@ -319,11 +320,11 @@ export const ControlPreview = Html.component({
 					[["Status", tokensOf(status)], ["Priority", tokensOf(priority)], ["Choice", tokensOf(choice)]].map(([title, palette]) =>
 						h.div.key(String(title)).attrs(sx(tokenStyles.group)).children(
 							h.p.attrs(sx(tokenStyles.groupTitle)).children(String(title)),
-							h.div.attrs({ class: "preview-row", role: "list", "aria-label": String(title) }).children(
+							h.div.attrs({ ...sx(preview.row), role: "list", "aria-label": String(title) }).children(
 								Object.entries(palette as Readonly<Record<string, string>>).map(([key, value]) =>
 									h.span.key(key).attrs({
 										role: "listitem",
-										class: "token-pill",
+										...sx(preview.pill),
 										style: `color: ${value}; background-color: color-mix(in srgb, ${value} 12%, transparent)`,
 									}).children(key)),
 							),

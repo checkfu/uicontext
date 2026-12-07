@@ -6,6 +6,7 @@ import { Button, buttonStyle } from "../../src/Button.ts"
 import { Toggle } from "../../src/Toggle.ts"
 import { Dialog } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
+import { preview } from "./previewLayout.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { hasPhone, PhoneStage } from "./Phone.ts"
@@ -30,7 +31,7 @@ const ProsePreview = Component.lazy("ProsePreview", async () => {
 	return Html.component({ name: "ProsePreview", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
-		view: (h) => h.div.attr("class", "preview-wide").children(
+		view: (h) => h.div.attrs(sx(preview.wide)).children(
 			Prose(
 				h,
 				"## Release notes\n\nThe dashboard now keeps your **saved filters** and remembers the last view.\n\n- Pick a different workspace.\n- Press `Enter` to open an item.\n\n> Changes apply to your account.",
@@ -68,7 +69,7 @@ export const Preview = Html.component({
 	view: (h, { direction, phone, toggled, dialog }): View.Content<typeof Message.Type> => {
 		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
-			h.div.attr("class", "preview-row").children(children)
+			h.div.attrs(sx(preview.row)).children(children)
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs()).children(
 			result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 		)
@@ -81,7 +82,7 @@ export const Preview = Html.component({
 						Toggle(h, { pressed: toggled, iconOnly: true }).attr("aria-label", "Bold").on("click", Message.Toggled()).children("B"),
 					])
 				case "button":
-					return h.div.attr("class", "preview-stack").children(
+					return h.div.attrs(sx(preview.stack)).children(
 						row([
 							Button(h, { tone: "primary" }).children("Save changes"),
 							Button(h).children("Cancel"),

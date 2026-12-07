@@ -8,10 +8,17 @@ import { sourceHref } from "./components.ts"
 import { DocHeader, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { prose, withClass } from "./prose.ts"
-import { sx } from "../../src/Sx.ts"
+import * as stylex from "@stylexjs/stylex"
+import { sx, visuallyHidden } from "../../src/Sx.ts"
+import { color } from "../../src/tokens.stylex.ts"
 
 // What CI measured for each piece (scripts/quality.ts writes it before the site build), shown on the
 // /quality page. A build without the file doesn't show it.
+
+// the pieces table scrolls sideways inside its frame
+const table = stylex.create({
+	scroll: { minWidth: 0, overflowX: "auto", overscrollBehaviorX: "contain", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem" },
+})
 
 const found = import.meta.glob<QualityReport>("./generated/quality.json", { eager: true, import: "default" })
 export const report: QualityReport | undefined = Object.values(found)[0]
@@ -172,9 +179,9 @@ export const QualityPage = Html.component({
 				]),
 			]),
 			Section(h, "pieces", "Every piece", [
-				h.div.attr("class", "table-scroll").children(
+				h.div.attrs(sx(table.scroll)).children(
 					h.table.attr("class", "quality-table").children(
-						h.caption.attr("class", "visually-hidden").children("Every piece's measurements. Column headers sort."),
+						h.caption.attrs(sx(visuallyHidden)).children("Every piece's measurements. Column headers sort."),
 						h.thead.children(h.tr.children(
 							SortHeader("name", "Piece", false),
 							h.th.attr("scope", "col").children("Kind"),

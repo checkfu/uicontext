@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
+import { preview } from "./previewLayout.ts"
 import { color, font, space } from "../../src/tokens.stylex.ts"
 
 // The frame of one preview section, and small helpers sections share. The page around it gives the
@@ -28,4 +29,4 @@ export const Section = <M, C extends View.Children<M>>(
 ) =>
 	h.section
 		.attrs({ "aria-label": options.title, ...sx(gallery.section) })
-		.children(h.div.attr("class", "gallery-example").children(options.children))
+		.children(h.div.attrs(sx(preview.gallery)).children(options.children))

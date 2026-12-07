@@ -6,6 +6,8 @@ import { LocaleProvider } from "../../src/Locale.ts"
 import { de } from "../../src/locale/de.ts"
 import { PivotTable } from "../../src/PivotTable.ts"
 import { SegmentedControl } from "../../src/SegmentedControl.ts"
+import { sx } from "../../src/Sx.ts"
+import { preview } from "./previewLayout.ts"
 import { DirectionToggle, PreviewDirection } from "./Themes.ts"
 
 // The Locale section's demo: one provider around a composer and a table, switched live.
@@ -27,8 +29,8 @@ export const LocaleDemo = Html.component({
 		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
 	view: (h, { language, direction }) =>
-		h.div.attr("class", "preview-stack").children(
-			h.div.attr("class", "preview-row").children(
+		h.div.attrs(sx(preview.stack)).children(
+			h.div.attrs(sx(preview.row)).children(
 				SegmentedControl(h, {
 					label: "Language",
 					value: language,
@@ -39,7 +41,7 @@ export const LocaleDemo = Html.component({
 			),
 			LocaleProvider(h, {
 				props: { ...languages[language], direction },
-				view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction, class: "preview-stack" }).children(
+				view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction, ...sx(preview.stack) }).children(
 					PivotTable(h, { key: "pivot", props: {
 						label: language === "de" ? "Umsatz nach Region" : "Revenue by region",
 						rows: "region",

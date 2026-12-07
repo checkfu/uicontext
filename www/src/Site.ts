@@ -27,6 +27,43 @@ import { pill } from "./controls.ts"
 import { whenAppearance } from "./appearance.ts"
 import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
 
+// While the next page's code loads, a thin bar over the top edge says the click registered. It is
+// fixed, so it moves nothing, and stays invisible for the first 150ms, so a quick navigation shows none.
+const progressIn = stylex.keyframes({ from: { opacity: 0 } })
+const progressSweep = stylex.keyframes({ from: { translate: "-100% 0" }, to: { translate: "250% 0" } })
+const REDUCED = "@media (prefers-reduced-motion: reduce)"
+const progress = stylex.create({
+	root: {
+		position: "fixed",
+		insetInline: 0,
+		top: 0,
+		zIndex: 1000,
+		height: 2,
+		overflow: "hidden",
+		pointerEvents: "none",
+		scale: { default: null, ":dir(rtl)": "-1 1" },
+		animationName: progressIn,
+		animationDuration: motion.base,
+		animationTimingFunction: motion.easeOut,
+		animationDelay: motion.base,
+		animationFillMode: "backwards",
+	},
+	// a still bar, faded in, instead of the sweep
+	bar: {
+		position: "absolute",
+		top: 0,
+		bottom: 0,
+		insetInlineStart: 0,
+		width: { default: "40%", [REDUCED]: "100%" },
+		backgroundColor: color.fg,
+		opacity: { default: 1, [REDUCED]: 0.35 },
+		animationName: { default: progressSweep, [REDUCED]: "none" },
+		animationDuration: "1.1s",
+		animationTimingFunction: motion.easeInOut,
+		animationIterationCount: "infinite",
+	},
+})
+
 // The site wears the kit's own tokens. Parts of the page still styled in base.css read them through
 // these custom properties until they move to StyleX too.
 const shell = stylex.create({
@@ -664,7 +701,7 @@ const SiteNoDeps = Html.component({
 				),
 			),
 			// the next page's code is on its way: a bar over the top edge, shown only if the wait is noticeable
-			loading && h.div.attrs({ class: "route-progress", "aria-hidden": "true" }),
+			loading && h.div.attrs({ "aria-hidden": "true", ...sx(progress.root) }).children(h.span.attrs(sx(progress.bar))),
 			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined, ...sx(shell.main) }).children(content()),
 			h.footer.attrs(sx(footer.root)).children(
 				h.div.attrs(sx(footer.inner)).children(
