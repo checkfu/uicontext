@@ -6,7 +6,7 @@ import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
-	column: { display: "grid", gap: space.xl, inlineSize: "min(100%, 38rem)" },
+	column: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xl, inlineSize: "min(100%, 38rem)" },
 	cells: { display: "grid", gridTemplateColumns: "8rem minmax(0, 12rem)", gap: space.sm, alignItems: "center", fontSize: font.sm, color: color.fg },
 	company: { minInlineSize: 0, overflowWrap: "anywhere" },
 })

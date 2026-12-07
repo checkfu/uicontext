@@ -5,7 +5,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	column: { display: "grid", gap: space.lg, inlineSize: "min(100%, 38rem)" },
+	column: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, inlineSize: "min(100%, 38rem)" },
 })
 
 const silent = {

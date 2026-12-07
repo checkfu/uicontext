@@ -10,6 +10,7 @@ import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 const styles = stylex.create({
 	page: {
 		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr)",
 		gap: space.md,
 		inlineSize: "min(100%, 38rem)",
 		paddingBlock: space.xl,
