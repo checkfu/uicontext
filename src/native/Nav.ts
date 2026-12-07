@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
 import { labels } from "../locale/labels.ts"
 import { navLabels } from "../locale/en/nav.ts"
-import { currentAncestors, findItem, linkOf, NavEvents, type NavItem, NavProps, type NavSection, type Row, rowsOf } from "../Nav.core.ts"
+import { actionRequest, findItem, foldingSection, linkOf, NavEvents, type NavItem, NavProps, type NavSection, openItems, openRequest, type Row, rowsOf, toggling } from "../Nav.core.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
@@ -43,9 +43,6 @@ const NavMessage = UiSchema.TaggedEnum({
 	ClosedActions: {},
 	PickedAction: { id: Schema.String, action: Schema.String },
 })
-
-const openItems = (props: NavProps, model: NavModel): ReadonlyArray<string> =>
-	[...new Set([...(props.expanded ?? []), ...currentAncestors(props), ...model.expanded])].filter((id) => !model.shut.includes(id))
 
 const styles = themed((t) => ({
 	root: { gap: t.space.md },
@@ -89,28 +86,20 @@ export const Nav = Native.component({
 	init: ($) => ({ expanded: [], shut: [], closed: $.props.closed ?? [], actions: null }),
 	update: {
 		ToggledItem: ($, { id }) => {
-			const found = findItem($.props, id)
-			if (found === undefined) return $.model
-			const open = openItems($.props, $.model).includes(id)
-			const link = linkOf(found.item)
-			return open
-				? $.evolve({ shut: (shut) => [...shut, id], expanded: (ids) => ids.filter((x) => x !== id) }).emit(NavEvents.RequestedCollapse({ id, link }))
-				: $.evolve({ expanded: (ids) => [...ids, id], shut: (shut) => shut.filter((x) => x !== id) }).emit(NavEvents.RequestedExpand({ id, link }))
+			const toggled = toggling($.props, $.model, id)
+			return toggled === undefined ? $.model : $.evolve(toggled.change).emit(toggled.event)
 		},
 		PressedItem: ($, { id }) => {
-			const found = findItem($.props, id)
-			return found === undefined ? $.model : $.emit(NavEvents.RequestedOpen({ id, link: linkOf(found.item) }))
+			const request = openRequest($.props, id)
+			return request === undefined ? $.model : $.emit(request)
 		},
-		ToggledSection: ($, { section }) =>
-			$.evolve({ closed: (closed) => (closed.includes(section) ? closed.filter((x) => x !== section) : [...closed, section]) }),
+		ToggledSection: ($, { section }) => $.evolve({ closed: (closed) => foldingSection(closed, section) }),
 		PressedAdd: ($, { section }) => $.emit(NavEvents.RequestedAdd({ section })),
 		LongPressedItem: ($, { id }) => ((findItem($.props, id)?.item.actions?.length ?? 0) > 0 ? $.evolve({ actions: () => id }) : $.model),
 		ClosedActions: ($) => $.evolve({ actions: () => null }),
 		PickedAction: ($, { id, action }) => {
-			const found = findItem($.props, id)
-			const picked = found?.item.actions?.find((a) => a.id === action)
-			if (found === undefined || picked === undefined || picked.disabled !== undefined) return $.model
-			return $.evolve({ actions: () => null }).emit(NavEvents.RequestedAction({ id, action, link: linkOf(found.item) }))
+			const request = actionRequest($.props, id, action)
+			return request === undefined ? $.model : $.evolve({ actions: () => null }).emit(request)
 		},
 	},
 	view: (h, model) => {

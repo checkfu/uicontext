@@ -176,3 +176,54 @@ export const currentAncestors = (props: NavProps): ReadonlyArray<string> =>
 		: props.sections.flatMap((section) =>
 				section.items.flatMap((item) => (isCurrent(props, item) ? ancestorsOf(props, item.id) : [])),
 			)
+
+// --- the rules both hosts follow ----------------------------------------------------------------------
+
+/** What the person opened and closed: each host's model holds these. */
+export interface NavOpened {
+	readonly expanded: ReadonlyArray<string>
+	readonly shut: ReadonlyArray<string>
+}
+
+/** The open items: the app's `expanded` and the current item's parents, with the person's changes. */
+export const openItems = (props: NavProps, model: NavOpened): ReadonlyArray<string> =>
+	[...new Set([...(props.expanded ?? []), ...currentAncestors(props), ...model.expanded])].filter((id) => !model.shut.includes(id))
+
+/** The person opens an item. */
+export const opening = (model: NavOpened, id: string) => ({
+	expanded: [...model.expanded.filter((x) => x !== id), id],
+	shut: model.shut.filter((x) => x !== id),
+})
+
+/** The person closes an item: it stays closed, even if the app lists it in `expanded`. */
+export const closing = (model: NavOpened, id: string) => ({
+	expanded: model.expanded.filter((x) => x !== id),
+	shut: [...model.shut.filter((x) => x !== id), id],
+})
+
+/** An item opened or closed: the model's change and what the app hears, or undefined for no such item. */
+export const toggling = (props: NavProps, model: NavOpened, id: string) => {
+	const found = findItem(props, id)
+	if (found === undefined) return undefined
+	const link = linkOf(found.item)
+	return openItems(props, model).includes(id)
+		? { change: closing(model, id), event: NavEvents.RequestedCollapse({ id, link }) }
+		: { change: opening(model, id), event: NavEvents.RequestedExpand({ id, link }) }
+}
+
+/** A section folded or unfolded by its title. */
+export const foldingSection = (closed: ReadonlyArray<string>, section: string) =>
+	closed.includes(section) ? closed.filter((x) => x !== section) : [...closed, section]
+
+/** An item opened: the request, or undefined for no such item. */
+export const openRequest = (props: NavProps, id: string) => {
+	const found = findItem(props, id)
+	return found === undefined ? undefined : NavEvents.RequestedOpen({ id, link: linkOf(found.item) })
+}
+
+/** One of an item's actions: the request, or undefined when there's no such action or it's off. */
+export const actionRequest = (props: NavProps, id: string, action: string) => {
+	const item = findItem(props, id)?.item
+	const chosen = item?.actions?.find((a) => a.id === action)
+	return item === undefined || chosen === undefined || chosen.disabled !== undefined ? undefined : NavEvents.RequestedAction({ id, action, link: linkOf(item) })
+}

@@ -13,7 +13,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
-import { ancestorsOf, childrenOf, currentAncestors, findItem, isCurrent, linkOf, NavAction, NavEvents, NavItem, NavProps, NavSection, type Row, rowsOf } from "./Nav.core.ts"
+import { actionRequest, ancestorsOf, childrenOf, closing, findItem, foldingSection, isCurrent, linkOf, NavAction, NavEvents, NavItem, NavProps, NavSection, opening, openItems, openRequest, type Row, rowsOf, toggling } from "./Nav.core.ts"
 import { navLabels } from "./locale/en/nav.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
@@ -93,11 +93,6 @@ export const NavMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 
 /** The open items: the app's `expanded` and the current item's parents, as they are now, then the person's own opening and closing. */
-const openItems = (props: NavProps, model: NavModel): ReadonlyArray<string> =>
-	[...new Set([...(props.expanded ?? []), ...currentAncestors(props), ...model.expanded])].filter(
-		(id) => !model.shut.includes(id),
-	)
-
 // --- moves -------------------------------------------------------------------------------------------
 
 /** The items under `parent` (null: the top level) in a section, in order. */
@@ -180,17 +175,6 @@ const dropMove = (props: NavProps, dragged: string, target: string, place: DropP
 
 const visibleRows = (props: NavProps, model: NavModel, section: NavSection) =>
 	model.closed.includes(section.id) ? [] : rowsOf(section, openItems(props, model))
-
-/** The person opens an item: it's open, whatever the app passed. */
-const open_ = (model: NavModel, id: string) => ({
-	expanded: [...model.expanded.filter((x) => x !== id), id],
-	shut: model.shut.filter((x) => x !== id),
-})
-/** The person closes an item: it stays closed, even if the app lists it in `expanded`. */
-const close = (model: NavModel, id: string) => ({
-	expanded: model.expanded.filter((x) => x !== id),
-	shut: [...model.shut.filter((x) => x !== id), id],
-})
 
 const Link = /* @__PURE__ */ Html.ref("Nav.link", "a")
 const Plain = /* @__PURE__ */ Html.ref("Nav.plain", "div")
@@ -624,29 +608,19 @@ export const Nav = /* @__PURE__ */ Html.component({
 	}),
 	subscriptions: ($) => [NavAgent($)],
 	update: {
-		ClickedSection: ($, { section }) =>
-			$.evolve({
-				closed: (closed) => (closed.includes(section) ? closed.filter((s) => s !== section) : [...closed, section]),
-			}),
+		ClickedSection: ($, { section }) => $.evolve({ closed: (closed) => foldingSection(closed, section) }),
 		ClickedSectionAdd: ($, { section }) => $.emit(NavEvents.RequestedAdd({ section })),
 		FocusedRow: ($, { id }) =>
 			$.model.focus === id && ($.model.following === null || $.model.following === id)
 				? $.model
 				: $.evolve({ focus: id, following: $.model.following === id ? id : null }),
 		ToggledItem: ($, { id }) => {
-			const found = findItem($.props, id)
-			if (found === undefined) return $.model
-			const link = linkOf(found.item)
-			const open = openItems($.props, $.model).includes(id)
-			return open
-				? $.evolve(close($.model, id)).emit(NavEvents.RequestedCollapse({ id, link }))
-				: $.evolve(open_($.model, id)).emit(NavEvents.RequestedExpand({ id, link }))
+			const toggled = toggling($.props, $.model, id)
+			return toggled === undefined ? $.model : $.evolve(toggled.change).emit(toggled.event)
 		},
 		ActivatedItem: ($, { id }) => {
-			const found = findItem($.props, id)
-			return found === undefined
-				? $.model
-				: $.evolve({ focus: id, following: null }).emit(NavEvents.RequestedOpen({ id, link: linkOf(found.item) }))
+			const request = openRequest($.props, id)
+			return request === undefined ? $.model : $.evolve({ focus: id, following: null }).emit(request)
 		},
 		PressedRowKey: ($, { id, key }) => {
 			const found = findItem($.props, id)
@@ -671,12 +645,12 @@ export const Nav = /* @__PURE__ */ Html.component({
 					return moveTo(rows.at(-1))
 				case "ArrowRight":
 					if (row.expandable && !row.expanded) {
-						return $.evolve({ ...open_($.model, id), typed: "" }).emit(NavEvents.RequestedExpand({ id, link }))
+						return $.evolve({ ...opening($.model, id), typed: "" }).emit(NavEvents.RequestedExpand({ id, link }))
 					}
 					return row.expanded ? moveTo(rows[index + 1]?.parent === id ? rows[index + 1] : undefined) : $.model
 				case "ArrowLeft":
 					if (row.expanded) {
-						return $.evolve({ ...close($.model, id), typed: "" }).emit(NavEvents.RequestedCollapse({ id, link }))
+						return $.evolve({ ...closing($.model, id), typed: "" }).emit(NavEvents.RequestedCollapse({ id, link }))
 					}
 					return moveTo(rows.find((r) => r.item.id === row.parent))
 				case "Enter":
@@ -709,7 +683,7 @@ export const Nav = /* @__PURE__ */ Html.component({
 					if (move === undefined || moveProblem($.props, id, move.into, move.before) !== undefined) {
 						return $.evolve({ typed: "" })
 					}
-					const opened = move.into !== null && move.into !== at.parent ? open_($.model, move.into) : {}
+					const opened = move.into !== null && move.into !== at.parent ? opening($.model, move.into) : {}
 					return $.evolve({ ...opened, focus: id, following: id, typed: "" }).emit(
 						NavEvents.RequestedMove({ id, link, into: move.into, section: at.section.id, before: move.before }),
 					)
@@ -740,20 +714,12 @@ export const Nav = /* @__PURE__ */ Html.component({
 		RequestedCloseActions: ($) => ($.model.menuOpen ? $.evolve({ menuOpen: false, menuByKey: false }) : $.model),
 		// from the menu, which gives focus back to the row as it closes
 		PickedAction: ($, { id, action }) => {
-			const item = findItem($.props, id)?.item
-			const chosen = item?.actions?.find((a) => a.id === action)
-			if (item === undefined || chosen === undefined || chosen.disabled !== undefined) return $.model
-			return $.evolve({ menuOpen: false, menuByKey: false }).emit(
-				NavEvents.RequestedAction({ id, action, link: linkOf(item) }),
-			)
+			const request = actionRequest($.props, id, action)
+			return request === undefined ? $.model : $.evolve({ menuOpen: false, menuByKey: false }).emit(request)
 		},
 		ClickedItemAction: ($, { id, action }) => {
-			const item = findItem($.props, id)?.item
-			const chosen = item?.actions?.find((a) => a.id === action)
-			if (item === undefined || chosen === undefined || chosen.disabled !== undefined) return $.model
-			return $.evolve({ menuOpen: false, menuByKey: false })
-				.emit(NavEvents.RequestedAction({ id, action, link: linkOf(item) }))
-				.run(focusRow(item))
+			const request = actionRequest($.props, id, action)
+			return request === undefined ? $.model : $.evolve({ menuOpen: false, menuByKey: false }).emit(request).run(focusRow(findItem($.props, id)!.item))
 		},
 		RequestedOpenAddTip: ($, { section }) => ($.model.addTip === section ? $.model : $.evolve({ addTip: section })),
 		RequestedCloseAddTip: ($, { section }) => ($.model.addTip === section ? $.evolve({ addTip: null }) : $.model),
