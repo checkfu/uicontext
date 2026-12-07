@@ -518,6 +518,8 @@ describe("saas dashboard on a phone", () => {
 				yield* play.expect(unread).toExist()
 				yield* play.fire(role("button", { name: "Mark all read" }), "press", press)
 				yield* play.expect(unread).toBeAbsent()
+				// the feed is one list a screen reader can name, drawn as it scrolls
+				yield* play.expect(Locator.make("feed", (root) => Locator.elements(root).filter((n) => n.tag === "scroll" && n.props?.["accessibilityLabel"] === "Notifications"))).toExist()
 			}),
 			{ routes: DashboardRoute },
 		))

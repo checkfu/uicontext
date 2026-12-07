@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Option, Schema } from "effect"
@@ -92,7 +93,12 @@ export const Notifications = Native.component({
 		const list = () => {
 			if (!AsyncResult.isSuccess(result)) return QueryView(h, result, { label: "Loading notifications", fill: true, retry: NotificationsMessage.PressedRetry(), ready: () => null })
 			if (shown.length === 0) return EmptyState(h, { title: model.filter === "unread" ? "All caught up" : "Nothing here yet", hint: "Payments, risks and mentions show here." })
-			return h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(...shown.map(row))
+			// a feed that only grows: only the notices in view are drawn
+			return VirtualList(h, {
+				key: model.filter,
+				props: { keys: shown.map((n) => n.id), itemSize: 72, initialCount: 12 },
+				view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).prop("accessibilityLabel", "Notifications")).children(v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+			})
 		}
 		return h.view.style(s.screen).children(
 			h.view.style(s.head).children(
