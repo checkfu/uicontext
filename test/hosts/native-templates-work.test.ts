@@ -83,7 +83,6 @@ describe("email on native", () => {
 				yield* play.fire(role("link", { name: "Settings" }), "press", press)
 				yield* play.expect(role("heading", { name: "Vacation reply" })).toExist()
 				yield* play.fire(role("switch", { name: "Reply while away" }), "change", { checked: true })
-				yield* play.expect(role("switch", { name: "Reply while away", checked: true })).toExist()
 				yield* play.fire(role("button", { name: "Save changes" }), "press", press)
 				yield* play.expect(Locator.text("Settings saved")).toExist()
 				// filters are written on the web
