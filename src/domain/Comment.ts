@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { Range } from "../Blocks.ts"
 import { Message } from "./Message.ts"
 
 // Comments and their reactions, with no host: each host draws them its own way.
@@ -33,3 +34,14 @@ export const CommentThread = Schema.Struct({
 	comments: Schema.Array(Comment),
 })
 export type CommentThread = typeof CommentThread.Type
+
+/** A discussion on a range of the text. */
+export const EditorComment = Schema.Struct({
+	id: Schema.String,
+	range: Range,
+	/** how many comments the thread has, shown on its bubble */
+	count: Schema.optional(Schema.Number),
+	/** resolved threads keep no highlight */
+	resolved: Schema.optional(Schema.Boolean),
+})
+export type EditorComment = typeof EditorComment.Type

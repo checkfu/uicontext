@@ -3,11 +3,10 @@ import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { Item, type Property, Value } from "../../../domain/Record.ts"
 import { Block, Range } from "../../../Blocks.ts"
-import { CommentThread } from "../../../domain/Comment.ts"
-import { EditorComment } from "../../../Editor.ts"
-import type { DatabaseView } from "../../../InlineDatabase.ts"
-import { PageSection, TreePage } from "../../../PageTree.ts"
-import { type RoleOption, ShareEntry } from "../../../Share.ts"
+import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
+import type { DatabaseView } from "../../../domain/Database.ts"
+import { PageSection, TreePage } from "../../../domain/PageTree.ts"
+import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
 // The company brain's nouns. A page has a place in the tree, a header (icon, cover, title and, for a
 // page that is a record, its properties) and a body of blocks. Top-level pages are teamspaces: each

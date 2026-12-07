@@ -20755,9 +20755,24 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Comment.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -21698,6 +21713,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PageTree.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -21884,6 +21904,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/domain/Database.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Database.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -21937,6 +21962,7 @@
       "registryDependencies": [
         "checkfu/uicontext/activity-feed",
         "checkfu/uicontext/button",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/markdown",
@@ -22308,6 +22334,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -23513,6 +23544,7 @@
       "registryDependencies": [
         "checkfu/uicontext/conversation",
         "checkfu/uicontext/conversation-viewport",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
@@ -23770,6 +23802,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/popover"
       ],
       "files": [
@@ -25230,6 +25263,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs"
       ],
       "files": [
@@ -25361,6 +25395,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/channel-sidebar",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/menu"
       ],
@@ -25588,6 +25623,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/channel-sidebar",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/popover"
@@ -25715,6 +25751,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/themes"
       ],
@@ -32774,6 +32811,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
           "path": "src/domain/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Activity.ts"
@@ -32802,6 +32844,11 @@
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
+        },
+        {
+          "path": "src/domain/Database.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Database.ts"
         },
         {
           "path": "src/domain/Deliverable.ts",
@@ -32839,6 +32886,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PageTree.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -32872,6 +32924,11 @@
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
           "path": "src/domain/Skill.ts",
@@ -34739,6 +34796,11 @@
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
         },
         {
+          "path": "src/domain/Database.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Database.ts"
+        },
+        {
           "path": "src/domain/Deliverable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
@@ -34774,6 +34836,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PageTree.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -34807,6 +34874,11 @@
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
           "path": "src/domain/Skill.ts",
@@ -37085,6 +37157,9 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/document-blocks"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -37492,6 +37567,9 @@
       "dependencies": [
         "effect@4.2.0"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/document-blocks"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -37558,6 +37636,9 @@
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/document-blocks"
       ],
       "files": [
         {
@@ -46709,6 +46790,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/Database.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Database.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -46729,9 +46815,19 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/PageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/PageTree.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/Share.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Share.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -49890,6 +49986,7 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/channel",
         "checkfu/uicontext/composer",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",

@@ -6,6 +6,7 @@ import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
+import { RoleOption, ShareEntry } from "./domain/Share.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
@@ -31,29 +32,7 @@ const { t } = labels(shareLabels)
 //
 //   RoleBadge(h, { label: "Owner" })
 
-export const RoleOption = Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	/** what it allows, said under the choice */
-	description: Schema.optional(Schema.String),
-})
-export type RoleOption = typeof RoleOption.Type
-
-export const ShareEntry = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	/** an email, a member count, "Agent" */
-	detail: Schema.optional(Schema.String),
-	kind: Schema.Literals(["person", "group", "agent", "domain", "link"]),
-	role: Schema.String,
-	/** where the access comes from, when not given here: "From the Design team", "Inherited from Projects" */
-	source: Schema.optional(Schema.String),
-	/** why this row can't change: "Owner", "Change it on the parent page" */
-	lockedReason: Schema.optional(Schema.String),
-	/** the person looking: shown as "(you)" */
-	you: Schema.optional(Schema.Boolean),
-})
-export type ShareEntry = typeof ShareEntry.Type
+export { RoleOption, ShareEntry }
 
 export const ShareCandidate = Schema.Struct({
 	id: Schema.String,

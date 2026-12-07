@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
+import { EditorComment } from "./domain/Comment.ts"
 import { formatKeys, KeyHint } from "./Kbd.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { type Style, sx } from "./Sx.ts"
@@ -124,16 +125,7 @@ export const MentionOption = Schema.Struct({
 })
 export type MentionOption = typeof MentionOption.Type
 
-/** A discussion on a range of the text. */
-export const EditorComment = Schema.Struct({
-	id: Schema.String,
-	range: Range,
-	/** how many comments the thread has, shown on its bubble */
-	count: Schema.optional(Schema.Number),
-	/** resolved threads keep no highlight */
-	resolved: Schema.optional(Schema.Boolean),
-})
-export type EditorComment = typeof EditorComment.Type
+export { EditorComment }
 
 export const EditorProps = Schema.Struct({
 	/** this editor's id for agents, unique on the page; `editor:<id>` by default */

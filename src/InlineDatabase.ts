@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Can } from "./domain/Permission.ts"
+import { DatabaseLayout, DatabaseView } from "./domain/Database.ts"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -30,12 +31,7 @@ const { t } = labels(inlineDatabaseLabels)
 //     slots: { view: DataGrid(h, { ... }) },
 //   })
 
-export const DatabaseLayout = Schema.Literals(["table", "board", "gallery", "list", "calendar"])
-export type DatabaseLayout = typeof DatabaseLayout.Type
-
-/** A saved view of the collection: its name and how it lays the records out. */
-export const DatabaseView = Schema.Struct({ id: Schema.String, label: Schema.String, layout: DatabaseLayout })
-export type DatabaseView = typeof DatabaseView.Type
+export { DatabaseLayout, DatabaseView }
 
 export const InlineDatabaseProps = Schema.Struct({
 	/** the database block's id in the document (or any id unique on the page outside an editor) */
