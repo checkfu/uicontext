@@ -2,6 +2,7 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Item } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { issueValues } from "./IssueValues.ts"
 
 // The workspace around the issues: the teams that own them, the people who work them, the cycles
 // they're planned into and the projects they add up to. Cycles and projects are data the backend
@@ -104,8 +105,8 @@ export const WorkspaceTag = Query.Tag("issue-tracker/workspace")
 // --- measures -------------------------------------------------------------------------------------
 
 const DONE = new Set(["done", "canceled"])
-export const isClosed = (issue: Item) => DONE.has(String(issue.values["status"]))
-export const isStarted = (issue: Item) => ["started", "review", "done"].includes(String(issue.values["status"]))
+export const isClosed = (issue: Item) => DONE.has(issueValues(issue).status ?? "")
+export const isStarted = (issue: Item) => ["started", "review", "done"].includes(issueValues(issue).status ?? "")
 
 /** An issue's weight in a cycle or project: its estimate, or one point when it has none. */
 export const points = (issue: Item): number => {
@@ -125,11 +126,11 @@ export interface CycleTotals {
 
 /** A cycle's scope, started and completed points, and the issues still open in it. */
 export const cycleTotals = (cycle: Cycle, issues: ReadonlyArray<Item>): CycleTotals => {
-	const mine = issues.filter((i) => i.values["cycle"] === cycle.id && i.values["status"] !== "canceled")
-	const done = mine.filter((i) => i.values["status"] === "done")
+	const mine = issues.filter((i) => issueValues(i).cycle === cycle.id && issueValues(i).status !== "canceled")
+	const done = mine.filter((i) => issueValues(i).status === "done")
 	return {
 		scope: sum(mine),
-		started: sum(mine.filter((i) => isStarted(i) && i.values["status"] !== "done")),
+		started: sum(mine.filter((i) => isStarted(i) && issueValues(i).status !== "done")),
 		completed: sum(done),
 		issues: mine.length,
 		unfinished: mine.filter((i) => !isClosed(i)),
@@ -162,7 +163,7 @@ export interface BurnUpDay {
  * start), started from `startedAt` and completed from `completedAt`.
  */
 export const burnUp = (cycle: Cycle, issues: ReadonlyArray<Item>, now: string): ReadonlyArray<BurnUpDay> => {
-	const mine = issues.filter((i) => i.values["cycle"] === cycle.id && i.values["status"] !== "canceled")
+	const mine = issues.filter((i) => issueValues(i).cycle === cycle.id && issueValues(i).status !== "canceled")
 	const last = now.slice(0, 10) < cycle.end ? now.slice(0, 10) : cycle.end
 	const out: Array<BurnUpDay> = []
 	const by = (key: string, day: string) => (issue: Item) => {
@@ -186,8 +187,8 @@ export const burnUp = (cycle: Cycle, issues: ReadonlyArray<Item>, now: string): 
 
 /** A project's issues: how many, how many closed, and the share done by points. */
 export const projectProgress = (project: string, issues: ReadonlyArray<Item>, milestone?: string) => {
-	const mine = issues.filter((i) => i.values["project"] === project && (milestone === undefined || i.values["milestone"] === milestone) && i.values["status"] !== "canceled")
-	const done = mine.filter((i) => i.values["status"] === "done")
+	const mine = issues.filter((i) => issueValues(i).project === project && (milestone === undefined || issueValues(i).milestone === milestone) && issueValues(i).status !== "canceled")
+	const done = mine.filter((i) => issueValues(i).status === "done")
 	const total = sum(mine)
 	return { issues: mine.length, done: done.length, share: total === 0 ? 0 : sum(done) / total }
 }

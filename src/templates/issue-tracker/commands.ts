@@ -4,6 +4,7 @@ import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, teams, type Workspace } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE } from "./routes.ts"
+import { issueValues } from "./domain/IssueValues.ts"
 
 // The command menu's commands, shared by every page: Mod+K jumps anywhere and starts a new issue,
 // and on one issue it changes that issue's fields and relations too. A command's id is the command
@@ -46,7 +47,7 @@ export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyA
 		})),
 		...(workspace?.projects ?? []).map((p) => ({ id: go(IssueTrackerRoute.Project({ params: { id: p.id } })), label: p.name, group: "Projects", keywords: ["project"], glyph: { _tag: "Swatch" as const, color: p.color } })),
 		...issues.map((issue) => {
-			const glyph = statusGlyph(issue.values["status"])
+			const glyph = statusGlyph(issueValues(issue).status)
 			return {
 				id: go(IssueTrackerRoute.Issue({ params: { id: issue.id } })),
 				label: issue.title,
@@ -99,7 +100,7 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 		out.push({ id: parent, label, group: "Relations" })
 		for (const other of issues) {
 			if (other.id === issue.id) continue
-			const glyph = statusGlyph(other.values["status"])
+			const glyph = statusGlyph(issueValues(other).status)
 			out.push({ id: idOf({ _tag: "relate", key, target: other.id }), parent, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) })
 		}
 	}

@@ -11,6 +11,7 @@ import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { IssueTrackerRoute } from "./routes.ts"
 import { ChangeNotifications } from "./writes.ts"
+import { issueValues } from "./domain/IssueValues.ts"
 
 // The inbox's notifications, for the browser's Inbox page and the phone's Inbox tab: opening one
 // marks it read and goes to its issue; Read, Done and Snooze write through `ChangeNotifications`.
@@ -67,7 +68,7 @@ export const NotificationsLogic = NotificationsDefinition.logic({
 
 /** A notification as the Inbox lists it: the issue, what happened, by whom, with the issue's status. */
 const itemOf = (n: Notification, issue: Pick<Issue, "title" | "values"> | undefined, model: NotificationsModel): InboxItem => {
-	const glyph = statusGlyph((issue?.values["status"] ?? null) as never)
+	const glyph = statusGlyph(issue === undefined ? undefined : issueValues(issue).status)
 	const snoozedUntil = n.id in model.snoozed ? model.snoozed[n.id] : n.snoozedUntil
 	return {
 		id: n.id,

@@ -4,6 +4,7 @@ import { defaultView } from "../../src/domain/Record.ts"
 import { SampleLatency, sampleTimeAt } from "../../src/templates/shared/sample.ts"
 import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
 import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValues.ts"
 import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
@@ -204,5 +205,12 @@ describe("issue tracker: command ids", () => {
 		expect(decoded).toContainEqual({ _tag: "set", key: "status", value: "todo" })
 		expect(decoded).toContainEqual({ _tag: "relate", key: "blocks", target: "WEB-2" })
 		expect(commandOf("field|status")).toBeUndefined()
+	})
+})
+
+describe("issue tracker: values read by name", () => {
+	it("are typed by their Schema, and none when they don't match it", () => {
+		expect(issueValues({ values: { status: "todo", team: "web", subscribers: ["ana"], points: 3 } })).toEqual({ status: "todo", team: "web", subscribers: ["ana"] })
+		expect(issueValues({ values: { status: "shipped" } })).toEqual({})
 	})
 })

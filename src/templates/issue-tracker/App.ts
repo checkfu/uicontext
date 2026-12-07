@@ -38,6 +38,7 @@ import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 import { CreateIssue } from "./writes.ts"
+import { issueValues } from "./domain/IssueValues.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -259,7 +260,7 @@ export const IssueTrackerNoDeps = Html.component({
 		const teamViews = scopeViews(views, { _tag: "All" })
 		const first = teamViews[0]?.id
 		const unread = inbox.filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= now)).length
-		const triage = issues.filter((i) => i.values["status"] === "triage").length
+		const triage = issues.filter((i) => issueValues(i).status === "triage").length
 		const current = (() => {
 			switch (route._tag) {
 				case "Issues": return "issues"

@@ -36,6 +36,7 @@ import {
 	seedThreads,
 	seedViews,
 } from "./seed.ts"
+import { issueValues } from "../domain/IssueValues.ts"
 
 // Every read and write the issue tracker makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Issues` (over HTTP, a
@@ -186,7 +187,7 @@ export class Issues extends Context.Service<Issues, {
 			})),
 			triage: (id, decision) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
-				if (issue.values["status"] !== "triage") return yield* new IssueRefused({ reason: `${issue.id} was already triaged.` })
+				if (issueValues(issue).status !== "triage") return yield* new IssueRefused({ reason: `${issue.id} was already triaged.` })
 				const at = yield* now
 				switch (decision._tag) {
 					case "Accept":
@@ -214,7 +215,7 @@ export class Issues extends Context.Service<Issues, {
 				const target = cycles.find((c) => c.id === to)
 				if (source === undefined || target === undefined) return yield* new IssueRefused({ reason: "That cycle no longer exists." })
 				const at = yield* now
-				const moving = (yield* Ref.get(issues)).filter((i) => i.values["cycle"] === from && !["done", "canceled"].includes(String(i.values["status"])))
+				const moving = (yield* Ref.get(issues)).filter((i) => issueValues(i).cycle === from && !["done", "canceled"].includes(issueValues(i).status ?? ""))
 				yield* Ref.update(issues, (all) => all.map((i) => (moving.some((m) => m.id === i.id) ? { ...i, values: { ...i.values, cycle: to, added: at } } : i)))
 				for (const issue of moving) yield* record(issue.id, { action: "moved it to the next cycle", from: { label: cycleName(source) }, to: { label: cycleName(target) } })
 				return moving.length

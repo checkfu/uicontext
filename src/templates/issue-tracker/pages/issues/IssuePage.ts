@@ -39,6 +39,7 @@ import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ChangeComment, EditIssue } from "../../writes.ts"
+import { issueValues } from "../../domain/IssueValues.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -276,7 +277,7 @@ export const IssuePageNoDeps = Html.component({
 		ClickedSubscribe: ($, { subscribed }) => {
 			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
 			if (issue === undefined) return $.model
-			const current = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []
+			const current = issueValues(issue).subscribers ?? []
 			const value = subscribed ? [...current.filter((p) => p !== me.id), me.id] : current.filter((p) => p !== me.id)
 			const request = editRequest($.model, "subscribers", value.join(","))
 			return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
@@ -295,7 +296,7 @@ export const IssuePageNoDeps = Html.component({
 			}
 			switch (command?._tag) {
 				case "go": return $.run(push(command.route))
-				case "create": return $.emit(PageEvents.RequestedCreate({ values: issue === undefined ? {} : { team: issue.values["team"] ?? "web" } }))
+				case "create": return $.emit(PageEvents.RequestedCreate({ values: issue === undefined ? {} : { team: issueValues(issue).team ?? "web" } }))
 				case "shortcuts": return $.emit(PageEvents.RequestedShortcuts())
 				case "set": return write(command.key, command.value)
 				case "toggle": {
@@ -316,17 +317,17 @@ export const IssuePageNoDeps = Html.component({
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const fields = issueFieldsFor(workspace, issues)
 		const issue = AsyncResult.isSuccess(result) ? result.value.issue : undefined
-		const team = teamOf(String(issue?.values["team"] ?? ""))
+		const team = teamOf(issue === undefined ? "" : (issueValues(issue).team ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
 		const position = h.props.position
 		const detail = ({ issue, description, threads, activity }: IssueDetail) => {
 			const children = issues.filter((i) => i.values["parent"] === issue.id)
-			const closed = children.filter((i) => i.values["status"] === "done" || i.values["status"] === "canceled").length
-			const subscribers = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []
+			const closed = children.filter((i) => issueValues(i).status === "done" || issueValues(i).status === "canceled").length
+			const subscribers = issueValues(issue).subscribers ?? []
 			const subscribed = subscribers.includes(me.id)
 			const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
-			const banner = issue.values["status"] === "triage"
-				? { tone: "warning" as const, text: `Waiting in triage${typeof issue.values["source"] === "string" ? `, from ${issue.values["source"]}` : ""}.`, action: { id: "accept", label: "Accept" } }
+			const banner = issueValues(issue).status === "triage"
+				? { tone: "warning" as const, text: `Waiting in triage${issueValues(issue).source == null ? "" : `, from ${issueValues(issue).source}`}.`, action: { id: "accept", label: "Accept" } }
 				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
 			return Detail(h, {
 				key: issue.id,
@@ -455,7 +456,7 @@ export const IssuePageNoDeps = Html.component({
 
 /** One sub-issue: its status, key, title (a link) and assignee. */
 const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item) => {
-	const glyph = statusGlyph(issue.values["status"])
+	const glyph = statusGlyph(issueValues(issue).status)
 	const assignee = typeof issue.values["assignee"] === "string" ? issue.values["assignee"] : null
 	return h.li.key(issue.id).attrs(sx(styles.sub)).children(
 		glyph !== undefined && h.span.attrs(sx(styles.glyph)).children(GlyphView(h, glyph)),

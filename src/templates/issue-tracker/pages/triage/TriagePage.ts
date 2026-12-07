@@ -36,6 +36,7 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { TriageIssue } from "../../writes.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
+import { issueValues } from "../../domain/IssueValues.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -107,16 +108,17 @@ const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
 const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>) =>
 	issues
-		.filter((i) => i.values["status"] === "triage" && !handled.includes(i.id))
-		.sort((a, b) => String(b.values["created"] ?? "").localeCompare(String(a.values["created"] ?? "")))
+		.filter((i) => issueValues(i).status === "triage" && !handled.includes(i.id))
+		.sort((a, b) => (issueValues(b).created ?? "").localeCompare(issueValues(a).created ?? ""))
 
 /** The issues an incoming one can duplicate, best match first: its own team's first. */
 const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query: string) => {
 	const needle = query.trim().toLowerCase()
+	const team = from === undefined ? undefined : issueValues(from).team
 	return issues
-		.filter((i) => i.id !== from?.id && i.values["status"] !== "triage" && i.values["status"] !== "canceled")
+		.filter((i) => i.id !== from?.id && issueValues(i).status !== "triage" && issueValues(i).status !== "canceled")
 		.filter((i) => needle === "" || `${i.id} ${i.title}`.toLowerCase().includes(needle))
-		.sort((a, b) => Number(b.values["team"] === from?.values["team"]) - Number(a.values["team"] === from?.values["team"]))
+		.sort((a, b) => Number(issueValues(b).team === team) - Number(issueValues(a).team === team))
 		.slice(0, 30)
 }
 
@@ -245,8 +247,8 @@ export const TriagePageNoDeps = Html.component({
 							.on("keydown", HtmlKeyboard.shortcuts(queueKeys(focus)), { preventDefault: true })
 							.children(
 							...queue.map((issue) => {
-								const team = teamOf(String(issue.values["team"]))
-								const created = String(issue.values["created"] ?? now)
+								const team = teamOf(issueValues(issue).team ?? "")
+								const created = issueValues(issue).created ?? now
 								const on = issue.id === focus?.id
 								return h.li.key(issue.id).ref(Row.at(issue.id))
 									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
@@ -257,7 +259,7 @@ export const TriagePageNoDeps = Html.component({
 										h.span.attrs(sx(styles.key)).children(issue.id),
 										h.span.attrs(sx(styles.source)).children(
 											team !== undefined && ColorDot(h, { color: team.color }),
-											h.span.attrs(sx(styles.sourceName)).children(`${String(issue.values["source"] ?? "Someone")} · ${team?.name ?? ""}`),
+											h.span.attrs(sx(styles.sourceName)).children(`${issueValues(issue).source ?? "Someone"} · ${team?.name ?? ""}`),
 										),
 										h.span.attrs({ title: formatTime(created, { locale: localeOf(h, undefined) ?? "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.age) }).children(ago(created, now)),
 										// without the side panel, the focused row carries the decisions, for touch
@@ -275,8 +277,8 @@ export const TriagePageNoDeps = Html.component({
 							h.div.attrs(sx(styles.meta)).children(
 								GlyphView(h, statusGlyph("triage")!),
 								h.span.children(focus.id),
-								h.span.children(`From ${String(focus.values["source"] ?? "someone")}`),
-								h.span.children(teamOf(String(focus.values["team"]))?.name ?? ""),
+								h.span.children(`From ${issueValues(focus).source ?? "someone"}`),
+								h.span.children(teamOf(issueValues(focus).team ?? "")?.name ?? ""),
 							),
 							h.div.attrs(sx(styles.actions)).children(
 								h.button.attrs({ type: "button", "aria-keyshortcuts": "1", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
@@ -301,7 +303,7 @@ export const TriagePageNoDeps = Html.component({
 						key: `merge:${model.merge?.id}`,
 						props: {
 							label: "Find the issue it duplicates", placeholder: "Find an issue by title or key…", filter: "none", empty: "No issue matches.",
-							items: targets.map((t) => ({ value: t.id, key: t.id, label: t.title, glyph: statusGlyph(t.values["status"]) })),
+							items: targets.map((t) => ({ value: t.id, key: t.id, label: t.title, glyph: statusGlyph(issueValues(t).status) })),
 						},
 						onEmit: only({
 							Searched: ({ query }) => TriagePageMessage.UpdatedMergeQuery({ query }),
