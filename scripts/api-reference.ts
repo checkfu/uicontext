@@ -625,9 +625,11 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	for (let i = 0; i < queue.length; i++) {
 		const name = queue[i]!
 		if (entries.some((e) => e.name === name)) continue
+		// a Schema struct, or an interface in this file (`columns: Column[]`)
 		const struct = structOf(name)
-		if (struct === null) continue
-		const rows = propsFrom(struct.object, struct.source, spread)
+		const declaration = struct === null ? interfaces.get(name) : undefined
+		if (struct === null && declaration === undefined) continue
+		const rows = struct !== null ? propsFrom(struct.object, struct.source, spread) : interfaceRows(declaration!.body, source, contextOf(declaration!.typeParameters))
 		if (rows.length === 0) continue
 		entries.push({ name, kind: "type", props: rows, events: [], slots: [], agent: [] })
 		queue.push(...named(rows))

@@ -30,6 +30,8 @@ describe("API reference", () => {
 		expect(message?.kind).toBe("type")
 		expect(message?.props.map((row) => row.name)).toEqual(expect.arrayContaining(["id", "actor", "body", "streaming", "steps"]))
 		expect(entry("conversation", "ToolCall")?.kind).toBe("type")
+		// an interface the props take, as a table's columns
+		expect(entry("table", "Column")?.props.map((row) => row.name)).toEqual(["key", "heading", "cell", "numeric", "rowHeader", "optional", "style"])
 		// `Html.component(CommandMenuLogic)`: props and events from the core's definition
 		expect(entry("command-menu", "CommandMenu")?.props.map((row) => row.name)).toContain("commands")
 		expect(entry("command-menu", "CommandItem")?.props.map((row) => row.name)).toContain("shortcut")

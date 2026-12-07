@@ -61,13 +61,19 @@ const styles = stylex.create({
 })
 
 interface Column<Row, M, R> {
+	/** names the column among the others */
 	readonly key: string
+	/** the header cell's text */
 	readonly heading: string
+	/** what the row shows in this column */
 	readonly cell: (row: Row) => View.Input<M, R>
+	/** aligns to the end in tabular figures and stays on one line, for amounts and counts */
 	readonly numeric?: boolean
+	/** the cell names its row (a `th`), as an invoice's number does */
 	readonly rowHeader?: boolean
 	/** Folds away when the table is narrower than 40rem, rather than scroll sideways. */
 	readonly optional?: boolean
+	/** StyleX styles for the column's cells */
 	readonly style?: Style
 }
 
