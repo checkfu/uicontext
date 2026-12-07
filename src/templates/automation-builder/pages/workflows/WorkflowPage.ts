@@ -41,6 +41,7 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { SetWorkflowOn } from "../../writes.ts"
 
 /** The catalog as the step picker reads it. */
 const pickerApps: ReadonlyArray<StepPickerApp> = apps.map((a) => ({
@@ -169,18 +170,6 @@ export class PublishWorkflow extends Command.Service<PublishWorkflow>()("automat
 				onFailure: (error) => WorkflowPageMessage.FailedPublish({ problems: error._tag === "NotReadyToPublish" ? error.problems : [] }),
 			}),
 		)))
-}
-
-export class SetWorkflowOn extends Command.Service<SetWorkflowOn>()("automation-builder/SetWorkflowOn", {
-	args: { id: Schema.String, on: Schema.Boolean },
-	success: WorkflowPageMessage,
-	invalidates: () => [WorkflowsTag],
-}) {
-	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ id, on }) =>
-		workflows.setOn(id, on).pipe(Effect.match({
-			onSuccess: () => WorkflowPageMessage.CompletedSetOn({ error: null }),
-			onFailure: (error) => WorkflowPageMessage.CompletedSetOn({ error: error._tag === "NeverPublished" ? "Publish the workflow before you turn it on." : "This workflow no longer exists." }),
-		}))))
 }
 
 export class RestoreVersion extends Command.Service<RestoreVersion>()("automation-builder/RestoreVersion", {
@@ -666,7 +655,13 @@ export const WorkflowPageNoDeps = Html.component({
 			case "ClosedPublish":
 				return m.publish.state === "sending" ? m : $.evolve({ publish: { state: "closed", note: "", problems: [] } })
 			case "ToggledOn":
-				return m.settingOn || workflow?.live === null ? m : $.evolve({ settingOn: true, notice: null }).run(SetWorkflowOn.make({ id, on: message.on }).pipe(Command.afterRefetch("3 seconds")))
+				return m.settingOn || workflow?.live === null ? m : $.evolve({ settingOn: true, notice: null }).run(SetWorkflowOn.make({ id, on: message.on }).pipe(
+					Command.match({
+						onSuccess: () => WorkflowPageMessage.CompletedSetOn({ error: null }),
+						onFailure: (error) => WorkflowPageMessage.CompletedSetOn({ error: error._tag === "NeverPublished" ? "Publish the workflow before you turn it on." : "This workflow no longer exists." }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				))
 			case "CompletedSetOn":
 				return $.evolve({ settingOn: false, notice: message.error })
 			case "ClickedVersions":

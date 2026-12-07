@@ -15,8 +15,9 @@ import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
-import { SetWorkflowOn, TestWorkflow } from "../commands.ts"
+import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
+import { SetWorkflowOn } from "../../writes.ts"
 
 // One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
 // a run meets them, each with its app and anything it still needs. The steps are read here; setting

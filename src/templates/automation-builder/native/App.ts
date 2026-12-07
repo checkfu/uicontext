@@ -20,11 +20,12 @@ import { ListRuns } from "../queries/ListRuns.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
 import { folderHref, historyHref, homeHref, WorkflowRoute } from "../routes.ts"
 import { WorkflowsLive } from "../services/Workflows.ts"
-import { ReplayRun, SetWorkflowOn, TestWorkflow } from "./commands.ts"
+import { ReplayRun, TestWorkflow } from "./commands.ts"
 import { RunList } from "./screens/RunList.ts"
 import { RunScreen } from "./screens/RunScreen.ts"
 import { WorkflowList } from "./screens/WorkflowList.ts"
 import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
+import { SetWorkflowOn } from "../writes.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
