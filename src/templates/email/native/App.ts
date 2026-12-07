@@ -166,7 +166,7 @@ const EmailShell = Native.component({
 				sections,
 				current: box ?? undefined,
 				account: { name: me.name, meta: me.email },
-				...(isList(top) ? { title: boxName(box, labels) } : {}),
+				...(isList(top) ? { title: boxName(box, labels) } : top._tag === "Settings" || top._tag === "SettingsTab" ? { title: "Settings" } : {}),
 				navigate: (href) => EmailNativeMessage.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => EmailNativeMessage.ChangedDrawer({ open }) },
 				...(panes.list.length > 1 ? { back: { onPress: EmailNativeMessage.PressedBack(), label: boxName(under, labels) } } : {}),

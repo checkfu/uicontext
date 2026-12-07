@@ -164,6 +164,7 @@ export const SettingsScreen = Native.component({
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(SettingsBody(h, {
 				title: "Settings",
+				titleInBar: true,
 				children: [
 					header,
 					AsyncResult.isFailure(result)
@@ -182,6 +183,7 @@ export const SettingsScreen = Native.component({
 			const others = w.members.filter((m) => m.id !== me.id).map((m) => m.id)
 			return h.view.style(s.screen).children(SettingsBody(h, {
 				title: "Settings",
+				titleInBar: true,
 				children: [
 					header,
 					SettingsSection(h, {
@@ -219,6 +221,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(
 				SettingsBody(h, {
 					title: "Settings",
+					titleInBar: true,
 					children: [
 						header,
 						SettingsSection(h, {
@@ -299,6 +302,7 @@ export const SettingsScreen = Native.component({
 		const planError = refusal("cancel") ?? refusal("resume")
 		return h.view.style(s.screen).children(SettingsBody(h, {
 			title: "Settings",
+			titleInBar: true,
 			children: [
 				header,
 				SettingsSection(h, {

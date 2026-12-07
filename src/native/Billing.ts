@@ -98,6 +98,8 @@ export const Billing = Native.component({
 		return h.view.children(
 			SettingsBody(h, {
 				title: "Billing",
+				// on a phone billing is a screen or a tab of its own, already named above it
+				titleInBar: true,
 				...(props.headingLevel === undefined ? {} : { headingLevel: props.headingLevel }),
 				children: h.view.style({ gap: theme.space.xl }).children(
 					refused !== null && Callout(h, { tone: "danger" }, refused),

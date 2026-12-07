@@ -21,6 +21,8 @@ export type SettingsSaveState = "clean" | "dirty" | "saving" | "saved" | "failed
 export interface SettingsBodyOptions<M, R = never> {
 	/** the screen's title: "Notifications" */
 	readonly title: string
+	/** the app's bar already shows the title: the body leaves it out and keeps it as its name for screen readers */
+	readonly titleInBar?: boolean
 	/** a sentence under the title about what the screen sets */
 	readonly lead?: string
 	/** a wider column on a tablet; a phone is narrower than either */
@@ -112,14 +114,15 @@ export const sectionLevel = (pageLevel: 1 | 2 | undefined): 2 | 3 => (pageLevel 
 export const SettingsBody = <M, R = never>(h: Native.H<M>, options: SettingsBodyOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const nested = options.headingLevel === 2
-	const intro = h.view.style(s.intro).children(
-		h.text.style({ ...s.title, ...(nested ? s.nestedTitle : {}) }).prop("role", "heading").children(options.title),
+	const intro = options.titleInBar === true && options.lead === undefined ? null : h.view.style(s.intro).children(
+		options.titleInBar !== true && h.text.style({ ...s.title, ...(nested ? s.nestedTitle : {}) }).prop("role", "heading").children(options.title),
 		options.lead !== undefined && h.text.style(s.lead).children(options.lead),
 	)
 	if (nested) return h.view.style(s.nested).prop("accessibilityLabel", options.title).children(intro, options.children)
 	return h.scroll
 		.style(s.body)
 		.keyboardShouldPersistTaps("handled")
+		.prop("accessibilityLabel", options.titleInBar === true ? options.title : undefined)
 		.children(h.view.style({ ...s.column, ...(options.wide === true ? s.wide : {}) }).children(intro, options.children))
 }
 

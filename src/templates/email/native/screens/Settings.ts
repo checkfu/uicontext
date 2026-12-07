@@ -153,6 +153,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(
 				SettingsBody(h, {
 					title: "Settings",
+					titleInBar: true,
 					children: [
 						header,
 						AsyncResult.isFailure(result)
@@ -283,7 +284,7 @@ export const SettingsScreen = Native.component({
 		})
 
 		return h.view.style(s.screen).children(
-			SettingsBody(h, { title: "Settings", children: [header, section] }),
+			SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, section] }),
 			sheet,
 			SettingsSaveBar(h, {
 				state: model.saving ? "saving" : model.error !== null ? "failed" : model.edit !== null ? "dirty" : "clean",

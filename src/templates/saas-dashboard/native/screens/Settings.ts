@@ -107,6 +107,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(
 				SettingsBody(h, {
 					title: "Settings",
+					titleInBar: true,
 					children: [
 						header,
 						AsyncResult.isFailure(result)
@@ -132,6 +133,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(
 				SettingsBody(h, {
 					title: "Settings",
+					titleInBar: true,
 					children: [
 						header,
 						SettingsSection(h, {
@@ -173,6 +175,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(
 				SettingsBody(h, {
 					title: "Settings",
+					titleInBar: true,
 					children: [
 						header,
 						...channels.map((channel, c) =>
@@ -217,6 +220,7 @@ export const SettingsScreen = Native.component({
 		return h.view.style(s.screen).children(
 			SettingsBody(h, {
 				title: "Settings",
+				titleInBar: true,
 				children: [
 					header,
 					SettingsSection(h, {

@@ -164,7 +164,7 @@ export const SettingsScreen = Native.component({
 		const result = h.queries.settings
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
 		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, 
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header,
 				AsyncResult.isFailure(result)
 					? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
 					: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
@@ -176,7 +176,7 @@ export const SettingsScreen = Native.component({
 		const refusal = (request: string) => (outcome?._tag === "Refused" && outcome.request === request ? outcome.reason : null)
 
 		if (tab === "slas") {
-			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, h.view.style(s.slas).children(settings.slas.map((policy) => {
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, h.view.style(s.slas).children(settings.slas.map((policy) => {
 				const request = `sla:${policy.priority}`
 				const changedAny = targets.some((t) => model.slas[slaKey(policy.priority, t.key)] !== undefined)
 				const error = refusal(request)
@@ -216,6 +216,7 @@ export const SettingsScreen = Native.component({
 			return h.view.style(s.screen).children(
 				SettingsBody(h, {
 					title: "Settings",
+					titleInBar: true,
 					children: [
 						header,
 						SettingsSection(h, {
@@ -282,7 +283,7 @@ export const SettingsScreen = Native.component({
 
 		if (tab === "team") {
 			const others = settings.team.filter((t) => t.id !== me.id).map((t) => t.id)
-			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, SettingsSection(h, {
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, SettingsSection(h, {
 				title: "Team",
 				description: `${settings.team.length} of 10 seats used.`,
 				card: false,
@@ -312,7 +313,7 @@ export const SettingsScreen = Native.component({
 			})] }))
 		}
 
-		return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, SettingsSection(h, {
+		return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header, SettingsSection(h, {
 			title: "Channels",
 			description: "Where customers can reach you. Each one opens tickets in the same queue.",
 			children: SettingList(h, {
