@@ -1,8 +1,7 @@
-import { Component } from "effect/ui"
 import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
-import { ChannelHeader, ChannelHeaderEvents, ChannelHeaderMessage, type ChannelHeaderProps, FocusTab } from "../src/ChannelHeader.ts"
+import { ChannelHeader, ChannelHeaderEvents, ChannelHeaderMessage, type ChannelHeaderProps } from "../src/ChannelHeader.ts"
 import { applyFormat, Composer, ComposerEvents, ComposerMessage } from "../src/Composer.ts"
 
 // The chat pieces a team chat leans on: the composer's send carrying every key typed, scheduled
@@ -102,12 +101,12 @@ describe("channel header", () => {
 	it("moves between its tabs with the arrow keys, wrapping at the ends", () => {
 		const s = Story.start(ChannelHeader, header())
 		s.send(ChannelHeaderMessage.PressedTabKey({ key: "ArrowRight" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "canvas" }))
-		s.resolve(FocusTab, Component.noop)
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.props(header({ tab: "messages" }))
 		s.send(ChannelHeaderMessage.PressedTabKey({ key: "ArrowLeft" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "pins" }))
-		s.resolve(FocusTab, Component.noop)
+		s.resolve(HtmlCommand.Focus, { found: true })
 		s.props(header({ tab: "pins" }))
 		s.send(ChannelHeaderMessage.PressedTabKey({ key: "Home" })).emitted(ChannelHeaderEvents.RequestedTab({ tab: "messages" }))
-		s.resolve(FocusTab, Component.noop)
+		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 })

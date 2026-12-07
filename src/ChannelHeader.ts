@@ -1,7 +1,7 @@
-import { Command, Component, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema } from "effect"
+import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
 import { Avatar } from "./Glyph.ts"
@@ -207,17 +207,7 @@ const defaultTabs: ReadonlyArray<ChannelTab> = ["messages", "files", "pins"]
 const tabsOf = (props: ChannelHeaderProps) => props.tabs ?? defaultTabs
 const tabId = (props: ChannelHeaderProps, tab: ChannelTab) => `channel-tab-${(props.agentId ?? props.id ?? props.name).replaceAll(/[^\w-]/gu, "-")}-${tab}`
 
-/** Focuses a tab once the parent has made it the selected one, so the arrow keys keep their place. */
-export const FocusTab = Command.make("ChannelHeader/FocusTab", { args: { id: Schema.String } }, ({ id }) =>
-	Effect.as(Effect.sync(() => {
-		let tries = 0
-		const attempt = () => {
-			const tab = document.getElementById(id)
-			if (tab !== null && tab.getAttribute("tabindex") === "0") return tab.focus()
-			if (++tries < 20) requestAnimationFrame(attempt)
-		}
-		requestAnimationFrame(attempt)
-	}), Component.noop))
+const Tab = Html.ref("ChannelHeader.tab", "button")
 
 const HeaderAgent = Agent.contract({
 	component: "ChannelHeader",
@@ -254,7 +244,7 @@ export const ChannelHeader = Html.component({
 			const index = key === "Home" ? 0 : key === "End" ? tabs.length - 1
 				: key === "ArrowRight" ? (at + 1) % tabs.length : key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length : at
 			const tab = tabs[index]!
-			return tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab })).run(FocusTab.make({ id: tabId($.props, tab) }))
+			return tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab })).run(HtmlCommand.focus(Tab.at(tab), () => Component.noop))
 		},
 		ClickedCall: ($) => $.emit(ChannelHeaderEvents.RequestedCall()),
 		ClickedMembers: ($) => $.emit(ChannelHeaderEvents.RequestedMembers()),
@@ -332,7 +322,7 @@ export const ChannelHeader = Html.component({
 			h.div.attrs({ role: "tablist", "aria-label": t(h, "channelHeader.views"), ...sx(styles.tabs) }).children(
 				...tabs.map((tab) => {
 					const n = tab === "files" ? props.files : tab === "pins" ? props.pins : undefined
-					return h.button.key(tab).attrs({
+					return h.button.key(tab).ref(Tab.at(tab)).attrs({
 						type: "button",
 						role: "tab",
 						id: tabId(props, tab),
