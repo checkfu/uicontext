@@ -1,5 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
+import { ScheduleDraft, ScheduledTask } from "../../domain/Schedule.ts"
 import { Task, WorkMode, WorkRefused } from "./domain/Work.ts"
 import { Work } from "./services/Work.ts"
 
@@ -62,4 +63,13 @@ export class RunSchedule extends Command.Service<RunSchedule>()("work/RunSchedul
 	error: WorkRefused,
 }) {
 	static readonly layer = this.toLayer(Work.useSync((work) => ({ id }) => work.runSchedule(id)))
+}
+
+/** A new scheduled task, or one that repeats the task `from` names. */
+export class CreateSchedule extends Command.Service<CreateSchedule>()("work/CreateSchedule", {
+	args: { draft: ScheduleDraft, from: Schema.NullOr(Schema.String) },
+	success: ScheduledTask,
+	error: WorkRefused,
+}) {
+	static readonly layer = this.toLayer(Work.useSync((work) => ({ draft, from }) => work.schedule(draft, from ?? undefined)))
 }

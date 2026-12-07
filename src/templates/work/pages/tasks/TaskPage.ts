@@ -31,7 +31,7 @@ import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
+import { AnswerAsk, CreateSchedule, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
 
 // `/tasks/:task`: one task. The conversation in the middle; beside it the rail (Progress, Outputs,
 // Context), the agent's browser, or a file open in the viewer. A file can expand to fill the page.
@@ -74,16 +74,6 @@ export const TaskPageMessage = UiSchema.TaggedEnum({
 })
 type TaskPageMessage = typeof TaskPageMessage.Type
 
-export class ScheduleTask extends Command.Service<ScheduleTask>()("work/ScheduleTask", {
-	args: { draft: ScheduleDraft, task: Schema.String },
-	success: TaskPageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ draft, task }) =>
-		work.schedule(draft, task).pipe(Effect.match({
-			onSuccess: () => TaskPageMessage.SucceededScheduleTask(),
-			onFailure: ({ reason }) => TaskPageMessage.FailedScheduleTask({ reason }),
-		}))))
-}
 
 /** Fetches the file and hands it to the browser to save. */
 export class DownloadFile extends Command.Service<DownloadFile>()("work/DownloadFile", {
@@ -287,7 +277,10 @@ export const TaskPageNoDeps = Html.component({
 		ClickedSchedule: ($) => $.evolve({ scheduling: true, scheduleError: null }),
 		SubmittedScheduleForm: ($, { draft }) => ($.model.scheduleSaving
 			? $.model
-			: $.evolve({ scheduleSaving: true, scheduleError: null }).run(ScheduleTask.make({ draft, task: $.props.task.id }))),
+			: $.evolve({ scheduleSaving: true, scheduleError: null }).run(CreateSchedule.make({ draft, from: $.props.task.id }).pipe(Command.match({
+				onSuccess: () => TaskPageMessage.SucceededScheduleTask(),
+				onFailure: ({ reason }) => TaskPageMessage.FailedScheduleTask({ reason }),
+			})))),
 		CancelledScheduleForm: ($) => $.evolve({ scheduling: false, scheduleError: null }),
 		SucceededScheduleTask: ($) => $.evolve({ scheduling: false, scheduleSaving: false }),
 		FailedScheduleTask: ($, { reason }) => $.evolve({ scheduleSaving: false, scheduleError: reason }),
@@ -454,6 +447,6 @@ export const TaskPageNoDeps = Html.component({
 })
 
 export const TaskPage = TaskPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(WatchTask.layer, SendFollowUp.layer, AnswerAsk.layer, GrantApps.layer, ScheduleTask.layer, DownloadFile.layer, StopTask.layer, MarkTaskRead.layer, SelectTab.layer, CloseTab.layer)
+	Layer.mergeAll(WatchTask.layer, SendFollowUp.layer, AnswerAsk.layer, GrantApps.layer, CreateSchedule.layer, DownloadFile.layer, StopTask.layer, MarkTaskRead.layer, SelectTab.layer, CloseTab.layer)
 		.pipe(Layer.provide(WorkLive)),
 ))

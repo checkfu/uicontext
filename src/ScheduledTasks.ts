@@ -1,8 +1,8 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
+import { noProblems, repeatLabels, scheduleOf, ScheduleFormEvents, ScheduleFormLogic, ScheduleFormMessage, type ScheduleFormModel, ScheduleFormProps, scheduleProblems } from "./ScheduledTasks.core.ts"
 import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { Schedule, ScheduleDraft, ScheduledTask, ScheduleRepeat, formatClock, nextRun, ordinal, scheduleSentence, scheduleShort, weekdays } from "./domain/Schedule.ts"
@@ -10,7 +10,7 @@ import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
-import { given, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { given, labels, localeOf, timeZoneOf } from "./Locale.ts"
 import { scheduledTasksLabels } from "./locale/en/scheduledTasks.ts"
 
 const { t } = labels(scheduledTasksLabels)
@@ -29,6 +29,7 @@ const { t } = labels(scheduledTasksLabels)
 //   ScheduleForm(h, { props: { initial: { title, instruction } }, onEmit: { RequestedSubmit: ({ draft }) => ..., RequestedCancel: () => ... } })
 
 export { Schedule, ScheduleDraft, ScheduledTask, ScheduleRepeat, formatClock, nextRun, scheduleSentence, scheduleShort }
+export { ScheduleFormEvents, ScheduleFormLogic, ScheduleFormMessage, ScheduleFormProps }
 
 const fine = "@media (hover: hover) and (pointer: fine)"
 
@@ -112,67 +113,6 @@ export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOpt
 // Form
 // ---------------------------------------------------------------------------
 
-export const ScheduleFormProps = /* @__PURE__ */ Schema.Struct({
-	/** what the form starts with: a task's title and instruction when it's made recurring. Read once, as it mounts. */
-	initial: Schema.optional(Schema.Struct({
-		title: Schema.optional(Schema.String),
-		instruction: Schema.optional(Schema.String),
-		schedule: Schema.optional(Schedule),
-	})),
-	/** the submit button's text; "Schedule" by default */
-	submitLabel: Schema.optional(Schema.String),
-	/** the app is saving it: the form waits */
-	saving: Schema.optional(Schema.Boolean),
-	/** why the last save failed, from the app */
-	error: Schema.optional(Schema.NullOr(Schema.String)),
-	/** the reader's time zone, said under the time */
-	timeZone: Schema.optional(Schema.String),
-	/** "YYYY-MM-DD": today, the default for Once */
-	today: Schema.optional(Schema.String),
-})
-export type ScheduleFormProps = typeof ScheduleFormProps.Type
-
-const ScheduleFormModel = /* @__PURE__ */ Schema.Struct({
-	title: Schema.String,
-	instruction: Schema.String,
-	repeat: ScheduleRepeat,
-	day: Schema.Number,
-	date: Schema.String,
-	time: Schema.String,
-	tried: Schema.Boolean,
-})
-type ScheduleFormModel = typeof ScheduleFormModel.Type
-
-export const ScheduleFormMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	UpdatedTitle: { value: Schema.String },
-	UpdatedInstruction: { value: Schema.String },
-	PickedRepeat: { value: Schema.String },
-	PickedDay: { value: Schema.String },
-	UpdatedDate: { value: Schema.String },
-	UpdatedTime: { value: Schema.String },
-	SubmittedForm: {},
-	ClickedCancel: {},
-})
-
-export const ScheduleFormEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedSubmit: { draft: ScheduleDraft },
-	RequestedCancel: {},
-})
-
-const scheduleOf = (model: ScheduleFormModel): Schedule => ({
-	repeat: model.repeat,
-	time: model.time,
-	...(model.repeat === "weekly" ? { day: model.day } : model.repeat === "monthly" ? { day: Math.min(28, Math.max(1, model.day)) } : {}),
-	...(model.repeat === "once" ? { date: model.date } : {}),
-})
-
-const problems = (model: ScheduleFormModel) => ({
-	title: model.title.trim() === "" ? "Name it, so you can find it later." : undefined,
-	instruction: model.instruction.trim() === "" ? "Say what to do each time." : undefined,
-	date: model.repeat === "once" && !/^\d{4}-\d{2}-\d{2}$/u.test(model.date) ? "Pick a date." : undefined,
-	time: !/^\d{2}:\d{2}$/u.test(model.time) ? "Pick a time." : undefined,
-})
-
 const ScheduleFormAgent = contract({
 	component: "ScheduleForm",
 	message: ScheduleFormMessage,
@@ -193,49 +133,10 @@ const ScheduleFormAgent = contract({
 	},
 })
 
-export const ScheduleForm = /* @__PURE__ */ Html.component({
-	name: "ScheduleForm",
-	props: ScheduleFormProps,
-	model: ScheduleFormModel,
-	message: ScheduleFormMessage,
-	events: ScheduleFormEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: ($) => {
-		const initial = $.props.initial
-		const schedule = initial?.schedule
-		return {
-			title: initial?.title ?? "",
-			instruction: initial?.instruction ?? "",
-			repeat: schedule?.repeat ?? "weekly",
-			day: schedule?.day ?? 1,
-			date: schedule?.date ?? $.props.today ?? "",
-			time: schedule?.time ?? "09:00",
-			tried: false,
-		}
-	},
+export const ScheduleForm = /* @__PURE__ */ Html.component(ScheduleFormLogic).make({
 	subscriptions: ($) => [ScheduleFormAgent($)],
-	update: {
-		UpdatedTitle: ($, { value }) => $.evolve({ title: value }),
-		UpdatedInstruction: ($, { value }) => $.evolve({ instruction: value }),
-		PickedRepeat: ($, { value }) => (Schema.is(ScheduleRepeat)(value)
-			? $.evolve({ repeat: value, day: (day) => (value === "weekly" ? Math.min(6, day) : value === "monthly" ? Math.max(1, Math.min(28, day)) : day) })
-			: $.model),
-		PickedDay: ($, { value }) => (Number.isInteger(Number(value)) ? $.evolve({ day: Number(value) }) : $.model),
-		UpdatedDate: ($, { value }) => $.evolve({ date: value }),
-		UpdatedTime: ($, { value }) => $.evolve({ time: value }),
-		SubmittedForm: ($) => {
-			if ($.props.saving === true) return $.model
-			const found = problems($.model)
-			if (Object.values(found).some((p) => p !== undefined)) return $.evolve({ tried: true })
-			return $.evolve({ tried: true }).emit(ScheduleFormEvents.RequestedSubmit({
-				draft: { title: $.model.title.trim(), instruction: $.model.instruction.trim(), schedule: scheduleOf($.model) },
-			}))
-		},
-		ClickedCancel: ($) => $.emit(ScheduleFormEvents.RequestedCancel()),
-	},
 	view: (h, model) => {
-		const shown = model.tried ? problems(model) : { title: undefined, instruction: undefined, date: undefined, time: undefined }
+		const shown = model.tried ? scheduleProblems(model) : noProblems
 		const saving = h.props.saving === true
 		const error = (field: string | undefined) => (field === undefined ? {} : { error: field })
 		return h.form.attrs({ "aria-label": t(h, "scheduledTasks.scheduledTask"), novalidate: "", ...sx(styles.form) }).on("submit", () => ScheduleFormMessage.SubmittedForm()).children(
@@ -248,9 +149,7 @@ export const ScheduleForm = /* @__PURE__ */ Html.component({
 			h.div.attrs(sx(styles.row)).children(
 				FormField(h, { id: "schedule-repeat", label: t(h, "scheduledTasks.repeats") }, (attrs) =>
 					Select(h).attrs(attrs).value(model.repeat).on("change", ({ value }) => ScheduleFormMessage.PickedRepeat({ value })).children(
-						(["once", "daily", "weekdays", "weekly", "monthly"] as const).map((r) => h.option.key(r).attrs({ value: r }).children(
-							{ once: "Once", daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month" }[r],
-						)),
+						(["once", "daily", "weekdays", "weekly", "monthly"] as const).map((r) => h.option.key(r).attrs({ value: r }).children(repeatLabels[r])),
 					)),
 				model.repeat === "weekly" && FormField(h, { id: "schedule-weekday", label: t(h, "scheduledTasks.on") }, (attrs) =>
 					Select(h).attrs(attrs).value(String(model.day)).on("change", ({ value }) => ScheduleFormMessage.PickedDay({ value })).children(

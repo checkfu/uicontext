@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import * as Agent from "../../../../agent/Agent.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
@@ -13,9 +13,9 @@ import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts
 import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
-import { Work, WorkLive } from "../../services/Work.ts"
+import { WorkLive } from "../../services/Work.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
+import { CreateSchedule, DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
 
 // `/scheduled`: work that runs on its own. Each scheduled task says what it does and when in plain
 // words, when it last ran and runs next; pause it, run it now, or delete it. New makes one.
@@ -34,16 +34,6 @@ export const ScheduledPageMessage = UiSchema.TaggedEnum({
 })
 type ScheduledPageMessage = typeof ScheduledPageMessage.Type
 
-export class CreateSchedule extends Command.Service<CreateSchedule>()("work/CreateSchedule", {
-	args: { draft: ScheduleDraft },
-	success: ScheduledPageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ draft }) =>
-		work.schedule(draft).pipe(Effect.match({
-			onSuccess: () => ScheduledPageMessage.SucceededCreateSchedule(),
-			onFailure: ({ reason }) => ScheduledPageMessage.FailedCreateSchedule({ reason }),
-		}))))
-}
 
 const ScheduledPageProps = Schema.Struct({
 	scheduled: Schema.Array(ScheduledTask),
@@ -102,7 +92,10 @@ export const ScheduledPageNoDeps = Html.component({
 	subscriptions: ($) => [ScheduledAgent($)],
 	update: {
 		ClickedNew: ($) => $.evolve({ creating: true, error: null }),
-		SubmittedScheduleForm: ($, { draft }) => ($.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(CreateSchedule.make({ draft }))),
+		SubmittedScheduleForm: ($, { draft }) => ($.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(CreateSchedule.make({ draft, from: null }).pipe(Command.match({
+			onSuccess: () => ScheduledPageMessage.SucceededCreateSchedule(),
+			onFailure: ({ reason }) => ScheduledPageMessage.FailedCreateSchedule({ reason }),
+		})))),
 		CancelledScheduleForm: ($) => $.evolve({ creating: false, error: null }),
 		SucceededCreateSchedule: ($) => $.evolve({ creating: false, saving: false }),
 		FailedCreateSchedule: ($, { reason }) => $.evolve({ saving: false, error: reason }),

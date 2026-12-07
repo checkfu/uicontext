@@ -8,6 +8,12 @@ import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
+import { ScheduleForm } from "../../../../native/ScheduleForm.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { ScheduleDraft } from "../../../../domain/Schedule.ts"
+import { isoDay } from "../../../../domain/Time.ts"
+import { timeZone } from "../../../shared/clock.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
@@ -15,7 +21,7 @@ import { agentName, type App, type Deliverable, type Entry, type TaskDetail } fr
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { ReloadWork } from "../../queries/ReloadWork.ts"
-import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
+import { AnswerAsk, CreateSchedule, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
 import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
@@ -32,6 +38,10 @@ const TaskMessage = UiSchema.TaggedEnum({
 	Refused: { entry: Schema.String, reason: Schema.String },
 	Sent: { text: Schema.String },
 	PressedStop: {},
+	OpenedRepeat: { open: Schema.Boolean },
+	SubmittedRepeat: { draft: ScheduleDraft },
+	Scheduled: { title: Schema.String },
+	FailedRepeat: { reason: Schema.String },
 })
 
 const TaskModel = Schema.Struct({
@@ -39,6 +49,10 @@ const TaskModel = Schema.Struct({
 	runs: Schema.Record(Schema.String, Schema.Boolean),
 	/** answers on their way, or refused with a reason, by entry id */
 	answering: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
+	/** the Repeat sheet: open, saving, and why the last save failed */
+	repeating: Schema.Boolean,
+	saving: Schema.Boolean,
+	repeatError: Schema.NullOr(Schema.String),
 })
 
 /** "45s", "2m 30s", "1h 4m". */
@@ -77,6 +91,7 @@ const styles = themed((t) => ({
 	refusal: { ...t.type.meta, color: t.color.danger },
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	event: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	repeat: { alignItems: "flex-start", paddingTop: t.space.md },
 	composer: { paddingHorizontal: t.space.md, paddingBottom: t.space.md, paddingTop: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
@@ -91,7 +106,7 @@ export const TaskScreen = Native.component({
 		overview: { query: WatchOverview, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ runs: {}, answering: {} }).run(MarkTaskRead.make({ task: $.props.task })),
+	init: ($) => $.set({ runs: {}, answering: {}, repeating: false, saving: false, repeatError: null }).run(MarkTaskRead.make({ task: $.props.task })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadWork.make()),
 		ToggledRun: ($, { entry }) => $.evolve({ runs: (runs) => ({ ...runs, [entry]: !(runs[entry] ?? false) }) }),
@@ -114,6 +129,15 @@ export const TaskScreen = Native.component({
 				onFailure: (e) => TaskMessage.Refused({ entry: "follow-up", reason: e.reason }),
 			}))),
 		PressedStop: ($) => $.run(StopTask.make({ task: $.props.task })),
+		OpenedRepeat: ($, { open }) => $.evolve({ repeating: open, repeatError: null }),
+		SubmittedRepeat: ($, { draft }) =>
+			$.model.saving ? $.model : $.evolve({ saving: true, repeatError: null }).run(CreateSchedule.make({ draft, from: $.props.task }).pipe(Command.match({
+				onSuccess: (task) => TaskMessage.Scheduled({ title: task.title }),
+				onFailure: ({ reason }) => TaskMessage.FailedRepeat({ reason }),
+			}))),
+		Scheduled: ($, { title }) =>
+			$.evolve({ repeating: false, saving: false }).send(ToastProvider, showToast({ id: `scheduled:${title}`, title: `Scheduled ${title}`, variant: "success" })),
+		FailedRepeat: ($, { reason }) => $.evolve({ saving: false, repeatError: reason }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -129,6 +153,9 @@ export const TaskScreen = Native.component({
 		const apps: ReadonlyArray<App> = overview?.apps ?? []
 		const state = overview?.tasks.find((t) => t.id === h.props.task)?.state
 		const running = detail.running || state === "planning" || state === "working"
+		const task = overview?.tasks.find((t) => t.id === h.props.task)
+		const scheduledFrom = task?.scheduled
+		const firstAsk = detail.entries.find((e) => e._tag === "Person")?.text
 		const refusal = (id: string) => {
 			const reason = model.answering[id]
 			return reason !== undefined && reason !== null && h.text.style(s.refusal).prop("accessibilityLiveRegion", "polite").children(reason)
@@ -209,9 +236,32 @@ export const TaskScreen = Native.component({
 		}
 
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(detail.entries.map(entry)),
+			h.scroll.style(s.list).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
+				...detail.entries.map(entry),
+				// a task that came from a schedule already repeats
+				scheduledFrom === undefined && h.view.key("repeat").style(s.repeat).children(
+					Button(h, { label: "Repeat on a schedule", size: "sm", emphasis: "ghost", icon: Icon(h, "clock", { size: 16, color: theme.color.muted }), onPress: TaskMessage.OpenedRepeat({ open: true }), testID: "task-repeat" }),
+				),
+			),
 			h.view.style(s.composer).children(
 				refusal("follow-up"),
+				h.view.children(Sheet(h, {
+					key: "repeat",
+					open: model.repeating,
+					title: "Repeat on a schedule",
+					onOpenChange: (open) => TaskMessage.OpenedRepeat({ open }),
+					children: ScheduleForm(h, {
+						key: "form",
+						props: {
+							initial: { title: task?.title ?? "", instruction: firstAsk ?? task?.title ?? "" },
+							saving: model.saving,
+							error: model.repeatError,
+							timeZone,
+							today: isoDay(h.props.now, timeZone).slice(0, 10),
+						},
+						onEmit: { RequestedSubmit: ({ draft }) => TaskMessage.SubmittedRepeat({ draft }), RequestedCancel: () => TaskMessage.OpenedRepeat({ open: false }) },
+					}),
+				})),
 				Composer(h, {
 					key: "composer",
 					props: { label: "Reply", placeholder: "Ask for a change or a follow-up", running },

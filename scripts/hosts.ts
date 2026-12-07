@@ -420,6 +420,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	routines: {
+		title: "Routines",
+		core: "src/ScheduledTasks.core.ts",
+		views: { native: ["src/native/ScheduleForm.ts"] },
+		props: "ScheduleFormProps",
+		skips: { native: { initial: "the core reads it once as the form mounts; the view draws what the form holds" } },
+	},
 	search: {
 		title: "Search",
 		core: "src/Search.core.ts",

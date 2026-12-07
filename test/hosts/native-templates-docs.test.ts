@@ -62,6 +62,31 @@ describe("work on a phone", () => {
 			}),
 			{ routes: WorkRoute },
 		))
+
+	it("schedules a new task, asking for what it's missing first, and repeats a task on a schedule", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WorkNative, RouterStack.props(WorkRoute))
+				yield* play.fire(role("tab", { name: /^Scheduled/u }), "press", press)
+				yield* play.fire(Locator.testId("schedule-new"), "press", press)
+				yield* play.fire(Locator.testId("schedule-submit"), "press", press)
+				yield* play.expect(Locator.text("Name it, so you can find it later.")).toExist()
+				yield* play.fire(Locator.testId("schedule-title"), "input", { value: "Friday KPI sheet" })
+				yield* play.fire(Locator.testId("schedule-instruction"), "input", { value: "Refresh the KPI sheet and tell me what changed." })
+				yield* play.fire(role("button", { name: /^Repeats: /u }), "press", press)
+				yield* play.fire(role("radio", { name: "Every day" }), "press", press)
+				yield* play.expect(Locator.testId("schedule-sentence")).toHaveText(/^Every day at /u)
+				yield* play.fire(Locator.testId("schedule-submit"), "press", press)
+				yield* play.expect(Locator.text("Scheduled Friday KPI sheet")).toExist()
+				yield* play.expect(role("heading", { name: "Friday KPI sheet" })).toExist()
+
+				yield* (yield* Router.Router).navigate("/tasks/november-invoices")
+				yield* play.fire(Locator.testId("task-repeat"), "press", press)
+				yield* play.fire(Locator.testId("schedule-submit"), "press", press)
+				yield* play.expect(Locator.make("the scheduled toast", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Scheduled ")).slice(-1))).toExist()
+			}),
+			{ routes: WorkRoute },
+		))
 })
 
 describe("team assistant on a phone", () => {
