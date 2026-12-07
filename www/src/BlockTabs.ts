@@ -11,6 +11,7 @@ import { PageActions } from "./PageActions.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { detail, heading } from "./blockStyles.ts"
 import { sx } from "../../src/Sx.ts"
+import { color } from "../../src/tokens.stylex.ts"
 
 export const BlockMode = Schema.Literals(["Preview", "Code"])
 type BlockMode = typeof BlockMode.Type
@@ -20,18 +21,18 @@ const items = [
 ] as const
 
 const styles = stylex.create({
-	root: { borderWidth: 1, borderStyle: "solid", borderColor: "var(--line)", borderRadius: ".65rem", backgroundColor: "var(--surface)" },
+	root: { borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: ".65rem", backgroundColor: color.panel },
 	toolbar: {
 		justifyContent: "space-between", gap: ".5rem", minHeight: "3rem", paddingBlock: ".375rem", paddingInline: ".625rem",
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: "var(--line)",
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	list: { backgroundColor: "var(--raised)", borderRadius: ".45rem", padding: ".125rem", gap: ".25rem" },
+	list: { backgroundColor: color.selected, borderRadius: ".45rem", padding: ".125rem", gap: ".25rem" },
 	tab: {
 		minHeight: "1.875rem", paddingInline: ".55rem", fontSize: ".8125rem", fontWeight: 500, borderRadius: ".375rem",
-		color: { default: "var(--muted)", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "var(--ink)" } },
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "var(--hover)" } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
-	current: { backgroundColor: { default: "var(--surface)", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "var(--surface)" } }, borderColor: "var(--line)", color: "var(--ink)" },
+	current: { backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.panel } }, borderColor: color.line, color: color.fg },
 })
 
 export const BlockTabs = <M>(

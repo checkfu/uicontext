@@ -1,6 +1,10 @@
 import * as stylex from "@stylexjs/stylex"
+import { color } from "../../src/tokens.stylex.ts"
 
 // The docs site's own vars and markers.
+
+/** Reading text: a step softer than the foreground, for paragraphs and lists. */
+export const tone = stylex.defineVars({ text: `color-mix(in srgb, ${color.fg} 80%, ${color.panel})` })
 
 /** The code blocks' syntax colors, light and dark. */
 export const syntax = stylex.defineVars({

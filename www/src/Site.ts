@@ -25,7 +25,8 @@ import { sx, visuallyHidden } from "../../src/Sx.ts"
 import { waitAttrs } from "./stage.ts"
 import { pill } from "./controls.ts"
 import { whenAppearance } from "./appearance.ts"
-import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { tone } from "./site.stylex.ts"
 
 // While the next page's code loads, a thin bar over the top edge says the click registered. It is
 // fixed, so it moves nothing, and stays invisible for the first 150ms, so a quick navigation shows none.
@@ -64,8 +65,7 @@ const progress = stylex.create({
 	},
 })
 
-// The site wears the kit's own tokens. Parts of the page still styled in base.css read them through
-// these custom properties until they move to StyleX too.
+// The site wears the kit's own tokens.
 const shell = stylex.create({
 	site: {
 		display: "flex",
@@ -77,30 +77,11 @@ const shell = stylex.create({
 		fontSize: "0.9375rem",
 		lineHeight: 1.6,
 		fontFeatureSettings: '"cv11", "ss01"',
-		"--page": color.panel,
-		"--surface": color.panel,
-		"--stage": color.panel,
-		"--raised": color.selected,
-		"--subtle": color.raised,
-		"--code": color.raised,
-		"--hover": color.hover,
+		// for the few global rules in base.css: focus rings, selection, the block preview frame
 		"--ink": color.fg,
-		"--text": `color-mix(in srgb, ${color.fg} 80%, ${color.panel})`,
-		"--muted": color.muted,
-		"--faint": color.faint,
 		"--line": color.line,
-		"--strong-line": color.lineStrong,
 		"--focus": color.focusRing,
-		"--shadow": elevation.card,
-		"--shadow-lift": elevation.raised,
 		"--ease": motion.ease,
-		"--ease-out": motion.easeOut,
-		"--ease-in-out": motion.easeInOut,
-		"--ease-drawer": motion.easeDrawer,
-		"--fast": motion.fast,
-		"--move": motion.move,
-		"--press": motion.press,
-		"--sans": family.sans,
 		"--mono": family.mono,
 	},
 	main: { flex: 1, minWidth: 0, outline: "none" },
@@ -303,7 +284,7 @@ const footer = stylex.create({
 	heading: { fontSize: "0.75rem", fontWeight: weight.medium, color: color.muted, marginBottom: "0.25rem" },
 	link: {
 		width: "fit-content",
-		color: { default: "var(--text)", [HOVER]: { default: "var(--text)", ":hover": color.fg } },
+		color: { default: tone.text, [HOVER]: { default: tone.text, ":hover": color.fg } },
 		fontSize: "0.8125rem",
 		textDecoration: "none",
 		transitionProperty: "color",

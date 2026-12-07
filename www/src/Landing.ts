@@ -16,6 +16,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
 import { pill } from "./controls.ts"
+import { tone } from "./site.stylex.ts"
 
 // The home page is the apps. A short hero, then one app live in a window with a tab per flagship,
 // then every app as a live card. The server renders all of them, so the page reads complete at first
@@ -144,7 +145,7 @@ const hero = stylex.create({
 		borderRadius: "999px",
 		backgroundColor: color.raised,
 	},
-	command: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--text)", fontSize: "0.8125rem" },
+	command: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tone.text, fontSize: "0.8125rem" },
 	prompt: { marginInlineEnd: "0.5rem", color: color.faint, userSelect: "none" },
 	// a fingertip gets a 44px target
 	start: { minHeight: { default: "2.25rem", [COARSE]: "2.75rem" } },
@@ -251,7 +252,7 @@ const stage = stylex.create({
 		borderColor: "transparent",
 		borderRadius: "0.5rem",
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
-		color: { default: "var(--text)", [HOVER]: { default: "var(--text)", ":hover": color.fg } },
+		color: { default: tone.text, [HOVER]: { default: tone.text, ":hover": color.fg } },
 		fontFamily: family.sans,
 		fontSize: "0.8125rem",
 		fontWeight: weight.medium,
@@ -294,7 +295,7 @@ const stage = stylex.create({
 		paddingInline: "0.5rem",
 		borderRadius: "0.375rem",
 		backgroundColor: { default: null, ":focus-visible": color.hover, [HOVER]: { default: null, ":focus-visible": color.hover, ":hover": color.hover } },
-		color: { default: "var(--text)", ":focus-visible": color.fg, [HOVER]: { default: "var(--text)", ":focus-visible": color.fg, ":hover": color.fg } },
+		color: { default: tone.text, ":focus-visible": color.fg, [HOVER]: { default: tone.text, ":focus-visible": color.fg, ":hover": color.fg } },
 		fontSize: "0.8125rem",
 		textDecoration: "none",
 		overflow: "hidden",

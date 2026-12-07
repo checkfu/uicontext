@@ -41,7 +41,7 @@ const styles = stylex.create({
 		color: color.muted,
 		outlineWidth: { default: null, ":focus-within": "2px" },
 		outlineStyle: { default: null, ":focus-within": "solid" },
-		outlineColor: { default: null, ":focus-within": "var(--focus)" },
+		outlineColor: { default: null, ":focus-within": color.focusRing },
 		outlineOffset: { default: null, ":focus-within": "1px" },
 		transitionProperty: "border-color",
 		transitionDuration: motion.fast,

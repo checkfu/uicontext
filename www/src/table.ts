@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import { color, family, weight } from "../../src/tokens.stylex.ts"
-import { syntax } from "./site.stylex.ts"
+import { syntax, tone } from "./site.stylex.ts"
 
 // The reference tables on a component page: its API and its keys. On a phone each row becomes a
 // card, the name and type on top, then the rest under small labels, so nothing hides behind a
@@ -47,7 +47,7 @@ export const table = stylex.create({
 		paddingBlock: { default: "0.75rem", [PHONE]: 0 },
 		paddingInline: { default: "0.875rem", [PHONE]: 0 },
 		verticalAlign: "top",
-		color: "var(--text)",
+		color: tone.text,
 	},
 	// the name column, and a props table's default column, stay on one line
 	nowrap: { whiteSpace: { default: "nowrap", [PHONE]: "normal" } },

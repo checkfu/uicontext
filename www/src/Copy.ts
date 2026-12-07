@@ -5,6 +5,7 @@ import { Icon } from "./icons.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
 import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { tone } from "./site.stylex.ts"
 
 // The docs' copy button: an icon that turns into a check once the text is on the clipboard. With
 // `page`, it copies the page's Markdown twin (the head's `rel="alternate"` link) instead of a fixed
@@ -99,7 +100,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.line, [HOVER]: { default: color.line, ":hover": color.lineStrong } },
 		backgroundColor: { default: color.panel, [HOVER]: { default: color.panel, ":hover": color.hover } },
-		color: { default: "var(--text)", ":is([data-state=copied])": color.fg, [HOVER]: { default: "var(--text)", ":is([data-state=copied])": color.fg, ":hover": color.fg } },
+		color: { default: tone.text, ":is([data-state=copied])": color.fg, [HOVER]: { default: tone.text, ":is([data-state=copied])": color.fg, ":hover": color.fg } },
 	},
 	// round, beside a command in a pill; a fingertip gets 44px
 	round: { flexShrink: 0, borderRadius: "999px", minWidth: { default: "2rem", [COARSE]: "2.75rem" }, height: { default: "2rem", [COARSE]: "2.75rem" } },

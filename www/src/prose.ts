@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
+import { tone } from "./site.stylex.ts"
 
 // The docs' type: page, title, lede, sections and the running text in them. Pieces shown on a page
 // keep their own styles; these reach only the elements the site renders.
@@ -36,7 +37,7 @@ export const prose = stylex.create({
 	// one shrinkable column, so a wide table scrolls inside it instead of widening the page
 	section: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem", minWidth: 0 },
 	sectionTitle: { fontSize: "1.1875rem", lineHeight: 1.4, fontWeight: weight.semibold, letterSpacing: "-0.015em" },
-	paragraph: { maxWidth: measure, color: "var(--text)", lineHeight: 1.7, textWrap: "pretty" },
+	paragraph: { maxWidth: measure, color: tone.text, lineHeight: 1.7, textWrap: "pretty" },
 	code: {
 		paddingBlock: "0.1em",
 		paddingInline: "0.35em",
@@ -50,7 +51,7 @@ export const prose = stylex.create({
 		fontSize: "0.84em",
 	},
 	link: { justifySelf: "start", display: "inline-flex", alignItems: "center", gap: "0.3rem", color: color.fg, fontSize: "0.875rem" },
-	list: { maxWidth: measure, display: "grid", gap: "0.5rem", margin: 0, paddingInlineStart: "1.1rem", color: "var(--text)", lineHeight: 1.7, textWrap: "pretty" },
+	list: { maxWidth: measure, display: "grid", gap: "0.5rem", margin: 0, paddingInlineStart: "1.1rem", color: tone.text, lineHeight: 1.7, textWrap: "pretty" },
 	listItem: { "::marker": { color: color.faint } },
 })
 
