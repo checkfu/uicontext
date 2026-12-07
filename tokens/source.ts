@@ -459,7 +459,7 @@ export const themes = {
 			blur: "0px",
 			opacity: "1",
 		},
-		density: density(40, 32, 240, 64, 1200, 720),
+		density: density(40, 32, 284, 64, 1200, 720),
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: motion("cubic-bezier(0.2, 0.8, 0.2, 1)", 120, 160, 220, 300),
 	},

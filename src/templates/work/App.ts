@@ -170,7 +170,7 @@ export const WorkAppNoDeps = Html.component({
 		}
 		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(
 			AppShell(h, {
-				props: { label: "Tasks", agentId: "work-shell", sidebarWidth: 272, headerToggle: true, sidebarId: SIDEBAR },
+				props: { label: "Tasks", agentId: "work-shell", headerToggle: true, sidebarId: SIDEBAR },
 				onEmit: () => undefined,
 				slots: {
 					sidebarHeader: h.a.attrs({ href: homeHref(), ...sx(styles.brand) }).children(

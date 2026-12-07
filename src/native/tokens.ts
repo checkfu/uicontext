@@ -405,7 +405,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			],
 			opacity: 1,
 		},
-		density: { row: 44, control: 44, sidebar: 240, header: 64, content: 1200, prose: 720 },
+		density: { row: 44, control: 44, sidebar: 284, header: 64, content: 1200, prose: 720 },
 		icon: { size: 16, stroke: 1.5 },
 		motion: {
 			fast: 120,

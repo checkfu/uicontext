@@ -167,7 +167,7 @@ export const BotsAppNoDeps = Html.component({
 		}))
 		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(
 			AppShell(h, {
-				props: { label: "Bots", agentId: "bot-console-shell", sidebarWidth: 280, headerToggle: true, sidebarId: SIDEBAR },
+				props: { label: "Bots", agentId: "bot-console-shell", headerToggle: true, sidebarId: SIDEBAR },
 				onEmit: () => undefined,
 				slots: {
 					sidebarHeader: h.a.attrs({ href: todayHref(), ...sx(styles.brand) }).children(

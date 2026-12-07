@@ -333,7 +333,7 @@ export const inkElevation = stylex.createTheme(elevation, {
 export const inkDensity = stylex.createTheme(density, {
 	row: { default: "40px", "@media (pointer: coarse)": "max(40px, 44px)" },
 	control: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
-	sidebar: "240px",
+	sidebar: "284px",
 	header: "64px",
 	content: "1200px",
 	prose: "720px",

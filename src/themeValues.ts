@@ -333,7 +333,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			blur: "0px",
 			opacity: "1",
 		},
-		density: { row: "40px", control: "32px", sidebar: "240px", header: "64px", content: "1200px", prose: "720px" },
+		density: { row: "40px", control: "32px", sidebar: "284px", header: "64px", content: "1200px", prose: "720px" },
 		icon: { size: "16px", stroke: "1.5px" },
 		motion: {
 			fast: "120ms",

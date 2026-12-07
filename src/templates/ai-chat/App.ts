@@ -156,7 +156,7 @@ export const AiChatNoDeps = Html.component({
 				children: [
 					h.div.attrs(sx(styles.shell)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => AiChatMessage.ChangedWidth({ phone: !wide })))).children(
 						AppShell(h, {
-							props: { label: "Chats", agentId: "ai-chat-shell", sidebarWidth: 272, headerToggle: true, sidebarId: SIDEBAR },
+							props: { label: "Chats", agentId: "ai-chat-shell", headerToggle: true, sidebarId: SIDEBAR },
 							onEmit: () => undefined,
 							slots: {
 								sidebarHeader: h.a.attrs({ href: homeHref(), ...sx(styles.brand) }).children(

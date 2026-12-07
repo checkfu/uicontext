@@ -159,7 +159,7 @@ const styles = stylex.create({
 	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0 },
 	root: {
 		display: "grid",
-		gridTemplateColumns: { default: "288px minmax(0, 1fr)", "@container (max-width: 1000px)": "248px minmax(0, 1fr)", [phone]: "minmax(0, 1fr)" },
+		gridTemplateColumns: { default: `calc(${density.sidebar} + 4px) minmax(0, 1fr)`, "@container (max-width: 1000px)": `min(calc(${density.sidebar} + 4px), 248px) minmax(0, 1fr)`, [phone]: "minmax(0, 1fr)" },
 		gridTemplateRows: "minmax(0, 1fr)",
 		blockSize: "100%",
 		minBlockSize: 0,
