@@ -38,7 +38,7 @@ parity<Covers<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>,
 // are a desktop's; `sidebarId` places the browser's drawer button, which the phone's bar always has;
 // the panel opens as a sheet, so it has no ⌘. toggle and always its own header
 parity<Covers<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
-	"agentId" | "rail" | "sidebarHeader" | "withoutSidebar" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
+	"agentId" | "rail" | "sidebarHeader" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	ChangedTab: { tab: Schema.String },

@@ -163,8 +163,6 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	 * rail, tabs, panel and status bar stay
 	 */
 	readonly sidebar?: Side | false
-	/** @deprecated Use `sidebar: false`. */
-	readonly withoutSidebar?: boolean | undefined
 	/** the page */
 	readonly main: Main
 	/** the main region's accessible name: the page or tab it shows */
@@ -206,7 +204,7 @@ export const AppFrame = <
 	const Side extends View.Input<M, unknown> = never,
 >(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
 	const { app, sections, current, account, panel } = options
-	const bare = options.sidebar === false || options.withoutSidebar === true
+	const bare = options.sidebar === false
 	return AppShell(h, {
 		props: {
 			label: t(h, "appFrame.nameNavigation", { name: app.name }), agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
