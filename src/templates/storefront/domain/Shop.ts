@@ -1,4 +1,4 @@
-import type { Address, Cart, CartEdit, CartLine, Cents, DeliveryOption, Discount, Order, OrderLine, Product, ReturnRequest, Variant } from "./Store.ts"
+import type { Address, Cart, CartEdit, CartLine, Cents, Collection, DeliveryOption, Discount, Order, OrderLine, Product, ReturnRequest, Variant } from "./Store.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 import { formatTime, isoDay } from "../../../domain/Time.ts"
 
@@ -68,6 +68,14 @@ export const priceRange = (product: Product) => {
 export const stockOf = (product: Product) => offered(product).reduce((sum, v) => sum + v.stock, 0)
 export const inStock = (product: Product) => offered(product).some((v) => v.stock > 0)
 export const isOnSale = (product: Product) => offered(product).some(onSale)
+
+/** The products of a collection, before any filter. */
+export const inCollection = (products: ReadonlyArray<Product>, collection: Collection | undefined, id: string, now: string) => {
+	if (id === "sale") return products.filter(isOnSale)
+	if (id === "new") return products.filter((p) => Date.parse(now) - Date.parse(p.createdAt) <= 45 * 86_400_000)
+	if (collection === undefined || collection.kinds.length === 0) return products
+	return products.filter((p) => collection.kinds.includes(p.kind))
+}
 
 /** The variant for a size and a color, either of which may be absent from the product. */
 export const variantFor = (product: Product, size: string | null, color: string | null): Variant | undefined =>

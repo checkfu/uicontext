@@ -17,8 +17,8 @@ import { Dot } from "../../components/Bits.ts"
 import { GridItem, GridSkeleton, ProductGrid } from "../../components/Grid.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
 import { QuickView } from "../../components/QuickView.ts"
-import { bySize, count, inStock, isOnSale, offered, priceRange } from "../../domain/Shop.ts"
-import { CartEdit, type Collection, type Product } from "../../domain/Store.ts"
+import { bySize, count, inCollection, inStock, offered, priceRange } from "../../domain/Shop.ts"
+import { CartEdit, type Product } from "../../domain/Store.ts"
 import { ListCatalog } from "../../queries/ListCatalog.ts"
 import { ListCollections } from "../../queries/ListCollections.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
@@ -36,6 +36,8 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 
 export const PAGE_SIZE = 12
 
+export { inCollection }
+
 const sorts: ReadonlyArray<{ readonly value: Sort; readonly label: string }> = [
 	{ value: "featured", label: "Featured" },
 	{ value: "newest", label: "Newest" },
@@ -43,14 +45,6 @@ const sorts: ReadonlyArray<{ readonly value: Sort; readonly label: string }> = [
 	{ value: "price-desc", label: "Price, high to low" },
 	{ value: "rating", label: "Top rated" },
 ]
-
-/** The products of a collection, before any filter. */
-export const inCollection = (products: ReadonlyArray<Product>, collection: Collection | undefined, id: string, now: string) => {
-	if (id === "sale") return products.filter(isOnSale)
-	if (id === "new") return products.filter((p) => Date.parse(now) - Date.parse(p.createdAt) <= 45 * 86_400_000)
-	if (collection === undefined || collection.kinds.length === 0) return products
-	return products.filter((p) => collection.kinds.includes(p.kind))
-}
 
 const split = (value: string | undefined) => (value === undefined || value === "" ? [] : value.split(","))
 

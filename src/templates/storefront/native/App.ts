@@ -1,0 +1,203 @@
+import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
+import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { localeSource } from "../../../locale/key.ts"
+import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { clock, sampleNow } from "../../shared/clock.ts"
+import { itemCount } from "../domain/Shop.ts"
+import { GetCart } from "../queries/GetCart.ts"
+import { GetMyOrder } from "../queries/GetMyOrder.ts"
+import { GetProduct } from "../queries/GetProduct.ts"
+import { ListAddresses } from "../queries/ListAddresses.ts"
+import { ListCatalog } from "../queries/ListCatalog.ts"
+import { ListCollections } from "../queries/ListCollections.ts"
+import { ListMyOrders } from "../queries/ListMyOrders.ts"
+import { StoreRoute } from "../routes.ts"
+import { shopper } from "../services/seed.ts"
+import { StoreLive } from "../services/Store.ts"
+import { EditCart, PlaceOrderCommand } from "./commands.ts"
+import { AccountScreen } from "./screens/Account.ts"
+import { Bag } from "./screens/Bag.ts"
+import { Checkout } from "./screens/Checkout.ts"
+import { OrderScreen } from "./screens/Order.ts"
+import { ProductScreen } from "./screens/Product.ts"
+import { Shop } from "./screens/Shop.ts"
+
+// The shop on a phone: a stack of screens over the same routes, queries and service as the
+// browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,
+// checkout and an order push over their tab. The merchant's screens stay in the browser.
+
+const StorefrontMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(StoreRoute) },
+	Ticked: { now: Schema.String },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+	/** a removed line's toast: Undo puts it back where it was */
+	PressedUndo: { variant: Schema.String, quantity: Schema.Number, index: Schema.Number },
+	Restored: {},
+	FailedRestore: { reason: Schema.String },
+})
+
+const StorefrontModel = Schema.Struct({
+	stack: RouterStack.Stack(StoreRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+})
+
+const link = (route: StoreRoute) => StoreRoute.print(route)
+const bagHref = link(StoreRoute.Cart())
+
+const topOf = (stack: RouterStack.Stack<StoreRoute>) => stack[stack.length - 1]!.route
+
+/** The link a route lights up, in the drawer and the tab bar. */
+const currentLink = (route: StoreRoute): string | undefined => {
+	switch (route._tag) {
+		case "Home": return "collection:all"
+		case "Collection": return `collection:${route.params.id}`
+		case "Product": return undefined
+		case "Cart": case "Checkout": case "Confirmation": return "bag"
+		case "Account": case "AccountOrder": case "Addresses": case "Returns": return "account"
+		default: return "collection:all"
+	}
+}
+
+/** "removed:2:1:v13" → the line's index, quantity and variant */
+const removedLine = (id: string) => {
+	const [, index, quantity, ...variant] = id.split(":")
+	return { index: Number(index), quantity: Number(quantity), variant: variant.join(":") }
+}
+
+const StorefrontShell = Native.component({
+	name: "StorefrontShell",
+	props: Schema.Struct({ stack: RouterStack.Stack(StoreRoute) }),
+	model: StorefrontModel,
+	message: StorefrontMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: {
+		collections: { query: ListCollections, args: () => ({}) },
+		catalog: { query: ListCatalog, args: () => ({}) },
+		cart: { query: GetCart, args: () => ({}) },
+	},
+}).make({
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
+	update: {
+		// a link from the drawer closes it as the screen changes
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(StoreRoute, stack, navigation), drawer: false }),
+		Ticked: ($, { now }) => $.evolve({ now }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		Opened: ($, { href }) =>
+			Option.match(StoreRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(StoreRoute, route).pipe(Command.asNoop)) }),
+		PressedUndo: ($, { variant, quantity, index }) =>
+			$.run(EditCart.make({ edit: { _tag: "Restore", variant, quantity, index } }).pipe(Command.match({
+				onSuccess: () => StorefrontMessage.Restored(),
+				onFailure: (e) => StorefrontMessage.FailedRestore({ reason: e.reason }),
+			}))),
+		Restored: ($) => $.model,
+		FailedRestore: ($, { reason }) => $.send(ToastProvider, showToast({ id: "restore-failed", title: reason, variant: "danger" })),
+	},
+	subscriptions: ({ model }) => [
+		RouterStack.subscription(StoreRoute, model.stack, (navigation) => StorefrontMessage.Navigated({ navigation })),
+		clock((now) => StorefrontMessage.Ticked({ now })),
+	],
+	view: (h, model) => {
+		const top = topOf(model.stack)
+		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
+		const catalog = AsyncResult.getOrElse(h.queries.catalog, () => [])
+		const bag = itemCount(AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null })))
+		const shop = { id: "collection:all", label: "Shop", href: link(StoreRoute.Home()), icon: "grid" as const }
+		const places: FrameSection = { items: [
+			shop,
+			{ id: "bag", label: "Bag", href: bagHref, icon: "bag", ...(bag === 0 ? {} : { count: bag }) },
+			{ id: "account", label: "Account", href: link(StoreRoute.Account()), icon: "person" },
+		] }
+		const sections: ReadonlyArray<FrameSection> = [
+			places,
+			{ label: "Collections", items: collections.filter((c) => c.id !== "all").map((c) => ({ id: `collection:${c.id}`, label: c.title, href: link(StoreRoute.Collection({ params: { id: c.id }, search: { sort: "featured", page: 1 } })), icon: "tag" as const })) },
+		]
+		const titleOf = (route: StoreRoute): string => {
+			switch (route._tag) {
+				case "Collection": return collections.find((c) => c.id === route.params.id)?.title ?? "Shop"
+				case "Product": return catalog.find((p) => p.handle === route.params.handle)?.title ?? "Product"
+				case "Cart": return "Bag"
+				case "Checkout": return "Checkout"
+				case "Confirmation": return "Order placed"
+				case "Account": case "Addresses": case "Returns": return "Account"
+				case "AccountOrder": return "Order"
+				default: return "Shop"
+			}
+		}
+		return Toaster(h, {
+			action: (toast) =>
+				toast.id.startsWith("added:") ? { label: "View bag", message: StorefrontMessage.Opened({ href: bagHref }) }
+				: toast.id.startsWith("removed:") ? { label: "Undo", message: StorefrontMessage.PressedUndo(removedLine(toast.id)) }
+				: undefined,
+			children: [
+				AppFrame(h, {
+					app: { name: "Fernwood Supply", mark: "F", href: shop.href },
+					sections,
+					tabBar: places.items,
+					current: currentLink(top),
+					title: titleOf(top),
+					account: { name: shopper.name, meta: shopper.email },
+					navigate: (href) => StorefrontMessage.Opened({ href }),
+					drawer: { open: model.drawer, onOpenChange: (open) => StorefrontMessage.ChangedDrawer({ open }) },
+					...(model.stack.length > 1 ? { back: { onPress: StorefrontMessage.PressedBack() } } : {}),
+					main: Stack(h, {
+						entries: model.stack,
+						screen: (s, { route }) => {
+							const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now: model.now } })
+							return StoreRoute.match(route, {
+								Home: () => shopScreen("all"),
+								Collection: ({ params }) => shopScreen(params.id),
+								Product: ({ params }) => ProductScreen(s, { key: `product:${params.handle}`, props: { handle: params.handle } }),
+								Cart: () => Bag(s, { key: "bag", props: {} }),
+								Checkout: () => Checkout(s, { key: "checkout", props: { now: model.now } }),
+								Confirmation: ({ params }) => OrderScreen(s, { key: `placed:${params.id}`, props: { id: params.id, confirmation: true } }),
+								Account: () => AccountScreen(s, { key: "account", props: {} }),
+								AccountOrder: ({ params }) => OrderScreen(s, { key: `order:${params.id}`, props: { id: params.id, confirmation: false } }),
+								// addresses and returns stay in the browser for now: a phone shows the account
+								Addresses: () => AccountScreen(s, { key: "account", props: {} }),
+								Returns: () => AccountScreen(s, { key: "account", props: {} }),
+								// the merchant's screens are the browser's: a phone shows the shop
+								Dashboard: () => shopScreen("all"),
+								Orders: () => shopScreen("all"),
+								AdminOrder: () => shopScreen("all"),
+								Products: () => shopScreen("all"),
+								NewProduct: () => shopScreen("all"),
+								ProductEditor: () => shopScreen("all"),
+								Customers: () => shopScreen("all"),
+								Discounts: () => shopScreen("all"),
+								NotFound: () => shopScreen("all"),
+							})
+						},
+					}),
+				}),
+			],
+		})
+	},
+})
+
+const StorefrontNoDeps = Native.component({
+	name: "StorefrontNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(StoreRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => StorefrontShell(h, { props: { stack: h.props.stack } }) }),
+})
+
+const services = Layer.mergeAll(
+	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer,
+	EditCart.layer, PlaceOrderCommand.layer,
+)
+
+/** The root for a native entry: the stack comes from the Router the entry provides. */
+export const StorefrontNative = StorefrontNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(StoreLive))))

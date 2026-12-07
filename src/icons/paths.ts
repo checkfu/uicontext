@@ -60,6 +60,7 @@ export const iconPaths = {
 	archive: "M3 4h18v4H3zm2 4v12h14V8M10 12h4",
 	alert: "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
 	pencil: "M4 20h4L19 9l-4-4L4 16v4Zm11-15 4 4",
+	bag: "M5 8h14l-1 13H6L5 8Zm4 0V7a3 3 0 0 1 6 0v1",
 	tag: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01",
 } as const
 

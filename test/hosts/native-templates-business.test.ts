@@ -11,11 +11,19 @@ import { me, queueOrder, statusLabel } from "../../src/templates/helpdesk/domain
 import { HelpdeskNative } from "../../src/templates/helpdesk/native/App.ts"
 import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk } from "../../src/templates/helpdesk/services/Helpdesk.ts"
+<<<<<<< HEAD
 import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
 import { pageOf, slotsOf } from "../../src/templates/scheduling/native/screens/Book.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { Scheduling } from "../../src/templates/scheduling/services/Scheduling.ts"
 import { sampleClock, sampleNow } from "../../src/templates/shared/clock.ts"
+=======
+import { sampleNow } from "../../src/templates/shared/clock.ts"
+import { inStock } from "../../src/templates/storefront/domain/Shop.ts"
+import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
+import { StoreRoute } from "../../src/templates/storefront/routes.ts"
+import { Store } from "../../src/templates/storefront/services/Store.ts"
+>>>>>>> 5e676616 (Storefront on a phone: shop, product, bag, checkout and orders in a stack)
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TablesNative } from "../../src/templates/tables/native/App.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
@@ -105,6 +113,7 @@ describe("crm on native", () => {
 		))
 })
 
+<<<<<<< HEAD
 /** The first company and contact, and an owner the company doesn't have, as the sample base starts. */
 const base = await Effect.gen(function* () {
 	const base = yield* Base
@@ -166,4 +175,36 @@ describe("scheduling on native", () => {
 			}),
 			{ routes: SchedulingRoute },
 		))
+=======
+describe("storefront on native", () => {
+	/** the shop's first product, as the sample service starts: in stock first, then the most reviewed */
+	const first = Effect.gen(function* () {
+		const store = yield* Store
+		return [...(yield* store.catalog)].sort((a, b) => Number(inStock(b)) - Number(inStock(a)) || b.reviews - a.reviews)[0]!
+	}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+	it("opens a product, adds it to the bag, and checks out", async () => {
+		const product = await first
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* play.expect(role("heading", { name: "Shop" })).toExist()
+				yield* play.fire(Locator.testId(`product-row-${product.handle}`), "press", press)
+				yield* play.expect(role("heading", { name: product.title })).toExist()
+				yield* play.fire(Locator.testId("add-to-bag"), "press", press)
+				yield* play.expect(Locator.text(`Added ${product.title}`)).toExist()
+				yield* play.fire(role("button", { name: "View bag" }), "press", press)
+				yield* play.expect(role("heading", { name: "Bag" })).toExist()
+				yield* play.expect(Locator.text("Subtotal · 1 item")).toExist()
+				yield* play.fire(Locator.testId("bag-checkout"), "press", press)
+				yield* play.expect(role("heading", { name: "Checkout" })).toExist()
+				yield* play.fire(Locator.testId("checkout-place"), "press", press)
+				yield* play.expect(role("heading", { name: "Thanks for your order" })).toExist()
+				yield* play.fire(role("button", { name: /^Bag/u }), "press", press)
+				yield* play.expect(Locator.text("Your bag is empty")).toExist()
+			}),
+			{ routes: StoreRoute },
+		)
+	})
+>>>>>>> 5e676616 (Storefront on a phone: shop, product, bag, checkout and orders in a stack)
 })
