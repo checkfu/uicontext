@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
@@ -19,17 +19,18 @@ import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { CalendarTag, me, type Person, timeZone } from "../../domain/Scheduling.ts"
+import { me, type Person, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { SchedulingRoute, SIDEBAR } from "../../routes.ts"
-import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { ScheduleMeeting } from "../../writes.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -48,18 +49,6 @@ export const FindTimePageMessage = UiSchema.TaggedEnum({
 	FailedScheduleMeeting: { reason: Schema.String },
 	ClickedRetry: {},
 })
-
-export class ScheduleMeeting extends Command.Service<ScheduleMeeting>()("scheduling/ScheduleMeeting", {
-	args: { event: ScheduleEvent },
-	success: FindTimePageMessage,
-	invalidates: () => [CalendarTag],
-}) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ event }) =>
-		s.saveEvent(event).pipe(Effect.match({
-			onSuccess: (saved) => FindTimePageMessage.SucceededScheduleMeeting({ title: saved.title }),
-			onFailure: ({ reason }) => FindTimePageMessage.FailedScheduleMeeting({ reason }),
-		}))))
-}
 
 const FindTimePageModel = Schema.Struct({
 	people: Schema.Array(Schema.String),
@@ -168,7 +157,13 @@ export const FindTimePageNoDeps = Html.component({
 				const initial: ScheduleEvent = { id: `draft-find-${model.opened + 1}`, title: "", start, end, timeZone: owner?.timeZone ?? timeZone, calendar: me, color: owner?.color ?? "blue", guests }
 				return $.evolve({ editing: { initial, key: model.opened + 1, error: null }, opened: (n) => n + 1 })
 			},
-			SavedEvent: ({ event }) => (model.editing === null ? $.model : $.run(ScheduleMeeting.make({ event }).pipe(Command.afterRefetch("3 seconds")))),
+			SavedEvent: ({ event }) => (model.editing === null ? $.model : $.run(ScheduleMeeting.make({ event }).pipe(
+				Command.match({
+					onSuccess: (saved) => FindTimePageMessage.SucceededScheduleMeeting({ title: saved.title }),
+					onFailure: ({ reason }) => FindTimePageMessage.FailedScheduleMeeting({ reason }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			))),
 			ClosedEditor: () => $.evolve({ editing: null }),
 			SucceededScheduleMeeting: ({ title }) => $.evolve({ editing: null }).send(ToastProvider, showToast({ id: `scheduled|${title}`, title: `Scheduled “${title}”`, variant: "success" })),
 			FailedScheduleMeeting: ({ reason }) => $.evolve({ editing: model.editing === null ? null : { ...model.editing, error: reason } }),

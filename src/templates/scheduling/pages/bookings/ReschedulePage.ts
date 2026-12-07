@@ -1,6 +1,6 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -8,7 +8,6 @@ import { EmptyState } from "../../../../States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
-import { BookingTag, CalendarTag } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
@@ -16,9 +15,10 @@ import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, cancelHref, rescheduleHref } from "../../routes.ts"
-import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { SchedulingLive } from "../../services/Scheduling.ts"
 import { busyOf, publicStyles } from "../book/BookPage.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { RescheduleBooking } from "../../writes.ts"
 
 // `/bookings/:id/reschedule`: the link in a confirmation. The same booking page, with the old time
 // crossed out beside the new one and a reason in place of the form.
@@ -29,18 +29,6 @@ export const ReschedulePageMessage = UiSchema.TaggedEnum({
 	FailedReschedule: { request: Schema.String, reason: Schema.String },
 	ClickedRetry: {},
 })
-
-export class RescheduleBooking extends Command.Service<RescheduleBooking>()("scheduling/RescheduleBooking", {
-	args: { request: Schema.String, id: Schema.String, start: Schema.String, end: Schema.String, reason: Schema.String },
-	success: ReschedulePageMessage,
-	invalidates: () => [BookingTag, CalendarTag],
-}) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ request, id, start, end, reason }) =>
-		s.reschedule(id, start, end, reason).pipe(Effect.match({
-			onSuccess: () => ReschedulePageMessage.SucceededReschedule({ request }),
-			onFailure: (error) => ReschedulePageMessage.FailedReschedule({ request, reason: error._tag === "SchedulingRefused" ? error.reason : "This booking no longer exists." }),
-		}))))
-}
 
 export const ReschedulePageNoDeps = Html.component({
 	name: "ReschedulePage",
@@ -60,7 +48,13 @@ export const ReschedulePageNoDeps = Html.component({
 	init: () => ({ outcome: null }),
 	update: {
 		RequestedBooking: ($, { request, start, end, details }) =>
-			$.evolve({ outcome: pending(request) }).run(RescheduleBooking.make({ request, id: $.props.id, start, end, reason: details.notes.trim() }).pipe(Command.afterRefetch("3 seconds"))),
+			$.evolve({ outcome: pending(request) }).run(RescheduleBooking.make({ id: $.props.id, start, end, reason: details.notes.trim() }).pipe(
+				Command.match({
+					onSuccess: () => ReschedulePageMessage.SucceededReschedule({ request }),
+					onFailure: (error) => ReschedulePageMessage.FailedReschedule({ request, reason: error._tag === "SchedulingRefused" ? error.reason : "This booking no longer exists." }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			)),
 		SucceededReschedule: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedReschedule: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ClickedRetry: ($) => $.run(ReloadScheduling.make()),

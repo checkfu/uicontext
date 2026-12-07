@@ -19,8 +19,8 @@ import { me, type Person, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { ScheduleMeeting } from "../commands.ts"
 import { dayOf, spanOf, timeIn } from "../time.ts"
+import { ScheduleMeeting } from "../../writes.ts"
 
 // Finding a time on a phone: pick who and for how long, and the month marks each day with times
 // that work for everyone. A day lists them, with the hour it is for anyone in another zone; tapping

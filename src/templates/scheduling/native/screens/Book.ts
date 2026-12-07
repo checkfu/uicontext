@@ -20,8 +20,9 @@ import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { SchedulingRoute } from "../../routes.ts"
-import { BookTime, reasonOf, RescheduleBooking } from "../commands.ts"
+import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf, timeOf } from "../time.ts"
+import { BookTime, RescheduleBooking } from "../../writes.ts"
 
 // A booking page on a phone: the next two weeks' days with open times, the times on the day
 // picked, then who's booking. Book takes the time and opens your bookings; a time someone took

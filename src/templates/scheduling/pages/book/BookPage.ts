@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
@@ -10,7 +10,6 @@ import { EmptyState } from "../../../../States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
-import { BookingTag, CalendarTag } from "../../domain/Scheduling.ts"
 import { busyOf, typeOf } from "../../components/booking.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
@@ -18,8 +17,9 @@ import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref } from "../../routes.ts"
-import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { SchedulingLive } from "../../services/Scheduling.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { BookTime } from "../../writes.ts"
 
 // `/book/:host/:type`: the public page a visitor opens from a link. It reads the host's hours and
 // calendar, offers the open times, and books one; a time someone took in the meantime is refused
@@ -31,18 +31,6 @@ export const BookPageMessage = UiSchema.TaggedEnum({
 	FailedBook: { request: Schema.String, reason: Schema.String },
 	ClickedRetry: {},
 })
-
-export class BookTime extends Command.Service<BookTime>()("scheduling/BookTime", {
-	args: { request: Schema.String, type: Schema.String, start: Schema.String, end: Schema.String, timeZone: Schema.String, details: BookingDetails },
-	success: BookPageMessage,
-	invalidates: () => [BookingTag, CalendarTag],
-}) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ request, ...booking }) =>
-		s.book(booking).pipe(Effect.match({
-			onSuccess: (saved) => BookPageMessage.SucceededBook({ request, id: saved.id }),
-			onFailure: (error) => BookPageMessage.FailedBook({ request, reason: error._tag === "SchedulingRefused" ? error.reason : "This page is gone." }),
-		}))))
-}
 
 const BookPageAgent = Agent.contract({
 	component: "BookPage",
@@ -81,7 +69,13 @@ export const BookPageNoDeps = Html.component({
 	subscriptions: ($) => [BookPageAgent($)],
 	update: {
 		RequestedBooking: ($, { request, start, end, timeZone, details }) =>
-			$.evolve({ outcome: pending(request) }).run(BookTime.make({ request, type: $.props.type, start, end, timeZone, details }).pipe(Command.afterRefetch("3 seconds"))),
+			$.evolve({ outcome: pending(request) }).run(BookTime.make({ booking: { type: $.props.type, start, end, timeZone, details } }).pipe(
+				Command.match({
+					onSuccess: (saved) => BookPageMessage.SucceededBook({ request, id: saved.id }),
+					onFailure: (error) => BookPageMessage.FailedBook({ request, reason: error._tag === "SchedulingRefused" ? error.reason : "This page is gone." }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			)),
 		SucceededBook: ($, { request, id }) => $.evolve({ outcome: accepted(request), booked: id }),
 		FailedBook: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
 		ClickedRetry: ($) => $.run(ReloadScheduling.make()),

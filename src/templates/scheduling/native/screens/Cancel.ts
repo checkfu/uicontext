@@ -10,8 +10,9 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
-import { CancelBooking, reasonOf } from "../commands.ts"
+import { reasonOf } from "../commands.ts"
 import { dayOf, spanOf } from "../time.ts"
+import { CancelBooking } from "../../writes.ts"
 
 // Cancelling a booking: what it is, a reason the guest will read, and the button. It frees the
 // time and goes back.

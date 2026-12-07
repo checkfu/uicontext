@@ -13,8 +13,9 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { expandEvents, millis, type Occurrence, type ScheduleEvent } from "../../../../schedule/Events.ts"
 import { me, timeZone } from "../../domain/Scheduling.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
-import { MoveEvent, reasonOf } from "../commands.ts"
+import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf } from "../time.ts"
+import { MoveEvent } from "../../writes.ts"
 
 // Your calendar on a phone: the month with a dot for each event, and the picked day's events under
 // it. Tap an event for its details; hold it, then tap a day to move it there at the same time, and
@@ -86,7 +87,7 @@ export const Agenda = Native.component({
 			if (o === undefined) return $.evolve({ outcomes: (list) => [...list.slice(-40), refused(request, "This event is gone.")] })
 			const { start, end } = movedTimes(o, value)
 			return $.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] }).run(
-				MoveEvent.make({ occurrence: o.id, start, end }).pipe(Command.match({
+				MoveEvent.make({ occurrence: o.id, start, end, scope: "this" }).pipe(Command.match({
 					onSuccess: (key) => AgendaMessage.SucceededMove({ request, key, title: o.title }),
 					onFailure: (e) => AgendaMessage.FailedMove({ request, reason: reasonOf(e) }),
 				})),

@@ -40,6 +40,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { SidebarButton } from "../../../AppShell.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { MoveEvent } from "../writes.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -103,19 +104,6 @@ export class SaveEvent extends Command.Service<SaveEvent>()("scheduling/SaveEven
 				onSuccess: (key) => CalendarPageMessage.SucceededSaveEvent({ title: event.title, isNew, key }),
 				onFailure: (error) => CalendarPageMessage.FailedSaveEvent({ reason: refusal(error) }),
 			}))))
-}
-
-export class MoveEvent extends Command.Service<MoveEvent>()("scheduling/MoveEvent", {
-	args: { request: Schema.String, occurrence: Schema.String, title: Schema.String, start: Schema.String, end: Schema.String, scope: SeriesScope },
-	success: CalendarPageMessage,
-	mode: "queue",
-	invalidates: () => [CalendarTag],
-}) {
-	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ request, occurrence, title, start, end, scope }) =>
-		s.moveOccurrence(occurrence, start, end, scope).pipe(Effect.match({
-			onSuccess: (key) => CalendarPageMessage.SucceededMoveEvent({ request, key, title }),
-			onFailure: (error) => CalendarPageMessage.FailedMoveEvent({ request, reason: refusal(error) }),
-		}))))
 }
 
 export class RemoveEvent extends Command.Service<RemoveEvent>()("scheduling/RemoveEvent", {
@@ -304,7 +292,13 @@ export const CalendarPageNoDeps = Html.component({
 		}
 		const repeats = (o: Occurrence) => o.repeats === true && o.date !== undefined
 		const runMove = (request: string, occurrenceId: string, title: string, start: string, end: string, scope: SeriesScope) =>
-			MoveEvent.make({ request, occurrence: occurrenceId, title, start, end, scope }).pipe(Command.afterRefetch("3 seconds"))
+			MoveEvent.make({ occurrence: occurrenceId, start, end, scope }).pipe(
+				Command.match({
+					onSuccess: (key) => CalendarPageMessage.SucceededMoveEvent({ request, key, title }),
+					onFailure: (error) => CalendarPageMessage.FailedMoveEvent({ request, reason: refusal(error) }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			)
 		// a repeating event asks which occurrences first; the grid keeps the new place showing meanwhile
 		const move = (request: string, o: Occurrence, start: string, end: string) => {
 			const step = $.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] })

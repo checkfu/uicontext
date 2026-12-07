@@ -51129,6 +51129,11 @@
           "target": "~/src/ui/uicontext/components/templates/scheduling/services/seed.ts"
         },
         {
+          "path": "src/templates/scheduling/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/writes.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -57657,6 +57662,11 @@
           "path": "src/templates/scheduling/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/services/seed.ts"
+        },
+        {
+          "path": "src/templates/scheduling/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/writes.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
