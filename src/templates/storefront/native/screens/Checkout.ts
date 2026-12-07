@@ -5,16 +5,17 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { type AddressField, addressProblems, arrival, count, countryName, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, money, normalizePostal, totalsOf } from "../../domain/Shop.ts"
 import { Address } from "../../domain/Store.ts"
 import { GetCart } from "../../queries/GetCart.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { StoreRoute } from "../../routes.ts"
 import { shopper } from "../../services/seed.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { PlaceOrderCommand } from "../../writes.ts"
 
 // Checkout on a phone, on one screen: the email for the receipt, where it ships (the saved address
@@ -22,6 +23,7 @@ import { PlaceOrderCommand } from "../../writes.ts"
 // beside it; placed, the confirmation takes this screen's place, so Back doesn't return to it.
 
 const CheckoutMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ChangedEmail: { value: Schema.String },
 	ChangedAddress: { field: Schema.String, value: Schema.String },
 	PickedDelivery: { id: Schema.String },
@@ -55,7 +57,6 @@ const styles = themed((t) => ({
 	totalLabel: { ...t.type.section, color: t.color.fg },
 	totalValue: { ...t.type.section, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	error: { ...t.type.meta, color: t.color.danger },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** The address's fields, named as its country names them: State and ZIP code in the US. */
@@ -84,6 +85,7 @@ export const Checkout = Native.component({
 }).make({
 	init: () => ({ email: shopper.email, address: null, delivery: "standard", marketing: false, checked: false, busy: false, problem: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		ChangedEmail: ($, { value }) => $.evolve({ email: value }),
 		ChangedAddress: ($, { field, value }) => {
 			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.isDefault)?.address ?? emptyAddress()
@@ -109,7 +111,8 @@ export const Checkout = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (AsyncResult.isInitial(h.queries.cart) || AsyncResult.isInitial(h.queries.addresses)) return h.view.style(s.loading).children(Skeleton(h, { shape: "text", lines: 6 }))
+		const loaded = AsyncResult.all([h.queries.cart, h.queries.addresses])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style({ flex: 1 }).children(QueryView(h, loaded, { label: "Loading checkout", fill: true, retry: CheckoutMessage.PressedRetry(), ready: () => null }))
 		const cart = AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null }))
 		if (cart.lines.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Your bag is empty", hint: "Add something to check out." }))
 		const address = model.address ?? AsyncResult.getOrElse(h.queries.addresses, () => []).find((a) => a.isDefault)?.address ?? emptyAddress()

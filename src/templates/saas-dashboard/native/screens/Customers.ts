@@ -2,16 +2,16 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { money } from "../../components/format.ts"
 import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../../routes.ts"
 
 // Every account on a phone, largest first: search by name or domain, narrow to those at risk or on
@@ -20,6 +20,7 @@ import { DashboardRoute } from "../../routes.ts"
 const Filter = Schema.Literals(["all", "risk", "trial"])
 
 const CustomersMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ChangedQuery: { value: Schema.String },
 	PickedFilter: { filter: Schema.String },
 	PressedCustomer: { id: Schema.String },
@@ -38,7 +39,6 @@ const styles = themed((t) => ({
 	mrr: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	health: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	dot: { width: 8, height: 8, borderRadius: 4 },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** The health dot: green from 70, amber from 50, red under. */
@@ -63,6 +63,7 @@ export const Customers = Native.component({
 }).make({
 	init: () => ({ query: "", filter: "all" }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDashboard.make()),
 		ChangedQuery: ($, { value }) => $.evolve({ query: value }),
 		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
 		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
@@ -89,12 +90,17 @@ export const Customers = Native.component({
 						h.view.style(s.health).children(h.view.style({ ...s.dot, backgroundColor: healthColor(theme, c.health) }), h.text.style(s.meta).children(String(c.health))),
 					),
 				)
-		const list = () => {
-			if (!AsyncResult.isSuccess(result)) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
-			const shown = shownCustomers(result.value, model.query, model.filter)
-			if (shown.length === 0) return EmptyState(h, { title: "No accounts match", hint: "Try another name, or show every account." })
-			return h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(...shown.map(row))
-		}
+		const list = () =>
+			QueryView(h, result, {
+				label: "Loading accounts",
+				fill: true,
+				retry: CustomersMessage.PressedRetry(),
+				ready: (customers) => {
+					const shown = shownCustomers(customers, model.query, model.filter)
+					if (shown.length === 0) return EmptyState(h, { title: "No accounts match", hint: "Try another name, or show every account." })
+					return h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(...shown.map(row))
+				},
+			})
 		return h.view.style(s.screen).children(
 			h.view.style(s.head).children(
 				TextField(h, { key: "search", label: "Search accounts", value: model.query, placeholder: "Name or domain", returnKey: "search", autoCapitalize: "none", onChange: (value) => CustomersMessage.ChangedQuery({ value }), testID: "customer-search" }),

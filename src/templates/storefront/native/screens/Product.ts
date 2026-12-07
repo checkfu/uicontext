@@ -4,15 +4,15 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { bySize, count, firstInStock, priceRange, variantFor } from "../../domain/Shop.ts"
 import type { Product as ProductRecord } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
 import { Price, Tile } from "./Bits.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { EditCart } from "../../writes.ts"
 
 // A product on a phone: its tile across the screen, price and reviews, a color and a size to pick,
@@ -20,6 +20,7 @@ import { EditCart } from "../../writes.ts"
 // made or is sold out says so on the button. Added, a toast offers the bag.
 
 const ProductMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedColor: { color: Schema.String },
 	PickedSize: { size: Schema.String },
 	PressedAdd: {},
@@ -52,7 +53,6 @@ const styles = themed((t) => ({
 	error: { ...t.type.meta, color: t.color.danger },
 	body: { ...t.type.body, color: t.color.fg },
 	detail: { ...t.type.body, color: t.color.muted },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** What the shopper has picked, with the first variant in stock filling in what they haven't. */
@@ -73,6 +73,7 @@ export const ProductScreen = Native.component({
 }).make({
 	init: () => ({ color: null, size: null, busy: false, error: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		PickedColor: ($, { color }) => $.evolve({ color, error: null }),
 		PickedSize: ($, { size }) => $.evolve({ size, error: null }),
 		PressedAdd: ($) => {
@@ -94,8 +95,7 @@ export const ProductScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const detail = h.queries.detail
-		if (AsyncResult.isInitial(detail)) return h.view.style(s.loading).children(Skeleton(h, { shape: "rect", height: 240 }), Skeleton(h, { shape: "text", lines: 3 }))
-		if (!AsyncResult.isSuccess(detail)) return h.view.style(s.screen).children(EmptyState(h, { title: "Product not found", hint: "It may be gone, or the link is mistyped." }))
+		if (!AsyncResult.isSuccess(detail)) return h.view.style(s.screen).children(QueryView(h, detail, { label: "Loading the product", fill: true, retry: ProductMessage.PressedRetry(), copy: { StoreNotFound: { sentence: "Product not found.", nextStep: "It may be gone, or the link is mistyped." } }, ready: () => null }))
 		const { product } = detail.value
 		const { color, size, variant } = picked(product, model)
 		const sizes = [...product.sizes].sort(bySize)

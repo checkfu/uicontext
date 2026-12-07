@@ -7,22 +7,23 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Meter } from "../../../../native/Meter.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { count, dateOf, money, perMonth, signedMoney } from "../../components/format.ts"
 import { activityIcon, statusLabel, statusTone } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { AddNote } from "../../writes.ts"
 
 // One account on a phone: who they are, what they pay and how healthy they are, their plan and
 // invoices, what happened to them, and the team's notes, with a field to add one.
 
 const CustomerMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ChangedNote: { value: Schema.String },
 	PressedSaveNote: {},
 	SavedNote: {},
@@ -43,7 +44,6 @@ const styles = themed((t) => ({
 	body: { ...t.type.body, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	amount: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const CustomerScreen = Native.component({
@@ -56,6 +56,7 @@ export const CustomerScreen = Native.component({
 }).make({
 	init: () => ({ note: "", saving: false, error: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDashboard.make()),
 		ChangedNote: ($, { value }) => $.evolve({ note: value, error: null }),
 		PressedSaveNote: ($) => {
 			const body = $.model.note.trim()
@@ -74,8 +75,11 @@ export const CustomerScreen = Native.component({
 		const s = styles(theme)
 		const { now } = h.props
 		const result = h.queries.detail
-		if (AsyncResult.isFailure(result)) return h.view.style(s.screen).children(EmptyState(h, { title: "Couldn't load this account", hint: "It may have been removed." }))
-		if (!AsyncResult.isSuccess(result)) return h.view.style({ ...s.screen, ...s.loading }).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
+		if (!AsyncResult.isSuccess(result)) {
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the account", fill: true, retry: CustomerMessage.PressedRetry(), copy: { DashboardNotFound: { sentence: "Couldn't find this account.", nextStep: "It may have been removed." } }, ready: () => null }),
+			)
+		}
 		const { customer: c, activity, notes, plan, invoices } = result.value
 		const heading = (text: string) => h.text.style(s.title).prop("role", "heading").children(text)
 		return h.view.style(s.screen).children(

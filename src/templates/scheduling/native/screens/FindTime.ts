@@ -9,9 +9,9 @@ import { Calendar } from "../../../../native/Calendar.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { type Availability, commonFreeTimes, type Slot } from "../../../../schedule/Availability.ts"
 import { expandEvents, millis, type ScheduleEvent } from "../../../../schedule/Events.ts"
@@ -20,6 +20,7 @@ import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { dayOf, spanOf, timeIn } from "../time.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { ScheduleMeeting } from "../../writes.ts"
 
 // Finding a time on a phone: pick who and for how long, and the month marks each day with times
@@ -27,6 +28,7 @@ import { ScheduleMeeting } from "../../writes.ts"
 // one names the meeting and puts it on everyone's calendar.
 
 const FindTimeMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ToggledPerson: { person: Schema.String },
 	PickedDuration: { minutes: Schema.String },
 	PickedMonth: { month: Schema.String },
@@ -55,7 +57,6 @@ const styles = themed((t) => ({
 	group: { gap: t.space.sm, paddingHorizontal: t.space.lg },
 	label: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 	sheet: { gap: t.space.lg },
 	when: { ...t.type.body, color: t.color.fg },
 	guests: { ...t.type.meta, color: t.color.muted },
@@ -116,6 +117,7 @@ export const FindTime = Native.component({
 }).make({
 	init: () => ({ people: [me], duration: 30, month: null, slot: null, title: "", busy: false, error: null, seq: 0 }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		ToggledPerson: ($, { person }) =>
 			person === me ? $.model : $.evolve({ people: (list) => (list.includes(person) ? list.filter((p) => p !== person) : [...list, person]) }),
 		PickedDuration: ($, { minutes }) => $.evolve({ duration: Math.max(15, Math.min(240, Number(minutes) || 30)) }),
@@ -149,10 +151,8 @@ export const FindTime = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { now } = h.props
-		const ready = AsyncResult.isSuccess(h.queries.events) && AsyncResult.isSuccess(h.queries.people) && AsyncResult.isSuccess(h.queries.availability)
-		if (!ready) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
-		}
+		const loaded = AsyncResult.all([h.queries.events, h.queries.people, h.queries.availability])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading free times", fill: true, retry: FindTimeMessage.PressedRetry(), ready: () => null }))
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const month = model.month ?? monthOf(now)
 		const { everyone, slots } = freeSlots(people, model.people, AsyncResult.getOrElse(h.queries.events, () => []), AsyncResult.getOrElse(h.queries.availability, () => ({})), { month, duration: model.duration, now })

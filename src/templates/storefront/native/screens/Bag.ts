@@ -6,20 +6,22 @@ import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { count, FREE_SHIPPING, itemCount, lineTotal, money, subtotalOf, variantLabel } from "../../domain/Shop.ts"
 import type { CartEdit, CartLine } from "../../domain/Store.ts"
 import { GetCart } from "../../queries/GetCart.ts"
 import { StoreRoute } from "../../routes.ts"
 import { Price, Tile } from "./Bits.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { EditCart } from "../../writes.ts"
 
 // The bag on a phone: each line with its quantity and Remove, the subtotal, how far it is from free
 // shipping, and Checkout. A removed line can come back from its toast.
 
 const BagMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ChangedQuantity: { variant: Schema.String, value: Schema.NullOr(Schema.Number) },
 	CommittedQuantity: { variant: Schema.String, value: Schema.NullOr(Schema.Number) },
 	PressedRemove: { variant: Schema.String },
@@ -51,7 +53,6 @@ const styles = themed((t) => ({
 	totalValue: { ...t.type.section, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	note: { ...t.type.meta, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const edit = (variant: string, e: CartEdit, done: (cartVariant: string) => BagMessage) =>
@@ -68,6 +69,7 @@ export const Bag = Native.component({
 }).make({
 	init: () => ({ drafts: {}, error: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		ChangedQuantity: ($, { variant, value }) => $.evolve({ drafts: (d) => ({ ...d, [variant]: value }) }),
 		CommittedQuantity: ($, { variant, value }) => {
 			const line = AsyncResult.getOrElse($.queries.cart, () => ({ lines: [], promo: null })).lines.find((l) => l.variant === variant)
@@ -94,7 +96,7 @@ export const Bag = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (AsyncResult.isInitial(h.queries.cart)) return h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 88 }))))
+		if (!AsyncResult.isSuccess(h.queries.cart)) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.cart, { label: "Loading your bag", fill: true, retry: BagMessage.PressedRetry(), ready: () => null }))
 		const cart = AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null }))
 		if (cart.lines.length === 0)
 			return h.view.style(s.screen).children(EmptyState(h, {

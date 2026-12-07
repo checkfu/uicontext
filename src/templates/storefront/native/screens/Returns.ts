@@ -9,8 +9,8 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { ToastProvider, showToast } from "../../../../native/Toast.ts"
 import type { Tone } from "../../../../variants.ts"
 import { returnable, variantLabel } from "../../domain/Shop.ts"
@@ -18,6 +18,7 @@ import { type Order, type OrderLine, ReturnReason, type ReturnRequest, returnRea
 import { ListMyOrders } from "../../queries/ListMyOrders.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
 import { Tile } from "./Bits.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { RequestReturn } from "../../writes.ts"
 
 // Returns on a phone: the ones under way, each with where it stands, then what can still go back
@@ -40,6 +41,7 @@ const Starting = Schema.Struct({
 type Starting = typeof Starting.Type
 
 const ReturnsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedReturn: { order: Schema.String, variant: Schema.String },
 	ChangedQuantity: { value: Schema.NullOr(Schema.Number) },
 	PickedReason: { reason: Schema.String },
@@ -61,7 +63,6 @@ const styles = themed((t) => ({
 	line: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	lineText: { flex: 1, minWidth: 0, gap: t.space.xxs },
 	error: { ...t.type.meta, color: t.color.danger },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** Where a return stands, for the shopper. */
@@ -86,6 +87,7 @@ export const ReturnsScreen = Native.component({
 }).make({
 	init: () => ({ starting: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		PressedReturn: ($, { order: orderId, variant }) => {
 			const order = AsyncResult.getOrElse($.queries.orders, () => []).find((o) => o.id === orderId)
 			const line = order?.lines.find((l) => l.variant === variant)
@@ -114,9 +116,8 @@ export const ReturnsScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (AsyncResult.isInitial(h.queries.returns) || AsyncResult.isInitial(h.queries.orders)) {
-			return h.view.style(s.loading).children([0, 1].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 96 }))))
-		}
+		const loaded = AsyncResult.all([h.queries.returns, h.queries.orders])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style({ flex: 1 }).children(QueryView(h, loaded, { label: "Loading returns", fill: true, retry: ReturnsMessage.PressedRetry(), ready: () => null }))
 		const returns = [...AsyncResult.getOrElse(h.queries.returns, () => [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 		const orders = AsyncResult.getOrElse(h.queries.orders, () => [])
 		// what can still go back: each delivered order's lines with units left

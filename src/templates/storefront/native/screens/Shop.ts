@@ -7,13 +7,14 @@ import { AsyncResult } from "effect/reactivity"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { count, inCollection, inStock, money, priceRange } from "../../domain/Shop.ts"
 import type { Product } from "../../domain/Store.ts"
 import { ListCatalog } from "../../queries/ListCatalog.ts"
 import { ListCollections } from "../../queries/ListCollections.ts"
 import { StoreRoute } from "../../routes.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { Price, Tile } from "./Bits.ts"
 
 // The shop on a phone: the collections as chips along the top, and the chosen one's products below,
@@ -22,6 +23,7 @@ import { Price, Tile } from "./Bits.ts"
 // as the browser does.
 
 const ShopMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedCollection: { id: Schema.String },
 	PressedProduct: { handle: Schema.String },
 })
@@ -43,7 +45,6 @@ const styles = themed((t) => ({
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
 	soldOut: { ...t.type.meta, color: t.color.danger },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 	grid: { flexDirection: "row", flexWrap: "wrap", gap: t.space.lg, paddingHorizontal: t.space.xl },
 	card: { gap: t.space.xs, borderRadius: t.corner.card, paddingBottom: t.space.sm },
 	cardPressed: { opacity: 0.7 },
@@ -68,6 +69,7 @@ export const Shop = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		// the chips swap the list in place, so Back leaves the shop rather than walking its collections
 		PickedCollection: ($, { id }) => $.run(Router.replace(StoreRoute, collectionRoute(id)).pipe(Command.asNoop)),
 		PressedProduct: ($, { handle }) => $.run(Router.push(StoreRoute, StoreRoute.Product({ params: { handle }, search: {} })).pipe(Command.asNoop)),
@@ -77,7 +79,7 @@ export const Shop = Native.component({
 		const s = styles(theme)
 		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
 		const collection = collections.find((c) => c.id === h.props.collection)
-		const loading = AsyncResult.isInitial(h.queries.catalog)
+		const loading = !AsyncResult.isSuccess(h.queries.catalog)
 		const products = featured(inCollection(AsyncResult.getOrElse(h.queries.catalog, () => []), collection, h.props.collection, h.props.now))
 
 		const row = (product: Product) => {
@@ -129,7 +131,7 @@ export const Shop = Native.component({
 		}
 
 		const list = () => {
-			if (loading) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
+			if (loading) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.catalog, { label: "Loading products", fill: true, retry: ShopMessage.PressedRetry(), ready: () => null }))
 			if (products.length === 0) return EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
 			const blurb = collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
 			if (wide) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, h.view.key("grid").style(s.grid).children(...products.map(card)))

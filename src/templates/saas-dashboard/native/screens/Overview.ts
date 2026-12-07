@@ -12,6 +12,7 @@ import { Chart } from "../../../../native/Chart.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { count, money, perMonth } from "../../components/format.ts"
@@ -19,6 +20,7 @@ import { type Customer, retentionTrend } from "../../domain/Dashboard.ts"
 import { GetOverview } from "../../queries/GetOverview.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { DashboardRoute } from "../../routes.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { RetryPayments } from "../../writes.ts"
 
 // The overview on a phone: four numbers against the period before, each with its trend; revenue by
@@ -30,6 +32,7 @@ const OverviewMessage = UiSchema.TaggedEnum({
 	ReadFlow: { x: Schema.Union([Schema.String, Schema.Number]) },
 	PressedCustomer: { id: Schema.String },
 	PressedRetry: {},
+	PressedReload: {},
 	Retried: { recovered: Schema.Number, failed: Schema.Array(Schema.String) },
 })
 
@@ -76,6 +79,7 @@ export const Overview = Native.component({
 		ReadMrr: ($, { x }) => $.evolve({ mrr: x }),
 		ReadFlow: ($, { x }) => $.evolve({ flow: x }),
 		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
+		PressedReload: ($) => $.run(ReloadDashboard.make()),
 		PressedRetry: ($) => {
 			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
 			const ids = $.queries.overview.value.failed.map((f) => f.id)
@@ -91,6 +95,10 @@ export const Overview = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
+		// a failure says so, where the placeholders would otherwise stay
+		if (AsyncResult.isFailure(h.queries.overview)) {
+			return h.view.style(s.screen).children(QueryView(h, h.queries.overview, { label: "Loading the overview", fill: true, retry: OverviewMessage.PressedReload(), ready: () => null }))
+		}
 		const data = AsyncResult.isSuccess(h.queries.overview) ? h.queries.overview.value : undefined
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
 		const width = h.props.width - 2 * 16 - 2 * 12

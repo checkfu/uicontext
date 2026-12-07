@@ -5,8 +5,9 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { type EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { SchedulingRoute } from "../../routes.ts"
@@ -14,7 +15,7 @@ import { SchedulingRoute } from "../../routes.ts"
 // Your booking pages: each event type with its length and where it happens. A row opens the page
 // a visitor sees, to book a time on it.
 
-const BookingPagesMessage = UiSchema.TaggedEnum({ PressedType: { host: Schema.String, slug: Schema.String } })
+const BookingPagesMessage = UiSchema.TaggedEnum({ PressedType: { host: Schema.String, slug: Schema.String }, PressedRetry: {} })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -24,7 +25,6 @@ const styles = themed((t) => ({
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	meta: { ...t.type.meta, color: t.color.muted },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const lengths = (type: EventTypeRecord) => type.durations.map((d) => `${d} min`).join(" or ")
@@ -39,13 +39,12 @@ export const BookingPages = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		PressedType: ($, { host, slug }) => $.run(Router.push(SchedulingRoute, SchedulingRoute.Book({ params: { host, type: slug } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.types)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 })))))
-		}
+		if (!AsyncResult.isSuccess(h.queries.types)) return h.view.style(s.screen).children(QueryView(h, h.queries.types, { label: "Loading booking pages", fill: true, retry: BookingPagesMessage.PressedRetry(), ready: () => null }))
 		const types = AsyncResult.getOrElse(h.queries.types, () => []).filter((t) => t.host === me)
 		if (types.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No booking pages yet", hint: "Make one in the browser, then share its link." }))
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(

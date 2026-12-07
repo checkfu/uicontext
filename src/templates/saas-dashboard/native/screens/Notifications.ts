@@ -7,12 +7,13 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import type { Notice } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
 import { DashboardRoute } from "../../routes.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { MarkRead } from "../../writes.ts"
 
 // What happened, newest first, on a phone: all, unread or mentions. Opening one marks it read and
@@ -21,6 +22,7 @@ import { MarkRead } from "../../writes.ts"
 const Filter = Schema.Literals(["all", "unread", "mentions"])
 
 const NotificationsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedFilter: { filter: Schema.String },
 	PressedNotice: { id: Schema.String, href: Schema.String },
 	PressedMarkAll: {},
@@ -38,7 +40,6 @@ const styles = themed((t) => ({
 	excerpt: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	time: { ...t.type.meta, color: t.color.faint },
 	dot: { width: 8, height: 8, marginTop: 6, borderRadius: 4 },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const Notifications = Native.component({
@@ -51,6 +52,7 @@ export const Notifications = Native.component({
 }).make({
 	init: () => ({ filter: "all" }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDashboard.make()),
 		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
 		PressedNotice: ($, { id, href }) => {
 			const read = $.run(MarkRead.make({ ids: [id], read: true }).pipe(Command.asNoop))
@@ -88,7 +90,7 @@ export const Notifications = Native.component({
 					),
 				)
 		const list = () => {
-			if (!AsyncResult.isSuccess(result)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
+			if (!AsyncResult.isSuccess(result)) return QueryView(h, result, { label: "Loading notifications", fill: true, retry: NotificationsMessage.PressedRetry(), ready: () => null })
 			if (shown.length === 0) return EmptyState(h, { title: model.filter === "unread" ? "All caught up" : "Nothing here yet", hint: "Payments, risks and mentions show here." })
 			return h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(...shown.map(row))
 		}

@@ -23,7 +23,7 @@ import { inStock, returnable } from "../../src/templates/storefront/domain/Shop.
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { Store } from "../../src/templates/storefront/services/Store.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { TablesNative } from "../../src/templates/tables/native/App.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
 import { Base } from "../../src/templates/tables/services/Base.ts"
@@ -318,6 +318,18 @@ const movable = await Effect.gen(function* () {
 }).pipe(Effect.provide(Scheduling.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("scheduling on native", () => {
+	it("says when the calendar, find a time and booking can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				for (const path of ["/", "/find-a-time", "/book/ada/intro"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: SchedulingRoute },
+		))
+
 	it("picks a time on a booking page, books it, and sees it in bookings", () =>
 		run(
 			Effect.gen(function* () {
@@ -385,6 +397,18 @@ describe("scheduling on native", () => {
 })
 
 describe("storefront on native", () => {
+	it("says when the shop, the bag and an order can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				for (const path of ["/", "/cart", "/account/orders/1001"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: StoreRoute },
+		))
+
 	/** the shop's first product, as the sample service starts: in stock first, then the most reviewed */
 	const first = Effect.gen(function* () {
 		const store = yield* Store

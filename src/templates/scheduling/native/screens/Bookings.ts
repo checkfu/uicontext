@@ -6,13 +6,14 @@ import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { type Booking, me } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { SchedulingRoute } from "../../routes.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { dayOf, spanOf } from "../time.ts"
 
 // What people booked on your pages: upcoming soonest first, then past and cancelled ones. Each row
@@ -22,6 +23,7 @@ const HEADING = 44
 const ROW = 92
 
 const BookingsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedReschedule: { id: Schema.String },
 	PressedCancel: { id: Schema.String },
 })
@@ -38,7 +40,6 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", gap: t.space.xs },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 type Entry = { readonly _tag: "Heading"; readonly label: string } | { readonly _tag: "Row"; readonly booking: Booking; readonly live: boolean }
@@ -56,14 +57,13 @@ export const Bookings = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		PressedReschedule: ($, { id }) => $.run(Router.push(SchedulingRoute, SchedulingRoute.Reschedule({ params: { id } })).pipe(Command.asNoop)),
 		PressedCancel: ($, { id }) => $.run(Router.push(SchedulingRoute, SchedulingRoute.Cancel({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.bookings)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 72 })))))
-		}
+		if (!AsyncResult.isSuccess(h.queries.bookings)) return h.view.style(s.screen).children(QueryView(h, h.queries.bookings, { label: "Loading bookings", fill: true, retry: BookingsMessage.PressedRetry(), ready: () => null }))
 		const all = AsyncResult.getOrElse(h.queries.bookings, () => []).filter((b) => b.host === me)
 		if (all.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No bookings yet", hint: "Share a booking page and what people book shows here." }))
 		const types = AsyncResult.getOrElse(h.queries.types, () => [])

@@ -21,7 +21,7 @@ import { DashboardNative } from "../../src/templates/saas-dashboard/native/App.t
 import { DashboardRoute } from "../../src/templates/saas-dashboard/routes.ts"
 import { Dashboard } from "../../src/templates/saas-dashboard/services/Dashboard.ts"
 import { sampleNow } from "../../src/templates/shared/clock.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
@@ -360,6 +360,20 @@ describe("saas dashboard on a phone", () => {
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(Locator.testId(`largest-${sample.largest.id}`)).toExist()
 			}),
+			{ routes: DashboardRoute },
+		))
+
+	it("says when the accounts can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				// the overview says so instead of keeping its placeholders, and trying again while still offline says so again
+				yield* play.expect(Locator.text("Couldn't load this.")).toExist()
+				yield* play.fire(role("button", { name: "Try again" }), "press", press)
+				yield* play.expect(role("button", { name: "Try again" })).toExist()
+				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
+				expect(Locator.all(play.root.container, Locator.text("Couldn't load this."))).toHaveLength(2)
+			}).pipe(Effect.provideService(SampleOutage, true)),
 			{ routes: DashboardRoute },
 		))
 

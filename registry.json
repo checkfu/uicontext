@@ -59457,6 +59457,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
@@ -59540,6 +59545,11 @@
           "path": "src/locale/en/picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -59660,6 +59670,11 @@
           "path": "src/native/Picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",
@@ -63355,6 +63370,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -63408,6 +63428,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -63483,6 +63508,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",
@@ -63635,6 +63665,11 @@
           "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ListPeople.ts"
         },
         {
+          "path": "src/templates/scheduling/queries/ReloadScheduling.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/queries/ReloadScheduling.ts"
+        },
+        {
           "path": "src/templates/scheduling/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/routes.ts"
@@ -63707,6 +63742,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -63760,6 +63800,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -63835,6 +63880,11 @@
           "path": "src/native/NumberInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/NumberInput.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",
@@ -63962,14 +64012,29 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Shop.ts"
         },
         {
+          "path": "src/templates/storefront/queries/GetAdminProduct.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/GetAdminProduct.ts"
+        },
+        {
           "path": "src/templates/storefront/queries/GetCart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/queries/GetCart.ts"
         },
         {
+          "path": "src/templates/storefront/queries/GetDashboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/GetDashboard.ts"
+        },
+        {
           "path": "src/templates/storefront/queries/GetMyOrder.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/queries/GetMyOrder.ts"
+        },
+        {
+          "path": "src/templates/storefront/queries/GetOrder.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/GetOrder.ts"
         },
         {
           "path": "src/templates/storefront/queries/GetProduct.ts",
@@ -63992,14 +64057,39 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListCollections.ts"
         },
         {
+          "path": "src/templates/storefront/queries/ListCustomers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListCustomers.ts"
+        },
+        {
+          "path": "src/templates/storefront/queries/ListDiscounts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListDiscounts.ts"
+        },
+        {
           "path": "src/templates/storefront/queries/ListMyOrders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListMyOrders.ts"
         },
         {
+          "path": "src/templates/storefront/queries/ListOrders.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListOrders.ts"
+        },
+        {
+          "path": "src/templates/storefront/queries/ListProducts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListProducts.ts"
+        },
+        {
           "path": "src/templates/storefront/queries/ListReturns.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListReturns.ts"
+        },
+        {
+          "path": "src/templates/storefront/queries/ReloadStore.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/ReloadStore.ts"
         },
         {
           "path": "src/templates/storefront/routes.ts",

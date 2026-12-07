@@ -7,14 +7,15 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { ToastProvider, showToast } from "../../../../native/Toast.ts"
 import { type AddressField, addressLines, addressProblems, countryName, countryOf, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
 import { Address, type SavedAddress } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { DeleteAddress, SaveAddress } from "../../writes.ts"
 
 // The shopper's saved addresses on a phone, the default first. A row opens it in a sheet to edit,
@@ -35,6 +36,7 @@ const Editing = Schema.Struct({
 type Editing = typeof Editing.Type
 
 const AddressesMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedAdd: {},
 	PressedAddress: { id: Schema.String },
 	ChangedLabel: { value: Schema.String },
@@ -59,7 +61,6 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
 	actions: { flexDirection: "row", gap: t.space.md, justifyContent: "flex-end" },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** The address's fields, named as its country names them: State and ZIP code in the US. */
@@ -96,6 +97,7 @@ export const AddressesScreen = Native.component({
 }).make({
 	init: () => ({ editing: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		PressedAdd: ($) => $.evolve({ editing: editingOf(null, AsyncResult.getOrElse($.queries.addresses, () => []).length === 0) }),
 		PressedAddress: ($, { id }) => {
 			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.id === id)
@@ -130,7 +132,7 @@ export const AddressesScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (AsyncResult.isInitial(h.queries.addresses)) return h.view.style(s.loading).children([0, 1].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 96 }))))
+		if (!AsyncResult.isSuccess(h.queries.addresses)) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.addresses, { label: "Loading addresses", fill: true, retry: AddressesMessage.PressedRetry(), ready: () => null }))
 		const addresses = [...AsyncResult.getOrElse(h.queries.addresses, () => [])].sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
 
 		const card = (a: SavedAddress) => {

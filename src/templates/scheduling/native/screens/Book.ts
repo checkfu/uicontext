@@ -6,9 +6,9 @@ import { addDays, wallTime } from "../../../../dates/DateMath.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { type Availability, computeSlots, slotsByDay } from "../../../../schedule/Availability.ts"
 import { millis } from "../../../../schedule/Events.ts"
@@ -22,6 +22,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { SchedulingRoute } from "../../routes.ts"
 import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf, timeOf } from "../time.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { BookTime, RescheduleBooking } from "../../writes.ts"
 
 // A booking page on a phone: the next two weeks' days with open times, the times on the day
@@ -40,6 +41,7 @@ export type BookTarget = typeof BookTarget.Type
 const Slot = Schema.Struct({ start: Schema.String, end: Schema.String })
 
 const BookMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedDay: { date: Schema.String },
 	PickedSlot: { start: Schema.String, end: Schema.String },
 	ChangedName: { value: Schema.String },
@@ -71,7 +73,6 @@ const styles = themed((t) => ({
 	days: { flexDirection: "row", gap: t.space.xs },
 	slots: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	error: { ...t.type.meta, color: t.color.danger },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export interface Page {
@@ -138,6 +139,7 @@ export const Book = Native.component({
 }).make({
 	init: () => ({ day: null, slot: null, name: "", email: "", reason: "", error: null, busy: false }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		PickedDay: ($, { date }) => $.evolve({ day: date, slot: null, error: null }),
 		PickedSlot: ($, { start, end }) => $.evolve({ slot: { start, end }, error: null }),
 		ChangedName: ($, { value }) => $.evolve({ name: value, error: null }),
@@ -181,9 +183,8 @@ export const Book = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const q = h.queries
-		if (AsyncResult.isInitial(q.types) || AsyncResult.isInitial(q.people) || AsyncResult.isInitial(q.availability) || AsyncResult.isInitial(q.bookings) || AsyncResult.isInitial(q.events)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
-		}
+		const loaded = AsyncResult.all([q.types, q.people, q.availability, q.bookings, q.events])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading times", fill: true, retry: BookMessage.PressedRetry(), ready: () => null }))
 		const page = pageOf(h.props.target, loadedOf(q))
 		if (page === null) return h.view.style(s.screen).children(EmptyState(h, { title: "This booking link doesn't work", hint: "Check the link with the person who sent it." }))
 		if (page.moving?.status === "cancelled") return h.view.style(s.screen).children(EmptyState(h, { title: "This booking was cancelled", hint: "Book a new time instead." }))

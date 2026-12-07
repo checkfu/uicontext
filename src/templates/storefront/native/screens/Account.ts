@@ -8,19 +8,20 @@ import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { count, money } from "../../domain/Shop.ts"
 import type { Order } from "../../domain/Store.ts"
 import { ListMyOrders } from "../../queries/ListMyOrders.ts"
 import { StoreRoute } from "../../routes.ts"
 import { shopper } from "../../services/seed.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { orderStatus } from "./Bits.ts"
 
 // The shopper's account on a phone: who's signed in, links to their addresses and returns, and their orders, newest first, each with
 // where it stands and its total. An order opens over the list.
 
-const AccountMessage = UiSchema.TaggedEnum({ PressedOrder: { id: Schema.String }, PressedAddresses: {}, PressedReturns: {} })
+const AccountMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedOrder: { id: Schema.String }, PressedAddresses: {}, PressedReturns: {} })
 
 const ROW = 72
 
@@ -40,7 +41,6 @@ const styles = themed((t) => ({
 	total: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	place: { flexDirection: "row", alignItems: "center", minHeight: 52, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 	placeLabel: { ...t.type.body, flex: 1, color: t.color.fg },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const placedOn = (iso: string) => formatTime(iso, {}, { dateStyle: "medium" })
@@ -55,6 +55,7 @@ export const AccountScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		PressedOrder: ($, { id }) => $.run(Router.push(StoreRoute, StoreRoute.AccountOrder({ params: { id } })).pipe(Command.asNoop)),
 		PressedAddresses: ($) => $.run(Router.push(StoreRoute, StoreRoute.Addresses()).pipe(Command.asNoop)),
 		PressedReturns: ($) => $.run(Router.push(StoreRoute, StoreRoute.Returns()).pipe(Command.asNoop)),
@@ -100,7 +101,7 @@ export const AccountScreen = Native.component({
 		)
 		const heading = h.text.key("orders").style(s.heading).prop("role", "heading").children(orders.length === 0 ? "Orders" : `Orders · ${orders.length}`)
 
-		if (AsyncResult.isInitial(h.queries.orders)) return h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
+		if (!AsyncResult.isSuccess(h.queries.orders)) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.orders, { label: "Loading your orders", fill: true, retry: AccountMessage.PressedRetry(), ready: () => null }))
 		if (orders.length === 0) return h.view.style(s.screen).children(who, EmptyState(h, { title: "No orders yet", hint: "Orders you place show here, with where each one is." }))
 		if (orders.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).children(who, heading, ...orders.map(row))
 		return VirtualList(h, {

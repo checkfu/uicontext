@@ -7,14 +7,15 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { Calendar } from "../../../../native/Calendar.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { expandEvents, millis, type Occurrence, type ScheduleEvent } from "../../../../schedule/Events.ts"
 import { me, timeZone } from "../../domain/Scheduling.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { reasonOf } from "../commands.ts"
 import { dateOf, dayOf, spanOf } from "../time.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { MoveEvent } from "../../writes.ts"
 
 // Your calendar on a phone: the month with a dot for each event, and the picked day's events under
@@ -22,6 +23,7 @@ import { MoveEvent } from "../../writes.ts"
 // Undo puts it back.
 
 const AgendaMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedMonth: { month: Schema.String },
 	OpenedEvent: { item: Schema.NullOr(Schema.String) },
 	RequestedMove: { request: Schema.String, item: Schema.String, value: Schema.String },
@@ -32,7 +34,6 @@ const AgendaMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingTop: t.space.md, paddingBottom: t.space.xxl },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 	details: { gap: t.space.md },
 	line: { gap: 2 },
 	label: { ...t.type.meta, color: t.color.muted },
@@ -78,6 +79,7 @@ export const Agenda = Native.component({
 }).make({
 	init: () => ({ month: null, outcomes: [], opened: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadScheduling.make()),
 		PickedMonth: ($, { month }) => $.evolve({ month }),
 		OpenedEvent: ($, { item }) => $.evolve({ opened: item }),
 		RequestedMove: ($, { request, item, value }) => {
@@ -100,9 +102,7 @@ export const Agenda = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.events)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
-		}
+		if (!AsyncResult.isSuccess(h.queries.events)) return h.view.style(s.screen).children(QueryView(h, h.queries.events, { label: "Loading your calendar", fill: true, retry: AgendaMessage.PressedRetry(), ready: () => null }))
 		const now = h.props.now
 		const month = model.month ?? monthOf(now)
 		const occurrences = occurrencesIn(AsyncResult.getOrElse(h.queries.events, () => []), month)

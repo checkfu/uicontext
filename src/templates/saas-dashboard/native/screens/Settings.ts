@@ -4,20 +4,20 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { describeZone, describeZones, instantMillis, type ZoneOption } from "../../../../dates/DateMath.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Members } from "../../../../native/Members.ts"
 import { Picker } from "../../../../native/Picker.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../native/Settings.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { channels, digestOptions, groups, me, roles } from "../../domain/Dashboard.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { ChangeSettings, SettingsChange } from "../../writes.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { only } from "../../../../Emit.ts"
 
 // Settings on a phone: your profile, what you're notified about, and the team, one tab at a time
@@ -35,6 +35,7 @@ const Draft = Schema.Struct({ name: Schema.String, title: Schema.String, zone: S
 type Draft = typeof Draft.Type
 
 const SettingsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedTab: { tab: Schema.String },
 	Edited: { field: Schema.Literals(["name", "title", "zone"]), value: Schema.String },
 	PressedSave: {},
@@ -47,7 +48,6 @@ const SettingsMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	fields: { gap: t.space.md, padding: t.space.md },
-	loading: { gap: t.space.md },
 	email: { gap: t.space.xxs },
 	emailLabel: { ...t.type.control, color: t.color.fg },
 	emailValue: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted },
@@ -77,6 +77,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ draft: null, outcome: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDashboard.make()),
 		PickedTab: ($, { tab }) =>
 			$.evolve({ outcome: null }).run(Router.replace(DashboardRoute, tab === "profile" ? DashboardRoute.Settings() : DashboardRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Edited: ($, { field, value }) => {
@@ -110,9 +111,7 @@ export const SettingsScreen = Native.component({
 					titleInBar: true,
 					children: [
 						header,
-						AsyncResult.isFailure(result)
-							? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
-							: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
+						QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null }),
 					],
 				}),
 			)

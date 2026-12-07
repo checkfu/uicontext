@@ -5,9 +5,9 @@ import { AsyncResult } from "effect/reactivity"
 import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { addressLines, arrival, money, variantLabel } from "../../domain/Shop.ts"
 import type { OrderLine } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
@@ -18,7 +18,7 @@ import { orderStatus, Price, Tile } from "./Bits.ts"
 // after checkout it opens as the confirmation: a thank-you, when it should arrive, and a way back to
 // the shop.
 
-const OrderMessage = UiSchema.TaggedEnum({ PressedKeepShopping: {} })
+const OrderMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedKeepShopping: {} })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -35,7 +35,6 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", justifyContent: "space-between" },
 	label: { ...t.type.body, color: t.color.muted },
 	value: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const OrderScreen = Native.component({
@@ -48,14 +47,14 @@ export const OrderScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadStore.make()),
 		PressedKeepShopping: ($) => $.run(Router.replace(StoreRoute, StoreRoute.Home()).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.order
-		if (AsyncResult.isInitial(result)) return h.view.style(s.loading).children(Skeleton(h, { shape: "text", lines: 6 }))
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: "Order not found", hint: "It may belong to another account, or the link is mistyped." }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the order", fill: true, retry: OrderMessage.PressedRetry(), copy: { StoreNotFound: { sentence: "Order not found.", nextStep: "It may belong to another account, or the link is mistyped." } }, ready: () => null }))
 		const order = result.value
 		const status = orderStatus(order.fulfillment)
 		const amount = (label: string, value: string) => h.view.key(label).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${label}, ${value}`).children(h.text.style(s.label).children(label), h.text.style(s.value).children(value))
