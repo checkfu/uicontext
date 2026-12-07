@@ -31,6 +31,7 @@ export const color = stylex.defineVars({
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
 	brand: "light-dark(#4353d6, #929dff)",
 	brandFg: "light-dark(#ffffff, #0b0c10)",
+	scrim: "light-dark(#00000066, #00000066)",
 })
 
 export const status = stylex.defineVars({

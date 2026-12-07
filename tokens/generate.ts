@@ -298,11 +298,13 @@ writeFileSync(join(root, "src/themes.stylex.ts"), themeFile)
 // ---- DTCG JSON ----------------------------------------------------------------------------------------
 
 const colorValue = (hex: string) => {
-	if (!/^#[0-9a-f]{6}$/iu.test(hex)) throw new Error(`Expected a six-digit hex color, received ${hex}`)
+	// six digits, or eight with an alpha (a scrim)
+	if (!/^#[0-9a-f]{6}([0-9a-f]{2})?$/iu.test(hex)) throw new Error(`Expected a six- or eight-digit hex color, received ${hex}`)
 	return {
 		colorSpace: "srgb",
 		components: [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255),
-		hex,
+		...(hex.length === 9 && { alpha: Number.parseInt(hex.slice(7), 16) / 255 }),
+		hex: hex.slice(0, 7),
 	}
 }
 

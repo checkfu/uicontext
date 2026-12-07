@@ -173,7 +173,7 @@ const styles = stylex.create({
 	expanded: { position: "fixed", insetBlock: "5%", insetInline: "max(4%, calc((100% - 960px) / 2))", width: "auto", height: "auto", zIndex: 30, borderRadius: corner.card },
 	contents: { display: "contents" },
 	gone: { display: "none" },
-	scrim: { position: "fixed", inset: 0, zIndex: 29, backgroundColor: "rgb(0 0 0 / 0.32)", pointerEvents: "auto", borderWidth: 0, padding: 0, cursor: "default",
+	scrim: { position: "fixed", inset: 0, zIndex: 29, backgroundColor: color.scrim, pointerEvents: "auto", borderWidth: 0, padding: 0, cursor: "default",
 		opacity: { default: 1, "@starting-style": 0 }, transitionProperty: "opacity", transitionDuration: motion.enter, transitionTimingFunction: motion.easeOut },
 	bar: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, height: `calc(${density.header} - 12px)`, paddingInlineStart: space.lg, paddingInlineEnd: space.xs,
 		backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },

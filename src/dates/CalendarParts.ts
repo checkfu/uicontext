@@ -300,7 +300,7 @@ export const pickerStyles = stylex.create({
 const pseudo = stylex.create({
 	backdrop: {
 		"::backdrop": {
-			backgroundColor: { default: "transparent", [phone]: "rgb(0 0 0 / 0.4)" },
+			backgroundColor: { default: "transparent", [phone]: color.scrim },
 		},
 	},
 	today: {

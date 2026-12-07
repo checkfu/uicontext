@@ -1340,7 +1340,7 @@ const menuStyles = stylex.create({
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeDrawer,
 		transitionBehavior: "allow-discrete",
-		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.32)" },
+		"::backdrop": { backgroundColor: color.scrim },
 	},
 	grip: { justifySelf: "center", inlineSize: 36, blockSize: 4, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	sheetReactions: { display: "flex", justifyContent: "space-between", gap: space.xs },

@@ -28,7 +28,7 @@ export interface TypeRole {
 type Of<K extends string, V> = { readonly [P in K]: V }
 
 export interface NativeLanguage {
-	readonly color: Of<"app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg", Pair>
+	readonly color: Of<"app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg" | "scrim", Pair>
 	readonly status: Of<"triage" | "backlog" | "todo" | "progress" | "review" | "blocked" | "done" | "canceled", Pair>
 	readonly priority: Of<"urgent" | "high" | "medium" | "low" | "none", Pair>
 	readonly choice: Of<"gray" | "red" | "orange" | "yellow" | "green" | "blue" | "indigo" | "purple", Pair>
@@ -79,6 +79,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#4353d6", "#929dff"],
 			brandFg: ["#ffffff", "#0b0c10"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -203,6 +204,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#4b55c8", "#8f97ff"],
 			brandFg: ["#ffffff", "#0b0c0f"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -327,6 +329,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#0059d6", "#5197ff"],
 			brandFg: ["#ffffff", "#000000"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -451,6 +454,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#5a45e0", "#a59cff"],
 			brandFg: ["#ffffff", "#0b0b0d"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -575,6 +579,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#1c64b5", "#69a7e6"],
 			brandFg: ["#ffffff", "#191918"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -699,6 +704,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#9b4224", "#e48c66"],
 			brandFg: ["#ffffff", "#1f1c18"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -823,6 +829,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#14774c", "#3ecf8e"],
 			brandFg: ["#ffffff", "#0b1f15"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -947,6 +954,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6d3fd6", "#c4b5fd"],
 			brand: ["#bb2d35", "#ff7a72"],
 			brandFg: ["#ffffff", "#1d0b0a"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],
@@ -1071,6 +1079,7 @@ export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
 			agent: ["#6a35c9", "#c4b5fd"],
 			brand: ["#141414", "#ffd21f"],
 			brandFg: ["#ffd21f", "#141414"],
+			scrim: ["#00000066", "#00000066"],
 		},
 		status: {
 			triage: ["#a34a0b", "#fb923c"],

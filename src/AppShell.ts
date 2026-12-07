@@ -620,7 +620,7 @@ const styles = stylex.create({
 		},
 		transitionTimingFunction: { default: motion.easeDrawer, "@media (prefers-reduced-motion: reduce)": motion.easeOut },
 		transitionBehavior: "allow-discrete",
-		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.4)" },
+		"::backdrop": { backgroundColor: color.scrim },
 	},
 	sidebarCollapsed: {
 		display: { default: "none", [narrowQuery]: { default: "none", ":popover-open": "flex" } },
@@ -754,7 +754,7 @@ const styles = stylex.create({
 		position: "fixed",
 		inset: 0,
 		zIndex: 3,
-		backgroundColor: "rgb(0 0 0 / 0.4)",
+		backgroundColor: color.scrim,
 		opacity: { default: 1, "@starting-style": 0 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.enter,

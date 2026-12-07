@@ -83,6 +83,8 @@ export const semantic = {
 		// to pick, a call-to-action band. Text-safe on every surface. A theme's brand is its accent.
 		brand: pair("#4353d6", "#929dff"),
 		brandFg: pair("#ffffff", "#0b0c10"),
+		/** the dimmed page behind a modal, a sheet or a drawer */
+		scrim: pair("#00000066", "#00000066"),
 	},
 	// A record's workflow status, as an issue tracker shows it. Record status is data the app defines
 	// (a select field's choices); these are the colors its choices start from. Text-safe: each reads

@@ -35,6 +35,12 @@ const INLINE_STYLE = {
 	message: "Use a StyleX style or dynamic style in sx(…), not a style string.",
 }
 
+// The dimmed page behind a modal comes from the theme, so every modal, sheet and drawer dims alike.
+const SCRIM = {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] :matches(Property[key.value='::backdrop'], Property[key.name=/^(scrim|backdrop|frameBackdrop)$/]) Property[key.name='backgroundColor'] Literal[value=/^(rgb|#|black)/]",
+	message: "Dim the page behind a modal with color.scrim.",
+}
+
 // What makes a page feel like a website on a phone, where it can be caught from the source.
 const mobile = [{
 	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
@@ -546,11 +552,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM] },
 	},
 	{
 		files: ["src/**/*.ts"],

@@ -61,7 +61,7 @@ const styles = stylex.create({
 		insetBlockEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame bottom, 0px))" },
 		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame self-start, 0px))" },
 		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame self-end, 0px))" },
-		backgroundColor: "rgb(0 0 0 / 0.4)",
+		backgroundColor: color.scrim,
 		opacity: {
 			default: "calc(1 - var(--drawer-swipe-progress, 0))",
 			":is([data-starting-style], [data-ending-style])": 0,
@@ -230,7 +230,7 @@ const styles = stylex.create({
 	line40: { width: "40%" },
 	line60: { width: "60%" },
 	line70: { width: "70%" },
-	frameBackdrop: { position: "absolute", inset: 0, backgroundColor: "rgb(0 0 0 / 0.4)" },
+	frameBackdrop: { position: "absolute", inset: 0, backgroundColor: color.scrim },
 	// drawn inside a page, away from the screen's edges
 	stillPopup: { position: "relative", height: "100%", maxWidth: "calc(100% - 48px)", transform: "none",
 		paddingTop: 0, paddingBottom: 0, paddingInlineStart: 0, paddingInlineEnd: 0 },

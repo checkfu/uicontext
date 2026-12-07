@@ -28,7 +28,7 @@ export interface ThemeValues {
 	readonly summary: string
 	readonly signature: Signature
 	readonly scheme: "light" | "dark" | "system"
-	readonly color: { readonly [K in "app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg"]: ColorPair }
+	readonly color: { readonly [K in "app" | "panel" | "sidebar" | "raised" | "overlay" | "hover" | "selected" | "line" | "lineStrong" | "controlLine" | "fg" | "muted" | "faint" | "accent" | "accentFg" | "focusRing" | "danger" | "warning" | "caution" | "info" | "success" | "done" | "neutral" | "agent" | "brand" | "brandFg" | "scrim"]: ColorPair }
 	readonly signal: { readonly [K in "accent" | "onAccent" | "success" | "warning" | "danger" | "info"]: ColorPair }
 	readonly family: { readonly [K in "sans" | "mono" | "serif"]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
@@ -79,6 +79,7 @@ export const defaultTheme: ThemeValues = {
 		agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 		brand: { light: "#4353d6", dark: "#929dff" },
 		brandFg: { light: "#ffffff", dark: "#0b0c10" },
+		scrim: { light: "#00000066", dark: "#00000066" },
 	},
 	signal: {
 		accent: { light: "#18181b", dark: "#fafafa" },
@@ -181,6 +182,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#4b55c8", dark: "#8f97ff" },
 			brandFg: { light: "#ffffff", dark: "#0b0c0f" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#4b55c8", dark: "#8f97ff" },
@@ -284,6 +286,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#0059d6", dark: "#5197ff" },
 			brandFg: { light: "#ffffff", dark: "#000000" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#0059d6", dark: "#5197ff" },
@@ -384,6 +387,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#5a45e0", dark: "#a59cff" },
 			brandFg: { light: "#ffffff", dark: "#0b0b0d" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#5a45e0", dark: "#a59cff" },
@@ -487,6 +491,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#1c64b5", dark: "#69a7e6" },
 			brandFg: { light: "#ffffff", dark: "#191918" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#1c64b5", dark: "#69a7e6" },
@@ -590,6 +595,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#9b4224", dark: "#e48c66" },
 			brandFg: { light: "#ffffff", dark: "#1f1c18" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#9b4224", dark: "#e48c66" },
@@ -693,6 +699,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#14774c", dark: "#3ecf8e" },
 			brandFg: { light: "#ffffff", dark: "#0b1f15" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#14774c", dark: "#3ecf8e" },
@@ -793,6 +800,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6d3fd6", dark: "#c4b5fd" },
 			brand: { light: "#bb2d35", dark: "#ff7a72" },
 			brandFg: { light: "#ffffff", dark: "#1d0b0a" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#bb2d35", dark: "#ff7a72" },
@@ -896,6 +904,7 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			agent: { light: "#6a35c9", dark: "#c4b5fd" },
 			brand: { light: "#141414", dark: "#ffd21f" },
 			brandFg: { light: "#ffd21f", dark: "#141414" },
+			scrim: { light: "#00000066", dark: "#00000066" },
 		},
 		signal: {
 			accent: { light: "#ffd21f", dark: "#ffd21f" },
