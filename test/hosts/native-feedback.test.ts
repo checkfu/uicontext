@@ -418,6 +418,8 @@ describe("facts and fields", () => {
 		expect(words).toContain("No owner")
 		expect(s.get(role("img", { name: "4 of 5" }))).toBeDefined()
 	})
+})
+
 describe("activity feed", () => {
 	const scout = { id: "scout", name: "Scout", kind: "agent" as const }
 	// six quick changes by one agent, then one by a person a day later
