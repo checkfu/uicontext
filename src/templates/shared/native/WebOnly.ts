@@ -19,12 +19,12 @@ const styles = themed((t) => ({
 	linkText: { ...t.type.body, fontWeight: "600", color: t.color.accentFg },
 } as const))
 
-/** `title` is on the web only, with a link to `href`. */
-export const WebOnly = <M>(h: Native.H<M>, { title, href }: { readonly title: string; readonly href: string }) => {
+/** `title` is on the web only, with a link to `href`; `why` says what keeps it there. */
+export const WebOnly = <M>(h: Native.H<M>, { title, href, why }: { readonly title: string; readonly href: string; readonly why?: string }) => {
 	const s = styles(themeOf(h))
 	return h.view.style(s.root).prop("testID", "web-only").children(
 		h.text.style(s.title).prop("role", "heading").children(title),
-		h.text.style(s.hint).children("This page is on the web only."),
+		h.text.style(s.hint).children(why ?? "This page is on the web only."),
 		Link(h, { href }).style(s.link).prop("role", "link").prop("accessibilityLabel", `Open ${title} on the web`).children(
 			h.text.style(s.linkText).children("Open on the web"),
 		),

@@ -126,7 +126,7 @@ const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number)
 		Tasks: () => TasksScreen(s, { key: "tasks", props: { now } }),
 		Reports: () => ReportsScreen(s, { key: "reports", props: { now, width } }),
 		// a spreadsheet import needs a file and a wide table: it stays on the web
-		Import: () => WebOnly(s, { title: "Import contacts", href: webUrl("crm", CrmRoute.print(CrmRoute.Import())) }),
+		Import: () => WebOnly(s, { title: "Import contacts", href: webUrl("crm", CrmRoute.print(CrmRoute.Import())), why: "Importing starts from a CSV file, which the phone app can't open yet." }),
 		NotFound: () => WebOnly(s, { title: "This page isn't on the phone", href: webUrl("crm", CrmRoute.print(route)) }),
 	})
 
