@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
@@ -15,12 +15,13 @@ import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts
 import { AccountFrame, Pill } from "../../components/Account.ts"
 import { AddressFields } from "../../components/AddressFields.ts"
 import { type AddressField, addressLines, addressProblems, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
-import { AccountTag, Address, type SavedAddress } from "../../domain/Store.ts"
+import { Address, type SavedAddress, type StoreRefused } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
-import { Store, StoreLive } from "../../services/Store.ts"
+import { StoreLive } from "../../services/Store.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { DeleteAddress, SaveAddress } from "../../writes.ts"
 
 // `/account/addresses`: where the shopper ships, with one default that checkout offers first. Add and
 // edit in a dialog whose fields follow the country; deleting asks first, and the default passes to
@@ -46,19 +47,6 @@ export const AddressesPageMessage = UiSchema.TaggedEnum({
 
 const Draft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, address: Address, isDefault: Schema.Boolean })
 
-export class SaveAddress extends Command.Service<SaveAddress>()("store/SaveAddress", {
-	args: { change: Schema.Union([Schema.TaggedStruct("Save", { draft: Draft }), Schema.TaggedStruct("Delete", { id: Schema.String })]) },
-	success: AddressesPageMessage,
-	mode: "queue",
-	invalidates: () => [AccountTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ change }) =>
-		(change._tag === "Save" ? Effect.asVoid(store.saveAddress(change.draft)) : store.deleteAddress(change.id)).pipe(Effect.match({
-			onSuccess: () => AddressesPageMessage.SucceededSave(),
-			onFailure: (error) => AddressesPageMessage.FailedSave({ reason: "reason" in error ? error.reason : "Couldn’t save the address." }),
-		}))))
-}
-
 const styles = stylex.create({
 	top: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	subtitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
@@ -80,6 +68,12 @@ const AddressesModel = Schema.Struct({
 	busy: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
 	deleting: Schema.NullOr(Schema.String),
+})
+
+/** A save's answer, as the page's message. */
+const settled = Command.match({
+	onSuccess: () => AddressesPageMessage.SucceededSave(),
+	onFailure: (error: StoreRefused) => AddressesPageMessage.FailedSave({ reason: error.reason }),
 })
 
 export const AddressesPageNoDeps = Html.component({
@@ -108,15 +102,15 @@ export const AddressesPageNoDeps = Html.component({
 			if (d === null || $.model.busy) return $.model
 			if (Object.keys(addressProblems(d.address)).length > 0) return $.evolve({ tried: true })
 			const address = { ...d.address, name: d.address.name.trim(), postal: normalizePostal(d.address.country, d.address.postal) }
-			return $.evolve({ busy: true, error: null }).run(SaveAddress.make({ change: { _tag: "Save", draft: { ...d, address } } }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ busy: true, error: null }).run(SaveAddress.make({ ...d, address }).pipe(settled, Command.afterRefetch("3 seconds")))
 		},
 		ClickedMakeDefault: ($, { id }) => {
 			const saved = AsyncResult.getOrElse($.queries.addresses, () => []).find((a) => a.id === id)
-			return saved === undefined ? $.model : $.run(SaveAddress.make({ change: { _tag: "Save", draft: { ...saved, isDefault: true } } }))
+			return saved === undefined ? $.model : $.run(SaveAddress.make({ id: saved.id, label: saved.label, address: saved.address, isDefault: true }).pipe(settled))
 		},
 		ClickedDelete: ($, { id }) => $.evolve({ deleting: id }),
 		ClickedCancelDelete: ($) => $.evolve({ deleting: null }),
-		ClickedConfirmDelete: ($) => ($.model.deleting === null ? $.model : $.evolve({ deleting: null }).run(SaveAddress.make({ change: { _tag: "Delete", id: $.model.deleting } }))),
+		ClickedConfirmDelete: ($) => ($.model.deleting === null ? $.model : $.evolve({ deleting: null }).run(DeleteAddress.make({ id: $.model.deleting }).pipe(Command.map(() => AddressesPageMessage.SucceededSave())))),
 		SucceededSave: ($) => $.evolve({ busy: false, draft: null }),
 		FailedSave: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 		ClickedRetry: ($) => $.run(ReloadStore.make()),

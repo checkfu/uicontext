@@ -23,7 +23,6 @@ import { ListReturns } from "../queries/ListReturns.ts"
 import { StoreRoute } from "../routes.ts"
 import { shopper } from "../services/seed.ts"
 import { StoreLive } from "../services/Store.ts"
-import { DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress } from "./commands.ts"
 import { AccountScreen } from "./screens/Account.ts"
 import { AddressesScreen } from "./screens/Addresses.ts"
 import { Bag } from "./screens/Bag.ts"
@@ -32,6 +31,7 @@ import { OrderScreen } from "./screens/Order.ts"
 import { ProductScreen } from "./screens/Product.ts"
 import { ReturnsScreen } from "./screens/Returns.ts"
 import { Shop } from "./screens/Shop.ts"
+import { DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress } from "../writes.ts"
 
 // The shop on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,

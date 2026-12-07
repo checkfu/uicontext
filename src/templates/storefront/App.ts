@@ -9,7 +9,7 @@ import { EmptyState } from "../../States.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
-import { color, font, space } from "../../tokens.stylex.ts"
+import { space } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -43,6 +43,7 @@ import { collectionHref, href, isAdmin, SIDEBAR, StoreRoute } from "./routes.ts"
 import { Store, type StoreFixture, StoreFixtureRef, StoreLive } from "./services/Store.ts"
 import { linkButton } from "./components/Bits.ts"
 import { localeSource } from "../../Locale.ts"
+import { EditCart } from "./writes.ts"
 
 // The shop's root. `Storefront` holds the route and the clock and draws the toasts, so "Removed ·
 // Undo" survives a page change; `StoreShell`, inside it, owns the bag: the server's cart with the
@@ -67,20 +68,6 @@ export const StoreShellMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 type StoreShellMessage = typeof StoreShellMessage.Type
-
-/** Sends one bag edit; the queue keeps them in the order they were made. */
-export class EditCart extends Command.Service<EditCart>()("store/EditCart", {
-	args: { id: Schema.Number, edit: CartEdit },
-	success: StoreShellMessage,
-	mode: "queue",
-	invalidates: () => [CartTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ id, edit }) =>
-		store.editCart(edit).pipe(Effect.match({
-			onSuccess: () => StoreShellMessage.SucceededCartEdit({ id }),
-			onFailure: ({ reason }) => StoreShellMessage.FailedCartEdit({ id, reason }),
-		}))))
-}
 
 const StoreShellModel = Schema.Struct({
 	edits: Schema.Array(PendingEdit),
@@ -147,7 +134,13 @@ export const StoreShell = Html.component({
 		RequestedCartEdit: ($, { edit, open }) => {
 			const id = $.model.nextEdit
 			const step = $.evolve({ edits: (e) => [...e, { id, edit }], nextEdit: (n) => n + 1, bagOn: (o) => (open ? here($.props.route) : o) })
-				.run(EditCart.make({ id, edit }).pipe(Command.afterRefetch("3 seconds")))
+				.run(EditCart.make({ edit }).pipe(
+					Command.match({
+						onSuccess: () => StoreShellMessage.SucceededCartEdit({ id }),
+						onFailure: ({ reason }) => StoreShellMessage.FailedCartEdit({ id, reason }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				))
 			if (edit._tag !== "Remove") return step
 			// the removed line, as it was, so Undo puts it back where it sat
 			const cart = shown($.queries.cart, $.queries.catalog, $.model.edits, $.props.restoring)

@@ -13,8 +13,8 @@ import { count, FREE_SHIPPING, itemCount, lineTotal, money, subtotalOf, variantL
 import type { CartEdit, CartLine } from "../../domain/Store.ts"
 import { GetCart } from "../../queries/GetCart.ts"
 import { StoreRoute } from "../../routes.ts"
-import { EditCart } from "../commands.ts"
 import { Price, Tile } from "./Bits.ts"
+import { EditCart } from "../../writes.ts"
 
 // The bag on a phone: each line with its quantity and Remove, the subtotal, how far it is from free
 // shipping, and Checkout. A removed line can come back from its toast.

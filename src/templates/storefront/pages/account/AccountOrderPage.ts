@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { FormField, Select } from "../../../../FormControls.ts"
@@ -14,14 +14,15 @@ import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { addressLines, arrival, countryOf, returnable, variantLabel, localDay } from "../../domain/Shop.ts"
-import { AccountTag, type Order, OrdersTag, ReturnReason, type ReturnRequest, returnReasons } from "../../domain/Store.ts"
+import { type Order, ReturnReason, type ReturnRequest, returnReasons } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
 import { isMissing, ReloadStore } from "../../queries/ReloadStore.ts"
 import { href, StoreRoute } from "../../routes.ts"
-import { Store, StoreLive } from "../../services/Store.ts"
+import { StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { RequestReturn } from "../../writes.ts"
 
 // `/account/orders/:id`: one order. Tracking reads as steps with the time each happened and what's
 // next; the carrier and number sit under it. A delivered order can start a return here: pick what
@@ -37,15 +38,6 @@ export const AccountOrderPageMessage = UiSchema.TaggedEnum({
 	SucceededReturn: {},
 	FailedReturn: { reason: Schema.String },
 })
-
-export class RequestReturn extends Command.Service<RequestReturn>()("store/RequestReturn", {
-	args: { order: Schema.String, lines: Schema.Array(Schema.Struct({ variant: Schema.String, quantity: Schema.Number })), reason: ReturnReason },
-	success: AccountOrderPageMessage,
-	invalidates: () => [AccountTag, OrdersTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ order, lines, reason }) =>
-		store.requestReturn({ order, lines, reason }).pipe(Effect.match({ onSuccess: () => AccountOrderPageMessage.SucceededReturn(), onFailure: ({ reason: why }) => AccountOrderPageMessage.FailedReturn({ reason: why }) }))))
-}
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xxl },
@@ -96,7 +88,7 @@ export const AccountOrderPageNoDeps = Html.component({
 			const lines = Object.entries(r.quantities).filter(([, q]) => q > 0).map(([variant, quantity]) => ({ variant, quantity }))
 			if (lines.length === 0) return $.evolve({ returning: { ...r, error: "Choose at least one item to send back." } })
 			if (!Schema.is(ReturnReason)(r.reason)) return $.evolve({ returning: { ...r, error: "Tell us why it’s going back." } })
-			return $.evolve({ returning: { ...r, busy: true, error: null } }).run(RequestReturn.make({ order: $.props.id, lines, reason: r.reason }))
+			return $.evolve({ returning: { ...r, busy: true, error: null } }).run(RequestReturn.make({ order: $.props.id, lines, reason: r.reason }).pipe(Command.match({ onSuccess: () => AccountOrderPageMessage.SucceededReturn(), onFailure: ({ reason: why }) => AccountOrderPageMessage.FailedReturn({ reason: why }) })))
 		},
 		SucceededReturn: ($) => $.evolve({ returning: null, returned: true }),
 		FailedReturn: ($, { reason }) => $.evolve({ returning: (r) => (r === null ? r : { ...r, busy: false, error: reason }) }),

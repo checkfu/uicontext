@@ -15,7 +15,7 @@ import { GetCart } from "../../queries/GetCart.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { StoreRoute } from "../../routes.ts"
 import { shopper } from "../../services/seed.ts"
-import { PlaceOrderCommand } from "../commands.ts"
+import { PlaceOrderCommand } from "../../writes.ts"
 
 // Checkout on a phone, on one screen: the email for the receipt, where it ships (the saved address
 // to start), how fast, and the total. Place order checks every field first and says what's missing

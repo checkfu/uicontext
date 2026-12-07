@@ -17,8 +17,8 @@ import { returnable, variantLabel } from "../../domain/Shop.ts"
 import { type Order, type OrderLine, ReturnReason, type ReturnRequest, returnReasons } from "../../domain/Store.ts"
 import { ListMyOrders } from "../../queries/ListMyOrders.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
-import { RequestReturn } from "../commands.ts"
 import { Tile } from "./Bits.ts"
+import { RequestReturn } from "../../writes.ts"
 
 // Returns on a phone: the ones under way, each with where it stands, then what can still go back
 // from delivered orders. Return opens a sheet for how many and why; sent, the label is on its way

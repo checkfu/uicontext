@@ -15,7 +15,7 @@ import { ToastProvider, showToast } from "../../../../native/Toast.ts"
 import { type AddressField, addressLines, addressProblems, countryName, countryOf, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
 import { Address, type SavedAddress } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
-import { DeleteAddress, SaveAddress } from "../commands.ts"
+import { DeleteAddress, SaveAddress } from "../../writes.ts"
 
 // The shopper's saved addresses on a phone, the default first. A row opens it in a sheet to edit,
 // make it the default or delete; Add address opens the same sheet empty. Save checks every field

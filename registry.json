@@ -51573,6 +51573,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/services/seed.ts"
         },
         {
+          "path": "src/templates/storefront/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/writes.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -57911,11 +57916,6 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/native/App.ts"
         },
         {
-          "path": "src/templates/storefront/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/storefront/native/commands.ts"
-        },
-        {
           "path": "src/templates/storefront/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/native/main.ts"
@@ -58019,6 +58019,11 @@
           "path": "src/templates/storefront/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/services/seed.ts"
+        },
+        {
+          "path": "src/templates/storefront/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/writes.ts"
         },
         {
           "path": "src/theme/key.ts",

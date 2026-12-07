@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
@@ -21,13 +21,14 @@ import { timeZone } from "../../../shared/clock.ts"
 import {
 	addressLines, addressProblems, arrival, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, localDay, money, moneyExact, normalizePostal, subtotalOf, totalsOf,
 } from "../../domain/Shop.ts"
-import { AccountTag, Address, Cart, CartTag, CatalogTag, OrdersTag } from "../../domain/Store.ts"
+import { Address, Cart } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
-import { Store, StoreLive } from "../../services/Store.ts"
+import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { PlaceOrderCommand } from "../../writes.ts"
 
 // `/checkout`: contact, then where it goes (the fields follow the country: a state and ZIP code in
 // the US, a prefecture and postal code in Japan, no region in the UK), then how fast, then payment,
@@ -60,18 +61,6 @@ export const CheckoutPageMessage = UiSchema.TaggedEnum({
 	SucceededPlaceOrder: { id: Schema.String },
 	FailedPlaceOrder: { reason: Schema.String },
 })
-
-export class PlaceOrderCommand extends Command.Service<PlaceOrderCommand>()("store/PlaceOrder", {
-	args: { email: Schema.String, address: Address, delivery: Schema.String, marketing: Schema.Boolean },
-	success: CheckoutPageMessage,
-	invalidates: () => [CartTag, OrdersTag, AccountTag, CatalogTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => (input) =>
-		store.placeOrder(input).pipe(Effect.match({
-			onSuccess: (order) => CheckoutPageMessage.SucceededPlaceOrder({ id: order.id }),
-			onFailure: ({ reason }) => CheckoutPageMessage.FailedPlaceOrder({ reason }),
-		}))))
-}
 
 const CheckoutModel = Schema.Struct({
 	wizard: WizardState,
@@ -167,7 +156,10 @@ export const CheckoutPageNoDeps = Html.component({
 				if ($.model.placing) return $.model
 				const { email, address, delivery, marketing } = $.model
 				return $.evolve({ placing: true, placeError: null })
-					.run(PlaceOrderCommand.make({ email: email.trim(), address: { ...address, name: address.name.trim(), postal: normalizePostal(address.country, address.postal) }, delivery, marketing }))
+					.run(PlaceOrderCommand.make({ order: { email: email.trim(), address: { ...address, name: address.name.trim(), postal: normalizePostal(address.country, address.postal) }, delivery, marketing } }).pipe(Command.match({
+						onSuccess: (order) => CheckoutPageMessage.SucceededPlaceOrder({ id: order.id }),
+						onFailure: ({ reason }) => CheckoutPageMessage.FailedPlaceOrder({ reason }),
+					})))
 			}
 			const problems = problemsOf($.model)
 			const first = (stepFields[step] ?? []).find((f) => problems[f as keyof typeof problems] !== undefined)

@@ -11,8 +11,8 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { bySize, count, firstInStock, priceRange, variantFor } from "../../domain/Shop.ts"
 import type { Product as ProductRecord } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
-import { EditCart } from "../commands.ts"
 import { Price, Tile } from "./Bits.ts"
+import { EditCart } from "../../writes.ts"
 
 // A product on a phone: its tile, price and reviews, a color and a size to pick, and Add to bag. A
 // pick that isn't made or is sold out says so on the button. Added, a toast offers the bag.
