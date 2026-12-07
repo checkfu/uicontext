@@ -12,6 +12,8 @@ export const styles = themed((t) => ({
 	cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	title: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
+	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	change: { ...t.type.meta, fontVariant: ["tabular-nums"] },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.sm },
 	rowLine: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { opacity: 0.6 },

@@ -34,6 +34,7 @@ const periods: ReadonlyArray<{ readonly value: Period; readonly label: string }>
 ]
 
 const ReportsMessage = UiSchema.TaggedEnum({ PickedPeriod: { period: Schema.String }, PressedRetry: {} })
+type ReportsMessage = typeof ReportsMessage.Type
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
