@@ -1,0 +1,725 @@
+import type { NativeNode, UIManager } from "@effect/ui-native/NativeHost"
+import { css, lines, pictureTint, type Props, sans, textBlock } from "./css.ts"
+
+// The surface a native app draws on, made of the page's own elements: the part of the platform's
+// renderer the native host talks to, so the real host, the kit's touch handling and every view run
+// as they do on a phone. Views become boxes with React Native's flexbox defaults (./css.ts), text
+// fields real inputs, scroll views scrolling boxes; touches, scrolls, typing and sizes go back to
+// the host as the platform's events. What it can't be is the platform: its own controls, fonts,
+// and the native animation driver (values jump where a phone would ease them).
+
+/** A committed view, as the host hands it over: persistent, so a change is a new one with the same tag. */
+interface Shadow {
+	readonly tag: number
+	readonly viewName: string
+	readonly props: Props
+	readonly children: Array<Shadow>
+	readonly handle: NativeNode
+}
+
+type Kind = "view" | "scroll" | "text" | "span" | "raw" | "input" | "switch" | "modal" | "image" | "svg" | "path"
+
+interface Entry {
+	readonly tag: number
+	kind: Kind
+	node: HTMLElement | SVGElement | Text
+	readonly handle: NativeNode
+	readonly viewName: string
+	shadow: Shadow | undefined
+	/** the last layout sent, to send only changes */
+	layout?: string
+	/** a switch's value as last drawn */
+	on?: boolean
+	/** a text field's count of edits, which the host needs back with its text */
+	edits?: number
+}
+
+const svgNs = "http://www.w3.org/2000/svg"
+
+const kindOf = (viewName: string): Kind => {
+	switch (viewName) {
+		case "RCTRawText":
+			return "raw"
+		case "RCTText":
+		case "RCTParagraph":
+			return "text"
+		case "RCTVirtualText":
+			return "span"
+		case "RCTScrollView":
+		case "AndroidHorizontalScrollView":
+			return "scroll"
+		case "RCTSinglelineTextInputView":
+		case "RCTMultilineTextInputView":
+		case "AndroidTextInput":
+			return "input"
+		case "RCTSwitch":
+		case "AndroidSwitch":
+			return "switch"
+		case "RCTModalHostView":
+			return "modal"
+		case "RCTImageView":
+			return "image"
+		case "RNSVGSvgView":
+			return "svg"
+		case "RNSVGPath":
+			return "path"
+		default:
+			return "view"
+	}
+}
+
+// the views this surface draws besides the core ones, for the kit's checks of what the app registered
+const known = new Set(["EffectUIStickyHeader", "RNSVGSvgView", "RNSVGPath"])
+
+// ---- accessibility: the native props a screen reader reads, as ARIA ---------------------------------
+
+const roles: Readonly<Record<string, string>> = {
+	button: "button", link: "link", header: "heading", heading: "heading", image: "img", img: "img", switch: "switch",
+	checkbox: "checkbox", radio: "radio", radiogroup: "radiogroup", tab: "tab", tablist: "tablist", menu: "menu",
+	menuitem: "menuitem", menubar: "menubar", list: "list", listitem: "listitem", search: "search", alert: "alert",
+	progressbar: "progressbar", adjustable: "slider", slider: "slider", combobox: "combobox", summary: "note",
+	text: "text", toolbar: "toolbar", dialog: "dialog", grid: "grid", spinbutton: "spinbutton", timer: "timer",
+}
+
+const setAttr = (el: Element, name: string, value: string | undefined) => {
+	if (value === undefined) el.removeAttribute(name)
+	else if (el.getAttribute(name) !== value) el.setAttribute(name, value)
+}
+
+const describe = (el: Element, p: Props, pressable: boolean) => {
+	const role = typeof p["role"] === "string" ? p["role"] : typeof p["accessibilityRole"] === "string" ? p["accessibilityRole"] : undefined
+	setAttr(el, "role", role === undefined ? undefined : roles[role])
+	setAttr(el, "aria-label", typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined)
+	setAttr(el, "aria-description", typeof p["accessibilityHint"] === "string" ? p["accessibilityHint"] : undefined)
+	setAttr(el, "data-testid", typeof p["testID"] === "string" ? p["testID"] : undefined)
+	const state = (p["accessibilityState"] ?? {}) as Readonly<Record<string, unknown>>
+	setAttr(el, "aria-disabled", state["disabled"] === true ? "true" : undefined)
+	setAttr(el, "aria-selected", typeof state["selected"] === "boolean" && role !== undefined && /^(tab|option|row|gridcell)$/u.test(roles[role] ?? "") ? `${state["selected"]}` : undefined)
+	setAttr(el, "aria-checked", state["checked"] === "mixed" ? "mixed" : typeof state["checked"] === "boolean" ? `${state["checked"]}` : undefined)
+	setAttr(el, "aria-expanded", typeof state["expanded"] === "boolean" ? `${state["expanded"]}` : undefined)
+	setAttr(el, "aria-busy", state["busy"] === true ? "true" : undefined)
+	const hidden = p["importantForAccessibility"] === "no-hide-descendants" || p["accessibilityElementsHidden"] === true
+	setAttr(el, "aria-hidden", hidden ? "true" : undefined)
+	setAttr(el, "aria-live", p["accessibilityLiveRegion"] === "polite" || p["accessibilityLiveRegion"] === "assertive" ? String(p["accessibilityLiveRegion"]) : undefined)
+	// a pressable takes the keyboard's focus, and Enter or Space presses it
+	setAttr(el, "tabindex", pressable && !hidden && state["disabled"] !== true ? "0" : undefined)
+}
+
+const handles = (handle: NativeNode, ...events: ReadonlyArray<string>) => events.some((event) => handle.events?.handlers[event] !== undefined)
+
+// a brush of react-native-svg: none, the view's `color`, or a color
+const brush = (value: unknown) => {
+	const b = value as { readonly type?: number; readonly payload?: unknown } | null | undefined
+	return b == null ? "none" : b.type === 2 ? "currentColor" : b.type === 0 ? String(b.payload) : "none"
+}
+const caps = ["butt", "round", "square"]
+const joins = ["miter", "round", "bevel"]
+
+const pointerEventsOf = (p: Props) => {
+	const v = p["pointerEvents"]
+	return v === "none" ? ";pointer-events:none" : v === "box-none" ? ";pointer-events:none" : ""
+}
+
+/** The page's styles the inline ones can't say: placeholders, focus rings, children of a `box-none` view. */
+const sheet = `
+[data-native-surface] { outline: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+[data-native-surface] [data-selectable] { user-select: text; -webkit-user-select: text; }
+[data-native-surface] [data-box-none] > * { pointer-events: auto; }
+[data-native-surface] input::placeholder, [data-native-surface] textarea::placeholder { color: var(--placeholder, GrayText); opacity: 1; }
+[data-native-surface] [tabindex]:focus-visible, [data-native-surface] [role=switch]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+[data-native-surface] [data-scroll] { scrollbar-width: none; overscroll-behavior: contain; }
+[data-native-surface] [data-scroll]::-webkit-scrollbar { display: none; }
+@keyframes native-slide { from { transform: translateY(100%); } }
+@keyframes native-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-native-surface] [data-modal] { animation: none !important; } }
+`
+
+let styled = false
+const style = () => {
+	if (styled) return
+	styled = true
+	const el = document.createElement("style")
+	el.textContent = sheet
+	document.head.append(el)
+}
+
+export interface Surface {
+	/** The renderer the native host drives: give it to `NativeHost.make`. */
+	readonly ui: UIManager
+	/** Removes every listener; the elements go with the node they're in. */
+	readonly dispose: () => void
+}
+
+/**
+ * Makes `root` a surface for one native app. `root` should be positioned and clip its content: a
+ * modal covers it, as one covers the screen.
+ */
+export const makeSurface = (root: HTMLElement): Surface => {
+	style()
+	root.setAttribute("data-native-surface", "")
+	// takes the keyboard when a press lands on a view that doesn't, so Escape reaches the surface
+	if (!root.hasAttribute("tabindex")) root.tabIndex = -1
+	// a modal is fixed to the surface, not the page
+	root.style.contain = "layout paint"
+	;(globalThis as { __nativeComponentRegistry__hasComponent?: (name: string) => boolean }).__nativeComponentRegistry__hasComponent ??= (name) => known.has(name)
+
+	const entries = new Map<number, Entry>()
+	const byNode = new WeakMap<Node, Entry>()
+	const laidOut = new Set<Entry>()
+	let send: (handle: NativeNode, type: string, payload: unknown) => void = () => {}
+	const emit = (e: Entry, type: string, payload: object) => send(e.handle, type, { target: e.tag, ...payload })
+
+	// ---- drawing ---------------------------------------------------------------------------------
+
+	const make = (s: Shadow): Entry => {
+		const kind = kindOf(s.viewName)
+		const node =
+			kind === "raw"
+				? document.createTextNode("")
+				: kind === "svg" || kind === "path"
+				? document.createElementNS(svgNs, kind)
+				: kind === "input"
+				? document.createElement(s.props["multiline"] === true ? "textarea" : "input")
+				: document.createElement(kind === "span" ? "span" : "div")
+		const e: Entry = { tag: s.tag, kind, node, handle: s.handle, viewName: s.viewName, shadow: undefined }
+		if (kind === "input") listenInput(e, node as HTMLInputElement)
+		if (kind === "switch") listenSwitch(e, node as HTMLElement)
+		if (kind === "scroll") (node as HTMLElement).setAttribute("data-scroll", "")
+		if (kind === "modal") (node as HTMLElement).setAttribute("data-modal", "")
+		entries.set(s.tag, e)
+		byNode.set(node, e)
+		return e
+	}
+
+	const paint = (e: Entry, p: Props) => {
+		const node = e.node
+		if (e.kind === "raw") {
+			const text = String(p["text"] ?? "")
+			if ((node as Text).data !== text) (node as Text).data = text
+			return
+		}
+		const el = node as HTMLElement
+		const hidden = p["display"] === "none" ? ";display:none" : ""
+		const pressable = handles(e.handle, "press", "pressIn", "click")
+		switch (e.kind) {
+			case "text":
+				el.style.cssText = `${textBlock};${css(p, false, true)}${lines(p)}${pointerEventsOf(p)}${hidden}`
+				break
+			case "span":
+				el.style.cssText = css(p, false, true)
+				break
+			case "scroll": {
+				const across = p["horizontal"] === true
+				el.style.cssText = `${css(p, true, true)};overflow-x:${across ? "auto" : "hidden"};overflow-y:${across ? "hidden" : "auto"}${hidden}`
+				break
+			}
+			case "input":
+				paintInput(e, el as HTMLInputElement, p)
+				break
+			case "switch":
+				paintSwitch(e, el, p)
+				break
+			case "modal": {
+				const animation = p["animationType"] === "slide" ? ";animation:native-slide .3s cubic-bezier(.2,.8,.2,1)" : p["animationType"] === "fade" ? ";animation:native-fade .2s ease-out" : ""
+				const backdrop = p["transparent"] === true ? "" : ";background:var(--native-canvas)"
+				el.style.cssText = `position:fixed;inset:0;z-index:10;display:${p["visible"] === false ? "none" : "flex"};flex-direction:column${backdrop}${animation}`
+				break
+			}
+			case "image": {
+				const source = (Array.isArray(p["source"]) ? p["source"][0] : p["source"]) as { readonly uri?: string } | undefined
+				const fit = p["resizeMode"] === "contain" ? "contain" : p["resizeMode"] === "stretch" ? "100% 100%" : p["resizeMode"] === "center" ? "auto" : "cover"
+				const picture = typeof source?.uri === "string" && source.uri !== "" ? `url(${JSON.stringify(source.uri)}) center/${fit} no-repeat,` : ""
+				el.style.cssText = `${css(p, true, true)};background:${picture}${pictureTint}${hidden}`
+				break
+			}
+			case "svg": {
+				const w = Number(p["vbWidth"] ?? p["bbWidth"] ?? 24)
+				const h = Number(p["vbHeight"] ?? p["bbHeight"] ?? w)
+				setAttr(el, "viewBox", `${Number(p["minX"] ?? 0)} ${Number(p["minY"] ?? 0)} ${w} ${h}`)
+				el.style.cssText = `${css(p, false, true)};flex-shrink:0;display:block;overflow:visible${hidden}`
+				break
+			}
+			case "path": {
+				setAttr(el, "d", String(p["d"] ?? ""))
+				setAttr(el, "fill", brush(p["fill"]))
+				setAttr(el, "stroke", brush(p["stroke"]))
+				setAttr(el, "stroke-width", String(p["strokeWidth"] ?? 1))
+				setAttr(el, "stroke-linecap", caps[Number(p["strokeLinecap"] ?? 0)])
+				setAttr(el, "stroke-linejoin", joins[Number(p["strokeLinejoin"] ?? 0)])
+				setAttr(el, "fill-opacity", p["fillOpacity"] === undefined ? undefined : String(p["fillOpacity"]))
+				setAttr(el, "stroke-opacity", p["strokeOpacity"] === undefined ? undefined : String(p["strokeOpacity"]))
+				setAttr(el, "stroke-dasharray", Array.isArray(p["strokeDasharray"]) ? p["strokeDasharray"].join(" ") : undefined)
+				return
+			}
+			default: {
+				const sticky = e.viewName === "EffectUIStickyHeader" ? ";position:sticky;top:0" : ""
+				el.style.cssText = `${css(p, true, true)}${sticky}${pointerEventsOf(p)}${hidden}`
+			}
+		}
+		if (pressable) el.style.cursor = "pointer"
+		setAttr(el, "data-box-none", p["pointerEvents"] === "box-none" ? "" : undefined)
+		setAttr(el, "data-selectable", p["selectable"] === true ? "" : undefined)
+		if (e.kind !== "input" && e.kind !== "switch") describe(el, p, pressable)
+		if (p["onLayout"] === true) {
+			if (!laidOut.has(e)) resized.observe(el)
+			laidOut.add(e)
+		} else if (laidOut.delete(e)) resized.unobserve(el)
+		if (p["onPan"] === true) panned.add(e)
+		else panned.delete(e)
+	}
+
+	// A view that pans takes the finger from the page; inside a list it leaves the page the list's
+	// own direction, so a row that swipes sideways still scrolls the list on a touch screen.
+	const panned = new Set<Entry>()
+	const touchActions = () => {
+		for (const e of panned) {
+			const scroller = (e.node as HTMLElement).parentElement?.closest<HTMLElement>("[data-scroll]")
+			;(e.node as HTMLElement).style.touchAction = scroller === null || scroller === undefined ? "none" : scroller.style.overflowX === "auto" ? "pan-x" : "pan-y"
+		}
+	}
+
+	// the views a commit takes off the surface, which are forgotten unless it puts them back
+	let removed: Array<Node> = []
+
+	const place = (parent: Node, kids: ReadonlyArray<Node>) => {
+		let at = parent.firstChild
+		for (const kid of kids) {
+			if (kid === at) at = at.nextSibling
+			else parent.insertBefore(kid, at)
+		}
+		while (at !== null) {
+			const next = at.nextSibling
+			parent.removeChild(at)
+			removed.push(at)
+			at = next
+		}
+	}
+
+	const sync = (s: Shadow): Entry => {
+		let e = entries.get(s.tag)
+		if (e === undefined) e = make(s)
+		else if (e.kind === "input" && (e.node instanceof HTMLTextAreaElement) !== (s.props["multiline"] === true)) e = swap(e, s)
+		if (e.shadow === s) return e
+		const was = e.shadow
+		if (was?.props !== s.props) paint(e, s.props)
+		// a switch draws its own thumb, and a text field holds no views
+		if (was?.children !== s.children && e.kind !== "switch" && e.kind !== "input") place(e.node, s.children.map((child) => sync(child).node))
+		e.shadow = s
+		return e
+	}
+
+	// a text field that becomes multiline, or stops being, is a new element with the same text
+	const swap = (e: Entry, s: Shadow): Entry => {
+		const old = e.node as HTMLInputElement
+		entries.delete(e.tag)
+		const next = make(s)
+		;(next.node as HTMLInputElement).value = old.value
+		next.edits = e.edits ?? 0
+		old.replaceWith(next.node)
+		return next
+	}
+
+	const forget = (node: Node) => {
+		const e = byNode.get(node)
+		if (e !== undefined && entries.get(e.tag) === e) {
+			entries.delete(e.tag)
+			laidOut.delete(e)
+			panned.delete(e)
+		}
+		for (let child = node.firstChild; child !== null; child = child.nextSibling) forget(child)
+	}
+
+	// ---- sizes: `layout` events for the views that listen ------------------------------------------
+
+	let measuring = false
+	const measure = () => {
+		measuring = false
+		for (const e of laidOut) {
+			const el = e.node as HTMLElement
+			if (!el.isConnected) continue
+			const layout = { x: el.offsetLeft, y: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }
+			const key = `${layout.x},${layout.y},${layout.width},${layout.height}`
+			if (key === e.layout) continue
+			e.layout = key
+			emit(e, "topLayout", { layout })
+		}
+	}
+	const remeasure = () => {
+		if (measuring) return
+		measuring = true
+		requestAnimationFrame(measure)
+	}
+	const resized = new ResizeObserver(remeasure)
+	resized.observe(root)
+
+	// ---- what the host calls -------------------------------------------------------------------------
+
+	const scale = () => {
+		const rect = root.getBoundingClientRect()
+		return { rect, by: root.offsetWidth === 0 ? 1 : rect.width / root.offsetWidth }
+	}
+
+	const ui: UIManager = {
+		createNode: (tag, viewName, _rootTag, props, handle) => ({ tag, viewName, props: { ...props }, children: [], handle: handle as NativeNode }) satisfies Shadow,
+		cloneNodeWithNewProps: (node, props) => ({ ...(node as Shadow), props: merge((node as Shadow).props, props) }),
+		cloneNodeWithNewChildren: (node) => ({ ...(node as Shadow), children: [] }),
+		cloneNodeWithNewChildrenAndProps: (node, props) => ({ ...(node as Shadow), props: merge((node as Shadow).props, props), children: [] }),
+		appendChild: (parent, child) => {
+			;(parent as Shadow).children.push(child as Shadow)
+			return parent
+		},
+		createChildSet: () => [],
+		appendChildToSet: (set, child) => {
+			;(set as Array<Shadow>).push(child as Shadow)
+		},
+		completeRoot: (_rootTag, set) => {
+			removed = []
+			place(root, (set as Array<Shadow>).map((s) => sync(s).node))
+			for (const node of removed) if (!root.contains(node)) forget(node)
+			removed = []
+			touchActions()
+			remeasure()
+		},
+		registerEventHandler: (handler) => {
+			send = handler as typeof send
+		},
+		dispatchCommand: (node, command, args) => run((node as Shadow).tag, command, args),
+		getBoundingClientRect: (node) => {
+			const e = entries.get((node as Shadow).tag)
+			if (e === undefined || e.kind === "raw" || !e.node.isConnected) return undefined
+			const { by, rect: at } = scale()
+			const rect = (e.node as Element).getBoundingClientRect()
+			return [(rect.left - at.left) / by, (rect.top - at.top) / by, rect.width / by, rect.height / by]
+		},
+		sendAccessibilityEvent: (node, type) => {
+			const el = entries.get((node as Shadow).tag)?.node
+			if (type === "focus" && el instanceof HTMLElement) {
+				if (!el.hasAttribute("tabindex")) el.tabIndex = -1
+				el.focus({ preventScroll: true })
+			}
+		},
+		setIsJSResponder: (_node, is) => {
+			responder = is
+		},
+		configureNextLayoutAnimation: () => {},
+	}
+
+	// ---- commands ----------------------------------------------------------------------------------
+
+	const run = (tag: number, command: string, args: ReadonlyArray<unknown>) => {
+		const e = entries.get(tag)
+		if (e === undefined) return
+		const el = e.node as HTMLElement
+		switch (command) {
+			case "focus":
+				el.focus({ preventScroll: true })
+				return
+			case "blur":
+				el.blur()
+				return
+			case "setTextAndSelection": {
+				const input = el as HTMLInputElement
+				const [, text, start, end] = args as [number, string | null, number, number]
+				if (typeof text === "string" && input.value !== text) input.value = text
+				if (typeof start === "number" && start >= 0 && document.activeElement === input) input.setSelectionRange(start, Math.max(start, end ?? start))
+				resizeInput(e, input)
+				return
+			}
+			case "scrollTo": {
+				const [x, y, animated] = args as [number, number, boolean | undefined]
+				el.scrollTo({ left: x, top: y, behavior: animated === false ? "instant" : "smooth" })
+				return
+			}
+			case "scrollToEnd": {
+				const [animated] = args as [boolean | undefined]
+				const across = e.shadow?.props["horizontal"] === true
+				el.scrollTo({ left: across ? el.scrollWidth : 0, top: across ? 0 : el.scrollHeight, behavior: animated === false ? "instant" : "smooth" })
+				return
+			}
+			case "setValue":
+			case "setNativeValue":
+				e.on = args[0] === true
+				drawSwitch(e, el, e.shadow?.props ?? {})
+				return
+		}
+	}
+
+	// ---- text fields -------------------------------------------------------------------------------
+
+	const inputModes: Readonly<Record<string, string>> = {
+		"number-pad": "numeric", "decimal-pad": "decimal", numeric: "decimal", "email-address": "email", "phone-pad": "tel", url: "url", "web-search": "search",
+	}
+
+	const paintInput = (e: Entry, el: HTMLInputElement, p: Props) => {
+		const caret = p["cursorColor"] ?? p["selectionColor"]
+		el.style.cssText = `font:inherit;font-family:${sans};border:0 solid;padding:0;margin:0;outline:none;resize:none;appearance:none;background:transparent;color:inherit;${css(p, true, true)}${caret === undefined ? "" : `;caret-color:${caret}`};--placeholder:${p["placeholderTextColor"] ?? "GrayText"}`
+		if (el.tagName === "INPUT") el.type = p["secureTextEntry"] === true ? "password" : "text"
+		setAttr(el, "placeholder", typeof p["placeholder"] === "string" ? p["placeholder"] : undefined)
+		setAttr(el, "inputmode", inputModes[String(p["keyboardType"])])
+		setAttr(el, "enterkeyhint", typeof p["returnKeyType"] === "string" && /^(done|go|next|previous|search|send)$/u.test(p["returnKeyType"]) ? p["returnKeyType"] : undefined)
+		setAttr(el, "autocapitalize", typeof p["autoCapitalize"] === "string" ? (p["autoCapitalize"] === "none" ? "off" : p["autoCapitalize"]) : undefined)
+		setAttr(el, "spellcheck", p["autoCorrect"] === false ? "false" : undefined)
+		setAttr(el, "maxlength", typeof p["maxLength"] === "number" ? String(p["maxLength"]) : undefined)
+		setAttr(el, "aria-label", typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined)
+		setAttr(el, "data-testid", typeof p["testID"] === "string" ? p["testID"] : undefined)
+		el.readOnly = p["editable"] === false
+		// a multiline field grows with its text, as the platform's does, up to its max height
+		if (el instanceof HTMLTextAreaElement) {
+			el.rows = 1
+			el.style.setProperty("field-sizing", "content")
+		}
+		// the field keeps what the reader types; only text the host sends anew replaces it
+		const text = p["text"]
+		if (typeof text === "string" && text !== e.shadow?.props["text"] && el.value !== text) el.value = text
+		if (p["autoFocus"] === true && e.shadow === undefined) queueMicrotask(() => el.focus({ preventScroll: true }))
+		if (p["multiline"] === true) resizeInput(e, el)
+	}
+
+	// a multiline field reports the size its text needs, which a growing composer follows
+	const resizeInput = (e: Entry, el: HTMLInputElement) => {
+		if (e.shadow?.props["onContentSizeChange"] !== true || !(el instanceof HTMLTextAreaElement)) return
+		const before = el.style.height
+		el.style.height = "0px"
+		const height = el.scrollHeight
+		el.style.height = before
+		emit(e, "topContentSizeChange", { contentSize: { width: el.clientWidth, height } })
+	}
+
+	const listenInput = (e: Entry, el: HTMLInputElement) => {
+		e.edits = 0
+		el.addEventListener("input", () => {
+			e.edits = (e.edits ?? 0) + 1
+			emit(e, "topChange", { text: el.value, eventCount: e.edits })
+			resizeInput(e, el)
+		})
+		el.addEventListener("focus", () => emit(e, "topFocus", {}))
+		el.addEventListener("blur", () => {
+			emit(e, "topBlur", {})
+			emit(e, "topEndEditing", { text: el.value })
+		})
+		el.addEventListener("keydown", (event) => {
+			const p = e.shadow?.props ?? {}
+			if (p["onKeyPress"] === true) emit(e, "topKeyPress", { key: event.key === "Enter" ? "Enter" : event.key })
+			if (event.key !== "Enter" || event.isComposing || event.shiftKey) return
+			const multiline = el instanceof HTMLTextAreaElement
+			const behavior = p["submitBehavior"] ?? (multiline ? "newline" : "blurAndSubmit")
+			if (behavior === "newline") return
+			event.preventDefault()
+			emit(e, "topSubmitEditing", { text: el.value })
+			if (behavior === "blurAndSubmit") el.blur()
+		})
+		const selected = () => {
+			if (e.shadow?.props["onSelectionChange"] !== true) return
+			emit(e, "topSelectionChange", { selection: { start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 } })
+		}
+		el.addEventListener("select", selected)
+		el.addEventListener("keyup", selected)
+		el.addEventListener("pointerup", selected)
+		el.addEventListener("input", selected)
+	}
+
+	// ---- switches ----------------------------------------------------------------------------------
+
+	const drawSwitch = (e: Entry, el: HTMLElement, p: Props) => {
+		const on = e.on ?? p["value"] === true
+		const track = on ? (p["onTintColor"] ?? p["trackColorForTrue"] ?? "#34c759") : (p["tintColor"] ?? p["trackColorForFalse"] ?? "rgba(120,120,128,.16)")
+		el.style.cssText = `width:51px;height:31px;border-radius:16px;flex-shrink:0;position:relative;cursor:pointer;transition:background-color .2s;background:${track}${p["disabled"] === true ? ";opacity:.5;cursor:default" : ""}`
+		const thumb = (el.firstElementChild ?? el.appendChild(document.createElement("div"))) as HTMLElement
+		thumb.style.cssText = `position:absolute;top:2px;inset-inline-start:2px;width:27px;height:27px;border-radius:14px;background:${p["thumbTintColor"] ?? "#fff"};box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s cubic-bezier(.2,.8,.2,1);transform:translateX(${on ? 20 : 0}px)`
+		el.setAttribute("role", "switch")
+		el.setAttribute("aria-checked", `${on}`)
+		setAttr(el, "aria-label", typeof p["accessibilityLabel"] === "string" ? p["accessibilityLabel"] : undefined)
+		setAttr(el, "aria-disabled", p["disabled"] === true ? "true" : undefined)
+		setAttr(el, "data-testid", typeof p["testID"] === "string" ? p["testID"] : undefined)
+		el.tabIndex = p["disabled"] === true ? -1 : 0
+	}
+
+	const paintSwitch = (e: Entry, el: HTMLElement, p: Props) => {
+		e.on = p["value"] === true
+		drawSwitch(e, el, p)
+	}
+
+	const listenSwitch = (e: Entry, el: HTMLElement) => {
+		const flip = () => {
+			const p = e.shadow?.props ?? {}
+			if (p["disabled"] === true) return
+			// shown at once, as the platform's control moves under the finger; the host sets it back if the app says no
+			e.on = !(e.on ?? p["value"] === true)
+			drawSwitch(e, el, p)
+			emit(e, "topChange", { value: e.on })
+		}
+		// the platform's control takes its own touches
+		el.addEventListener("pointerdown", (event) => event.stopPropagation())
+		el.addEventListener("click", flip)
+		el.addEventListener("keydown", (event) => {
+			if (event.key !== " " && event.key !== "Enter") return
+			event.preventDefault()
+			flip()
+		})
+	}
+
+	// ---- touches -----------------------------------------------------------------------------------
+
+	const entryAt = (target: EventTarget | null): Entry | undefined => {
+		for (let n = target as Node | null; n !== null && n !== root; n = n.parentNode) {
+			const e = byNode.get(n)
+			if (e !== undefined && e.kind !== "raw" && e.kind !== "path") return e
+		}
+		return undefined
+	}
+
+	let down: { readonly e: Entry; readonly id: number; readonly x: number; readonly y: number; readonly mouse: boolean } | undefined
+	// whether a view that pans holds the touch, which a scroll view then leaves alone
+	let responder = false
+	// a scroll view a mouse drags, as a finger would; a touch screen's own scrolling needs no help
+	let drag: { readonly e: Entry; readonly el: HTMLElement; readonly across: boolean; x: number; y: number; t: number; v: number } | undefined
+
+	const scrollerFor = (from: HTMLElement, dx: number, dy: number) => {
+		const across = Math.abs(dx) > Math.abs(dy)
+		if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return undefined
+		for (let el: HTMLElement | null = from; el !== null && el !== root; el = el.parentElement) {
+			if (!el.hasAttribute("data-scroll")) continue
+			const sideways = el.style.overflowX === "auto"
+			if (sideways === across && (across ? el.scrollWidth > el.clientWidth : el.scrollHeight > el.clientHeight)) return { el, across }
+		}
+		return undefined
+	}
+	const touchOf = (event: PointerEvent) => {
+		const { by, rect } = scale()
+		return { pageX: (event.clientX - rect.left) / by, pageY: (event.clientY - rect.top) / by, locationX: 0, locationY: 0, identifier: 0, timestamp: event.timeStamp }
+	}
+
+	const onDown = (event: PointerEvent) => {
+		if (!event.isPrimary || event.button > 0 || down !== undefined) return
+		const e = entryAt(event.target)
+		if (e === undefined) return
+		down = { e, id: event.pointerId, x: event.clientX, y: event.clientY, mouse: event.pointerType !== "touch" }
+		responder = false
+		// a press that drags off its view still ends here, as a finger lifted anywhere does
+		if (event.pointerType !== "touch") root.setPointerCapture(event.pointerId)
+		const touch = touchOf(event)
+		emit(e, "topTouchStart", { touches: [touch], changedTouches: [touch] })
+	}
+	const onMove = (event: PointerEvent) => {
+		if (down === undefined || event.pointerId !== down.id) return
+		const touch = touchOf(event)
+		emit(down.e, "topTouchMove", { touches: [touch], changedTouches: [touch] })
+		if (!down.mouse) return
+		if (drag === undefined && !responder) {
+			const found = scrollerFor(down.e.node as HTMLElement, event.clientX - down.x, event.clientY - down.y)
+			const e = found === undefined ? undefined : byNode.get(found.el)
+			if (found === undefined || e === undefined) return
+			drag = { e, el: found.el, across: found.across, x: event.clientX, y: event.clientY, t: event.timeStamp, v: 0 }
+			dragging.add(e)
+			emit(e, "topScrollBeginDrag", scrollOf(found.el))
+		}
+		if (drag === undefined) return
+		const { by } = scale()
+		const moved = (drag.across ? event.clientX - drag.x : event.clientY - drag.y) / by
+		const dt = Math.max(1, event.timeStamp - drag.t)
+		drag.v = 0.8 * (moved / dt) + 0.2 * drag.v
+		drag.x = event.clientX
+		drag.y = event.clientY
+		drag.t = event.timeStamp
+		if (drag.across) drag.el.scrollLeft -= moved
+		else drag.el.scrollTop -= moved
+	}
+	const onUp = (event: PointerEvent) => {
+		if (down === undefined || event.pointerId !== down.id) return
+		const { e } = down
+		down = undefined
+		const touch = touchOf(event)
+		emit(e, event.type === "pointercancel" ? "topTouchCancel" : "topTouchEnd", { touches: [], changedTouches: [touch] })
+		if (drag === undefined) return
+		const { e: scroller, el, across, v } = drag
+		drag = undefined
+		emit(scroller, "topScrollEndDrag", scrollOf(el))
+		// a flick coasts on, as the platform's scroll views do
+		const coast = -v * 220
+		if (Math.abs(coast) > 4) el.scrollBy({ [across ? "left" : "top"]: coast, behavior: "smooth" })
+		else dragging.delete(scroller)
+	}
+
+	// Enter or Space activates the focused pressable, as a switch control or a keyboard does on a phone;
+	// Escape asks the open modal to close, as Back does
+	const onKey = (event: KeyboardEvent) => {
+		const target = event.target as HTMLElement
+		if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+			if (event.key !== "Escape") return
+		}
+		if ((event.key === "Enter" || event.key === " ") && !event.repeat) {
+			const e = byNode.get(target)
+			if (e === undefined || e.kind === "switch" || !handles(e.handle, "press", "pressIn", "click")) return
+			event.preventDefault()
+			emit(e, "topClick", {})
+		} else if (event.key === "Escape") {
+			const open = [...root.querySelectorAll<HTMLElement>("[data-modal]")].filter((el) => el.style.display !== "none").at(-1)
+			const e = open === undefined ? undefined : byNode.get(open)
+			if (e === undefined) return
+			event.preventDefault()
+			event.stopPropagation()
+			emit(e, "topRequestClose", {})
+		}
+	}
+
+	// ---- scrolling ---------------------------------------------------------------------------------
+
+	const dragging = new WeakSet<Entry>()
+	const scrollOf = (el: HTMLElement) => ({
+		contentOffset: { x: el.scrollLeft, y: el.scrollTop },
+		contentSize: { width: el.scrollWidth, height: el.scrollHeight },
+		layoutMeasurement: { width: el.clientWidth, height: el.clientHeight },
+	})
+	const onScroll = (event: Event) => {
+		const e = byNode.get(event.target as Node)
+		if (e === undefined || e.kind !== "scroll") return
+		const el = e.node as HTMLElement
+		if (!dragging.has(e)) {
+			dragging.add(e)
+			emit(e, "topScrollBeginDrag", scrollOf(el))
+		}
+		emit(e, "topScroll", scrollOf(el))
+		remeasure()
+	}
+	const onScrollEnd = (event: Event) => {
+		const e = byNode.get(event.target as Node)
+		if (e === undefined || e.kind !== "scroll") return
+		const el = e.node as HTMLElement
+		dragging.delete(e)
+		emit(e, "topScrollEndDrag", scrollOf(el))
+		emit(e, "topMomentumScrollEnd", scrollOf(el))
+	}
+
+	root.addEventListener("pointerdown", onDown)
+	root.addEventListener("pointermove", onMove)
+	root.addEventListener("pointerup", onUp)
+	root.addEventListener("pointercancel", onUp)
+	root.addEventListener("keydown", onKey)
+	root.addEventListener("scroll", onScroll, true)
+	root.addEventListener("scrollend", onScrollEnd, true)
+
+	return {
+		ui,
+		dispose: () => {
+			resized.disconnect()
+			root.removeEventListener("pointerdown", onDown)
+			root.removeEventListener("pointermove", onMove)
+			root.removeEventListener("pointerup", onUp)
+			root.removeEventListener("pointercancel", onUp)
+			root.removeEventListener("keydown", onKey)
+			root.removeEventListener("scroll", onScroll, true)
+			root.removeEventListener("scrollend", onScrollEnd, true)
+			entries.clear()
+		},
+	}
+}
+
+// a clone's props: the old ones with the changes, `null` for one that's gone
+const merge = (props: Props, changes: object): Props => {
+	const out: Record<string, unknown> = { ...props }
+	for (const [key, value] of Object.entries(changes)) {
+		if (value === null) delete out[key]
+		else out[key] = value
+	}
+	return out
+}

@@ -5,19 +5,20 @@ import "./phones/native-loader.ts"
 import { multiHost } from "./hosts.ts"
 import { screen } from "./phones/render.ts"
 
-// Draws each piece's native view for the docs' Phone preview: one file per piece, at
+// Draws each piece's native view for the docs' Native tab: one file per piece, at
 // www/public/phone/<slug>.html, holding the light and the dark screen (the page's
 // appearance shows one). The site build runs it; the docs show a Phone tab only for the pieces
-// listed in www/src/generated/phones.json. A few seconds, with no browser and no device.
+// listed in www/src/generated/phones.json. A few seconds, with no browser and no device. The
+// drawing is the tab's first paint; the page then runs the same screen live (www/src/phone/live.ts).
 
 // after the loader, which the kit's picture views need
 const Native = await import("@effect/ui-native/Native")
 const { Play, TestHost } = await import("effect/ui/testing")
 const { Effect, Layer, Schema } = await import("effect")
 const { TestDevice } = await import("@effect/ui-native/testing")
-const { ThemeProvider, themeFor, themeSource } = await import("../src/native/Theme.ts")
+const { ThemeProvider, themeFor } = await import("../src/native/Theme.ts")
 const RouterStack = await import("effect/ui/RouterStack")
-const { demos, Message, PhoneRoute } = await import("./phones/demos.ts")
+const { demos, PhoneRoute, PiecePhone } = await import("./phones/demos.ts")
 
 const out = fileURLToPath(new URL("../www/public/phone/", import.meta.url))
 const generated = fileURLToPath(new URL("../www/src/generated/", import.meta.url))
@@ -27,27 +28,9 @@ const missing = native.filter((slug) => demos[slug] === undefined)
 if (missing.length > 0) console.warn(`No Phone preview yet for ${missing.join(", ")}: add one to scripts/phones/demos.ts.`)
 const slugs = native.filter((slug) => demos[slug] !== undefined)
 
-// the screen reads the theme the provider above it shares
-const Screen = Native.component({ name: "PhoneScreen", props: Schema.Struct({ slug: Schema.String }), model: Schema.Struct({}), message: Message, reads: { theme: themeSource } }).make({
-	init: () => ({}),
-	update: { Noop: ($) => $.model },
-	view: (h) => h.view.style({ flex: 1 }).children(demos[h.props.slug]!.view(h)),
-})
-
-const Phone = Native.component({
-	name: "Phone",
-	props: Schema.Struct({ slug: Schema.String, name: Schema.String, scheme: Schema.Literals(["light", "dark"]) }),
-	model: Schema.Struct({}),
-	message: Message,
-}).make({
-	init: () => ({}),
-	update: { Noop: ($) => $.model },
-	view: (h) => ThemeProvider(h, { props: { name: h.props.name, scheme: h.props.scheme }, view: () => Screen(h, { props: { slug: h.props.slug } }) }),
-})
-
 const draw = (slug: string, name: string, scheme: "light" | "dark") =>
 	Effect.gen(function* () {
-		const play = yield* Play.make(Phone, { slug, name, scheme })
+		const play = yield* Play.make(PiecePhone, { slug, name, scheme })
 		const act = demos[slug]!.act
 		if (act !== undefined) yield* act(play as never)
 		// drawn before the scope closes, which unmounts the tree

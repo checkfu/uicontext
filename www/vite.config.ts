@@ -6,6 +6,7 @@ import { plugin as prerender } from "effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
 import { exampleMeta } from "./examples.plugin.ts"
+import { nativePreview } from "./native.plugin.ts"
 import { templatePieces } from "./templates.plugin.ts"
 import { redirectsFile, robotsTxt, sitemapXml } from "./src/pages.ts"
 
@@ -78,13 +79,13 @@ export default defineConfig({
 		prerender({ entry: "/src/entry.server.ts" }),
 		crawlerFiles(),
 		textFiles(),
-		exampleMeta(), templatePieces(),
+		exampleMeta(), templatePieces(), nativePreview(),
 		apiReference(),
 		requireQuality(),
 	],
 	// Scan every page and example up front. Otherwise the dev server finds a preview's dependencies
 	// only when it first opens, re-bundles them, and the previews loading at that moment fail. The
-	// phone's views never load in a page, and some reach React Native's Flow sources.
+	// native views load only with the live phone (src/phone/live.ts), which reaches them itself.
 	optimizeDeps: { entries: ["index.html", "src/**/*.ts", "../src/**/*.ts", "!../src/native/**", "!../src/templates/*/native/**", "!../src/templates/shared/native/**"] },
 	build: {
 		rolldownOptions: {

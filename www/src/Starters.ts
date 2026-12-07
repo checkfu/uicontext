@@ -157,7 +157,7 @@ export const StarterDetail = Html.component({
 				),
 				preview: h.div.attrs({ "data-width": compact ? "phone" : "full", ...sx(t.preview) })
 					.children(h.div.attrs({ ...viewportAttrs(theme, compact && t.phone), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
-				native: hasTemplatePhone(slug) ? () => PhoneStage(h, slug, direction, `/phone/templates/${slug}.html`) : undefined,
+				native: hasTemplatePhone(slug) ? () => PhoneStage(h, slug, direction, true) : undefined,
 				source: () => h.div.attrs(sx(detail.codePane, t.codeLayout)).children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attrs(sx(t.file)).children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file), tree: true } })),

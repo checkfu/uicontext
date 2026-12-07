@@ -1,14 +1,25 @@
-import { Component, Mount } from "effect/ui"
-import type { Html } from "effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Schema, Stream } from "effect"
 import type { PreviewDirection } from "./Themes.ts"
 import { sx } from "../../src/Sx.ts"
 import * as stylex from "@stylexjs/stylex"
+import { color } from "../../src/tokens.stylex.ts"
 import { whenAppearance } from "./appearance.ts"
+import { lineTabs } from "./controls.ts"
 import { stage } from "./stage.ts"
 import { color, weight } from "../../src/tokens.stylex.ts"
 
-const phoneScreen = stylex.create({ half: { position: "absolute", inset: 0 } })
+const phoneScreen = stylex.create({
+	half: { position: "absolute", inset: 0 },
+	// the live app over the drawing, once it runs
+	live: { position: "absolute", inset: 0 },
+	// the frame at its size in points, scaled down to fit when the stage is narrower
+	box: { position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%" },
+	tablet: { width: "768px", maxWidth: "none", height: "1024px", borderRadius: "28px", transformOrigin: "top left" },
+	sizes: { display: "flex", justifyContent: "center", marginBottom: "1rem", borderBottomWidth: 0 },
+	column: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%", minWidth: 0, color: color.fg },
+})
 
 const mark = stylex.create({
 	root: {
@@ -31,8 +42,8 @@ const mark = stylex.create({
 export const NativeMark = <M>(h: Html.H<M>) => h.span.attrs({ title: "Has an Effect UI Native view", ...sx(mark.root) }).children("Native")
 
 // A piece's native view on a phone. The site build draws each one (scripts/phones.ts) to a static
-// file per piece and theme, holding the light and the dark screen; the page fetches it when the
-// reader picks Phone. It's a drawing of the native view, close but not the platform's own controls.
+// file holding its light and dark screen: the first paint, and what shows if the app can't run.
+// Then the page runs the real native view live in the frame (./phone/live.ts), loaded only here.
 // `bun run dev` and the build both draw them; without that, no piece has a Native tab.
 
 const listed = import.meta.glob<ReadonlyArray<string>>("./generated/phones.json", { eager: true, import: "default" })
@@ -46,30 +57,118 @@ export const hasPhone = (slug: string) => phones.has(slug)
 /** Whether the build drew template `slug`'s native app. */
 export const hasTemplatePhone = (slug: string) => templatePhones.has(slug)
 
-/** Fills the phone with its drawing, again when the theme changes: its light and dark screens each in their own half. */
-const ShowPhone = Mount.make("Phone.Show", { args: { src: Schema.String } }, (node: HTMLElement, { src }, changes) => {
-	const show = (href: string) =>
-		Effect.promise(() => fetch(href).then((response) => (response.ok ? response.text() : "")).catch(() => "")).pipe(
-			Effect.map((html) => {
-				const [light, dark] = [...node.children] as Array<HTMLElement>
-				// the dev server answers a missing file with the site's page
-				if (!html.startsWith("<!--phone-->") || light === undefined || dark === undefined) {
-					node.textContent = "Couldn’t load the phone. Reload to retry."
-					return
-				}
+const Size = Schema.Literals(["phone", "tablet"])
+type Size = typeof Size.Type
+
+const sizes: Readonly<Record<Size, { readonly width: number; readonly height: number }>> = { phone: { width: 360, height: 640 }, tablet: { width: 768, height: 1024 } }
+// the status bar's height, which the screen keeps clear
+const statusBar = 47
+
+const schemeNow = () => (document.documentElement.dataset["appearance"] === "dark" ? "dark" : "light")
+
+/**
+ * Fills the phone with its drawing, then runs the app live over it. The live app follows the page's
+ * appearance and the frame's size; the drawing stays under it, as the fallback.
+ */
+const ShowPhone = Mount.make(
+	"Phone.Show",
+	{ args: { src: Schema.String, slug: Schema.String, template: Schema.Boolean, size: Size } },
+	(box: HTMLElement, first, changes) =>
+		Effect.gen(function* () {
+			const frame = box.firstElementChild as HTMLElement
+			const [light, dark, screen] = [...frame.children] as Array<HTMLElement>
+			const drawing = yield* Effect.promise(() => fetch(first.src).then((response) => (response.ok ? response.text() : "")).catch(() => ""))
+			// the dev server answers a missing file with the site's page
+			const drawn = drawing.startsWith("<!--phone-->")
+			if (drawn && light !== undefined && dark !== undefined) {
 				const drawn = document.createElement("template")
-				drawn.innerHTML = html
+				drawn.innerHTML = drawing
 				light.innerHTML = drawn.content.querySelector(".when-light")?.innerHTML ?? ""
 				dark.innerHTML = drawn.content.querySelector(".when-dark")?.innerHTML ?? ""
-			}),
+			}
+			if (light === undefined || dark === undefined || screen === undefined) return
+			const live = yield* Effect.promise(() => import("./phone/live.ts").catch(() => undefined))
+			let size = first.size
+			const options = { scheme: schemeNow(), ...sizes[size], top: statusBar } as const
+			const app = yield* Effect.acquireRelease(
+				Effect.promise(() =>
+					live === undefined || (!first.template && !live.hasDemo(first.slug))
+						? Promise.resolve(undefined)
+						: first.template
+						? live.startTemplate(first.slug, screen, options).catch(() => undefined)
+						: Promise.resolve(live.startPiece(first.slug, screen, options))),
+				(app) => Effect.sync(() => app?.dispose()),
+			)
+			if (app === undefined) {
+				if (!drawn) {
+					screen.style.cssText += ";display:grid;place-content:center"
+					screen.textContent = "Couldn’t load the phone. Reload to retry."
+				}
+				return
+			}
+			box.setAttribute("data-live", "")
+			frame.setAttribute("role", "group")
+			frame.setAttribute("aria-label", "The native view, running in the page")
+			light.style.visibility = dark.style.visibility = "hidden"
+			// the page's appearance, and the frame's size in points as it fits the stage
+			const appearance = new MutationObserver(() => app.setScheme(schemeNow()))
+			appearance.observe(document.documentElement, { attributes: true, attributeFilter: ["data-appearance"] })
+			const fit = () => {
+				const room = (box.parentElement?.clientWidth ?? 0) - 24
+				const { width, height } = sizes[size]
+				const scale = size === "tablet" && room > 0 ? Math.min(1, room / width) : 1
+				frame.style.transform = scale === 1 ? "" : `scale(${scale})`
+				box.style.width = size === "tablet" ? `${width * scale}px` : ""
+				box.style.height = size === "tablet" ? `${height * scale}px` : ""
+				box.style.justifyItems = size === "tablet" ? "start" : ""
+				app.resize(frame.offsetWidth || width, frame.offsetHeight || height)
+			}
+			const resized = new ResizeObserver(fit)
+			resized.observe(box.parentElement ?? box)
+			yield* Effect.addFinalizer(() =>
+				Effect.sync(() => {
+					appearance.disconnect()
+					resized.disconnect()
+				}))
+			yield* Stream.runForEach(changes, (next) =>
+				Effect.sync(() => {
+					size = next.size
+					fit()
+				}))
+		}).pipe(Effect.scoped, Effect.as(Component.noop)),
+)
+
+const Message = UiSchema.TaggedEnum({ PickedSize: { size: Size } })
+
+/** The stage with the phone on it; a template's also has a tablet. */
+const PhoneOnStage = Html.component({
+	name: "PhoneStage",
+	props: Schema.Struct({ slug: Schema.String, direction: Schema.Literals(["ltr", "rtl"]), template: Schema.Boolean }),
+	model: Schema.Struct({ size: Size }),
+	message: Message,
+}).make({
+	init: () => ({ size: "phone" as const }),
+	update: { PickedSize: ($, { size }) => $.evolve({ size }) },
+	view: (h, { size }) => {
+		const { slug, direction, template } = h.props
+		const src = template ? `/phone/templates/${slug}.html` : `/phone/${slug}.html`
+		const pick = (option: Size, label: string) =>
+			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === size}`, ...sx(lineTabs.tab) }).on("click", Message.PickedSize({ size: option })).children(label)
+		return h.div.attrs({ "data-copy-skip": "", ...sx(stage.root, stage.top, stage.phone) }).children(
+			h.div.attrs(sx(phoneScreen.column)).children(
+				template ? h.div.attrs({ role: "group", "aria-label": "Device", ...sx(lineTabs.row, phoneScreen.sizes) }).children(pick("phone", "Phone"), pick("tablet", "Tablet")) : null,
+				h.div.key(`phone:${slug}`).attrs(sx(phoneScreen.box)).onMount(ShowPhone({ src, slug, template, size })).children(
+					h.div.attrs({ dir: direction, role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame, size === "tablet" && phoneScreen.tablet) }).children(
+						h.div.attrs(sx(whenAppearance.light, phoneScreen.half)),
+						h.div.attrs(sx(whenAppearance.dark, phoneScreen.half)),
+						h.div.attrs(sx(phoneScreen.live)),
+					),
+				),
+			),
 		)
-	return show(src).pipe(Effect.andThen(Stream.runForEach(changes, (next) => show(next.src))), Effect.as(Component.noop))
+	},
 })
 
-/** The stage with the phone on it. */
-export const PhoneStage = <M>(h: Html.H<M>, slug: string, direction: PreviewDirection, src = `/phone/${slug}.html`) =>
-	h.div.attrs({ "data-copy-skip": "", ...sx(stage.root, stage.top, stage.phone) }).children(
-		h.div.key(`phone:${slug}`).attrs({ dir: direction, role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame) })
-			.onMount(ShowPhone({ src }))
-			.children(h.div.attrs(sx(whenAppearance.light, phoneScreen.half)), h.div.attrs(sx(whenAppearance.dark, phoneScreen.half))),
-	)
+/** The stage with `slug`'s native view on it: a piece's demo screen, or a template's app. */
+export const PhoneStage = <M>(h: Html.H<M>, slug: string, direction: PreviewDirection, template = false) =>
+	PhoneOnStage(h, { key: `phone:${template ? "template" : "piece"}:${slug}`, props: { slug, direction, template } })

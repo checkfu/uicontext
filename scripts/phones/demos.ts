@@ -118,7 +118,7 @@ import { StatusBadge } from "../../src/native/StatusBadge.ts"
 import { Switch } from "../../src/native/Switch.ts"
 import { TagInput } from "../../src/native/TagInput.ts"
 import { TextField } from "../../src/native/TextField.ts"
-import { type Theme, themed, themeOf, themeSource } from "../../src/native/Theme.ts"
+import { type Theme, ThemeProvider, themed, themeOf, themeSource } from "../../src/native/Theme.ts"
 import { TimePicker } from "../../src/native/TimePicker.ts"
 import { Editor } from "../../src/native/Editor.ts"
 import type { Block } from "../../src/Blocks.ts"
@@ -135,21 +135,43 @@ import { PublicLink } from "../../src/native/PublicLink.ts"
 import { Share } from "../../src/native/Share.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
-// scripts/phones.ts mounts it on TestHost in Node, inside a ThemeProvider, and draws the tree.
+// scripts/phones.ts draws it at build time on TestHost; the docs' Native tab runs it live
+// (www/src/phone/live.ts). A screen keeps what the reader changes (`state`), so a switch switches.
 
-export const Message = UiSchema.TaggedEnum({ Noop: {} })
+export const Message = UiSchema.TaggedEnum({ Noop: {}, Set: { key: Schema.String, value: Schema.Unknown }, Put: { values: Schema.Record(Schema.String, Schema.Unknown) } })
 export type Message = typeof Message.Type
 const noop = Message.Noop()
 const none = () => noop
 
+// a kept value's type: "home" keeps any string, true any boolean
+type Widen<A> = A extends string ? string : A extends number ? number : A extends boolean ? boolean : A
+
+/** What a demo screen keeps: a value per key, `initial` until the reader changes it. */
+export interface State {
+	readonly get: <A>(key: string, initial: A) => Widen<A>
+	/** the message that keeps `value` under `key` */
+	readonly set: (key: string) => (value: unknown) => Message
+	/** the message that keeps a fixed `value` under `key` */
+	readonly to: (key: string, value: unknown) => Message
+	/** the message that keeps several values at once */
+	readonly put: (values: Readonly<Record<string, unknown>>) => Message
+}
+
+const stateOf = (values: Readonly<Record<string, unknown>>): State => ({
+	get: <A,>(key: string, initial: A) => (key in values ? values[key] : initial) as Widen<A>,
+	set: (key) => (value) => Message.Set({ key, value }),
+	to: (key, value) => Message.Set({ key, value }),
+	put: (values) => Message.Put({ values }),
+})
+
 // a demo may draw pieces that need what the app gives them (a router, the toast provider)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Draw = (h: Native.H<Message>) => Native.NoTextInput<Message, any>
+type Draw = (h: Native.H<Message>, state: State) => Native.NoTextInput<Message, any>
 
 export interface Demo {
 	readonly view: Draw
 	/** presses the screen into the state shown, such as a menu open */
-	readonly act?: (play: Play.Play<unknown, Message, never, never>) => Effect.Effect<void, unknown>
+	readonly act?: (play: Pick<Play.Play<unknown, Message, never, never>, "fire">) => Effect.Effect<void, unknown>
 }
 
 const styles = themed((t: Theme) => ({
@@ -159,15 +181,15 @@ const styles = themed((t: Theme) => ({
 } as const))
 
 /** A screen of stacked rows, padded like an app's. */
-const screen = (...rows: ReadonlyArray<Draw>): Demo => ({ view: (h) => h.view.style(styles(themeOf(h)).body).children(...rows.map((row) => row(h))) })
+const screen = (...rows: ReadonlyArray<Draw>): Demo => ({ view: (h, state) => h.view.style(styles(themeOf(h)).body).children(...rows.map((row) => row(h, state))) })
 
-const row = (...items: ReadonlyArray<Draw>): Draw => (h) => h.view.style(styles(themeOf(h)).row).children(...items.map((item) => item(h)))
+const row = (...items: ReadonlyArray<Draw>): Draw => (h, state) => h.view.style(styles(themeOf(h)).row).children(...items.map((item) => item(h, state)))
 
 /** A stateful piece, optionally pressed into a state first. */
 const scene = (view: Draw, act?: Demo["act"]): Demo => (act === undefined ? { view } : { view, act })
 
 /** The same, padded like a screen's content. */
-const padded = (view: Draw, act?: Demo["act"]): Demo => scene((h) => h.view.style(styles(themeOf(h)).body).children(view(h)), act)
+const padded = (view: Draw, act?: Demo["act"]): Demo => scene((h, state) => h.view.style(styles(themeOf(h)).body).children(view(h, state)), act)
 
 const press = (name: string): Demo["act"] => (play) =>
 	play.fire(Locator.make(name, (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === name)), "press", { x: 0, y: 0 })
@@ -426,6 +448,9 @@ const frameSections: ReadonlyArray<FrameSection> = [
 	{ label: "Workspace", items: [{ id: "settings", label: "Settings", href: "/settings", icon: "settings" }] },
 ]
 
+const pageTitles: Readonly<Record<string, string>> = { inbox: "Inbox", issues: "Issues", you: "You", settings: "Settings" }
+const pageOf: Readonly<Record<string, string>> = { "/": "inbox", "/issues": "issues", "/you": "you", "/settings": "settings" }
+
 const tabItems = [
 	{ id: "home", label: "Home", icon: "chat" },
 	{ id: "activity", label: "Activity", icon: "bell", count: 3, noun: "mention" },
@@ -435,22 +460,6 @@ const tabItems = [
 const rows = (h: Native.H<Message>, ...titles: ReadonlyArray<string>) => titles.map((title) => h.text.style(styles(themeOf(h)).line).children(title))
 
 // ---- stateful screens -----------------------------------------------------------------------------
-
-const MenuScreen = Native.component({ name: "PhoneContextMenu", model: Schema.Struct({}), message: Message, reads: { theme: themeSource } }).make({
-	init: () => ({}),
-	update: { Noop: ($) => $.model },
-	view: (h) =>
-		h.view.style(styles(themeOf(h)).body).children(
-			ContextMenu(h, {
-				state: { open: true, target: "website", submenu: null },
-				title: "Website",
-				entries,
-				onStateChange: none,
-				onSelect: none,
-				view: () => [h.text.children("Website")],
-			}),
-		),
-})
 
 const ToastMessage = UiSchema.TaggedEnum({ Archived: {} })
 const Poster = Native.component({ name: "PhoneToastPoster", model: Schema.Struct({}), message: ToastMessage, reads: { theme: themeSource } }).make({
@@ -499,22 +508,25 @@ export const demos: Readonly<Record<string, Demo>> = {
 		row((h) => Button(h, { label: "Add", iconOnly: true, icon: Icon(h, "plus"), onPress: noop }), (h) => Button(h, { label: "Off", disabled: true, onPress: noop })),
 	),
 	input: screen(
-		(h) => TextField(h, { label: "Name", value: "", placeholder: "Ada Lovelace", onChange: none }),
-		(h) => TextField(h, { label: "Email", value: "ada@", required: true, description: "For receipts.", error: "Enter an email address.", onChange: none }),
+		(h, s) => TextField(h, { label: "Name", value: s.get("name", ""), placeholder: "Ada Lovelace", onChange: s.set("name") }),
+		(h, s) => {
+			const email = s.get("email", "ada@")
+			return TextField(h, { label: "Email", value: email, required: true, description: "For receipts.", ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(email) ? {} : { error: "Enter an email address." }), onChange: s.set("email") })
+		},
 	),
 	switch: screen(
-		(h) => Switch(h, { checked: true, label: "Weekly digest", description: "A summary every Monday", onToggle: none }),
-		(h) => Switch(h, { checked: false, label: "Mentions", onToggle: none }),
+		(h, s) => Switch(h, { checked: s.get("digest", true), label: "Weekly digest", description: "A summary every Monday", onToggle: s.set("digest") }),
+		(h, s) => Switch(h, { checked: s.get("mentions", false), label: "Mentions", onToggle: s.set("mentions") }),
 	),
 	sheet: screen(
-		(h) => h.text.children("Issues"),
-		(h) => Sheet(h, {
-			open: true,
+		(h, s) => Button(h, { label: "Filters", onPress: s.to("open", true) }),
+		(h, s) => Sheet(h, {
+			open: s.get("open", true),
 			title: "Filters",
 			description: "Narrow the list to what matters now.",
-			onOpenChange: none,
-			children: [TextField(h, { label: "Search", value: "", placeholder: "Title or ID", onChange: none }), Switch(h, { checked: true, label: "Only mine", onToggle: none })],
-			footer: [Button(h, { label: "Reset", onPress: noop }), Button(h, { label: "Apply", tone: "accent", onPress: noop })],
+			onOpenChange: s.set("open"),
+			children: [TextField(h, { label: "Search", value: s.get("search", ""), placeholder: "Title or ID", onChange: s.set("search") }), Switch(h, { checked: s.get("mine", true), label: "Only mine", onToggle: s.set("mine") })],
+			footer: [Button(h, { label: "Reset", onPress: s.to("mine", true) }), Button(h, { label: "Apply", tone: "accent", onPress: s.to("open", false) })],
 		}),
 	),
 	badge: screen(row(
@@ -540,44 +552,44 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => CountOverlay(h, { dot: true, label: "New activity" }, Icon(h, "bell", 22)),
 	)),
 	toggle: screen(row(
-		(h) => Toggle(h, { label: "Pin", pressed: true, onPress: noop }),
-		(h) => Toggle(h, { label: "Mute", pressed: false, onPress: noop }),
+		(h, s) => Toggle(h, { label: "Pin", pressed: s.get("pin", true), onPress: s.to("pin", !s.get("pin", true)) }),
+		(h, s) => Toggle(h, { label: "Mute", pressed: s.get("mute", false), onPress: s.to("mute", !s.get("mute", false)) }),
 	)),
-	"toggle-group": screen((h) => ToggleGroup(h, {
+	"toggle-group": screen((h, s) => ToggleGroup(h, {
 		label: "Text style",
 		multiple: true,
-		value: ["bold"],
+		value: s.get("style", ["bold"]),
 		items: [{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }, { value: "strike", label: "Strike", disabled: true }],
-		onChange: none,
+		onChange: s.set("style"),
 	})),
-	"segmented-control": screen((h) => SegmentedControl(h, {
+	"segmented-control": screen((h, s) => SegmentedControl(h, {
 		label: "View",
-		value: "list",
+		value: s.get("view", "list"),
 		options: [{ value: "list", label: "List" }, { value: "board", label: "Board", count: 3 }, { value: "chart", label: "Chart" }],
-		onChange: none,
+		onChange: s.set("view"),
 	})),
-	"radio-group": screen((h) => RadioGroup(h, {
+	"radio-group": screen((h, s) => RadioGroup(h, {
 		label: "Plan",
-		value: "pro",
+		value: s.get("plan", "pro"),
 		options: [{ value: "free", label: "Free" }, { value: "pro", label: "Pro", description: "$8 a month" }, { value: "team", label: "Team", description: "$20 a seat" }],
-		onChange: none,
+		onChange: s.set("plan"),
 	})),
 	checkbox: screen(
-		(h) => Checkbox(h, { label: "Remember me", checked: true, onToggle: none }),
-		(h) => Checkbox(h, { label: "Send a copy to my email", checked: false, onToggle: none }),
+		(h, s) => Checkbox(h, { label: "Remember me", checked: s.get("remember", true), onToggle: s.set("remember") }),
+		(h, s) => Checkbox(h, { label: "Send a copy to my email", checked: s.get("copy", false), onToggle: s.set("copy") }),
 	),
-	"checkbox-group": screen((h) => CheckboxGroup(h, {
+	"checkbox-group": screen((h, s) => CheckboxGroup(h, {
 		legend: "Email me about",
 		all: "Everything",
-		value: ["news"],
+		value: s.get("topics", ["news"]),
 		options: [{ value: "news", label: "News" }, { value: "tips", label: "Tips", description: "Once a week" }, { value: "sales", label: "Sales" }],
-		onChange: none,
+		onChange: s.set("topics"),
 	})),
-	"number-input": screen((h) => NumberInput(h, { label: "Seats", value: 2, min: 1, max: 10, onChange: none })),
-	"one-time-code": screen((h) => OneTimeCode(h, { label: "Verification code", value: Redacted.make("4821"), hint: "We sent it to your phone", onChange: none })),
+	"number-input": screen((h, s) => NumberInput(h, { label: "Seats", value: s.get<number | null>("seats", 2), min: 1, max: 10, onChange: s.set("seats") })),
+	"one-time-code": screen((h, s) => OneTimeCode(h, { label: "Verification code", value: s.get("code", Redacted.make("4821")), hint: "We sent it to your phone", onChange: s.set("code") })),
 	slider: screen(
-		(h) => Slider(h, { key: "volume", label: "Volume", value: 40, step: 10, format: (n) => `${n}%`, onMove: none }),
-		(h) => Slider(h, { key: "price", label: "Price", value: [20, 60] as const, marks: [{ value: 0, label: "$0" }, { value: 100, label: "$100" }], onMove: none }),
+		(h, s) => Slider(h, { key: "volume", label: "Volume", value: s.get("volume", 40), step: 10, format: (n) => `${n}%`, onMove: s.set("volume") }),
+		(h, s) => Slider(h, { key: "price", label: "Price", value: s.get<readonly [number, number]>("price", [20, 60]), marks: [{ value: 0, label: "$0" }, { value: 100, label: "$100" }], onMove: s.set("price") }),
 	),
 	"tag-input": screen((h) => TagInput(h, { props: { label: "Labels", tags: ["design", "docs"], suggestions: ["design", "docs", "api"], max: 5 } })),
 	avatar: screen(row(
@@ -587,10 +599,10 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => Avatar(h, { id: "cy", name: "Cy Park" }),
 	)),
 	// a chip that links needs the app's router; these only press
-	chip: screen((h) => ChipList(h, { label: "Filters" }, [
-		Chip(h, { label: "Status: Open", onRemove: noop }),
-		Chip(h, { label: "Remote", selected: true, onPress: noop }),
-		Chip(h, { label: "Full time", onPress: noop }),
+	chip: screen((h, s) => ChipList(h, { label: "Filters" }, [
+		s.get("status", true) ? Chip(h, { label: "Status: Open", onRemove: s.to("status", false) }) : null,
+		Chip(h, { label: "Remote", selected: s.get("remote", true), onPress: s.to("remote", !s.get("remote", true)) }),
+		Chip(h, { label: "Full time", selected: s.get("full", false), onPress: s.to("full", !s.get("full", false)) }),
 	] as never)),
 	skeleton: screen(
 		(h) => SkeletonGroup(h, { label: "Loading issues" }).children(Skeleton(h, { shape: "circle" }), Skeleton(h, { text: "base", lines: 3 })),
@@ -700,8 +712,8 @@ export const demos: Readonly<Record<string, Demo>> = {
 			onSelect: () => noop,
 		})),
 	stepper: screen(
-		(h) => Stepper(h, { steps: setup, current: "invite", onCurrentChange: () => noop }),
-		(h) => Stepper(h, { steps: setup, current: "invite", errors: ["import"], orientation: "vertical", onCurrentChange: () => noop }),
+		(h, s) => Stepper(h, { steps: setup, current: s.get("step", "invite"), onCurrentChange: s.set("step") }),
+		(h, s) => Stepper(h, { steps: setup, current: s.get("step", "invite"), errors: ["import"], orientation: "vertical", onCurrentChange: s.set("step") }),
 	),
 	"color-dot": screen((h) =>
 		h.view.style({ gap: 12 }).children(
@@ -719,22 +731,34 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	"empty-state": screen((h) => EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", actions: Button(h, { label: "Connect an app", onPress: noop }) })),
 	dialog: screen(
-		(h) => h.text.children("Projects"),
-		(h) => Dialog(h, {
-			open: true,
+		(h, s) => h.text.children(s.get("name", "Website")),
+		(h, s) => Button(h, { label: "Rename", onPress: s.to("open", true) }),
+		(h, s) => Dialog(h, {
+			open: s.get("open", true),
 			title: "Rename project",
 			description: "Everyone sees the new name.",
-			onOpenChange: none,
-			children: [TextField(h, { label: "Name", value: "Website", onChange: none })],
-			footer: [Button(h, { label: "Cancel", onPress: noop }), Button(h, { label: "Save", tone: "accent", onPress: noop })],
+			onOpenChange: s.set("open"),
+			children: [TextField(h, { label: "Name", value: s.get("draft", "Website"), onChange: s.set("draft") })],
+			footer: [Button(h, { label: "Cancel", onPress: s.to("open", false) }), Button(h, { label: "Save", tone: "accent", onPress: s.put({ name: s.get("draft", "Website"), open: false }) })],
 		}),
 	),
-	"confirm-dialog": screen((h) => ConfirmDialog(h, { open: true, title: "Delete Website?", description: "This can't be undone.", confirmLabel: "Delete project", onCancel: noop, onConfirm: noop })),
+	"confirm-dialog": screen(
+		(h, s) => Button(h, { label: "Delete project", tone: "danger", onPress: s.to("open", true) }),
+		(h, s) => ConfirmDialog(h, { open: s.get("open", true), title: "Delete Website?", description: "This can't be undone.", confirmLabel: "Delete project", onCancel: s.to("open", false), onConfirm: s.to("open", false) }),
+	),
 	menu: padded((h) => Menu(h, { props: { label: "Options", entries } }), press("Options")),
-	"context-menu": scene((h) => MenuScreen(h, {})),
+	"context-menu": padded((h, s) =>
+		ContextMenu(h, {
+			state: s.get("menu", { open: true, target: "website", submenu: null }),
+			title: "Website",
+			entries,
+			onStateChange: s.set("menu"),
+			onSelect: none,
+			view: (area) => [area(h.view, "website").style({ padding: 12 }).children(h.text.children("Website"))],
+		})),
 	popover: screen(
-		(h) => Button(h, { label: "Share", onPress: noop }),
-		(h) => Popover(h, { id: "share", open: true, label: "Share", onOpenChange: none, children: [h.text.children("Anyone with the link can view.")] }),
+		(h, s) => Button(h, { label: "Share", onPress: s.to("open", true) }),
+		(h, s) => Popover(h, { id: "share", open: s.get("open", true), label: "Share", onOpenChange: s.set("open"), children: [h.text.children("Anyone with the link can view.")] }),
 	),
 	// each with what it stands for, as a row in a list shows it
 	glyphs: screen(
@@ -788,15 +812,15 @@ export const demos: Readonly<Record<string, Demo>> = {
 		],
 	})),
 	// the save bar sits under the scroll, as a screen pins it
-	settings: scene((h) => h.view.style({ flex: 1 }).children(
+	settings: scene((h, s) => h.view.style({ flex: 1 }).children(
 		SettingsBody(h, {
 			title: "Notifications",
 			lead: "Choose what reaches you.",
 			children: [
-				SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", children: Switch(h, { checked: true, label: "Weekly digest", onToggle: none }) }),
+				SettingsSection(h, { title: "Email", description: "Sent to ada@example.com", children: Switch(h, { checked: s.get("digest", true), label: "Weekly digest", onToggle: s.set("digest") }) }),
 			],
 		}),
-		SettingsSaveBar(h, { state: "dirty", changes: 1, onSave: noop, onDiscard: noop }),
+		SettingsSaveBar(h, { state: s.get("digest", true) === s.get("saved", false) ? "clean" : "dirty", changes: 1, onSave: s.to("saved", s.get("digest", true)), onDiscard: s.to("digest", s.get("saved", false)) }),
 	)),
 	"setting-list": padded((h) => SettingList(h, { props: { label: "Email", items: settings } })),
 	"date-picker": padded((h) => DatePicker(h, { props: { label: "Due date", value: "2026-12-09", today: "2026-12-07", locale: "en-US" } })),
@@ -819,11 +843,20 @@ export const demos: Readonly<Record<string, Demo>> = {
 		composer: Composer(h, { props: { label: "Message #eng", mentionables: [scout, alan] } }),
 	})),
 	markdown: padded((h) => Prose(h, { props: { text: "## Release notes\n\nLogin no longer **loops** after a password reset. See [ENG-41](https://example.com) for the fix.\n\n1. Sign out everywhere\n2. Reset the password\n3. Sign in once\n\n- [x] Tests\n- [ ] Docs\n\n> Ship it Friday.\n\n`retry: 3`" } })),
-	reactions: screen((h) => Reactions(h, {
-		reactions: [{ emoji: "👍", count: 2, mine: true, names: ["Ada", "Ben"] }, { emoji: "🎉", count: 1, mine: false, names: ["Cy"] }],
-		onToggle: none,
-		picker: { id: "react", open: false, onOpenChange: none },
-	})),
+	reactions: screen((h, s) => {
+		const mine = s.get<ReadonlyArray<string>>("mine", ["👍"])
+		const counts: Readonly<Record<string, number>> = { "👍": 1, "🎉": 1 }
+		const others: Readonly<Record<string, ReadonlyArray<string>>> = { "👍": ["Ben"], "🎉": ["Cy"] }
+		const emoji = [...new Set([...Object.keys(counts), ...mine])]
+		return Reactions(h, {
+			reactions: emoji.flatMap((e) => {
+				const count = (counts[e] ?? 0) + (mine.includes(e) ? 1 : 0)
+				return count === 0 ? [] : [{ emoji: e, count, mine: mine.includes(e), names: [...(mine.includes(e) ? ["Ada"] : []), ...(others[e] ?? [])] }]
+			}),
+			onToggle: (e, on) => s.to("mine", on ? [...mine, e] : mine.filter((m) => m !== e)),
+			picker: { id: "react", open: s.get("picker", false), onOpenChange: s.set("picker") },
+		})
+	}),
 	messaging: screen(
 		(h) => TimeDivider(h, "Today, 2:41 PM"),
 		(h) => BubbleGroup(h, { children: [Bubble(h, { text: "Can @Scout sort the queue?", mentions: ["Scout"] })] }),
@@ -871,12 +904,12 @@ export const demos: Readonly<Record<string, Demo>> = {
 			sources: [{ id: "docs", label: "Docs", count: 2 }, { id: "issues", label: "Issues", count: 1 }],
 		},
 	})),
-	tabs: screen((h) => Tabs(h, {
+	tabs: screen((h, s) => Tabs(h, {
 		label: "Views",
-		value: "open",
+		value: s.get("tab", "open"),
 		items: [{ value: "open", label: "Open", count: 4 }, { value: "done", label: "Done" }, { value: "later", label: "Later" }],
-		onChange: none,
-		panel: () => h.view.children(...rows(h, "Crash on save", "Slow search", "Dark mode", "Export drops a row")),
+		onChange: s.set("tab"),
+		panel: (tab) => h.view.children(...rows(h, ...(tab === "open" ? ["Crash on save", "Slow search", "Dark mode", "Export drops a row"] : tab === "done" ? ["Login loop", "Flaky upload test"] : ["Offline mode"]))),
 	})),
 	"page-header": screen((h) => PageHeader(h, {
 		title: "Checkout redesign",
@@ -887,21 +920,25 @@ export const demos: Readonly<Record<string, Demo>> = {
 	})),
 	"scroll-area": screen((h) => ScrollArea(h, { label: "Members", children: h.view.children(...rows(h, "Ana Lima", "Bo Chen", "Cy Park", "Di Okafor", "Eli Ross", "Fay Wu")) })),
 	sidebar: padded((h) => Nav(h, { props: { label: "Workspace", sections: navSections, current: "inbox" } })),
-	"app-shell": scene((h) => AppShell(h, {
-		mainLabel: "Inbox",
-		header: PageHeader(h, { title: "Inbox", density: "compact" }),
-		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
-		tabs: TabBar(h, { current: "home", items: tabItems, onPress: none }),
-	})),
-	"app-frame": scene((h) => AppFrame(h, {
+	"app-shell": scene((h, s) => {
+		const current = s.get("tab", "home")
+		const title = tabItems.find((item) => item.id === current)?.label ?? "Home"
+		return AppShell(h, {
+			mainLabel: title,
+			header: PageHeader(h, { title, density: "compact" }),
+			main: h.view.style(styles(themeOf(h)).body).children(...rows(h, ...(current === "home" ? ["Review the draft", "Standup notes", "Invoice 1042"] : current === "activity" ? ["Ada mentioned you", "Ben replied", "Cy reacted"] : ["Profile", "Settings"]))),
+			tabs: TabBar(h, { current, items: tabItems, onPress: s.set("tab") }),
+		})
+	}),
+	"app-frame": scene((h, s) => AppFrame(h, {
 		app: { name: "Northstar", mark: "N", href: "/" },
 		sections: frameSections,
 		tabBar: [{ id: "inbox", label: "Inbox", href: "/", icon: "inbox", count: 2 }, { id: "issues", label: "Issues", href: "/issues", icon: "issues" }, { id: "you", label: "You", href: "/you", icon: "person" }],
-		current: "inbox",
-		title: "Inbox",
+		current: s.get("page", "inbox"),
+		title: pageTitles[s.get("page", "inbox")] ?? "Inbox",
 		account: { name: "Ada Park", meta: "ada@northstar.dev" },
-		navigate: none,
-		drawer: { open: false, onOpenChange: none },
+		navigate: (href) => s.to("page", pageOf[href] ?? "inbox"),
+		drawer: { open: s.get("drawer", false), onOpenChange: s.set("drawer") },
 		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
 	})),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
@@ -1107,3 +1144,34 @@ export const demos: Readonly<Record<string, Demo>> = {
 		props: { id: "weekly-sales", url: "https://example.com/p/weekly-sales-7f3k", title: "Weekly sales", can: ["share"] },
 	})),
 }
+
+// ---- the phone ------------------------------------------------------------------------------------
+
+/** One piece's demo screen, under the theme the phone shares. */
+export const PieceScreen = Native.component({
+	name: "PhoneScreen",
+	props: Schema.Struct({ slug: Schema.String }),
+	model: Schema.Struct({ values: Schema.Record(Schema.String, Schema.Unknown) }),
+	message: Message,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ values: {} }),
+	update: {
+		Noop: ($) => $.model,
+		Set: ($, { key, value }) => $.evolve({ values: { ...$.model.values, [key]: value } }),
+		Put: ($, { values }) => $.evolve({ values: { ...$.model.values, ...values } }),
+	},
+	view: (h, { values }) => h.view.style({ flex: 1 }).children(demos[h.props.slug]!.view(h, stateOf(values))),
+})
+
+/** The phone a piece's demo runs on: its screen in a theme, light, dark or the device's. */
+export const PiecePhone = Native.component({
+	name: "Phone",
+	props: Schema.Struct({ slug: Schema.String, name: Schema.String, scheme: Schema.Literals(["light", "dark", "system"]) }),
+	model: Schema.Struct({}),
+	message: Message,
+}).make({
+	init: () => ({}),
+	update: { Noop: ($) => $.model, Set: ($) => $.model, Put: ($) => $.model },
+	view: (h) => ThemeProvider(h, { props: { name: h.props.name, scheme: h.props.scheme }, view: () => PieceScreen(h, { props: { slug: h.props.slug } }) }),
+})
