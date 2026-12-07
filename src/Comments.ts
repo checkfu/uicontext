@@ -1062,7 +1062,7 @@ export const Comments = Html.component({
 						h.span
 							.attrs(sx(styles.hint, agents.length > 0 && styles.agentHint))
 							.children(
-								agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " to post")],
+								agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " ", t(h, "comments.toPost"))],
 							),
 						h.button
 							.attrs({

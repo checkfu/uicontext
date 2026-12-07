@@ -30,6 +30,7 @@ export const commentsLabels = {
 	"comments.notSaved": "Not saved",
 	"comments.posting": "Posting",
 	"comments.posting2": "Posting…",
+	"comments.toPost": "to post",
 	"comments.reopen": "Reopen",
 	"comments.reopenOneBelowOr": "Reopen one below, or start a new discussion.",
 	"comments.reply": "Reply",

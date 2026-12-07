@@ -579,6 +579,7 @@ export const de: Translation = {
 	"comments.notSaved": "Nicht gespeichert",
 	"comments.posting": "Wird gesendet",
 	"comments.posting2": "Wird gepostet…",
+	"comments.toPost": "zum Posten",
 	"comments.reopen": "Wieder öffnen",
 	"comments.reopenOneBelowOr": "Öffnen Sie unten eine wieder oder starten Sie eine neue Diskussion.",
 	"comments.reply": "Antworten",

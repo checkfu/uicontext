@@ -580,6 +580,7 @@ export const ar: Translation = {
 	"comments.notSaved": "لم يُحفظ",
 	"comments.posting": "جارٍ النشر",
 	"comments.posting2": "جارٍ النشر…",
+	"comments.toPost": "للنشر",
 	"comments.reopen": "إعادة فتح",
 	"comments.reopenOneBelowOr": "أعد فتح إحدى المناقشات أدناه، أو ابدأ مناقشة جديدة.",
 	"comments.reply": "رد",

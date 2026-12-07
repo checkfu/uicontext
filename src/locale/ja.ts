@@ -579,6 +579,7 @@ export const ja: Translation = {
 	"comments.notSaved": "保存されませんでした",
 	"comments.posting": "投稿中",
 	"comments.posting2": "投稿中…",
+	"comments.toPost": "で投稿",
 	"comments.reopen": "再開",
 	"comments.reopenOneBelowOr": "下のディスカッションを再開するか、新しく始めてください。",
 	"comments.reply": "返信",
