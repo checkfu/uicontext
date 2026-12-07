@@ -234,7 +234,7 @@ try {
 				await page.goto(`${origin}${path}`, { waitUntil: "load", timeout: 60_000 })
 				await settle(page)
 				assert(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "the page doesn't see a coarse pointer")
-				const roots = path.startsWith("/docs/") ? ["#preview [data-example-panel]:not([hidden])", "[data-doc-example] [data-example-panel]:not([hidden])"] : [".block-standalone"]
+				const roots = path.startsWith("/docs/") ? ["#preview [data-example-panel]:not([hidden])", "[data-doc-example] [data-example-panel]:not([hidden])"] : ["[data-standalone]"]
 				const small = [...await page.evaluate(measure, { roots, minimum }), ...await page.evaluate(spills, roots)]
 				if (small.length > 0) found.set(path, small)
 			} catch (error) {

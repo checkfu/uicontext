@@ -8,7 +8,8 @@ import { PageActions } from "./PageActions.ts"
 import { whenAppearance } from "./appearance.ts"
 import { sx } from "../../src/Sx.ts"
 import { pill } from "./controls.ts"
-import { withClass } from "./prose.ts"
+import * as stylex from "@stylexjs/stylex"
+import { catalog, heading } from "./blockStyles.ts"
 
 export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof typeof blocks>)
 export type BlockSlug = typeof BlockSlug.Type
@@ -36,47 +37,47 @@ export type BlockEntry = { readonly title: string; readonly description: string;
 
 export const BlocksCatalog = <M>(h: Html.H<M>) => {
 	const group = (id: string, title: string, entries: Record<string, BlockEntry>, priority = false, intro?: string) =>
-		h.section.attrs({ class: `blocks-group${priority ? " blocks-group--templates" : ""}`, "aria-labelledby": id }).children(
-			h.div.attr("class", "blocks-group-heading").children(h.h2.attr("id", id).children(title), intro !== undefined && h.p.children(intro)),
-			h.ul.attr("class", "blocks-grid").children(Object.entries(entries).map(([slug, entry], index) =>
+		h.section.attrs({ "aria-labelledby": id, ...sx(catalog.group) }).children(
+			h.div.attrs(sx(catalog.groupHeading)).children(h.h2.attrs({ id, ...sx(catalog.groupTitle) }).children(title), intro !== undefined && h.p.attrs(sx(catalog.groupIntro)).children(intro)),
+			h.ul.attrs(sx(catalog.grid, priority && catalog.templates)).children(Object.entries(entries).map(([slug, entry], index) =>
 				h.li.key(slug).children(
 					h.a.attrs({
-						class: "blocks-card",
+						...sx(catalog.card, stylex.defaultMarker()),
 						href: blockHref(slug),
 						"aria-labelledby": `${slug}-title`,
 						"aria-describedby": `${slug}-description`,
 					}).children(
 						// Both screenshots are in the markup; CSS shows the one for the page's appearance.
-						h.div.attr("class", "blocks-card-image").children((["light", "dark"] as const).map((appearance) => h.img.key(appearance).attrs({
-							...sx(whenAppearance[appearance]),
+						h.div.attrs(sx(catalog.image)).children((["light", "dark"] as const).map((appearance) => h.img.key(appearance).attrs({
+							...sx(catalog.picture, whenAppearance[appearance]),
 							src: `/previews/${slug}-${appearance}.webp`,
 							alt: "", width: "864", height: "486", decoding: "async",
 							loading: priority && index === 0 ? "eager" : "lazy",
 						}))),
-						h.div.attr("class", "blocks-card-body").children(
-							h.h3.attr("id", `${slug}-title`).children(entry.title),
-							Icon(h, "arrow", 16),
-							h.p.attr("id", `${slug}-description`).children(entry.description),
-							entry.screens !== undefined && h.p.attr("class", "blocks-card-meta").children(`${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`),
+						h.div.attrs(sx(catalog.body)).children(
+							h.h3.attrs({ id: `${slug}-title`, ...sx(catalog.title, priority && catalog.titleLarge) }).children(entry.title),
+							Icon(h, "arrow", 16, catalog.arrow),
+							h.p.attrs({ id: `${slug}-description`, ...sx(catalog.text) }).children(entry.description),
+							entry.screens !== undefined && h.p.attrs(sx(catalog.text, catalog.meta)).children(`${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`),
 						),
 					),
 				),
 			)),
 		)
-	return h.div.attr("class", "blocks-shell blocks-catalog").children(
-		h.header.attr("class", "blocks-intro").children(
-			h.div.attr("class", "doc-heading").children(
-				h.div.attr("class", "doc-title-row").children(h.h1.children("Blocks"), PageActions(h, blocksHref)),
-				h.p.children("Start a product from a complete app, or drop a single screen into yours."),
+	return h.div.attrs(sx(catalog.shell, catalog.root)).children(
+		h.header.attrs(sx(heading.intro)).children(
+			h.div.attrs(sx(heading.text)).children(
+				h.div.attrs(sx(heading.titleRow)).children(h.h1.attrs(sx(heading.title)).children("Blocks"), PageActions(h, blocksHref)),
+				h.p.attrs(sx(heading.lede)).children("Start a product from a complete app, or drop a single screen into yours."),
 			),
 			h.div.attrs(sx(pill.row)).children(
 				h.a.attrs({ href: "/docs/installation", ...sx(pill.root) }).children("Setup guide", Icon(h, "arrow", 15)),
-				// the class: shown on a phone only
-				h.a.attrs({ href: "#individual-screens", ...withClass(sx(pill.root), "blocks-screen-jump") }).children("Individual screens", Icon(h, "arrow", 15)),
+				// shown on a phone only
+				h.a.attrs({ href: "#individual-screens", ...sx(pill.root, catalog.jump) }).children("Individual screens", Icon(h, "arrow", 15, catalog.jumpIcon)),
 			),
 		),
 		group("starters", "App templates", starters, true, "Whole apps with routes, sample data and agent tools. Swap in your backend and delete what you don’t need."),
-		h.div.attrs({ id: "individual-screens", class: "blocks-screens" }).children(
+		h.div.attrs({ id: "individual-screens", ...sx(catalog.screens) }).children(
 			Object.entries(blockCategories).map(([category, { title, intro }]) =>
 				group(`screens-${category}`, title, Object.fromEntries(Object.entries(blocks).filter(([, entry]) => entry.category === category)), false, intro)),
 		),

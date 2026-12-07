@@ -42,7 +42,7 @@ async () => {
 
 	// text that must be on the first screen: the page's heading, or a preview's way back
 	const inApp = ".stage-window, .app-card-window, .starter-viewport, .block-demo, [data-app-island]"
-	const anchors = [...document.querySelectorAll("main h1, .block-back")].filter((node) => node.getClientRects().length > 0 && node.closest(inApp) === null).slice(0, 2).map((node) => ({ text: (node.textContent ?? "").trim().slice(0, 60), ...box(node) }))
+	const anchors = [...document.querySelectorAll("main h1, [data-block-back]")].filter((node) => node.getClientRects().length > 0 && node.closest(inApp) === null).slice(0, 2).map((node) => ({ text: (node.textContent ?? "").trim().slice(0, 60), ...box(node) }))
 
 	return {
 		hydrated,

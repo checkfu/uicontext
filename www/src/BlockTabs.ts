@@ -9,6 +9,8 @@ import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { detail, heading } from "./blockStyles.ts"
+import { sx } from "../../src/Sx.ts"
 
 export const BlockMode = Schema.Literals(["Preview", "Code"])
 type BlockMode = typeof BlockMode.Type
@@ -58,23 +60,23 @@ export const BlockTabs = <M>(
 )
 
 export const BlockBack = <M>(h: Html.H<M>, href: string, label: string) =>
-	h.a.attrs({ href, class: "block-back" }).children(Icon(h, "arrow", 16), label)
+	h.a.attrs({ href, "data-block-back": "", ...sx(detail.link, detail.back) }).children(Icon(h, "arrow", 16, detail.backIcon), label)
 
 /** A full preview's way back to its page: a small pill above the block or app, never over it. */
 export const PreviewBack = <M>(h: Html.H<M>, href: string, label: string) =>
-	h.div.attr("class", "preview-back-bar").children(
-		h.a.attrs({ href, class: "block-back preview-back" }).children(Icon(h, "arrow", 14), label),
+	h.div.attrs(sx(detail.backBar)).children(
+		h.a.attrs({ href, "data-block-back": "", ...sx(detail.link, detail.back, detail.pill) }).children(Icon(h, "arrow", 14, detail.backIcon), label),
 	)
 
 export const BlockDetailHeader = <M>(h: Html.H<M>, { slug, title, description }: BlockEntry & { readonly slug: string }) =>
-	h.header.attr("class", "block-detail-header").children(
+	h.header.attrs(sx(detail.header)).children(
 		BlockBack(h, blocksHref, "All blocks"),
-		h.div.attr("class", "block-detail-heading").children(
-			h.div.attr("class", "doc-heading").children(h.div.attr("class", "doc-title-row").children(h.h1.children(title), PageActions(h, blockHref(slug))), h.p.children(description)),
-			CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
+		h.div.attrs(sx(heading.intro, heading.detail)).children(
+			h.div.attrs(sx(heading.text)).children(h.div.attrs(sx(heading.titleRow)).children(h.h1.attrs(sx(heading.title)).children(title), PageActions(h, blockHref(slug))), h.p.attrs(sx(heading.lede)).children(description)),
+			CommandBlock(h, installCommand(slug), `Copy install command for ${title}`, heading.command),
 		),
 	)
 
 export const FullBlockPreview = <M>(h: Html.H<M>, slug: string, fixture?: string) =>
-	h.a.attrs({ class: "block-full-preview", href: `${blockHref(slug)}/preview${fixture === undefined ? "" : `/${fixture}`}`, target: "_blank", rel: "noopener" })
+	h.a.attrs({ ...sx(detail.link), href: `${blockHref(slug)}/preview${fixture === undefined ? "" : `/${fixture}`}`, target: "_blank", rel: "noopener" })
 		.children("Full preview", Icon(h, "diagonal", 14))

@@ -9,8 +9,9 @@ import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
-import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
-import { sx } from "../../src/Sx.ts"
+import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { catalog, detail, heading, source as code, standalone, template as t } from "./blockStyles.ts"
+import { type Style, sx } from "../../src/Sx.ts"
 import { withClass } from "./prose.ts"
 import { waitAttrs } from "./stage.ts"
 import { templateThemes } from "../../tokens/source.ts"
@@ -31,8 +32,7 @@ const starterOf = (slug: StarterSlug) => {
 export const preloadDemo = (slug: StarterSlug): Promise<void> => starterOf(slug).template.preload()
 
 const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture, route?: unknown): View.Content<M> => {
-	// the class: the template's frame gives it the frame's height
-	const fallback = (result: { readonly _tag: string }) => h.p.attrs(withClass(waitAttrs(), "preview-wait")).children(
+	const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs(false, t.wait)).children(
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 	)
 	const { preview, template } = starterOf(slug)
@@ -45,11 +45,9 @@ const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture
 	return template(h, { key, props, fallback })
 }
 
-/** A site class and a theme's StyleX classes on one element. */
-const themedAttrs = (theme: PreviewTheme, className: string) => {
-	const themed = sx(...previewThemes[theme])
-	return { class: `${className}${themed.class === undefined ? "" : ` ${themed.class}`}`, style: themed.style }
-}
+/** The app's box in a theme, named for the scripts that wait on it. */
+const viewportAttrs = (theme: PreviewTheme, ...styles: ReadonlyArray<Style>) =>
+	withClass(sx(...previewThemes[theme], insetFree, t.viewport, ...styles), "starter-viewport")
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
 	Resized: { compact: Schema.Boolean }, Reset: {}, PickedDirection: { direction: PreviewDirection }, PickedData: { data: PreviewData } })
@@ -86,17 +84,17 @@ const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly fil
 			const folder = `${outside ? "../" : ""}${parts.slice(0, depth).join("/")}`
 			if (shown.has(folder)) continue
 			shown.add(folder)
-			rows.push(h.li.key(`dir:${folder}`).attrs({ class: "template-tree-folder", style: `--depth:${depth - 1}` })
+			rows.push(h.li.key(`dir:${folder}`).attrs(sx(t.folder, t.indent(depth - 1)))
 				.children(`${depth === 1 && outside ? "../" : ""}${parts[depth - 1]}/`))
 		}
-		rows.push(h.li.key(file).attrs({ style: `--depth:${parts.length - 1}` }).children(
-			h.button.attrs({ type: "button", class: "template-tree-file", "aria-current": file === options.current ? "true" : undefined })
+		rows.push(h.li.key(file).attrs(sx(t.indent(parts.length - 1))).children(
+			h.button.attrs({ type: "button", "aria-current": file === options.current ? "true" : undefined, ...sx(t.treeFile, file === options.current && t.current) })
 				.on("click", options.select(file)).children(parts.at(-1) ?? file),
 		))
 	}
-	return h.nav.attrs({ class: "template-tree", "aria-label": "Template files" }).children(
-		h.p.attr("class", "template-tree-root").children(`${options.dir}/`),
-		h.ul.attr("role", "list").children(rows),
+	return h.nav.attrs({ "aria-label": "Template files", ...sx(t.tree) }).children(
+		h.p.attrs(sx(t.root)).children(`${options.dir}/`),
+		h.ul.attrs({ role: "list", ...sx(t.list) }).children(rows),
 	)
 }
 
@@ -122,70 +120,68 @@ export const StarterDetail = Html.component({
 		const { title, description, dir, entry, screens, backend, remove, preview } = starterOf(slug)
 		const fixtures = preview?.fixtures ?? []
 		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
-		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
-			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}` })
+		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean, phoneToo = false) =>
+			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}`, ...sx(detail.button, detail.device, phoneToo || detail.desktopOnly, pressed === true && detail.pressed) })
 				.on("click", message).children(Icon(h, icon, 16))
 		const files = treeOf(dir)
 		const open = (path: string) => Message.SelectedFile({ file: path })
-		const fileLink = (path: string) => h.button.attrs({ type: "button", class: "template-file-link" }).on("click", open(path)).children(h.code.children(path))
-		return h.div.attr("class", "blocks-shell block-detail template-detail").children(
-			h.header.attr("class", "block-detail-header").children(
+		const fileLink = (path: string) => h.button.attrs({ type: "button", ...sx(t.fileLink) }).on("click", open(path)).children(h.code.attrs(sx(t.code)).children(path))
+		return h.div.attrs(sx(catalog.shell, detail.root, detail.template)).children(
+			h.header.attrs(sx(detail.header)).children(
 				BlockBack(h, blocksHref, "All blocks"),
-				h.div.attr("class", "block-detail-heading").children(
-					h.div.attr("class", "doc-heading").children(
-						h.p.attr("class", "template-kicker").children("App template"),
-						h.div.attr("class", "doc-title-row").children(h.h1.children(title), PageActions(h, blockHref(slug))),
-						h.p.children(description),
+				h.div.attrs(sx(heading.intro, heading.detail)).children(
+					h.div.attrs(sx(heading.text, heading.template)).children(
+						h.p.attrs(sx(heading.lede, heading.kicker)).children("App template"),
+						h.div.attrs(sx(heading.titleRow)).children(h.h1.attrs(sx(heading.title)).children(title), PageActions(h, blockHref(slug))),
+						h.p.attrs(sx(heading.lede)).children(description),
 					),
-					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
+					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`, heading.command),
 				),
 			),
 			BlockTabs(h, {
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
-				actions: h.div.attr("class", "block-actions").children(
+				actions: h.div.attrs(sx(detail.actions)).children(
 					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.PickedData({ data }) }),
 					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
-					mode === "Preview" && h.div.attrs({ class: "block-buttons starter-devices", role: "group", "aria-label": "Preview controls" }).children(
+					mode === "Preview" && h.div.attrs({ role: "group", "aria-label": "Preview controls", ...sx(detail.buttons) }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),
-						tool("Reset preview", "refresh", Message.Reset()),
+						tool("Reset preview", "refresh", Message.Reset(), undefined, true),
 					),
 					FullBlockPreview(h, slug, fixture),
 				),
-				preview: h.div.attrs({
-					class: "starter-preview",
-					"data-width": compact ? "phone" : "full",
-				}).children(h.div.attrs({ ...themedAttrs(theme, insetFreeClass("starter-viewport")), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
-				source: () => h.div.attr("class", "block-code-pane template-code").children(
+				preview: h.div.attrs({ "data-width": compact ? "phone" : "full", ...sx(t.preview) })
+					.children(h.div.attrs({ ...viewportAttrs(theme, compact && t.phone), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
+				source: () => h.div.attrs(sx(detail.codePane, t.codeLayout)).children(
 					FileTree(h, { dir, files, current: file, select: open }),
-					h.div.attr("class", "template-code-file").children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file) } })),
+					h.div.attrs(sx(t.file)).children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file), tree: true } })),
 				),
 			}),
-			h.section.attrs({ class: "template-section", "aria-labelledby": "template-run" }).children(
-				h.h2.attr("id", "template-run").children("Run it"),
-				h.p.children("Import ", fileLink("main.ts"), " in ", h.code.children("src/entry.ts"), ", in place of your own app: ", h.code.children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router."),
+			h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-run" }).children(
+				h.h2.attrs({ id: "template-run", ...sx(t.title) }).children("Run it"),
+				h.p.attrs(sx(t.text)).children("Import ", fileLink("main.ts"), " in ", h.code.attrs(sx(t.code)).children("src/entry.ts"), ", in place of your own app: ", h.code.attrs(sx(t.code)).children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.attrs(sx(t.code)).children("createApp"), ". Inside an app that already routes, render ", h.code.attrs(sx(t.code)).children(entry), " instead. It brings its own router."),
 			),
-			h.section.attrs({ class: "template-section", "aria-labelledby": "template-screens" }).children(
-				h.h2.attr("id", "template-screens").children("Screens"),
-				h.ul.attrs({ class: "template-screens", role: "list" }).children(screens.map((screen) => h.li.key(screen.path).children(
-					h.h3.children(screen.title),
-					h.code.children(screen.path),
-					h.p.children(screen.description),
+			h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-screens" }).children(
+				h.h2.attrs({ id: "template-screens", ...sx(t.title) }).children("Screens"),
+				h.ul.attrs({ role: "list", ...sx(t.screens) }).children(screens.map((screen) => h.li.key(screen.path).attrs(sx(t.screen)).children(
+					h.h3.attrs(sx(t.screenTitle)).children(screen.title),
+					h.code.attrs(sx(t.screenPath)).children(screen.path),
+					h.p.attrs(sx(t.screenText)).children(screen.description),
 				))),
 			),
-			h.div.attr("class", "template-columns").children(
-				h.section.attrs({ class: "template-section", "aria-labelledby": "template-backend" }).children(
-					h.h2.attr("id", "template-backend").children("Where your backend plugs in"),
-					h.p.children("Pages never call a backend. They read through the queries in ", h.code.children("queries/"), " and write through Commands. Both go through the ", h.code.children(backend.service), " service. Implement it in ", fileLink(backend.file), ", then change one line:"),
-					h.pre.attr("class", "block-code template-snippet").children(h.code.children(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`)),
-					h.p.children("Every page shares one instance. To turn on sign-in, add ", h.code.children("auth: true"), " in ", fileLink("main.ts"), " once your backend serves the session routes."),
-					h.p.children("The template's clock starts at the sample data's time. With real data, provide ", h.code.children("Layer.succeed(ClockOffset, 0)"), " from ", h.code.children("shared/clock.ts"), " beside your Layer, and pages, services and relative times run on real time."),
+			h.div.attrs(sx(t.columns)).children(
+				h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-backend" }).children(
+					h.h2.attrs({ id: "template-backend", ...sx(t.title) }).children("Where your backend plugs in"),
+					h.p.attrs(sx(t.text)).children("Pages never call a backend. They read through the queries in ", h.code.attrs(sx(t.code)).children("queries/"), " and write through Commands. Both go through the ", h.code.attrs(sx(t.code)).children(backend.service), " service. Implement it in ", fileLink(backend.file), ", then change one line:"),
+					h.pre.attrs(sx(code.code, t.snippet)).children(h.code.attrs(sx(t.code)).children(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`)),
+					h.p.attrs(sx(t.text)).children("Every page shares one instance. To turn on sign-in, add ", h.code.attrs(sx(t.code)).children("auth: true"), " in ", fileLink("main.ts"), " once your backend serves the session routes."),
+					h.p.attrs(sx(t.text)).children("The template's clock starts at the sample data's time. With real data, provide ", h.code.attrs(sx(t.code)).children("Layer.succeed(ClockOffset, 0)"), " from ", h.code.attrs(sx(t.code)).children("shared/clock.ts"), " beside your Layer, and pages, services and relative times run on real time."),
 				),
-				h.section.attrs({ class: "template-section", "aria-labelledby": "template-remove" }).children(
-					h.h2.attr("id", "template-remove").children("What to delete"),
-					h.ul.attr("class", "template-remove").children(remove.map((item) => h.li.key(item).children(item))),
-					h.p.children("TypeScript flags any link left behind. The sample data is in ", fileLink(backend.sample), "; the agent tools are in ", fileLink("agent.ts"), "."),
+				h.section.attrs({ ...sx(t.section), "aria-labelledby": "template-remove" }).children(
+					h.h2.attrs({ id: "template-remove", ...sx(t.title) }).children("What to delete"),
+					h.ul.attrs(sx(t.remove)).children(remove.map((item) => h.li.key(item).children(item))),
+					h.p.attrs(sx(t.text)).children("TypeScript flags any link left behind. The sample data is in ", fileLink(backend.sample), "; the agent tools are in ", fileLink("agent.ts"), "."),
 				),
 			),
 		)
@@ -213,10 +209,10 @@ export const StandaloneStarter = Html.component({
 		const { slug, fixture, at } = h.props
 		const route = hydrated && at !== undefined ? templateRouteAt(slug, `${at}${search}`) : undefined
 		const key = route !== undefined ? `${slug}@${at}` : fixture === undefined ? slug : `${slug}:${fixture}`
-		return h.div.attr("class", "blocks-shell block-standalone block-standalone--app").children(
+		return h.div.attrs({ "data-standalone": "", ...sx(catalog.shell, standalone.root, standalone.app) }).children(
 			PreviewBack(h, blockHref(slug), appName(slug)),
 			h.div
-				.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) })
+				.attrs({ ...prerenderedPreviewAttrs, ...viewportAttrs(templateTheme(slug), t.standalone), "data-theme": templateTheme(slug) })
 				.onMount(Hydrated().pipe(Mount.map((search) => StandaloneMessage.Hydrated({ search }))))
 				.children(Demo(h, slug, key, fixture, route)),
 		)

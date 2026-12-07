@@ -6,9 +6,11 @@ import { BlockSlug, blockHref } from "./BlockCatalog.ts"
 import { BlockSource } from "./BlockSource.ts"
 import { BlockDetailHeader, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
 import { componentHref, componentOf } from "./components.ts"
-import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
+import { catalog, detail, standalone } from "./blockStyles.ts"
 import { withClass } from "./prose.ts"
+import { sx } from "../../src/Sx.ts"
 import { waitAttrs } from "./stage.ts"
 
 const previews = {
@@ -77,8 +79,7 @@ const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	const Preview = previews[slug]
 	return Preview(h, {
 		key: slug,
-		// the class: the block's demo gives it the demo's height
-		fallback: (result) => h.p.attrs(withClass(waitAttrs(), "preview-wait")).children(
+		fallback: (result) => h.p.attrs(waitAttrs(false, detail.demoWait)).children(
 			result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 		),
 	})
@@ -106,28 +107,28 @@ export const Blocks = Html.component({
 		const { title, description, source, files: extra, uses } = blocks[slug]
 		const files: ReadonlyArray<string> = [source, ...extra]
 		const shown = file !== null && files.includes(file) ? file : source
-		return h.div.attr("class", "blocks-shell block-detail").children(
+		return h.div.attrs(sx(catalog.shell, detail.root)).children(
 			BlockDetailHeader(h, { slug, title, description }),
 			BlockTabs(h, {
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
-				actions: h.div.attr("class", "block-actions").children(
+				actions: h.div.attrs(sx(detail.actions)).children(
 					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					FullBlockPreview(h, slug),
 				),
-				preview: h.div.attrs({ class: insetFreeClass("block-demo"), dir: direction }).children(Directed(h, direction, () => BlockDemo(h, slug))),
-				source: () => h.div.attr("class", "block-code-pane").children(
-					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
+				preview: h.div.attrs({ ...withClass(sx(insetFree, detail.demo), "block-demo"), "data-block-demo": "", dir: direction }).children(Directed(h, direction, () => BlockDemo(h, slug))),
+				source: () => h.div.attrs(sx(detail.codePane)).children(
+					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", ...sx(detail.buttons, detail.files) }).children(
 						files.map((option) => h.button.key(option)
-							.attrs({ type: "button", "aria-pressed": `${shown === option}` })
+							.attrs({ type: "button", "aria-pressed": `${shown === option}`, ...sx(detail.button, detail.file, shown === option && detail.pressed) })
 							.on("click", Message.PickedFile({ file: option })).children(slugFile(option))),
 					),
 					BlockSource(h, { key: shown, props: { path: shown } }),
 				),
 			}),
-			h.div.attr("class", "block-components").children(
+			h.div.attrs(sx(detail.components)).children(
 				h.span.children("Components used"),
-				uses.map((component) => h.a.key(component).attr("href", componentHref(component)).children(componentOf(component)?.title ?? component)),
+				uses.map((component) => h.a.key(component).attrs({ href: componentHref(component), ...sx(detail.component) }).children(componentOf(component)?.title ?? component)),
 			),
 		)
 	},
@@ -144,9 +145,9 @@ export const StandaloneBlock = Html.component({
 	view: (h) => {
 		const { slug } = h.props
 		const { title } = blocks[slug]
-		return h.div.attr("class", "blocks-shell block-standalone").children(
+		return h.div.attrs({ "data-standalone": "", ...sx(catalog.shell, standalone.root) }).children(
 			PreviewBack(h, blockHref(slug), title),
-			h.div.attrs({ class: insetFreeClass("block-example block-demo"), "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
+			h.div.attrs({ ...withClass(sx(insetFree, detail.demo, standalone.demo), "block-example block-demo"), "data-block-demo": "standalone", "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
 		)
 	},
 })

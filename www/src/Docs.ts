@@ -19,9 +19,9 @@ import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { kitPages } from "./pieces/Piece.ts"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "../../src/Sx.ts"
+import { type Style, sx } from "../../src/Sx.ts"
 import { color, family, motion } from "../../src/tokens.stylex.ts"
-import { Paragraph, prose, withClass } from "./prose.ts"
+import { Paragraph, prose } from "./prose.ts"
 import { waitAttrs } from "./stage.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
@@ -62,9 +62,8 @@ const code = stylex.create({
 })
 
 /** A one-line command with a copy button, for page headers. */
-export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
-	// the class: a block's page sizes it in its header
-	h.div.attrs(withClass(sx(code.command), "command-block")).children(
+export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string, style?: Style): View.Content<M> =>
+	h.div.attrs(sx(code.command, style)).children(
 		h.code.attrs({ translate: "no", ...sx(code.commandText) }).children(value),
 		// keyed by its name too: a page may show one command twice
 		CopyIcon(h, { key: `${accessibleName}: ${value}`, props: { value, label: accessibleName } }),

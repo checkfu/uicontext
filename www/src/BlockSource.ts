@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect"
 import { CopyButton } from "../../src/CopyButton.ts"
 import { liveRegion, sx } from "../../src/Sx.ts"
 import { waitAttrs } from "./stage.ts"
+import { source as code } from "./blockStyles.ts"
 import { sourceHref } from "./components.ts"
 import { cutExport, previewEntry } from "./exampleText.ts"
 
@@ -42,7 +43,7 @@ const LoadSource = Command.make("uicontext/LoadBlockSource", { args: { path: Sch
 
 export const BlockSource = Html.component({
 	name: "BlockSource",
-	props: Schema.Struct({ path: Schema.String }),
+	props: Schema.Struct({ path: Schema.String, /** beside a template's file tree */ tree: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({ source: Schema.NullOr(Schema.String), failed: Schema.Boolean }),
 	message: Message,
 	restore: false,
@@ -52,15 +53,15 @@ export const BlockSource = Html.component({
 		Loaded: ($, { source }) => $.evolve({ source }),
 		Failed: ($) => $.evolve({ failed: true }),
 	},
-	view: (h, { source, failed }) => h.div.attr("class", "block-source").children(
+	view: (h, { source, failed }) => h.div.attrs(sx(code.root)).children(
 		// the status stays once the source is in, empty and out of the way
 		h.p.attrs(source === null ? waitAttrs() : { role: "status", ...sx(liveRegion.quiet) }).children(source !== null ? null : failed
 			? ["Couldn’t load this file. ", h.a.attr("href", sourceHref(h.props.path)).children("View source on GitHub")] : "Loading source…"),
 		source !== null && h.div.children(
-				h.div.attr("class", "block-source-copy").children(CopyButton(h, {
+				h.div.attrs(sx(code.copy)).children(CopyButton(h, {
 					props: { value: source, label: "Copy code", accessibleName: "Copy code" },
 				})),
-				h.pre.attrs({ class: "block-code", tabindex: "0", "aria-label": h.props.path }).children(h.code.children(source)),
+				h.pre.attrs({ tabindex: "0", "aria-label": h.props.path, ...sx(code.code, h.props.tree === true && code.tree) }).children(h.code.children(source)),
 			),
 	),
 })
