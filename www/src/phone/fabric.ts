@@ -427,13 +427,13 @@ export const makeSurface = (root: HTMLElement): Surface => {
 			}
 			case "scrollTo": {
 				const [x, y, animated] = args as [number, number, boolean | undefined]
-				el.scrollTo({ left: x, top: y, behavior: animated === false ? "instant" : "smooth" })
+				el.scrollTo({ left: x, top: y, behavior: animated === false || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
 				return
 			}
 			case "scrollToEnd": {
 				const [animated] = args as [boolean | undefined]
 				const across = e.shadow?.props["horizontal"] === true
-				el.scrollTo({ left: across ? el.scrollWidth : 0, top: across ? 0 : el.scrollHeight, behavior: animated === false ? "instant" : "smooth" })
+				el.scrollTo({ left: across ? el.scrollWidth : 0, top: across ? 0 : el.scrollHeight, behavior: animated === false || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
 				return
 			}
 			case "setValue":
@@ -636,7 +636,7 @@ export const makeSurface = (root: HTMLElement): Surface => {
 		emit(scroller, "topScrollEndDrag", scrollOf(el))
 		// a flick coasts on, as the platform's scroll views do
 		const coast = -v * 220
-		if (Math.abs(coast) > 4) el.scrollBy({ [across ? "left" : "top"]: coast, behavior: "smooth" })
+		if (Math.abs(coast) > 4) el.scrollBy({ [across ? "left" : "top"]: coast, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
 		else dragging.delete(scroller)
 	}
 
