@@ -238,7 +238,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 52,
+		minHeight: density.header,
 		paddingBlock: space.sm,
 		paddingInline: space.lg,
 		borderBottomWidth: stroke.hairline,
@@ -1076,7 +1076,7 @@ const panelStyles = stylex.create({
 		backgroundColor: color.panel,
 		overflow: "hidden",
 	},
-	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.header, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	iconButton: {
 		display: "grid",

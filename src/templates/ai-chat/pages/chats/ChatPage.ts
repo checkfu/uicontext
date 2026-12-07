@@ -388,7 +388,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		overflow: "hidden",
 	},
-	sourcesHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	sourcesHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: density.header, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	sourcesTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	sourcesBody: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm },
 	close: {
