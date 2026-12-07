@@ -310,6 +310,16 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			agentId: "agents reach the browser's library; a phone has no WebMCP",
 		} },
 	},
+	computer: {
+		title: "Computer",
+		core: "src/Computer.core.ts",
+		views: { native: ["src/native/Computer.ts"] },
+		props: "ComputerViewProps",
+		skips: { native: {
+			href: "a phone already shows the screen full width; there's no larger window to open",
+			agentId: "agents reach the browser's computer; a phone has no WebMCP",
+		} },
+	},
 	memory: {
 		title: "Memory",
 		core: "src/Memory.core.ts",

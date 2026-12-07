@@ -19,11 +19,17 @@ import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
-import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
+import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
+import { ComputerView } from "../../../../native/Computer.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { screenImage } from "../../domain/screen.ts"
 
 // A bot's conversation on a phone: your messages on the end side, the bot's replies and what it
 // did across the screen, and the composer under them. A card that waits on your OK, or a question
-// the bot asks, answers in place; a reply's report opens over the conversation. Memory and Skills open from the top.
+// the bot asks, answers in place; a reply's report opens over the conversation. Memory, Skills and
+// Team open from the top, and Screen shows the bot's computer in place of the conversation. When the
+// bot asks for you (a sign-in, a code), a banner says so; while you drive, the screen stays until you
+// hand it back.
 
 const BotScreenMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -35,6 +41,10 @@ const BotScreenMessage = UiSchema.TaggedEnum({
 	SucceededAnswer: { entry: Schema.String },
 	FailedAnswer: { entry: Schema.String, reason: Schema.String },
 	PressedOpen: { route: BotsRoute },
+	PressedScreen: { open: Schema.Boolean },
+	RequestedControl: { who: Schema.Literals(["person", "agent"]) },
+	CompletedControl: { request: Schema.String },
+	FailedControl: { request: Schema.String },
 })
 
 const BotScreenModel = Schema.Struct({
@@ -43,6 +53,10 @@ const BotScreenModel = Schema.Struct({
 	/** why a card's answer didn't go, by card */
 	refused: Schema.Record(Schema.String, Schema.String),
 	error: Schema.NullOr(Schema.String),
+	/** the computer shows in place of the conversation */
+	watching: Schema.Boolean,
+	/** taking or handing back the computer */
+	control: Schema.NullOr(Outcome),
 })
 
 const styles = themed((t) => ({
@@ -58,6 +72,11 @@ const styles = themed((t) => ({
 	doing: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	event: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
+	computer: { flex: 1 },
+	back: { alignSelf: "flex-start" },
+	computerContent: { padding: t.space.xl, gap: t.space.md },
+	asks: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
+	asksText: { ...t.type.body, color: t.color.fg, flex: 1 },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md },
 } as const))
 
@@ -72,7 +91,7 @@ export const BotScreen = Native.component({
 		bots: { query: WatchBots, args: () => ({}) },
 	},
 }).make({
-	init: ($) => $.set({ answering: [], refused: {}, error: null }).run(MarkBotRead.make({ bot: $.props.bot })),
+	init: ($) => $.set({ answering: [], refused: {}, error: null, watching: false, control: null }).run(MarkBotRead.make({ bot: $.props.bot })),
 	update: {
 		PressedRetry: ($) => $.run(ReloadBots.make()),
 		Sent: ($, { text, mentions }) =>
@@ -95,6 +114,16 @@ export const BotScreen = Native.component({
 		SucceededAnswer: ($, { entry }) => $.evolve({ answering: (a) => a.filter((x) => x !== entry) }),
 		FailedAnswer: ($, { entry, reason }) => $.evolve({ answering: (a) => a.filter((x) => x !== entry), refused: (r) => ({ ...r, [entry]: reason }) }),
 		PressedOpen: ($, { route }) => $.run(Router.push(BotsRoute, route).pipe(Command.asNoop)),
+		PressedScreen: ($, { open }) => $.evolve({ watching: open }),
+		RequestedControl: ($, { who }) => {
+			const request = who === "person" ? "take" : "return"
+			return $.evolve({ control: pending(request), watching: true }).run(ChangeControl.make({ bot: $.props.bot, who }).pipe(Command.match({
+				onSuccess: () => BotScreenMessage.CompletedControl({ request }),
+				onFailure: () => BotScreenMessage.FailedControl({ request }),
+			})))
+		},
+		CompletedControl: ($, { request }) => $.evolve({ control: accepted(request) }),
+		FailedControl: ($, { request }) => $.evolve({ control: refused(request, "This bot no longer exists.") }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -166,13 +195,39 @@ export const BotScreen = Native.component({
 		}
 
 		const entries = session.entries
+		const screen = session.screen
+		const name = bot?.name ?? "The bot"
+		// while you drive, the screen stays until you hand it back
+		const showScreen = model.watching || screen.control === "person"
+		const computer = h.scroll.key("computer").style(s.computer).contentContainerStyle(s.computerContent).children(
+			screen.control !== "person" && h.view.style(s.back).children(Button(h, { label: "Conversation", size: "sm", emphasis: "ghost", icon: Icon(h, "back", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: false }) })),
+			ComputerView(h, {
+				key: `screen-${h.props.bot}`,
+				props: {
+					id: h.props.bot, label: `${name}'s computer`,
+					source: { _tag: "Image", src: screenImage(screen) }, state: screen.state, control: screen.control,
+					...(screen.url === undefined ? {} : { url: screen.url }),
+					...(screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
+					can: ["take", "return"], timeZone, aspect: "16/10", outcome: model.control,
+				},
+				onEmit: only({
+					RequestedTakeControl: () => BotScreenMessage.RequestedControl({ who: "person" }),
+					RequestedReturnControl: () => BotScreenMessage.RequestedControl({ who: "agent" }),
+				}),
+			}),
+		)
 		return h.view.style(s.screen).prop("testID", `bot-${h.props.bot}`).children(
 			h.view.style(s.tools).children(
 				Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
+				!showScreen && Button(h, { label: "Screen", size: "sm", emphasis: "ghost", icon: Icon(h, "monitor", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedScreen({ open: true }) }),
 			),
-			entries.length === 0
+			!showScreen && screen.control === "offered" && h.view.style(s.asks).prop("role", "alert").children(
+				h.text.style(s.asksText).children(screen.note ?? `${name} needs you on its computer.`),
+				Button(h, { label: "Take over", size: "sm", tone: "primary", onPress: BotScreenMessage.RequestedControl({ who: "person" }) }),
+			),
+			showScreen ? computer : entries.length === 0
 				? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${bot?.name ?? "this bot"}`, hint: bot?.role ?? "Ask it anything it can do.", headingLevel: 2 }))
 				: VirtualList(h, {
 					props: { keys: entries.map((e) => e.id), itemSize: 96, initialCount: entries.length, followEnd: true, scrollTo: { target: { _tag: "End" } } },

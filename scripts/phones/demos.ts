@@ -29,6 +29,8 @@ import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
 import { SkillLibrary } from "../../src/native/Skills.ts"
+import { ComputerView } from "../../src/native/Computer.ts"
+import { screenImage } from "../../src/templates/bot-console/domain/screen.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
 import { Checks } from "../../src/native/Checks.ts"
 import { ToolCallGroup } from "../../src/native/ToolCallGroup.ts"
@@ -1047,6 +1049,20 @@ export const demos: Readonly<Record<string, Demo>> = {
 			other: "Somewhere else",
 			can: ["answer"],
 			expires: "Waiting since 8:02 AM",
+		},
+	})),
+	computer: padded((h) => ComputerView(h, {
+		props: {
+			id: "otto",
+			label: "Otto's computer",
+			source: { _tag: "Image", src: screenImage({ state: "live", control: "offered", url: "https://halden.example/account/sign-in", page: { title: "Halden Imports · Sign in", lines: ["Enter the 6-digit code we sent to ••• 0417", "Code: ______"], highlight: 1 } }) },
+			state: "live",
+			url: "https://halden.example/account/sign-in",
+			control: "offered",
+			controlNote: "Halden wants the code sent to your phone. Take over to enter it; I'll wait.",
+			can: ["take", "return"],
+			timeZone: "UTC",
+			actions: [{ id: "reset", label: "Reset computer", confirm: { title: "Reset Otto's computer?", description: "Its browser and files go." } }],
 		},
 	})),
 	skills: padded((h) => SkillLibrary(h, {

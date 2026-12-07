@@ -28,6 +28,14 @@ export class AnswerAction extends Command.Service<AnswerAction>()("bot-console/n
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, entry, choice }) => bots.answer(bot, entry, choice)))
 }
 
+/** Takes the bot's computer for the person, or hands it back to the bot. */
+export class ChangeControl extends Command.Service<ChangeControl>()("bot-console/native/ChangeControl", {
+	args: { bot: Schema.String, who: Schema.Literals(["person", "agent"]) },
+	error: BotNotFound,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, who }) => bots.control(bot, who)))
+}
+
 /** Marks a bot's conversation read as it opens. */
 export class MarkBotRead extends Command.Service<MarkBotRead>()("bot-console/native/MarkBotRead", { args: { bot: Schema.String } }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.markRead(bot)))

@@ -167,6 +167,21 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("watches a bot's computer and asks before taking it over", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/otto")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(role("button", { name: "Screen" }), "press", press)
+				yield* play.expect(role("heading", { name: "Otto's computer" })).toExist()
+				yield* play.fire(role("button", { name: "Take control" }), "press", press)
+				yield* play.expect(Locator.text("Take control from the agent?")).toExist()
+				yield* play.fire(role("button", { name: "Conversation" }), "press", press)
+				yield* play.expect(role("heading", { name: "Otto's computer" })).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("makes a bot and says so", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,8 +1,8 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ComputerControl, ComputerSource, ComputerState } from "./domain/Computer.ts"
+import { actionOf, canAct, canReconnect, canRecord, canReturn, canTake, ComputerViewLogic, ComputerViewMessage, type ComputerViewModel, type ComputerViewProps, running, stateWords } from "./Computer.core.ts"
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
@@ -14,12 +14,11 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { labels, localeSource, withLocale } from "./Locale.ts"
+import { labels, withLocale } from "./Locale.ts"
 import { computerLabels } from "./locale/en/computer.ts"
 
 const english = computerLabels
 const { t, tParts } = labels(english)
-type LabelKey = keyof typeof english
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -34,119 +33,7 @@ type LabelKey = keyof typeof english
 
 export { ComputerControl, ComputerSource, ComputerState }
 
-/** One of the machine's own actions: "Update", "Restart browser", "Reset computer". */
-export const ComputerAction = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	/** destructive actions ask first: what it removes */
-	confirm: Schema.optional(Schema.Struct({ title: Schema.String, description: Schema.String })),
-	disabled: Schema.optional(Schema.String),
-})
-export type ComputerAction = typeof ComputerAction.Type
-
-export const ComputerViewProps = /* @__PURE__ */ Schema.Struct({
-	/** identifies the computer in the events the view sends */
-	id: Schema.String,
-	/** what it is, for the label and the image's alt: "Research bot's screen", "Browser" */
-	label: Schema.String,
-	/** what to show: a live image or stream, a recording, or an interactive frame; null before there's a screen */
-	source: Schema.optional(Schema.NullOr(ComputerSource)),
-	/** the machine's lifecycle: unassigned, booting, live, idle, asleep, maintenance, offline or ended */
-	state: ComputerState,
-	/** the product's words for the state, and why: "Updating", "Asleep: idle for 10 minutes" */
-	stateLabel: Schema.optional(Schema.String),
-	/** why it's in this state, shown under the screen: "Lost connection 2 minutes ago" */
-	reason: Schema.optional(Schema.String),
-	/** who is on screen and for whom: "Research bot is working for Ada" */
-	activity: Schema.optional(Schema.String),
-	/** the page the browser is on, shown in an address bar */
-	url: Schema.optional(Schema.String),
-	/** who drives: the agent, the person, the agent offering control, or nobody */
-	control: ComputerControl,
-	/** why the agent asks: "Sign in to your bank; I'll wait." */
-	controlNote: Schema.optional(Schema.String),
-	/** recording what the person shows: off, recording or processing, and when it stops */
-	recording: Schema.optional(
-		Schema.Struct({
-			state: Schema.Literals(["off", "recording", "processing"]),
-			/** ISO 8601: when it stops on its own */
-			endsAt: Schema.optional(Schema.String),
-			/** "Drafting a skill from what you showed" */
-			note: Schema.optional(Schema.String),
-		}),
-	),
-	/** the machine's own actions: Update, Restart browser, Reset computer */
-	actions: Schema.optional(Schema.Array(ComputerAction)),
-	/** what this person may do: take or return control, record, and reconnect a lost view */
-	can: Schema.Array(Schema.Literals(["take", "return", "record", "reconnect"])),
-	/** the person's time zone, for times shown */
-	timeZone: Schema.String,
-	/** formats times shown; the reader's own when left out */
-	locale: Schema.optional(Schema.String),
-	/** the screen's shape; "16/10" by default */
-	aspect: Schema.optional(Schema.Literals(["16/9", "16/10", "4/3"])),
-	/** opens the live view on its own (a larger window) */
-	href: Schema.optional(Schema.String),
-	/** the app's answer to the request in flight; its request is the action's id */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-	/** this view's id for agents; defaults to computer:<id> */
-	agentId: Schema.optional(Schema.String),
-})
-export type ComputerViewProps = typeof ComputerViewProps.Type
-
-const ComputerViewModel = /* @__PURE__ */ Schema.Struct({
-	/** the machine action waiting for confirmation */
-	confirming: Schema.NullOr(Schema.String),
-	/** a person asked to take control while the agent drives: it stops the agent, so it confirms */
-	confirmingTake: Schema.Boolean,
-	/** what the confirmation shows ("take" or an action id), kept while it fades out */
-	shown: Schema.NullOr(Schema.String),
-})
-type ComputerViewModel = typeof ComputerViewModel.Type
-
-const ComputerViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedTakeControl: {},
-	ConfirmedTakeControl: {},
-	ClickedReturnControl: {},
-	ClickedStartRecording: {},
-	ClickedStopRecording: {},
-	ClickedAction: { action: Schema.String },
-	ConfirmedAction: {},
-	ClickedCancel: {},
-	ClickedReconnect: {},
-})
-
-export const ComputerViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** the person asked to take control, after confirming when the agent is working */
-	RequestedTakeControl: { id: Schema.String },
-	/** "Hand back" */
-	RequestedReturnControl: { id: Schema.String },
-	/** the person started recording what they show the agent */
-	RequestedStartRecording: { id: Schema.String },
-	/** the person stopped the recording */
-	RequestedStopRecording: { id: Schema.String },
-	/** the person picked one of `actions`, after confirming a destructive one */
-	RequestedAction: { id: Schema.String, action: Schema.String },
-	/** the person asked to reach the machine again after the view lost it */
-	RequestedReconnect: { id: Schema.String },
-})
-
-const idle = (p: ComputerViewProps) => pendingOf(p.outcome) === null
-const running = (p: ComputerViewProps) => p.state === "live" || p.state === "idle"
-const canTake = (p: ComputerViewProps) =>
-	p.can.includes("take") && idle(p) && running(p) && (p.control === "offered" || p.control === "agent")
-const canReturn = (p: ComputerViewProps) => p.can.includes("return") && idle(p) && p.control === "person"
-const canRecord = (p: ComputerViewProps, on: boolean) =>
-	p.can.includes("record") &&
-	idle(p) &&
-	p.recording !== undefined &&
-	(on ? p.recording.state === "off" && running(p) : p.recording.state === "recording")
-const canReconnect = (p: ComputerViewProps) => p.can.includes("reconnect") && idle(p) && p.state === "offline"
-const actionOf = (p: ComputerViewProps, id: string) => p.actions?.find((a) => a.id === id)
-const canAct = (p: ComputerViewProps, id: string) => {
-	const action = actionOf(p, id)
-	return action !== undefined && action.disabled === undefined && idle(p) && p.state !== "ended"
-}
+export { ComputerAction, ComputerViewEvents, ComputerViewLogic, ComputerViewProps } from "./Computer.core.ts"
 
 /** Agents read what the machine is doing; they can record, run its actions, and hand control back. Taking control from a working agent, and destructive actions, need a person's confirmation. */
 const ComputerViewAgent = Agent.contract({
@@ -357,17 +244,6 @@ const styles = stylex.create({
 	},
 })
 
-const stateWords: Record<ComputerState, { readonly tone: Tone; readonly label: LabelKey }> = {
-	unassigned: { tone: "neutral", label: "computer.noComputerYet" },
-	booting: { tone: "info", label: "computer.stateStarting" },
-	live: { tone: "success", label: "computer.live" },
-	idle: { tone: "neutral", label: "computer.stateIdle" },
-	asleep: { tone: "neutral", label: "computer.stateAsleep" },
-	maintenance: { tone: "warning", label: "computer.stateBusy" },
-	reconnecting: { tone: "warning", label: "computer.stateReconnecting" },
-	offline: { tone: "danger", label: "computer.stateOffline" },
-	ended: { tone: "neutral", label: "computer.stateEnded" },
-}
 
 const ratios = { "16/9": styles.r169, "16/10": styles.r1610, "4/3": styles.r43 } as const
 
@@ -377,50 +253,8 @@ const ratios = { "16/9": styles.r169, "16/10": styles.r1610, "4/3": styles.r43 }
  *   ComputerView(h, { props: { id, label: "Research bot's screen", source: { _tag: "Image", src },
  *     state: "live", control: "agent", can: ["take", "return"], timeZone }, onEmit: { ... } })
  */
-export const ComputerView = /* @__PURE__ */ Html.component({
-	name: "ComputerView",
-	props: ComputerViewProps,
-	model: ComputerViewModel,
-	message: ComputerViewMessage,
-	events: ComputerViewEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ confirming: null, confirmingTake: false, shown: null }),
+export const ComputerView = /* @__PURE__ */ Html.component(ComputerViewLogic).make({
 	subscriptions: ($) => [ComputerViewAgent($)],
-	update: {
-		ClickedTakeControl: ($) => {
-			if (!canTake($.props)) return $.model
-			// taking over when asked goes at once; taking it from a working agent asks first
-			return $.props.control === "offered"
-				? $.emit(ComputerViewEvents.RequestedTakeControl({ id: $.props.id }))
-				: $.evolve({ confirmingTake: true, shown: "take" })
-		},
-		ConfirmedTakeControl: ($) =>
-			$.model.confirmingTake && canTake($.props)
-				? $.evolve({ confirmingTake: false }).emit(ComputerViewEvents.RequestedTakeControl({ id: $.props.id }))
-				: $.evolve({ confirmingTake: false }),
-		ClickedReturnControl: ($) =>
-			canReturn($.props) ? $.emit(ComputerViewEvents.RequestedReturnControl({ id: $.props.id })) : $.model,
-		ClickedStartRecording: ($) =>
-			canRecord($.props, true) ? $.emit(ComputerViewEvents.RequestedStartRecording({ id: $.props.id })) : $.model,
-		ClickedStopRecording: ($) =>
-			canRecord($.props, false) ? $.emit(ComputerViewEvents.RequestedStopRecording({ id: $.props.id })) : $.model,
-		ClickedAction: ($, { action }) => {
-			if (!canAct($.props, action)) return $.model
-			return actionOf($.props, action)?.confirm === undefined
-				? $.emit(ComputerViewEvents.RequestedAction({ id: $.props.id, action }))
-				: $.evolve({ confirming: action, shown: action })
-		},
-		ConfirmedAction: ($) => {
-			const action = $.model.confirming
-			return action !== null && canAct($.props, action)
-				? $.evolve({ confirming: null }).emit(ComputerViewEvents.RequestedAction({ id: $.props.id, action }))
-				: $.evolve({ confirming: null })
-		},
-		ClickedCancel: ($) => $.evolve({ confirming: null, confirmingTake: false }),
-		ClickedReconnect: ($) =>
-			canReconnect($.props) ? $.emit(ComputerViewEvents.RequestedReconnect({ id: $.props.id })) : $.model,
-	},
 	view: (h, model) => {
 		const p = withLocale(h, h.props)
 		const pending = pendingOf(p.outcome)

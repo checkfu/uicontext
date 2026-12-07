@@ -23,7 +23,7 @@ import { WatchSession } from "../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, pagesHref, scheduleHref, todayHref } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "./commands.ts"
+import { AnswerAction, ChangeControl, MarkBotRead, MessageBot, StopReply } from "./commands.ts"
 import { BotScreen } from "./screens/BotScreen.ts"
 import { Directory } from "./screens/Directory.ts"
 import { Learned } from "./screens/Learned.ts"
@@ -214,7 +214,7 @@ const BotsNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
-	MessageBot.layer, StopReply.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
+	MessageBot.layer, StopReply.layer, ChangeControl.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
 	ListPages.layer, ChangePage.layer, ListTeam.layer, ChangeTeam.layer,
 	// Copy on a page's link: swap in your app's clipboard module, as `clipboardLayer(Clipboard.setStringAsync)`
 	clipboardLayer((text) => (typeof navigator !== "undefined" && navigator.clipboard !== undefined ? navigator.clipboard.writeText(text) : Promise.reject(new Error("No clipboard")))),
