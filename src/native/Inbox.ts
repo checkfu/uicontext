@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { relativeTime } from "../domain/Time.ts"
 import {
@@ -164,7 +165,14 @@ export const Inbox = Native.component(InboxLogic).make({
 										: (props.empty ?? t(h, "inbox.youReAllCaught")),
 							),
 					)
-				: h.scroll.style({ flex: 1 }).children(h.view.children(...rows.map(row))),
+				: // rows are measured as they draw, so one that holds answers can be taller than the rest
+					VirtualList(h, {
+						props: { keys: rows.map((item) => item.id), itemSize: 72 },
+						view: (list) =>
+							list
+								.list(h.scroll.style({ flex: 1 }).prop("accessibilityLabel", props.label))
+								.children(list.items.map((index) => list.item({ element: row(rows[index]!), index }))),
+					}),
 			props.undo != null &&
 				h.view.style(s.undo).prop("accessibilityLiveRegion", "polite").children(
 					h.text.style(s.undoText).prop("numberOfLines", 1).children(props.undo.text),
