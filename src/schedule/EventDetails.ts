@@ -15,7 +15,7 @@ import { TagInput } from "../TagInput.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, ScheduleEvent } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { draftOf, draftProblems, EndsChoice, type EventDraft, eventFromDraft, recurrenceOf, RepeatChoice } from "./EventDraft.ts"
+import { draftOf, draftProblems, EndsChoice, EventDraft, eventFromDraft, recurrenceOf, RepeatChoice } from "./EventDraft.ts"
 
 export { draftOf, draftProblems, EventDraft, eventFromDraft, recurrenceOf, RepeatChoice } from "./EventDraft.ts"
 import { anchoredTo, followAnchor, withAttr } from "../Anchor.ts"
