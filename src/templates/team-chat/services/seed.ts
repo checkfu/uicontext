@@ -1,7 +1,5 @@
 import { fromMarkdown } from "../../../Blocks.ts"
-import type { ChannelMessage } from "../../../Channel.ts"
-import type { SidebarSection } from "../../../ChannelSidebar.ts"
-import type { LinkPreview } from "../../../MessageCards.ts"
+import type { ChannelMessage, SidebarSection, LinkPreview } from "../../../Channel.core.ts"
 import type { CallState, Conversation, Person, ScheduledMessage } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc } from "../domain/ChannelTools.ts"
 

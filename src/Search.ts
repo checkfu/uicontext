@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Button } from "./Button.ts"
-import { Glyph, GlyphView } from "./Glyph.ts"
+import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
@@ -14,6 +14,9 @@ import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { searchLabels } from "./locale/en/search.ts"
+import { parseSearchQuery, SearchResult } from "./Search.core.ts"
+
+export { parseSearchQuery, SearchResult }
 
 const { t } = labels(searchLabels)
 
@@ -30,22 +33,6 @@ const { t } = labels(searchLabels)
 // `has:file`. Their buttons put the token in the field and offer its values as the person types;
 // `parseSearchQuery` reads them back out for the backend. Results that come grouped by source (in
 // the order the app sends them) get a heading per group.
-
-export const SearchResult = Schema.Struct({
-	id: Schema.String,
-	title: Schema.String,
-	href: Schema.optional(Schema.String),
-	/** a line of the match in context */
-	snippet: Schema.optional(Schema.String),
-	/** where it lives: "Engineering › Specs" */
-	path: Schema.optional(Schema.String),
-	/** The source label, such as "Pages" or "Messages". */
-	source: Schema.optional(Schema.String),
-	/** a quiet detail: "Edited 3 days ago", already formatted by the app */
-	meta: Schema.optional(Schema.String),
-	glyph: Schema.optional(Glyph),
-})
-export type SearchResult = typeof SearchResult.Type
 
 export const SearchSource = Schema.Struct({
 	id: Schema.String,
@@ -74,24 +61,6 @@ export const SearchScope = Schema.Struct({
 	values: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
 })
 export type SearchScope = typeof SearchScope.Type
-
-/**
- * A query split into its words and its scope tokens: "launch from:@maya has:file" is
- * `{ text: "launch", scopes: { "from:": ["@maya"], "has:": ["file"] } }`.
- */
-export const parseSearchQuery = (query: string) => {
-	const scopes: Record<string, Array<string>> = {}
-	const words: Array<string> = []
-	for (const word of query.trim().split(/\s+/u)) {
-		const match = /^([a-z]+:)(.+)$/u.exec(word)
-		if (match === null) {
-			if (word !== "") words.push(word)
-			continue
-		}
-		;(scopes[match[1]!] ??= []).push(match[2]!)
-	}
-	return { text: words.join(" "), scopes }
-}
 
 /** The scope token being typed at the end of the draft, and what's typed after it. */
 const scopeAtEnd = (draft: string, scopes: ReadonlyArray<SearchScope>) => {

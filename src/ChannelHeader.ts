@@ -13,6 +13,9 @@ import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.t
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { channelHeaderLabels } from "./locale/en/channelHeader.ts"
+import { NotifyLevel } from "./Channel.core.ts"
+
+export { NotifyLevel }
 
 const { t } = labels(channelHeaderLabels)
 
@@ -26,9 +29,6 @@ const { t } = labels(channelHeaderLabels)
 //   ChannelHeader(h, { props: { name: "design-crit", kind: "public", topic, members: { total: 14, faces },
 //     notify: "all", muted: false, tab: "messages", files: 12, pins: 2, call: null },
 //     onEmit: { RequestedTab: ..., RequestedCall: ..., RequestedNotify: ..., RequestedMute: ..., RequestedMembers: ... } })
-
-export const NotifyLevel = Schema.Literals(["all", "mentions", "nothing"])
-export type NotifyLevel = typeof NotifyLevel.Type
 
 export const ChannelTab = Schema.Literals(["messages", "canvas", "list", "files", "pins"])
 export type ChannelTab = typeof ChannelTab.Type

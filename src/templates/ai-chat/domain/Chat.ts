@@ -1,11 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { Effort } from "../../../chat/ComposerControls.ts"
-import { SharedLink } from "../../../chat/ShareConversation.ts"
-import { ChatModel, ChatProject, ContextUsage, ConversationSummary, estimateTokens, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
-import { Citation } from "../../../Cite.ts"
-import { MessageAttachment } from "../../../Conversation.ts"
-import { ToolCall } from "../../../ToolCall.ts"
+import { Effort, ChatModel, ChatProject, ContextUsage, ConversationSummary, estimateTokens, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
+import { SharedLink, Citation, MessageAttachment, ToolCall } from "../../../Conversation.core.ts"
 
 // The chat app's own words. A conversation is a tree of messages: editing a message or asking for
 // another answer adds a sibling, and `selected` says which sibling shows under each parent. What

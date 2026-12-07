@@ -1,9 +1,6 @@
 import { Context, Duration, Effect, Layer, Ref, Stream } from "effect"
-import type { Effort } from "../../../chat/ComposerControls.ts"
-import type { SharedLink } from "../../../chat/ShareConversation.ts"
-import type { ChatModel, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
-import type { Citation } from "../../../Cite.ts"
-import type { MessageAttachment } from "../../../Conversation.ts"
+import type { Effort, ChatModel, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
+import type { SharedLink, Citation, MessageAttachment } from "../../../Conversation.core.ts"
 import { read, roundTrip, SampleLatency, type Unreachable } from "../../shared/sample.ts"
 import {
 	type ArtifactKind, type ChatArtifact, type ChatList, type ChatNode, ChatNotFound, ChatRefused, type ChatSettings, type Conversation, latestArtifact, pathOf,

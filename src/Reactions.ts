@@ -8,6 +8,9 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { labels, localeSource } from "./Locale.ts"
 import { reactionsLabels } from "./locale/en/reactions.ts"
 import type { Reaction } from "./domain/Comment.ts"
+import { REACTION_CHOICES, toggleReaction, compactCount } from "./Channel.core.ts"
+
+export { REACTION_CHOICES, toggleReaction, compactCount }
 
 const { t } = labels(reactionsLabels)
 
@@ -20,28 +23,6 @@ const { t } = labels(reactionsLabels)
 //     picker: { id: `react-${message.id}`, open, onOpenChange: (open) => Msg.ToggledPicker({ open }) } })
 
 export { Reaction } from "./domain/Comment.ts"
-
-/** The picker's choices: a short, calm set that covers what a team says with a reaction. */
-export const REACTION_CHOICES = ["👍", "❤️", "🎉", "👀", "✅", "🙏", "😄", "🚀", "🔥", "💯", "🤔", "👎"] as const
-
-/** The reactions after the reader toggles `emoji`: the pure update an app applies optimistically. */
-export const toggleReaction = (reactions: ReadonlyArray<Reaction>, emoji: string, on: boolean, me?: string): ReadonlyArray<Reaction> => {
-	const found = reactions.find((r) => r.emoji === emoji)
-	if (found === undefined) return on ? [...reactions, { emoji, count: 1, mine: true, ...(me === undefined ? {} : { names: [me] }) }] : reactions
-	if (found.mine === on) return reactions
-	return reactions
-		.map((r) => r.emoji !== emoji ? r : {
-			...r,
-			mine: on,
-			count: r.count + (on ? 1 : -1),
-			...(r.names === undefined || me === undefined ? {} : { names: on ? [...r.names, me] : r.names.filter((n) => n !== me) }),
-		})
-		.filter((r) => r.count > 0)
-}
-
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
-/** A chip's count, short enough for a chip: 1.2K past a thousand. The label keeps the exact number. */
-export const compactCount = (n: number) => (n < 1000 ? String(n) : compact.format(n))
 
 const listOf = (names: ReadonlyArray<string>) =>
 	names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
@@ -133,7 +114,6 @@ export const AddReactionIcon = <M>(h: Html.H<M>) =>
 			"stroke-linejoin": "round",
 		}),
 	)
-
 
 /** A button builder, for the functions below that leave what a press does to the caller. */
 export type ButtonBuilder<M> = Html.Element<M, never, Html.Events, HTMLButtonElement, "button">

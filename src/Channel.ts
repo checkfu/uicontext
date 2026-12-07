@@ -14,16 +14,19 @@ import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
-import { AppCard, AppCardView, AttachmentCards, LinkCard, LinkPreview } from "./MessageCards.ts"
+import { AppCardView, AttachmentCards, LinkCard } from "./MessageCards.ts"
 import { Prose } from "./Prose.ts"
-import { AddReactionIcon, addReactionStyle, Reaction, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
+import { AddReactionIcon, addReactionStyle, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
-import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
+import { groupMessages, type Grouped } from "./Conversation.ts"
 import { SeenBy } from "./ReadReceipts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeOf, localeSource, withNotes } from "./Locale.ts"
 import { channelLabels } from "./locale/en/channel.ts"
+import { ChannelStatus, ChannelMessage } from "./Channel.core.ts"
+
+export { ChannelStatus, ChannelMessage }
 
 const { t } = labels(channelLabels)
 
@@ -46,49 +49,6 @@ const { t } = labels(channelLabels)
 //   Channel(h, { key: "triage", props: { label: "#triage", messages, me: me.id, typing: [scout] },
 //     onEmit: { RequestedReaction: ..., RequestedOpenThread: ..., RequestedDismiss: ..., RequestedAction: ... },
 //     renderBody: (message) => message.id === "approve-1" ? Approval(h, { ... }) : undefined })
-
-/** A run's progress on an agent's message: "Searching issues…" with its status. */
-export const ChannelStatus = Schema.Struct({
-	status: RunStatus,
-	label: Schema.String,
-	/** a second, quieter line: "3 of 12 issues" */
-	detail: Schema.optional(Schema.String),
-})
-export type ChannelStatus = typeof ChannelStatus.Type
-
-/** A message in a channel: a thread message, plus its replies, reactions and visibility. */
-export const ChannelMessage = Schema.Struct({
-	...ConversationMessage.fields,
-	/** the thread this message started: how many replies, who replied, when the last one came */
-	replies: Schema.optional(Schema.Struct({
-		count: Schema.Number,
-		participants: Schema.Array(Actor),
-		/** ISO time of the latest reply */
-		lastAt: Schema.String,
-	})),
-	reactions: Schema.optional(Schema.Array(Reaction)),
-	/** only the reader sees it (an agent's private answer); it can be dismissed */
-	ephemeral: Schema.optional(Schema.Boolean),
-	/** an agent's run, as one line above the body */
-	status: Schema.optional(ChannelStatus),
-	/** sent but not stored yet (shown faded), or not sent at all (with Retry) */
-	delivery: Schema.optional(Schema.Literals(["pending", "failed"])),
-	/** deleted: a placeholder keeps its place, and its thread */
-	deleted: Schema.optional(Schema.Boolean),
-	/** it mentions the reader: tinted, with a rule on its edge */
-	mentioned: Schema.optional(Schema.Boolean),
-	/** the reader saved it for later */
-	saved: Schema.optional(Schema.Boolean),
-	/** pinned to the channel */
-	pinned: Schema.optional(Schema.Boolean),
-	/** a thread reply also sent to the channel: the thread's first message, to open it from here */
-	fromThread: Schema.optional(Schema.Struct({ parent: Schema.String, snippet: Schema.String })),
-	/** previews of the links it holds */
-	links: Schema.optional(Schema.Array(LinkPreview)),
-	/** an app's card under the text: a build's result, a standup to answer */
-	card: Schema.optional(AppCard),
-})
-export type ChannelMessage = typeof ChannelMessage.Type
 
 export const ChannelProps = Schema.Struct({
 	/** the id agents see this channel by; derived from `label` when left out */

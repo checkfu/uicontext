@@ -11,6 +11,9 @@ import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { composerControlsLabels } from "../locale/en/composerControls.ts"
+import { Effort } from "../domain/Chat.ts"
+
+export { Effort }
 
 const english = composerControlsLabels
 const { t } = labels(english)
@@ -154,10 +157,6 @@ export const ResearchToggle = <M>(
 }
 
 // --- effort ----------------------------------------------------------------------------------------
-
-/** How hard a reasoning model thinks before it answers. */
-export const Effort = Schema.Literals(["low", "medium", "high"])
-export type Effort = typeof Effort.Type
 
 export const effortLevels: ReadonlyArray<{ readonly id: Effort; readonly label: LabelKey; readonly hint: LabelKey }> = [
 	{ id: "low", label: "composerControls.low", hint: "composerControls.answersAtOnceFor" },

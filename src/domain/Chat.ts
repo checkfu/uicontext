@@ -124,3 +124,7 @@ export const feedbackReasons = [
 	{ id: "long", label: "Too long" },
 	{ id: "unsafe", label: "Harmful or unsafe" },
 ] as const
+
+/** How hard a reasoning model thinks before it answers. */
+export const Effort = Schema.Literals(["low", "medium", "high"])
+export type Effort = typeof Effort.Type

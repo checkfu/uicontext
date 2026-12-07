@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
-import { feedbackReasons, Rating } from "./domain/Chat.ts"
+import { feedbackReasons } from "./domain/Chat.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { Message } from "./domain/Message.ts"
 import { formatTime, type TimeFormat } from "./domain/Time.ts"
@@ -18,12 +18,15 @@ import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
 import { FileName } from "./FileList.ts"
 import { Citation, splitCitations, CiteChip } from "./Cite.ts"
-import { ToolCall, ToolCalls } from "./ToolCall.ts"
+import { ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { conversationLabels } from "./locale/en/conversation.ts"
+import { MessageActionIcon, MessageAction, MessageAttachment, MessageArtifact, ConversationMessage } from "./Conversation.core.ts"
+
+export { MessageActionIcon, MessageAction, MessageAttachment, MessageArtifact, ConversationMessage }
 
 const { t } = labels(conversationLabels)
 
@@ -44,98 +47,6 @@ const { t } = labels(conversationLabels)
 // screens), and a click reports `RequestedAction { message, action }`; the app decides. Agents see
 // the latest messages and take an action through `ClickedMessageAction`, consequential by default,
 // naming the message it applies to.
-
-/** The icons the action bar knows; an action without one shows its label. */
-export const MessageActionIcon = Schema.Literals(["copy", "retry", "edit", "react", "reply", "delete", "more", "good", "bad", "speak", "stop", "share"])
-export type MessageActionIcon = typeof MessageActionIcon.Type
-
-export const MessageAction = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	tone: Schema.optional(Schema.Literals(["neutral", "danger"])),
-	/** an agent taking it asks the person first; true unless it changes nothing (Copy) */
-	consequential: Schema.optional(Schema.Boolean),
-	/** the bar's icon; actions with a known id (copy, retry, edit, react, reply, delete, good, bad, speak, share) get theirs */
-	icon: Schema.optional(MessageActionIcon),
-	/** a toggle that's on: a thumbs-up already given, reading aloud now */
-	pressed: Schema.optional(Schema.Boolean),
-	/**
-	 * Variants to pick from a menu beside the action (ConversationView only): Retry with another model.
-	 * The pick arrives as `RequestedAction { action, choice }`.
-	 */
-	choices: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
-})
-export type MessageAction = typeof MessageAction.Type
-
-/** A file sent with a message: shown as a chip under its text, a link when it has `href`. */
-export const MessageAttachment = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	/** in bytes */
-	size: Schema.optional(Schema.Number),
-	/** the media type: "image/png", "text/plain" */
-	type: Schema.optional(Schema.String),
-	href: Schema.optional(Schema.String),
-	/** an image's thumbnail URL: the chip shows the picture */
-	preview: Schema.optional(Schema.String),
-})
-export type MessageAttachment = typeof MessageAttachment.Type
-
-/** Something a reply made, as its card shows it. */
-export const MessageArtifact = Schema.Struct({
-	id: Schema.String,
-	/** document, page, code, chart, or the app's word: picks the card's mark */
-	kind: Schema.String,
-	title: Schema.String,
-	/** the card's second line: "Document · Version 2" */
-	detail: Schema.optional(Schema.String),
-	/** still being written */
-	writing: Schema.optional(Schema.Boolean),
-	/** it's the one open beside the conversation */
-	open: Schema.optional(Schema.Boolean),
-})
-export type MessageArtifact = typeof MessageArtifact.Type
-
-/** A thread message: the domain's Message (actor, body, ISO `at`), plus what the viewer may do to it. */
-export const ConversationMessage = Schema.Struct({
-	...Message.fields,
-	/** files sent with it, shown under its text */
-	attachments: Schema.optional(Schema.Array(MessageAttachment)),
-	/** what the viewer may do to this message (ConversationView only) */
-	actions: Schema.optional(Schema.Array(MessageAction)),
-	/** an agent's reasoning: "Thought for 12s", collapsed, above the reply; `thinking` while it still thinks */
-	reasoning: Schema.optional(Schema.Struct({
-		text: Schema.optional(Schema.String),
-		seconds: Schema.optional(Schema.Number),
-		thinking: Schema.optional(Schema.Boolean),
-	})),
-	/**
-	 * Which version of this message shows, after edits or regenerations: `{ index: 2, count: 3 }`
-	 * reads "2 / 3" with previous and next (ConversationView only). The app keeps the versions.
-	 */
-	branch: Schema.optional(Schema.Struct({ index: Schema.Number, count: Schema.Number })),
-	/** the body is still arriving: an open code fence shows as code at once */
-	streaming: Schema.optional(Schema.Boolean),
-	/** a reply that ended early: stopped (by whom, in `reason`) or failed (why) */
-	end: Schema.optional(Schema.Struct({ status: Schema.Literals(["stopped", "failed"]), reason: Schema.optional(Schema.String) })),
-	/** the tools an agent called on the way: one past-tense row each, above its reply */
-	steps: Schema.optional(Schema.Array(ToolCall)),
-	/**
-	 * What the reply drew on. Each `[n]` in the body whose n is a citation's label becomes its chip,
-	 * and "8 sources" under the reply asks the app to show them all (action "sources").
-	 */
-	citations: Schema.optional(Schema.Array(Citation)),
-	/**
-	 * What the reply made: a document, a page, code, a chart. Each shows as a card that asks the app
-	 * to open it (action "open-artifact", with the artifact's id as `choice`).
-	 */
-	artifacts: Schema.optional(Schema.Array(MessageArtifact)),
-	/** how the reader rated this reply; the good and bad actions show it pressed */
-	feedback: Schema.optional(Rating),
-	/** a short note after the time: the model that wrote it */
-	meta: Schema.optional(Schema.String),
-})
-export type ConversationMessage = typeof ConversationMessage.Type
 
 // --- grouping --------------------------------------------------------------------------------------
 
@@ -182,7 +93,6 @@ export const groupMessages = <T extends Pick<ConversationMessage, "actor" | "at"
 	}))
 
 // --- styles ----------------------------------------------------------------------------------------
-
 
 // 16px line-art icons for the action bar, drawn as masks so they take the button's color
 const icons = stylex.create({

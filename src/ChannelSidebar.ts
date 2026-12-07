@@ -11,6 +11,9 @@ import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { channelSidebarLabels } from "./locale/en/channelSidebar.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
+import { ConversationKind, Presence, SidebarRow, SidebarSection } from "./Channel.core.ts"
+
+export { ConversationKind, Presence, SidebarRow, SidebarSection }
 
 const { t } = labels(channelSidebarLabels)
 
@@ -28,46 +31,6 @@ const { t } = labels(channelSidebarLabels)
 //
 //   ChannelSidebar(h, { props: { label: "Conversations", sections, current: "design-crit", unreadsOnly },
 //     onEmit: { RequestedToggleSection: ..., RequestedUnreadsOnly: ..., RequestedMove: ..., RequestedOpen: ... } })
-
-export const ConversationKind = Schema.Literals(["public", "private", "dm", "group", "app"])
-export type ConversationKind = typeof ConversationKind.Type
-
-export const Presence = Schema.Literals(["active", "away", "dnd", "offline"])
-export type Presence = typeof Presence.Type
-
-export const SidebarRow = Schema.Struct({
-	id: Schema.String,
-	/** the channel's name without "#", or the person's name */
-	name: Schema.String,
-	kind: ConversationKind,
-	/** a printed route */
-	href: Schema.String,
-	/** something new the reader hasn't seen: the name goes bold */
-	unread: Schema.optional(Schema.Boolean),
-	/** messages aimed at the reader (mentions, or every DM): a number */
-	mentions: Schema.optional(Schema.Number),
-	/** notifications are off: the row stays grey and plain */
-	muted: Schema.optional(Schema.Boolean),
-	/** a DM's person: whether they're here */
-	presence: Schema.optional(Presence),
-	/** a DM's person's status emoji: 🌴 */
-	status: Schema.optional(Schema.String),
-	/** the reader left a draft here */
-	draft: Schema.optional(Schema.Boolean),
-	/** a call is going on here: how many are in it */
-	live: Schema.optional(Schema.Number),
-	/** a group DM's people, for its faces; the first two show */
-	people: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String }))),
-})
-export type SidebarRow = typeof SidebarRow.Type
-
-export const SidebarSection = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	rows: Schema.Array(SidebarRow),
-	collapsed: Schema.optional(Schema.Boolean),
-})
-export type SidebarSection = typeof SidebarSection.Type
 
 export const ChannelSidebarProps = Schema.Struct({
 	/** the list's accessible name */

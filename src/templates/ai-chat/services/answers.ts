@@ -1,5 +1,4 @@
-import type { Citation } from "../../../Cite.ts"
-import type { ToolCall } from "../../../ToolCall.ts"
+import type { Citation, ToolCall } from "../../../Conversation.core.ts"
 import { chart, component, document, type Existing, type Made, page, revise } from "./artifacts.ts"
 import { lookup, research } from "./research.ts"
 import { formatNumber } from "../../../domain/Format.ts"

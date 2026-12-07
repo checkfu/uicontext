@@ -11,6 +11,9 @@ import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
 import { shareConversationLabels } from "../locale/en/shareConversation.ts"
+import { SharedLink } from "../Conversation.core.ts"
+
+export { SharedLink }
 
 const { t } = labels(shareConversationLabels)
 
@@ -21,17 +24,6 @@ const { t } = labels(shareConversationLabels)
 //
 //   ShareConversation(h, { props: { open: model.sharing, title: chat.title, messages: chat.messages.length, link: chat.link, now },
 //     onEmit: { RequestedClose: () => Msg.ClosedShare(), RequestedLink: ({ showName }) => Msg.CreatedLink({ showName }), ... } })
-
-export const SharedLink = Schema.Struct({
-	url: Schema.String,
-	/** when the snapshot was taken, ISO */
-	createdAt: Schema.String,
-	/** how many messages the snapshot holds */
-	messages: Schema.Number,
-	/** the snapshot shows who wrote it */
-	showName: Schema.Boolean,
-})
-export type SharedLink = typeof SharedLink.Type
 
 export const ShareConversationEvents = UiSchema.TaggedEnum({
 	RequestedClose: {},

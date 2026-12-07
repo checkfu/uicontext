@@ -1,13 +1,15 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
-import { Schema } from "effect"
 import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
+import { LinkPreview, AppCardTone, AppCard } from "./Channel.core.ts"
+
+export { LinkPreview, AppCardTone, AppCard }
 
 const { t } = labels(messageCardsLabels)
 
@@ -15,35 +17,6 @@ const { t } = labels(messageCardsLabels)
 // thumbnail), a pasted link's preview, and an app's card: a build that passed or failed, a standup
 // to answer, with its fields and buttons. Each is a view function; the app decides what a card's
 // button does.
-
-/** A link's preview under the message that pasted it. */
-export const LinkPreview = Schema.Struct({
-	url: Schema.String,
-	title: Schema.String,
-	/** the site's name: "Figma", "GitHub" */
-	site: Schema.String,
-	description: Schema.optional(Schema.String),
-	/** a picture's URL */
-	image: Schema.optional(Schema.String),
-})
-export type LinkPreview = typeof LinkPreview.Type
-
-export const AppCardTone = Schema.Literals(["neutral", "success", "danger", "warning", "info"])
-export type AppCardTone = typeof AppCardTone.Type
-
-/** An app's card in a message: a title with a tone, short fields, and buttons. */
-export const AppCard = Schema.Struct({
-	title: Schema.String,
-	tone: Schema.optional(AppCardTone),
-	/** a line under the title */
-	text: Schema.optional(Schema.String),
-	fields: Schema.optional(Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.String }))),
-	/** buttons: their ids reach the app as the message's action */
-	actions: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String, primary: Schema.optional(Schema.Boolean) }))),
-	/** a quiet line at the bottom: "Ran in 4m 12s" */
-	footer: Schema.optional(Schema.String),
-})
-export type AppCard = typeof AppCard.Type
 
 const styles = stylex.create({
 	list: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },

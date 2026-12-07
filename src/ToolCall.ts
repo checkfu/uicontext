@@ -1,14 +1,15 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
-import { RunStatus } from "./domain/Run.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { toolCallLabels } from "./locale/en/toolCall.ts"
+import { ToolCall } from "./Conversation.core.ts"
+
+export { ToolCall }
 
 const { t } = labels(toolCallLabels)
 
@@ -20,30 +21,6 @@ const { t } = labels(toolCallLabels)
 // a long answer keeps its prose up front.
 //
 //   ToolCalls(h, { calls: message.calls, key: message.id })
-
-/** One call to a tool: a web search, a page read, a calendar lookup, code that ran. */
-export const ToolCall = Schema.Struct({
-	id: Schema.String,
-	/** what it did, in the past tense: "Searched the web", "Read 3 pages" */
-	title: Schema.String,
-	/** what it's doing, in the present tense, while it runs: "Searching the web" */
-	active: Schema.optional(Schema.String),
-	status: RunStatus,
-	/** which tool, for its mark: web, read, code, files, calendar, mail, or the app's word */
-	tool: Schema.optional(Schema.String),
-	/** what it found, short: "8 sources", "4 results"; counted from `sources` when left out */
-	summary: Schema.optional(Schema.String),
-	/** the call's input and result, already formatted (often JSON) */
-	input: Schema.optional(Schema.String),
-	result: Schema.optional(Schema.String),
-	/** already formatted: "1.2s" */
-	duration: Schema.optional(Schema.String),
-	/** for a failed or refused call: what went wrong, in a sentence, shown without opening it */
-	error: Schema.optional(Schema.String),
-	/** what it read: shown as a list when the row opens */
-	sources: Schema.optional(Schema.Array(Citation)),
-})
-export type ToolCall = typeof ToolCall.Type
 
 // Each tool's mark on a 16-pixel grid with a 1.4 stroke.
 const toolPaths: ReadonlyMap<string, string> = new Map([

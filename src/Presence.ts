@@ -13,6 +13,9 @@ import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
 import { labels, localeSource, timeZoneOf } from "./Locale.ts"
 import { presenceLabels } from "./locale/en/presence.ts"
+import { UserStatus } from "./Channel.core.ts"
+
+export { UserStatus }
 
 const english = presenceLabels
 const { t } = labels(english)
@@ -31,14 +34,6 @@ export type ClearAfter = typeof ClearAfter.Type
 
 export const PauseFor = Schema.Literals(["30m", "1h", "2h", "tomorrow"])
 export type PauseFor = typeof PauseFor.Type
-
-export const UserStatus = Schema.Struct({
-	emoji: Schema.String,
-	text: Schema.String,
-	/** when it clears, ISO; never when left out */
-	until: Schema.optional(Schema.String),
-})
-export type UserStatus = typeof UserStatus.Type
 
 /** When a status set at `now` clears, or undefined for never. Pure: give it the time. */
 export const clearTime = (after: ClearAfter, now: string, timeZone?: string): string | undefined => {

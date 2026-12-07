@@ -304,8 +304,12 @@ const interfaceRows = (body: T.TSInterfaceBody, source: string, context: TypeCon
 		return [{ name, type, required, default: required ? null : defaultOf(description), description }]
 	})
 
-/** Another file's top-level declarations, for spreads that import what they spread. */
-const declarationFiles = new Map<string, { readonly source: string; readonly declarations: ReadonlyMap<string, T.Expression> }>()
+/** Another file's top-level declarations and what it imports, for spreads that import what they spread. */
+const declarationFiles = new Map<string, {
+	readonly source: string
+	readonly declarations: ReadonlyMap<string, T.Expression>
+	readonly imports: ReadonlyMap<string, { readonly file: string; readonly name: string }>
+}>()
 const declarationsOf = (file: string) => {
 	const cached = declarationFiles.get(file)
 	if (cached !== undefined) return cached
@@ -315,7 +319,15 @@ const declarationsOf = (file: string) => {
 	traverseFast(ast.program, (node) => {
 		if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init != null) declarations.set(node.id.name, node.init)
 	})
-	const entry = { source, declarations }
+	const imports = new Map<string, { readonly file: string; readonly name: string }>()
+	for (const statement of ast.program.body) {
+		if (statement.type !== "ImportDeclaration" || !statement.source.value.startsWith(".")) continue
+		const from = posix.join(posix.dirname(file), statement.source.value)
+		for (const specifier of statement.specifiers) {
+			if (specifier.type === "ImportSpecifier") imports.set(specifier.local.name, { file: from, name: memberName(specifier.imported) ?? specifier.local.name })
+		}
+	}
+	const entry = { source, declarations, imports }
 	declarationFiles.set(file, entry)
 	return entry
 }
@@ -365,17 +377,37 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	}
 	// the files components here were defined in (`Html.component(CommandMenuLogic)`): their data is this item's too
 	const definedIn: Array<string> = []
+	// files a documented struct came from: the structs inside it are named there (a core's)
+	const followed: Array<string> = []
+	const from = (file: string, name: string): { readonly init: T.Expression | undefined; readonly source: string } => {
+		const other = declarationsOf(file)
+		// a name the file passes on from another (`export { Citation }` from a core) is that file's
+		const next = other.imports.get(name)
+		if (!other.declarations.has(name) && next !== undefined) return from(next.file, next.name)
+		if (!followed.includes(file)) followed.push(file)
+		return { init: other.declarations.get(name), source: other.source }
+	}
 	/** `const X = Schema.Struct({ … })` here, or imported from a file beside this one: its fields and their source. */
 	const structOf = (name: string, domain = false): { readonly object: T.ObjectExpression; readonly source: string } | null => {
 		const imported = imports.get(name)
 		const defined = definedIn.find((other) => declarationsOf(other).declarations.has(name))
+		const shown = (file: string) => domain || !file.includes("/domain/")
+		const inFollowed = () => {
+			for (const file of followed) {
+				const other = declarationsOf(file)
+				if (other.declarations.has(name)) return from(file, name)
+				const next = other.imports.get(name)
+				if (next !== undefined && shown(next.file)) return from(next.file, next.name)
+			}
+			return undefined
+		}
 		const found = declarations.has(name)
 			? { init: declarations.get(name), source }
-			: imported !== undefined && (domain || !imported.file.includes("/domain/"))
-				? { init: declarationsOf(imported.file).declarations.get(imported.name), source: declarationsOf(imported.file).source }
-				: defined === undefined
-					? undefined
-					: { init: declarationsOf(defined).declarations.get(name), source: declarationsOf(defined).source }
+			: imported !== undefined && shown(imported.file)
+				? from(imported.file, imported.name)
+				: defined !== undefined
+					? { init: declarationsOf(defined).declarations.get(name), source: declarationsOf(defined).source }
+					: imported === undefined ? inFollowed() : undefined
 		let init: T.Node | undefined = found?.init
 		while (init?.type === "CallExpression" && init.callee.type === "MemberExpression" && ["pipe", "annotate"].includes(memberName(init.callee.property) ?? "")) init = init.callee.object
 		if (found === undefined || init?.type !== "CallExpression" || init.callee.type !== "MemberExpression") return null

@@ -1,13 +1,16 @@
 import { Component, Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Stream } from "effect"
 import { sx } from "./Sx.ts"
 import { Prose } from "./Prose.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { citeHost, citeTouch } from "./cite.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { citeLabels } from "./locale/en/cite.ts"
+import { Citation } from "./Conversation.core.ts"
+
+export { Citation }
 
 const { t } = labels(citeLabels)
 
@@ -20,24 +23,6 @@ const { t } = labels(citeLabels)
 //   CiteChip(h, citation, { onOpen: (id) => Msg.OpenedSource({ id }) })
 //   CitedProse(h, "Revenue grew 12% [1].", citations)       // `[n]` markers become chips
 //   CiteList(h, { citations })                               // a numbered list of sources
-
-export const Citation = Schema.Struct({
-	id: Schema.String,
-	/** what the chip shows: "1", or a short name */
-	label: Schema.String,
-	/** what it points to: "Q3 forecast.xlsx", "Ana's email of 3 May" */
-	title: Schema.String,
-	href: Schema.optional(Schema.String),
-	/** page, message, email, file, row, web, comment, code, or the app's own word */
-	kind: Schema.optional(Schema.String),
-	/** where it lives: "Drive", "#support", "acme/api" */
-	source: Schema.optional(Schema.String),
-	/** a short quote of what was used, shown on hover */
-	snippet: Schema.optional(Schema.String),
-	/** the source can't be opened any more (deleted, or its connection removed) */
-	unavailable: Schema.optional(Schema.Boolean),
-})
-export type Citation = typeof Citation.Type
 
 const KIND_MARK = new Map([
 	["page", "▤"],

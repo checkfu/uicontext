@@ -9,6 +9,9 @@ import { scheme } from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
 import { callLabels } from "./locale/en/call.ts"
+import { CallParticipant } from "./Channel.core.ts"
+
+export { CallParticipant }
 
 const { t } = labels(callLabels)
 
@@ -19,17 +22,6 @@ const { t } = labels(callLabels)
 //
 //   Call(h, { props: { layout: "bar", title: "#design-crit", participants, muted, video, sharing, startedAt, now },
 //     onEmit: { RequestedMute: ..., RequestedVideo: ..., RequestedShare: ..., RequestedLeave: ..., RequestedLayout: ... } })
-
-export const CallParticipant = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	muted: Schema.optional(Schema.Boolean),
-	speaking: Schema.optional(Schema.Boolean),
-	video: Schema.optional(Schema.Boolean),
-	sharing: Schema.optional(Schema.Boolean),
-	agent: Schema.optional(Schema.Boolean),
-})
-export type CallParticipant = typeof CallParticipant.Type
 
 export const CallLayout = Schema.Literals(["bar", "stage"])
 export type CallLayout = typeof CallLayout.Type
