@@ -421,7 +421,8 @@ const More = Native.component({
 const rightToLeft: LocaleValue = { locale: "ar", direction: "rtl", labels: {} }
 
 const RightToLeftLocale = Native.component({
-	name: "RightToLeftLocale",
+	// a shared key names its owner: this stands in for the app's locale provider
+	name: "Locale",
 	props: Schema.Struct({}),
 	model: Schema.Struct({}),
 	message: Schema.Never,
