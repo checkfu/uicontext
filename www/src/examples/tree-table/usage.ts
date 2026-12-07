@@ -7,7 +7,7 @@ const rows: ReadonlyArray<TreeTableRow> = [
 	{ id: "receivable", parent: "assets", cells: { name: "Accounts receivable", balance: 117_500 } },
 ]
 
-export const Accounts = <M>(h: Html.H<M>, expanded: ReadonlyArray<string>, selected: ReadonlyArray<string>, open: (expanded: ReadonlyArray<string>) => M, pick: (selected: ReadonlyArray<string>) => M) =>
+export const Accounts = <M>(h: Html.H<M>, expanded: ReadonlyArray<string>, selected: ReadonlyArray<string>, open: (expanded: ReadonlyArray<string>) => M, pick: (selected: ReadonlyArray<string>) => M, show: (id: string) => M) =>
 	TreeTable(h, {
 		props: {
 			label: "Accounts",
@@ -19,5 +19,6 @@ export const Accounts = <M>(h: Html.H<M>, expanded: ReadonlyArray<string>, selec
 		onEmit: {
 			RequestedExpanded: ({ expanded }) => open(expanded),
 			RequestedChange: ({ selected }) => pick(selected),
+			RequestedOpen: ({ id }) => show(id),
 		},
 	})

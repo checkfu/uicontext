@@ -43,6 +43,7 @@ const rows = rollUp(leaves, ["budget", "spent"]).map((row) => {
 const Message = UiSchema.TaggedEnum({
 	ChangedExpanded: { expanded: Schema.Array(Schema.String) },
 	ChangedSelected: { selected: Schema.Array(Schema.String) },
+	OpenedTeam: { id: Schema.String },
 })
 
 export const TeamBudgets = Html.component({
@@ -54,6 +55,7 @@ export const TeamBudgets = Html.component({
 	update: {
 		ChangedExpanded: ($, { expanded }) => $.evolve({ expanded }),
 		ChangedSelected: ($, { selected }) => $.evolve({ selected }),
+		OpenedTeam: ($, { id }) => $.evolve({ selected: [id] }),
 	},
 	view: (h, model) => {
 		const picked = rows.find((r) => r.id === model.selected[0])
@@ -78,6 +80,7 @@ export const TeamBudgets = Html.component({
 					onEmit: {
 						RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ expanded }),
 						RequestedChange: ({ selected }) => Message.ChangedSelected({ selected }),
+						RequestedOpen: ({ id }) => Message.OpenedTeam({ id }),
 					},
 				}),
 			),

@@ -31,6 +31,7 @@ const Message = UiSchema.TaggedEnum({
 	ChangedExpanded: { expanded: Schema.Array(Schema.String) },
 	ChangedSelected: { selected: Schema.Array(Schema.String) },
 	Loaded: { parent: Schema.String, rows: Schema.Array(TreeTableRow) },
+	OpenedFile: { id: Schema.String },
 })
 
 // stands in for the API: answers after a moment
@@ -42,10 +43,10 @@ const LoadFolder = Command.make("TreeTableFiles.LoadFolder", { args: { parent: S
 
 export const DriveFiles = Html.component({
 	name: "DriveFiles",
-	model: Schema.Struct({ rows: Schema.Array(TreeTableRow), expanded: Schema.Array(Schema.String), selected: Schema.Array(Schema.String) }),
+	model: Schema.Struct({ rows: Schema.Array(TreeTableRow), expanded: Schema.Array(Schema.String), selected: Schema.Array(Schema.String), opened: Schema.NullOr(Schema.String) }),
 	message: Message,
 }).make({
-	init: () => ({ rows: top, expanded: [], selected: [] }),
+	init: () => ({ rows: top, expanded: [], selected: [], opened: null }),
 	update: {
 		ChangedExpanded: ($, { expanded }) => {
 			const missing = expanded.filter((id) => !$.model.expanded.includes(id) && !$.model.rows.some((r) => r.parent === id))
@@ -53,6 +54,7 @@ export const DriveFiles = Html.component({
 		},
 		ChangedSelected: ($, { selected }) => $.evolve({ selected }),
 		Loaded: ($, { rows }) => $.evolve({ rows: [...$.model.rows, ...rows] }),
+		OpenedFile: ($, { id }) => $.evolve({ opened: id }),
 	},
 	view: (h, model) => {
 		// a ticked folder's size already counts its files
@@ -78,10 +80,14 @@ export const DriveFiles = Html.component({
 					onEmit: {
 						RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ expanded }),
 						RequestedChange: ({ selected }) => Message.ChangedSelected({ selected }),
+						RequestedOpen: ({ id }) => Message.OpenedFile({ id }),
 					},
 				}),
 			),
-			h.p.attrs({ "aria-live": "polite", ...sx(styles.note) }).children(model.selected.length === 0 ? "Nothing selected" : `${model.selected.length} selected, ${formatNumber(megabytes, "en-US", { maximumFractionDigits: 1 })} MB`),
+			h.p.attrs({ "aria-live": "polite", ...sx(styles.note) }).children([
+				model.selected.length === 0 ? "Nothing selected" : `${model.selected.length} selected, ${formatNumber(megabytes, "en-US", { maximumFractionDigits: 1 })} MB`,
+				model.opened === null ? "" : ` · Opened ${model.rows.find((r) => r.id === model.opened)?.cells["name"] ?? ""}`,
+			].join("")),
 		)
 	},
 })

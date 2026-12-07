@@ -47,6 +47,7 @@ const columns = [
 const Message = UiSchema.TaggedEnum({
 	ChangedExpanded: { which: Schema.String, expanded: Schema.Array(Schema.String) },
 	ChangedSelected: { which: Schema.String, selected: Schema.Array(Schema.String) },
+	OpenedPart: { id: Schema.String },
 })
 
 export const TreeTableWorstCase = Html.component({
@@ -58,6 +59,7 @@ export const TreeTableWorstCase = Html.component({
 	update: {
 		ChangedExpanded: ($, { which, expanded }) => (which === "ar" ? $.evolve({ arExpanded: expanded }) : $.evolve({ expanded })),
 		ChangedSelected: ($, { which, selected }) => (which === "ar" ? $.evolve({ arSelected: selected }) : $.evolve({ selected })),
+		OpenedPart: ($) => $.model,
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.stack)).children(
@@ -68,6 +70,7 @@ export const TreeTableWorstCase = Html.component({
 					onEmit: {
 						RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ which: "bom", expanded }),
 						RequestedChange: ({ selected }) => Message.ChangedSelected({ which: "bom", selected }),
+						RequestedOpen: ({ id }) => Message.OpenedPart({ id }),
 					},
 				}),
 			),
@@ -78,6 +81,7 @@ export const TreeTableWorstCase = Html.component({
 					onEmit: {
 						RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ which: "ar", expanded }),
 						RequestedChange: ({ selected }) => Message.ChangedSelected({ which: "ar", selected }),
+						RequestedOpen: ({ id }) => Message.OpenedPart({ id }),
 					},
 				}),
 			) }),

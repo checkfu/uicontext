@@ -361,7 +361,7 @@ const styles = stylex.create({
 		color: color.accentFg,
 		cursor: "pointer",
 		// a press just beside the small box still lands on it; a finger gets 44px
-		"::after": { content: '""', position: "absolute", inset: { default: -6, "@media (pointer: coarse)": -14 } },
+		"::after": { content: '""', position: "absolute", inset: { default: "-6px", "@media (pointer: coarse)": "-14px" } },
 	},
 	boxOn: { borderColor: color.accent, backgroundColor: color.accent },
 	boxOff: { opacity: 0.5, cursor: "not-allowed" },
@@ -391,8 +391,10 @@ const values = stylex.create({
 const RowRef = Html.ref("TreeTable.row", "tr")
 const CellRef = Html.ref("TreeTable.cell", "td")
 
-const focusAt = (id: string, column: number, retry = 0) =>
-	HtmlCommand.focus(column < 0 ? RowRef.at(id) : CellRef.at(`${id}\u0001${column}`), ({ found }) => TreeTableMessage.CompletedFocus({ found, id, column, retry }))
+const focusAt = (id: string, column: number, retry = 0) => {
+	const done = ({ found }: { readonly found: boolean }) => TreeTableMessage.CompletedFocus({ found, id, column, retry })
+	return column < 0 ? HtmlCommand.focus(RowRef.at(id), done) : HtmlCommand.focus(CellRef.at(`${id}\u0001${column}`), done)
+}
 
 /**
  * A row's checkbox. Focus stays on the row, so it's a `checkbox` the pointer presses and Space reaches
