@@ -68,3 +68,16 @@ describe("dragging a guide on the canvas", () => {
 		expect(drag([400, 10], [400, 240], { ...props, can: ["comment"] })).toEqual([])
 	})
 })
+
+describe("the minimap", () => {
+	it("moves the camera to the point pressed on it", () => {
+		const shapes: ReadonlyArray<Shape> = [{ id: "a", kind: "rect", name: "A", parent: null, x: 0, y: 0, w: 1000, h: 1000 }]
+		const props: CanvasViewportProps = { label: "Page", shapes, selection: [], tool: "select", minimap: true }
+		const model: CanvasViewportModel = {
+			camera: { x: 0, y: 0, zoom: 1 }, size: { w: 400, h: 300 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
+			editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+		}
+		const camera = reduce(props, model, CanvasViewportMessage.PressedMinimap({ x: 0.5, y: 0.5 })).model.camera
+		expect({ x: camera.x + 200, y: camera.y + 150 }).toEqual({ x: 500, y: 500 })
+	})
+})

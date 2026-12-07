@@ -268,6 +268,15 @@ const stickyTools: ReadonlySet<CanvasTool> = new Set(["hand", "pen", "highlighte
 
 // --- update ---------------------------------------------------------------------------------------
 
+/** A shape's paints that show, bottom first. */
+export const visiblePaints = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false)
+
+/** The world area a minimap shows: everything, with a margin. */
+export const minimapFrame = (all: Box): Box => {
+	const pad = Math.max(all.w, all.h) * 0.1
+	return { x: all.x - pad, y: all.y - pad, w: all.w + pad * 2, h: all.h + pad * 2 }
+}
+
 export const SNAP_PX = 5
 export const DRAG_PX = 3
 /** A world point on the pixel grid: everything drawn lands on whole pixels. */

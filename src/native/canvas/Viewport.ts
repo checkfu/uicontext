@@ -82,7 +82,8 @@ const dashOf = (s: Shape, width: number) => (s.dash === "dashed" ? [width * 3, w
 
 const polyline = (points: ReadonlyArray<Point>) => points.map((p, i) => `${i === 0 ? "M" : "L"}${Math.round(p.x * 10) / 10},${Math.round(p.y * 10) / 10}`).join("")
 
-type H = Native.H<CanvasViewportMessage>
+// the view's helper carries the native message too, so the drawing helpers take the whole union
+type H = Native.H<CanvasViewportMessage | typeof NativeMessage.Type>
 type Node = Native.NoTextInput<CanvasViewportMessage>
 
 /** A shape and what it holds, placed in the layer whose top left is the world point `o`, as the browser nests them. */
@@ -194,7 +195,7 @@ const overlay = (h: H, theme: Theme, props: CanvasViewportProps, model: CanvasVi
 	const camera = model.camera
 	const accent = theme.color.info
 	const g = model.gesture
-	const paths: Array<Native.Element<CanvasViewportMessage, never, {}, "svgPath">> = []
+	const paths: Array<Native.Element<CanvasViewportMessage | typeof NativeMessage.Type, never, {}, "svgPath">> = []
 	const selection = topmost(live, props.selection).filter((id) => live.byId.has(id))
 	for (const id of selection) {
 		const s = live.byId.get(id)!

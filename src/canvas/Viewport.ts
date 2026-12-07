@@ -18,7 +18,7 @@ import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, indexS
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween } from "./Snap.ts"
 import {
-	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, previewOf, whole,
+	canEdit, CanvasViewportLogic, CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, defaultFont, minimapFrame, previewOf, visiblePaints, whole,
 } from "./Viewport.core.ts"
 import { countLabel, labels, withNotes } from "../Locale.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
@@ -544,8 +544,6 @@ const dyn = stylex.create({
 	fade: (opacity: string) => ({ opacity }),
 })
 
-const visiblePaints = (paints: Shape["fills"]) => (paints ?? []).filter((p) => p.visible !== false)
-
 /** A shape's top fill as CSS: what a label sitting on it knocks out its line with. */
 /**
  * A whiteboard's neutral paints follow the scheme: its paper (white) turns to the panel and its ink
@@ -586,11 +584,6 @@ const effectsOf = (shape: Shape) => {
 	const shadows = effects.filter((e) => e.kind !== "blur").map((e) => `${e.kind === "inner-shadow" ? "inset " : ""}${e.x}px ${e.y}px ${e.blur}px ${e.spread}px ${toCss(e.color)}`)
 	const blur = effects.find((e) => e.kind === "blur")
 	return { shadow: shadows.length === 0 ? "none" : shadows.join(", "), filter: blur === undefined ? "none" : `blur(${blur.blur}px)` }
-}
-
-const minimapFrame = (all: Box): Box => {
-	const pad = Math.max(all.w, all.h) * 0.1
-	return { x: all.x - pad, y: all.y - pad, w: all.w + pad * 2, h: all.h + pad * 2 }
 }
 
 const cursorFor = (props: CanvasViewportProps, model: CanvasViewportModel) => {
