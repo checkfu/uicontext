@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
 
 // Style atoms the admin's pages share: the page body, cards, tables and their rows. The frame (the
 // sidebar and each page's header row) comes from the templates' shared Frame.
@@ -11,7 +11,7 @@ export const admin = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	card: { display: "grid", gap: space.lg, alignContent: "start", padding: space.xl, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minInlineSize: 0 },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	cardHead: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	tableWrap: { overflowX: "auto", borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },

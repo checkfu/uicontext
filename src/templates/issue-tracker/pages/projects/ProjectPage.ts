@@ -18,7 +18,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
@@ -97,7 +97,7 @@ const styles = stylex.create({
 	face: { marginInlineStart: -4 },
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
+	cardTitle: { margin: 0, fontSize: font.sm, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, color: color.fg },
 	updateBody: { margin: 0, fontSize: font.base, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	pendingUpdate: { opacity: 0.6 },
 	older: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },

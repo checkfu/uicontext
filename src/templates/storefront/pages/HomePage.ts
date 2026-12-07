@@ -7,7 +7,7 @@ import { Carousel } from "../../../Carousel.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
 import { ProductArt } from "../components/ProductArt.ts"
 import { ProductCard } from "../components/ProductCard.ts"
 import { GridItem, GridSkeleton, ProductGrid, Section } from "../components/Grid.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 	},
 	heroText: { display: "grid", gap: space.xl, maxInlineSize: "34rem" },
 	eyebrow: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium, letterSpacing: "0.02em" },
-	headline: { margin: 0, fontSize: { default: 56, [narrow]: 38 }, lineHeight: 1.02, letterSpacing: "-0.035em", fontWeight: `calc(${weight.semibold} + 50)`, textWrap: "balance" },
+	headline: { margin: 0, fontSize: { default: 56, [narrow]: 38 }, lineHeight: 1.02, letterSpacing: "-0.035em", fontFamily: typography.displayFamily, fontWeight: typography.displayWeight, textWrap: "balance" },
 	lead: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.muted, maxInlineSize: "42ch", textWrap: "pretty" },
 	ctas: { display: "flex", flexWrap: "wrap", gap: space.md },
 	heroArt: { display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gridTemplateRows: "repeat(6, minmax(0, 1fr))", aspectRatio: "6 / 5", gap: space.md },

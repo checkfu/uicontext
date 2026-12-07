@@ -10,7 +10,7 @@ import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke, weight, typography } from "../../../tokens.stylex.ts"
 import {
 	ChannelListDoc, formatDue, groupByStatus, isOverdue, type ListItem, ListItem as ListItemSchema, ListPriority, ListStatus, ListView,
 	priorities, priorityLabel, statuses, statusLabel,
@@ -255,7 +255,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		fontSize: font.sm,
 	},
-	cardTitle: { margin: 0, fontWeight: weight.semibold, overflowWrap: "anywhere" },
+	cardTitle: { margin: 0, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, overflowWrap: "anywhere" },
 	cardMeta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	cardOwner: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	laneAdd: {

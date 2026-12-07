@@ -6,7 +6,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { addressLines, arrival, countryOf, localDay } from "../../domain/Shop.ts"
@@ -32,7 +32,7 @@ const styles = stylex.create({
 	lead: { margin: 0, color: color.muted, lineHeight: 1.6, maxInlineSize: "60ch", overflowWrap: "anywhere" },
 	grid: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 520px)": "minmax(0, 1fr)" }, gap: space.lg },
 	card: { display: "grid", gap: space.xs, alignContent: "start", padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, fontSize: font.sm },
-	cardTitle: { margin: 0, fontWeight: weight.semibold, color: color.fg },
+	cardTitle: { margin: 0, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, color: color.fg },
 	cardText: { margin: 0, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
 	items: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.md },

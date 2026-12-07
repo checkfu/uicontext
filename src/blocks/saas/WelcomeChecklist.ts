@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight, typography } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -100,7 +100,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, flexGrow: 1 },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, flexGrow: 1 },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	meter: { display: "block", height: 4, backgroundColor: color.line, overflow: "hidden" },
 	meterFill: (fraction: number) => ({

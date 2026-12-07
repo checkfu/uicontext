@@ -15,7 +15,7 @@ import { Table } from "../../../../Table.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, daysBetween, localDate, money, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
@@ -51,7 +51,7 @@ const styles = stylex.create({
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: space.xl, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		borderRadius: corner.card, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	cardHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	who: { display: "flex", alignItems: "center", gap: space.sm, textAlign: "start", minWidth: 0 },
 })

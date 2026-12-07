@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { addressLines, arrival, countryOf, returnable, variantLabel, localDay } from "../../domain/Shop.ts"
@@ -47,7 +47,7 @@ const styles = stylex.create({
 	back: { color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1.2fr) minmax(0, 1fr)", "@container (max-width: 760px)": "minmax(0, 1fr)" }, gap: space.xxl, alignItems: "start" },
 	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minInlineSize: 0 },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	text: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
 	lines: { whiteSpace: "pre-line" },
 	tracking: { margin: 0, fontSize: font.sm, fontFamily: font.mono, overflowWrap: "anywhere" },

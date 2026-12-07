@@ -13,7 +13,7 @@ import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, duration, localDate } from "../../components/format.ts"
 import { ChannelId, channelLabels, type SlaPolicy, type TicketFact } from "../../domain/Helpdesk.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 3fr) minmax(0, 2fr)", "@container (max-width: 980px)": "minmax(0, 1fr)" }, gap: space.md },
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		borderRadius: corner.card, backgroundColor: color.panel },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	cardHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	sections: { display: "grid", gap: space.md },
 })

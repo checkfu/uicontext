@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { DiffStat } from "../../../DiffStat.ts"
 import { statusWords, WorkspaceGlyph } from "../../../WorkspaceList.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { NewWorkspace } from "../components/NewWorkspace.ts"
 import { diffSize, statusOf, Workspace } from "../domain/Workspace.ts"
@@ -23,7 +23,7 @@ const HomePageProps = Schema.Struct({ now: Schema.String, workspaces: Schema.Arr
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 720, marginInline: "auto", paddingInline: space.xl, paddingBlock: { default: "12svh", "@container (max-width: 639px)": space.xl } },
-	title: { margin: 0, fontSize: { default: 28, "@container (max-width: 639px)": font.xl }, fontWeight: weight.semibold, letterSpacing: "-0.02em", textAlign: "center" },
+	title: { margin: 0, fontSize: { default: 28, "@container (max-width: 639px)": font.xl }, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, textAlign: "center" },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	label: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, letterSpacing: "0.04em", textTransform: "uppercase" },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden", backgroundColor: color.panel },

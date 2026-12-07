@@ -5,7 +5,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Metric, type Report, type ReportChart, timeZone } from "../domain/Bot.ts"
 import { reportHref } from "../routes.ts"
@@ -28,7 +28,7 @@ const styles = stylex.create({
 	cardHead: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },
 	cardIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.control, backgroundColor: color.selected, color: color.muted },
 	cardTitles: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flexGrow: 1 },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.35, overflowWrap: "anywhere" },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, lineHeight: 1.35, overflowWrap: "anywhere" },
 	cardMeta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	summary: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
 	metrics: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(96px, 1fr))", gap: space.md, margin: 0 },

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
@@ -122,7 +122,7 @@ const styles = stylex.create({
 	warning: { borderInlineStartColor: color.warning },
 	info: { borderInlineStartColor: color.info },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, overflowWrap: "anywhere" },
+	cardTitle: { margin: 0, fontSize: font.sm, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking, color: color.fg, overflowWrap: "anywhere" },
 	cardText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	fields: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(9rem, 1fr))", gap: space.md, margin: 0 },
 	field: { display: "grid", gap: space.xxs, minWidth: 0 },

@@ -8,7 +8,7 @@ import { PieChart } from "../charts/PieChart.ts"
 import { Stat } from "../charts/Stat.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography } from "../tokens.stylex.ts"
 import { only } from "../Emit.ts"
 import { localeOf, localeSource } from "../Locale.ts"
 
@@ -108,7 +108,7 @@ const styles = stylex.create({
 	},
 	wide: { gridColumn: { default: "auto", "@container (min-width: 900px)": "1 / -1" } },
 	cardHead: { display: "grid", gap: 2 },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	cardNote: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

@@ -4,7 +4,7 @@ import type { Item, Property } from "../../../domain/Record.ts"
 import { ancestorsOf } from "../../../PageTree.ts"
 import { DataGrid } from "../../../DataGrid.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, weight } from "../../../tokens.stylex.ts"
+import { color, font, space, typography } from "../../../tokens.stylex.ts"
 import { teamspaceOf } from "../domain/Brain.ts"
 import { people, type Workspace } from "../domain/Doc.ts"
 import { verificationState } from "./VerifiedBadge.ts"
@@ -52,7 +52,7 @@ export const wikiRows = (workspace: Workspace, wiki: string, everywhere: boolean
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, marginTop: space.xxl },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
+	title: { margin: 0, fontSize: font.lg, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking },
 	meta: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	stage: { minWidth: 0 },
 	height: (height: string) => ({ height }),

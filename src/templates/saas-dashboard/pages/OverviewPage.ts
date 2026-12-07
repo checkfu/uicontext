@@ -18,7 +18,7 @@ import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
@@ -86,7 +86,7 @@ const styles = stylex.create({
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	kicker: { margin: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
 	feature: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	featureText: { display: "grid", gap: 2, minWidth: 0 },

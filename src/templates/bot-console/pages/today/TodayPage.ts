@@ -6,7 +6,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, typography } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newHref, reportHref, routineHref } from "../../routes.ts"
@@ -30,7 +30,7 @@ const styles = stylex.create({
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
 	hello: { display: "flex", flexDirection: "column", gap: space.xs },
-	title: { margin: 0, fontSize: { default: 28, [phone]: font.xxl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", lineHeight: 1.15 },
+	title: { margin: 0, fontSize: { default: 28, [phone]: font.xxl }, fontFamily: typography.pageTitleFamily, fontWeight: typography.pageTitleWeight, letterSpacing: typography.pageTitleTracking, lineHeight: 1.15 },
 	date: { margin: 0, color: color.muted, fontSize: font.base },
 	section: { display: "flex", flexDirection: "column", gap: space.xs },
 	heading: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, paddingInline: space.md, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
