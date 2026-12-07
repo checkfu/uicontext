@@ -414,6 +414,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	"Settings": {
 		"sign-in-form": ["Sign-in Form", "Sign in, accept an invitation and manage sessions.", "src/Session.ts"],
+		"session-timeout": ["Session Timeout", "Warns before a session ends for lack of activity, counts down, and offers Stay signed in.", "src/SessionTimeout.ts"],
 		settings: ["Settings", "A settings page with sections, fields and a save bar.", "src/Settings.ts"],
 		"env-editor": ["Env Editor", "Names and values such as API keys and URLs, one row each: secrets hidden, a pasted .env file split into rows, mistakes marked.", "src/EnvEditor.ts", "src/touch.stylex.ts"],
 		"request-builder": ["Request Builder", "An HTTP request to edit and send, with params in step with the URL, {{variables}}, a JSON body, and the response with Copy as curl.", "src/RequestBuilder.ts", "src/touch.stylex.ts"],
@@ -649,6 +650,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"style-panel": ["inspector-controls", "the canvas is a design file"],
 	"inspect-panel": ["inspector-controls", "people change the layer"],
 	"version-history": ["activity-feed", "you show what changed, not versions to restore"],
+	"session-timeout": ["sign-in-form", "the person is already signed out and needs to sign in"],
 	"sign-in-form": ["account-menu", "the person is already signed in"],
 	settings: ["setting-list", "you lay out the rows yourself"],
 	"setting-list": ["settings", "you want a page with sections and a save bar"],

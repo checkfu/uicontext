@@ -161,6 +161,7 @@ import { searchLabels } from "./en/search.ts"
 import { secretLabels } from "./en/secret.ts"
 import { segmentFieldLabels } from "./en/segmentField.ts"
 import { sessionLabels } from "./en/session.ts"
+import { sessionTimeoutLabels } from "./en/sessionTimeout.ts"
 import { settingsLabels } from "./en/settings.ts"
 import { shareLabels } from "./en/share.ts"
 import { shareConversationLabels } from "./en/shareConversation.ts"
@@ -388,6 +389,7 @@ export const en = {
 	...secretLabels,
 	...segmentFieldLabels,
 	...sessionLabels,
+	...sessionTimeoutLabels,
 	...settingsLabels,
 	...shareLabels,
 	...shareConversationLabels,
