@@ -40,7 +40,7 @@ export interface SegmentedControlOptions<M> {
 	readonly label?: string
 	/** The control's height; `md` by default. Both are a full touch target on a phone. */
 	readonly size?: "sm" | "md"
-	/** stretch to the container's width */
+	/** stretch to the container's width, up to a readable line's */
 	readonly fullWidth?: boolean
 	/** No segment can be picked. */
 	readonly disabled?: boolean
@@ -62,7 +62,8 @@ const styles = themed((t) => ({
 		borderRadius: t.corner.control,
 		backgroundColor: t.color.raised,
 	},
-	full: { alignSelf: "stretch" },
+	// fills a phone's width; on a tablet it stops at a readable line's width instead of spanning the pane
+	full: { alignSelf: "stretch", maxWidth: t.density.prose },
 	segment: {
 		flexGrow: 1,
 		flexBasis: 0,
