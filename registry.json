@@ -31666,6 +31666,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/ChangeSummary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
+        },
+        {
           "path": "src/ChangeSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ChangeSummary.ts"
@@ -31734,6 +31739,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tints.stylex.ts",
@@ -37922,6 +37932,11 @@
           "path": "src/CellHint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CellHint.ts"
+        },
+        {
+          "path": "src/ChangeSummary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
         },
         {
           "path": "src/ChangeSummary.ts",
@@ -48559,6 +48574,241 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "changed-files-core",
+      "type": "registry:item",
+      "title": "Changed Files core",
+      "description": "The changed files's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChangeSummary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "changed-files-native",
+      "type": "registry:item",
+      "title": "Changed Files for Effect UI Native",
+      "description": "The changed files for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ChangeSummary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/changeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/ChangeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChangeSummary.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "turn-footer-native",
+      "type": "registry:item",
+      "title": "Turn Footer for Effect UI Native",
+      "description": "The turn footer for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/turnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TurnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TurnFooter.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -71099,6 +71349,11 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/ChangeSummary.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ChangeSummary.core.ts"
+        },
+        {
           "path": "src/Checkpoints.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
@@ -71112,6 +71367,11 @@
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
           "path": "src/DiffReview.core.ts",
@@ -71259,6 +71519,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
+          "path": "src/locale/en/changeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/changeSummary.ts"
+        },
+        {
           "path": "src/locale/en/checkpoints.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
@@ -71272,6 +71537,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -71319,6 +71589,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/toolCallGroup.ts"
         },
         {
+          "path": "src/locale/en/turnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -71359,6 +71634,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/ChangeSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ChangeSummary.ts"
+        },
+        {
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
@@ -71377,6 +71657,11 @@
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -71477,6 +71762,11 @@
           "path": "src/native/ToolCallGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ToolCallGroup.ts"
+        },
+        {
+          "path": "src/native/TurnFooter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TurnFooter.ts"
         },
         {
           "path": "src/native/tokens.ts",

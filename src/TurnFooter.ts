@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
-import { formatNumber, middleTruncate } from "./domain/Format.ts"
+import { formatCost, formatNumber, formatTokenCount, middleTruncate } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, family } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
@@ -10,6 +10,8 @@ import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale
 import { turnFooterLabels } from "./locale/en/turnFooter.ts"
 
 const { t } = labels(turnFooterLabels)
+
+export { formatCost, formatTokenCount }
 
 // Turn Footer: the line under an agent's turn. How long it worked and when it finished, the tokens
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
@@ -48,21 +50,6 @@ export interface TurnFooterOptions<M> {
 	readonly copy?: string | undefined
 	/** pressing a file's chip */
 	readonly openedFile?: (path: string) => M
-}
-
-/** "18.6K": a token count as people read it. */
-export const formatTokenCount = (n: number) => {
-	if (!Number.isFinite(n) || n < 0) return "—"
-	if (n < 1000) return String(Math.round(n))
-	const [value, unit] = n >= 1_000_000 ? [n / 1_000_000, "M"] : [n / 1000, "K"]
-	return `${value >= 100 ? Math.round(value) : Math.round(value * 10) / 10}${unit}`
-}
-
-/** "$0.42", "$12", "<$0.01": a cost in dollars. */
-export const formatCost = (dollars: number, locale?: string) => {
-	if (!Number.isFinite(dollars) || dollars < 0) return "—"
-	if (dollars > 0 && dollars < 0.01) return "<$0.01"
-	return new Intl.NumberFormat(locale ?? "en-US", { style: "currency", currency: "USD", maximumFractionDigits: dollars < 100 ? 2 : 0, minimumFractionDigits: dollars < 100 ? 2 : 0 }).format(dollars)
 }
 
 const styles = stylex.create({

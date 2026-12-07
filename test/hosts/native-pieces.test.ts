@@ -12,6 +12,8 @@ import { TextField, type TextFieldOptions } from "../../src/native/TextField.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { SheetOptions as WebSheetOptions } from "../../src/Sheet.ts"
 import type { SwitchOptions as WebSwitchOptions } from "../../src/Switch.ts"
+import type { TurnFooterOptions as WebTurnFooterOptions } from "../../src/TurnFooter.ts"
+import type { TurnFooterOptions } from "../../src/native/TurnFooter.ts"
 import { role, styleOf, type Accepts, parity } from "./native.ts"
 
 // The native pilot pieces, drawn on the test host: what each says to a screen reader, what a press
@@ -33,6 +35,9 @@ parity<Accepts<SwitchOptions<never>, Omit<WebSwitchOptions<never>, "name" | "val
 parity<Accepts<Omit<TextFieldOptions<never>, "value" | "onChange">, Omit<WebFieldOptions, "id" | "layout" | "group" | "labelStyle" | "style" | "status" | "reserveError">>>(true)
 // a phone opens its own sheet from a press, needs no direction for a swipe, and has no keyboard map or StyleX
 parity<Accepts<Omit<SheetOptions<never>, "children">, Omit<WebSheetOptions<never, [], []>, "trigger" | "direction" | "onKeyDown" | "style" | "children" | "footer">>>(true)
+
+// the same options on both
+parity<Accepts<TurnFooterOptions<never>, WebTurnFooterOptions<never>>>(true)
 
 // ---- A screen that holds every pilot piece ---------------------------------------------------------
 

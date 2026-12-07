@@ -256,6 +256,14 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ActivityInboxProps",
 		skips: { native: { agentId: "agents reach the browser's inbox; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"changed-files": {
+		title: "Changed Files",
+		core: "src/ChangeSummary.core.ts",
+		views: { native: ["src/native/ChangeSummary.ts"] },
+		props: "ChangeSummaryProps",
+		skips: { native: { id: "the core puts it in the events", agentId: "agents reach the browser's card; a phone has no WebMCP" } },
+	},
+	"turn-footer": { title: "Turn Footer", views: { native: ["src/native/TurnFooter.ts"] } },
 	"ci-checks": {
 		title: "CI Checks",
 		core: "src/Checks.core.ts",

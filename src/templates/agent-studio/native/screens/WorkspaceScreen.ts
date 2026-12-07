@@ -10,6 +10,8 @@ import { Checkpoints } from "../../../../native/Checkpoints.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
+import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
+import { TurnFooter } from "../../../../native/TurnFooter.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -17,12 +19,12 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { changedFiles, chatRunning, fileStats, modelName, running, statusOf, type Turn, type Workspace } from "../../domain/Workspace.ts"
+import { changedFiles, chatRunning, fileStats, modelName, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
-import { cost, statusTone, statusWords, tokens } from "../words.ts"
+import { statusTone, statusWords } from "../words.ts"
 
 // One workspace on a phone, pushed over the list: its chat with the agent, then the files it
 // changed, its pull request's checks and its terminal, one at a time under tabs. The chat answers
@@ -68,7 +70,6 @@ const styles = themed((t) => ({
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	answer: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
-	foot: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queued: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
@@ -134,10 +135,22 @@ export const WorkspaceScreen = Native.component({
 				...turn.items.map((item) => item._tag === "Text"
 					? h.text.key(item.id).style(s.answer).prop("selectable", true).children(item.body)
 					: ToolCallGroup(h, { key: item.id, props: { id: item.id, calls: item.calls } })),
-				h.text.style(s.foot).prop("accessibilityLiveRegion", turn.state === "running" ? "polite" : "none").children(
-					turn.state === "running" ? "Working…"
-						: [modelName(turn.model), `${tokens(turn.tokens)} tokens`, cost(turn.cost), turn.state === "stopped" ? "Stopped" : turn.state === "failed" ? "Failed" : ""].filter((x) => x !== "").join(" · "),
-				),
+				turn.state !== "running" && turnFiles(turn).length > 0 && ChangeSummary(h, {
+					key: `${turn.id}:changes`,
+					props: { id: `${w.id}:${turn.id}`, files: turnFiles(turn) },
+					onEmit: only({
+						RequestedReview: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
+						RequestedOpen: () => WorkspaceScreenMessage.PickedPane({ pane: "changes" }),
+					}),
+				}),
+				TurnFooter(h, {
+					key: `${w.id}:${turn.id}`,
+					elapsed: Math.max(0, Date.parse(turn.endedAt ?? h.props.now) - Date.parse(turn.startedAt)),
+					at: turn.endedAt ?? undefined,
+					state: turn.state,
+					model: modelName(turn.model),
+					...(turn.tokens > 0 ? { tokens: turn.tokens, cost: turn.cost } : {}),
+				}),
 			)
 
 		const gate = w.gate

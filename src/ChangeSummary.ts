@@ -1,16 +1,16 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { formatCount, formatNumber, middleTruncate } from "./domain/Format.ts"
+import { formatCount, formatNumber } from "./domain/Format.ts"
+import { byChange, can, ChangeSummaryLogic, ChangeSummaryMessage, type ChangeSummaryModel, type ChangeSummaryProps, splitPath } from "./ChangeSummary.core.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { countLabel, labels, localeOf } from "./Locale.ts"
 import { changeSummaryLabels } from "./locale/en/changeSummary.ts"
 
 const { t } = labels(changeSummaryLabels)
@@ -23,51 +23,7 @@ const { t } = labels(changeSummaryLabels)
 //
 //   ChangeSummary(h, { key: turn.id, props: { id: turn.id, files }, onEmit: { RequestedReview: ..., RequestedOpen: ... } })
 
-export const ChangedFileStat = /* @__PURE__ */ Schema.Struct({
-	path: Schema.String,
-	additions: Schema.Number,
-	deletions: Schema.Number,
-	status: Schema.optional(Schema.Literals(["added", "modified", "removed", "renamed"])),
-	/** the person hasn't looked at this file's change yet */
-	unseen: Schema.optional(Schema.Boolean),
-})
-export type ChangedFileStat = typeof ChangedFileStat.Type
-
-export const ChangeSummaryProps = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	files: Schema.Array(ChangedFileStat),
-	/** files shown before "+N more"; 3 by default */
-	limit: Schema.optional(Schema.Number),
-	/** "Review" by default; leave `can` without "review" for no button */
-	reviewLabel: Schema.optional(Schema.String),
-	/** "review" shows the button; "open" makes each file a button */
-	can: Schema.optional(Schema.Array(Schema.Literals(["review", "open"]))),
-	agentId: Schema.optional(Schema.String),
-	locale: Schema.optional(Schema.String),
-})
-export type ChangeSummaryProps = typeof ChangeSummaryProps.Type
-
-const ChangeSummaryModel = /* @__PURE__ */ Schema.Struct({ expanded: Schema.Boolean })
-type ChangeSummaryModel = typeof ChangeSummaryModel.Type
-
-const ChangeSummaryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedReview: {},
-	ClickedFile: { path: Schema.String },
-	ClickedMore: {},
-})
-
-export const ChangeSummaryEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** review the whole change */
-	RequestedReview: { id: Schema.String },
-	/** open one file's change */
-	RequestedOpen: { id: Schema.String, path: Schema.String },
-})
-
-const can = (props: ChangeSummaryProps, what: "review" | "open") => (props.can ?? ["review", "open"]).includes(what)
-
-/** The files, most changed first; ties keep their order. */
-export const byChange = (files: ReadonlyArray<ChangedFileStat>) =>
-	files.map((f, i) => ({ f, i })).sort((a, b) => (b.f.additions + b.f.deletions) - (a.f.additions + a.f.deletions) || a.i - b.i).map(({ f }) => f)
+export { byChange, ChangedFileStat, ChangeSummaryEvents, ChangeSummaryLogic, ChangeSummaryProps, splitPath } from "./ChangeSummary.core.ts"
 
 const ChangeSummaryAgent = Agent.contract({
 	component: "ChangeSummary",
@@ -174,27 +130,8 @@ const FileGlyph = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M4 2.5h5.5l2.5 2.5v8.5H4zM8 6.5v4M6 8.5h4", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w130) }),
 	)
 
-/** "src/api/" and "client.ts", with the middle of a long folder cut. */
-export const splitPath = (path: string) => {
-	const at = path.lastIndexOf("/")
-	return at < 0 ? { dir: "", name: path } : { dir: middleTruncate(path.slice(0, at + 1), 40), name: path.slice(at + 1) }
-}
-
-export const ChangeSummary = /* @__PURE__ */ Html.component({
-	name: "ChangeSummary",
-	props: ChangeSummaryProps,
-	model: ChangeSummaryModel,
-	message: ChangeSummaryMessage,
-	events: ChangeSummaryEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ expanded: false }),
+export const ChangeSummary = /* @__PURE__ */ Html.component(ChangeSummaryLogic).make({
 	subscriptions: ($) => [ChangeSummaryAgent($)],
-	update: {
-		ClickedReview: ($) => (can($.props, "review") ? $.emit(ChangeSummaryEvents.RequestedReview({ id: $.props.id })) : $.model),
-		ClickedFile: ($, { path }) => (can($.props, "open") && $.props.files.some((f) => f.path === path) ? $.emit(ChangeSummaryEvents.RequestedOpen({ id: $.props.id, path })) : $.model),
-		ClickedMore: ($) => $.evolve({ expanded: (e) => !e }),
-	},
 	view: (h, model) => {
 		const props = h.props
 		const locale = localeOf(h, props.locale)

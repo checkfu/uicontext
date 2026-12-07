@@ -287,3 +287,22 @@ export type Budget = typeof Budget.Type
 
 /** The sample plan's monthly budget. */
 export const sampleBudget: Budget = { dollars: 400, period: "this month", resets: "Resets Jan 1", atLimit: "At the budget, new turns wait until it resets. Running turns finish." }
+
+/** The files a turn changed, from its edit and create calls, summed per path. */
+export const turnFiles = (turn: Turn) => {
+	const byPath = new Map<string, { path: string; additions: number; deletions: number; status: "added" | "modified" }>()
+	for (const item of turn.items) {
+		if (item._tag !== "Tools") continue
+		for (const c of item.calls) {
+			if ((c.kind !== "edit" && c.kind !== "create") || c.status !== "succeeded") continue
+			const known = byPath.get(c.target)
+			byPath.set(c.target, {
+				path: c.target,
+				additions: (known?.additions ?? 0) + (c.additions ?? 0),
+				deletions: (known?.deletions ?? 0) + (c.deletions ?? 0),
+				status: known?.status ?? (c.kind === "create" ? "added" : "modified"),
+			})
+		}
+	}
+	return [...byPath.values()]
+}

@@ -32,6 +32,8 @@ import { SkillLibrary } from "../../src/native/Skills.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
 import { Checks } from "../../src/native/Checks.ts"
 import { ToolCallGroup } from "../../src/native/ToolCallGroup.ts"
+import { ChangeSummary } from "../../src/native/ChangeSummary.ts"
+import { TurnFooter } from "../../src/native/TurnFooter.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -923,6 +925,23 @@ export const demos: Readonly<Record<string, Demo>> = {
 				],
 			},
 		},
+	})),
+	"changed-files": padded((h) => ChangeSummary(h, { props: { id: "turn-3", files: [
+				{ path: "src/webhooks/send.ts", additions: 24, deletions: 9 },
+				{ path: "src/webhooks/retry.ts", additions: 61, deletions: 0, status: "added" },
+				{ path: "test/webhooks/send.test.ts", additions: 18, deletions: 2, unseen: true },
+				{ path: "src/config/defaults.ts", additions: 2, deletions: 1 },
+				{ path: "README.md", additions: 4, deletions: 0 },
+			] } })),
+	"turn-footer": padded((h) => TurnFooter(h, {
+		key: "turn-3", elapsed: 134_000, at: "2026-12-07T09:41:00.000Z", timeZone: "UTC", model: "Large", tokens: 48_200, cost: 0.86,
+		files: [
+			{ path: "src/webhooks/send.ts", additions: 24, deletions: 9 },
+			{ path: "src/webhooks/retry.ts", additions: 61, deletions: 0, status: "added" },
+			{ path: "test/webhooks/send.test.ts", additions: 18, deletions: 2, unseen: true },
+			{ path: "src/config/defaults.ts", additions: 2, deletions: 1 },
+			{ path: "README.md", additions: 4, deletions: 0 },
+		],
 	})),
 	"ci-checks": padded((h) => Checks(h, {
 		props: {
