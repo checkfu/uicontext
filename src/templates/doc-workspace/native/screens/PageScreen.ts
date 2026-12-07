@@ -94,7 +94,7 @@ const styles = themed((t) => ({
 	title: { ...t.type.section, fontSize: t.font.xl + 6, lineHeight: t.font.xl + 14, color: t.color.fg },
 	untitled: { color: t.color.faint },
 	trust: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
-	trustText: { ...t.type.meta, color: t.color.muted },
+	trustText: { ...t.type.meta, flexShrink: 1, minWidth: 0, color: t.color.muted },
 	tools: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	section: { gap: t.space.xs },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
@@ -242,7 +242,8 @@ export const PageScreen = Native.component({
 							state === "none" ? null : verificationLabel(page.verification, now),
 							page.owner === undefined ? null : `Owner ${nameOf(page.owner)}`,
 							`Edited ${since(editedAt, now)}`,
-						].filter((x) => x !== null).join(" · ")),
+						// each part kept whole, so a narrow screen breaks the line between them
+						].filter((x) => x !== null).map((x) => x.replaceAll(" ", "\u00a0")).join(" · ")),
 					),
 					h.view.style(s.tools).children(
 						Button(h, { label: favorite ? "Starred" : "Star", size: "sm", emphasis: favorite ? "soft" : "outline", icon: Icon(h, "star", { size: 14, color: favorite ? theme.color.warning : theme.color.muted }), onPress: PageMessage.PressedFavorite({ favorite: !favorite }) }),

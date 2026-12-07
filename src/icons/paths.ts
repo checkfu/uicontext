@@ -37,7 +37,7 @@ export const iconPaths = {
 	forward: "M9 18l6-6-6-6",
 	panel: "M3 4h18v16H3zM15 4v16",
 	flag: "M5 21V4m0 0h11l-2 4 2 4H5",
-	more: "M5 12h.01M12 12h.01M19 12h.01",
+	more: "M4 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0Zm7 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0Zm7 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0Z",
 	chevronDown: "m6 9 6 6 6-6",
 	mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3",
 	pause: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM10 9v6m4-6v6",
