@@ -102,6 +102,9 @@ const appTargets: Readonly<Record<string, string>> = {
 	"registry/app-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
 	"registry/app-setup/base.css": "~/src/base.css",
 	"registry/app-setup/uicontext-lock.ts": "~/scripts/uicontext-lock.ts",
+	"registry/native-setup/index.js": "~/index.js",
+	"registry/native-setup/metro.config.mjs": "~/metro.config.mjs",
+	"registry/native-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
 }
 const targetFor = (file: string) =>
 	appTargets[file] ??
@@ -225,12 +228,23 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", sourceFiles, { standalone: true }))
 	// A piece that runs beyond the browser installs its core alone, or with one host's view (scripts/hosts.ts).
 	for (const [name, { title, core, views }] of Object.entries(multiHost)) {
-		items.push(makeItem(`${name}-core`, `${title} core`, `The ${title.toLowerCase()}'s Model, messages and update, with no host: write a view for any host.`, [core]))
+		if (core !== undefined) {
+			items.push(makeItem(`${name}-core`, `${title} core`, `The ${title.toLowerCase()}'s Model, messages and update, with no host: write a view for any host.`, [core]))
+		}
 		for (const [host, files] of Object.entries(views)) {
 			const where = hostTitles[host as keyof typeof hostTitles]
-			items.push(makeItem(`${name}-${host}`, `${title} for the ${where}`, `The ${title.toLowerCase()} on the ${where} host: its core and a ${where} view.`, [core, ...files]))
+			const what = core === undefined ? `the ${where} view, in the browser's options and tokens` : `its core and a ${where} view`
+			items.push(makeItem(`${name}-${host}`, `${title} for the ${where}`, `The ${title.toLowerCase()} on the ${where} host: ${what}.`, [...(core === undefined ? [] : [core]), ...files]))
 		}
 	}
+	// An Expo app's start: Metro set up for Effect UI, an entry that mounts without React, and a first
+	// screen in the theme. The app's own Expo template brings expo, react and react-native.
+	items.push(makeItem("native-setup", "Native Setup", "Metro set up for Effect UI in an Expo app, an entry that mounts without React, and a first screen in the theme.", [
+		"registry/native-setup/index.js",
+		"registry/native-setup/metro.config.mjs",
+		"registry/native-setup/tsconfig.uicontext.json",
+		"src/native/Starter.ts",
+	]))
 	// Blocks and templates are items too: the CLI asks for a components.json (and then Tailwind) before
 	// it adds a registry:block, which an app set up from the installation guide doesn't have.
 	items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>

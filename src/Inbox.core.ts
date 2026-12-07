@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { Actor } from "./domain/Actor.ts"
 import { Glyph } from "./domain/Glyph.ts"
 import { localeSource } from "./locale/key.ts"
+import { themeSource } from "./theme/key.ts"
 
 // The inbox's core: which rows each view shows, and what each key, click or agent action asks the
 // app for. It runs on any host. The browser draws it as a list of links (./Inbox.ts), the terminal as
@@ -169,7 +170,8 @@ const InboxDefinition = Component.define({
 	model: InboxModel,
 	message: InboxCoreMessage,
 	events: InboxEvents,
-	reads: { locale: localeSource },
+	// the browser's styles come from the cascade; native reads the theme its provider shares
+	reads: { locale: localeSource, theme: themeSource },
 	// the browser's inbox places it; the terminal's and the native one's leave it out
 	slots: ["empty"],
 	restore: (model) => ({ ...model, snoozing: null }),

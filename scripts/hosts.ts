@@ -1,6 +1,8 @@
-// Pieces that run beyond the browser. Each has a core, `<Piece>.core.ts`, with its Model, messages,
-// update and Commands and no host, and a view per host: the browser's beside the core in src/kit,
-// the terminal's in src/tui and native's in src/native. The registry installs them as
+// Pieces that run beyond the browser. A stateful piece has a core, `<Piece>.core.ts`, with its Model,
+// messages, update and Commands and no host, and a view per host: the browser's beside the core in
+// src, the terminal's in src/tui and native's in src/native. A stateless piece has no core: its
+// native view takes the browser one's options, less what only a browser has, and draws the same
+// tokens (test/hosts/native-pieces.test.ts holds it to that). The registry installs them as
 //
 //   <name>-core     the core alone, to write a view for another host
 //   <name>-tui      the core and the terminal view
@@ -12,8 +14,13 @@ type Host = "tui" | "native"
 
 export interface MultiHostPiece {
 	readonly title: string
-	readonly core: string
+	/** the host-free Model, messages and update; none for a stateless piece */
+	readonly core?: string
 	readonly views: Readonly<Partial<Record<Host, readonly string[]>>>
+	/** the core's props schema, by its export name, so a host that skips a prop has to say so */
+	readonly props?: string
+	/** props a host's view doesn't use yet, with why */
+	readonly skips?: Readonly<Partial<Record<Host, Readonly<Record<string, string>>>>>
 }
 
 export const hostTitles: Readonly<Record<Host, string>> = { tui: "terminal", native: "native" }
@@ -28,12 +35,43 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		title: "Inbox",
 		core: "src/Inbox.core.ts",
 		views: { tui: ["src/tui/Inbox.ts"], native: ["src/native/Inbox.ts"] },
+		props: "InboxProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's inbox; a phone has no agent transport yet",
+				snoozeChoices: "snoozing waits for a native menu",
+				loading: "placeholder rows wait for a native skeleton",
+				density: "rows are touch-sized on a phone",
+			},
+		},
 	},
 	composer: {
 		title: "Composer",
 		core: "src/Composer.core.ts",
 		views: { tui: ["src/tui/Composer.ts", "src/tui/Conversation.ts"] },
 	},
+	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
+	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
+	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },
+	sheet: { title: "Sheet", views: { native: ["src/native/Sheet.ts"] } },
+}
+
+/** Files every native piece draws with, installed with each: the theme and its generated values. */
+export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts"]
+
+/**
+ * Pieces that only mean something in a browser, with why. Every other catalog piece gets a native
+ * view in time.
+ */
+export const webOnly: Readonly<Record<string, string>> = {
+	"app-setup": "the browser's build setup; native-setup is the phone's",
+	"cookie-consent": "an app asks for tracking through the platform, not a banner",
+	kbd: "a phone has no hardware keyboard to show keys for",
+	"key-hints": "a phone has no hardware keyboard to show keys for",
+	"page-keys": "a phone has no hardware keyboard to map",
+	"shortcut-editor": "a phone has no hardware keyboard to map",
+	menubar: "a phone has no menu bar",
+	"hover-card": "a phone has no hover",
 }
 
 /** Folders whose files load only on their host: the browser's "all" item leaves them out. */

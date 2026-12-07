@@ -13,6 +13,7 @@ import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
 import { Scrollspy } from "./Motion.ts"
 import { whenInstead } from "../../scripts/catalog.ts"
+import { multiHost } from "../../scripts/hosts.ts"
 import { PageActions } from "./PageActions.ts"
 import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
@@ -164,6 +165,11 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 				h.div.attrs({ id: "installation", class: "install-row" }).children(
 					ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
 					h.a.attrs({ href: sourceHref(item.sources[0] ?? ""), class: "source-link", "data-copy-skip": "" }).children("Source", Icon(h, "diagonal", 13)),
+				),
+				// a piece with a React Native view installs it by its own name
+				multiHost[item.slug]?.views.native === undefined ? null : h.div.attrs({ class: "install-row" }).children(
+					h.span.attr("class", "install-host").children("Native"),
+					ComponentReference(h, { key: `${item.slug}-native:install`, props: { slug: `${item.slug}-native`, part: "install" }, fallback }),
 				),
 			],
 		}),

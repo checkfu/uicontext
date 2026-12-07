@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 import { InboxCoreMessage, InboxEvents, type InboxItem, InboxLogic, type InboxProps } from "../../src/Inbox.core.ts"
 import { Inbox as NativeInbox } from "../../src/native/Inbox.ts"
 import { Inbox as TuiInbox } from "../../src/tui/Inbox.ts"
+import { role } from "./native.ts"
 
 const row = (n: number, extra: Partial<InboxItem> = {}): InboxItem => ({
 	id: `n${n}`,
@@ -73,6 +74,21 @@ describe("inbox on native", () => {
 				yield* play.expect(Locator.text("Unread 1")).toExist()
 				yield* play.fire(Locator.text("ENG-2  Issue 2"), "press", { x: 0, y: 0 })
 				expect(play.root.model()?.focus).toBe("n2")
+				yield* play.fire(role("button", { name: "Done" }).pipe(Locator.inside(Locator.testId("inbox-row-n2"))), "press", { x: 0, y: 0 })
+				expect(play.root.model()?.focus).toBe("n3")
+			}),
+		))
+
+	it("reads each row as one sentence, and shows a waiting row's answers as buttons", () =>
+		run(
+			Effect.gen(function* () {
+				const waiting = row(4, { needsYou: true, actions: [{ id: "allow", label: "Allow", tone: "accent" }, { id: "deny", label: "Deny" }] })
+				const play = yield* Play.make(NativeInbox, { ...props, items: [waiting, ...props.items] })
+				yield* play.expect(role("button", { name: "ENG-4 Issue 4. Needs you. Change 4" })).toExist()
+				yield* play.expect(role("button", { name: "ENG-1 Issue 1. Change 1. Unread" })).toExist()
+				yield* play.fire(role("button", { name: "Allow" }), "press", { x: 0, y: 0 })
+				yield* play.fire(role("tab", { name: "Unread 1" }), "press", { x: 0, y: 0 })
+				expect(play.root.model()?.view).toBe("unread")
 			}),
 		))
 })

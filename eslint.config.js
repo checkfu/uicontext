@@ -176,6 +176,12 @@ const CLOCK = {
 
 // Components that name sides by reading direction hold in right-to-left languages. Where a physical
 // side is meant (a chart's x axis, canvas coordinates), disable the rule on that line and say why.
+// Native styles name sides the same way: React Native flips start and end in right-to-left text.
+const NATIVE_SIDES = {
+	selector: "CallExpression[callee.name='themed'] Property[key.name=/^(left|right|(margin|padding)(Left|Right)|border(Left|Right)(Width|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
+	message: "Name the side by reading direction: start/end, marginStart/End, paddingStart/End, borderStartWidth, borderTopStartRadius and kin.",
+}
+
 const READING_SIDES = [{
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
 	message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
@@ -549,6 +555,10 @@ export default [
 		// terminal and native renderers style through their own `.style()`
 		files: ["src/tui/**/*.ts", "src/native/**/*.ts"],
 		rules: { "styles/no-style-call": "off" },
+	},
+	{
+		files: ["src/native/**/*.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, NATIVE_SIDES] },
 	},
 	{
 		files: ["src/**/*.ts"],

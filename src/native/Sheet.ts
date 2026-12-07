@@ -1,0 +1,120 @@
+import { Modal } from "@effect/ui-native/kit/Modal"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { SafeArea } from "@effect/ui-native/kit/SafeArea"
+import type * as Native from "@effect/ui-native/Native"
+import { labels } from "../locale/labels.ts"
+import { sheetLabels } from "../locale/en/sheet.ts"
+import { alpha, themed, themeOf } from "./Theme.ts"
+
+const { t } = labels(sheetLabels)
+
+// Sheet on a phone: a panel over the screen, from the bottom (the default) or an edge, in a native
+// modal window. Back on Android, a press on the dimmed screen and the close button ask to close. The
+// caller owns whether it's open: pass `open`, and store what `onOpenChange` asks for.
+//
+//   Sheet(h, { open: model.filters, title: "Filters", onOpenChange: (open) => Msg.ChangedFilters({ open }),
+//     children: [...], footer: [...] })
+
+/** `right` and `left` are `end` and `start` in a left-to-right language. */
+export type SheetSide = "end" | "start" | "bottom" | "right" | "left"
+
+export interface SheetOptions<M> {
+	/** names the sheet among others in the same view; needed for more than one */
+	readonly key?: string
+	/** whether the sheet shows; the caller keeps it */
+	readonly open: boolean
+	/** the edge it comes in from; the bottom by default, the way phones show sheets */
+	readonly side?: SheetSide
+	/** the width of a side sheet, as a share of the screen */
+	readonly size?: "sm" | "md" | "lg"
+	/** the sheet's heading and accessible name */
+	readonly title: string
+	/** a sentence under the heading */
+	readonly description?: string
+	/** a request to close (Back, a press outside, the close button): the Model decides */
+	readonly onOpenChange: (open: boolean) => M | undefined
+	/** the sheet's body */
+	readonly children: Native.NoTextInput<M, unknown>
+	/** actions at the bottom, the primary one last */
+	readonly footer?: Native.NoTextInput<M, unknown>
+}
+
+const widths = { sm: "70%", md: "85%", lg: "100%" } as const
+
+const styles = themed((t) => ({
+	frame: { flex: 1 },
+	scrim: { position: "absolute", inset: 0, backgroundColor: alpha("#000000", 0.4) },
+	bottom: { flex: 1, justifyContent: "flex-end" },
+	side: { flex: 1, flexDirection: "row" },
+	sideEnd: { justifyContent: "flex-end" },
+	panel: {
+		backgroundColor: t.color.overlay,
+		...t.shadow.modal,
+	},
+	panelBottom: { maxHeight: "90%", borderTopStartRadius: t.corner.modal, borderTopEndRadius: t.corner.modal, borderCurve: "continuous" },
+	panelSide: { height: "100%", flexDirection: "column" },
+	handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: t.space.sm, backgroundColor: t.color.lineStrong },
+	header: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.md },
+	headings: { flex: 1, minWidth: 0, gap: t.space.xxs, paddingTop: t.space.sm },
+	title: { ...t.type.section, color: t.color.fg },
+	description: { ...t.type.body, color: t.color.muted },
+	close: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control, marginEnd: -t.space.sm },
+	closePressed: { backgroundColor: t.color.hover },
+	x: { fontSize: t.font.xl, lineHeight: t.font.xl + 2, color: t.color.muted },
+	scrollBottom: { flexGrow: 0, flexShrink: 1 },
+	scrollSide: { flex: 1 },
+	body: { paddingHorizontal: t.space.xl, paddingBottom: t.space.lg, gap: t.space.lg },
+	footer: {
+		flexDirection: "row",
+		justifyContent: "flex-end",
+		gap: t.space.md,
+		paddingHorizontal: t.space.xl,
+		paddingVertical: t.space.lg,
+		borderTopWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+	},
+} as const))
+
+export const Sheet = <M>(h: Native.H<M>, options: SheetOptions<M>) => {
+	if (!options.open) return null
+	const s = styles(themeOf(h))
+	const side = options.side === "right" ? "end" : options.side === "left" ? "start" : (options.side ?? "bottom")
+	const close = options.onOpenChange(false)
+	const scrim = Pressable(h, close === undefined ? {} : { onPress: close })
+		.style(s.scrim)
+		.prop("accessibilityLabel", t(h, "sheet.close"))
+		.prop("importantForAccessibility", "no")
+	const panel = h.view
+		.style({ ...s.panel, ...(side === "bottom" ? s.panelBottom : { ...s.panelSide, width: widths[options.size ?? "md"] }) })
+		.prop("accessibilityViewIsModal", true)
+		.prop("accessibilityLabel", options.title)
+		.children(
+			SafeArea(h).style(side === "bottom" ? s.scrollBottom : s.scrollSide).children(
+				side === "bottom" && h.view.style(s.handle).prop("importantForAccessibility", "no"),
+				h.view.style(s.header).children(
+					h.view.style(s.headings).children(
+						h.text.style(s.title).prop("role", "heading").children(options.title),
+						options.description !== undefined && h.text.style(s.description).children(options.description),
+					),
+					Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { pressedStyle: s.closePressed, hitSlop: 4 } })
+						.style(s.close)
+						.prop("role", "button")
+						.prop("accessibilityLabel", t(h, "sheet.close"))
+						.children(h.text.style(s.x).prop("importantForAccessibility", "no").children("✕")),
+				),
+				h.scroll.style(side === "bottom" ? s.scrollBottom : s.scrollSide).keyboardShouldPersistTaps("handled").contentContainerStyle(s.body).children(options.children),
+				options.footer !== undefined && h.view.style(s.footer).children(options.footer),
+			),
+		)
+	const modal = Modal(h, {
+		onRequestClose: () => options.onOpenChange(false),
+		transparent: true,
+		animationType: side === "bottom" ? "slide" : "fade",
+		statusBarTranslucent: true,
+	}).children(
+		h.view
+			.style(s.frame)
+			.children(scrim, h.view.style({ ...(side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) }).prop("pointerEvents", "box-none").children(panel)),
+	)
+	return options.key === undefined ? modal : modal.key(options.key)
+}

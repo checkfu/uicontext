@@ -427,3 +427,152 @@ for (const mode of ["light", "dark"] as const) {
 		writeFileSync(join(dist, `${name}.${mode}.tokens.json`), JSON.stringify(dtcg(mode, name), null, "\t") + "\n")
 	}
 }
+
+// ---- Native: every design language as the values React Native's styles take ----------------------
+//
+// Lengths are numbers, durations milliseconds, curves four numbers and colors [light, dark] pairs that
+// the native theme picks from by scheme. A phone is a coarse pointer, so control and row heights take
+// the touch target, as the browser's do under `pointer: coarse`.
+
+const px = (value: string, base = 16) => {
+	const match = /^(-?[\d.]+)(px|rem|em)?$/u.exec(value.trim())
+	if (match === null) throw new Error(`Expected a length, received ${value}`)
+	const n = Number(match[1])
+	return match[2] === "rem" || match[2] === "em" ? n * base : n
+}
+
+const ms = (value: string) => {
+	const match = /^([\d.]+)(ms|s)$/u.exec(value)
+	if (match === null) throw new Error(`Invalid duration: ${value}`)
+	return match[2] === "s" ? Number(match[1]) * 1000 : Number(match[1])
+}
+
+/** A shadow's drop, the layer with the most blur: React Native draws one shadow, not a ring and a drop. */
+const nativeShadow = (css: string) => {
+	const layers = parseShadow(css)
+	const drop = layers.reduce((best, l) => (px(l.blur) > px(best.blur) ? l : best), layers[0]!)
+	return { color: hex(drop.rgb), opacity: Number(drop.alpha), radius: px(drop.blur) / 2, offsetY: px(drop.offsetY) }
+}
+
+/** A value as TypeScript source that keeps numbers and arrays: short ones on one line. */
+const data = (value: unknown, depth = 0): string => {
+	if (value === null || typeof value !== "object") return JSON.stringify(value)
+	const entries = Array.isArray(value)
+		? value.map((v) => data(v, depth + 1))
+		: Object.entries(value).map(([k, v]) => `${/^[a-zA-Z]\w*$/u.test(k) ? k : lit(k)}: ${data(v, depth + 1)}`)
+	const [open, close] = Array.isArray(value) ? ["[", "]"] : ["{ ", " }"]
+	const inline = Array.isArray(value) ? `[${entries.join(", ")}]` : `${open}${entries.join(", ")}${close}`
+	if (inline.length <= 110 && !inline.includes("\n")) return inline
+	const pad = "\t".repeat(depth + 1)
+	return `${open.trim()}\n${entries.map((e) => `${pad}${e},`).join("\n")}\n${"\t".repeat(depth)}${close.trim()}`
+}
+
+const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
+	const values = roleValues(name)
+	const theme = name === "default" ? undefined : (themes[name] as unknown as Readonly<Record<string, Readonly<Record<string, string | Pair>> | undefined>>)
+	const group = <G extends Record<string, string | Pair>>(key: string, base: G) => ({ ...base, ...(theme?.[key] as Partial<G> | undefined) })
+	const pairs = (g: Record<string, string | Pair>) =>
+		Object.fromEntries(Object.entries(g).filter(([, v]) => isPair(v)).map(([k, v]) => [k, [(v as Pair).light, (v as Pair).dark]]))
+	const numbers = (g: Record<string, string>) => Object.fromEntries(Object.entries(g).map(([k, v]) => [k, px(v)]))
+	const font = group("font", semantic.font)
+	const touch = (k: string, v: string) => ((touchRoles.density as ReadonlyArray<string>).includes(k) ? Math.max(px(v), px(touchTarget)) : px(v))
+	const motionOf = (m: Record<string, string>) =>
+		Object.fromEntries(
+			Object.entries(m).map(([k, v]) =>
+				[k, k.startsWith("ease") ? cubicBezier(v).$value : k === "press" || k === "pop" ? Number(v) : k === "shift" ? px(v) : ms(v)],
+			),
+		)
+	const { blur: _blur, opacity, ...shadows } = values.elevation
+	return {
+		color: pairs(name === "default" ? semantic.color : themes[name].color),
+		status: pairs(group("status", semantic.status)),
+		priority: pairs(group("priority", semantic.priority)),
+		choice: pairs(group("choice", semantic.choice)),
+		signal: pairs(values.signal),
+		font: numbers(Object.fromEntries(Object.entries(font).filter(([k]) => k !== "sans" && k !== "mono")) as Record<string, string>),
+		space: numbers(group("space", semantic.space)),
+		typography: Object.fromEntries(
+			typeRoles.map((role) => {
+				const r = values.typography[role]
+				const size = px(r.size)
+				return [role, {
+					family: r.family,
+					size,
+					weight: r.weight,
+					lineHeight: /px$/u.test(r.lineHeight) ? px(r.lineHeight) : Math.round(Number(r.lineHeight) * size),
+					tracking: px(r.tracking, size),
+				}]
+			}),
+		),
+		weight: values.weight,
+		stroke: numbers(values.stroke),
+		corner: numbers(values.corner),
+		elevation: {
+			...Object.fromEntries(Object.entries(shadows).map(([k, v]) => [k, [nativeShadow((v as Pair).light), nativeShadow((v as Pair).dark)]])),
+			opacity: Number(opacity),
+		},
+		density: Object.fromEntries(Object.entries(values.density).map(([k, v]) => [k, touch(k, v)])),
+		icon: numbers(values.icon),
+		motion: motionOf(values.motion),
+	}
+}
+
+writeFileSync(
+	join(root, "src/native/tokens.ts"),
+	header +
+		`
+// Every design language as React Native style values: lengths in points, durations in milliseconds,
+// curves as four numbers, and colors as [light, dark] pairs. ./Theme.ts picks one language and scheme
+// and hands pieces plain values; nothing here is read by a piece directly.
+
+/** A color in the light and the dark scheme. */
+export type Pair = readonly [light: string, dark: string]
+
+/** The drop of a shadow, as React Native draws it. */
+export interface Shadow {
+	readonly color: string
+	readonly opacity: number
+	readonly radius: number
+	readonly offsetY: number
+}
+
+export type TypeRoleName = ${typeRoles.map(lit).join(" | ")}
+
+export interface TypeRole {
+	readonly family: "sans" | "mono" | "serif"
+	readonly size: number
+	readonly weight: "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900"
+	readonly lineHeight: number
+	readonly tracking: number
+}
+
+type Of<K extends string, V> = { readonly [P in K]: V }
+
+export interface NativeLanguage {
+	readonly color: Of<${Object.keys(semantic.color).map(lit).join(" | ")}, Pair>
+	readonly status: Of<${Object.keys(semantic.status).map(lit).join(" | ")}, Pair>
+	readonly priority: Of<${Object.keys(semantic.priority).map(lit).join(" | ")}, Pair>
+	readonly choice: Of<${Object.keys(semantic.choice).map(lit).join(" | ")}, Pair>
+	readonly signal: Of<${Object.keys(roles.signal).map(lit).join(" | ")}, Pair>
+	readonly font: Of<${Object.keys(semantic.font).filter((k) => k !== "sans" && k !== "mono").map(lit).join(" | ")}, number>
+	readonly space: Of<${Object.keys(semantic.space).map(lit).join(" | ")}, number>
+	readonly typography: Of<TypeRoleName, TypeRole>
+	readonly weight: Of<${Object.keys(roles.weight).map(lit).join(" | ")}, TypeRole["weight"]>
+	readonly stroke: Of<${Object.keys(roles.stroke).map(lit).join(" | ")}, number>
+	readonly corner: Of<${Object.keys(roles.corner).map(lit).join(" | ")}, number>
+	readonly elevation: Of<${Object.keys(roles.elevation).filter((k) => k !== "blur" && k !== "opacity").map(lit).join(" | ")}, readonly [Shadow, Shadow]> & { readonly opacity: number }
+	readonly density: Of<${Object.keys(roles.density).map(lit).join(" | ")}, number>
+	readonly icon: Of<${Object.keys(roles.icon).map(lit).join(" | ")}, number>
+	readonly motion: Of<${Object.keys(roles.motion).filter((k) => !k.startsWith("ease")).map(lit).join(" | ")}, number> & Of<${Object.keys(roles.motion).filter((k) => k.startsWith("ease")).map(lit).join(" | ")}, readonly [number, number, number, number]>
+}
+
+/** What reduced motion keeps: fades keep their timing; travel and growth drop out. */
+export const reducedMotion = { move: 0, press: 1, pop: 1, shift: 0 } as const
+
+export type LanguageName = "default" | ${themeNames.map(lit).join(" | ")}
+
+export const languages: { readonly [K in LanguageName]: NativeLanguage } = {
+${(["default", ...themeNames] as const).map((name) => `\t${name}: ${data(nativeLanguage(name), 1)},`).join("\n")}
+}
+`,
+)

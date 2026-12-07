@@ -1,0 +1,73 @@
+import { Switch as KitSwitch } from "@effect/ui-native/kit/Switch"
+import type * as Native from "@effect/ui-native/Native"
+import { themed, themeOf } from "./Theme.ts"
+
+// Switch on a phone: the platform's own switch, in the theme's accent, beside its label. It turns a
+// setting on or off at once. The caller owns the value: pass `checked`, store what `onToggle` asks for.
+//
+//   Switch(h, { checked: model.digest, label: "Weekly digest", onToggle: (checked) => Msg.ToggledDigest({ checked }) })
+
+export interface SwitchOptions<M> {
+	/** names the switch among others in the same view; needed for more than one */
+	readonly key?: string
+	/** Whether it's on. The caller keeps it and passes back what `onToggle` asks for. */
+	readonly checked: boolean
+	/** Can't be pressed, and reads as unavailable. */
+	readonly disabled?: boolean
+	/** Shows the value, but a press doesn't change it: a setting only an admin can change. */
+	readonly readOnly?: boolean
+	/** The visible label beside the switch. */
+	readonly label?: string
+	/** A sentence under the label. */
+	readonly description?: string
+	/** the accessible name when there's no visible label */
+	readonly ariaLabel?: string
+	/** what a press asks for: the value to store and pass back as `checked` */
+	readonly onToggle: (checked: boolean) => M
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+const styles = themed((t) => ({
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.lg, minHeight: t.density.row },
+	text: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	label: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	description: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.muted },
+	disabled: { opacity: 0.5 },
+} as const))
+
+export const Switch = <M>(h: Native.H<M>, options: SwitchOptions<M>) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const locked = options.disabled === true || options.readOnly === true
+	const control = KitSwitch(h, {
+		props: {
+			checked: options.checked,
+			disabled: locked,
+			trackColor: { true: theme.color.accent, false: theme.color.lineStrong },
+			thumbColor: theme.color.panel,
+			iosBackgroundColor: theme.color.lineStrong,
+		},
+		onToggle: ({ checked }) => options.onToggle(checked),
+	})
+		.prop("role", "switch")
+		.prop("accessibilityLabel", options.label ?? options.ariaLabel)
+		.prop("accessibilityHint", options.description)
+		.prop("testID", options.testID)
+	const row =
+		options.label === undefined
+			? control
+			: h.view.style({ ...s.row, ...(options.disabled === true ? s.disabled : {}) }).children(
+					// the switch says its label and description itself, so the row is one stop for a screen reader
+					h.view
+						.style(s.text)
+						.prop("importantForAccessibility", "no-hide-descendants")
+						.prop("accessibilityElementsHidden", true)
+						.children(
+							h.text.style(s.label).children(options.label),
+							options.description !== undefined && h.text.style(s.description).children(options.description),
+						),
+					control,
+				)
+	return options.key === undefined ? row : row.key(options.key)
+}

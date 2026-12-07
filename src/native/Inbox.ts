@@ -2,6 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { relativeTime } from "../domain/Time.ts"
 import {
+	actionOf,
 	canDone,
 	canRead,
 	InboxCoreMessage,
@@ -10,118 +11,161 @@ import {
 	type InboxView,
 	inboxRows,
 } from "../Inbox.core.ts"
+import { labels, localeRead } from "../locale/labels.ts"
+import { inboxLabels } from "../locale/en/inbox.ts"
+import { Button } from "./Button.ts"
+import { themed, themeOf } from "./Theme.ts"
 
-// The inbox on a phone: the same rows, views and rules as the browser's, as pressable rows. A tap
-// opens a row; Done and Read sit at its end. The views are a segmented row of buttons.
+const { t } = labels(inboxLabels)
 
-const VIEWS: ReadonlyArray<readonly [InboxView, string]> = [
-	["all", "All"],
-	["unread", "Unread"],
-	["snoozed", "Snoozed"],
+// The inbox on a phone: the same rows, views and rules as the browser's (../Inbox.core.ts), as
+// pressable rows. A tap opens a row; Read and Done sit at its end, and a row waiting on the person
+// shows its answers under it. The views are a row of tabs.
+
+const VIEWS: ReadonlyArray<readonly [InboxView, "inbox.all" | "inbox.unread" | "inbox.snoozed"]> = [
+	["all", "inbox.all"],
+	["unread", "inbox.unread"],
+	["snoozed", "inbox.snoozed"],
 ]
 
-const ink = "#18181b"
-const muted = "#71717a"
-const line = "#e4e4e7"
-const accent = "#2563eb"
-const warning = "#b45309"
-
-const styles = {
-	root: { flex: 1, backgroundColor: "white" },
-	tabs: { flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
-	tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, minHeight: 44, justifyContent: "center" },
-	tabOn: { backgroundColor: "#f4f4f5" },
-	row: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 10,
-		minHeight: 56,
-		paddingHorizontal: 16,
-		paddingVertical: 10,
-		borderBottomWidth: 1,
-		borderColor: line,
-	},
-	dot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
-	body: { flex: 1, minWidth: 0 },
-	tool: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
-	empty: { padding: 32, alignItems: "center" },
-	undo: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderTopWidth: 1, borderColor: line },
-} as const
+const styles = themed((t) => ({
+	root: { flex: 1, backgroundColor: t.color.panel },
+	tabs: { flexDirection: "row", gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	tab: { paddingHorizontal: t.space.lg, minHeight: t.density.control, borderRadius: t.corner.pill, justifyContent: "center" },
+	tabOn: { backgroundColor: t.color.selected },
+	tabPressed: { backgroundColor: t.color.hover },
+	tabText: { ...t.type.control, color: t.color.muted },
+	tabTextOn: { color: t.color.fg, fontWeight: t.weight.semibold },
+	item: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: t.density.row + t.space.lg, paddingEnd: t.space.sm, paddingVertical: t.space.md },
+	rowCurrent: { backgroundColor: t.color.selected },
+	rowPressed: { backgroundColor: t.color.hover },
+	mark: { width: t.space.xxl + t.space.md, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+	dot: { width: 8, height: 8, borderRadius: 4, borderWidth: t.stroke.control, borderColor: "transparent" },
+	dotOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	dotRead: { borderColor: t.color.lineStrong },
+	body: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	titleRow: { flexDirection: "row", alignItems: "baseline", gap: t.space.md },
+	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0 },
+	titleUnread: { fontWeight: t.weight.semibold },
+	titleClosed: { color: t.color.muted },
+	summary: { ...t.type.body, color: t.color.muted },
+	needs: { color: t.color.warning },
+	time: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm, paddingStart: t.space.xxl + t.space.md + t.space.xs, paddingEnd: t.space.xl, paddingBottom: t.space.md },
+	empty: { padding: t.space.xxl * 2, alignItems: "center" },
+	emptyText: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted, textAlign: "center" },
+	undo: { flexDirection: "row", alignItems: "center", gap: t.space.lg, paddingStart: t.space.xl, paddingEnd: t.space.sm, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	undoText: { ...t.type.body, flex: 1, color: t.color.fg },
+} as const))
 
 export const Inbox = Native.component(InboxLogic).make({
 	view: (h, model) => {
 		const props = h.props
+		const s = styles(themeOf(h))
 		const rows = inboxRows(props.items, model.view, props.now)
 		const unread = inboxRows(props.items, "all", props.now).filter((i) => !i.read).length
+		const locale = props.locale ?? localeRead(h)?.locale
+		const timeZone = props.timeZone ?? localeRead(h)?.timeZone
 
 		const row = (item: InboxItem) => {
 			const closed = item.closed !== undefined
-			return Pressable(h, {
-				onPress: InboxCoreMessage.ClickedOpen({ item: item.id }),
-				props: { pressedStyle: { backgroundColor: "#f4f4f5" } },
-			})
+			const needs = item.needsYou === true && !closed
+			const record = `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}`
+			const head = needs ? t(h, "inbox.recordNeedsYou", { record }) : record
+			const said = t(h, "inbox.recordWhy", { record: head, why: item.closed ?? item.summary })
+			const answers = (item.actions ?? []).filter((a) => actionOf(props, item.id, a.id) !== undefined)
+			return h.view
 				.key(item.id)
-				.style(styles.row)
-				.prop("accessibilityLabel", `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}. ${item.closed ?? item.summary}${item.read ? "" : ". Unread"}`)
+				.style(s.item)
 				.children(
-					h.view.style({ ...styles.dot, backgroundColor: item.read ? "transparent" : accent }),
-					h.view.style(styles.body).children(
-						h.text
-							.style({ fontSize: 16, fontWeight: item.read ? "normal" : "600", color: closed ? muted : ink })
-							.prop("numberOfLines", 1)
-							.children(item.prefix === undefined ? item.title : `${item.prefix}  ${item.title}`),
-						h.text
-							.style({ fontSize: 14, color: item.needsYou === true && !closed ? warning : muted })
-							.prop("numberOfLines", 1)
-							.children(item.needsYou === true && !closed ? `Needs you · ${item.summary}` : (item.closed ?? item.summary)),
-					),
-					h.text.style({ fontSize: 13, color: muted, fontVariant: ["tabular-nums"] }).children(relativeTime(item.at, props.now, props)),
-					canRead(props) &&
-						Pressable(h, { onPress: InboxCoreMessage.ClickedRead({ item: item.id, read: !item.read }) })
-							.style(styles.tool)
-							.prop("accessibilityLabel", item.read ? `Mark unread: ${item.title}` : `Mark read: ${item.title}`)
-							.children(h.text.style({ color: muted }).children(item.read ? "○" : "●")),
-					canDone(props) &&
-						Pressable(h, { onPress: InboxCoreMessage.ClickedDone({ item: item.id }) })
-							.style(styles.tool)
-							.prop("accessibilityLabel", `Done: ${item.title}`)
-							.children(h.text.style({ color: accent, fontWeight: "600" }).children("Done")),
+					Pressable(h, { onPress: InboxCoreMessage.ClickedOpen({ item: item.id }), props: { pressedStyle: s.rowPressed } })
+						.style({ ...s.row, ...(props.current === item.id ? s.rowCurrent : {}) })
+						.prop("role", "button")
+						.prop("accessibilityLabel", item.read ? said : t(h, "inbox.recordUnread", { record: said }))
+						.prop("testID", `inbox-row-${item.id}`)
+						.children(
+							// the dot is the read toggle: filled while unread, a ring once read
+							canRead(props)
+								? Pressable(h, { onPress: InboxCoreMessage.ClickedRead({ item: item.id, read: !item.read }), props: { hitSlop: 4 } })
+										.style(s.mark)
+										.prop("role", "button")
+										.prop("accessibilityLabel", item.read ? t(h, "inbox.markUnreadTitle", { title: item.title }) : t(h, "inbox.markReadTitle", { title: item.title }))
+										.children(h.view.style({ ...s.dot, ...(item.read ? s.dotRead : s.dotOn) }))
+								: h.view.style(s.mark).children(h.view.style({ ...s.dot, ...(item.read ? {} : s.dotOn) })),
+							h.view.style(s.body).children(
+								h.view.style(s.titleRow).children(
+									h.text
+										.style({ ...s.title, ...(item.read ? {} : s.titleUnread), ...(closed ? s.titleClosed : {}) })
+										.prop("numberOfLines", 1)
+										.children(item.prefix === undefined ? item.title : `${item.prefix}  ${item.title}`),
+									h.text.style(s.time).children(relativeTime(item.at, props.now, { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) })),
+								),
+								h.text
+									.style({ ...s.summary, ...(needs ? s.needs : {}) })
+									.prop("numberOfLines", props.preview === "two-lines" ? 2 : 1)
+									.children(needs ? `${t(h, "inbox.needsYou2")} · ${item.summary}` : (item.closed ?? item.summary)),
+							),
+							canDone(props) &&
+								Button(h, {
+									label: t(h, "inbox.done"),
+									size: "sm",
+									emphasis: "ghost",
+									tone: "accent",
+									onPress: InboxCoreMessage.ClickedDone({ item: item.id }),
+								}),
+						),
+					answers.length > 0 &&
+						h.view
+							.style(s.actions)
+							.prop("accessibilityLabel", t(h, "inbox.answerTitle", { title: item.title }))
+							.children(
+								...answers.map((a) =>
+									Button(h, {
+										label: a.label,
+										size: "sm",
+										tone: a.tone ?? "neutral",
+										onPress: InboxCoreMessage.ClickedItemAction({ item: item.id, action: a.id }),
+									}).key(a.id),
+								),
+							),
 				)
 		}
 
-		return h.view.style(styles.root).children(
-			h.view.style(styles.tabs).children(
-				...VIEWS.map(([view, label]) =>
-					Pressable(h, { onPress: InboxCoreMessage.PickedView({ view }) })
-						.key(view)
-						.style({ ...styles.tab, ...(model.view === view ? styles.tabOn : {}) })
-						.prop("accessibilityState", { selected: model.view === view })
-						.children(
-							h.text
-								.style({ fontSize: 14, fontWeight: model.view === view ? "600" : "normal", color: ink })
-								.children(view === "unread" && unread > 0 ? `${label} ${unread}` : label),
-						),
+		return h.view.style(s.root).children(
+			h.view
+				.style(s.tabs)
+				.prop("role", "tablist")
+				.prop("accessibilityLabel", t(h, "inbox.labelViews", { label: props.label }))
+				.children(
+					...VIEWS.map(([view, key]) => {
+						const on = model.view === view
+						const label = t(h, key)
+						return Pressable(h, { onPress: InboxCoreMessage.PickedView({ view }), props: { pressedStyle: s.tabPressed } })
+							.key(view)
+							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
+							.prop("role", "tab")
+							.prop("accessibilityState", { selected: on })
+							.children(h.text.style({ ...s.tabText, ...(on ? s.tabTextOn : {}) }).children(view === "unread" && unread > 0 ? `${label} ${unread}` : label))
+					}),
 				),
-			),
 			rows.length === 0
-				? h.view.style(styles.empty).children(
+				? h.view.style(s.empty).children(
 						h.text
-							.style({ color: muted, fontSize: 15 })
+							.style(s.emptyText)
 							.children(
 								model.view === "snoozed"
-									? "Nothing snoozed."
+									? t(h, "inbox.nothingSnoozed")
 									: model.view === "unread"
-										? "Nothing unread."
-										: (props.empty ?? "You're all caught up."),
+										? t(h, "inbox.nothingUnread")
+										: (props.empty ?? t(h, "inbox.youReAllCaught")),
 							),
 					)
 				: h.scroll.style({ flex: 1 }).children(h.view.children(...rows.map(row))),
 			props.undo != null &&
-				h.view.style(styles.undo).children(
-					h.text.style({ flex: 1, color: ink }).prop("numberOfLines", 1).children(props.undo.text),
-					Pressable(h, { onPress: InboxCoreMessage.ClickedUndo() })
-						.style(styles.tool)
-						.children(h.text.style({ color: accent, fontWeight: "600" }).children("Undo")),
+				h.view.style(s.undo).prop("accessibilityLiveRegion", "polite").children(
+					h.text.style(s.undoText).prop("numberOfLines", 1).children(props.undo.text),
+					Button(h, { label: t(h, "inbox.undo"), size: "sm", emphasis: "ghost", tone: "accent", onPress: InboxCoreMessage.ClickedUndo() }),
 				),
 		)
 	},

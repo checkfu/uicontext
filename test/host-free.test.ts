@@ -57,6 +57,8 @@ describe("host-free cores", () => {
 
 	it("installs each host's view with its core", () => {
 		for (const [name, { core, views }] of Object.entries(multiHost)) {
+			// a stateless piece has no core: its view takes the browser one's options
+			if (core === undefined) continue
 			expect(core, name).toMatch(/\.core\.ts$/u)
 			expect(existsSync(join(root, core)), core).toBe(true)
 			for (const files of Object.values(views)) {

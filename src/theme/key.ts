@@ -1,0 +1,27 @@
+import { Component } from "effect/ui"
+import { Schema } from "effect"
+
+// Which design language and scheme a host without CSS draws in. The browser's pieces take theirs from
+// StyleX themes and `color-scheme` on an ancestor and never read this; native pieces have no cascade,
+// so the app's theme provider shares it and each piece reads it, as it reads the locale.
+
+export const ThemeValue = Schema.Struct({
+	/** the design language: "default", or a theme such as "midnight" */
+	name: Schema.String,
+	scheme: Schema.Literals(["light", "dark"]),
+	/** the person asked for less motion: travel and growth drop out, fades stay */
+	reduceMotion: Schema.Boolean,
+	/** fonts the app has loaded, by family; the system's own where left out */
+	fonts: Schema.Struct({
+		sans: Schema.optional(Schema.String),
+		mono: Schema.optional(Schema.String),
+		serif: Schema.optional(Schema.String),
+	}),
+})
+export type ThemeValue = typeof ThemeValue.Type
+
+/** The owner identity pieces read the theme by, without importing the provider. */
+export const ThemeKey = Component.sharedKey({ name: "Theme", schema: ThemeValue })
+
+/** The `reads` entry for the nearest theme provider, if any: `reads: { theme: themeSource }`. */
+export const themeSource = { owner: ThemeKey, optional: true } as const

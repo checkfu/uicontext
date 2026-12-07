@@ -1,0 +1,56 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { describe, expect, it } from "vitest"
+import { catalog } from "../../scripts/catalog.ts"
+import { multiHost, nativeShared, webOnly } from "../../scripts/hosts.ts"
+
+// Native views stay in step with the browser's. Every file in src/native is a piece's view the
+// manifest (scripts/hosts.ts) names, or the theme they share; a piece is native, web-only or still to
+// come, never two of those; and a native view of a stateful piece uses every prop its core takes,
+// or says why it skips one, so a prop added to a core can't go unnoticed on a phone.
+
+const root = join(import.meta.dirname, "../..")
+const catalogNames = new Set(Object.values(catalog).flatMap((group) => Object.keys(group)))
+const nativeFiles = readdirSync(join(root, "src/native")).map((file) => `src/native/${file}`).sort()
+const nativeViews = Object.entries(multiHost).flatMap(([name, piece]) => (piece.views.native ?? []).map((file) => [name, file] as const))
+
+const BROWSER = [/^effect\/ui\/html/u, /^effect\/ui\/kit/u, /^@stylexjs\//u, /^@opentui\//u, /^@effect\/ui-opentui/u]
+const importsOf = (source: string) => [...source.matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/gu)].map((m) => m[1]!)
+
+describe("native parity", () => {
+	it("names every native file in the manifest", () => {
+		const named = new Set([...nativeViews.map(([, file]) => file), ...nativeShared, "src/native/Starter.ts"])
+		expect(nativeFiles.filter((file) => !named.has(file))).toEqual([])
+	})
+
+	it("keys native pieces and web-only pieces by catalog name, never both", () => {
+		expect(nativeViews.map(([name]) => name).filter((name) => !catalogNames.has(name))).toEqual([])
+		expect(Object.keys(webOnly).filter((name) => !catalogNames.has(name))).toEqual([])
+		expect(nativeViews.map(([name]) => name).filter((name) => name in webOnly)).toEqual([])
+	})
+
+	it("keeps native views off the browser and the terminal", () => {
+		for (const file of nativeFiles) {
+			const reached = importsOf(readFileSync(join(root, file), "utf8")).filter((s) => BROWSER.some((host) => host.test(s)))
+			expect(reached, file).toEqual([])
+		}
+	})
+
+	it.each(Object.entries(multiHost).filter(([, piece]) => piece.core !== undefined && piece.props !== undefined && piece.views.native !== undefined))(
+		"%s: the native view uses every prop of its core, or says why not",
+		async (_name, piece) => {
+			const core = (await import(join(root, piece.core!))) as Record<string, { readonly fields?: Record<string, unknown> }>
+			const keys = Object.keys(core[piece.props!]?.fields ?? {})
+			expect(keys.length).toBeGreaterThan(0)
+			const source = piece.views.native!.map((file) => readFileSync(join(root, file), "utf8")).join("\n")
+			const skips = piece.skips?.native ?? {}
+			// a prop counts as used when the view reads it, or hands the props to a core helper that does
+			const used = (key: string) => new RegExp(`props\\.${key}\\b`, "u").test(source)
+			const helpers = { tools: /\bcan(?:Read|Done)\(props\)/u }
+			const reads = (key: string) => used(key) || (helpers[key as keyof typeof helpers]?.test(source) ?? false)
+			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])
+			expect(Object.keys(skips).filter((key) => !keys.includes(key)), "skips for props the core no longer has").toEqual([])
+			expect(Object.keys(skips).filter((key) => used(key)), "skips for props the view now uses").toEqual([])
+		},
+	)
+})
