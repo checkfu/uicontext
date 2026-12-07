@@ -1,6 +1,7 @@
 import { Link } from "@effect/ui-native/kit/Link"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
+import type { Router } from "effect/ui"
 import { labels } from "../locale/labels.ts"
 import { chipLabels } from "../locale/en/chip.ts"
 import { Icon } from "./Icon.ts"
@@ -64,8 +65,7 @@ const styles = themed((t) => ({
 	removePressed: { backgroundColor: t.color.hover },
 } as const))
 
-/** A small rounded label: a toggle with `onPress`, a link with `href`, removable with `onRemove`. */
-export const Chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
+const chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const toggle = options.onPress !== undefined && options.selected === true
@@ -105,6 +105,17 @@ export const Chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) =
 	}
 	return h.view.style(s.chip).prop("accessible", true).prop("accessibilityLabel", options.label).prop("testID", options.testID).children(...inner)
 }
+
+type ChipElement<M, R> = Native.ViewElement<M, R, Native.ViewEvents, "view">
+
+/** A small rounded label: a toggle with `onPress`, a link with `href`, removable with `onRemove`. */
+export const Chip = chip as {
+	/** with `href`, a link: it needs the app's Router */
+	<M, R = never>(h: Native.H<M>, options: ChipOptions<M, R> & { readonly href: string }): ChipElement<M, R | Router.Router>
+	<M, R = never>(h: Native.H<M>, options: ChipOptions<M, R> & { readonly href?: undefined }): ChipElement<M, R>
+	<M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>): ChipElement<M, R | Router.Router>
+}
+// one body serves every overload; only a chip with `href` renders a Link, so only it needs the Router
 
 export interface ChipListOptions {
 	/** What the chips are: "Active filters", "Collections". */

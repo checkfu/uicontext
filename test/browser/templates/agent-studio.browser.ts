@@ -127,7 +127,7 @@ describe("agent studio template: Conductor parity", () => {
 		await until(() => text(root).includes("What should an agent work on?"), "home loads")
 		await userEvent.keyboard("n")
 		const task = await find<HTMLTextAreaElement>(document.body, '[role="dialog"] textarea[aria-label="What should the agent work on?"]')
-		const trigger = await find<HTMLButtonElement>(document.body, '[role="dialog"] button[aria-label="Start from branch"]')
+		const trigger = await find<HTMLButtonElement>(document.body, '[role="dialog"] button[aria-label$=": start from branch"]')
 		await userEvent.click(trigger)
 		const search = await find<HTMLInputElement>(document.body, 'input[aria-label="Find a branch"]')
 		await userEvent.type(search, "zzz-none")

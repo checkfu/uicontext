@@ -244,7 +244,7 @@ export const NewWorkspaceNoDeps = Html.component({
 				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), branchSearch
 					? [
 						PopoverTrigger(h, { target: branchPopover, style: [...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.branchButton] })
-							.attrs({ "aria-label": "Start from branch", "aria-expanded": model.branchOpen ? "true" : "false", title: "Start from branch", ...(busy ? { disabled: "" } : {}) })
+							.attrs({ "aria-label": `${model.base ?? repo?.base ?? "branch"}: start from branch`, "aria-expanded": model.branchOpen ? "true" : "false", title: "Start from branch", ...(busy ? { disabled: "" } : {}) })
 							.children(model.base ?? repo?.base ?? "branch"),
 						Popover(h, {
 							id: branchPopover, open: model.branchOpen, label: "Branches", placement: "bottom-start",

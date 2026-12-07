@@ -148,7 +148,7 @@ export const Search = Native.component({
 		const number = (n: number) => new Intl.NumberFormat(locale).format(n)
 
 		const chips = (accessibilityLabel: string, children: ReadonlyArray<Native.NoTextInput<typeof SearchMessage.Type>>) =>
-			h.scroll.horizontal().style(s.chips).contentContainerStyle(s.chipsRow).keyboardShouldPersistTaps("handled").prop("role", "toolbar").prop("accessibilityLabel", accessibilityLabel).children(children)
+			h.scroll.horizontal().style(s.chips).contentContainerStyle(s.chipsRow).keyboardShouldPersistTaps("handled").prop("role", "toolbar").prop("accessibilityLabel", accessibilityLabel).children(...children)
 
 		const scopeRow =
 			scopes.length > 0 &&

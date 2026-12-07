@@ -556,9 +556,10 @@ export default [
 		files: ["src/tui/**/*.ts", "src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "styles/no-style-call": "off" },
 	},
+	// no Tab stops on a phone: a radio row is one swipe stop for a screen reader, so RADIO stays web-only
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, NATIVE_SIDES] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES] },
 	},
 	{
 		files: ["src/**/*.ts"],
