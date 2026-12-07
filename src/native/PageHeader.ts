@@ -14,7 +14,7 @@ const { t } = labels(pageHeaderLabels)
 //   PageHeader(h, { title: "Checkout redesign", description: "Owned by Design",
 //     back: { label: "Projects", onPress: Msg.PressedBack() }, actions: Button(h, { label: "Share", onPress: Msg.Shared() }) })
 
-export interface PageHeaderOptions<M> {
+export interface PageHeaderOptions<M, R = never> {
 	/** The page's name, as its heading. */
 	readonly title: string
 	/** 1 for a screen's title, 2 or 3 for a section inside one: a smaller title. 1 by default. */
@@ -24,13 +24,13 @@ export interface PageHeaderOptions<M> {
 	/** A sentence under the title on what the page is for. */
 	readonly description?: string
 	/** Buttons at the end of the title row, such as New or Share. */
-	readonly actions?: Native.NoTextInput<M>
+	readonly actions?: Native.NoTextInput<M, R>
 	/** Where the page sits, above the title. On a phone `back` usually says it better. */
-	readonly breadcrumb?: Native.NoTextInput<M>
+	readonly breadcrumb?: Native.NoTextInput<M, R>
 	/** Something right after the title, such as a status badge or a favorite button. */
-	readonly accessory?: Native.NoTextInput<M>
+	readonly accessory?: Native.NoTextInput<M, R>
 	/** A line of facts under the title: an owner, a date, a count. */
-	readonly metadata?: Native.NoTextInput<M>
+	readonly metadata?: Native.NoTextInput<M, R>
 	/** `compact` for dense screens and sheets: a smaller title and tighter gaps; `comfortable` by default. */
 	readonly density?: "comfortable" | "compact"
 	/** The screen under this one: a back button named for it, and what a press sends (the Router's Back). */
@@ -67,7 +67,7 @@ const styles = themed((t) => ({
 	backLabel: { ...t.type.control, fontSize: t.font.base, color: t.color.accent, flexShrink: 1 },
 } as const))
 
-export const PageHeader = <M>(h: Native.H<M>, options: PageHeaderOptions<M>) => {
+export const PageHeader = <M, R = never>(h: Native.H<M>, options: PageHeaderOptions<M, R>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const compact = options.density === "compact"

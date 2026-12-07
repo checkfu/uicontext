@@ -3,7 +3,7 @@ import * as Animation from "@effect/ui-native/kit/Animation"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema, type View } from "effect/ui"
+import { Command, type Component, UiSchema, type View } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { labels } from "../locale/labels.ts"
 import { toastLabels } from "../locale/en/toast.ts"
@@ -192,7 +192,10 @@ const styles = themed((t) => ({
  * The app's toasts, drawn above the bottom edge over its screens. Render it once, around the app's
  * body, inside the ThemeProvider.
  */
-export const Toaster = <M, R = never>(h: Native.H<M>, options: ToasterOptions<M, R>): View.Content<M, R> =>
+/** What the Toaster's body may need, less the provider it gives it. */
+type Inside<R> = Exclude<R, Component.Shared<"ToastProvider">>
+
+export const Toaster = <M, R = never>(h: Native.H<M>, options: ToasterOptions<M, R>): View.Content<M, Inside<R>> =>
 	ToastProvider(h, {
 		props: {
 			...(options.timeout === undefined ? {} : { timeout: options.timeout }),
@@ -253,4 +256,4 @@ export const Toaster = <M, R = never>(h: Native.H<M>, options: ToasterOptions<M,
 						),
 			)
 		},
-	}) as View.Content<M, R>
+	}) as View.Content<M, Inside<R>>

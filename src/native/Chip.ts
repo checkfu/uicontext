@@ -18,10 +18,10 @@ const { t } = labels(chipLabels)
 //     Chip(h, { label: "Remote", selected: model.remote, onPress: Msg.ToggledRemote() }),
 //   ])
 
-export interface ChipOptions<M> {
+export interface ChipOptions<M, R = never> {
 	readonly label: string
 	/** A small icon or a dot before the label. */
-	readonly icon?: Native.NoTextInput<M>
+	readonly icon?: Native.NoTextInput<M, R>
 	/** Makes the chip a button; with `selected`, a toggle that says whether it's on. */
 	readonly onPress?: M
 	readonly selected?: boolean
@@ -65,7 +65,7 @@ const styles = themed((t) => ({
 } as const))
 
 /** A small rounded label: a toggle with `onPress`, a link with `href`, removable with `onRemove`. */
-export const Chip = <M>(h: Native.H<M>, options: ChipOptions<M>) => {
+export const Chip = <M, R = never>(h: Native.H<M>, options: ChipOptions<M, R>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const toggle = options.onPress !== undefined && options.selected === true
@@ -114,5 +114,5 @@ export interface ChipListOptions {
 }
 
 /** Chips in wrapping rows, as a list a screen reader can name. */
-export const ChipList = <M>(h: Native.H<M>, options: ChipListOptions, chips: ReadonlyArray<Native.NoTextInput<M>>) =>
+export const ChipList = <M, R = never>(h: Native.H<M>, options: ChipListOptions, chips: ReadonlyArray<Native.NoTextInput<M, R>>) =>
 	h.view.style(styles(themeOf(h)).list).prop("role", "list").prop("accessibilityLabel", options.label).prop("testID", options.testID).children(...chips)

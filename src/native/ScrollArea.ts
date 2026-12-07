@@ -7,7 +7,7 @@ import { themed, themeOf } from "./Theme.ts"
 //
 //   ScrollArea(h, { label: "Members", children: members.map((m) => MemberRow(h, m)) })
 
-export interface ScrollAreaOptions<M> {
+export interface ScrollAreaOptions<M, R = never> {
 	/** Names the area among others in the same view; needed for more than one. */
 	readonly key?: string
 	/** What the area holds, for screen readers: "Members". */
@@ -16,7 +16,7 @@ export interface ScrollAreaOptions<M> {
 	readonly orientation?: "vertical" | "horizontal" | "both"
 	/** Fade the edges where there's more to scroll to; on by default. Android fades them; iOS shows its scroll bar. */
 	readonly fade?: boolean
-	readonly children: Native.NoTextInput<M>
+	readonly children: Native.NoTextInput<M, R>
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
@@ -29,7 +29,7 @@ const styles = themed(() => ({
 const FADE = 24
 
 /** A box that scrolls, with the platform's scroll bar and faded edges. */
-export const ScrollArea = <M>(h: Native.H<M>, options: ScrollAreaOptions<M>) => {
+export const ScrollArea = <M, R = never>(h: Native.H<M>, options: ScrollAreaOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const orientation = options.orientation ?? "vertical"
 	const fade = options.fade === false ? 0 : FADE

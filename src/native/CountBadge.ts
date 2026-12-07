@@ -96,5 +96,5 @@ const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
 export const CountBadge = <M>(h: Native.H<M>, options: CountBadgeOptions) => draw(h, options, false)
 
 /** Pins a count, or a dot, to the top corner of what it's about: an icon button, an avatar. */
-export const CountOverlay = <M>(h: Native.H<M>, options: CountBadgeOptions, target: Native.NoTextInput<M>) =>
+export const CountOverlay = <M, R = never>(h: Native.H<M>, options: CountBadgeOptions, target: Native.NoTextInput<M, R>) =>
 	h.view.style(styles(themeOf(h)).anchor).children(target, draw(h, options, true))
