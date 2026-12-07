@@ -18,7 +18,7 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PageHeader as WebPageHeader } from "../../src/PageHeader.ts"
 import type { ScrollAreaOptions as WebScrollAreaOptions } from "../../src/ScrollArea.ts"
 import type { Tabs as WebTabs } from "../../src/Tabs.ts"
-import { role, styleOf } from "./native.ts"
+import { role, run as runOnHost, styleOf } from "./native.ts"
 
 // Navigation and layout on a phone: tabs over their panels, a screen's header with its way back, and
 // a box that scrolls. What each says to a screen reader, what a press sends, and that the browser's
@@ -247,8 +247,8 @@ const App = Native.component({
 
 const stateOf = (node: unknown) => (node as { readonly props?: { readonly accessibilityState?: unknown } }).props?.accessibilityState
 
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | Router.Services>) =>
-	effect.pipe(Effect.scoped, Effect.provide(RouterStack.layer({ routes: AppRoute })), Effect.provide(TestHost.layer()), Effect.runPromise)
+const run = <A, E>(effect: Effect.Effect<A, E, unknown>) =>
+	runOnHost((effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | Router.Services>).pipe(Effect.provide(RouterStack.layer({ routes: AppRoute }))))
 
 describe("native app frame", () => {
 	it("draws the first screen with its title, the drawer's button and the tab bar", () =>

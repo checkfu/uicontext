@@ -57,7 +57,8 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 
 export type { FrameLink, FrameSection }
 
-export interface AppFrameOptions<M> {
+/** Each type after `M` is what a slot needs, such as the Router for the Stack's screens in `main`. */
+export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never> {
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
 	/** the app's links, in the drawer */
 	readonly sections: ReadonlyArray<FrameSection>
@@ -66,23 +67,23 @@ export interface AppFrameOptions<M> {
 	/** who's signed in, at the foot of the drawer */
 	readonly account?: { readonly name: string; readonly meta: string } | undefined
 	/** a control above the drawer's links: a "New issue" button, a search */
-	readonly sidebarTop?: Native.NoTextInput<M, unknown>
+	readonly sidebarTop?: Native.NoTextInput<M, Top>
 	/** in place of the drawer's links: a list of records. false: no drawer and no button for it */
-	readonly sidebar?: Native.NoTextInput<M, unknown> | false
+	readonly sidebar?: Native.NoTextInput<M, Side> | false
 	/** the page: the kit's Stack of screens, or one screen */
-	readonly main: Native.NoTextInput<M, unknown>
+	readonly main: Native.NoTextInput<M, Main>
 	/** the page's accessible name: the screen it shows */
 	readonly mainLabel?: string | undefined
 	/** an end panel, as a sheet from the bottom: an assistant, a record's details */
-	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Native.NoTextInput<M, unknown>; readonly closed: M } | undefined
+	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Native.NoTextInput<M, Panel>; readonly closed: M } | undefined
 	/** the main places, as a tab bar along the bottom: up to five links, each with an icon */
 	readonly tabBar?: ReadonlyArray<FrameLink> | undefined
 	/** a strip over the tab bar: a call you're in, a sync state */
-	readonly status?: Native.NoTextInput<M, unknown>
+	readonly status?: Native.NoTextInput<M, Status>
 	/** the top screen's title, in the bar; leave it out for a screen that draws its own header */
 	readonly title?: string | undefined
 	/** buttons at the end of the bar */
-	readonly actions?: Native.NoTextInput<M, unknown>
+	readonly actions?: Native.NoTextInput<M, Actions>
 	/** whether the drawer is open, and what asks to change it; the caller keeps it */
 	readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => M } | undefined
 	/**
@@ -93,7 +94,7 @@ export interface AppFrameOptions<M> {
 	/** on a pushed screen: what the back button sends (the Router's Back), and the screen it goes back to */
 	readonly back?: { readonly onPress: M; readonly label?: string | undefined } | undefined
 	/** names it for tests: `Locator.testId(...)` */
-	readonly testID?: string
+	readonly testID?: string | undefined
 }
 
 const MENU = "M4 6h16M4 12h16M4 18h16"
@@ -158,7 +159,10 @@ const styles = themed((t) => ({
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
 
-export const AppFrame = <M>(h: Native.H<M>, options: AppFrameOptions<M>) => {
+export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never>(
+	h: Native.H<M>,
+	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side>,
+) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const { app, current, drawer, account } = options
@@ -252,34 +256,34 @@ export const AppFrame = <M>(h: Native.H<M>, options: AppFrameOptions<M>) => {
 			: TabBar(h, { current, items, onPress: (id) => navigate(tabs.find((tab) => tab.id === id)!.href) })
 	}
 
+	const footer =
+		account === undefined
+			? undefined
+			: h.view.style(s.account).children(
+					h.view.style(s.avatar).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.initials).children(initials(account.name))),
+					h.view.style(s.who).children(
+						h.text.style(s.whoName).prop("numberOfLines", 1).children(account.name),
+						h.text.style(s.whoMeta).prop("numberOfLines", 1).children(account.meta),
+					),
+				)
+
 	return AppShell(h, {
 		main: options.main,
-		...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
-		...(header === undefined ? {} : { header }),
-		...(options.status === undefined ? {} : { status: options.status }),
-		...(options.tabBar === undefined || options.tabBar.length === 0 ? {} : { tabs: tabBar(options.tabBar) }),
-		...(nav !== undefined
-			? {
-					navigation: {
+		mainLabel: options.mainLabel,
+		header,
+		status: options.status,
+		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),
+		navigation:
+			nav === undefined
+				? undefined
+				: {
 						open: nav.open,
 						onOpenChange: nav.onOpenChange,
 						title: app.name,
 						content: h.view.style(s.top).prop("accessibilityLabel", t(h, "appFrame.nameNavigation", { name: app.name })).children(options.sidebarTop, links),
-						...(account === undefined
-							? {}
-							: {
-									footer: h.view.style(s.account).children(
-										h.view.style(s.avatar).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.initials).children(initials(account.name))),
-										h.view.style(s.who).children(
-											h.text.style(s.whoName).prop("numberOfLines", 1).children(account.name),
-											h.text.style(s.whoMeta).prop("numberOfLines", 1).children(account.meta),
-										),
-									),
-								}),
+						footer,
 					},
-				}
-			: {}),
-		...(options.panel === undefined ? {} : { panel: options.panel }),
-		...(options.testID === undefined ? {} : { testID: options.testID }),
+		panel: options.panel,
+		testID: options.testID,
 	})
 }

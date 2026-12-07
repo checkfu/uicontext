@@ -18,7 +18,8 @@ const { t } = labels(sheetLabels)
 /** `right` and `left` are `end` and `start` in a left-to-right language. */
 export type SheetSide = "end" | "start" | "bottom" | "right" | "left"
 
-export interface SheetOptions<M> {
+/** `R` is what the body needs, such as the Router for its links. */
+export interface SheetOptions<M, R = never> {
 	/** names the sheet among others in the same view; needed for more than one */
 	readonly key?: string
 	/** whether the sheet shows; the caller keeps it */
@@ -34,7 +35,7 @@ export interface SheetOptions<M> {
 	/** a request to close (Back, a press outside, the close button): the Model decides */
 	readonly onOpenChange: (open: boolean) => M | undefined
 	/** the sheet's body */
-	readonly children: Native.NoTextInput<M>
+	readonly children: Native.NoTextInput<M, R>
 	/** actions at the bottom, the primary one last */
 	readonly footer?: Native.NoTextInput<M>
 }
@@ -75,7 +76,7 @@ const styles = themed((t) => ({
 	},
 } as const))
 
-export const Sheet = <M>(h: Native.H<M>, options: SheetOptions<M>) => {
+export const Sheet = <M, R = never>(h: Native.H<M>, options: SheetOptions<M, R>) => {
 	if (!options.open) return null
 	const s = styles(themeOf(h))
 	const side = options.side === "right" ? "end" : options.side === "left" ? "start" : (options.side ?? "bottom")
