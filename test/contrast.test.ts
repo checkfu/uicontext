@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type Pair, semantic, themes } from "../tokens/source.ts"
+import { type Pair, semantic, themes, tintLevels, tintRoles } from "../tokens/source.ts"
 
 // WCAG 2.2 AA for the token set: every text color reaches 4.5:1 on every surface it can sit on, in
 // light and dark, in every theme; text on the accent too; the focus ring reaches 3:1.
@@ -55,6 +55,40 @@ describe("token contrast (WCAG AA)", () => {
 					if (r < 3) failures.push(`focusRing on ${s}: ${r.toFixed(2)}`)
 					const line = ratio(color.get("controlLine")![mode], color.get(s)![mode])
 					if (line < 3) failures.push(`controlLine on ${s}: ${line.toFixed(2)}`)
+				}
+				expect(failures).toEqual([])
+			})
+		}
+	}
+})
+
+// A role's text sits on its own tints: a danger label on a danger chip, an agent's name on its
+// highlight. Tints are the role mixed over the surface behind (tints.stylex.ts), so the role's text
+// reaches 4.5:1 on its wash, soft and strong tints over every surface, in light and dark.
+const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
+const toHex = (c: ReadonlyArray<number>) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`
+const over = (top: string, under: string, percent: number) => {
+	const [a, b] = [rgb(top), rgb(under)]
+	return toHex(a.map((v, i) => (v * percent + b[i]! * (100 - percent)) / 100))
+}
+const textLevels = ["wash", "soft", "strong"] as const
+
+describe("role text on its tints (WCAG AA)", () => {
+	for (const [name, overrides] of all) {
+		const color: ReadonlyMap<string, Pair> = new Map(Object.entries({ ...semantic.color, ...overrides }))
+		for (const mode of ["light", "dark"] as const) {
+			it(`${name}, ${mode}`, () => {
+				const failures: Array<string> = []
+				for (const [role, levels] of Object.entries(tintRoles)) {
+					// the focus ring only rings, and fg's tints are neutral fills under fg text checked above
+					if (role === "focusRing" || role === "fg") continue
+					const text = color.get(role)![mode]
+					for (const level of textLevels.filter((l) => levels.includes(l))) {
+						for (const s of ["app", "panel", "raised", "overlay"] as const) {
+							const r = ratio(text, over(text, color.get(s)![mode], tintLevels[level]))
+							if (r < 4.5) failures.push(`${role} on ${role}${level} over ${s}: ${r.toFixed(2)}`)
+						}
+					}
 				}
 				expect(failures).toEqual([])
 			})

@@ -569,7 +569,7 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 				.on("click", CommandMenuMessage.PressedOpenShortcut())
 				.onMount(MarkPlatform({}))
 				.children(
-					h.svg.attrs({ viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke: "currentColor", "stroke-width": 1.75, "stroke-linecap": "round", "aria-hidden": "true", ...sx(styles.triggerIcon) })
+					h.svg.attrs({ viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "aria-hidden": "true", ...sx(styles.triggerIcon) })
 						.children(h.path.attrs({ d: searchPath })),
 					h.span.attrs(sx(styles.optionLabel, styles.roomy)).children(props.trigger),
 					props.shortcut !== false &&

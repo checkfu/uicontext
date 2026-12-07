@@ -169,6 +169,8 @@ const toc = stylex.create({
 		borderInlineStartWidth: 1,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
+		// set here: a pseudo-element's style can't hold conditions
+		"--rail-shown": { default: "0", ":is([data-rail])": "1" },
 		// a one-pixel line stretched to the section's height (Scrollspy sets --rail-y and --rail-scale):
 		// it moves and grows on the GPU
 		"::before": {
@@ -182,7 +184,7 @@ const toc = stylex.create({
 			translate: "0 var(--rail-y, 0)",
 			scale: "1 var(--rail-scale, 0)",
 			backgroundColor: color.fg,
-			opacity: { default: 0, ":is([data-rail])": 1 },
+			opacity: "var(--rail-shown)",
 			transitionProperty: "translate, scale, opacity",
 			transitionDuration: `${motion.move}, ${motion.move}, 200ms`,
 			transitionTimingFunction: `${motion.easeInOut}, ${motion.easeInOut}, ${motion.ease}`,
