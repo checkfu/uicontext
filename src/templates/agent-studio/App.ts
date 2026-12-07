@@ -27,11 +27,15 @@ import { ReloadStudio } from "./queries/Reload.ts"
 import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
+import { CommandMenu } from "../../CommandMenu.ts"
+import { only } from "../../Emit.ts"
+import { commandOf, studioCommands } from "./components/StudioCommands.ts"
 import { localeSource } from "../../Locale.ts"
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
-// New row). Alt+Up and Alt+Down move between workspaces. On a phone it's one screen at a time: the
+// New row). Alt+Up and Alt+Down move between workspaces; Mod+K runs a command or searches every
+// chat; Mod+. stops the open workspace's agent. On a phone it's one screen at a time: the
 // list, then a workspace, then one of its panes. It owns the `Workspaces` service's lifetime, so
 // every page sees the same agents. `AgentStudioApp` reads the route from the Router you provide
 // (main.ts provides the browser's); `AgentStudio` brings its own in-memory Router.
@@ -62,6 +66,13 @@ export const AgentStudioMessage = UiSchema.TaggedEnum({
 	SucceededAgentRequest: { id: Schema.String },
 	FailedAgentRequest: { reason: Schema.String },
 	ClickedRetry: {},
+	RequestedCommandMenu: { id: Schema.String },
+	RequestedSearchMenu: { query: Schema.String },
+	ClosedCommandMenu: {},
+	/** Mod+. stops the open workspace's agent */
+	PressedStopKey: {},
+	SucceededPaletteAction: { done: Schema.String },
+	FailedPaletteAction: { reason: Schema.String },
 })
 type AgentStudioMessage = typeof AgentStudioMessage.Type
 
@@ -95,6 +106,18 @@ export class AgentRequest extends Command.Service<AgentRequest>()("agent-studio/
 	}))
 }
 
+/** A workspace step run from the command menu or a shortcut. */
+export class PaletteAction extends Command.Service<PaletteAction>()("agent-studio/PaletteAction", {
+	args: { id: Schema.String, action: Schema.Literals(["stop", "pull-request", "merge"]) },
+	success: AgentStudioMessage,
+}) {
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, action }) =>
+		(action === "stop" ? ws.stop(id) : action === "pull-request" ? ws.createPullRequest(id) : ws.merge(id)).pipe(Effect.match({
+			onSuccess: () => AgentStudioMessage.SucceededPaletteAction({ done: action === "stop" ? "Stopped the agent" : action === "pull-request" ? "Opened a pull request" : "Merged" }),
+			onFailure: (error) => AgentStudioMessage.FailedPaletteAction({ reason: error._tag === "WorkspaceRefused" ? error.reason : "That workspace no longer exists." }),
+		}))))
+}
+
 const AgentStudioProps = Schema.Struct({
 	route: Schema.optional(StudioRoute),
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
@@ -122,6 +145,8 @@ const AgentStudioModel = Schema.Struct({
 	/** the workspace just archived, for Undo */
 	archived: Schema.NullOr(Schema.String),
 	notice: Schema.NullOr(Schema.String),
+	/** what's typed in the command menu, for the chat search under it */
+	query: Schema.String,
 })
 type AgentStudioModel = typeof AgentStudioModel.Type
 
@@ -275,14 +300,18 @@ export const AgentStudioNoDeps = Html.component({
 	message: AgentStudioMessage,
 	reads: { locale: localeSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
-	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null }),
+	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null, query: "" }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null }),
+	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null, query: "" }),
 	subscriptions: ($) => [
 		Router.subscription(StudioRoute, $.model.route, (route) => AgentStudioMessage.ChangedRoute({ route })),
 		clock((now) => AgentStudioMessage.Ticked({ now })),
 		AgentStudioAgent($),
-		!$.model.newOpen && pageKeys([{ key: "n", message: AgentStudioMessage.PressedNewKey() }]),
+		// one subscription for the page's keys: two would share the document's keydown
+		!$.model.newOpen && pageKeys([
+			{ key: "n", message: AgentStudioMessage.PressedNewKey() },
+			{ key: ".", mod: true, whileTyping: true, message: AgentStudioMessage.PressedStopKey() },
+		]),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
@@ -311,6 +340,28 @@ export const AgentStudioNoDeps = Html.component({
 		SucceededAgentRequest: ($, { id }) => $.run(push(workspaceRoute(id))),
 		FailedAgentRequest: ($, { reason }) => $.evolve({ notice: reason }),
 		ClickedRetry: ($) => $.run(ReloadStudio.make()),
+		RequestedSearchMenu: ($, { query }) => $.evolve({ query }),
+		ClosedCommandMenu: ($) => $.evolve({ query: "" }),
+		RequestedCommandMenu: ($, { id }) => {
+			const command = commandOf(id)
+			const current = currentOf($.model.route)
+			if (command === null) return $.model
+			const step = $.evolve({ query: "" })
+			switch (command._tag) {
+				case "Open": return step.run(push(workspaceRoute(command.workspace)))
+				case "Pane": return current === undefined ? step : step.run(push(workspaceRoute(current, command.pane === "chat" ? undefined : command.pane)))
+				case "Act": return current === undefined ? step : step.run(PaletteAction.make({ id: current, action: command.action }))
+				case "New": return $.evolve({ query: "", newOpen: true, newRepo: null, newCount: (n) => n + 1 })
+				case "Home": return step.run(push(StudioRoute.Home()))
+				case "Usage": return step.run(push(StudioRoute.Usage()))
+			}
+		},
+		PressedStopKey: ($) => {
+			const current = currentOf($.model.route)
+			return current === undefined ? $.model : $.run(PaletteAction.make({ id: current, action: "stop" }))
+		},
+		SucceededPaletteAction: ($, { done }) => $.evolve({ notice: done }),
+		FailedPaletteAction: ($, { reason }) => $.evolve({ notice: reason }),
 	},
 	view: (h, model) => {
 		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
@@ -391,6 +442,15 @@ export const AgentStudioNoDeps = Html.component({
 					onEmit: { RequestedCreate: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
 				})],
 			}),
+			CommandMenu(h, {
+				key: "commands",
+				props: { label: "Commands", agentId: "agent-studio-commands", placeholder: "Search chats, or run a command…", commands: studioCommands(workspaces, current, model.query), context: current === undefined ? null : workspaces.find((w) => w.id === current)?.title ?? null },
+				onEmit: only({
+					RequestedCommand: ({ id }) => AgentStudioMessage.RequestedCommandMenu({ id }),
+					RequestedSearch: ({ query }) => AgentStudioMessage.RequestedSearchMenu({ query }),
+					RequestedClose: () => AgentStudioMessage.ClosedCommandMenu(),
+				}),
+			}),
 			h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.notice) }).children(
 				(model.notice !== null || archivedTitle !== null) ? [h.span.children(model.notice ?? `Archived “${archivedTitle}”`),
 				model.archived !== null && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.noticeButton })) })
@@ -404,7 +464,7 @@ export const AgentStudioNoDeps = Html.component({
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const AgentStudioApp = AgentStudioNoDeps.pipe(
-	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, ArchiveWorkspace.layer, AgentRequest.layer).pipe(Layer.provideMerge(WorkspacesLive))),
+	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, ArchiveWorkspace.layer, AgentRequest.layer, PaletteAction.layer).pipe(Layer.provideMerge(WorkspacesLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */

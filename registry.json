@@ -37679,6 +37679,11 @@
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
         },
         {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -39882,6 +39887,11 @@
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -63637,6 +63647,7 @@
         "checkfu/uicontext/checkpoints",
         "checkfu/uicontext/ci-checks",
         "checkfu/uicontext/code-review",
+        "checkfu/uicontext/command-menu",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/computer",
         "checkfu/uicontext/conversation-viewport",
@@ -63668,6 +63679,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CommandMenu.core.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -63715,6 +63731,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -63728,6 +63749,11 @@
           "path": "src/domain/Terminal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/domain/TextSearch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/TextSearch.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -63753,6 +63779,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/templates/agent-studio/App.ts",
@@ -63785,9 +63816,19 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/Pickers.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/StudioCommands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/StudioCommands.ts"
+        },
+        {
           "path": "src/templates/agent-studio/components/TurnPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TurnPlan.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Search.ts"
         },
         {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
@@ -63908,6 +63949,11 @@
           "path": "src/templates/shared/width.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/width.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",

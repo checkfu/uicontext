@@ -10,6 +10,9 @@ import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diff
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
+import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
+import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
 // latency the runner's background work settles at once, so each check waits for the state it needs.
@@ -390,5 +393,47 @@ describe("agent studio: words and rows", () => {
 		} finally {
 			setModels(sample)
 		}
+	})
+})
+
+describe("agent studio: command menu and chat search", () => {
+	const sample = () => run(Effect.gen(function* () {
+		return yield* Stream.runHead((yield* Workspaces).list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+	}))
+
+	it("folds case and accents and takes the words in any order", () => {
+		expect(matchesAll(queryWords("CAFE retry"), "Retry the Café webhook")).toBe(true)
+		expect(matchesAll(queryWords("retry missing"), "Retry the Café webhook")).toBe(false)
+		expect(snippetAround(`${"x ".repeat(80)}needle ${"y ".repeat(80)}`, ["needle"], 40)).toMatch(/^….*needle.*…$/u)
+	})
+
+	it("finds what was asked and answered in every chat, naming where, and needs a word in the message itself", async () => {
+		const all = await sample()
+		const turn = all.flatMap((w) => w.turns.map((t) => ({ w, t }))).find(({ t }) => t.prompt.split(/\s+/u).length > 3)!
+		const words = turn.t.prompt.split(/\s+/u).slice(0, 2).reverse().join(" ")
+		const hits = searchChats(all, words.toUpperCase())
+		expect(hits.some((h) => h.workspace === turn.w.id && h.where === "asked")).toBe(true)
+		expect(searchChats(all, "")).toEqual([])
+		// a workspace's name alone lists the workspace, not each of its messages
+		const byName = searchChats(all, turn.w.title)
+		const titleWords = queryWords(turn.w.title)
+		expect(byName.filter((h) => h.where !== "workspace").every((h) => titleWords.some((w) => foldText(h.snippet).includes(w)))).toBe(true)
+	})
+
+	it("lists the open workspace's next steps first, every other workspace, and chat hits as the person types", async () => {
+		const all = await sample()
+		const ready = all.find((w) => statusOf(w) === "ready")!
+		const ids = studioCommands(all, ready.id, "").map((c) => c.id)
+		expect(ids).toContain("act:merge")
+		expect(ids).toContain("pane:changes")
+		expect(ids).not.toContain(`open:${ready.id}`)
+		expect(ids).toContain("new")
+		expect(studioCommands(all, undefined, "").some((c) => c.id.startsWith("pane:"))).toBe(false)
+		const typed = studioCommands(all, undefined, ready.turns[0]!.prompt.split(/\s+/u)[0]!)
+		expect(typed.some((c) => c.group === "In chats" && c.id.startsWith(`hit:${ready.id}:`))).toBe(true)
+		expect(commandOf(`hit:${ready.id}:main:0`)).toEqual({ _tag: "Open", workspace: ready.id })
+		expect(commandOf("pane:checks")).toEqual({ _tag: "Pane", pane: "checks" })
+		expect(commandOf("pane:nowhere")).toBeNull()
+		expect(commandOf("act:stop")).toEqual({ _tag: "Act", action: "stop" })
 	})
 })
