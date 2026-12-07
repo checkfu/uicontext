@@ -1,0 +1,28 @@
+import { Command } from "effect/ui"
+import { Schema } from "effect"
+import { Item, Value } from "../../domain/Record.ts"
+import { RecordNotFound, RecordRefused, RecordsTag, TableName } from "./domain/Base.ts"
+import { Base } from "./services/Base.ts"
+
+// The writes both hosts make, over the template's service. Each answers with the service's own
+// result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
+
+/** One field of one record: the record screen's edits. */
+export class EditRecord extends Command.Service<EditRecord>()("tables/EditRecord", {
+	args: { table: TableName, id: Schema.String, key: Schema.String, value: Value },
+	success: Item,
+	error: Schema.Union([RecordRefused, RecordNotFound]),
+	mode: "queue",
+	invalidates: () => [RecordsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, id, key, value }) => base.update(table, { id, key, value })))
+}
+
+/** A new record in a table, with its title and any values it starts with. */
+export class CreateRecord extends Command.Service<CreateRecord>()("tables/CreateRecord", {
+	args: { table: TableName, title: Schema.String, values: Schema.Record(Schema.String, Value) },
+	success: Item,
+	invalidates: () => [RecordsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, title, values }) => base.create(table, { title, values })))
+}

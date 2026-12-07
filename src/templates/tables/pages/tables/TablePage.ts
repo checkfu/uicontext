@@ -33,6 +33,7 @@ import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../r
 import { Base, BaseLive } from "../../services/Base.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { CreateRecord } from "../../writes.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -92,15 +93,6 @@ export class UpdateRecord extends Command.Service<UpdateRecord>()("tables/Update
 			onSuccess: () => TablePageMessage.SucceededUpdateRecord({ request }),
 			onFailure: (error) => TablePageMessage.FailedUpdateRecord({ request, reason: error._tag === "RecordRefused" ? error.reason : "This record no longer exists." }),
 		}))))
-}
-
-export class CreateRecord extends Command.Service<CreateRecord>()("tables/CreateRecord", {
-	args: { table: TableName, title: Schema.String, values: Schema.Record(Schema.String, Value) },
-	success: TablePageMessage,
-	invalidates: () => [RecordsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, title, values }) =>
-		Effect.map(base.create(table, { title, values }), ({ id }) => TablePageMessage.SucceededCreateRecord({ id }))))
 }
 
 export class SubmitForm extends Command.Service<SubmitForm>()("tables/SubmitForm", {
@@ -290,7 +282,7 @@ export const TablePageNoDeps = Html.component({
 			const view = draftOf($.model, $.props) ?? savedView(AsyncResult.getOrElse($.queries.views, () => []), $.props.view)?.view
 			const group = creating.group !== undefined && view?.groupBy != null ? { [view.groupBy]: creating.group } : {}
 			const values = $.props.table === "Companies" ? { stage: "lead", ...group } : group
-			return $.run(CreateRecord.make({ table: $.props.table, title, values }).pipe(Command.afterRefetch("3 seconds")))
+			return $.run(CreateRecord.make({ table: $.props.table, title, values }).pipe(Command.map(({ id }) => TablePageMessage.SucceededCreateRecord({ id })), Command.afterRefetch("3 seconds")))
 		},
 		SucceededCreateRecord: ($) => $.evolve({ creating: null, draft: "", query: "" }),
 		ClickedAssistant: ($) => $.emit(TablePageEvents.RequestedToggleAssistant()),

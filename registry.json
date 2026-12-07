@@ -49970,6 +49970,11 @@
           "target": "~/src/ui/uicontext/components/templates/tables/services/seed.ts"
         },
         {
+          "path": "src/templates/tables/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/writes.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -56056,11 +56061,6 @@
           "target": "~/src/ui/uicontext/components/templates/tables/native/App.ts"
         },
         {
-          "path": "src/templates/tables/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/tables/native/commands.ts"
-        },
-        {
           "path": "src/templates/tables/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/native/main.ts"
@@ -56109,6 +56109,11 @@
           "path": "src/templates/tables/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/services/seed.ts"
+        },
+        {
+          "path": "src/templates/tables/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/writes.ts"
         },
         {
           "path": "src/theme/key.ts",

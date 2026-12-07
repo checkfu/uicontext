@@ -17,9 +17,9 @@ import { ListRecords } from "../queries/ListRecords.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { recordRoute, TablesRoute, viewRoute } from "../routes.ts"
 import { BaseLive } from "../services/Base.ts"
-import { CreateRecord, EditRecord } from "./commands.ts"
 import { RecordScreen } from "./screens/Record.ts"
 import { TableScreen } from "./screens/Table.ts"
+import { CreateRecord, EditRecord } from "../writes.ts"
 
 // The database on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A table is the bottom screen and a record pushes over it; the tab bar holds the tables,
@@ -89,7 +89,7 @@ const TablesShell = Native.component({
 			if ($.model.adding) return $.model
 			const table = tableAt(topOf($.model.stack))
 			return $.evolve({ adding: true, drawer: false }).run(
-				CreateRecord.make({ table, title: `New ${noun[table][0]}` }).pipe(Command.map(({ id }) => TablesMessage.Created({ table, id }))),
+				CreateRecord.make({ table, title: `New ${noun[table][0]}`, values: {} }).pipe(Command.map(({ id }) => TablesMessage.Created({ table, id }))),
 			)
 		},
 		Created: ($, { table, id }) => $.evolve({ adding: false }).run(push(recordRoute(table, id))),

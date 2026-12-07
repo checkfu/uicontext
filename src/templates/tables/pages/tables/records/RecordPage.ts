@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../../domain/Outcome.ts"
-import { type Item, Value } from "../../../../../domain/Record.ts"
+import { type Item } from "../../../../../domain/Record.ts"
 import { Detail } from "../../../../../Detail.ts"
 import { Edit } from "../../../../../Property.ts"
 import { EmptyState } from "../../../../../States.ts"
@@ -20,6 +20,7 @@ import { recordHref, SIDEBAR, tableHref, TablesRoute } from "../../../routes.ts"
 import { Base, BaseLive } from "../../../services/Base.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../../Locale.ts"
+import { EditRecord } from "../../../writes.ts"
 
 // `/tables/:table/records/:id`: one record on its own page, every field editable in place, with the
 // records it links to in the other table. The link is the one to share; the grid's expand opens it.
@@ -31,20 +32,6 @@ export const RecordPageMessage = UiSchema.TaggedEnum({
 	FailedEditRecord: { request: Schema.String, reason: Schema.String },
 	SucceededRemoveRecord: {},
 })
-
-/** The record page's own write; it shares `Base.update` with the table's UpdateRecord. */
-export class EditRecord extends Command.Service<EditRecord>()("tables/EditRecord", {
-	args: { table: TableName, request: Schema.String, id: Schema.String, key: Schema.String, value: Value },
-	success: RecordPageMessage,
-	mode: "queue",
-	invalidates: () => [RecordsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, id, key, value }) =>
-		base.update(table, { id, key, value }).pipe(Effect.match({
-			onSuccess: () => RecordPageMessage.SucceededEditRecord({ request }),
-			onFailure: (error) => RecordPageMessage.FailedEditRecord({ request, reason: error._tag === "RecordRefused" ? error.reason : "This record no longer exists." }),
-		}))))
-}
 
 export class RemoveRecord extends Command.Service<RemoveRecord>()("tables/RemoveRecord", {
 	args: { table: TableName, id: Schema.String },
@@ -98,7 +85,13 @@ export const RecordPageNoDeps = Html.component({
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-				.run(EditRecord.make({ table: $.props.table, request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+				.run(EditRecord.make({ table: $.props.table, id: item, key, value }).pipe(
+					Command.match({
+						onSuccess: () => RecordPageMessage.SucceededEditRecord({ request }),
+						onFailure: (error) => RecordPageMessage.FailedEditRecord({ request, reason: error._tag === "RecordRefused" ? error.reason : "This record no longer exists." }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				)),
 		SucceededEditRecord: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditRecord: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedAction: ($, { action }) => (action === "delete" ? $.run(RemoveRecord.make({ table: $.props.table, id: $.props.id })) : $.model),

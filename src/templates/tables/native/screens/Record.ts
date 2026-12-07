@@ -13,7 +13,7 @@ import { TableName } from "../../domain/Base.ts"
 import { GetRecord } from "../../queries/GetRecord.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { recordRoute, TablesRoute } from "../../routes.ts"
-import { EditRecord } from "../commands.ts"
+import { EditRecord } from "../../writes.ts"
 
 // One record on a phone, pushed over its table: the title and every field as rows, then the records
 // it links to in the other table. A tap on a field edits it in a sheet; the new value shows at once,
