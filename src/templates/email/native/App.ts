@@ -1,6 +1,4 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -10,6 +8,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -29,7 +28,8 @@ import { ThreadScreen } from "./screens/Thread.ts"
 // The mail client on a phone: the app frame over a stack of screens, on the same routes, queries and
 // service as the browser's. The drawer holds the mailboxes and labels; a conversation pushes over
 // its list and Back returns to the list as it was left. The shell holds the stack and the clock, and
-// answers the toasts' Undo.
+// answers the toasts' Undo. On a tablet the mailboxes sit in a sidebar, and held sideways (or across
+// two screens) a conversation opens beside its list.
 
 const EmailNativeMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(MailRoute) },
@@ -56,7 +56,7 @@ class UndoToast extends Command.Service<UndoToast>()("email/native/UndoToast", {
 
 const EmailNativeModel = Schema.Struct({ stack: RouterStack.Stack(MailRoute), now: Schema.String, drawer: Schema.Boolean })
 
-const topOf = (stack: RouterStack.Stack<MailRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<MailRoute>>) => stack[stack.length - 1]!.route
 
 const boxIcons: Readonly<Record<SystemBox, IconName>> = {
 	inbox: "inbox", starred: "star", snoozed: "clock", sent: "send", scheduled: "calendar", drafts: "pencil", all: "mail", spam: "alert", trash: "trash",
@@ -94,7 +94,6 @@ const screen = (s: Native.H<never>, route: MailRoute, now: string) =>
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 /** A link to a page that isn't here. */
@@ -115,7 +114,7 @@ const EmailShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(MailRoute) }),
 	model: EmailNativeModel,
 	message: EmailNativeMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		threads: { query: ListThreads, args: () => ({}) },
 		labels: { query: ListLabels, args: () => ({}) },
@@ -140,12 +139,19 @@ const EmailShell = Native.component({
 		clock((now) => EmailNativeMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => route._tag === "Thread" || route._tag === "LabelThread" || route._tag === "SearchThread",
+			lists: isList,
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			empty: EmptyState(h, { title: "No conversation open", hint: "Pick one from the list." }),
+		})
+		const top = topOf(panes.list)
 		const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
 		const threads = AsyncResult.getOrElse(h.queries.threads, () => [])
 		const unread = threads.filter((t) => t.unread && inBox(t, "inbox", model.now)).length
 		const box = boxOf(top)
-		const under = model.stack.length > 1 ? boxOf(model.stack[model.stack.length - 2]!.route) : null
+		const under = panes.list.length > 1 ? boxOf(panes.list[panes.list.length - 2]!.route) : null
 		const sections: ReadonlyArray<FrameSection> = [
 			{ items: systemBoxes.map((b) => ({ id: b.id, label: b.label, href: MailRoute.print(boxRoute(b.id)), icon: boxIcons[b.id], ...(b.id === "inbox" && unread > 0 ? { count: unread } : {}) })) },
 			{ label: "Labels", items: labels.map((l) => ({ id: `label:${l.id}`, label: l.name, href: MailRoute.print(boxRoute(`label:${l.id}`)), dot: l.color })) },
@@ -161,14 +167,13 @@ const EmailShell = Native.component({
 				...(isList(top) ? { title: boxName(box, labels) } : {}),
 				navigate: (href) => EmailNativeMessage.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => EmailNativeMessage.ChangedDrawer({ open }) },
-				...(model.stack.length > 1 ? { back: { onPress: EmailNativeMessage.PressedBack(), label: boxName(under, labels) } } : {}),
+				...(panes.list.length > 1 ? { back: { onPress: EmailNativeMessage.PressedBack(), label: boxName(under, labels) } } : {}),
 				...(top._tag === "Search" || top._tag === "SearchThread" ? {} : {
 					actions: Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 18), onPress: EmailNativeMessage.PressedSearch() }),
 				}),
-				main: Stack(h, {
-					entries: model.stack,
-					screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-				}),
+				main: panes.main,
+				// a conversation draws its own heading
+				...(panes.detail === undefined ? {} : { detail: panes.detail }),
 			}),
 		})
 	},
@@ -182,7 +187,7 @@ const EmailNativeNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => EmailShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => EmailShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(ListThreads.layer, ListLabels.layer, GetThread.layer, GetSettings.layer, SaveSettings.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)
