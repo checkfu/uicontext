@@ -1,0 +1,136 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { GlyphView } from "../../../../native/Glyph.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type Customer, statuses, type Ticket } from "../../domain/Helpdesk.ts"
+import { GetCustomer } from "../../queries/GetCustomer.ts"
+import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { HelpdeskRoute, ticketRoute } from "../../routes.ts"
+
+// The people who write in: a list by name, and one person with their details and tickets.
+
+const ROW = 64
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	list: { flex: 1 },
+	content: { paddingBottom: t.space.xxl },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	rowPressed: { backgroundColor: t.color.hover },
+	text: { flex: 1, minWidth: 0, gap: 2 },
+	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	meta: { ...t.type.meta, color: t.color.muted },
+	page: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl },
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.lg },
+	title: { ...t.type.pageTitle, color: t.color.fg },
+	facts: { gap: t.space.xs },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
+	section: { gap: t.space.sm },
+	ticket: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	loading: { padding: t.space.xl, gap: t.space.lg },
+} as const))
+
+const CustomersMessage = UiSchema.TaggedEnum({ PressedCustomer: { id: Schema.String } })
+
+export const Customers = Native.component({
+	name: "Customers",
+	props: Schema.Struct({}),
+	model: Schema.Struct({}),
+	message: CustomersMessage,
+	reads: { theme: themeSource },
+	queries: { customers: { query: ListCustomers, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedCustomer: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
+	},
+	view: (h) => {
+		const s = styles(themeOf(h))
+		if (AsyncResult.isInitial(h.queries.customers)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
+		const people = [...AsyncResult.getOrElse(h.queries.customers, () => [])].sort((a, b) => a.name.localeCompare(b.name))
+		if (people.length === 0) return EmptyState(h, { title: "No customers yet", hint: "People show here once they write in." })
+		const row = (c: Customer) =>
+			Pressable(h, { onPress: CustomersMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+				.key(c.id)
+				.style(s.row)
+				.prop("role", "button")
+				.prop("accessibilityLabel", `${c.name}, ${c.email}`)
+				.prop("testID", `customer-row-${c.id}`)
+				.children(
+					Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true }),
+					h.view.style(s.text).children(
+						h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
+						h.text.style(s.meta).prop("numberOfLines", 1).children(c.email),
+					),
+				)
+		if (people.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Customers").children(people.map(row))
+		return VirtualList(h, {
+			props: { keys: people.map((c) => c.id), itemSize: ROW },
+			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Customers")).children(v.items.map((index) => v.item({ element: row(people[index]!), index }))),
+		})
+	},
+})
+
+const CustomerMessage = UiSchema.TaggedEnum({ PressedTicket: { id: Schema.String } })
+
+export const CustomerScreen = Native.component({
+	name: "CustomerScreen",
+	props: Schema.Struct({ id: Schema.String }),
+	model: Schema.Struct({}),
+	message: CustomerMessage,
+	reads: { theme: themeSource },
+	queries: { detail: { query: GetCustomer, args: ({ props }) => ({ id: props.id }) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id)).pipe(Command.asNoop)),
+	},
+	view: (h) => {
+		const s = styles(themeOf(h))
+		const result = h.queries.detail
+		if (AsyncResult.isInitial(result)) return h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 120 }))
+		if (!AsyncResult.isSuccess(result)) {
+			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
+			return EmptyState(h, missing ? { title: "This customer is gone", hint: "They may have been removed." } : { title: "Couldn't load this customer", hint: "Check your connection and go back." })
+		}
+		const { customer, org, tickets } = result.value
+		const ticket = (t: Ticket) => {
+			const st = statuses.find((x) => x.value === t.status)!
+			return Pressable(h, { onPress: CustomerMessage.PressedTicket({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+				.key(t.id)
+				.style(s.ticket)
+				.prop("role", "button")
+				.prop("accessibilityLabel", `#${t.id} ${t.subject}. ${st.label}`)
+				.children(
+					GlyphView(h, { _tag: "Ring", color: st.color, progress: st.progress, label: st.label, ...(st.value === "solved" ? { mark: "check" as const } : {}) }, 16),
+					h.text.style(s.meta).children(`#${t.id}`),
+					h.text.style({ ...s.name, flex: 1 }).prop("numberOfLines", 1).children(t.subject),
+				)
+		}
+		return h.scroll.style(s.screen).contentContainerStyle(s.page).children(
+			h.view.style(s.head).children(
+				Avatar(h, { id: customer.id, name: customer.name, size: "lg", decorative: true }),
+				h.view.style(s.text).children(
+					h.text.style(s.title).prop("role", "heading").children(customer.name),
+					h.text.style(s.meta).children([customer.title, org?.name].filter((x) => x !== undefined && x !== "").join(" · ")),
+				),
+			),
+			h.view.style(s.facts).children(
+				h.text.style(s.name).prop("selectable", true).children(customer.email),
+				customer.phone !== null && h.text.style(s.name).prop("selectable", true).children(customer.phone),
+				h.text.style(s.meta).children(customer.city),
+			),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children(tickets.length === 0 ? "No tickets" : "Tickets"),
+				...tickets.map(ticket),
+			),
+		)
+	},
+})

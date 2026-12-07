@@ -4,8 +4,8 @@ import { IsoDate } from "../../../dates/DateMath.ts"
 import { Actor } from "../../../domain/Actor.ts"
 import type { Item, Property, PropertyOption } from "../../../domain/Record.ts"
 import { Value } from "../../../domain/Record.ts"
-import { ActivityEntry } from "../../../Activity.ts"
-import { MessageAttachment } from "../../../Conversation.ts"
+import { ActivityEntry } from "../../../domain/Activity.ts"
+import { MessageAttachment } from "../../../Conversation.core.ts"
 
 // The helpdesk's nouns. A ticket is one customer's question, from the first message to the answer
 // that solved it: the conversation (the customer's messages, the team's public replies and its

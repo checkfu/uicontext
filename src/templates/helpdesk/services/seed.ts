@@ -1,5 +1,5 @@
 import type { Actor } from "../../../domain/Actor.ts"
-import type { ActivityEntry } from "../../../Activity.ts"
+import type { ActivityEntry } from "../../../domain/Activity.ts"
 import { sampleNow } from "../../shared/clock.ts"
 import {
 	type Article,
