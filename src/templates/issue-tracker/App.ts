@@ -38,7 +38,7 @@ import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
 
-// The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
+// The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
 // It owns what reaches across pages: the new-issue dialog (c, or a page's request), the keyboard
 // shortcut sheet (?), the g-then-letter jumps, and the list an issue was opened from, so the issue
@@ -116,7 +116,7 @@ const IssueTrackerAgent = Agent.contract({
 	component: "IssueTracker",
 	message: IssueTrackerMessage,
 	id: () => "issue-tracker",
-	label: () => "Task manager",
+	label: () => "Issue tracker",
 	snapshot: {
 		schema: Schema.Struct({ page: Schema.String, path: Schema.String, creating: Schema.Boolean }),
 		from: (model: IssueTrackerModel) => ({ page: model.route._tag, path: IssueTrackerRoute.print(model.route), creating: model.creating !== null }),

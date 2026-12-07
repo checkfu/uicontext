@@ -6,7 +6,7 @@ import { IssueTrackerRoute } from "../../../src/templates/issue-tracker/routes.t
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
-// The task manager as a whole app on its in-memory Router: every screen renders, the sidebar moves
+// The issue tracker as a whole app on its in-memory Router: every screen renders, the sidebar moves
 // between them, and the keyboard does the daily work: triage, create, change, move a cycle's
 // unfinished work, post a project update.
 
@@ -29,7 +29,7 @@ const found = <E>(get: () => E | undefined, what: string) =>
 		return element
 	}, { timeout: 8000 })
 
-describe("task manager template", () => {
+describe("issue tracker template", () => {
 	it("says so when the issues can't load, and keeps the sidebar", async () => {
 		const root = start(undefined, true)
 		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load the issues") === true, "the failure shows")

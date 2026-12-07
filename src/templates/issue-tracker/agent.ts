@@ -1,7 +1,7 @@
 import { Schema } from "effect"
 import { allowList, type TaskTool } from "../../agent/AgentPage.ts"
 
-// What a browser agent may do in the task manager. The page's three fixed tools (snapshot, query,
+// What a browser agent may do in the issue tracker. The page's three fixed tools (snapshot, query,
 // act) reach every component listed in `allow`; the task tools below are named shortcuts for the
 // things people ask an agent most. Every action runs through the same `update` a click does.
 

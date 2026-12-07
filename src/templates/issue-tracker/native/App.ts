@@ -30,7 +30,7 @@ import { NewIssue } from "./screens/NewIssue.ts"
 import { CycleScreen, CyclesScreen, ProjectScreen, ProjectsScreen } from "./screens/Plans.ts"
 import { TriageScreen } from "./screens/Triage.ts"
 
-// The task manager on a phone: a stack of screens over the same routes, queries and service as the
+// The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A list is the bottom screen and an issue pushes over it; the tab bar holds the Inbox,
 // All issues and My issues, and the drawer triage, cycles, projects, the saved views and the teams.
 // New issue is on every screen's bar.

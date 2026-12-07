@@ -227,7 +227,7 @@ export const pageAt = (path: string): Page => {
 		case "blocks":
 			return {
 				title: "Effect UI blocks and app templates",
-				description: "Effect UI app templates and single screens to install and edit, from a task manager to a coding agent workspace.",
+				description: "Effect UI app templates and single screens to install and edit, from an issue tracker to a coding agent workspace.",
 				path: "/blocks",
 				crumbs: [blocksCrumb],
 				kind: "doc",

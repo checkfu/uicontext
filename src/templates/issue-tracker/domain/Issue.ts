@@ -7,7 +7,7 @@ import { Block } from "../../../Blocks.ts"
 import { CommentThread } from "../../../domain/Comment.ts"
 import { cycleName, people, teams, type Workspace } from "./Workspace.ts"
 
-// The task manager's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
+// The issue tracker's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both
 // id and prefix, and its field values. The fields, their choices and the keyboard shortcuts are
 // configuration the app owns; change them here and every view, board column and picker follows.
 //

@@ -3,7 +3,7 @@ import type { TemplateManifest } from "../../../scripts/starters.ts"
 export const template = {
 	slug: "issue-tracker",
 	order: 20,
-	title: "Task manager",
+	title: "Issue tracker",
 	description: "Track a product team’s work from the keyboard. Triage new issues, plan cycles, and see it all as a list, board or timeline.",
 	dir: "issue-tracker",
 	entry: "IssueTracker",

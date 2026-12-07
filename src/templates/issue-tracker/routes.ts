@@ -1,7 +1,7 @@
 import { Route } from "effect/ui"
 import { Schema } from "effect"
 
-// Every screen of the task manager has a URL. Build links with `IssueTrackerRoute.print`, never by
+// Every screen of the issue tracker has a URL. Build links with `IssueTrackerRoute.print`, never by
 // hand: under a base path (an app mounted at `/tracker`) the printed URL carries it.
 export const IssueTrackerRoute = Route.union({
 	/** the first saved view, across teams */

@@ -9,14 +9,14 @@ import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
 import { relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
-// The task manager's sample service: what a backend must do for the template to work, checked
+// The issue tracker's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation; the measures its cycle and project pages draw; and the
 // routes every screen links with.
 
 const run = <A, E>(effect: Effect.Effect<A, E, Issues>) =>
 	Effect.runPromise(effect.pipe(Effect.provide(Issues.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0))))))
 
-describe("task manager: sample workspace", () => {
+describe("issue tracker: sample workspace", () => {
 	it("holds three teams' issues, a triage queue, two cycles and three projects", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
@@ -72,7 +72,7 @@ describe("task manager: sample workspace", () => {
 		})))
 })
 
-describe("task manager: triage", () => {
+describe("issue tracker: triage", () => {
 	it("accepts, declines and merges an incoming issue, once", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
@@ -87,7 +87,7 @@ describe("task manager: triage", () => {
 		})))
 })
 
-describe("task manager: cycles and projects", () => {
+describe("issue tracker: cycles and projects", () => {
 	it("moves a cycle's unfinished issues to the next, and leaves finished ones", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
@@ -131,7 +131,7 @@ describe("task manager: cycles and projects", () => {
 		})))
 })
 
-describe("task manager: inbox", () => {
+describe("issue tracker: inbox", () => {
 	it("marks read, snoozes, wakes and clears notifications", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
@@ -148,7 +148,7 @@ describe("task manager: inbox", () => {
 		})))
 })
 
-describe("task manager: views", () => {
+describe("issue tracker: views", () => {
 	it("orders a sub-grouped view by group, then sub-group", () =>
 		run(Effect.gen(function* () {
 			const issues = yield* Issues
@@ -177,7 +177,7 @@ describe("sample times", () => {
 	})
 })
 
-describe("task manager: routes", () => {
+describe("issue tracker: routes", () => {
 	it("prints and parses every screen", () => {
 		expect(IssueTrackerRoute.print(IssueTrackerRoute.Issues())).toBe("/")
 		expect(IssueTrackerRoute.print(IssueTrackerRoute.Triage())).toBe("/triage")

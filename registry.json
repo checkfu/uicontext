@@ -48660,7 +48660,7 @@
     {
       "name": "issue-tracker",
       "type": "registry:item",
-      "title": "Task manager",
+      "title": "Issue tracker",
       "description": "Track a product team’s work from the keyboard. Triage new issues, plan cycles, and see it all as a list, board or timeline.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
@@ -54487,8 +54487,8 @@
     {
       "name": "issue-tracker-native",
       "type": "registry:item",
-      "title": "Task manager for the native",
-      "description": "The task manager template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "title": "Issue tracker for the native",
+      "description": "The issue tracker template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"

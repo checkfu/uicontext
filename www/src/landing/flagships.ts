@@ -3,7 +3,7 @@ import type { AppIconName } from "./icons.ts"
 // The flagship apps: the landing page's hero tabs, in this order and under these short names, each
 // with a line that fits the stage's title bar. Plain data, so the MCP index can read it too.
 export const flagshipList: ReadonlyArray<readonly [slug: string, name: string, icon: AppIconName, tagline: string]> = [
-	["issue-tracker", "Task manager", "tasks", "Issues, cycles and projects, run by keyboard"],
+	["issue-tracker", "Issue tracker", "tasks", "Issues, cycles and projects, run by keyboard"],
 	["team-chat", "Team chat", "chat", "Channels, threads and huddles for the whole company"],
 	["doc-workspace", "Company brain", "brain", "A team wiki AI answers from"],
 	["automation-builder", "Workflow builder", "flow", "Workflows that connect apps and run on their own"],

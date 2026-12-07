@@ -37,7 +37,7 @@ import {
 	seedViews,
 } from "./seed.ts"
 
-// Every read and write the task manager makes goes through this service. Queries and Commands
+// Every read and write the issue tracker makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Issues` (over HTTP, a
 // sync engine, a database client) and point `IssuesLive` at your Layer. The backend knows who is
 // signed in, so writes don't say who made them; the sample service writes as `meActor`.
