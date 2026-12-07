@@ -1,6 +1,5 @@
 import { Link } from "@effect/ui-native/kit/Link"
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import { labels } from "../locale/labels.ts"
 import { calloutLabels } from "../locale/en/callout.ts"
 import type { Tone } from "../variants.ts"
@@ -51,7 +50,7 @@ const styles = themed((t) => ({
 	pressed: { opacity: 0.6 },
 } as const))
 
-export const Callout = <M>(h: Native.H<M>, options: CalloutOptions, content: string | View.Content<M>) => {
+export const Callout = <M>(h: Native.H<M>, options: CalloutOptions, content: string | Native.NoTextInput<M, unknown>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const tone = options.tone ?? "neutral"

@@ -1,6 +1,5 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import { type Theme, themed, themeOf } from "./Theme.ts"
 
 // Skeleton on a phone: grey shapes in the place of content that's loading. Build one from the real
@@ -133,7 +132,7 @@ export const SkeletonList = <M>(h: Native.H<M>, options: SkeletonListOptions) =>
 	const s = styles(themeOf(h))
 	const count = Math.max(1, Math.floor(options.count ?? 3))
 	const shape = options.shape ?? "text"
-	const rows: ReadonlyArray<View.Content<M>> =
+	const rows: ReadonlyArray<Native.NoTextInput<M, unknown>> =
 		shape === "block"
 			? [Skeleton(h, { height: 96 })]
 			: Array.from({ length: count }, (_, i) =>

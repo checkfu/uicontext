@@ -1,4 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
 import { Locator, Scene } from "effect/ui/testing"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
@@ -49,44 +50,59 @@ parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 
+const Message = UiSchema.TaggedEnum({ Removed: {}, Toggled: {} })
+type Message = typeof Message.Type
+
 const draws = {
-	badge: (h: Native.H<never>) => Badge(h, { label: "Paid", tone: "success", dot: true, testID: "badge" }),
-	solid: (h: Native.H<never>) => Badge(h, { label: "Beta", emphasis: "solid", testID: "badge" }),
-	status: (h: Native.H<never>) => StatusBadge(h, { label: "Running", tone: "success", testID: "status" }),
-	line: (h: Native.H<never>) => Separator(h, { testID: "line" }),
-	or: (h: Native.H<never>) => Separator(h, { label: "New", tone: "accent", testID: "line" }),
-	count: (h: Native.H<never>) => CountBadge(h, { count: 120, noun: "notification", testID: "count" }),
-	zero: (h: Native.H<never>) => CountBadge(h, { count: 0, testID: "count" }),
-	dot: (h: Native.H<never>) => CountOverlay(h, { dot: true, label: "New activity", testID: "count" }, h.text.children("Bell")),
-	skeleton: (h: Native.H<never>) =>
+	badge: (h: Native.H<Message>) => Badge(h, { label: "Paid", tone: "success", dot: true, testID: "badge" }),
+	solid: (h: Native.H<Message>) => Badge(h, { label: "Beta", emphasis: "solid", testID: "badge" }),
+	status: (h: Native.H<Message>) => StatusBadge(h, { label: "Running", tone: "success", testID: "status" }),
+	line: (h: Native.H<Message>) => Separator(h, { testID: "line" }),
+	or: (h: Native.H<Message>) => Separator(h, { label: "New", tone: "accent", testID: "line" }),
+	count: (h: Native.H<Message>) => CountBadge(h, { count: 120, noun: "notification", testID: "count" }),
+	zero: (h: Native.H<Message>) => CountBadge(h, { count: 0, testID: "count" }),
+	dot: (h: Native.H<Message>) => CountOverlay(h, { dot: true, label: "New activity", testID: "count" }, h.text.children("Bell")),
+	skeleton: (h: Native.H<Message>) =>
 		SkeletonGroup(h, { label: "Loading issues", testID: "group" }).children(Skeleton(h, { shape: "circle" }), Skeleton(h, { text: "base", lines: 3, testID: "lines" })),
-	skeletonList: (h: Native.H<never>) => SkeletonList(h, { label: "Loading members", shape: "rows", count: 4, testID: "group" }),
-	progress: (h: Native.H<never>) => Progress(h, { label: "Uploading", value: 62, tone: "success", testID: "bar" }),
-	unknown: (h: Native.H<never>) => Progress(h, { label: "Uploading", value: null, testID: "bar" }),
-	meter: (h: Native.H<never>) => Meter(h, { label: "Disk", value: 480, max: 500, valueText: "480 of 500 GB", advice: "Delete old recordings.", testID: "meter" }),
-	battery: (h: Native.H<never>) => Meter(h, { label: "Battery", value: 50, low: true, testID: "meter" }),
-	breakdown: (h: Native.H<never>) =>
+	skeletonList: (h: Native.H<Message>) => SkeletonList(h, { label: "Loading members", shape: "rows", count: 4, testID: "group" }),
+	progress: (h: Native.H<Message>) => Progress(h, { label: "Uploading", value: 62, tone: "success", testID: "bar" }),
+	unknown: (h: Native.H<Message>) => Progress(h, { label: "Uploading", value: null, testID: "bar" }),
+	meter: (h: Native.H<Message>) => Meter(h, { label: "Disk", value: 480, max: 500, valueText: "480 of 500 GB", advice: "Delete old recordings.", testID: "meter" }),
+	battery: (h: Native.H<Message>) => Meter(h, { label: "Battery", value: 50, low: true, testID: "meter" }),
+	breakdown: (h: Native.H<Message>) =>
 		MeterBreakdown(h, { label: "Storage", max: 50, unit: "GB", parts: [{ label: "Videos", value: 22 }, { label: "Photos", value: 8.5 }], testID: "meter" }),
-	callout: (h: Native.H<never>) => Callout(h, { tone: "danger", title: "Payment failed", href: "/billing", linkLabel: "Update payment", testID: "callout" }, "The card was declined."),
-	note: (h: Native.H<never>) => Callout(h, {}, "Only admins can change this."),
-	empty: (h: Native.H<never>) =>
+	callout: (h: Native.H<Message>) => Callout(h, { tone: "danger", title: "Payment failed", href: "/billing", linkLabel: "Update payment", testID: "callout" }, "The card was declined."),
+	note: (h: Native.H<Message>) => Callout(h, {}, "Only admins can change this."),
+	empty: (h: Native.H<Message>) =>
 		EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", headingLevel: 2, actions: Button(h, { label: "Connect an app" }) }),
 } as const
 
+type Draw = keyof typeof draws
+
 const Harness = Native.component({
 	name: "Harness",
-	props: Schema.Struct({ draw: Schema.Literals(Object.keys(draws) as [keyof typeof draws]) }),
-	model: Schema.Null,
+	props: Schema.Struct({ draw: Schema.String }),
+	model: Schema.Struct({ removed: Schema.Number, toggled: Schema.Number }),
+	message: Message,
 	reads: { theme: themeSource },
-}).make({ init: () => null, view: (h) => h.view.children(draws[h.props.draw](h as Native.H<never>)) })
+}).make({
+	init: () => ({ removed: 0, toggled: 0 }),
+	update: {
+		Removed: ($) => $.evolve({ removed: (n) => n + 1 }),
+		Toggled: ($) => $.evolve({ toggled: (n) => n + 1 }),
+	},
+	view: (h, model) => h.view.children(h.text.children(`Removed ${model.removed}, toggled ${model.toggled}`), draws[h.props.draw as Draw](h)),
+})
+
+const start = (draw: Draw) => Scene.start(Harness, { draw })
 
 const light = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
 const dark = themeFor({ name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
-const goDark = (s: ReturnType<typeof Scene.start>) => s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+const goDark = (s: ReturnType<typeof start>) => s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 
 describe("native feedback pieces", () => {
 	it("Badge: one stop that reads its words, washed in its tone", () => {
-		const s = Scene.start(Harness, { draw: "badge" })
+		const s = start("badge")
 		const badge = s.get(Locator.testId("badge"))
 		expect(styleOf(badge).accessibilityLabel).toBe("Paid")
 		expect(styleOf(badge).backgroundColor).toBe(mix(light.color.success, light.color.panel, 0.1))
@@ -94,12 +110,12 @@ describe("native feedback pieces", () => {
 		goDark(s)
 		expect(styleOf(s.get(Locator.testId("badge"))).backgroundColor).toBe(mix(dark.color.success, dark.color.panel, 0.1))
 
-		const solid = Scene.start(Harness, { draw: "solid" })
+		const solid = start("solid")
 		expect(styleOf(solid.get(Locator.testId("badge"))).backgroundColor).toBe(light.color.fg)
 	})
 
 	it("StatusBadge: a neutral pill whose dot carries the tone", () => {
-		const s = Scene.start(Harness, { draw: "status" })
+		const s = start("status")
 		const pill = s.get(Locator.testId("status"))
 		expect(styleOf(pill).accessibilityLabel).toBe("Running")
 		expect(styleOf(pill).borderColor).toBe(light.color.line)
@@ -107,27 +123,27 @@ describe("native feedback pieces", () => {
 	})
 
 	it("Separator: a bare line is skipped by a screen reader; words on it are read", () => {
-		const s = Scene.start(Harness, { draw: "line" })
+		const s = start("line")
 		expect(styleOf(s.get(Locator.testId("line"))).importantForAccessibility).toBe("no")
-		const words = Scene.start(Harness, { draw: "or" })
+		const words = start("or")
 		const line = words.get(role("separator", { name: "New" }))
 		expect(styleOf(line).accessible).toBe(true)
 		words.expect(Locator.text("New")).toExist()
 	})
 
 	it("CountBadge: shows 99+ and says more than 99; nothing at 0; a dot says what it means", () => {
-		const s = Scene.start(Harness, { draw: "count" })
+		const s = start("count")
 		s.expect(Locator.text("99+")).toExist()
 		expect(styleOf(s.get(Locator.testId("count"))).accessibilityLabel).toBe("More than 99 notifications")
 		expect(styleOf(s.get(Locator.testId("count"))).backgroundColor).toBe(light.color.accent)
-		Scene.start(Harness, { draw: "zero" }).expect(Locator.testId("count")).toBeAbsent()
-		const dot = Scene.start(Harness, { draw: "dot" })
+		start("zero").expect(Locator.testId("count")).toBeAbsent()
+		const dot = start("dot")
 		expect(styleOf(dot.get(Locator.testId("count"))).accessibilityLabel).toBe("New activity")
 		expect(styleOf(dot.get(Locator.testId("count"))).position).toBe("absolute")
 	})
 
 	it("Skeleton: one busy stop named by what's loading; its shapes are hidden and the last line stops short", () => {
-		const s = Scene.start(Harness, { draw: "skeleton" })
+		const s = start("skeleton")
 		const group = styleOf(s.get(Locator.testId("group")))
 		expect(group.accessibilityLabel).toBe("Loading issues")
 		expect(group.accessibilityState).toEqual({ busy: true })
@@ -135,47 +151,47 @@ describe("native feedback pieces", () => {
 		expect(styleOf(lines).importantForAccessibility).toBe("no-hide-descendants")
 		expect(lines.children?.length).toBe(3)
 		expect(styleOf(lines.children!.at(-1) as never).width).toBe("62%")
-		const list = Scene.start(Harness, { draw: "skeletonList" })
+		const list = start("skeletonList")
 		expect(list.get(Locator.testId("group")).children?.length).toBe(4)
 	})
 
 	it("Progress: a progress bar that reads its label and value, filled to the value; unknown has no value", () => {
-		const s = Scene.start(Harness, { draw: "progress" })
+		const s = start("progress")
 		const bar = styleOf(s.get(role("progressbar", { name: "Uploading" })))
 		expect(bar.accessibilityValue).toEqual({ min: 0, max: 100, now: 62, text: "62%" })
 		s.expect(Locator.text("62%")).toExist()
-		const unknown = Scene.start(Harness, { draw: "unknown" })
+		const unknown = start("unknown")
 		expect(styleOf(unknown.get(role("progressbar"))).accessibilityValue).toEqual({})
 		expect(styleOf(unknown.get(role("progressbar"))).accessibilityState).toEqual({ busy: true })
 		unknown.expect(Locator.text("62%")).toBeAbsent()
 	})
 
 	it("Meter: turns red near full and says so; with low, warns as it falls", () => {
-		const s = Scene.start(Harness, { draw: "meter" })
+		const s = start("meter")
 		const meter = styleOf(s.get(role("meter", { name: "Disk" })))
 		expect(meter.accessibilityValue).toEqual({ min: 0, max: 500, now: 480, text: "480 of 500 GB, almost full" })
 		s.expect(Locator.text("Almost full. Delete old recordings.")).toExist()
-		const battery = Scene.start(Harness, { draw: "battery" })
+		const battery = start("battery")
 		expect(styleOf(battery.get(role("meter"))).accessibilityValue).toMatchObject({ text: "50%" })
-		const parts = Scene.start(Harness, { draw: "breakdown" })
+		const parts = start("breakdown")
 		const split = styleOf(parts.get(role("meter", { name: "Storage" })))
 		expect(split.accessibilityValue).toMatchObject({ text: "30.5 of 50 GB" })
 		expect(split.accessibilityHint).toBe("Videos 22 GB, Photos 8.5 GB, Free 19.5 GB")
 	})
 
 	it("Callout: a danger callout is an alert with a link; a neutral one is a quiet status", () => {
-		const s = Scene.start(Harness, { draw: "callout" })
+		const s = start("callout")
 		const alert = s.get(role("alert"))
 		expect(styleOf(alert).accessibilityLiveRegion).toBe("assertive")
 		expect(styleOf(alert).borderColor).toBe(mix(light.color.danger, light.color.line, 0.35))
 		s.expect(Locator.text("Payment failed")).toExist().expect(Locator.text("The card was declined.")).toExist()
 		s.expect(role("link", { name: "Update payment" })).toExist()
-		const note = Scene.start(Harness, { draw: "note" })
+		const note = start("note")
 		note.expect(role("status")).toExist().expect(role("alert")).toBeAbsent()
 	})
 
 	it("EmptyState: a heading, why, and the one thing to do; the icon is not read", () => {
-		const s = Scene.start(Harness, { draw: "empty" })
+		const s = start("empty")
 		s.expect(role("heading", { name: "No connectors yet" })).toExist()
 		s.expect(Locator.text("Connected apps show here.")).toExist()
 		s.expect(role("button", { name: "Connect an app" })).toExist()

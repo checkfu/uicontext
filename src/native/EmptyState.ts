@@ -1,5 +1,4 @@
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import { themed, themeOf } from "./Theme.ts"
 
 // Empty State on a phone: what a screen shows when there's nothing here yet: what isn't here, why,
@@ -40,7 +39,7 @@ const styles = themed((t) => ({
 } as const))
 
 /** A purposeful empty state: what isn't here, why, and what to do. */
-export const EmptyState = <M, C extends View.Children<M> = never>(h: Native.H<M>, options: EmptyStateOptions<C>) => {
+export const EmptyState = <M, C extends Native.NoTextInput<M, unknown> = never>(h: Native.H<M>, options: EmptyStateOptions<C>) => {
 	const s = styles(themeOf(h))
 	const heading = options.headingLevel !== undefined || options.heading === "h2" || options.heading === "h3"
 	const compact = (options.density ?? (options.variant === "compact" ? "compact" : "comfortable")) === "compact"

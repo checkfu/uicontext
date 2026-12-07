@@ -1,6 +1,5 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 import { localeRead } from "../locale/labels.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
@@ -97,5 +96,5 @@ const draw = <M>(h: Native.H<M>, options: CountBadgeOptions, over: boolean) => {
 export const CountBadge = <M>(h: Native.H<M>, options: CountBadgeOptions) => draw(h, options, false)
 
 /** Pins a count, or a dot, to the top corner of what it's about: an icon button, an avatar. */
-export const CountOverlay = <M>(h: Native.H<M>, options: CountBadgeOptions, target: View.Content<M>) =>
+export const CountOverlay = <M>(h: Native.H<M>, options: CountBadgeOptions, target: Native.NoTextInput<M, unknown>) =>
 	h.view.style(styles(themeOf(h)).anchor).children(target, draw(h, options, true))
