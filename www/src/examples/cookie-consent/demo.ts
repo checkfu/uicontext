@@ -29,8 +29,17 @@ const styles = stylex.create({
 	},
 	heading: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	muted: { margin: 0, color: color.muted },
-	footer: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "center" },
-	link: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, font: "inherit", textDecoration: "underline", cursor: "pointer" },
+	footer: { display: "flex", flexWrap: "wrap", columnGap: space.lg, alignItems: "center" },
+	link: {
+		minBlockSize: { default: null, "@media (pointer: coarse)": 44 },
+		padding: 0,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		font: "inherit",
+		textDecoration: "underline",
+		cursor: "pointer",
+	},
 })
 
 const Message = UiSchema.TaggedEnum({ Saved: { value: Consent }, Opened: {}, Closed: {}, Forgot: {} })
