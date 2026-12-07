@@ -217,7 +217,8 @@ const Choices = Native.component({
 		ToggledRemember: ($, { checked }) => $.evolve({ remember: () => checked }),
 		ChangedTopics: ($, { topics }) => $.evolve({ topics: () => topics }),
 		ChangedCode: ($, { code }) => $.evolve({ code: () => code }),
-		EnteredCode: ($, { code }) => $.evolve({ code: () => code, entered: () => true }),
+		// the code itself comes by onChange, the last digit's too
+		EnteredCode: ($) => $.evolve({ entered: () => true }),
 		ChangedSeats: ($, { seats }) => $.evolve({ seats: () => seats }),
 		SavedSeats: ($, { seats }) => $.evolve({ saved: () => seats }),
 	},
@@ -257,7 +258,7 @@ const Choices = Native.component({
 })
 
 /** The element with this test id, holding this value or state. */
-const holding = (testID: string, key: "value" | "accessibilityState", want: unknown) =>
+const holding = (testID: string, key: "value" | "accessibilityState" | "accessibilityLabel" | "accessibilityHint", want: unknown) =>
 	Locator.make(`${testID} ${key}=${JSON.stringify(want)}`, (root) =>
 		Locator.elements(root).filter((node) => node.props?.testID === testID && JSON.stringify(node.props?.[key]) === JSON.stringify(want)),
 	)
@@ -289,17 +290,20 @@ describe("native checkboxes, codes and numbers", () => {
 		shown.expect(Locator.text("Choose at least 1.")).toExist()
 	})
 
-	it("OneTimeCode: one input over the boxes keeps only digits, and a full code completes", () => {
-		const s = Scene.start(Choices, {})
-		const input = Locator.testId("code")
-		expect(styleOf(s.get(input)).accessibilityLabel).toBe("Verification code")
-		expect(styleOf(s.get(input)).accessibilityHint).toBe("We sent it to your phone")
-		s.fire(input, "input", { value: "12a" })
-		s.expect(Locator.text("code 12 open;")).toExist()
-		s.expect(Locator.text("2")).toExist()
-		s.fire(input, "input", { value: "123 4567" })
-		s.expect(Locator.text("code 123456 entered;")).toExist()
-	})
+	it("OneTimeCode: one input over the boxes keeps only digits; a full code changes, then completes", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Choices, {})
+				const input = Locator.testId("code")
+				yield* play.expect(holding("code", "accessibilityLabel", "Verification code")).toExist()
+				yield* play.expect(holding("code", "accessibilityHint", "We sent it to your phone")).toExist()
+				yield* play.fire(input, "input", { value: "12a" })
+				yield* play.expect(Locator.text("code 12 open;")).toExist()
+				yield* play.expect(Locator.text("2")).toExist()
+				yield* play.fire(input, "input", { value: "123 4567" })
+				yield* play.expect(Locator.text("code 123456 entered;")).toExist()
+			}),
+		))
 
 	it("NumberInput: steps hold to the range, typing keeps its text until the field is left", () =>
 		Effect.gen(function* () {

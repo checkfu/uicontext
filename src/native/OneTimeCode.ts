@@ -1,6 +1,7 @@
-import type * as Native from "@effect/ui-native/Native"
-import { Redacted } from "effect"
-import { themed, themeOf } from "./Theme.ts"
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Redacted, Schema } from "effect"
+import { themed, themeOf, themeSource } from "./Theme.ts"
 
 // OneTimeCode on a phone: the boxes for a verification code. One input lies over them, so typing,
 // deleting and a pasted code all work as in any field, and the boxes draw what it holds. The code
@@ -33,8 +34,9 @@ export interface OneTimeCodeOptions<M> {
 	readonly disabled?: boolean
 	/** Showing a code that's being checked: the boxes can't change. */
 	readonly readOnly?: boolean
+	/** Each edit, the last box's included. Store it and pass it back as `value`. */
 	readonly onChange: (value: Redacted.Redacted<string>) => M
-	/** Every box is filled: check the code here. Sent in place of `onChange`, so store the code here too. */
+	/** Every box is filled: check the code here. Sent right after `onChange`. */
 	readonly onComplete?: (value: Redacted.Redacted<string>) => M
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
@@ -71,6 +73,59 @@ const styles = themed((t) => ({
 const cleaned = (text: string, kind: "numeric" | "alphanumeric", length: number) =>
 	(kind === "numeric" ? text.replace(/\D/gu, "") : text.replace(/[^\da-z]/giu, "").toUpperCase()).slice(0, length)
 
+const Code = Schema.Redacted(Schema.String)
+
+const CodeInputMessage = UiSchema.TaggedEnum({ Typed: { value: Code } })
+const CodeInputEvents = UiSchema.TaggedEnum({ Changed: { value: Code }, Completed: { value: Code } })
+
+/** The input over the boxes: it sends each edit, and a full code once more as complete. */
+const CodeInput = Native.component({
+	name: "OneTimeCodeInput",
+	props: Schema.Struct({
+		label: Schema.String,
+		code: Code,
+		length: Schema.Number,
+		kind: Schema.Literals(["numeric", "alphanumeric"]),
+		locked: Schema.Boolean,
+		mask: Schema.Boolean,
+		disabled: Schema.Boolean,
+		hint: Schema.optional(Schema.String),
+		testID: Schema.optional(Schema.String),
+	}),
+	model: Schema.Struct({}),
+	message: CodeInputMessage,
+	events: CodeInputEvents,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({}),
+	update: {
+		Typed: ($, { value }) => {
+			const next = cleaned(Redacted.value(value), $.props.kind, $.props.length)
+			const code = Redacted.make(next)
+			const changed = $.emit(CodeInputEvents.Changed({ value: code }))
+			return next.length === $.props.length ? changed.emit(CodeInputEvents.Completed({ value: code })) : changed
+		},
+	},
+	view: (h) => {
+		const p = h.props
+		return h.input
+			.style(styles(themeOf(h)).input)
+			.value(Redacted.value(p.code))
+			.prop("editable", !p.locked)
+			.prop("maxLength", p.length)
+			.prop("keyboardType", p.kind === "numeric" ? "numeric" : "default")
+			.prop("autoCapitalize", "characters")
+			.prop("autoCorrect", false)
+			.prop("selectionColor", "transparent")
+			.prop("secureTextEntry", p.mask)
+			.prop("accessibilityLabel", p.label)
+			.prop("accessibilityHint", p.hint)
+			.prop("accessibilityState", { disabled: p.disabled })
+			.prop("testID", p.testID)
+			.on("input", ({ value }) => CodeInputMessage.Typed({ value: Redacted.make(value) }))
+	},
+})
+
 export const OneTimeCode = <M>(h: Native.H<M>, options: OneTimeCodeOptions<M>) => {
 	const s = styles(themeOf(h))
 	const length = options.length ?? 6
@@ -96,25 +151,24 @@ export const OneTimeCode = <M>(h: Native.H<M>, options: OneTimeCodeOptions<M>) =
 							.children(index < code.length && h.text.style(s.char).children(options.mask === true ? "•" : code[index]!)),
 					]).flat(),
 				),
-			h.input
-				.style(s.input)
-				.value(code)
-				.prop("editable", !locked)
-				.prop("maxLength", length)
-				.prop("keyboardType", kind === "numeric" ? "numeric" : "default")
-				.prop("autoCapitalize", "characters")
-				.prop("autoCorrect", false)
-				.prop("selectionColor", "transparent")
-				.prop("secureTextEntry", options.mask === true)
-				.prop("accessibilityLabel", options.label)
-				.prop("accessibilityHint", message)
-				.prop("accessibilityState", { disabled: options.disabled === true })
-				.prop("testID", options.testID)
-				.on("input", ({ value }) => {
-					const next = cleaned(value, kind, length)
-					const redacted = Redacted.make(next)
-					return next.length === length && options.onComplete !== undefined ? options.onComplete(redacted) : options.onChange(redacted)
-				}),
+			CodeInput(h, {
+				...(options.key === undefined ? {} : { key: options.key }),
+				props: {
+					label: options.label,
+					code: options.value,
+					length,
+					kind,
+					locked,
+					mask: options.mask === true,
+					disabled: options.disabled === true,
+					...(message === undefined ? {} : { hint: message }),
+					...(options.testID === undefined ? {} : { testID: options.testID }),
+				},
+				onEmit: {
+					Changed: ({ value }) => options.onChange(value),
+					Completed: ({ value }) => (options.onComplete === undefined ? undefined : options.onComplete(value)),
+				},
+			}),
 		),
 		message !== undefined &&
 			h.text.style(invalid ? s.error : s.hint).prop("importantForAccessibility", invalid ? "auto" : "no").prop("accessibilityLiveRegion", invalid ? "polite" : "none").children(message),

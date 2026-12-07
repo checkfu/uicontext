@@ -46,7 +46,10 @@ const styles = themed((t) => ({
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.lg, height: t.density.row - 4 },
 } as const))
 
-/** One breath, down and back, over and over: for a shape that's busy without travelling. */
+/**
+ * One breath, down and back, over and over: for a shape that's busy without travelling. The kit
+ * hands the config to the native frames driver as is, and `iterations: -1` loops it there.
+ */
 export const breath = (t: Theme): Animation.Transition => {
 	const once = Animation.timing({ duration: t.motion.slow * 8, easing: (x) => Math.sin(Math.PI * x) })
 	return { config: { ...once.config, iterations: -1 } }
