@@ -11,7 +11,7 @@ import { runsHref, workflowHref } from "../routes.ts"
 // A workflow's heading, shared by its editor and its run history: the name (a button that opens
 // its details), what it does, its status and live version, its own controls, and the two tabs.
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", columnGap: space.md, rowGap: space.sm,
 		paddingTop: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg },

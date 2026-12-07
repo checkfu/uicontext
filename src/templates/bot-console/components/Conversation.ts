@@ -26,7 +26,7 @@ import { EnterNew } from "../../../Motion.ts"
 const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.lg, margin: 0, padding: 0, listStyle: "none",
 		width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
-		paddingTop: space.xl, paddingBottom: space.lg, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+		paddingTop: space.xl, paddingBottom: space.lg, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	item: { display: "flex", flexDirection: "column", minWidth: 0 },
 	speaker: { display: "flex", alignItems: "center", gap: space.sm, marginBottom: space.xs, color: color.muted, fontSize: font.xs, fontWeight: weight.semibold, textDecoration: "none" },
 	speakerName: { color: color.fg },

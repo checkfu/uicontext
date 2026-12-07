@@ -1252,7 +1252,7 @@ const fileStyles = stylex.create({
 	anchor: { scrollMarginTop: space.xl, outline: "none", minWidth: 0 },
 	segmented: {
 		// too narrow for side by side: every file shows one column, so there is nothing to choose
-		display: { default: "inline-flex", "@container files (max-width: 640px)": "none" },
+		display: { default: "inline-flex", "@container files (max-width: 639px)": "none" },
 		marginInlineStart: "auto",
 		padding: 2,
 		borderRadius: corner.control,

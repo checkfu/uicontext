@@ -49,7 +49,7 @@ const styles = stylex.create({
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
 	list: { listStyle: "none", margin: 0, padding: space.xs, display: "grid", borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	row: {
-		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto auto auto", "@container (max-width: 640px)": "minmax(0, 1fr) auto" }, alignItems: "center", columnGap: space.lg,
+		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto auto auto", "@container (max-width: 639px)": "minmax(0, 1fr) auto" }, alignItems: "center", columnGap: space.lg,
 		minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, borderRadius: corner.control, textDecoration: "none", color: color.fg,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	},
 	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium, fontSize: font.sm },
 	untitled: { color: color.muted, fontStyle: "italic" },
-	stat: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 640px)": "none" } },
+	stat: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 639px)": "none" } },
 	draft: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.selected },
 	live: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, color: color.success,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },

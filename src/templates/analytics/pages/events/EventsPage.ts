@@ -43,7 +43,7 @@ const EventsPageMessage = UiSchema.TaggedEnum({
 const narrow = "@container (max-width: 860px)"
 const styles = stylex.create({
 	split: { display: "grid", gap: space.lg, alignItems: "start", width: "100%", maxWidth: 1280, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg },
 		gridTemplateColumns: { default: "minmax(16rem, 22rem) minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" } },
 	listCard: { display: "grid", gap: space.sm, minWidth: 0 },
 	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
@@ -58,7 +58,7 @@ const styles = stylex.create({
 	up: { color: color.success },
 	down: { color: color.danger },
 	detail: { display: "grid", gap: space.lg, minWidth: 0 },
-	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
+	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, "@container (max-width: 639px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	title: { margin: 0, fontFamily: font.mono, fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },

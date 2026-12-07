@@ -26,7 +26,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 // mentioned you. Each row opens the page, at the mention's block.
 
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xl },
+	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xl },
 	group: { display: "grid", gap: space.xs },
 	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },

@@ -147,7 +147,7 @@ export class DeleteField extends Command.Service<DeleteField>()("tables/DeleteFi
 	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, request, key }) => Effect.as(base.deleteField(table, key), TablePageMessage.SucceededSaveField({ request }))))
 }
 
-const stacked = "@container (max-width: 640px)"
+const stacked = "@container (max-width: 639px)"
 const styles = stylex.create({
 	search: { width: "14rem", maxWidth: "30vw", display: { default: "block", "@container (max-width: 860px)": "none" } },
 	bar: { paddingInline: { default: space.xl, [stacked]: space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },

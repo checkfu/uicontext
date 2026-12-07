@@ -86,7 +86,7 @@ export class ToggleProfileTask extends Command.Service<ToggleProfileTask>()("crm
 	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ id, done }) => Effect.as(Effect.ignore(crm.setTaskDone(id, done)), ProfileMessage.CompletedToggleTask())))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	stack: { display: "grid", gap: space.xl },

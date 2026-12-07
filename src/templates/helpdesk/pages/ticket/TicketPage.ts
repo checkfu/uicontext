@@ -145,7 +145,7 @@ const FocusReply = Mount.makeStream("TicketPage/FocusReply", { args: { ticket: S
 
 // --- the page ------------------------------------------------------------------------------------------
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	body: { display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0 },

@@ -148,9 +148,9 @@ const styles = stylex.create({
 	},
 	// the viewer: dark in both themes, so pictures read as they are
 	dialog: {
-		inlineSize: { default: "min(100% - 2rem, 1200px)", "@media (max-width: 640px)": "100%" },
+		inlineSize: { default: "min(100% - 2rem, 1200px)", "@media (max-width: 639px)": "100%" },
 		maxInlineSize: "none",
-		blockSize: { default: "calc(100dvh - 2rem)", "@media (max-width: 640px)": "100dvh" },
+		blockSize: { default: "calc(100dvh - 2rem)", "@media (max-width: 639px)": "100dvh" },
 		maxBlockSize: "none",
 		padding: 0,
 		backgroundColor: "#0d0d0f",

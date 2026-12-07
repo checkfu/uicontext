@@ -97,7 +97,7 @@ const withValue = (segment: Segment, dimension: Dimension, value: string, on: bo
 
 const styles = stylex.create({
 	segment: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.lg, rowGap: space.sm, paddingBlock: space.sm,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderBottomWidth: stroke.control, borderBottomStyle: "solid", borderBottomColor: color.line },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, borderBottomWidth: stroke.control, borderBottomStyle: "solid", borderBottomColor: color.line },
 	// a long period clips instead of running past a phone's edge; the padding keeps the focus ring
 	period: { minWidth: 0, maxWidth: "100%", overflow: "hidden", flexShrink: 1, padding: 3, margin: -3 },
 	drill: { display: "flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto", color: color.muted },

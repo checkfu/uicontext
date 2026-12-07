@@ -132,7 +132,7 @@ export class DeleteHistoryRuns extends Command.Service<DeleteHistoryRuns>()("aut
 }
 
 const stacked = "@container (max-width: 960px)"
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	tabs: { paddingInline: { default: space.xl, [narrow]: space.lg } },
 	page: { flexGrow: 1, minHeight: 0, gap: 0 },

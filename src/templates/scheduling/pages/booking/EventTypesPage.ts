@@ -76,7 +76,7 @@ const EventTypesAgent = Agent.contract({
 	},
 })
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignContent: "start" },
 	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },

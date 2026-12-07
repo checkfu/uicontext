@@ -111,7 +111,7 @@ const roles = [
 ]
 
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+	body: { width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 })
 
 const tabRoute = (tab: Tab) => (tab === "profile" ? DashboardRoute.Settings() : DashboardRoute.SettingsTab({ params: { tab } }))

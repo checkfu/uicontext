@@ -815,7 +815,7 @@ const styles = stylex.create({
 	menuColumns: { display: "flex", minHeight: 0 },
 	menuList: { width: 300, maxHeight: "min(360px, 42dvh)", overflowY: "auto", overscrollBehavior: "contain", padding: space.xs, flexShrink: 0, scrollPaddingBlock: space.xl },
 	preview: {
-		display: { default: "flex", "@media (max-width: 640px)": "none" },
+		display: { default: "flex", "@media (max-width: 639px)": "none" },
 		flexDirection: "column",
 		gap: space.md,
 		width: 232,

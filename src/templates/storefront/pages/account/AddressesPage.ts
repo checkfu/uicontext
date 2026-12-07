@@ -50,7 +50,7 @@ const Draft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.St
 const styles = stylex.create({
 	top: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	subtitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
-	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.lg },
+	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.lg },
 	card: { display: "grid", gap: space.md, alignContent: "space-between", padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minBlockSize: 180 },
 	cardHead: { display: "flex", alignItems: "center", gap: space.md, justifyContent: "space-between" },
 	label: { margin: 0, fontWeight: weight.semibold },

@@ -15,7 +15,7 @@ import { only } from "../../../../src/Emit.ts"
 // with Undo, and Mod+Z on a row takes it back.
 
 const styles = stylex.create({
-	frame: { display: "grid", gridTemplateColumns: { default: "15rem minmax(0, 1fr)", "@media (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.xl, inlineSize: "100%" },
+	frame: { display: "grid", gridTemplateColumns: { default: "15rem minmax(0, 1fr)", "@media (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.xl, inlineSize: "100%" },
 	side: { minInlineSize: 0 },
 	page: { display: "flex", flexDirection: "column", gap: space.lg, minInlineSize: 0 },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },

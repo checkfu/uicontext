@@ -212,7 +212,7 @@ export class AnswerAssistant extends Command.Service<AnswerAssistant>()("automat
 const stacked = "@container (max-width: 880px)"
 // the split's children ask the split, by name: the setup panel is a container of its own
 const split = "@container editor (max-width: 880px)"
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	split: {
 		display: "grid",

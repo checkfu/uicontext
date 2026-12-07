@@ -105,13 +105,13 @@ const stacked = "@container (max-width: 880px)"
 const styles = stylex.create({
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(18rem, 26rem)", [stacked]: "minmax(0, 1fr)" },
 		flexGrow: 1, minHeight: 0, overflowY: { default: "hidden", [stacked]: "auto" }, overscrollBehavior: "contain" },
-	list: { display: "grid", alignContent: "start", minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+	list: { display: "grid", alignContent: "start", minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	detail: { display: "grid", alignContent: "start", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.xl,
 		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	none: { margin: 0, color: color.muted, fontSize: font.sm },
 	loading: { padding: space.xl },
-	label: { display: { default: "inline", "@container (max-width: 640px)": "none" } },
+	label: { display: { default: "inline", "@container (max-width: 639px)": "none" } },
 })
 
 const RunsPageProps = Schema.Struct({ id: Schema.String, run: Schema.NullOr(Schema.String), now: Schema.String })

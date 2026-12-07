@@ -71,7 +71,7 @@ const SaveArticleOnLeave = SaveOnLeave(
 	}),
 )
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	body: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 900px)": "minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },

@@ -32,7 +32,7 @@ export const QuickViewEvents = UiSchema.TaggedEnum({
 	RequestedClose: {},
 })
 
-const narrow = "@media (max-width: 640px)"
+const narrow = "@media (max-width: 639px)"
 const styles = stylex.create({
 	body: { position: "relative", padding: { default: space.xxl, [narrow]: space.xl }, display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.xxl },
 	media: { aspectRatio: "4 / 5", borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised, maxBlockSize: { default: null, [narrow]: "38dvh" }, justifySelf: { default: "stretch", [narrow]: "center" } },

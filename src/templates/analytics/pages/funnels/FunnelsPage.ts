@@ -25,7 +25,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 
 const FunnelsPageMessage = UiSchema.TaggedEnum({ PickedStep: { id: Schema.String }, ClickedRetry: {} })
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 1180, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.lg } },

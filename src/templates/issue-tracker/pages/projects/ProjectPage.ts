@@ -81,7 +81,7 @@ export class EditProjectIssue extends Command.Service<EditProjectIssue>()("issue
 		}))))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
 	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: weight.bold, fontSize: font.base },

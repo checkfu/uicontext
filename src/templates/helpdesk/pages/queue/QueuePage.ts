@@ -127,9 +127,9 @@ const styles = stylex.create({
 	contents: { display: "contents" },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	tools: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	search: { width: { default: "15rem", "@container (max-width: 640px)": "8.5rem" }, minWidth: 0, flexShrink: 1 },
+	search: { width: { default: "15rem", "@container (max-width: 639px)": "8.5rem" }, minWidth: 0, flexShrink: 1 },
 	sort: { width: "8.5rem", flexShrink: 0 },
-	sortWrap: { display: { default: "block", "@container (max-width: 640px)": "none" } },
+	sortWrap: { display: { default: "block", "@container (max-width: 639px)": "none" } },
 	loading: { padding: space.xl },
 	// keys mean nothing to a finger: a touch screen gets no shortcuts footer
 	footer: { display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" }, flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },

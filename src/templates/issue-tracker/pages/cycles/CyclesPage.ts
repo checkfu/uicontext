@@ -33,7 +33,7 @@ export const CyclesPageMessage = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, boxSizing: "border-box" },
+	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, boxSizing: "border-box" },
 	list: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	card: { display: "grid", gap: space.lg, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardCurrent: { borderColor: color.controlLine },

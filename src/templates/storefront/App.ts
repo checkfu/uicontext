@@ -87,7 +87,7 @@ const StoreShellProps = Schema.Struct({
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
 })
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	sheetBody: { display: "grid", gap: space.xl, alignContent: "start" },
 	sheetFoot: { display: "grid", gap: space.md, inlineSize: "100%" },

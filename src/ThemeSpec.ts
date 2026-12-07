@@ -74,7 +74,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		boxSizing: "border-box",
 		gap: space.xl,
-		padding: { default: space.xxl, "@media (max-width: 640px)": space.lg },
+		padding: { default: space.xxl, "@media (max-width: 639px)": space.lg },
 		containerType: "inline-size",
 		backgroundColor: color.app,
 		color: color.fg,

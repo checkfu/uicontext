@@ -51,7 +51,7 @@ const NotificationsAgent = Agent.contract({
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	day: { display: "grid", gap: space.xs },
 	dayLabel: { margin: 0, paddingInline: space.md, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },

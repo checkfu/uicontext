@@ -80,13 +80,13 @@ const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	// on a phone, a header: the sidebar's button, the page's name and Scheduled; a wide pane shows none of it
 	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
-	headName: { display: { default: "none", "@container (max-width: 640px)": "block" }, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	headAction: { display: { default: "none", "@container (max-width: 640px)": "inline-flex" } },
+	headName: { display: { default: "none", "@container (max-width: 639px)": "block" }, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	headAction: { display: { default: "none", "@container (max-width: 639px)": "inline-flex" } },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	center: { display: "flex", flexDirection: "column", gap: space.xxl, boxSizing: "border-box", width: "100%", maxWidth: 760, marginInline: "auto",
-		paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg }, paddingTop: { default: "12svh", "@container (max-width: 640px)": space.xl }, paddingBottom: space.xxl },
+		paddingInline: { default: space.xxl, "@container (max-width: 639px)": space.lg }, paddingTop: { default: "12svh", "@container (max-width: 639px)": space.xl }, paddingBottom: space.xxl },
 	title: {
-		margin: 0, fontFamily: typography.displayFamily, fontSize: { default: typography.displaySize, "@container (max-width: 640px)": typography.pageTitleSize },
+		margin: 0, fontFamily: typography.displayFamily, fontSize: { default: typography.displaySize, "@container (max-width: 639px)": typography.pageTitleSize },
 		fontWeight: typography.displayWeight, letterSpacing: typography.displayTracking, lineHeight: 1.2, textWrap: "balance",
 	},
 	label: { margin: 0, marginBottom: space.md, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },

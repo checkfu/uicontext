@@ -224,7 +224,7 @@ const columnStyles = stylex.create({
 		width: "100%",
 		marginInline: "auto",
 		// narrower on a phone, or in a page squeezed by a side panel (a container 760px or less)
-		paddingInline: { default: 56, "@media (max-width: 640px)": space.xl, "@container (max-width: 760px)": space.xl },
+		paddingInline: { default: 56, "@media (max-width: 639px)": space.xl, "@container (max-width: 760px)": space.xl },
 	},
 })
 
@@ -247,7 +247,7 @@ const styles = stylex.create({
 	header: { position: "relative", display: "flex", flexDirection: "column", minWidth: 0 },
 	cover: {
 		position: "relative",
-		height: { default: 200, "@media (max-width: 640px)": 132 },
+		height: { default: 200, "@media (max-width: 639px)": 132 },
 		overflow: "hidden",
 		backgroundColor: color.raised,
 	},
@@ -359,7 +359,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: { default: 40, "@media (max-width: 640px)": 32 },
+		fontSize: { default: 40, "@media (max-width: 639px)": 32 },
 		fontWeight: `calc(${weight.semibold} + 50)`,
 		lineHeight: 1.2,
 		letterSpacing: "-0.025em",
@@ -375,7 +375,7 @@ const styles = stylex.create({
 	titleEmpty: { color: `color-mix(in srgb, ${color.faint} 55%, transparent)` },
 	properties: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(110px, 160px) minmax(0, 1fr)", "@media (max-width: 640px)": "minmax(88px, 112px) minmax(0, 1fr)" },
+		gridTemplateColumns: { default: "minmax(110px, 160px) minmax(0, 1fr)", "@media (max-width: 639px)": "minmax(88px, 112px) minmax(0, 1fr)" },
 		alignItems: "center",
 		columnGap: space.lg,
 		rowGap: space.xxs,

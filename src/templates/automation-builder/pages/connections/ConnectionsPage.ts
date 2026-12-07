@@ -53,7 +53,7 @@ export class DisconnectAccount extends Command.Service<DisconnectAccount>()("aut
 }
 
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 1040, marginInline: "auto", display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+	body: { width: "100%", maxWidth: 1040, marginInline: "auto", display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	intro: { display: "grid", gap: space.xs },
 	section: { display: "grid", gap: space.md },
 	h2: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },

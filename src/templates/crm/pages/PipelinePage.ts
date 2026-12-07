@@ -66,7 +66,7 @@ export class MoveDeal extends Command.Service<MoveDeal>()("crm/MoveDeal", {
 		}))))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	stats: { display: "grid", gridTemplateColumns: { default: "repeat(4, minmax(0, 1fr))", "@container (max-width: 900px)": "repeat(2, minmax(0, 1fr))" },
 		gap: space.md, paddingInline: { default: space.xl, [narrow]: space.lg }, paddingBlock: space.lg, flexShrink: 0 },

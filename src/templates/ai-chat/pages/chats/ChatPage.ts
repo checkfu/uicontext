@@ -297,7 +297,7 @@ type ChatPageProps = typeof ChatPageProps.Type
 
 // --- styles ----------------------------------------------------------------------------------------
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const stacked = "@container (max-width: 960px)"
 const panelIn = stylex.keyframes({ from: { opacity: 0, transform: "translateX(16px)" }, to: { opacity: 1, transform: "none" } })
 const panelFade = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })

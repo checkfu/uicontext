@@ -25,7 +25,7 @@ const styles = stylex.create({
 	subtitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.lg },
-	card: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.4fr)", "@container (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.xl, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	card: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.4fr)", "@container (max-width: 639px)": "minmax(0, 1fr)" }, gap: space.xl, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	info: { display: "grid", gap: space.sm, alignContent: "start", minInlineSize: 0 },
 	title: { margin: 0, fontWeight: weight.semibold },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },

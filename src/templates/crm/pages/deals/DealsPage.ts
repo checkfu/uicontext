@@ -104,7 +104,7 @@ export class DeleteDealView extends Command.Service<DeleteDealView>()("crm/Delet
 const DownloadDeals = Command.make("crm/DownloadDeals", { args: { name: Schema.String, csv: Schema.String } }, ({ name, csv }) =>
 	HtmlFiles.download(new File([csv], name, { type: "text/csv" })).pipe(Effect.as(Component.noop)))
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	toolbar: { paddingInline: { default: space.xl, [narrow]: space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	filters: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg }, paddingBlock: space.sm,

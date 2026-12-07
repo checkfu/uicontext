@@ -97,7 +97,7 @@ export class ChangeDealTask extends Command.Service<ChangeDealTask>()("crm/Chang
 		}))))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	path: { display: "flex", gap: 2, marginBottom: space.xl, overflowX: "auto", scrollbarWidth: "none" },

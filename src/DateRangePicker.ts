@@ -48,7 +48,7 @@ const { t } = labels(dateRangePickerLabels)
 //     onEmit: { RequestedChange: ({ value, compare }) => Msg.PickedPeriod({ value, compare: compare !== null }) },
 //   })
 
-const phone = "@media (max-width: 640px)"
+const phone = "@media (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, justifyItems: "start" },

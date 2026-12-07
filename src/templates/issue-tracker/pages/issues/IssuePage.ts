@@ -161,7 +161,7 @@ export class ChangeComment extends Command.Service<ChangeComment>()("issue-track
 	}))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	section: { display: "grid", gap: space.md, paddingTop: space.lg },

@@ -70,7 +70,7 @@ const OverviewAgent = Agent.contract({
 const OverviewModel = Schema.Struct({ sort: SortKey, descending: Schema.Boolean, retrying: Schema.Boolean })
 type OverviewModel = typeof OverviewModel.Type
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const hover = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	// the ready content, without a box of its own: the body's grid lays out what's inside

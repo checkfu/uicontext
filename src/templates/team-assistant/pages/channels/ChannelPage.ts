@@ -104,7 +104,7 @@ const approvalWindow = 24 * 60 * 60 * 1000
 const ChannelPageProps = Schema.Struct({ channel: Schema.String, thread: Schema.NullOr(Schema.String), now: Schema.String })
 type ChannelPageProps = typeof ChannelPageProps.Type
 
-const stacked = "@container (max-width: 640px)"
+const stacked = "@container (max-width: 639px)"
 const styles = stylex.create({
 	topic: { display: { default: "block", [stacked]: "none" }, maxWidth: "28rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		color: color.muted, fontSize: font.sm },

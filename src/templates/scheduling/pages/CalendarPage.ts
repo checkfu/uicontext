@@ -181,7 +181,7 @@ const CalendarPageAgent = Agent.contract({
 	},
 })
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	page: { position: "relative" },
 	bar: {

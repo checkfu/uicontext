@@ -4,7 +4,7 @@ import { color, corner, density, font, motion, space, stroke, weight } from "../
 // Style atoms the admin's pages share: the page body, cards, tables and their rows. The frame (the
 // sidebar and each page's header row) comes from the templates' shared Frame.
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 
 export const admin = stylex.create({
 	body: { inlineSize: "100%", maxInlineSize: 1240, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, display: "grid", gap: space.xl },

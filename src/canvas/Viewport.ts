@@ -1349,8 +1349,8 @@ const styles = stylex.create({
 		position: "absolute",
 		insetInlineEnd: space.lg,
 		// a narrow canvas keeps the bottom for the tools: the zoom moves to the top
-		bottom: { default: space.lg, "@container (max-width: 640px)": "auto" },
-		top: { default: "auto", "@container (max-width: 640px)": space.lg },
+		bottom: { default: space.lg, "@container (max-width: 639px)": "auto" },
+		top: { default: "auto", "@container (max-width: 639px)": space.lg },
 		display: "flex",
 		alignItems: "flex-end",
 		// stacked, so the corner stays narrow beside a centred toolbar

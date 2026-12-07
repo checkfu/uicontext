@@ -10,7 +10,7 @@ import { TicketRows } from "./Tickets.ts"
 // A customer's or an organization's page: who they are, a row of facts, and their tickets, open
 // ones first. Both pages draw the same frame.
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 export const profile = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, display: "grid", gap: space.xl },
 	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },

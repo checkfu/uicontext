@@ -348,10 +348,10 @@ const styles = stylex.create({
 	row: { display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	timeline: { display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	// on a phone an open thread is the whole screen
-	hiddenNarrow: { display: { default: "grid", "@container (max-width: 640px)": "none" } },
+	hiddenNarrow: { display: { default: "grid", "@container (max-width: 639px)": "none" } },
 	header: { display: "block", flexShrink: 0 },
-	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 640px)": "none" } },
-	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, ${safeArea.bottom})` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
+	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 639px)": "none" } },
+	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 639px)": `max(${space.md}, ${safeArea.bottom})` }, paddingInline: { default: space.lg, "@container (max-width: 639px)": space.sm } },
 	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
 	loading: { padding: space.xl },
@@ -364,7 +364,7 @@ const styles = stylex.create({
 	tool: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	// a huddle going on here: a quiet band over the composer with a Join button
 	live: {
-		display: "flex", alignItems: "center", gap: space.md, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.sm,
+		display: "flex", alignItems: "center", gap: space.md, marginInline: { default: space.lg, "@container (max-width: 639px)": space.sm }, marginBlockEnd: space.sm,
 		paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`,
 	},
@@ -375,11 +375,11 @@ const styles = stylex.create({
 	liveWho: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// messages waiting to send from here: one line over the composer
 	waiting: {
-		display: "flex", alignItems: "center", gap: space.sm, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs,
+		display: "flex", alignItems: "center", gap: space.sm, marginInline: { default: space.lg, "@container (max-width: 639px)": space.sm }, marginBlockEnd: space.xs,
 		fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums",
 	},
 	waitingLink: { color: color.accent, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
-	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
+	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 639px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
 	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,

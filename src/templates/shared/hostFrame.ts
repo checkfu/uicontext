@@ -18,7 +18,7 @@ const { t } = labels(hostFrameLabels)
 // their hrefs, so the template's link-following moves its router as the sidebar's links did. A page
 // that the menu holds shows as one more tab while it is open.
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0, containerType: "inline-size" },

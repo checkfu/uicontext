@@ -47,8 +47,8 @@ const styles = stylex.create({
 		position: "fixed",
 		// `toastVars.lift` is how far the bottom's taken by a sheet or a footer marked `data-toast-avoid`
 		// and rises above it by a transform, which moves on the GPU where a changing inset would lay out
-		inset: { default: "auto 16px 16px auto", "@media (max-width: 640px)": "auto 0 0 0" },
-		translate: { default: `0 calc(max(0px, ${toastVars.lift} - 8px) * -1)`, "@media (max-width: 640px)": `0 calc(${toastVars.lift} * -1)` },
+		inset: { default: "auto 16px 16px auto", "@media (max-width: 639px)": "auto 0 0 0" },
+		translate: { default: `0 calc(max(0px, ${toastVars.lift} - 8px) * -1)`, "@media (max-width: 639px)": `0 calc(${toastVars.lift} * -1)` },
 		transitionProperty: "translate",
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
@@ -57,10 +57,10 @@ const styles = stylex.create({
 		// of it (the provider's --toast-offset-y), so the stack glides when one arrives or leaves
 		display: "grid",
 		alignItems: "end",
-		width: { default: 360, "@media (max-width: 640px)": "100%" },
+		width: { default: 360, "@media (max-width: 639px)": "100%" },
 		maxWidth: "100vw",
 		margin: 0,
-		padding: { default: 0, "@media (max-width: 640px)": `0 ${space.md} max(${space.md}, ${safeArea.bottom})` },
+		padding: { default: 0, "@media (max-width: 639px)": `0 ${space.md} max(${space.md}, ${safeArea.bottom})` },
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: color.fg,

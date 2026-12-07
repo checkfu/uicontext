@@ -15,7 +15,7 @@ import { followAnchor, withAttr } from "../Anchor.ts"
 export const toCalendarDay = (iso: IsoDate) => DateTime.makeUnsafe(`${iso}T00:00:00Z`)
 export const fromCalendarDay = (day: DateTime.DateTime): IsoDate => DateTime.formatIsoDateUtc(day)
 
-const phone = "@media (max-width: 640px)"
+const phone = "@media (max-width: 639px)"
 
 // the corner it really grows from once placed, flipped or not (Anchor.ts marks it)
 const placed = {
@@ -330,7 +330,7 @@ export const todayMark = pseudo.today as unknown as Style
  * `anchorName(field)` and the popover points at it with `anchoredTo(field)`, from Anchor.ts.
  */
 export const anchorToField = (field: string) =>
-	followAnchor(withAttr("data-field-control", field), { side: "bottom", align: "start", sideOffset: 4, unless: "(max-width: 640px)" })
+	followAnchor(withAttr("data-field-control", field), { side: "bottom", align: "start", sideOffset: 4, unless: "(max-width: 639px)" })
 
 /** The calendar icon a picker's button shows. */
 export const calendarIconPath = "M5 2.5v2M11 2.5v2M2.75 6.5h10.5M3.75 3.5h8.5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"

@@ -64,7 +64,7 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 type SettingsPageMessage = typeof SettingsPageMessage.Type
 
 const styles = stylex.create({
-	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md,
+	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
 	tab: { display: "inline-flex", alignItems: "center", height: `calc(${density.control} + 4px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: weight.medium,
 		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,

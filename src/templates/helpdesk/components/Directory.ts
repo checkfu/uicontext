@@ -9,7 +9,7 @@ import { color, corner, density, font, space, stroke, weight } from "../../../to
 // page with a search. On a phone the table keeps its first column and the one that matters most,
 // and the optional ones fold away rather than scroll sideways.
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 export const directory = stylex.create({
 	body: { width: "100%", maxWidth: 1120, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, display: "grid", gap: space.lg },
 	head: { display: "flex", alignItems: "end", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },

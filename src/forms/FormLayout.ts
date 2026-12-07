@@ -102,7 +102,7 @@ const styles = stylex.create({
 
 	bar: {
 		position: "sticky",
-		insetBlockEnd: { default: space.lg, "@media (max-width: 640px)": space.sm },
+		insetBlockEnd: { default: space.lg, "@media (max-width: 639px)": space.sm },
 		// clear of a phone's home indicator
 		marginBlockEnd: safeArea.bottom,
 		zIndex: 2,

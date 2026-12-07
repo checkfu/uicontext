@@ -52,14 +52,14 @@ const Metric = Schema.Literals(["revenue", "visitors", "signups"])
 const DownloadDays = Command.make("analytics/DownloadDays", { args: { name: Schema.String, csv: Schema.String } }, ({ name, csv }) =>
 	HtmlFiles.download(new File([csv], name, { type: "text/csv" })).pipe(Effect.as(Component.noop)))
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 1280, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.lg } },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm },
 	stats: { display: "grid", gap: space.md,
-		gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", "@container (min-width: 641px) and (max-width: 1100px)": "repeat(3, minmax(0, 1fr))", "@container (max-width: 640px)": "repeat(2, minmax(0, 1fr))" } },
+		gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", "@container (min-width: 640px) and (max-width: 1100px)": "repeat(3, minmax(0, 1fr))", "@container (max-width: 639px)": "repeat(2, minmax(0, 1fr))" } },
 	grid: { display: "grid", gap: space.lg, gridTemplateColumns: { default: "minmax(0, 3fr) minmax(0, 2fr)", "@container (max-width: 980px)": "minmax(0, 1fr)" } },
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		borderRadius: corner.card, backgroundColor: color.panel },

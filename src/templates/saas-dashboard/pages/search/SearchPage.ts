@@ -55,7 +55,7 @@ const pages: ReadonlyArray<PageHit> = [
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, alignContent: "start", width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	field: { width: "100%", minBlockSize: `calc(${density.control} + 12px)`, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	group: { display: "grid", gap: space.xs },
 	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md },

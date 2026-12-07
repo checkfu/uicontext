@@ -118,7 +118,7 @@ const styles = stylex.create({
 	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: columns, gap: space.lg,
 		paddingBlock: space.sm, paddingInline: space.lg, color: color.faint, fontSize: font.xs, fontWeight: weight.medium, backgroundColor: color.raised,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	label: { display: { default: "inline", "@container (max-width: 640px)": "none" } },
+	label: { display: { default: "inline", "@container (max-width: 639px)": "none" } },
 	dialogBody: { paddingInline: space.xxl, paddingBlock: space.xl },
 })
 

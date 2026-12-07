@@ -349,7 +349,7 @@ const ListAgent = Agent.contract({
 // --- the component -----------------------------------------------------------------------------------------
 
 
-const NARROW = "@media (max-width: 640px)"
+const NARROW = "@media (max-width: 639px)"
 
 const styles = stylex.create({
 	// the selection's actions float over the rows' foot, so choosing a row never pushes the rows down

@@ -46,7 +46,7 @@ export class UseTemplate extends Command.Service<UseTemplate>()("automation-buil
 		workflows.useTemplate(template, folder).pipe(Effect.orDie, Effect.map((w) => TemplatesPageMessage.SucceededUseTemplate({ id: w.id })))))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const hover = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1120, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },

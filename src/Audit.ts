@@ -344,7 +344,7 @@ const AuditLogAgent = Agent.contract({
 })
 
 // below this width each entry is a stacked card rather than a table row
-const narrow = "@container audit (max-width: 640px)"
+const narrow = "@container audit (max-width: 639px)"
 
 const styles = stylex.create({
 	root: {

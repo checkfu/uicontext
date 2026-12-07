@@ -77,7 +77,7 @@ const styles = stylex.create({
 	queue: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, borderInlineEndWidth: { default: 0, [wide]: 1 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	row: {
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs,
-		paddingBlock: space.md, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg },
+		paddingBlock: space.md, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "pointer",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	quiet: { color: color.faint, fontSize: font.sm, margin: 0 },
-	bar: { display: { default: "flex", "@container (max-width: 640px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
+	bar: { display: { default: "flex", "@container (max-width: 639px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
 	barKeys: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	loading: { padding: space.xl },
 	mergeBody: { display: "grid", gap: space.md },

@@ -50,7 +50,7 @@ const schemeOf = (name: ThemeName) => {
 }
 
 const styles = stylex.create({
-	page: { display: "grid", gap: space.xxl, maxInlineSize: "1200px", marginInline: "auto", paddingInline: { default: space.xxl, "@media (max-width: 640px)": space.lg }, paddingBlock: space.xxl, minWidth: 0 },
+	page: { display: "grid", gap: space.xxl, maxInlineSize: "1200px", marginInline: "auto", paddingInline: { default: space.xxl, "@media (max-width: 639px)": space.lg }, paddingBlock: space.xxl, minWidth: 0 },
 	intro: { display: "grid", gap: space.md, maxInlineSize: "62ch" },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },
 	lede: { margin: 0, color: color.muted, fontSize: font.lg, lineHeight: 1.5 },

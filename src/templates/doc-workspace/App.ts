@@ -127,7 +127,7 @@ const styles = stylex.create({
 	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 	state: { display: "grid", placeItems: "center", flexGrow: 1, minHeight: 0, padding: space.xl },
 	// the host frame's buttons keep only their icons on a phone, so the tabs keep their room
-	wideOnly: { display: { default: "inline", "@container (max-width: 640px)": "none" } },
+	wideOnly: { display: { default: "inline", "@container (max-width: 639px)": "none" } },
 })
 
 /**

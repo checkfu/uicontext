@@ -82,7 +82,7 @@ const TeamspaceAgent = Agent.contract({
 })
 
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xxl },
+	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xxl },
 	head: { display: "flex", alignItems: "center", gap: space.lg },
 	icon: { fontSize: 40, lineHeight: 1 },
 	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.bold, letterSpacing: "-0.02em" },

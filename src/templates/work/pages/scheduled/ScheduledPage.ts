@@ -79,13 +79,13 @@ const ScheduledAgent = Agent.contract({
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 52, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.sm },
+	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 52, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	list: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", gap: space.lg, boxSizing: "border-box", maxWidth: 1080,
-		margin: 0, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg }, listStyle: "none" },
-	intro: { margin: 0, maxWidth: 1080, marginInline: "auto", boxSizing: "border-box", paddingTop: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg },
+		margin: 0, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 639px)": space.lg }, listStyle: "none" },
+	intro: { margin: 0, maxWidth: 1080, marginInline: "auto", boxSizing: "border-box", paddingTop: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 639px)": space.lg },
 		color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	notice: { margin: 0, paddingBlock: space.sm, paddingInline: space.xl, color: color.danger, fontSize: font.sm },
 })

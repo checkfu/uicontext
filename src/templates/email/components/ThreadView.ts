@@ -106,7 +106,7 @@ export class Unsubscribe extends Command.Service<Unsubscribe>()("email/Unsubscri
 	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ thread }) => Effect.ignore(mail.unsubscribe(thread))))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, containerType: "inline-size", backgroundColor: color.panel },
 	bar: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minHeight: `calc(${density.header} - 4px)`, paddingInline: { default: space.lg, [narrow]: space.sm },

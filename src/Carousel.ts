@@ -182,7 +182,7 @@ const styles = stylex.create({
 	// slides per view; a narrow container shows one and a peek of the next
 	per1: { flexBasis: "100%" },
 	per2: { flexBasis: { default: `calc((100% - ${space.lg}) / 2)`, "@container (max-width: 480px)": "85%" } },
-	per3: { flexBasis: { default: `calc((100% - 2 * ${space.lg}) / 3)`, "@container (max-width: 640px)": `calc((100% - ${space.lg}) / 2)`, "@container (max-width: 420px)": "85%" } },
+	per3: { flexBasis: { default: `calc((100% - 2 * ${space.lg}) / 3)`, "@container (max-width: 639px)": `calc((100% - ${space.lg}) / 2)`, "@container (max-width: 420px)": "85%" } },
 	per4: { flexBasis: { default: `calc((100% - 3 * ${space.lg}) / 4)`, "@container (max-width: 720px)": `calc((100% - ${space.lg}) / 2)`, "@container (max-width: 420px)": "85%" } },
 	arrow: {
 		position: "absolute",

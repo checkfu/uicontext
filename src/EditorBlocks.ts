@@ -220,12 +220,12 @@ export const blockStyles = stylex.create({
 	/** a run of blocks side by side: one row of columns, stacked on a narrow screen */
 	columns: {
 		display: "flex",
-		flexDirection: { default: "row", "@media (max-width: 640px)": "column" },
+		flexDirection: { default: "row", "@media (max-width: 639px)": "column" },
 		alignItems: "flex-start",
-		gap: { default: space.xl, "@media (max-width: 640px)": 0 },
+		gap: { default: space.xl, "@media (max-width: 639px)": 0 },
 		minWidth: 0,
 	},
-	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 640px)": "100%" } },
+	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 639px)": "100%" } },
 	tocBlock: { cursor: "default", paddingBlock: "2px" },
 	rule: {
 		height: 1,

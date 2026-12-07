@@ -78,7 +78,7 @@ export class ChangeWorkspace extends Command.Service<ChangeWorkspace>()("analyti
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 })
 
 const SettingsPageModel = Schema.Struct({

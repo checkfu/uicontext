@@ -24,7 +24,7 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 
 const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.xl, margin: 0, padding: 0, listStyle: "none", width: "100%", maxWidth: 720, marginInline: "auto",
-		boxSizing: "border-box", paddingTop: space.xxl, paddingBottom: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg } },
+		boxSizing: "border-box", paddingTop: space.xxl, paddingBottom: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
 	mine: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: space.xs },
 	command: { color: color.faint, fontSize: font.xs, fontFamily: font.mono },
 	text: { margin: 0, fontSize: 15, lineHeight: 1.6, overflowWrap: "break-word", maxWidth: "65ch" },

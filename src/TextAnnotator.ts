@@ -137,7 +137,7 @@ const values = stylex.create({
 const styles = stylex.create({
 	root: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(12rem, 15rem)", "@container (max-width: 640px)": "minmax(0, 1fr)" },
+		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(12rem, 15rem)", "@container (max-width: 639px)": "minmax(0, 1fr)" },
 		gap: space.lg,
 		alignItems: "start",
 	},

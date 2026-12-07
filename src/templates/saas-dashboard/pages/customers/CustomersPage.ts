@@ -85,7 +85,7 @@ const matches = (c: Customer, query: string) => {
 
 const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingBlock: space.md,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	search: { width: "min(100%, 16rem)" },
 	grid: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 })

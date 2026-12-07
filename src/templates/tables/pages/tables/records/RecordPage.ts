@@ -41,7 +41,7 @@ export class RemoveRecord extends Command.Service<RemoveRecord>()("tables/Remove
 	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, id }) => Effect.as(base.remove(table, [id]), RecordPageMessage.SucceededRemoveRecord())))
 }
 
-const narrow = "@container (max-width: 640px)"
+const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 920, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg } },
 	about: { display: "grid", gap: space.sm },

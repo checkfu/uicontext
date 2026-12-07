@@ -159,7 +159,7 @@ const attachmentsOf = (files: ReadonlyArray<File>): ReadonlyArray<Attachment> =>
 	...(file.type.startsWith("image/") ? { preview: URL.createObjectURL(file) } : {}),
 }))
 
-const narrow = "@container email-app (max-width: 640px)"
+const narrow = "@container email-app (max-width: 639px)"
 const styles = stylex.create({
 	window: {
 		position: "relative", display: "flex", flexDirection: "column", width: { default: 520, [narrow]: "100%" }, maxWidth: "100%",

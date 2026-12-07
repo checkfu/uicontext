@@ -18,7 +18,7 @@ import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	page: { inlineSize: "100%", paddingBlockEnd: `calc(2 * ${space.xxl})` },
-	column: { boxSizing: "border-box", maxInlineSize: 832, marginInline: "auto", paddingInline: { default: 56, "@media (max-width: 640px)": 16 } },
+	column: { boxSizing: "border-box", maxInlineSize: 832, marginInline: "auto", paddingInline: { default: 56, "@media (max-width: 639px)": 16 } },
 	grid: (height: string) => ({ blockSize: height }),
 })
 

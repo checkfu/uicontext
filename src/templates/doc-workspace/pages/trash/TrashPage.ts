@@ -43,7 +43,7 @@ export class DeletePageForever extends Command.Service<DeletePageForever>()("doc
 const day = (value: string | number | Date) => formatTime(value, { locale: "en" }, { month: "short", day: "numeric" })
 
 const styles = stylex.create({
-	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	intro: { margin: 0, marginBottom: space.lg, color: color.muted, fontSize: font.sm },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	row: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },

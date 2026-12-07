@@ -44,7 +44,7 @@ const BookPageAgent = Agent.contract({
 })
 
 export const publicStyles = stylex.create({
-	page: { display: "grid", alignContent: "start", justifyItems: "center", minBlockSize: "100%", paddingBlock: { default: 48, "@media (max-width: 640px)": space.lg }, paddingInline: space.lg, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.app, boxSizing: "border-box" },
+	page: { display: "grid", alignContent: "start", justifyItems: "center", minBlockSize: "100%", paddingBlock: { default: 48, "@media (max-width: 639px)": space.lg }, paddingInline: space.lg, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.app, boxSizing: "border-box" },
 	inner: { inlineSize: "min(100%, 960px)" },
 	foot: { marginBlockStart: space.xl, fontSize: font.xs, color: color.faint, textAlign: "center" },
 })

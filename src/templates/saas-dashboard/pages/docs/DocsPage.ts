@@ -33,7 +33,7 @@ export const articles: ReadonlyArray<{ readonly id: string; readonly title: stri
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.md, alignContent: "start", width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
-		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+		paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	intro: { display: "grid", gap: space.xs, marginBlockEnd: space.md },
 	article: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	summary: { display: "flex", alignItems: "center", minHeight: 48, paddingInline: space.xl, fontWeight: weight.semibold, cursor: "pointer", borderRadius: corner.card,

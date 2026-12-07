@@ -48,7 +48,7 @@ const SettingsPageModel = Schema.Struct({
 type SettingsPageModel = typeof SettingsPageModel.Type
 
 const styles = stylex.create({
-	body: { display: "grid", gap: space.xl, width: "100%", maxWidth: 680, marginInline: "auto", padding: { default: space.xl, "@container (max-width: 640px)": space.lg } },
+	body: { display: "grid", gap: space.xl, width: "100%", maxWidth: 680, marginInline: "auto", padding: { default: space.xl, "@container (max-width: 639px)": space.lg } },
 	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: color.panel, boxShadow: elevation.card },
 	identity: { display: "flex", alignItems: "center", gap: space.lg },

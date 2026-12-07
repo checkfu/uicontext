@@ -132,8 +132,8 @@ const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HT
 
 const styles = stylex.create({
 	// narrower on a phone, so the page's name keeps its room beside it
-	search: { width: { default: "13rem", "@container (max-width: 640px)": "10rem" }, minWidth: 0 },
-	bar: { paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	search: { width: { default: "13rem", "@container (max-width: 639px)": "10rem" }, minWidth: 0 },
+	bar: { paddingInline: { default: space.xl, "@container (max-width: 639px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
 	// a container, so the hints hide on a narrow page from the first paint, before ObserveLayout reports
