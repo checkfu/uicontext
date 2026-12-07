@@ -40832,6 +40832,111 @@
       ]
     },
     {
+      "name": "stat-native",
+      "type": "registry:item",
+      "title": "Stat for the native",
+      "description": "The stat on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/StatTile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatTile.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "alert-native",
       "type": "registry:item",
       "title": "Alert for the native",
@@ -45016,6 +45121,168 @@
       ]
     },
     {
+      "name": "billing-native",
+      "type": "registry:item",
+      "title": "Billing page on a phone",
+      "description": "A customer's plan, usage, card and invoices on a phone, and cancelling knowing what happens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/blocks/saas/Billing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Billing.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
+        },
+        {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Billing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Billing.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Meter.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "native-setup",
       "type": "registry:item",
       "title": "Native Setup",
@@ -46490,6 +46757,16 @@
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",

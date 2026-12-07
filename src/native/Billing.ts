@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { billingCan, BillingEvents, BillingMessage, BillingMessageFields, BillingModel, BillingProps, cancelReasons } from "../blocks/saas/Billing.core.ts"
+import { billingCan, BillingLogic, BillingMessage, cancelReasons } from "../blocks/saas/Billing.core.ts"
 import { formatCount, formatMoney, formatNumber } from "../domain/Format.ts"
 import { pendingOf } from "../domain/Outcome.ts"
 import { localeRead } from "../locale/labels.ts"
@@ -16,7 +16,7 @@ import { RadioGroup } from "./RadioGroup.ts"
 import { SettingsBody, SettingsSection } from "./Settings.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { themed, themeOf } from "./Theme.ts"
 
 // The billing page on a phone: the plan and what it costs, usage against its limits, the card and
 // billing email, and every invoice, a press opening its PDF. Cancelling asks why in a sheet and says
@@ -26,7 +26,8 @@ import { themed, themeOf, themeSource } from "./Theme.ts"
 //   Billing(h, { key: "billing", props: { currency: "USD", plan, usage, card, billingEmail, invoices, outcome },
 //     onEmit: { RequestedCancel: () => Msg.Cancel(), RequestedResume: () => Msg.Keep() } })
 
-const NativeMessage = UiSchema.TaggedEnum({ ...BillingMessageFields, PressedInvoice: { href: Schema.String } })
+// a host adds only what it alone does: here, opening an invoice
+const NativeMessage = UiSchema.TaggedEnum({ PressedInvoice: { href: Schema.String } })
 
 const statusBadge = { paid: ["Paid", "success"], due: ["Due", "warning"], failed: ["Failed", "danger"], refunded: ["Refunded", "neutral"] } as const
 
@@ -52,26 +53,8 @@ const styles = themed((t) => ({
 	point: { ...t.type.body, color: t.color.muted },
 } as const))
 
-export const Billing = Native.component({
-	name: "Billing",
-	props: BillingProps,
-	model: BillingModel,
-	message: NativeMessage,
-	events: BillingEvents,
-	reads: { theme: themeSource },
-}).make({
-	init: () => ({ cancelling: false, reason: null, note: "" }),
+export const Billing = Native.component(BillingLogic, { message: NativeMessage }).make({
 	update: {
-		ClickedChangePlan: ($) => (pendingOf($.props.outcome) === null ? $.emit(BillingEvents.RequestedChangePlan()) : $.model),
-		ClickedCancel: ($) => $.evolve({ cancelling: true }),
-		ClosedCancel: ($) => $.evolve({ cancelling: false }),
-		PickedReason: ($, { reason }) => $.evolve({ reason }),
-		UpdatedNote: ($, { note }) => $.evolve({ note }),
-		ConfirmedCancel: ($) =>
-			pendingOf($.props.outcome) === null ? $.evolve({ cancelling: false }).emit(BillingEvents.RequestedCancel({ reason: $.model.reason, note: $.model.note.trim() })) : $.model,
-		ClickedResume: ($) => (pendingOf($.props.outcome) === null ? $.emit(BillingEvents.RequestedResume()) : $.model),
-		ClickedUpdateCard: ($) => $.emit(BillingEvents.RequestedUpdateCard()),
-		ClickedEditEmail: ($) => $.emit(BillingEvents.RequestedEditEmail()),
 		PressedInvoice: ($, { href }) => $.run(Open.make({ url: href }).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
@@ -86,7 +69,7 @@ export const Billing = Native.component({
 		const changed = props.outcome?._tag === "Accepted" && props.outcome.request === "plan"
 		const ending = plan.cancelsOn !== undefined
 		const perPeriod = plan.period === "yearly" ? "year" : "month"
-		const row = (key: string, icon: "download" | "mail" | "bag", main: string, sub: string, action: Native.NoTextInput<typeof NativeMessage.Type> | false, first: boolean) =>
+		const row = (key: string, icon: "download" | "mail" | "bag", main: string, sub: string, action: Native.NoTextInput<typeof BillingMessage.Type | typeof NativeMessage.Type> | false, first: boolean) =>
 			h.view.key(key).style({ ...s.row, ...(first ? {} : s.rule) }).children(
 				h.view.style(s.mark).prop("importantForAccessibility", "no-hide-descendants").children(Icon(h, icon, { size: 16, color: theme.color.muted })),
 				h.view.style(s.text).prop("accessible", true).children(

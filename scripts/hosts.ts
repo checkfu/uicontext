@@ -175,6 +175,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
+	stat: { title: "Stat", views: { native: ["src/native/StatTile.ts"] } },
 	alert: { title: "Alert", views: { native: ["src/native/Callout.ts"] } },
 	"empty-state": { title: "Empty State", views: { native: ["src/native/EmptyState.ts"] } },
 	dialog: { title: "Dialog", views: { native: ["src/native/Dialog.ts"] } },
@@ -352,6 +353,12 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		title: "Tab Bar",
 		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
 		views: ["src/native/TabBar.ts"],
+	},
+	// the browser's billing page is a block, so the catalog has no piece to pair it with
+	billing: {
+		title: "Billing page on a phone",
+		description: "A customer's plan, usage, card and invoices on a phone, and cancelling knowing what happens.",
+		views: ["src/native/Billing.ts"],
 	},
 }
 

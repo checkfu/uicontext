@@ -1,10 +1,12 @@
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { Outcome } from "../../domain/Outcome.ts"
+import { Outcome, pendingOf } from "../../domain/Outcome.ts"
 import { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
+import { localeSource } from "../../locale/key.ts"
+import { themeSource } from "../../theme/key.ts"
 
-// What the billing page is on either host: its props, its state, what it asks the app for, and why
-// someone may cancel. Each host draws it its own way.
+// The billing page on either host: its props, its state, what it asks the app for, why someone may
+// cancel, and the rules. Each host draws it its own way.
 
 export const BillingProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
@@ -41,8 +43,7 @@ export const BillingModel = /* @__PURE__ */ Schema.Struct({
 })
 export type BillingModel = typeof BillingModel.Type
 
-/** The page's messages, for a host to extend with its own. */
-export const BillingMessageFields = {
+const BillingMessageFields = {
 	ClickedChangePlan: {},
 	ClickedCancel: {},
 	ClosedCancel: {},
@@ -67,3 +68,31 @@ export const BillingEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 
 /** Whether the app answers `action` from this page. */
 export const billingCan = (props: BillingProps, action: "changePlan" | "updateCard" | "editEmail") => props.can === undefined || props.can.includes(action)
+
+const BillingDefinition = /* @__PURE__ */ Component.define({
+	name: "Billing",
+	props: BillingProps,
+	model: BillingModel,
+	message: BillingMessage,
+	events: BillingEvents,
+	// the browser's styles come from the cascade; native reads the theme its provider shares
+	reads: { locale: localeSource, theme: themeSource },
+	restore: (model) => ({ ...model, cancelling: false }),
+})
+
+/** The billing page with no view: `Html.component(BillingLogic)` and `Native.component(BillingLogic)` draw it. One request runs at a time. */
+export const BillingLogic = BillingDefinition.logic({
+	init: () => ({ cancelling: false, reason: null, note: "" }),
+	update: {
+		ClickedChangePlan: ($) => (pendingOf($.props.outcome) === null ? $.emit(BillingEvents.RequestedChangePlan()) : $.model),
+		ClickedCancel: ($) => $.evolve({ cancelling: true }),
+		ClosedCancel: ($) => $.evolve({ cancelling: false }),
+		PickedReason: ($, { reason }) => $.evolve({ reason }),
+		UpdatedNote: ($, { note }) => $.evolve({ note }),
+		ConfirmedCancel: ($) =>
+			pendingOf($.props.outcome) === null ? $.evolve({ cancelling: false }).emit(BillingEvents.RequestedCancel({ reason: $.model.reason, note: $.model.note.trim() })) : $.model,
+		ClickedResume: ($) => (pendingOf($.props.outcome) === null ? $.emit(BillingEvents.RequestedResume()) : $.model),
+		ClickedUpdateCard: ($) => $.emit(BillingEvents.RequestedUpdateCard()),
+		ClickedEditEmail: ($) => $.emit(BillingEvents.RequestedEditEmail()),
+	},
+})

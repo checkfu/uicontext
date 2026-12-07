@@ -13,11 +13,11 @@ import { color, corner, font, space, stroke, density, weight, family } from "../
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { PathIcon, cardIcon, downloadIcon, mailIcon, receiptIcon } from "./Icons.ts"
-import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
-import { billingCan, BillingEvents, BillingMessage, BillingModel, BillingProps, cancelReasons } from "./Billing.core.ts"
+import { currencyOf, given, localeOf } from "../../Locale.ts"
+import { billingCan, BillingLogic, BillingMessage, cancelReasons } from "./Billing.core.ts"
 
 export { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
-export { billingCan, BillingEvents, BillingMessage, BillingModel, BillingProps, cancelReasons } from "./Billing.core.ts"
+export { billingCan, BillingEvents, BillingLogic, BillingMessage, BillingModel, BillingProps, cancelReasons } from "./Billing.core.ts"
 
 // The billing page: the plan and what it costs, usage against the plan's limits, the card on file,
 // and every invoice with its PDF. Cancelling asks why (optional) and says what happens before it
@@ -89,28 +89,7 @@ const styles = stylex.create({
 	dialogBody: { display: "grid", gap: space.xl },
 })
 
-export const Billing = /* @__PURE__ */ Html.component({
-	name: "Billing",
-	props: BillingProps,
-	model: BillingModel,
-	message: BillingMessage,
-	events: BillingEvents,
-	reads: { locale: localeSource },
-	restore: (model) => ({ ...model, cancelling: false }),
-}).make({
-	init: () => ({ cancelling: false, reason: null, note: "" }),
-	update: {
-		ClickedChangePlan: ($) => (isPending(outcomeOf($.props.outcome, "plan")) ? $.model : $.emit(BillingEvents.RequestedChangePlan())),
-		ClickedCancel: ($) => $.evolve({ cancelling: true }),
-		ClosedCancel: ($) => $.evolve({ cancelling: false }),
-		PickedReason: ($, { reason }) => $.evolve({ reason }),
-		UpdatedNote: ($, { note }) => $.evolve({ note }),
-		ConfirmedCancel: ($) =>
-			isPending($.props.outcome) ? $.model : $.evolve({ cancelling: false }).emit(BillingEvents.RequestedCancel({ reason: $.model.reason, note: $.model.note.trim() })),
-		ClickedResume: ($) => (isPending($.props.outcome) ? $.model : $.emit(BillingEvents.RequestedResume())),
-		ClickedUpdateCard: ($) => $.emit(BillingEvents.RequestedUpdateCard()),
-		ClickedEditEmail: ($) => $.emit(BillingEvents.RequestedEditEmail()),
-	},
+export const Billing = /* @__PURE__ */ Html.component(BillingLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const { plan } = props
