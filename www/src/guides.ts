@@ -104,7 +104,7 @@ const Shell = Html.component({
 export const intro: Guide = {
 	path: "/docs",
 	title: "Introduction",
-	description: "Components and app templates for Effect UI and StyleX, for the web and for phones.",
+	description: "Components and app templates for Effect UI and Effect UI Native: web, iOS and Android.",
 	trail: [],
 	sections: [
 		{ id: "how-it-works", title: "How it works", blocks: [

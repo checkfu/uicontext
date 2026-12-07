@@ -7,6 +7,7 @@ import { blockHref } from "./BlockCatalog.ts"
 import { CopyIcon } from "./Copy.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
+import { hasTemplatePhone, PhoneStage } from "./Phone.ts"
 import { deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
 import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { nestAppHeadings } from "./landing/headings.ts"
@@ -34,6 +35,7 @@ const Message = UiSchema.TaggedEnum({
 	PressedTabKey: { key: Schema.String },
 	PointedAtTab: { slug: Schema.String },
 	ToggledPieces: { open: Schema.Boolean },
+	PickedNative: { native: Schema.Boolean },
 	PressedEscapeInApp: {},
 })
 type Message = typeof Message.Type
@@ -321,6 +323,29 @@ const stage = stylex.create({
 		transform: { default: "scale(min(1, var(--fit, 1)))", [PHONE]: "none" },
 		marginInlineStart: { default: null, ":dir(rtl)": "auto" },
 	},
+	// the native app, drawn on a phone, sets the window's height
+	nativeWindow: { height: "auto", contain: "layout paint" },
+	platform: { display: "inline-flex", gap: "0.125rem", padding: "0.125rem", marginInlineEnd: "0.25rem", borderRadius: "0.5rem", backgroundColor: color.selected },
+	platformOption: {
+		height: { default: "1.75rem", [COARSE]: "2.5rem" },
+		paddingInline: "0.625rem",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: "transparent",
+		borderRadius: "0.375rem",
+		backgroundColor: "transparent",
+		color: { default: tone.text, [HOVER]: { default: tone.text, ":hover": color.fg } },
+		fontFamily: family.sans,
+		fontSize: "0.8125rem",
+		fontWeight: weight.medium,
+		cursor: "pointer",
+		touchAction: "manipulation",
+		scale: { default: null, ":active": motion.press },
+		transitionProperty: "background-color, color, scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.easeOut}`,
+	},
+	platformOn: { borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	hint: { display: { default: null, [PHONE]: "none" }, color: color.faint, fontSize: "0.75rem" },
 	key: {
 		paddingBlock: "0.0625rem",
@@ -474,7 +499,7 @@ const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3", wake: Wake) =>
 
 export const Landing = Html.component({
 	name: "Landing",
-	model: Schema.Struct({ active: Schema.String, visited: Schema.Array(Schema.String), pieces: Schema.Boolean }),
+	model: Schema.Struct({ active: Schema.String, visited: Schema.Array(Schema.String), pieces: Schema.Boolean, native: Schema.Boolean }),
 	message: Message,
 	restore: (model) => ({ ...model, pieces: false }),
 	// every visited flagship stays bound, so switching back finds its app as it was left
@@ -485,7 +510,7 @@ export const Landing = Html.component({
 		}),
 	}),
 }).make({
-	init: () => ({ active: first.slug, visited: [first.slug], pieces: false }),
+	init: () => ({ active: first.slug, visited: [first.slug], pieces: false, native: false }),
 	update: {
 		ClickedTab: ($, { slug }) =>
 			$.evolve({ active: slug, pieces: false, visited: (visited) => (visited.includes(slug) ? visited : [...visited, slug]) })
@@ -501,17 +526,24 @@ export const Landing = Html.component({
 		},
 		PointedAtTab: ($, { slug }) => $.run(PreloadApp.make({ slug }).pipe(Command.asNoop)),
 		ToggledPieces: ($, { open }) => $.evolve({ pieces: open }),
+		PickedNative: ($, { native }) => $.evolve({ native }),
 		PressedEscapeInApp: ($) => $.run(FocusElement.make({ selector: `#${tabId($.model.active)}` }).pipe(Command.asNoop)),
 	},
-	view: (h, { active, pieces }): View.Content<Message> => {
+	view: (h, { active, pieces, native }): View.Content<Message> => {
 		const app = flagships.find(({ slug }) => slug === active) ?? first
+		// the same app on Effect UI Native, drawn on a phone by the site build
+		const hasNative = hasTemplatePhone(app.slug)
+		const onNative = native && hasNative
+		const platform = (value: boolean, label: string) =>
+			h.button.key(label).attrs({ type: "button", "aria-pressed": `${value === onNative}`, ...sx(stage.platformOption, value === onNative && stage.platformOn) })
+				.on("click", Message.PickedNative({ native: value })).children(label)
 		const install = installCommandFor("npm", app.slug)
 		const parts = piecesOf(app.template)
 		return h.div.attrs(sx(hero.page)).onMount(NestHeadings({})).children(
 			h.section.attrs({ "aria-labelledby": "hero-title", "data-landing": "hero", ...sx(hero.root) }).children(
-				h.h1.attrs({ id: "hero-title", ...sx(hero.title) }).children("Start from a working app"),
+				h.h1.attrs({ id: "hero-title", ...sx(hero.title) }).children("Components and app templates for Effect UI and Effect UI Native"),
 				h.p.attrs(sx(hero.sub)).children(
-					"Components and app templates for Effect UI and StyleX",
+					"Web, iOS and Android. Real DOM on the web, native views through Fabric on phones, one shared core.",
 				),
 				h.div.attrs({ "data-landing": "actions", ...sx(hero.actions) }).children(
 					h.div.attrs(sx(hero.install)).children(
@@ -550,6 +582,7 @@ export const Landing = Html.component({
 							h.span.attrs({ title: app.template.description, ...sx(stage.tagline) }).children(app.tagline),
 						),
 						h.div.attrs(sx(stage.actions)).children(
+							hasNative && h.div.attrs({ role: "group", "aria-label": "Show on", ...sx(stage.platform) }).children(platform(false, "Web"), platform(true, "Native")),
 							PopoverTrigger(h, { target: "app-pieces", style: stage.action })
 								.attrs({ "aria-expanded": `${pieces}` })
 								.children("Pieces", h.span.attrs(sx(stage.count)).children(String(parts.length))),
@@ -570,10 +603,11 @@ export const Landing = Html.component({
 							h.a.attrs({ href: previewHref(app.slug), ...sx(stage.action, stage.primary) }).children("Open full app", Icon(h, "diagonal", 13)),
 						),
 					),
-					h.div.attrs({ "data-fit": "stage", ...sx(stage.window) }).onMount(LeaveOnEscape({})).children(
-						h.div.attrs(sx(stage.scale)).children(
+					h.div.attrs({ "data-fit": "stage", ...sx(stage.window, onNative && stage.nativeWindow) }).onMount(LeaveOnEscape({})).children(
+						h.div.attrs({ hidden: onNative ? "" : undefined, ...sx(stage.scale) }).children(
 							h.children.heroes(heroId(app.slug)),
 						),
+						onNative && PhoneStage(h, app.slug, "ltr", `/phone/templates/${app.slug}.html`),
 					),
 				),
 				h.p.attrs(sx(stage.hint)).children(

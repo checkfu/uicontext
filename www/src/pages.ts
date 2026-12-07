@@ -9,10 +9,10 @@ import { themeNames, themeValues } from "../../src/themeValues.ts"
 export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
 export const repository = "https://github.com/checkfu/uicontext"
-export const homeTitle = "UiContext — UI Kit for Effect UI"
+export const homeTitle = "UiContext — Effect UI components and app templates"
 export const siteDescription =
-	"Components and app templates for Effect UI and StyleX, from a button to a whole app. Install the source with the shadcn CLI."
-export const ogImage = { path: "/og.png", width: 1200, height: 630, alt: "UiContext — Components for Effect UI and StyleX" }
+	"Components and app templates for Effect UI and Effect UI Native, for web, iOS and Android, from a button to a whole app. Install the source with the shadcn CLI."
+export const ogImage = { path: "/og.png", width: 1200, height: 630, alt: "UiContext — Components and app templates for Effect UI and Effect UI Native" }
 
 export type Crumb = { readonly name: string; readonly path: string }
 export type Page = {
@@ -93,7 +93,7 @@ const blockPage = (slug: string): Page | undefined => {
 	if (entry === undefined) return undefined
 	return {
 		title: `${entry.title} — Effect UI ${entry.starter ? "app template" : "block"}`,
-		description: `${entry.description} ${entry.starter ? "A complete Effect UI and StyleX app with sample data and agent tools." : "A working Effect UI and StyleX screen with sample data."}`,
+		description: `${entry.description} ${entry.starter ? "A complete Effect UI app with sample data and agent tools." : "A working Effect UI screen with sample data."}`,
 		path: `/blocks/${slug}`,
 		crumbs: [blocksCrumb, { name: entry.title, path: `/blocks/${slug}` }],
 		kind: "block",
@@ -200,7 +200,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/components":
 			return {
 				title: "Effect UI components",
-				description: `Browse ${componentCount} editable Effect UI and StyleX components, from buttons to agent run views.`,
+				description: `Browse ${componentCount} editable Effect UI components, from buttons to agent run views.`,
 				path: "/docs/components",
 				crumbs: [docs, componentsCrumb],
 				kind: "doc",

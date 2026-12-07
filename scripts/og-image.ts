@@ -18,8 +18,8 @@ const card = `${style}
 <main style="width:1200px;height:630px;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #e5e5e5">
 	<div style="display:flex;align-items:center;gap:14px;font-size:34px;font-weight:600">${mark(44, 2.5)}UiContext</div>
 	<div>
-		<h1 style="font-size:76px;line-height:1.04;font-weight:600;letter-spacing:-0.035em;max-width:960px">Components for Effect&nbsp;UI and StyleX</h1>
-		<p style="margin-top:28px;font-size:30px;color:#616161;max-width:900px">Editable forms, app shells, record views, editors and agent interfaces, installed as source.</p>
+		<h1 style="font-size:76px;line-height:1.04;font-weight:600;letter-spacing:-0.035em;max-width:1040px">Components and app templates for Effect&nbsp;UI and Effect&nbsp;UI&nbsp;Native</h1>
+		<p style="margin-top:28px;font-size:30px;color:#616161;max-width:900px">Web, iOS and Android, installed as source.</p>
 	</div>
 	<code style="align-self:flex-start;font:500 26px 'JetBrains Mono Variable',monospace;padding:16px 22px;background:#f7f7f7;border:1px solid #e5e5e5;border-radius:12px">npx shadcn add checkfu/uicontext/all</code>
 </main>`

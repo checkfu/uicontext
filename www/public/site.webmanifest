@@ -1,7 +1,7 @@
 {
 	"name": "UiContext",
 	"short_name": "UiContext",
-	"description": "Editable components for Effect UI and StyleX.",
+	"description": "Components and app templates for Effect UI and Effect UI Native.",
 	"start_url": "/",
 	"display": "browser",
 	"background_color": "#ffffff",

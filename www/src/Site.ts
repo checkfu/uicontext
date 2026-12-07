@@ -688,7 +688,7 @@ const SiteNoDeps = Html.component({
 				h.div.attrs(sx(footer.inner)).children(
 					h.div.attrs(sx(footer.brand)).children(
 						Brand(h),
-						h.p.attrs(sx(footer.line)).children("Components and app templates for Effect UI and StyleX."),
+						h.p.attrs(sx(footer.line)).children("Components and app templates for Effect UI and Effect UI Native."),
 					),
 					h.nav.attrs({ "aria-label": "Footer", ...sx(footer.links) }).children(
 						h.div.attrs(sx(footer.group)).children(

@@ -32,7 +32,7 @@ const pageText = async (page: typeof Page.Type): Promise<string> => {
 	const markdown = await response.text()
 	return page === "markdown"
 		? markdown
-		: `Here is a page from the UiContext docs (${location.origin}${location.pathname}), components for Effect UI and StyleX. Use it to answer my questions.\n\n${markdown}`
+		: `Here is a page from the UiContext docs (${location.origin}${location.pathname}), components and app templates for Effect UI and Effect UI Native, styled with StyleX. Use it to answer my questions.\n\n${markdown}`
 }
 
 /**
