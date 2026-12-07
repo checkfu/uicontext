@@ -263,9 +263,9 @@ const detailOf = ($: Step) => (AsyncResult.isSuccess($.queries.detail) ? $.queri
 const draftOf = (props: TicketPageProps, mode: Mode) => props.drafts.find((d) => d.ticket === props.id && d.kind === mode)?.text ?? ""
 /** What the reply box holds now: the seed if it was just replaced, else the kept draft. */
 const currentText = (model: TicketPageModel, props: TicketPageProps) => (model.seed?.mode === model.mode ? model.seed.text : draftOf(props, model.mode))
-/** The status a send sets by default: a reply waits on the customer; a note leaves it. */
+/** The status a send sets by default: a reply to a new or open ticket waits on the customer; anything else stays. */
 const defaultAfter = (mode: Mode, ticket: Ticket | undefined): AfterSend =>
-	mode === "note" || ticket === undefined || ticket.status === "solved" || ticket.status === "hold" ? "keep" : "pending"
+	mode === "note" || ticket === undefined || (ticket.status !== "new" && ticket.status !== "open") ? "keep" : "pending"
 
 /** The neighbours of the ticket in the view it came from. */
 const neighbours = (props: TicketPageProps, tickets: ReadonlyArray<Ticket>) => {
