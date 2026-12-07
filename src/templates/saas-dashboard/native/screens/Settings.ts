@@ -48,6 +48,10 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	fields: { gap: t.space.md, padding: t.space.md },
 	loading: { gap: t.space.md },
+	email: { gap: t.space.xxs },
+	emailLabel: { ...t.type.control, color: t.color.fg },
+	emailValue: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted },
+	emailNote: { ...t.type.meta, color: t.color.faint },
 } as const))
 
 /** Every zone at `now`, as the picker's options, with the saved one kept even if it's unusual. */
@@ -136,7 +140,11 @@ export const SettingsScreen = Native.component({
 							children: h.view.style(s.fields).children(
 								TextField(h, { key: "name", label: "Name", value: draft.name, onChange: (value) => SettingsMessage.Edited({ field: "name", value }), testID: "profile-name" }),
 								TextField(h, { key: "title", label: "Title", value: draft.title, placeholder: "Product designer", onChange: (value) => SettingsMessage.Edited({ field: "title", value }), testID: "profile-title" }),
-								TextField(h, { key: "email", label: "Email", value: p.email, disabled: true, description: "Change it in the browser, where we can confirm the new address." }),
+								h.view.key("email").style(s.email).children(
+									h.text.style(s.emailLabel).children("Email"),
+									h.text.style(s.emailValue).prop("selectable", true).children(p.email),
+									h.text.style(s.emailNote).children("Change it in the browser, where we can confirm the new address."),
+								),
 							),
 						}),
 						SettingsSection(h, {
@@ -176,12 +184,12 @@ export const SettingsScreen = Native.component({
 										label: channel.label,
 										items: groups.flatMap((g) => g.events).map((event) => {
 											const id = `${event.id}:${channel.id}`
-											const locked = "locked" in event && event.locked.channels.includes(channel.id) ? event.locked.reason : undefined
+											const locked = event.locked?.channels.includes(channel.id) === true ? event.locked.reason : undefined
 											return {
 												id,
 												label: event.label,
 												// said once, in the first list
-												...(c === 0 && "description" in event && event.description !== undefined ? { description: event.description } : {}),
+												...(c === 0 && event.description !== undefined ? { description: event.description } : {}),
 												on: locked !== undefined || on.has(id),
 												...(locked === undefined ? {} : { readOnly: locked }),
 												...itemOutcome(id),

@@ -128,7 +128,14 @@ export const SettingsTag = Query.Tag("dashboard/settings")
 
 // What settings offer, on either host: where notices go, which events send them, and the roles.
 export const channels = [{ id: "app", label: "In the app" }, { id: "email", label: "Email" }]
-export const groups = [
+/** An event that can send a notice; `locked` channels stay on. */
+export interface NotifyEvent {
+	readonly id: string
+	readonly label: string
+	readonly description?: string
+	readonly locked?: { readonly channels: ReadonlyArray<string>; readonly reason: string }
+}
+export const groups: ReadonlyArray<{ readonly title: string; readonly events: ReadonlyArray<NotifyEvent> }> = [
 	{ title: "Accounts", events: [
 		{ id: "payment", label: "A payment fails", description: "Charges that were declined or couldn’t be made." },
 		{ id: "risk", label: "An account becomes at risk", description: "Health drops below 50, or the account sets itself to cancel." },
