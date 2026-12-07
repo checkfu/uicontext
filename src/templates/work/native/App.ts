@@ -23,6 +23,9 @@ import { TaskScreen } from "./screens/Task.ts"
 // Tasks is the bottom screen, with the composer that starts one; a task pushes over it. The tab bar
 // holds Tasks and Scheduled, and the drawer your tasks by what they need from you.
 
+/** what the screens need, together */
+type Screens = WatchOverview | WatchTask | StartTask | SendFollowUp | AnswerAsk | GrantApps | StopTask | MarkTaskRead | PauseSchedule | DeleteSchedule | RunSchedule | Router.Services
+
 const WorkMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(WorkRoute) },
 	Ticked: { now: Schema.String },
@@ -100,7 +103,7 @@ const WorkShell = Native.component({
 				...(model.stack.length > 1 ? { back: { onPress: WorkMessage.PressedBack() } } : {}),
 				main: Stack(h, {
 					entries: model.stack,
-					screen: (s, { route }) =>
+					screen: (s, { route }): Native.NoTextInput<never, Screens> =>
 						WorkRoute.match(route, {
 							Home: () => HomeScreen(s, { key: "home", props: { now: model.now } }),
 							Task: ({ params }) => TaskScreen(s, { key: `task:${params.task}`, props: { task: params.task, now: model.now } }),
