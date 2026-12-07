@@ -190,6 +190,21 @@ describe("analytics on a phone", () => {
 			{ routes: AnalyticsRoute },
 		))
 
+	it("draws only the people in view", () =>
+		clocked(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.fire(role("tab", { name: /^Users/u }), "press", press)
+				yield* play.expect(Locator.text("1,284 people")).toExist()
+				// a page holds 25, and more come to a hundred
+				const rows = Locator.make("people", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("user-row-")))
+				const drawn = Locator.all(play.root.container, rows).length
+				expect(drawn).toBeGreaterThan(0)
+				expect(drawn).toBeLessThan(25)
+			}),
+			{ routes: AnalyticsRoute },
+		))
+
 	it("finds a person and opens them", () =>
 		clocked(
 			Effect.gen(function* () {

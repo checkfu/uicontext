@@ -1,3 +1,4 @@
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -10,7 +11,7 @@ import { Chart } from "../../../../native/Chart.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { addDays } from "../../../../dates/DateMath.ts"
@@ -36,6 +37,16 @@ const UsersMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 })
 
+const pieces = themed((t) => ({
+	content: { padding: t.space.lg, paddingBottom: t.space.xxl },
+	gap: { marginBottom: t.space.lg },
+	after: { marginTop: t.space.lg },
+	// the card the rows sit in, drawn a row at a time
+	slice: { paddingHorizontal: t.space.lg, paddingTop: t.space.md, backgroundColor: t.color.panel, borderColor: t.color.line, borderStartWidth: t.stroke.hairline, borderEndWidth: t.stroke.hairline },
+	sliceFirst: { paddingTop: t.space.lg, borderTopWidth: t.stroke.hairline, borderTopStartRadius: t.corner.card, borderTopEndRadius: t.corner.card },
+	sliceLast: { paddingBottom: t.space.lg, borderBottomWidth: t.stroke.hairline, borderBottomStartRadius: t.corner.card, borderBottomEndRadius: t.corner.card },
+} as const))
+
 export const UsersScreen = Native.component({
 	name: "AnalyticsUsers",
 	props: Schema.Struct({}),
@@ -56,6 +67,7 @@ export const UsersScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
+		const p = pieces(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.users
 		const search = TextField(h, { label: "Search people", value: model.query, placeholder: "Name or email", returnKey: "search", autoCapitalize: "none", onChange: (query) => UsersMessage.Searched({ query }), testID: "users-search" })
@@ -69,18 +81,32 @@ export const UsersScreen = Native.component({
 			onPress: UsersMessage.PressedUser({ id: user.id }),
 			testID: `user-row-${user.id}`,
 		})
-		const body = () => {
-			if (!AsyncResult.isSuccess(result)) return [h.view.key("query").children(QueryView(h, result, { label: "Loading people", retry: UsersMessage.PressedRetry(), ready: () => null }))]
-			const { rows, total } = result.value
-			if (rows.length === 0) return [EmptyState(h, { title: "No one matches", hint: model.query === "" ? "No one in this segment yet." : "Try another name or email." })]
-			return [
-				h.text.key("total").style(s.hint).children(`${number(total, locale)} ${total === 1 ? "person" : "people"}`),
-				Card(h, null, rows.map(row), "list"),
-				rows.length < total && model.shown < 100 ? Button(h, { label: "Show more", onPress: UsersMessage.PressedMore(), testID: "users-more" }) : null,
-			]
+		const scroll = h.scroll.style(s.scroll).prop("keyboardShouldPersistTaps", "handled")
+		if (!AsyncResult.isSuccess(result) || result.value.rows.length === 0) {
+			return h.view.style(s.screen).children(
+				scroll.contentContainerStyle(s.content).children(
+					search,
+					AsyncResult.isSuccess(result)
+						? EmptyState(h, { title: "No one matches", hint: model.query === "" ? "No one in this segment yet." : "Try another name or email." })
+						: h.view.key("query").children(QueryView(h, result, { label: "Loading people", retry: UsersMessage.PressedRetry(), ready: () => null })),
+				),
+			)
 		}
+		// up to a hundred people: only the rows in view are drawn, each a slice of one card
+		const { rows, total } = result.value
+		const more = rows.length < total && model.shown < 100
+		const keys = [":search", ":total", ...rows.map((u) => u.id), ...(more ? [":more"] : [])]
+		const slice = (i: number) => ({ ...p.slice, ...(i === 0 ? p.sliceFirst : {}), ...(i === rows.length - 1 ? p.sliceLast : {}) })
+		const item = (key: string, i: number) =>
+			key === ":search" ? h.view.key(key).style(p.gap).children(search)
+			: key === ":total" ? h.view.key(key).style(p.gap).children(h.text.style(s.hint).children(`${number(total, locale)} ${total === 1 ? "person" : "people"}`))
+			: key === ":more" ? h.view.key(key).style(p.after).children(Button(h, { label: "Show more", onPress: UsersMessage.PressedMore(), testID: "users-more" }))
+			: h.view.key(key).style(slice(i - 2)).children(row(rows[i - 2]!, i - 2))
 		return h.view.style(s.screen).children(
-			h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("keyboardShouldPersistTaps", "handled").children(search, ...body()),
+			VirtualList(h, {
+				props: { keys, itemSize: 56, initialCount: 16 },
+				view: (v) => v.list(scroll.contentContainerStyle(p.content).prop("accessibilityLabel", "People")).children(v.items.map((index) => v.item({ element: item(keys[index]!, index), index }))),
+			}),
 		)
 	},
 })
