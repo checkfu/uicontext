@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { formatTime } from "./domain/Time.ts"
 import { liveRegion, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, timeZoneOf } from "./Locale.ts"
 import { checkpointsLabels } from "./locale/en/checkpoints.ts"
@@ -56,7 +57,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, paddingBlock: space.xs, paddingBlockEnd: space.md },
 	head: { display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0 },
 	name: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, whiteSpace: "nowrap" },
-	current: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, color: color.accent, backgroundColor: `color-mix(in srgb, ${color.accent} 12%, transparent)` },
+	current: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, color: color.accent, backgroundColor: tint.accentSoft },
 	when: { marginInlineStart: "auto", flexShrink: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	prompt: {
 		margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere",
