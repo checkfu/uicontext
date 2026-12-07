@@ -1,5 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { Locator, Scene } from "effect/ui/testing"
+import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { FrameIconName } from "../../src/AppFrame.ts"
@@ -18,9 +19,11 @@ const Screen = Native.component({
 	name: "Screen",
 	props: Schema.Struct({}),
 	model: Schema.Struct({}),
+	message: UiSchema.TaggedEnum({ Noop: {} }),
 	reads: { theme: themeSource },
 }).make({
 	init: () => ({}),
+	update: { Noop: ($) => $.model },
 	view: (h) =>
 		h.view.children(
 			Icon(h, "check", { testID: "check" }),
