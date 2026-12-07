@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Sheet } from "../../../Sheet.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, typography } from "../../../tokens.stylex.ts"
 import { FREE_SHIPPING, money } from "../domain/Shop.ts"
 import type { Collection } from "../domain/Store.ts"
 import { collectionHref, href, StoreRoute } from "../routes.ts"
@@ -25,7 +25,7 @@ const tiny = "@container shop (max-width: 329px)"
 const styles = stylex.create({
 	root: {
 		containerName: "shop", containerType: "inline-size", display: "flex", flexDirection: "column", minBlockSize: "100%", blockSize: "100%",
-		overflowY: "auto", overscrollBehavior: "contain", color: color.fg, backgroundColor: color.app, scrollPaddingBlockStart: 80,
+		overflowY: "auto", overscrollBehavior: "contain", color: color.fg, fontFamily: typography.bodyFamily, backgroundColor: color.app, scrollPaddingBlockStart: 80,
 	},
 	notice: {
 		display: "flex", justifyContent: "center", alignItems: "center", gap: space.lg, minBlockSize: 34, paddingInline: space.lg,

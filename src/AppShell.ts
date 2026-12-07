@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx, varName } from "./Sx.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke, weight, typography } from "./tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -510,7 +510,7 @@ const styles = stylex.create({
 		minHeight: 0,
 		backgroundColor: color.app,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: typography.bodyFamily,
 		fontSize: font.base,
 	},
 	inner: {

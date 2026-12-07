@@ -12,7 +12,7 @@ import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
 import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight, typography } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -164,6 +164,7 @@ const styles = stylex.create({
 		blockSize: "100%",
 		minBlockSize: 0,
 		color: color.fg,
+		fontFamily: typography.bodyFamily,
 		backgroundColor: color.app,
 		isolation: "isolate",
 		overflow: "hidden",
