@@ -119,6 +119,8 @@ const styles = stylex.create({
 		fontWeight: 500,
 		lineHeight: 1.35,
 		overflowWrap: "anywhere",
+		// the clamp clips anything drawn outside, so on a touch screen the link grows by padding
+		paddingBlock: { default: 0, "@media (pointer: coarse)": "max(0px, calc((44px - 1lh) / 2))" },
 		display: "-webkit-box",
 		WebkitLineClamp: 2,
 		WebkitBoxOrient: "vertical",
