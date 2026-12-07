@@ -30322,6 +30322,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Memory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Memory.core.ts"
+        },
+        {
           "path": "src/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Memory.ts"
@@ -30395,6 +30400,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -37920,6 +37930,11 @@
           "path": "src/Members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.ts"
+        },
+        {
+          "path": "src/Memory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Memory.core.ts"
         },
         {
           "path": "src/Memory.ts",
@@ -47512,6 +47527,234 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "memory-core",
+      "type": "registry:item",
+      "title": "Memory core",
+      "description": "The memory's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Memory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Memory.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "memory-native",
+      "type": "registry:item",
+      "title": "Memory for Effect UI Native",
+      "description": "The memory for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Memory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Memory.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Memory.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -69310,6 +69553,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/Memory.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Memory.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -69450,6 +69698,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/ask.ts"
         },
         {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -69460,9 +69713,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -69530,6 +69793,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
@@ -69543,6 +69811,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
           "path": "src/native/Direction.ts",
@@ -69565,6 +69838,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Memory.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
@@ -69583,6 +69861,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
           "path": "src/native/Switch.ts",

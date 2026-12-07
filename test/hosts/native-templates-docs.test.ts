@@ -108,6 +108,22 @@ describe("bot console on a phone", () => {
 			{ routes: BotsRoute },
 		))
 
+	it("keeps what a bot proposes to remember, and forgets an entry after asking", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots/mae/memory")
+				yield* play.expect(role("heading", { name: "To review (1)" })).toExist()
+				yield* play.fire(role("button", { name: /^Approve: Refunds under \$25/u }), "press", press)
+				yield* play.expect(role("heading", { name: "To review (1)" })).toBeAbsent()
+				const forget = role("button", { name: /^Forget: Refunds under \$25/u })
+				yield* play.fire(forget, "press", press)
+				yield* play.fire(role("button", { name: "Forget" }), "press", press)
+				yield* play.expect(forget).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
 	it("opens a card that needs you from Today, answers it, and finds the routines", () =>
 		run(
 			Effect.gen(function* () {

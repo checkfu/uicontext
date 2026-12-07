@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { Bot, BotDraft, BotRefused } from "./domain/Bot.ts"
+import { MemoryTag } from "./queries/ListMemory.ts"
 import { Bots } from "./services/Bots.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -38,4 +39,21 @@ export class ChangeRoutine extends Command.Service<ChangeRoutine>()("bot-console
 			: change._tag === "Active" ? bots.setRoutineActive(routine, change.active)
 			: change._tag === "Run" ? bots.runRoutine(routine)
 			: bots.deleteRoutine(routine)))
+}
+
+/** What a person can do to a bot's memory: correct an entry, forget it, keep one it proposed, or reset it all. */
+export const MemoryChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Correct", { entry: Schema.String, text: Schema.String }),
+	Schema.TaggedStruct("Forget", { entry: Schema.String }),
+	Schema.TaggedStruct("Approve", { entry: Schema.String }),
+	Schema.TaggedStruct("Reset", {}),
+])
+
+/** Changes a bot's memory; the memory list reads again after. */
+export class ChangeBotMemory extends Command.Service<ChangeBotMemory>()("bot-console/ChangeBotMemory", {
+	args: { bot: Schema.String, change: MemoryChange },
+	error: BotRefused,
+	invalidates: () => [MemoryTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeMemory(bot, change)))
 }

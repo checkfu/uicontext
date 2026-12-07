@@ -26,6 +26,7 @@ import { Approval } from "../../src/native/Approval.ts"
 import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
+import { MemoryViewer } from "../../src/native/Memory.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -919,6 +920,21 @@ export const demos: Readonly<Record<string, Demo>> = {
 			other: "Somewhere else",
 			can: ["answer"],
 			expires: "Waiting since 8:02 AM",
+		},
+	})),
+	memory: padded((h) => MemoryViewer(h, {
+		props: {
+			id: "tally",
+			label: "What Tally remembers",
+			timeZone: "UTC",
+			locale: "en-US",
+			can: ["correct", "forget", "approve", "reset"],
+			memory: { state: "on" },
+			entries: [
+				{ id: "m1", text: "Reorder green coffee when any lot drops under 10 days of stock.", state: "proposed", author: "Taught by Sam", group: "Stock" },
+				{ id: "m2", text: "The roastery closes on Sundays; nothing ships then.", state: "remembered", group: "Schedule", savedAt: "2026-11-28T14:00:00Z", source: { label: "Chat" } },
+				{ id: "m3", text: "Halden Imports is the preferred supplier for Ethiopian lots.", state: "remembered", group: "Suppliers", savedAt: "2026-11-20T09:30:00Z" },
+			],
 		},
 	})),
 }

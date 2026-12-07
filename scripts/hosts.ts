@@ -256,6 +256,17 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	memory: {
+		title: "Memory",
+		core: "src/Memory.core.ts",
+		views: { native: ["src/native/Memory.ts"] },
+		props: "MemoryViewerProps",
+		skips: { native: {
+			resetScope: "read through the core's resetCount and canReset",
+			outcome: "the core settles the open correction from it",
+			agentId: "agents reach the browser's memory; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
+		} },
+	},
 	question: { title: "Question", core: "src/Ask.core.ts", views: { native: ["src/native/Ask.ts"] }, props: "AskProps" },
 	delegation: { title: "Delegation", core: "src/Delegation.core.ts", views: { native: ["src/native/Delegation.ts"] }, props: "DelegationProps" },
 	"tree-view": { title: "Tree View", core: "src/TreeView.core.ts", views: { native: ["src/native/TreeView.ts"] }, props: "TreeViewProps" },
