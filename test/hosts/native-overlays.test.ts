@@ -10,6 +10,9 @@ import { Button } from "../../src/native/Button.ts"
 import { ContextMenu, type ContextMenuOptions } from "../../src/native/ContextMenu.ts"
 import { Menu } from "../../src/native/Menu.ts"
 import { ConfirmDialog, type ConfirmDialogOptions, Dialog, type DialogOptions } from "../../src/native/Dialog.ts"
+import { PickerEvents, type PickerOption } from "../../src/Picker.core.ts"
+import { GlyphView } from "../../src/native/Glyph.ts"
+import { Picker } from "../../src/native/Picker.ts"
 import { Popover, type PopoverOptions } from "../../src/native/Popover.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PopoverOptions as WebPopoverOptions } from "../../src/Popover.ts"
@@ -331,5 +334,65 @@ describe("native popover", () => {
 		const s = Scene.start(PopoverScreen, {})
 		s.fire(role("button", { name: "Share" }), "press", press)
 		s.expect(Locator.tag("modal")).toExist().expect(role("heading")).toBeAbsent()
+	})
+})
+
+const status = (value: string, label: string, progress: number): PickerOption => ({
+	value,
+	label,
+	glyph: { _tag: "Ring", color: "#5e6ad2", progress, label },
+})
+const statuses = [status("todo", "Todo", 0), status("doing", "In progress", 0.5), status("done", "Done", 1)]
+const pickerProps = { name: "Status", options: statuses, selected: "todo", empty: status("none", "No status", 0) }
+
+describe("native combobox", () => {
+	it("its button names the value; the sheet filters by typing and a pick asks for the change and closes", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Picker, pickerProps)
+				yield* play.fire(role("button", { name: "Status: Todo" }), "press", press)
+				yield* play.expect(role("heading", { name: "Status" })).toExist()
+				yield* play.expect(role("radio", { name: "Done" })).toExist()
+				yield* play.fire(Locator.tag("input"), "input", { value: "prog" })
+				yield* play.expect(role("radio", { name: "Done" })).toBeAbsent()
+				yield* play.fire(role("radio", { name: "In progress" }), "press", press)
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+				expect(play.root.emitted).toEqual([PickerEvents.RequestedChange({ value: "doing" })])
+			}),
+		))
+
+	it("says when nothing matches, and a read-only picker shows the choices without taking a pick", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Picker, { ...pickerProps, readOnly: true })
+				yield* play.fire(role("button", { name: "Status: Todo" }), "press", press)
+				yield* play.fire(Locator.tag("input"), "input", { value: "zzz" })
+				yield* play.expect(Locator.text("No status matches “zzz”")).toExist()
+				yield* play.fire(Locator.tag("input"), "input", { value: "" })
+				yield* play.expect(role("radio", { name: "Done" })).toExist()
+				expect(play.root.emitted).toEqual([])
+			}),
+		))
+})
+
+const GlyphScreen = Native.component({ name: "GlyphScreen", model: Schema.Struct({}), message: Schema.Never, reads: { theme: themeSource } }).make({
+	init: () => ({}),
+	update: {},
+	view: (h) =>
+		h.view.children(
+			GlyphView(h, { _tag: "Ring", color: "#5e6ad2", progress: 0.5, label: "In progress" }),
+			GlyphView(h, { _tag: "Bars", level: 2, label: "High" }),
+			GlyphView(h, { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false, presence: "away" }),
+			GlyphView(h, { _tag: "Swatch", color: "#e5484d" }),
+		),
+})
+
+describe("native glyphs", () => {
+	it("names a ring, bars and a person for a screen reader, and draws a person's initials", () => {
+		const s = Scene.start(GlyphScreen, {})
+		s.expect(role("image", { name: "In progress" })).toExist()
+		s.expect(role("image", { name: "High" })).toExist()
+		s.expect(role("image", { name: "Ada Lovelace, away" })).toExist()
+		s.expect(Locator.text("AL")).toExist()
 	})
 })

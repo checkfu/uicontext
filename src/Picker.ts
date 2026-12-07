@@ -1,44 +1,20 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Menu } from "effect/ui/kit"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Glyph, GlyphView } from "./Glyph.ts"
+import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { pickerLabels } from "./locale/en/picker.ts"
+import { PickerLogic, PickerMessage, type PickerProps } from "./Picker.core.ts"
+
+export { PickerEvents, PickerLogic, PickerOption, PickerProps } from "./Picker.core.ts"
 
 const { t } = labels(pickerLabels)
-
-export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
-export type PickerOption = typeof PickerOption.Type
-
-const PickerMessage = UiSchema.TaggedEnum({
-	RequestedOpen: {},
-	RequestedClose: {},
-	RequestedQuery: { query: Schema.String },
-	Highlighted: { value: Schema.NullOr(Schema.String) },
-	PickedOption: { value: Schema.String },
-})
-
-export const PickerEvents = UiSchema.TaggedEnum({
-	/** the person or an agent picked an option; store its value and pass it back as `selected` */
-	RequestedChange: { value: Schema.String },
-})
-
-type PickerProps = {
-	readonly agentId?: string | undefined
-	readonly agent?: boolean | undefined
-	readonly name: string
-	readonly options: ReadonlyArray<PickerOption>
-	readonly selected: string | null
-	readonly disabled?: boolean | undefined
-	readonly readOnly?: boolean | undefined
-}
 
 /** Agents read the current value and the choices, and pick one by value, as a person would. */
 const PickerAgent = Agent.contract({
@@ -65,7 +41,6 @@ const PickerAgent = Agent.contract({
 		},
 	},
 })
-
 
 const styles = stylex.create({
 	trigger: {
@@ -145,50 +120,8 @@ const styles = stylex.create({
  * kit's `Menu`, which renders in the top layer). The caller owns the value and hears `RequestedChange`; the
  * picker owns only whether it's open, what's typed, and which row is highlighted.
  */
-export const Picker = Html.component({
-	name: "Picker",
-	props: Schema.Struct({
-		/** this picker's id for agents, unique on the page: "issue-ENG-12-status" */
-		agentId: Schema.optional(Schema.String),
-		/**
-		 * false when the picker sits inside a component whose own contract already exposes this value
-		 * (a list's cell editor): the picker then registers no contract, so agents see one entry, not two
-		 */
-		agent: Schema.optional(Schema.Boolean),
-		/** what the property is, for the filter's placeholder and screen readers: "Status" */
-		name: Schema.String,
-		/** The choices, each with a value, a label and a glyph. */
-		options: Schema.Array(PickerOption),
-		/** The picked option's value, or null for none. The caller keeps it. */
-		selected: Schema.NullOr(Schema.String),
-		/** shown on the button when nothing is selected */
-		empty: PickerOption,
-		/** an icon-only button (a row in a list), or the full row with its label (a properties panel) */
-		iconOnly: Schema.optional(Schema.Boolean),
-		/** @deprecated Use `iconOnly`. */
-		compact: Schema.optional(Schema.Boolean),
-		/** the value can't be changed or the list opened, as when the plan or a permission rules it out */
-		disabled: Schema.optional(Schema.Boolean),
-		/** the list opens to show the choices, but none can be picked: someone else owns the value */
-		readOnly: Schema.optional(Schema.Boolean),
-	}),
-	model: Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) }),
-	message: PickerMessage,
-	events: PickerEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ open: false, query: "", highlighted: null }),
+export const Picker = Html.component(PickerLogic).make({
 	subscriptions: ($) => ($.props.agent === false ? [] : [PickerAgent($)]),
-	update: {
-		RequestedOpen: ($) => ($.props.disabled === true ? $.model : $.evolve({ open: true })),
-		RequestedClose: ($) => $.evolve({ open: false, query: "", highlighted: null }),
-		RequestedQuery: ($, { query }) => $.evolve({ query }),
-		Highlighted: ($, { value }) => $.evolve({ highlighted: value }),
-		PickedOption: ($, { value }) =>
-			value === $.props.selected || $.props.readOnly === true || $.props.disabled === true
-				? $.model
-				: $.emit(PickerEvents.RequestedChange({ value })),
-	},
 	view: (h, model) => {
 		const { name, options, selected, empty, disabled, readOnly } = h.props
 		const compact = h.props.iconOnly ?? h.props.compact
