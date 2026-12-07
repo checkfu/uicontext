@@ -98,7 +98,7 @@ const draw = (node: Locator.Node, inText: boolean, layers: Array<string>): strin
 		case "text":
 			return inText
 				? `<span style="${css(p, false)}">${kids(true)}</span>`
-				: `<div style="${css(p, false)};flex-shrink:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:${sans}${lines(p)}">${kids(true)}</div>`
+				: `<div style="flex-shrink:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:${sans};${css(p, false)}${lines(p)}">${kids(true)}</div>`
 		case "input": {
 			const value = String(p["value"] ?? "")
 			const shown = value === "" ? String(p["placeholder"] ?? "") : p["secureTextEntry"] === true ? "•".repeat(value.length) : value
