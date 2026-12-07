@@ -7,17 +7,92 @@ import { repository } from "./pages.ts"
 import { sourceHref } from "./components.ts"
 import { DocHeader, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
-import { prose, withClass } from "./prose.ts"
+import { prose } from "./prose.ts"
 import * as stylex from "@stylexjs/stylex"
-import { sx, visuallyHidden } from "../../src/Sx.ts"
-import { color } from "../../src/tokens.stylex.ts"
+import { type Style, sx, visuallyHidden } from "../../src/Sx.ts"
+import { color, motion } from "../../src/tokens.stylex.ts"
 
 // What CI measured for each piece (scripts/quality.ts writes it before the site build), shown on the
 // /quality page. A build without the file doesn't show it.
 
-// the pieces table scrolls sideways inside its frame
+const HOVER = "@media (hover: hover) and (pointer: fine)"
+const text = `color-mix(in srgb, ${color.fg} 80%, ${color.panel})`
+
+const tally = stylex.create({
+	list: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 13rem), 1fr))", gap: "0.75rem", margin: 0 },
+	item: {
+		display: "flex",
+		flexDirection: "column-reverse",
+		justifyContent: "flex-end",
+		gap: "0.375rem",
+		minWidth: 0,
+		paddingBlock: "1rem",
+		paddingInline: "1.125rem",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: "0.75rem",
+		backgroundColor: color.raised,
+	},
+	label: { color: color.muted, fontSize: "0.8125rem", lineHeight: 1.45 },
+	figure: { margin: 0, color: color.fg, fontSize: "1.5rem", fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, fontVariantNumeric: "tabular-nums" },
+	commit: { color: color.muted, fontSize: "0.8125rem" },
+})
+
+const checks = stylex.create({
+	group: { marginTop: "0.5rem", fontSize: "1rem", fontWeight: 600, letterSpacing: "-0.01em" },
+	list: { display: "grid", gap: "0.875rem", margin: 0, maxWidth: "42rem" },
+	name: { display: "flex", flexWrap: "wrap", alignItems: "baseline", rowGap: "0.25rem", columnGap: "0.625rem", fontWeight: 600, fontSize: "0.9375rem" },
+	link: { color: color.fg, textUnderlineOffset: "0.2em" },
+	text: { marginTop: "0.25rem", marginBottom: 0, marginInline: 0, color: text, fontSize: "0.875rem", lineHeight: 1.6, textWrap: "pretty" },
+	count: { color: color.muted, fontSize: "0.8125rem", fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+})
+
+// the pieces table scrolls sideways inside its frame; the name stays in view while the numbers scroll
 const table = stylex.create({
 	scroll: { minWidth: 0, overflowX: "auto", overscrollBehaviorX: "contain", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem" },
+	root: { width: "100%", minWidth: "40rem", borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: 1.55 },
+	head: {
+		paddingBlock: "0.625rem",
+		paddingInline: "0.875rem",
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		backgroundColor: color.raised,
+		color: color.muted,
+		fontSize: "0.75rem",
+		fontWeight: 500,
+		textAlign: "start",
+		whiteSpace: "nowrap",
+	},
+	cell: { paddingBlock: "0.625rem", paddingInline: "0.875rem", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, color: text },
+	last: { borderBottomWidth: 0 },
+	first: { position: "sticky", insetInlineStart: 0, zIndex: 1, minWidth: "10rem" },
+	firstCell: { backgroundColor: color.panel },
+	link: { color: color.fg, textUnderlineOffset: "0.2em" },
+	num: { textAlign: "end", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	kind: { color: color.muted },
+	sortable: { paddingBlock: 0, paddingInline: 0 },
+	sort: {
+		width: "100%",
+		display: "inline-flex",
+		alignItems: "center",
+		gap: "0.25rem",
+		paddingBlock: "0.625rem",
+		paddingInline: "0.875rem",
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: { default: "inherit", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		font: "inherit",
+		cursor: "pointer",
+		scale: { default: null, ":active": motion.press },
+		transitionProperty: "color, scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	sortEnd: { justifyContent: "flex-end" },
+	sorted: { color: color.fg },
+	up: { rotate: "180deg" },
 })
 
 const found = import.meta.glob<QualityReport>("./generated/quality.json", { eager: true, import: "default" })
@@ -119,8 +194,8 @@ const Words = <M>(h: Html.H<M>, text: string): View.Content<M> =>
 /** One check: what it asks, how many pieces it covers, and its source. */
 const Check = <M>(h: Html.H<M>, name: string, text: string, path: string, count?: string): View.Content<M> =>
 	h.div.key(name).children(
-		h.dt.children(h.a.attr("href", sourceHref(path)).children(name), count === undefined ? null : h.span.attr("class", "quality-count").children(count)),
-		h.dd.children(Words(h, text)),
+		h.dt.attrs(sx(checks.name)).children(h.a.attrs({ href: sourceHref(path), ...sx(checks.link) }).children(name), count === undefined ? null : h.span.attrs(sx(checks.count)).children(count)),
+		h.dd.attrs(sx(checks.text)).children(Words(h, text)),
 	)
 
 
@@ -148,57 +223,59 @@ export const QualityPage = Html.component({
 			)
 		}
 		const { pieces, commit } = report
-		const { totals, groups } = summary(report)
+		const { totals: figures, groups } = summary(report)
 		const rows = [...pieces].sort((a, b) => {
 			const [x, y] = [value(a, sort), value(b, sort)]
 			const order = typeof x === "string" && typeof y === "string" ? x.localeCompare(y) : Number(x) - Number(y)
 			return (descending ? -order : order) || a.title.localeCompare(b.title)
 		})
 		const SortHeader = (key: SortKey, label: string, numeric: boolean) =>
-			h.th.key(key).attrs({ scope: "col", class: numeric ? "quality-num" : undefined, "aria-sort": sort === key ? (descending ? "descending" : "ascending") : undefined }).children(
-				h.button.attrs({ type: "button", class: "quality-sort" }).on("click", Message.PickedSort({ key })).children(
+			h.th.key(key).attrs({ scope: "col", "aria-sort": sort === key ? (descending ? "descending" : "ascending") : undefined, ...sx(table.head, numeric && table.num, key === "name" && table.first, table.sortable) }).children(
+				h.button.attrs({ type: "button", ...sx(table.sort, numeric && table.sortEnd, sort === key && table.sorted) }).on("click", Message.PickedSort({ key })).children(
 					label,
-					sort === key ? Icon(h, "down", 12) : null,
+					sort === key ? Icon(h, "down", 12, !descending && table.up) : null,
 				),
 			)
-		return h.article.attrs({ "data-copy-page": "", ...withClass(sx(prose.page), "quality-page") }).children(
+		return h.article.attrs({ "data-copy-page": "", ...sx(prose.page) }).children(
 			header,
 			Section(h, "totals", "Totals", [
-				h.dl.attr("class", "quality-totals").children(totals.map(([figure, label]) =>
-					h.div.key(label).children(h.dt.children(label), h.dd.children(figure)))),
-				h.p.attr("class", "quality-commit").children(
+				h.dl.attrs(sx(tally.list)).children(figures.map(([figure, label]) =>
+					h.div.key(label).attrs(sx(tally.item)).children(h.dt.attrs(sx(tally.label)).children(label), h.dd.attrs(sx(tally.figure)).children(figure)))),
+				h.p.attrs(sx(tally.commit)).children(
 					"Measured on commit ",
 					h.a.attr("href", `${repository}/commit/${commit}`).children(h.code.children(commit.slice(0, 7))),
 				),
 			]),
 			Section(h, "checks", "Checks", [
 				h.p.children("Every push runs these. The site deploys only when all pass."),
-				...groups.flatMap(([title, checks]): ReadonlyArray<View.Content<typeof Message.Type>> => [
-					h.h3.key(title).children(title),
-					h.dl.key(`${title}-checks`).attr("class", "quality-checks").children(checks.map((check) => Check(h, check.name, check.text, check.path, check.count))),
+				...groups.flatMap(([title, list]): ReadonlyArray<View.Content<typeof Message.Type>> => [
+					h.h3.key(title).attrs(sx(checks.group)).children(title),
+					h.dl.key(`${title}-checks`).attrs(sx(checks.list)).children(list.map((check) => Check(h, check.name, check.text, check.path, check.count))),
 				]),
 			]),
 			Section(h, "pieces", "Every piece", [
 				h.div.attrs(sx(table.scroll)).children(
-					h.table.attr("class", "quality-table").children(
+					h.table.attrs(sx(table.root)).children(
 						h.caption.attrs(sx(visuallyHidden)).children("Every piece's measurements. Column headers sort."),
 						h.thead.children(h.tr.children(
 							SortHeader("name", "Piece", false),
-							h.th.attr("scope", "col").children("Kind"),
+							h.th.attrs({ scope: "col", ...sx(table.head) }).children("Kind"),
 							SortHeader("js", "JS", true),
 							SortHeader("css", "CSS", true),
 							SortHeader("tests", "Tests", true),
-							h.th.attr("scope", "col").children("Checked by"),
+							h.th.attrs({ scope: "col", ...sx(table.head) }).children("Checked by"),
 						)),
-						h.tbody.children(rows.map((piece) =>
-							h.tr.key(piece.slug).children(
-								h.td.children(h.a.attr("href", piece.href).children(piece.title)),
-								h.td.attr("class", "quality-kind").children(kindLabel[piece.kind]),
-								h.td.attr("class", "quality-num").children(piece.size === null ? "—" : kb(piece.size.jsGzip)),
-								h.td.attr("class", "quality-num").children(piece.size === null ? "—" : kb(piece.size.cssGzip)),
-								h.td.attr("class", "quality-num").children(whole.format(piece.tests)),
-								h.td.attr("class", "quality-kind").children(checkedBy(piece) || "—"),
-							))),
+						h.tbody.children(rows.map((piece, i) => {
+							const cell = (...styles: ReadonlyArray<Style>) => sx(table.cell, i === rows.length - 1 && table.last, ...styles)
+							return h.tr.key(piece.slug).children(
+								h.td.attrs(cell(table.first, table.firstCell)).children(h.a.attrs({ href: piece.href, ...sx(table.link) }).children(piece.title)),
+								h.td.attrs(cell(table.kind)).children(kindLabel[piece.kind]),
+								h.td.attrs(cell(table.num)).children(piece.size === null ? "—" : kb(piece.size.jsGzip)),
+								h.td.attrs(cell(table.num)).children(piece.size === null ? "—" : kb(piece.size.cssGzip)),
+								h.td.attrs(cell(table.num)).children(whole.format(piece.tests)),
+								h.td.attrs(cell(table.kind)).children(checkedBy(piece) || "—"),
+							)
+						})),
 					),
 				),
 			]),

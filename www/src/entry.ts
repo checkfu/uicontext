@@ -8,7 +8,6 @@ import { pathForGalleryHash } from "./components.ts"
 import { movedPages } from "./pages.ts"
 import { Site, SiteRoute, preloadRoute } from "./Site.ts"
 import "./base.css"
-import "./quality.css"
 
 if (import.meta.env.DEV) await import("@w3c/webmcp-polyfill/auto")
 
