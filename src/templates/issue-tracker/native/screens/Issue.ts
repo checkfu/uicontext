@@ -95,7 +95,8 @@ export const IssueScreen = Native.component({
 					titleEditable: true,
 					trail: team === undefined ? [issue.id] : [team.name, issue.id],
 				},
-				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e) },
+				// the page shows no header actions and no previous and next, so only edits come up
+				onEmit: { RequestedEdit: (e) => IssueMessage.RequestedEdit(e), RequestedAction: () => undefined, RequestedOpen: () => undefined },
 				slots: {
 					body: h.view.style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
