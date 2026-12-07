@@ -24,13 +24,15 @@ const inkOn = (hex: string) => {
 }
 
 /** The product's color as a square, with the first letter of its kind: the sample ships no photos. */
-export const Tile = <M>(h: Native.H<M>, theme: Theme, product: { readonly kind: Kind; readonly color: string | null }, size: number) => {
+/** A product's square: `size` points wide, or "fill" for the width it's given. */
+export const Tile = <M>(h: Native.H<M>, theme: Theme, product: { readonly kind: Kind; readonly color: string | null }, size: number | "fill") => {
 	const fill = swatch(product.color)
+	const box = size === "fill" ? { width: "100%", aspectRatio: 1 } as const : { width: size, height: size }
 	return h.view
-		.style({ ...styles(theme).tile, width: size, height: size, backgroundColor: fill })
+		.style({ ...styles(theme).tile, ...box, backgroundColor: fill })
 		.prop("importantForAccessibility", "no-hide-descendants")
 		.prop("accessibilityElementsHidden", true)
-		.children(h.text.style({ ...styles(theme).letter, fontSize: Math.round(size * 0.4), color: inkOn(fill) }).children(product.kind.slice(0, 1).toUpperCase()))
+		.children(h.text.style({ ...styles(theme).letter, fontSize: size === "fill" ? 120 : Math.round(size * 0.4), color: inkOn(fill) }).children(product.kind.slice(0, 1).toUpperCase()))
 }
 
 /** "$48", or "$38 $48" with the old price struck through on sale; "From" when the variants differ. */
