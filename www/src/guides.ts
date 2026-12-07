@@ -591,8 +591,8 @@ const guidePage = (path: string) => {
 export const appGuide: Guide = {
 	...guidePage("/docs/app"),
 	sections: [
-		{ id: "start", title: "Start an app", blocks: [
-			{ words: "`createApp` takes your routes and what each one shows, puts sign-in in front when you ask for it, and frames the pages in the app shell. The Installation guide walks through a new app with it, one file at a time." },
+		{ id: "start", title: "How it fits", blocks: [
+			{ words: "Give `createApp` your routes and what each one shows. Sign-in is off until you turn it on, and the shell is yours to pass. The Installation guide builds a new app with it, one file at a time." },
 			{ links: [{ href: "/docs/installation#new-app", label: "Start a new app" }] },
 		] },
 		{ id: "install", title: "Install", blocks: [{ reference: "app-bootstrap" }] },

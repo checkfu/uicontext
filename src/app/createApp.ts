@@ -1,7 +1,7 @@
 import { Component, Head, Router, UiSchema, type View } from "effect/ui"
 import { BrowserHost, BrowserRouter, Html, HtmlHead } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Redacted, Schema } from "effect"
+import { type Duration, Effect, Layer, Redacted, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { AgentConfirm, layer as agentConfirmLayer } from "../agent/AgentConfirm.ts"
 import { type AllowList, layer as agentPageLayer, type TaskTool } from "../agent/AgentPage.ts"
@@ -82,11 +82,7 @@ export interface AgentOptions {
 	readonly allow: AllowList
 	readonly tasks?: ReadonlyArray<TaskTool>
 	/** how long a consequential step waits for a person: 2 minutes by default */
-	readonly confirmTimeout?: Parameters<typeof agentConfirmLayer>[0] extends infer O
-		? O extends { readonly timeout?: infer T }
-			? T
-			: never
-		: never
+	readonly confirmTimeout?: Duration.Input
 }
 
 type Context<Route, Auth> = [Auth] extends [false] ? OpenAppContext<Route> : AppContext<Route>
@@ -117,7 +113,7 @@ export interface CreateAppOptions<
 	readonly theme?: AppTheme | ReadonlyArray<Style>
 	/** the page's agent tools and the confirmation dialog for consequential steps */
 	readonly agent?: AgentOptions
-	/** the document title around each page's: `(title) => \`${title} · Acme\`` */
+	/** the document title around each page's, such as one that adds the app's name after it */
 	readonly title?: (title: string) => string
 	/** the document language: "en" by default, or the locale's */
 	readonly lang?: string
