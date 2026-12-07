@@ -22,7 +22,7 @@ export interface KitContracts {
 	readonly CanvasViewport: "AddedShape" | "NudgedSelection" | "PickedCommand" | "PickedShapes" | "PickedZoom"
 	readonly ChangedFiles: "ClickedFile" | "ClickedLayout"
 	readonly ChangeSummary: "ClickedFile" | "ClickedReview"
-	readonly Channel: "ClickedMessageAction" | "ClickedReaction" | "ClickedReplies" | "ClickedSave"
+	readonly Channel: "ClickedMessageAction" | "ClickedPin" | "ClickedReaction" | "ClickedReplies" | "ClickedSave"
 	readonly ChannelHeader: "ClickedCall" | "ClickedTab" | "PickedNotifyLevel"
 	readonly ChannelSidebar: "ClickedSection" | "ClickedUnreadsOnly" | "Dropped"
 	readonly Checks: "ClickedRerun" | "ToggledAutoFix" | "ToggledAutoMerge"

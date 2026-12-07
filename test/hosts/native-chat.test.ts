@@ -423,6 +423,8 @@ describe("channel on native", () => {
 				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
 				yield* play.fire(role("menuitem", { name: "Save for later" }), "press", press)
 				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				// without `pin` in `can`, there's nothing to pin with
+				yield* play.expect(role("menuitem", { name: "Pin to channel" })).toBeAbsent()
 				yield* play.fire(role("menuitem", { name: "Edit message" }), "press", press)
 				yield* play.fire(Locator.testId("channel-edit"), "input", { value: "Thanks, all!" })
 				yield* play.fire(role("button", { name: "Save" }), "press", press)
@@ -430,6 +432,21 @@ describe("channel on native", () => {
 					ChannelEvents.RequestedReaction({ message: "m3", emoji: "🎉", on: true }),
 					ChannelEvents.RequestedSave({ message: "m3", on: true }),
 					ChannelEvents.RequestedEdit({ message: "m3", body: "Thanks, all!" }),
+				])
+			}),
+		))
+
+	it("pins and unpins from a message's sheet", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, { ...channel, can: [...channel.can!, "pin"], messages: channel.messages.map((m) => (m.id === "m1" ? { ...m, pinned: true } : m)) })
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Pin to channel" }), "press", press)
+				yield* play.fire(Locator.testId("message-m1"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Unpin" }), "press", press)
+				expect(play.root.emitted).toEqual([
+					ChannelEvents.RequestedPin({ message: "m3", on: true }),
+					ChannelEvents.RequestedPin({ message: "m1", on: false }),
 				])
 			}),
 		))

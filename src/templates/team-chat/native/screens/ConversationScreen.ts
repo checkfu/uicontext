@@ -22,7 +22,7 @@ import { Loaded } from "../Loaded.ts"
 
 // A conversation on a phone, or a thread in one: the native Channel, newest at the bottom, with the
 // composer pinned above the keyboard. A message's replies open its thread as a screen of its own; a
-// long press offers reactions, save, edit, mark unread and delete. What the reader sends shows at
+// long press offers reactions, save, pin, edit, mark unread and delete. What the reader sends shows at
 // once until it's stored; an agent named with "@" answers where it was asked. A conversation with an
 // agent reads as bubbles.
 
@@ -36,6 +36,7 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Edited: { id: Schema.String, body: Schema.String },
 	Deleted: { id: Schema.String },
 	Saved: { id: Schema.String, on: Schema.Boolean },
+	Pinned: { id: Schema.String, on: Schema.Boolean },
 	MarkedUnread: { id: Schema.String },
 	Posted: { id: Schema.String },
 	FailedPost: { id: Schema.String, reason: Schema.String },
@@ -85,10 +86,11 @@ const Change = Schema.Union([
 	Schema.TaggedStruct("Edit", { id: Schema.String, body: Schema.String }),
 	Schema.TaggedStruct("Delete", { id: Schema.String }),
 	Schema.TaggedStruct("Save", { message: Schema.String, on: Schema.Boolean }),
+	Schema.TaggedStruct("Pin", { message: Schema.String, on: Schema.Boolean }),
 	Schema.TaggedStruct("MarkUnread", { conversation: Schema.String, message: Schema.String }),
 ])
 
-/** Edits, deletes, saves or marks unread one of a conversation's messages. */
+/** Edits, deletes, saves, pins or marks unread one of a conversation's messages. */
 export class ChangeMessage extends Command.Service<ChangeMessage>()("team-chat/native/ChangeMessage", {
 	args: { change: Change }, mode: "queue", invalidates: () => [MessagesTag, SavedTag, WorkspaceTag],
 }) {
@@ -97,6 +99,7 @@ export class ChangeMessage extends Command.Service<ChangeMessage>()("team-chat/n
 			case "Edit": return Effect.ignore(chat.edit(change))
 			case "Delete": return chat.remove(change.id)
 			case "Save": return chat.save(change)
+			case "Pin": return chat.pin(change)
 			case "MarkUnread": return chat.markUnread(change)
 		}
 	}))
@@ -173,6 +176,7 @@ export const ConversationScreen = Native.component({
 				? $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) })
 				: $.evolve({ gone: (all) => [...all, id] }).run(ChangeMessage.make({ change: { _tag: "Delete", id } })),
 		Saved: ($, { id, on }) => $.run(ChangeMessage.make({ change: { _tag: "Save", message: id, on } })),
+		Pinned: ($, { id, on }) => $.run(ChangeMessage.make({ change: { _tag: "Pin", message: id, on } })),
 		MarkedUnread: ($, { id }) => $.run(ChangeMessage.make({ change: { _tag: "MarkUnread", conversation: $.props.id, message: id } })),
 		SettledReaction: ($, { key }) => $.evolve({ toggles: (all) => all.filter((t) => t.key !== key) }),
 		Posted: ($, { id }) => $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) }),
@@ -213,7 +217,7 @@ export const ConversationScreen = Native.component({
 					label: thread === null ? conversationTitle(conversation) : "Thread",
 					messages: all,
 					now: h.props.now,
-					can: thread === null ? ["react", "reply", "edit", "delete", "save"] : ["react", "edit", "delete", "save"],
+					can: thread === null ? ["react", "reply", "edit", "delete", "save", ...(conversation.readOnly === true ? [] : ["pin" as const])] : ["react", "edit", "delete", "save"],
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
 					...(thread === null && readers.length > 0 ? { readers } : {}),
@@ -227,6 +231,7 @@ export const ConversationScreen = Native.component({
 					RequestedDelete: ({ message }) => ConversationScreenMessage.Deleted({ id: message }),
 					RequestedSave: ({ message, on }) => ConversationScreenMessage.Saved({ id: message, on }),
 					RequestedMarkUnread: ({ message }) => ConversationScreenMessage.MarkedUnread({ id: message }),
+					RequestedPin: ({ message, on }) => ConversationScreenMessage.Pinned({ id: message, on }),
 				}),
 			})
 		}

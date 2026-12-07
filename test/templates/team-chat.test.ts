@@ -65,6 +65,16 @@ describe("team chat: the sample workspace", () => {
 			expect(kept).toMatchObject({ deleted: true, body: "" })
 		})))
 
+	it("pins a message for everyone, and unpins it", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const pinned = (yield* chat.conversation("design-crit", 60)).messages.filter((m) => m.pinned === true).map((m) => m.id)
+			expect(pinned).toEqual(["design-crit-5"])
+			yield* chat.pin({ message: "design-crit-2", on: true })
+			yield* chat.pin({ message: "design-crit-5", on: false })
+			expect((yield* chat.conversation("design-crit", 60)).messages.filter((m) => m.pinned === true).map((m) => m.id)).toEqual(["design-crit-2"])
+		})))
+
 	it("refuses a post where only admins write", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

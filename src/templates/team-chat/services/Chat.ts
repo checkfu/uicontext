@@ -47,6 +47,8 @@ export class Chat extends Context.Service<Chat, {
 	readonly remove: (id: string) => Effect.Effect<void>
 	readonly react: (reaction: { readonly message: string; readonly emoji: string; readonly on: boolean }) => Effect.Effect<void>
 	readonly save: (save: { readonly message: string; readonly on: boolean }) => Effect.Effect<void>
+	/** pins a message to its conversation for everyone (`on`), or unpins it */
+	readonly pin: (pin: { readonly message: string; readonly on: boolean }) => Effect.Effect<void>
 	/** the reader read up to `message`; null marks the whole conversation read */
 	readonly markRead: (read: { readonly conversation: string; readonly message: string | null }) => Effect.Effect<void>
 	/** the reader wants to come back to `message`: everything from it on is unread again */
@@ -621,6 +623,7 @@ const make = (initial: State, persist: boolean) => {
 		})),
 		remove: (id) => roundTrip(mapMessage(id, ({ reactions: _, attachments: _a, card: _c, ...m }) => ({ ...m, body: "", deleted: true }))),
 		react: ({ message, emoji, on }) => roundTrip(mapMessage(message, (m) => ({ ...m, reactions: toggleReaction(m.reactions ?? [], emoji, on, me.name) }))),
+		pin: ({ message, on }) => roundTrip(mapMessage(message, ({ pinned: _, ...m }) => (on ? { ...m, pinned: true } : m))),
 		save: ({ message, on }) => roundTrip(update((s) => ({ ...s, saved: on ? [...s.saved.filter((x) => x !== message), message] : s.saved.filter((x) => x !== message) }))),
 		markRead: ({ conversation, message }) => roundTrip(update((s) => {
 			const last = message ?? (s.messages[conversation] ?? []).at(-1)?.id ?? null

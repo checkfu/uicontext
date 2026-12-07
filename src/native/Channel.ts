@@ -10,6 +10,7 @@ import {
 	canEdit,
 	canReact,
 	canReply,
+	canPin,
 	canSave,
 	type ChannelMessage,
 	ChannelEvents,
@@ -62,6 +63,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	PickedSave: { message: Schema.String, on: Schema.Boolean },
 	PickedDelete: { message: Schema.String },
 	PickedMarkUnread: { message: Schema.String },
+	PickedPin: { message: Schema.String, on: Schema.Boolean },
 	PickedAction: { message: Schema.String, action: Schema.String },
 	PressedRetry: { message: Schema.String },
 	PressedDismiss: { message: Schema.String },
@@ -195,6 +197,10 @@ export const Channel = Native.component({
 			CancelledEdit: () => $.evolve({ editing: null }),
 			PickedSave: ({ message: id, on }) =>
 				canSave(props) && findMessage(props, id) !== undefined ? $.evolve(closed).emit(ChannelEvents.RequestedSave({ message: id, on })) : $.model,
+			PickedPin: ({ message: id, on }) => {
+				const found = findMessage(props, id)
+				return found !== undefined && canPin(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedPin({ message: id, on })) : $.model
+			},
 			PickedDelete: ({ message: id }) => {
 				const found = findMessage(props, id)
 				return found !== undefined && canDelete(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedDelete({ message: id })) : $.model
@@ -379,6 +385,7 @@ export const Channel = Native.component({
 			canSave(props) && option(m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater"), ChannelMessages.PickedSave({ message: m.id, on: m.saved !== true }), ":save"),
 			canEdit(props, m) && option(t(h, "channel.editMessage"), ChannelMessages.PickedEdit({ message: m.id }), ":edit"),
 			option(t(h, "channel.markUnread"), ChannelMessages.PickedMarkUnread({ message: m.id }), ":unread"),
+			canPin(props, m) && option(m.pinned === true ? t(h, "channel.unpin") : t(h, "channel.pinToChannel"), ChannelMessages.PickedPin({ message: m.id, on: m.pinned !== true }), ":pin"),
 			...(m.actions ?? []).map((a) => option(a.label, ChannelMessages.PickedAction({ message: m.id, action: a.id }), a.id, a.tone === "danger")),
 			canDelete(props, m) && option(t(h, "channel.deleteMessage"), ChannelMessages.PickedDelete({ message: m.id }), ":delete", true),
 		]

@@ -16,6 +16,7 @@ const ben: Actor = { id: "ben", name: "Ben Okafor", kind: "person" }
 const Message = UiSchema.TaggedEnum({
 	EditedMessage: { message: Schema.String, body: Schema.String },
 	DeletedMessage: { message: Schema.String },
+	PinnedMessage: { message: Schema.String, on: Schema.Boolean },
 })
 
 const Host = Html.component({
@@ -36,6 +37,7 @@ const Host = Html.component({
 		EditedMessage: ($, { message, body }) =>
 			$.evolve({ messages: (all) => all.map((m) => (m.id === message ? { ...m, body, edited: true } : m)), edits: (n) => n + 1 }),
 		DeletedMessage: ($, { message }) => $.evolve({ messages: (all) => all.filter((m) => m.id !== message) }),
+		PinnedMessage: ($, { message, on }) => $.evolve({ messages: (all) => all.map((m) => (m.id === message ? { ...m, pinned: on } : m)) }),
 	},
 	view: (h, model) =>
 		h.div.children(
@@ -48,7 +50,7 @@ const Host = Html.component({
 					lastRead: "c1",
 					now: "2026-12-01T12:00:00Z",
 					timeZone: "UTC",
-					can: h.props.canDelete === true ? ["react", "reply", "edit", "delete"] : ["react", "reply", "edit"],
+					can: h.props.canDelete === true ? ["react", "reply", "edit", "delete", "pin"] : ["react", "reply", "edit"],
 				},
 				onEmit: {
 					RequestedEdit: ({ message, body }) => Message.EditedMessage({ message, body }),
@@ -60,6 +62,7 @@ const Host = Html.component({
 					RequestedDelete: ({ message }) => Message.DeletedMessage({ message }),
 					RequestedRetry: () => undefined,
 					RequestedMarkUnread: () => undefined,
+					RequestedPin: ({ message, on }) => Message.PinnedMessage({ message, on }),
 				},
 			}),
 			h.output.attrs({ "data-edits": String(model.edits) }),
@@ -105,4 +108,18 @@ it("keeps focus in the timeline when your message is deleted", async () => {
 	remove?.click()
 	await until(() => !root.textContent?.includes("Can someone look at the checkout errors?"), "the message is gone")
 	await until(() => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label")?.startsWith("Ben Okafor") === true, "focus moves to the next message")
+})
+
+it("pins a message from its menu, marks it Pinned, and unpins it", async () => {
+	const mounted = mount(Host, { canDelete: true })
+	dispose = mounted.dispose
+	const root = mounted.root
+	await find(root, 'button[aria-label="More actions"]')
+	const item = (label: string) => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === label)
+	expect(item("Unpin")).toBeUndefined()
+	item("Pin to channel")?.click()
+	await until(() => root.textContent?.includes("Pinned") === true, "the message says it's pinned")
+	await until(() => item("Unpin") !== undefined, "its menu offers Unpin")
+	item("Unpin")?.click()
+	await until(() => root.textContent?.includes("Pinned") !== true, "it's unpinned")
 })

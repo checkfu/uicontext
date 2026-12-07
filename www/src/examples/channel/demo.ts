@@ -34,6 +34,7 @@ const Message = UiSchema.TaggedEnum({
 	EditedChannelMessage: { message: Schema.String, body: Schema.String },
 	DeletedChannelMessage: { message: Schema.String },
 	MarkedUnread: { message: Schema.String },
+	PinnedChannelMessage: { message: Schema.String, on: Schema.Boolean },
 	RequestedEditLast: {},
 	PickedMove: { choice: Schema.String },
 	SentMessage: { text: Schema.String },
@@ -70,6 +71,9 @@ export const TeamChannel = Html.component({
 			const at = $.model.messages.findIndex((m) => m.id === message)
 			return at < 1 ? $.model : $.evolve({ lastRead: $.model.messages[at - 1]!.id })
 		},
+		PinnedChannelMessage: ($, { message, on }) => $.evolve({
+			messages: (all) => all.map((m) => m.id === message ? { ...m, pinned: on } : m),
+		}),
 		// Up in an empty composer opens Ada's last message for editing
 		RequestedEditLast: ($) => {
 			const last = $.model.messages.findLast((m) => m.actor.id === ada.id)
@@ -90,13 +94,14 @@ export const TeamChannel = Html.component({
 			Channel(h, {
 				key: "triage",
 				// Ada last read Scout's question: what came after it is marked New
-				props: { label: "#triage", messages, me: ada.id, lastRead, readers: [{ actor: ben, lastRead: "c7" }, { actor: mira, lastRead: "c7" }], now, timeZone: "UTC", typing: [ben], can: ["react", "reply", "edit", "delete"], ...(editRequest === null ? {} : { editRequest }) },
+				props: { label: "#triage", messages, me: ada.id, lastRead, readers: [{ actor: ben, lastRead: "c7" }, { actor: mira, lastRead: "c7" }], now, timeZone: "UTC", typing: [ben], can: ["react", "reply", "edit", "delete", "pin"], ...(editRequest === null ? {} : { editRequest }) },
 				onEmit: only({
 					RequestedReaction: ({ message, emoji, on }) => Message.ReactedChannel({ message, emoji, on }),
 					RequestedDismiss: ({ message }) => Message.DismissedChannelMessage({ message }),
 					RequestedEdit: ({ message, body }) => Message.EditedChannelMessage({ message, body }),
 					RequestedDelete: ({ message }) => Message.DeletedChannelMessage({ message }),
 					RequestedMarkUnread: ({ message }) => Message.MarkedUnread({ message }),
+					RequestedPin: ({ message, on }) => Message.PinnedChannelMessage({ message, on }),
 				}),
 				// Scout's empty message is its approval card, inline in the channel
 				renderBody: (message) => message.id !== "c4" ? undefined : Approval(h, {

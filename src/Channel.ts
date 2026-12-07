@@ -31,6 +31,7 @@ import {
 	canEdit,
 	canReact,
 	canReply,
+	canPin,
 	canSave,
 	ChannelEvents,
 	ChannelMessage,
@@ -111,6 +112,7 @@ export const ChannelMessages = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedDelete: { message: Schema.String },
 	ClickedRetry: { message: Schema.String },
 	ClickedMarkUnread: { message: Schema.String },
+	ClickedPin: { message: Schema.String, on: Schema.Boolean },
 	ClickedThreadLink: { message: Schema.String },
 	ReceivedEditRequest: { message: Schema.String },
 	ReachedEarlier: { before: Schema.String },
@@ -670,6 +672,14 @@ const ChannelAgent = Agent.contract({
 			enabled: (_model, props) => canSave(props),
 			check: (_model, props, m: { readonly message: string }) => find(props, m.message) === undefined ? `There's no message ${m.message}.` : undefined,
 		},
+		ClickedPin: {
+			description: "Pin a message to the channel (on: true) so everyone finds it under Pins, or unpin it",
+			enabled: (_model, props) => props.can?.includes("pin") === true,
+			check: (_model, props, m: { readonly message: string }) => {
+				const found = find(props, m.message)
+				return found === undefined ? `There's no message ${m.message}.` : canPin(props, found) ? undefined : "That message can't be pinned."
+			},
+		},
 		ClickedMessageAction: {
 			description: "Take one of a message's actions (its menu or its card's buttons), by message id and action id",
 			enabled: (_model, props) => props.messages.some((m) => actionsOf(m).length > 0),
@@ -939,6 +949,10 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		},
 		ClickedRetry: ($, { message }) =>
 			find($.props, message)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message })) : $.model,
+		ClickedPin: ($, { message, on }) => {
+			const found = find($.props, message)
+			return found !== undefined && canPin($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedPin({ message, on })) : $.model
+		},
 		ClickedMarkUnread: ($, { message }) =>
 			find($.props, message) === undefined ? $.model : $.evolve(closed).emit(ChannelEvents.RequestedMarkUnread({ message })),
 		ClickedThreadLink: ($, { message }) => $.emit(ChannelEvents.RequestedOpenThread({ message })),
@@ -995,6 +1009,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		remove: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedDelete({ message }))),
 		retry: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedRetry({ message }))),
 		markUnread: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedMarkUnread({ message }))),
+		pin: p.part("button", (button, message: string, on: boolean) => button.on("click", ChannelMessages.ClickedPin({ message, on }))),
 		openPicker: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedOpenPicker({ message }))),
 		closePopup: p.part("button", (button) => button.on("click", ChannelMessages.ClickedClosePopup())),
 		pickerSearch: p.part("input", (input, message: string, first: string | undefined, on: boolean) =>
@@ -1046,6 +1061,7 @@ const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...par
 const menuEntries = (from: object, props: ChannelProps, m: ChannelMessage) => [
 	...(canEdit(props, m) ? [{ id: "edit", label: t(from, "channel.editMessage") }] : []),
 	...(m.actor.id !== props.me ? [{ id: "unread", label: t(from, "channel.markUnread") }] : []),
+	...(canPin(props, m) ? [{ id: "pin", label: m.pinned === true ? t(from, "channel.unpin") : t(from, "channel.pinToChannel") }] : []),
 	...(m.actions ?? []).map((a) => ({ id: `action:${a.id}`, label: a.label, tone: a.tone })),
 	...(canDelete(props, m) ? [{ id: "delete", label: t(from, "channel.deleteMessage"), tone: "danger" as const }] : []),
 ]
@@ -1057,6 +1073,8 @@ const menuButton = <M>(ctx: RowContext<M>, m: ChannelMessage, entry: { readonly 
 		? channel.edit(button, m.id)
 		: entry.id === "unread"
 			? channel.markUnread(button, m.id)
+			: entry.id === "pin"
+				? channel.pin(button, m.id, m.pinned !== true)
 			: entry.id === "delete"
 				? channel.remove(button, m.id)
 				: channel.action(button, m.id, entry.id.slice("action:".length))

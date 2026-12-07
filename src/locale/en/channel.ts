@@ -31,6 +31,7 @@ export const channelLabels = {
 	"channel.onlyYouCanSee": "Only you can see this",
 	"channel.pickAReaction": "Pick a reaction",
 	"channel.pinned": "Pinned",
+	"channel.pinToChannel": "Pin to channel",
 	"channel.pinnedSavedForLater": "Pinned · Saved for later",
 	"channel.react": "React",
 	"channel.reactWithEmoji": "React with {emoji}",
@@ -49,4 +50,5 @@ export const channelLabels = {
 	"channel.thisMessageWasDeleted": "This message was deleted.",
 	"channel.thread": "Thread",
 	"channel.twoTyping": "{name} and {other} are typing…",
+	"channel.unpin": "Unpin",
 } as const

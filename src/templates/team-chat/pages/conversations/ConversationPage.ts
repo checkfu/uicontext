@@ -72,6 +72,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedDeleteChannel: { message: Schema.String },
 	RequestedRetryChannel: { message: Schema.String },
 	RequestedSaveChannel: { message: Schema.String, on: Schema.Boolean },
+	RequestedPinChannel: { message: Schema.String, on: Schema.Boolean },
 	RequestedMarkUnreadChannel: { message: Schema.String },
 	RequestedActionChannel: { message: Schema.String, action: Schema.String },
 	RequestedCloseThreadPane: {},
@@ -165,6 +166,12 @@ export class SaveMessage extends Command.Service<SaveMessage>()("team-chat/SaveM
 	args: { message: Schema.String, on: Schema.Boolean }, success: ConversationPageMessage, invalidates: () => [MessagesTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (save) => Effect.as(chat.save(save), ConversationPageMessage.SettledWrite({ id: `save:${save.message}` }))))
+}
+
+export class PinMessage extends Command.Service<PinMessage>()("team-chat/PinMessage", {
+	args: { message: Schema.String, on: Schema.Boolean }, success: ConversationPageMessage, invalidates: () => [MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (pin) => Effect.as(chat.pin(pin), ConversationPageMessage.SettledWrite({ id: `pin:${pin.message}` }))))
 }
 
 export class MarkRead extends Command.Service<MarkRead>()("team-chat/MarkRead", {
@@ -308,6 +315,8 @@ const ConversationPageModel = Schema.Struct({
 	edits: Schema.Array(Schema.Struct({ message: Schema.String, body: Schema.String })),
 	deleted: Schema.Array(Schema.String),
 	saved: Schema.Array(Schema.Struct({ message: Schema.String, on: Schema.Boolean })),
+	/** pins and unpins on their way to the server */
+	pinning: Schema.Array(Schema.Struct({ message: Schema.String, on: Schema.Boolean })),
 	notify: Schema.NullOr(NotifyLevel),
 	muted: Schema.NullOr(Schema.Boolean),
 	sent: Schema.Number,
@@ -494,7 +503,7 @@ export const ConversationPageNoDeps = Html.component({
 	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null }),
 }).make({
 	init: () => ({
-		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], notify: null, muted: null, sent: 0, editRequest: null,
+		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null,
 		typing: [], tab: "messages" as const, draft: null, confirmDelete: null, error: null,
 		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null,
 	}),
@@ -576,6 +585,7 @@ export const ConversationPageNoDeps = Html.component({
 		SettledWrite: ($, { id }) => {
 			if (id.startsWith("edit:")) return $.evolve({ edits: (all) => all.filter((e) => e.message !== id.slice(5)) })
 			if (id.startsWith("save:")) return $.evolve({ saved: (all) => all.filter((s) => s.message !== id.slice(5)) })
+			if (id.startsWith("pin:")) return $.evolve({ pinning: (all) => all.filter((s) => s.message !== id.slice(4)) })
 			if (id.startsWith("delete:")) return $.model
 			return $.evolve({ reactions: (all) => all.filter((r) => r.key !== id) })
 		},
@@ -585,6 +595,8 @@ export const ConversationPageNoDeps = Html.component({
 		},
 		RequestedSaveChannel: ($, { message, on }) =>
 			$.evolve({ saved: (all) => [...all.filter((s) => s.message !== message), { message, on }] }).run(SaveMessage.make({ message, on })),
+		RequestedPinChannel: ($, { message, on }) =>
+			$.evolve({ pinning: (all) => [...all.filter((s) => s.message !== message), { message, on }] }).run(PinMessage.make({ message, on })),
 		RequestedMarkUnreadChannel: ($, { message }) => {
 			if (!AsyncResult.isSuccess($.queries.detail)) return $.model
 			const list = $.queries.detail.value.messages
@@ -684,16 +696,19 @@ export const ConversationPageNoDeps = Html.component({
 		const has = new Set(stored.map((m) => m.id))
 		const edit = new Map(model.edits.map((e) => [e.message, e.body]))
 		const save = new Map(model.saved.map((s) => [s.message, s.on]))
+		const pin = new Map(model.pinning.map((s) => [s.message, s.on]))
 		const apply = (m: ChannelMessage): ChannelMessage => {
 			const mine = model.reactions.filter((r) => r.message === m.id)
 			const body = edit.get(m.id)
 			const saved = save.get(m.id)
+			const pinned = pin.get(m.id)
 			const deleted = model.deleted.includes(m.id)
 			return {
 				...m,
 				...(mine.length === 0 ? {} : { reactions: mine.reduce((all, r) => toggleReaction(all, r.emoji, r.on, props.me.name), m.reactions ?? []) }),
 				...(body === undefined ? {} : { body, edited: true }),
 				...(saved === undefined ? {} : { saved }),
+				...(pinned === undefined ? {} : { pinned }),
 				...(deleted ? { deleted: true, body: "" } : {}),
 			}
 		}
@@ -723,6 +738,7 @@ export const ConversationPageNoDeps = Html.component({
 			RequestedAction: ({ message, action }: { readonly message: string; readonly action: string }) => ConversationPageMessage.RequestedActionChannel({ message, action }),
 			RequestedEdit: ({ message, body }: { readonly message: string; readonly body: string }) => ConversationPageMessage.RequestedEditChannel({ message, body }),
 			RequestedSave: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedSaveChannel({ message, on }),
+			RequestedPin: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedPinChannel({ message, on }),
 			RequestedDelete: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedDeleteChannel({ message }),
 			RequestedRetry: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedRetryChannel({ message }),
 			RequestedMarkUnread: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedMarkUnreadChannel({ message }),
@@ -862,7 +878,7 @@ export const ConversationPageNoDeps = Html.component({
 								me: props.me.id,
 								now: props.now,
 								typing,
-								can: ["react", "reply", "edit", "delete", "save"],
+								can: readOnly ? ["react", "reply", "edit", "delete", "save"] : ["react", "reply", "edit", "delete", "save", "pin"],
 								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
 								...(model.tab === "pins" || detail.readers.length === 0 ? {} : { readers: detail.readers }),
 								...(model.editRequest === null ? {} : { editRequest: model.editRequest }),
@@ -1016,7 +1032,7 @@ const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer,
+		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, AwaitAnswer.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive)),

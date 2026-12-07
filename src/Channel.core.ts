@@ -184,7 +184,7 @@ export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 	 * what the reader may do: react, open threads to reply (both by default), and opt-in: edit and
 	 * delete their own messages, save messages for later
 	 */
-	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save"])),
+	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save", "pin"])),
 	/** the emoji a hovered message offers in one press; three common ones by default */
 	quickReactions: Schema.optional(Schema.Array(Schema.String)),
 	/**
@@ -231,6 +231,8 @@ export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedEdit: { message: Schema.String, body: Schema.String },
 	/** save a message for later (`on`), or take it off the list */
 	RequestedSave: { message: Schema.String, on: Schema.Boolean },
+	/** pin a message to the channel (`on`), or unpin it */
+	RequestedPin: { message: Schema.String, on: Schema.Boolean },
 	/** delete the reader's own message, or discard one that failed to send */
 	RequestedDelete: { message: Schema.String },
 	/** send a failed message again */
@@ -304,6 +306,8 @@ export const findMessage = (props: ChannelProps, id: string) => props.messages.f
 export const canReact = (props: ChannelProps) => props.can === undefined || props.can.includes("react")
 export const canReply = (props: ChannelProps) => props.thread !== true && (props.can === undefined || props.can.includes("reply"))
 export const canSave = (props: ChannelProps) => props.can?.includes("save") === true
+/** pinning is for messages everyone sees, when `can` has "pin" */
+export const canPin = (props: ChannelProps, m: ChannelMessage) => props.can?.includes("pin") === true && actionable(m)
 export const isMine = (props: ChannelProps, m: ChannelMessage) => props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true
 /** the reader's own, shared message, when `can` has "edit" and the app offers no "edit" action of its own */
 export const canEdit = (props: ChannelProps, m: ChannelMessage) =>
