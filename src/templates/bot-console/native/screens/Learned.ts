@@ -47,7 +47,7 @@ export const Learned = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const memory = h.props.show === "memory"
-		const result = memory ? h.queries.memory : h.queries.skills
+		const result: AsyncResult.AsyncResult<unknown, unknown> = memory ? h.queries.memory : h.queries.skills
 		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 5 })))
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: memory ? "Couldn't load its memory" : "Couldn't load its skills", hint: "Check your connection and go back." }))
 

@@ -129,7 +129,7 @@ export const BotScreen = Native.component({
 						})),
 					)
 				case "Event":
-					return h.text.key(e.id).style(s.event).children(`${e.text}${e.subject === undefined ? "" : ` ${e.subject}`}`)
+					return h.view.key(e.id).children(h.text.style(s.event).children(`${e.text}${e.subject === undefined ? "" : ` ${e.subject}`}`))
 				case "Action": {
 					const busy = model.answering.includes(e.id)
 					const refused = model.refused[e.id]
