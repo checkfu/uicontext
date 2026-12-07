@@ -427,6 +427,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"audit-log": ["Audit Log", "Who did what in a workspace, and when.", "src/Audit.ts"],
 		usage: ["Usage", "How much of a plan's limits a workspace has used.", "src/Usage.ts"],
 		"upgrade-prompt": ["Upgrade Prompt", "Explains a plan limit and offers what to do next.", "src/Gate.ts"],
+		"cookie-consent": ["Cookie Consent", "Asks which cookies a visitor allows: Reject all and Accept all with equal weight, and a switch for each kind.", "src/CookieConsent.ts"],
 	},
 }
 
@@ -660,6 +661,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	secrets: ["connections", "the service connects with a sign-in"],
 	"audit-log": ["activity-feed", "the log is one record's history"],
 	usage: ["upgrade-prompt", "you explain a limit someone hit"],
+	"cookie-consent": ["banner", "the message is about the product, not a choice the visitor must make"],
 	"upgrade-prompt": ["usage", "you show how much has been used"],
 	"inline-edit": ["input", "the field is part of a form with a Save button"],
 	"checkbox-group": ["multi-select", "the choices are too many to show at once"],

@@ -601,6 +601,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
         },
         {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -1753,6 +1758,11 @@
           "path": "src/locale/en/conversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
+        },
+        {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -2914,6 +2924,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
         },
         {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
           "path": "src/locale/en/copyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
@@ -4071,6 +4086,11 @@
           "path": "src/locale/en/conversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
+        },
+        {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -5235,6 +5255,11 @@
           "path": "src/locale/en/conversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
+        },
+        {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
@@ -28299,6 +28324,77 @@
       ]
     },
     {
+      "name": "cookie-consent",
+      "type": "registry:item",
+      "title": "Cookie Consent",
+      "description": "Asks which cookies a visitor allows: Reject all and Accept all with equal weight, and a switch for each kind.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/switch"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CookieConsent.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "steps",
       "type": "registry:item",
       "title": "Agent Plan",
@@ -29821,6 +29917,11 @@
           "path": "src/ConversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ConversationViewport.ts"
+        },
+        {
+          "path": "src/CookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CookieConsent.ts"
         },
         {
           "path": "src/CopyButton.ts",
@@ -31541,6 +31642,11 @@
           "path": "src/locale/en/conversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/conversationViewport.ts"
+        },
+        {
+          "path": "src/locale/en/cookieConsent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/cookieConsent.ts"
         },
         {
           "path": "src/locale/en/copyButton.ts",
