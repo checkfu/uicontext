@@ -496,7 +496,7 @@ export const installation: Guide = {
 			{ steps: [
 				{ title: "Create an Expo app", blocks: [
 					{ command: "npx create-expo-app@latest my-app --template blank-typescript", label: "Copy the Expo create command" },
-					{ command: "cd my-app", label: "Copy the cd command" },
+					{ command: "cd my-app", label: "Copy the cd command for the Expo app" },
 					{ words: "Add a development build. Some views need native code that Expo Go doesn't have." },
 					{ command: "npx expo install expo-dev-client", label: "Copy the dev client command" },
 				] },
