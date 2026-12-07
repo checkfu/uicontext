@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Dialog } from "./Dialog.ts"
 import { GlyphView } from "./Glyph.ts"
+import { KeyHint } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import {
@@ -532,12 +533,12 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 				.children(
 					h.span.attrs(sx(styles.optionLabel)).children(props.trigger),
 					props.shortcut !== false &&
-						h.span
+						KeyHint(h).children(h.span
 							.attrs({ "aria-hidden": "true", ...sx(styles.kbds) })
 							.children(
 								h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd, styles.keyOther) }).children("Ctrl K"),
 								h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd, styles.keyApple) }).children("⌘K"),
-							),
+							)),
 				),
 			dialog,
 		)

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { type Item, type Property, type Value } from "./domain/Record.ts"
-import { Kbd } from "./Kbd.ts"
+import { Kbd, KeyHint } from "./Kbd.ts"
 import { Sheet } from "./Sheet.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
@@ -165,7 +165,7 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 					.key("open")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 					.on("click", options.onOpen)
-					.children(t(h, "peek.open"), Kbd(h, "mod+enter", { size: "sm" })),
+					.children(t(h, "peek.open"), KeyHint(h).children(Kbd(h, "mod+enter", { size: "sm" }))),
 		],
 	})
 }

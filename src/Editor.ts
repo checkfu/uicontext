@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
-import { formatKeys } from "./Kbd.ts"
+import { formatKeys, KeyHint } from "./Kbd.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -1691,11 +1691,11 @@ export const Editor = Html.component({
 									h.p.attrs(sx(styles.previewText)).children(activeItem.item.description),
 								),
 						),
-						h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuFooter) }).children(
+						KeyHint(h).children(h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuFooter) }).children(
 							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↑"), h.kbd.attrs(sx(styles.cap)).children("↓"), t(h, "editor.navigate")),
 							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↵"), model.trigger?.kind === "slash" ? t(h, "editor.insert") : t(h, "editor.link")),
 							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("Esc"), t(h, "editor.close")),
-						),
+						)),
 					),
 				// the selection toolbar
 				h.div

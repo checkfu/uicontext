@@ -18,7 +18,7 @@ const { t } = labels(keyHintsLabels)
 
 const styles = stylex.create({
 	list: {
-		display: { default: "flex", "@media (pointer: coarse)": "none" },
+		display: { default: "flex", "@media (hover: none) and (pointer: coarse)": "none" },
 		flexWrap: "wrap",
 		alignItems: "center",
 		columnGap: space.md,

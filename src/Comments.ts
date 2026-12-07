@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
-import { Kbd } from "./Kbd.ts"
+import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
@@ -1062,7 +1062,7 @@ export const Comments = Html.component({
 						h.span
 							.attrs(sx(styles.hint, agents.length > 0 && styles.agentHint))
 							.children(
-								agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " to post"],
+								agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention", KeyHint(h).children(" · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " to post")],
 							),
 						h.button
 							.attrs({

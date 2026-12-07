@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { Kbd } from "./Kbd.ts"
+import { Kbd, KeyHint } from "./Kbd.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
@@ -302,7 +302,7 @@ export const DiffReview = Html.component({
 								{ key: "Escape", whileTyping: true, message: DiffReviewMessage.ClickedClose() },
 							]), { preventDefault: true }),
 						h.div.attrs(sx(styles.row)).children(
-							commenting && h.span.attrs(sx(styles.hint)).children(Kbd(h, "mod+enter", { size: "sm" }), t(h, "diffReview.toAdd")),
+							commenting && KeyHint(h).children(h.span.attrs(sx(styles.hint)).children(Kbd(h, "mod+enter", { size: "sm" }), t(h, "diffReview.toAdd"))),
 							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", DiffReviewMessage.ClickedClose()).children(t(h, "diffReview.close")),
 							commenting && h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })

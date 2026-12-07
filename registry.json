@@ -12619,7 +12619,8 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/dialog",
-        "checkfu/uicontext/glyphs"
+        "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/kbd"
       ],
       "files": [
         {

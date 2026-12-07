@@ -141,6 +141,8 @@ const styles = stylex.create({
 	// on a filled surface (inside a solid button): the ink of what it sits on, a faint outline
 	inherit: { borderColor: "color-mix(in srgb, currentColor 30%, transparent)", backgroundColor: "transparent", boxShadow: "none", color: "inherit" },
 	sm: { minWidth: 16, height: 16, paddingInline: 3, fontSize: 10 },
+	// no box of its own; gone on a touch screen with no keyboard to press
+	hint: { display: { default: "contents", "@media (hover: none) and (pointer: coarse)": "none" } },
 	sr: {
 		position: "absolute",
 		width: 1,
@@ -178,3 +180,11 @@ export const Kbd = <M>(h: Html.H<M>, keys: string | ReadonlyArray<string>, optio
 			),
 		)
 }
+
+/**
+ * Around a key hint ("⌘↵ to post", ⌘K on a search button): it shows where there's a keyboard and
+ * hides on a touch-only screen. It adds no box, so the hint lays out as if it weren't there.
+ *
+ *   KeyHint(h).children(Kbd(h, "mod+enter", { size: "sm" }), " to post")
+ */
+export const KeyHint = <M>(h: Html.H<M>) => h.span.attrs({ "data-key-hint": "", ...sx(styles.hint) })

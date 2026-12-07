@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
-import { formatKeys, Kbd } from "./Kbd.ts"
+import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -668,11 +668,11 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									),
 							),
 						),
-						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionFoot) }).children(
+						KeyHint(h).children(h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionFoot) }).children(
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, ["up"], { size: "sm" }), Kbd(h, ["down"], { size: "sm" }), t(h, "composer.toChoose")),
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), t(h, "composer.toPick")),
 							h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toDismiss")),
-						),
+						)),
 					),
 				model.files.length > 0 &&
 					h.ul.key("files").attrs({ "aria-label": t(h, "composer.attachedFiles"), ...sx(styles.files) }).children(
@@ -843,12 +843,12 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						.children(sending ? h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending") : null),
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
-						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
+						KeyHint(h).key("hints").children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
 							stop
 								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toStop"))
 								: h.span.attrs(sx(styles.hint)).children(Kbd(h, modSend ? "mod+enter" : "enter", { size: "sm" }), h.props.busy === true ? t(h, "composer.toQueue") : t(h, "composer.toSend")),
 							!modSend && h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), t(h, "composer.newLine")),
-						),
+						)),
 					// one slot: Send, or Stop while the agent runs and nothing is written
 					stop
 						? h.button.key("send")
