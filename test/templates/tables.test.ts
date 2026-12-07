@@ -4,7 +4,10 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { tableOf } from "../../src/templates/tables/domain/Base.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
 import { Base } from "../../src/templates/tables/services/Base.ts"
-import { sampleMillis } from "../../src/templates/shared/clock.ts"
+import { sampleClock } from "../../src/templates/shared/clock.ts"
+
+// the sample time, as the services read it
+const sampleMillis = () => Effect.runSync(sampleClock)
 
 // The database's sample service: what a backend must do for the template to work, checked against
 // the in-memory implementation, and the routes every screen links with.

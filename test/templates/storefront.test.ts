@@ -4,7 +4,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { applyFilters, filtersOf, inCollection } from "../../src/templates/storefront/pages/collections/CollectionPage.ts"
 import { rebuildVariants } from "../../src/templates/storefront/pages/admin/products/ProductEditorPage.ts"
 import { draftProblems } from "../../src/templates/storefront/pages/admin/discounts/DiscountsPage.ts"
-import { sampleMillis } from "../../src/templates/shared/clock.ts"
+import { sampleClock } from "../../src/templates/shared/clock.ts"
 import {
 	addressProblems, bySize, deliveryOptions, emptyAddress, localDay, normalizePostal, offered, parseMoney, refundAmount, salesByDay, totalsOf, variantFor, withEdits,
 } from "../../src/templates/storefront/domain/Shop.ts"
@@ -12,6 +12,9 @@ import type { Cart, Product } from "../../src/templates/storefront/domain/Store.
 import { variantSetOf } from "../../src/templates/storefront/components/ProductOptions.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { Store, type StoreFixture, StoreFixtureRef, StoreTimeZone } from "../../src/templates/storefront/services/Store.ts"
+
+// the sample time, as the services read it
+const sampleMillis = () => Effect.runSync(sampleClock)
 
 // The shop's sample service, checked as a backend would be: the catalog, a bag that can't hold more
 // than there is, codes with their rules, an order that takes the stock, and the merchant's fulfill,

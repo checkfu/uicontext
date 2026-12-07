@@ -7,7 +7,10 @@ import { applyChange, inBox, matches, me, parseAddresses, parseSearch, replySubj
 import { MailRoute } from "../../src/templates/email/routes.ts"
 import { Mail, MailFixture } from "../../src/templates/email/services/Mail.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
-import { sampleMillis } from "../../src/templates/shared/clock.ts"
+import { sampleClock } from "../../src/templates/shared/clock.ts"
+
+// the sample time, as the services read it
+const sampleMillis = () => Effect.runSync(sampleClock)
 
 // The mail client's sample service, checked as a backend would have to behave (every change can
 // be undone, a send waits out its window, a block lets mail back in on undo), and the pure pieces

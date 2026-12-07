@@ -5,7 +5,10 @@ import { fillMacro, inView, queueOrder, type SlaClock, slaOf, slaState, slaText,
 import { HelpdeskRoute, ticketRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk, HelpdeskFixture } from "../../src/templates/helpdesk/services/Helpdesk.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
-import { sampleMillis } from "../../src/templates/shared/clock.ts"
+import { sampleClock } from "../../src/templates/shared/clock.ts"
+
+// the sample time, as the services read it
+const sampleMillis = () => Effect.runSync(sampleClock)
 
 // The helpdesk's sample service: what a backend must do for the template to work, checked against the
 // in-memory implementation, and the pure pieces the screens lean on (the SLA clock, macros, undo).
