@@ -224,6 +224,76 @@ describe("AI chat on a phone", () => {
 				yield* play.expect(role("button", { name: "Send" })).toExist()
 			}),
 		))
+
+	it("asks again for another answer, and steps between the two", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.fire(role("link", { name: "Postgres or SQLite for the admin tool" }), "press", tap)
+				yield* tick(10)
+				// the newest answer keeps its actions under it; Try again asks which model
+				yield* play.fire(role("button", { name: "Try again" }), "press", tap)
+				yield* play.fire(role("menuitem", { name: "Try again" }), "press", tap)
+				yield* tick(4000)
+				yield* play.expect(Locator.text("2 / 2")).toExist()
+				yield* play.fire(role("button", { name: "Previous version" }), "press", tap)
+				yield* tick(10)
+				yield* play.expect(Locator.text("1 / 2")).toExist()
+			}),
+		))
+
+	it("rates an answer, and takes the rating back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.fire(role("link", { name: "Postgres or SQLite for the admin tool" }), "press", tap)
+				yield* tick(10)
+				const good = Locator.make("good", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").endsWith("-good")))
+				yield* play.fire(good, "press", tap)
+				yield* tick(10)
+				const rated = Locator.make("rated", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").endsWith("-good") && (n.props?.["accessibilityState"] as { selected?: boolean } | undefined)?.selected === true))
+				yield* play.expect(rated).toExist()
+				yield* play.fire(good, "press", tap)
+				yield* tick(10)
+				yield* play.expect(rated).toBeAbsent()
+			}),
+		))
+
+	it("renames, pins and deletes the open chat from its menu", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.fire(role("link", { name: "Postgres or SQLite for the admin tool" }), "press", tap)
+				yield* tick(10)
+
+				yield* play.fire(role("button", { name: "Chat options" }), "press", tap)
+				yield* play.fire(role("menuitem", { name: "Rename" }), "press", tap)
+				yield* play.fire(Locator.testId("chat-title"), "input", { value: "Database pick" })
+				yield* play.fire(role("button", { name: "Save" }), "press", tap)
+				yield* tick(100)
+				yield* play.expect(role("heading", { name: "Database pick" })).toExist()
+
+				yield* play.fire(role("button", { name: "Chat options" }), "press", tap)
+				yield* play.fire(role("menuitem", { name: "Pin" }), "press", tap)
+				yield* tick(100)
+				yield* play.fire(role("button", { name: "Chat options" }), "press", tap)
+				yield* play.expect(role("menuitem", { name: "Unpin" })).toExist()
+
+				yield* play.fire(role("menuitem", { name: "Delete" }), "press", tap)
+				yield* play.fire(role("button", { name: "Delete chat" }), "press", tap)
+				yield* tick(100)
+				yield* play.expect(role("heading", { name: "New chat" })).toExist()
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* tick(10)
+				yield* play.expect(role("link", { name: "Database pick" })).toBeAbsent()
+			}),
+		))
 })
 
 // What a phone install brings: nothing from the browser host, through any import.

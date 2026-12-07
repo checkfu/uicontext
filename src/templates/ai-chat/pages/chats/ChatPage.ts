@@ -36,6 +36,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListChats } from "../../queries/ListChats.ts"
 import { ReloadChats } from "../../queries/ReloadChats.ts"
 import { AiChatRoute, homeHref, projectHref } from "../../routes.ts"
+import { rateAnswer } from "../../writes.ts"
 import { Chats, ChatsLive } from "../../services/Chats.ts"
 import { assistant, me, suggestions } from "../../services/seed.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
@@ -161,7 +162,7 @@ export class RateAnswer extends Command.Service<RateAnswer>()("ai-chat/RateAnswe
 	success: ChatPageMessage, mode: "queue", invalidates: () => [ChatsTag],
 }) {
 	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ conversation, message, rating, reasons, comment }) =>
-		change(reasons.length > 0 || comment !== "" ? chats.feedback(conversation, message, reasons, comment) : chats.rate(conversation, message, rating))))
+		change(rateAnswer(chats, { conversation, message, rating, reasons, comment }))))
 }
 
 export class ChangeModel extends Command.Service<ChangeModel>()("ai-chat/ChangeModel", {

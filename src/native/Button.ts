@@ -2,6 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import type { Emphasis, Size, Tone } from "../variants.ts"
 import { mix, type Theme, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // Button on a phone: a pressable with the button role, in the browser's sizes, tones and emphases. A
 // press sinks it a little and darkens its fill, so it answers before the app does.
@@ -146,7 +147,7 @@ export const Button = <M>(h: Native.H<M>, options: ButtonOptions<M>, state?: Pre
 		.style({ ...s.root, ...s[size], ...box, ...(options.iconOnly === true ? s.iconOnly : {}), ...(options.disabled === true ? s.disabled : {}) })
 		.prop("role", "button")
 		.prop("accessibilityLabel", busy ? options.busyLabel : options.label)
-		.prop("accessibilityState", Object.keys(said).length === 0 ? undefined : said)
+		.prop("accessibilityState", Object.keys(said).length === 0 ? undefined : a11yState(said))
 		.prop("testID", options.testID)
 		.children(
 			options.icon,

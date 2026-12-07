@@ -1,11 +1,15 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
-import { Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { ConfirmDialog, Dialog } from "../../../native/Dialog.ts"
+import { Menu } from "../../../native/Menu.ts"
+import { TextField } from "../../../native/TextField.ts"
+import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { themeSource } from "../../../native/Theme.ts"
@@ -13,10 +17,12 @@ import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetConversation } from "../queries/GetConversation.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
+import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
 import { AiChatRoute, chatHref, homeHref } from "../routes.ts"
-import { ChatsLive } from "../services/Chats.ts"
-import { AskAssistant, ChatScreen, RefreshChats } from "./screens/ChatScreen.ts"
+import { Chats, ChatsLive } from "../services/Chats.ts"
+import { ChatEdit, editChat } from "../writes.ts"
+import { AskAssistant, ChatScreen, RateAnswer, RefreshChats, SelectVersion } from "./screens/ChatScreen.ts"
 import { screenTransition } from "../../../native/Layout.ts"
 
 // The AI chat on a phone, over the browser's routes, queries and service. A new chat fills the
@@ -30,7 +36,24 @@ export const AiChatNativeMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	PressedNewChat: {},
 	Ticked: { now: Schema.String },
+	/** the open chat's menu: rename, pin, delete */
+	PickedChatAction: { action: Schema.String },
+	ChangedTitle: { title: Schema.String },
+	SavedTitle: {},
+	ClosedRename: {},
+	ConfirmedDelete: {},
+	ClosedDelete: {},
+	SettledChange: {},
+	FailedChange: {},
 })
+
+/** Saves a change to a chat in the list, from the open chat's menu. */
+export class ChangeChat extends Command.Service<ChangeChat>()("ai-chat/native/ChangeChat", {
+	args: { edit: ChatEdit }, success: AiChatNativeMessage, mode: "queue", invalidates: () => [ChatsTag],
+}) {
+	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ edit }) =>
+		editChat(chats, edit).pipe(Effect.match({ onSuccess: () => AiChatNativeMessage.SettledChange(), onFailure: () => AiChatNativeMessage.FailedChange() }))))
+}
 
 // when the app started, so a new chat's id differs from the last run's
 const started = Date.now().toString(36)
@@ -40,15 +63,30 @@ const freshId = (n: number) => `chat-${started}-${n}`
 
 const RECENT = 30
 
+/** The chat on screen, from the list. */
+const openChat = ($: { readonly model: { readonly stack: RouterStack.Stack<AiChatRoute> }; readonly queries: { readonly list: AsyncResult.AsyncResult<{ readonly conversations: ReadonlyArray<{ readonly id: string; readonly title: string; readonly pinned?: boolean | undefined }> }, unknown> } }) => {
+	const top = topOf($.model.stack)
+	if (top._tag !== "Chat" || !AsyncResult.isSuccess($.queries.list)) return undefined
+	return $.queries.list.value.conversations.find((c) => c.id === top.params.id)
+}
+
 const AiChatNativeNoDeps = Native.component({
 	name: "AiChatNative",
 	props: Schema.Struct({ stack: RouterStack.Stack(AiChatRoute) }),
-	model: Schema.Struct({ stack: RouterStack.Stack(AiChatRoute), drawer: Schema.Boolean, now: Schema.String, fresh: Schema.Number }),
+	model: Schema.Struct({
+		stack: RouterStack.Stack(AiChatRoute),
+		drawer: Schema.Boolean,
+		now: Schema.String,
+		fresh: Schema.Number,
+		/** the new title being typed for the open chat */
+		renaming: Schema.NullOr(Schema.String),
+		deleting: Schema.Boolean,
+	}),
 	message: AiChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { list: { query: ListChats, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, fresh: 0 }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, fresh: 0, renaming: null, deleting: false }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(AiChatRoute, stack, navigation), drawer: () => false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
@@ -64,6 +102,37 @@ const AiChatNativeNoDeps = Native.component({
 			return top._tag === "Home" ? next : next.run(Router.replace(AiChatRoute, AiChatRoute.Home()).pipe(Command.asNoop))
 		},
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
+		PickedChatAction: ($, { action }) => {
+			const chat = openChat($)
+			if (chat === undefined) return $.model
+			switch (action) {
+				case "rename": return $.evolve({ renaming: () => chat.title })
+				case "pin": return $.run(ChangeChat.make({ edit: { id: chat.id, pinned: chat.pinned !== true } }))
+				case "delete": return $.evolve({ deleting: () => true })
+				default: return $.model
+			}
+		},
+		ChangedTitle: ($, { title }) => $.evolve({ renaming: () => title }),
+		SavedTitle: ($) => {
+			const chat = openChat($)
+			const title = $.model.renaming?.trim() ?? ""
+			if (chat === undefined || title === "") return $.model
+			const closed = $.evolve({ renaming: () => null })
+			return title === chat.title ? closed : closed.run(ChangeChat.make({ edit: { id: chat.id, title } }))
+		},
+		ClosedRename: ($) => $.evolve({ renaming: () => null }),
+		// the chat goes, and a new one takes the screen
+		ConfirmedDelete: ($) => {
+			const chat = openChat($)
+			if (chat === undefined) return $.evolve({ deleting: () => false })
+			return $.evolve({ deleting: () => false, fresh: (n) => n + 1 }).run(
+				ChangeChat.make({ edit: { id: chat.id, deleted: true } }),
+				Router.replace(AiChatRoute, AiChatRoute.Home()).pipe(Command.asNoop),
+			)
+		},
+		ClosedDelete: ($) => $.evolve({ deleting: () => false }),
+		SettledChange: ($) => $.model,
+		FailedChange: ($) => $.send(ToastProvider, showToast({ id: "chat-change", title: "That didn't save. Try again.", variant: "danger" })),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(AiChatRoute, model.stack, (navigation) => AiChatNativeMessage.Navigated({ navigation })),
@@ -80,19 +149,59 @@ const AiChatNativeNoDeps = Native.component({
 			...(recent.length === 0 ? [] : [{ label: "Recent", items: recent.map(link) }]),
 		]
 		const top = topOf(model.stack)
+		const open = top._tag === "Chat" ? chats.find((c) => c.id === top.params.id) : undefined
 		const title = AiChatRoute.match(top, {
 			Home: () => "New chat",
 			Project: () => "New chat",
 			Chat: ({ params }) => chats.find((c) => c.id === params.id)?.title ?? "Chat",
 			NotFound: () => "Not found",
 		})
-		return AppFrame(h, {
+		const dialogs = [
+			Dialog(h, {
+				key: "rename",
+				open: model.renaming !== null,
+				title: "Rename chat",
+				onOpenChange: (o) => (o ? undefined : AiChatNativeMessage.ClosedRename()),
+				children: [TextField(h, { key: "title", label: "Name", testID: "chat-title", value: model.renaming ?? "", onChange: (title) => AiChatNativeMessage.ChangedTitle({ title }), onSubmit: AiChatNativeMessage.SavedTitle() })],
+				footer: [
+					Button(h, { key: "cancel", label: "Cancel", emphasis: "ghost", onPress: AiChatNativeMessage.ClosedRename() }),
+					Button(h, { key: "save", label: "Save", tone: "accent", disabled: (model.renaming ?? "").trim() === "", onPress: AiChatNativeMessage.SavedTitle() }),
+				],
+			}),
+			ConfirmDialog(h, {
+				key: "delete",
+				open: model.deleting,
+				title: `Delete “${open?.title ?? "this chat"}”?`,
+				description: "The chat and its messages go for good.",
+				confirmLabel: "Delete chat",
+				onCancel: AiChatNativeMessage.ClosedDelete(),
+				onConfirm: AiChatNativeMessage.ConfirmedDelete(),
+			}),
+		]
+		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {
 			app: { name: "Chat", mark: "C", href: homeHref() },
 			sections,
 			current: top._tag === "Chat" ? top.params.id : undefined,
 			title,
 			sidebarTop: Button(h, { label: "New chat", tone: "accent", onPress: AiChatNativeMessage.PressedNewChat() }),
-			actions: Button(h, { label: "New chat", iconOnly: true, emphasis: "ghost", icon: Icon(h, "pencil", 20), onPress: AiChatNativeMessage.PressedNewChat() }),
+			actions: h.view.style({ flexDirection: "row", alignItems: "center" }).children(
+				open !== undefined && Menu(h, {
+					key: "chat-menu",
+					props: {
+						label: "Chat options",
+						iconOnly: true,
+						emphasis: "ghost",
+						entries: [
+							{ _tag: "Item", value: "rename", label: "Rename" },
+							{ _tag: "Item", value: "pin", label: open.pinned === true ? "Unpin" : "Pin" },
+							{ _tag: "Separator" },
+							{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
+						],
+					},
+					onEmit: { RequestedPick: ({ value }) => AiChatNativeMessage.PickedChatAction({ action: value }) },
+				}),
+				Button(h, { label: "New chat", iconOnly: true, emphasis: "ghost", icon: Icon(h, "pencil", 20), onPress: AiChatNativeMessage.PressedNewChat() }),
+			),
 			drawer: { open: model.drawer, onOpenChange: (open) => AiChatNativeMessage.ChangedDrawer({ open }) },
 			navigate: (href) => AiChatNativeMessage.Opened({ href }),
 			main: Stack(h, {
@@ -107,12 +216,12 @@ const AiChatNativeNoDeps = Native.component({
 							s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open a chat.", headingLevel: 2 })),
 					}),
 			}),
-		})
+		}), ...dialogs) })
 	},
 })
 
 export const AiChatNative = AiChatNativeNoDeps.pipe(
 	Component.provide(
-		Layer.mergeAll(ListChats.layer, GetConversation.layer, GetSettings.layer, AskAssistant.layer, RefreshChats.layer).pipe(Layer.provideMerge(ChatsLive)),
+		Layer.mergeAll(ListChats.layer, GetConversation.layer, GetSettings.layer, AskAssistant.layer, RefreshChats.layer, SelectVersion.layer, RateAnswer.layer, ChangeChat.layer).pipe(Layer.provideMerge(ChatsLive)),
 	),
 )

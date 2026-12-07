@@ -2,22 +2,25 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Duration, Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Citation, type ConversationMessage, ToolCall } from "../../../../Conversation.core.ts"
+import { Citation, type ConversationMessage, type MessageAction, ToolCall } from "../../../../Conversation.core.ts"
+import { Rating } from "../../../../domain/Chat.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Callout } from "../../../../native/Callout.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { ChatScreen as ChatLayout, ConversationView } from "../../../../native/Conversation.ts"
 import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { ArtifactKind, type ChatNode, ChatsTag, type Conversation, pathOf, ROOT } from "../../domain/Chat.ts"
+import { ArtifactKind, type ChatNode, ChatsTag, type Conversation, pathOf, ROOT, siblingOf } from "../../domain/Chat.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ReloadChats } from "../../queries/ReloadChats.ts"
 import { Chats } from "../../services/Chats.ts"
 import { suggestions } from "../../services/seed.ts"
+import { rateAnswer } from "../../writes.ts"
 
 // A chat on a phone: the native ConversationView, the reader's messages as bubbles on the end side,
 // with the composer pinned above the keyboard. An answer streams in as it's written, thinking first
@@ -43,6 +46,11 @@ export const ChatScreenMessage = UiSchema.TaggedEnum({
 		]),
 	},
 	CompletedAnswer: { id: Schema.String },
+	/** a message's action, from its sheet or the row under the newest answer */
+	RequestedAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String), choice: Schema.optional(Schema.String), reasons: Schema.optional(Schema.Array(Schema.String)) },
+	SettledChange: {},
+	FailedChange: {},
+	PressedDismissNotice: {},
 })
 
 /** Streams the answer in as it's written. Stopping it interrupts the stream; the service keeps what arrived. */
@@ -50,7 +58,8 @@ export class AskAssistant extends Command.Service<AskAssistant>()("ai-chat/nativ
 	args: {
 		conversation: Schema.String,
 		model: Schema.String,
-		user: Schema.Struct({ id: Schema.String, parent: Schema.NullOr(Schema.String), body: Schema.String }),
+		/** the person's new message; left out to answer `reply.parent` again */
+		user: Schema.optional(Schema.Struct({ id: Schema.String, parent: Schema.NullOr(Schema.String), body: Schema.String })),
 		reply: Schema.Struct({ id: Schema.String, parent: Schema.String }),
 	},
 	success: ChatScreenMessage,
@@ -62,6 +71,24 @@ export class AskAssistant extends Command.Service<AskAssistant>()("ai-chat/nativ
 			Stream.map((chunk) => ChatScreenMessage.StreamedAnswer({ id: request.reply.id, chunk })),
 			Stream.concat(Stream.succeed(ChatScreenMessage.CompletedAnswer({ id: request.reply.id }))),
 		)))
+}
+
+const settled = <A, E>(effect: Effect.Effect<A, E>) =>
+	effect.pipe(Effect.match({ onSuccess: () => ChatScreenMessage.SettledChange(), onFailure: () => ChatScreenMessage.FailedChange() }))
+
+/** Shows another version of a reply, or of an edited message, and keeps it shown. */
+export class SelectVersion extends Command.Service<SelectVersion>()("ai-chat/native/SelectVersion", {
+	args: { conversation: Schema.String, parent: Schema.String, child: Schema.String }, success: ChatScreenMessage, mode: "queue", invalidates: () => [ChatsTag],
+}) {
+	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ conversation, parent, child }) => settled(chats.select(conversation, parent, child))))
+}
+
+/** A thumbs up or down on an answer, or what was wrong with it. */
+export class RateAnswer extends Command.Service<RateAnswer>()("ai-chat/native/RateAnswer", {
+	args: { conversation: Schema.String, message: Schema.String, rating: Schema.NullOr(Rating), reasons: Schema.Array(Schema.String), comment: Schema.String },
+	success: ChatScreenMessage, mode: "queue", invalidates: () => [ChatsTag],
+}) {
+	static readonly layer = this.toLayer(Chats.useSync((chats) => (args) => settled(rateAnswer(chats, args))))
 }
 
 /** Asks for the chats again a moment after a change the stream doesn't report: a stop, a new chat. */
@@ -90,13 +117,14 @@ const styles = themed((t) => ({
 	empty: { flex: 1, justifyContent: "center" },
 	prompts: { flexShrink: 1, justifyContent: "center" },
 	loading: { padding: t.space.lg },
+	notice: { marginHorizontal: t.space.lg, marginBottom: t.space.sm },
 } as const))
 
-/** Every message, stored and on its way, and which version shows under each parent. */
-const treeOf = (conversation: Conversation | undefined, working: Working | null) => {
+/** Every message, stored and on its way, and the path shown: the version picked under each parent. */
+const treeOf = (conversation: Conversation | undefined, working: Working | null, chosen: Readonly<Record<string, string>> = {}) => {
 	const nodes: Array<ChatNode> = [...(conversation?.nodes ?? [])]
 	const has = new Set(nodes.map((n) => n.id))
-	const picked: Record<string, string> = {}
+	const picked: Record<string, string> = { ...chosen }
 	if (working !== null && !has.has(working.id)) {
 		if (working.user !== null && !has.has(working.user.id)) {
 			nodes.push({ ...working.user, role: "user", at: "" })
@@ -109,11 +137,38 @@ const treeOf = (conversation: Conversation | undefined, working: Working | null)
 		})
 		picked[working.parent] = working.id
 	}
-	return pathOf(nodes, conversation?.selected ?? {}, picked).map((p) => p.node)
+	return { nodes, path: pathOf(nodes, conversation?.selected ?? {}, picked) }
 }
 
 const you = { id: "you", name: "You", kind: "person" as const }
 const assistant = { id: "assistant", name: "Assistant", kind: "agent" as const }
+
+const ChatModel = Schema.Struct({
+	working: Schema.NullOr(Working),
+	sent: Schema.Number,
+	/** the version shown under each parent, before the stored chat has the switch */
+	picked: Schema.Record(Schema.String, Schema.String),
+	/** ratings given here, before the stored chat has them */
+	rated: Schema.Record(Schema.String, Schema.NullOr(Rating)),
+	notice: Schema.NullOr(Schema.String),
+})
+type ChatModel = typeof ChatModel.Type
+
+/**
+ * Sends the person's message after `parent`, the end of the path or an edited message's parent, to
+ * `model`, and asks for an answer: the next model, and the commands to run.
+ */
+const ask = (state: ChatModel, chat: { readonly id: string; readonly now: string }, model: string, text: string, parent: string | null) => {
+	const body = text.trim()
+	if (body === "" || state.working?.status === "running") return undefined
+	const userId = `${chat.id}-m${Date.parse(chat.now).toString(36)}-${state.sent}`
+	const user = { id: userId, parent, body }
+	const reply = { id: `${userId}-a`, parent: userId }
+	return {
+		model: { ...state, sent: state.sent + 1, notice: null, working: { id: reply.id, parent: userId, user, model, body: "", thinking: false, steps: [], sources: 0, status: "running" as const } },
+		commands: [AskAssistant.make({ conversation: chat.id, model, user, reply }), RefreshChats.make()] as const,
+	}
+}
 
 export const ChatScreen = Native.component({
 	name: "ChatScreen",
@@ -123,7 +178,7 @@ export const ChatScreen = Native.component({
 		fresh: Schema.Boolean,
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ working: Schema.NullOr(Working), sent: Schema.Number }),
+	model: ChatModel,
 	message: ChatScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -131,23 +186,59 @@ export const ChatScreen = Native.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ working: null, sent: 0 }),
+	init: () => ({ working: null, sent: 0, picked: {}, rated: {}, notice: null }),
 	update: {
 		Sent: ($, { text }) => {
-			const body = text.trim()
-			if (body === "" || $.model.working?.status === "running") return $.model
 			const stored = AsyncResult.getOrElse($.queries.conversation, () => undefined)
-			const settings = AsyncResult.getOrElse($.queries.settings, () => undefined)
-			const model = stored?.model ?? settings?.settings.defaultModel ?? "quill-4"
-			const parent = treeOf(stored, $.model.working).at(-1)?.id ?? null
-			const userId = `${$.props.id}-m${Date.parse($.props.now).toString(36)}-${$.model.sent}`
-			const user = { id: userId, parent, body }
-			const reply = { id: `${userId}-a`, parent: userId }
-			return $.evolve({
-				sent: (n) => n + 1,
-				working: () => ({ id: reply.id, parent: userId, user, model, body: "", thinking: false, steps: [], sources: 0, status: "running" as const }),
-			}).run(AskAssistant.make({ conversation: $.props.id, model, user, reply }), RefreshChats.make())
+			const modelOf = () => stored?.model ?? AsyncResult.getOrElse($.queries.settings, () => undefined)?.settings.defaultModel ?? "quill-4"
+			const next = ask($.model, $.props, modelOf(), text, treeOf(stored, $.model.working, $.model.picked).path.at(-1)?.node.id ?? null)
+			return next === undefined ? $.model : $.set(next.model).run(...next.commands)
 		},
+		RequestedAction: ($, { message, action, body, choice, reasons }) => {
+			const stored = AsyncResult.getOrElse($.queries.conversation, () => undefined)
+			const { nodes } = treeOf(stored, $.model.working, $.model.picked)
+			const node = nodes.find((n) => n.id === message)
+			if (node === undefined) return $.model
+			const modelOf = () => stored?.model ?? AsyncResult.getOrElse($.queries.settings, () => undefined)?.settings.defaultModel ?? "quill-4"
+			switch (action) {
+				case "retry": {
+					if (node.parent === null || $.model.working?.status === "running") return $.model
+					const model = choice ?? node.model ?? modelOf()
+					const reply = { id: `${node.parent}-r${Date.parse($.props.now).toString(36)}-${$.model.sent}`, parent: node.parent }
+					return $.evolve({
+						sent: (n) => n + 1,
+						working: () => ({ id: reply.id, parent: reply.parent, user: null, model, body: "", thinking: false, steps: [], sources: 0, status: "running" as const }),
+					}).run(AskAssistant.make({ conversation: $.props.id, model, reply }), RefreshChats.make())
+				}
+				// an edit is a new version of the message, answered again; the old one stays a version back
+				case "edit": {
+					const next = body === undefined ? undefined : ask($.model, $.props, modelOf(), body, node.parent)
+					return next === undefined ? $.model : $.set(next.model).run(...next.commands)
+				}
+				case "previous-branch":
+				case "next-branch": {
+					const sibling = siblingOf(nodes, message, action === "previous-branch" ? -1 : 1)
+					if (sibling === undefined) return $.model
+					const parent = node.parent ?? ROOT
+					return $.evolve({ picked: (all) => ({ ...all, [parent]: sibling.id }) })
+						.run(SelectVersion.make({ conversation: $.props.id, parent, child: sibling.id }))
+				}
+				case "good":
+				case "bad": {
+					const current = message in $.model.rated ? $.model.rated[message] : node.feedback
+					const rating = current === action ? null : action
+					return $.evolve({ rated: (all) => ({ ...all, [message]: rating }) })
+						.run(RateAnswer.make({ conversation: $.props.id, message, rating, reasons: [], comment: "" }))
+				}
+				case "feedback":
+					return $.run(RateAnswer.make({ conversation: $.props.id, message, rating: "bad", reasons: reasons ?? [], comment: body ?? "" }))
+				default:
+					return $.model
+			}
+		},
+		SettledChange: ($) => $.model,
+		FailedChange: ($) => $.evolve({ notice: () => "That didn't save. Try again." }),
+		PressedDismissNotice: ($) => $.evolve({ notice: () => null }),
 		PressedStop: ($) => {
 			const w = $.model.working
 			if (w?.status !== "running") return $.model
@@ -177,10 +268,22 @@ export const ChatScreen = Native.component({
 		const running = working?.status === "running"
 		const failed = !h.props.fresh && AsyncResult.isFailure(result) && working === null
 		const loading = !h.props.fresh && !AsyncResult.isSuccess(result) && !failed && working === null
-		const path = treeOf(AsyncResult.getOrElse(result, () => undefined), working)
-		const messages = path.map((node): ConversationMessage => {
+		const { path } = treeOf(AsyncResult.getOrElse(result, () => undefined), working, model.picked)
+		const models = AsyncResult.getOrElse(h.queries.settings, () => undefined)?.models ?? []
+		const messages = path.map(({ node, index, count }): ConversationMessage => {
 			const live = working !== null && working.status === "running" && working.id === node.id
 			const steps = node.steps ?? []
+			const mine = node.role === "user"
+			const feedback = node.id in model.rated ? model.rated[node.id] ?? undefined : node.feedback
+			const others = models.filter((m) => m.id !== node.model)
+			// the browser's actions, less the ones a phone has no place for yet: copy and read aloud
+			const actions: ReadonlyArray<MessageAction> = live || running ? [] : mine
+				? [{ id: "edit", label: "Edit" }]
+				: [
+					{ id: "retry", label: "Try again", ...(others.length === 0 ? {} : { choices: others.map((m) => ({ id: m.id, label: m.name })) }) },
+					{ id: "good", label: "Good answer", pressed: feedback === "good" },
+					{ id: "bad", label: "Bad answer", pressed: feedback === "bad" },
+				]
 			return {
 				id: node.id,
 				actor: node.role === "user" ? you : assistant,
@@ -191,6 +294,9 @@ export const ChatScreen = Native.component({
 				...(node.citations === undefined ? {} : { citations: node.citations }),
 				...(node.end === undefined ? {} : { end: node.end }),
 				...(live ? { streaming: true } : {}),
+				...(feedback === undefined ? {} : { feedback }),
+				...(count > 1 ? { branch: { index, count } } : {}),
+				actions,
 			}
 		})
 		const body = failed
@@ -211,11 +317,17 @@ export const ChatScreen = Native.component({
 					: ConversationView(h, {
 							key: "conversation",
 							props: { messages, me: you.id, label: "Messages", actionsBelow: true },
-							onEmit: only({ RequestedAction: () => undefined }),
+							onEmit: { RequestedAction: (event) => ChatScreenMessage.RequestedAction(event) },
 						})
 		return h.view.style(s.screen).prop("testID", `chat-${h.props.id}`).children(
 			ChatLayout(h, {
-				thread: body,
+				thread: model.notice === null ? body : h.view.style({ flex: 1 }).children(
+					body,
+					h.view.style(s.notice).children(Callout(h, { tone: "danger" }, h.view.style({ flexDirection: "row", alignItems: "center", gap: 8 }).children(
+						h.text.style({ flex: 1 }).children(model.notice),
+						Button(h, { label: "Dismiss", size: "sm", emphasis: "ghost", onPress: ChatScreenMessage.PressedDismissNotice() }),
+					))),
+				),
 				composer: Composer(h, {
 					key: "composer",
 					props: { label: "Message the assistant", placeholder: "Ask anything", running, autoFocus: h.props.fresh },

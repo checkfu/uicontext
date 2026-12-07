@@ -292,7 +292,7 @@ export const ConversationView = Native.component({
 						emphasis: a.pressed === true ? "solid" : "ghost",
 						onPress: ConversationViewMessage.PickedAction({ message: m.id, action: a.id }),
 						testID: `action-${m.id}-${a.id}`,
-					}).key(a.id),
+					}, a.pressed === true ? { selected: true } : undefined).key(a.id),
 				),
 			)
 

@@ -17,6 +17,7 @@ import { ListChats } from "../queries/ListChats.ts"
 import { ReloadChats } from "../queries/ReloadChats.ts"
 import { AiChatRoute, chatPattern, homeHref, projectPattern } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
+import { ChatEdit, editChat } from "../writes.ts"
 import { localeSource } from "../../../Locale.ts"
 
 // The sidebar: New chat, the chats with their search and ⋯ menus, and the person with Settings.
@@ -40,14 +41,8 @@ export const SidebarEvents = UiSchema.TaggedEnum({
 	RequestedShare: { id: Schema.String },
 })
 
-const Edit = Schema.Struct({
-	id: Schema.String,
-	title: Schema.optional(Schema.String),
-	pinned: Schema.optional(Schema.Boolean),
-	project: Schema.optional(Schema.NullOr(Schema.String)),
-	deleted: Schema.optional(Schema.Boolean),
-})
-type Edit = typeof Edit.Type
+const Edit = ChatEdit
+type Edit = ChatEdit
 
 export class ChangeChat extends Command.Service<ChangeChat>()("ai-chat/ChangeChat", {
 	args: { edit: Edit },
@@ -55,17 +50,11 @@ export class ChangeChat extends Command.Service<ChangeChat>()("ai-chat/ChangeCha
 	mode: "queue",
 	invalidates: () => [ChatsTag],
 }) {
-	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ edit }) => {
-		const run = edit.deleted === true ? chats.remove(edit.id)
-			: edit.title !== undefined ? chats.rename(edit.id, edit.title)
-				: edit.pinned !== undefined ? chats.pin(edit.id, edit.pinned)
-					: edit.project !== undefined ? chats.move(edit.id, edit.project)
-						: Effect.void
-		return run.pipe(Effect.match({
+	static readonly layer = this.toLayer(Chats.useSync((chats) => ({ edit }) =>
+		editChat(chats, edit).pipe(Effect.match({
 			onSuccess: () => SidebarMessage.SettledChange({ id: edit.id }),
 			onFailure: () => SidebarMessage.FailedChange({ id: edit.id }),
-		}))
-	}))
+		}))))
 }
 
 const styles = stylex.create({
