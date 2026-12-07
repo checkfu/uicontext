@@ -113,7 +113,7 @@ export const Overview = Native.component({
 			const churn = data.churn - data.churnBefore
 			const nrr = data.retention - data.retentionBefore
 			return [
-				stat("Monthly recurring revenue", money(last?.mrr ?? 0), mrrChange === undefined ? undefined : signed(mrrChange, { style: "percent", digits: 1 }), (mrrChange ?? 0) >= 0, data.days.map((d) => d.mrr)),
+				stat("MRR", money(last?.mrr ?? 0), mrrChange === undefined ? undefined : signed(mrrChange, { style: "percent", digits: 1 }), (mrrChange ?? 0) >= 0, data.days.map((d) => d.mrr)),
 				stat("Paying accounts", String(last?.customers ?? 0), accounts === undefined ? undefined : signed(accounts, { style: "number" }), (accounts ?? 0) >= 0, data.days.map((d) => d.customers)),
 				stat("Revenue churn", formatValue(data.churn, { style: "percent", digits: 1 }), signed(churn, { style: "percent", digits: 1 }), churn <= 0, data.days.map((d) => d.churnedMrr)),
 				stat("Net retention", formatValue(data.retention, { style: "percent", digits: 0 }), signed(nrr, { style: "percent", digits: 0 }), nrr >= 0, retentionTrend(data.days)),

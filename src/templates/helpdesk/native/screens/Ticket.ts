@@ -140,7 +140,8 @@ export const TicketScreen = Native.component({
 					panel: PANEL,
 					outcomes: model.outcomes,
 					titleEditable: true,
-					trail: [requester.name, `#${ticket.id}`],
+					// the bar already says the ticket number
+					trail: [requester.name],
 					...(merged === null ? {} : { readOnly: `Merged into #${merged}` }),
 				},
 				// the screen shows no header actions and no previous and next, so only edits come up

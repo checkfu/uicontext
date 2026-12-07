@@ -63,7 +63,7 @@ export const WorkflowList = Native.component({
 							Row(h, {
 								title: w.title,
 								meta: meta(w),
-								problem: w.failing > 0 ? `${w.failing} failed ${w.failing === 1 ? "run" : "runs"} to look at` : undefined,
+								problem: w.failing > 0 ? `${w.failing} failed ${w.failing === 1 ? "run" : "runs"}` : undefined,
 								end: Badge(h, { label: statusLabel[w.status], tone: tone(w), size: "sm" }),
 								onPress: WorkflowListMessage.PressedWorkflow({ id: w.id }),
 								testID: `workflow-row-${w.id}`,
