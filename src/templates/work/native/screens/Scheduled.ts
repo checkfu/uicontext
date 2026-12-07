@@ -6,12 +6,13 @@ import { nextRun, type ScheduledTask, scheduleSentence } from "../../../../domai
 import { Button } from "../../../../native/Button.ts"
 import { ConfirmDialog } from "../../../../native/Dialog.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since, timeZone } from "../../../shared/clock.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
+import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
 
 // Scheduled tasks on a phone: what Work runs on its own, each with its schedule said as a sentence,
@@ -19,6 +20,7 @@ import { DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
 // confirmed first. New ones are made from a task in the browser for now.
 
 const ScheduledMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ToggledOn: { id: Schema.String, on: Schema.Boolean },
 	PressedRun: { id: Schema.String },
 	Started: { task: Schema.String },
@@ -41,7 +43,6 @@ const styles = themed((t) => ({
 	instruction: { ...t.type.body, color: t.color.muted },
 	when: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", gap: t.space.sm, marginTop: t.space.sm },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const ScheduledScreen = Native.component({
@@ -54,6 +55,7 @@ export const ScheduledScreen = Native.component({
 }).make({
 	init: () => ({ deleting: null, error: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWork.make()),
 		ToggledOn: ($, { id, on }) => $.run(PauseSchedule.make({ id, paused: !on })),
 		PressedRun: ($, { id }) =>
 			$.evolve({ error: null }).run(RunSchedule.make({ id }).pipe(Command.match({
@@ -92,17 +94,15 @@ export const ScheduledScreen = Native.component({
 			)
 		}
 
-		const body = AsyncResult.isInitial(result)
-			? h.view.style(s.loading).children([0, 1].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 120 }))))
-			: !AsyncResult.isSuccess(result)
-				? EmptyState(h, { title: "Couldn't load your scheduled tasks", hint: "Check your connection and try again." })
-				: scheduled.length === 0
-					? EmptyState(h, { title: "Nothing scheduled", hint: "Make a task recurring by asking it to repeat." })
-					: h.scroll.style(s.screen).contentContainerStyle(s.content).children(
-						h.text.key("intro").style(s.intro).children("Work runs these on their own and tells you what it did."),
-						model.error !== null && h.text.key("error").style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
-						...scheduled.map(card),
-					)
+		const body = !AsyncResult.isSuccess(result)
+			? QueryView(h, result, { label: "Loading scheduled tasks", retry: ScheduledMessage.PressedRetry(), ready: () => null })
+			: scheduled.length === 0
+				? EmptyState(h, { title: "Nothing scheduled", hint: "Make a task recurring by asking it to repeat." })
+				: h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+					h.text.key("intro").style(s.intro).children("Work runs these on their own and tells you what it did."),
+					model.error !== null && h.text.key("error").style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
+					...scheduled.map(card),
+				)
 
 		return h.view.style(s.screen).children(
 			body,

@@ -275,6 +275,18 @@ const base = await Effect.gen(function* () {
 }).pipe(Effect.provide(Base.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("tables on native", () => {
+	it("says when a table can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				for (const path of ["/tables/Projects"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: TablesRoute },
+		))
+
 	it("opens a table and a record, changes its owner, and adds a record", () =>
 		run(
 			Effect.gen(function* () {

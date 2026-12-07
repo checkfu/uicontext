@@ -5,16 +5,17 @@ import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../../domain/Record.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { listColumns, noun, TableName } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, TablesRoute, viewRoute } from "../../routes.ts"
+import { ReloadTables } from "../../queries/ReloadTables.ts"
 import { EditRecord } from "../../writes.ts"
 
 // A table on a phone: its saved views as tabs, and the view's records as a list, filtered, sorted and
@@ -23,6 +24,7 @@ import { EditRecord } from "../../writes.ts"
 // Forms stay in the browser: a phone lists the records they collect.
 
 const TableMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedView: { view: Schema.String },
 	PressedRecord: { id: Schema.String },
 	RequestedEdit: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -57,6 +59,7 @@ export const TableScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadTables.make()),
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
 			return $.run(Router.replace(TablesRoute, viewRoute($.props.table, view, first)).pipe(Command.asNoop))
@@ -80,12 +83,13 @@ export const TableScreen = Native.component({
 		const { table } = h.props
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => v.view.layout !== "form")
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
-		const failed = AsyncResult.isFailure(h.queries.records) || AsyncResult.isFailure(h.queries.fields) || AsyncResult.isFailure(h.queries.views)
+		const loaded = AsyncResult.all([h.queries.records, h.queries.fields, h.queries.views])
+		const failed = AsyncResult.isFailure(loaded)
 		const loading = !AsyncResult.isSuccess(h.queries.records) || !AsyncResult.isSuccess(h.queries.fields) || saved === undefined
 
 		const list = () =>
 			failed
-				? EmptyState(h, { title: `Couldn't load ${table.toLowerCase()}`, hint: "Check your connection and try again." })
+				? QueryView(h, loaded, { label: `Loading ${table.toLowerCase()}`, fill: true, retry: TableMessage.PressedRetry(), ready: () => null })
 				: h.view.key(`list:${saved?.id ?? ""}`).style(s.list).children(RecordList(h, {
 					props: {
 						label: table,

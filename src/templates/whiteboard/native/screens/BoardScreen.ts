@@ -2,7 +2,7 @@ import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { defaultInk, defaultSticky, inkOn, parseHex } from "../../../../canvas/Color.ts"
 import { Camera, fitWidth, panBy, stepZoom, zoomAt, zoomLabel } from "../../../../canvas/Camera.ts"
@@ -13,15 +13,15 @@ import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Drawing, Icon, Shape as Path } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
 import { wrapText } from "../../components/exportSvg.ts"
 import { type Board, BoardThread } from "../../domain/Board.ts"
 import { GetBoard } from "../../queries/GetBoard.ts"
+import { ReloadBoards } from "../../queries/ReloadBoards.ts"
 import { SaveThreads } from "../commands.ts"
 
 // A board on a phone, to look at rather than draw on: drag to move around, the buttons to zoom, tap a
@@ -29,6 +29,7 @@ import { SaveThreads } from "../commands.ts"
 // or on the board, and adds to them. The shapes draw from the same paths as the browser's canvas.
 
 const BoardMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	Measured: { w: Schema.Number, h: Schema.Number },
 	StartedPan: {},
 	MovedPan: { dx: Schema.Number, dy: Schema.Number },
@@ -72,7 +73,6 @@ const styles = themed((t) => ({
 	zoom: { ...t.type.meta, minWidth: 48, textAlign: "center", color: t.color.muted, fontVariant: ["tabular-nums"] },
 	spacer: { flex: 1 },
 	note: { ...t.type.meta, color: t.color.muted, paddingBottom: t.space.md },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 	pin: { position: "absolute", width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: t.color.accent, borderWidth: 2, borderColor: t.color.panel },
 	pinText: { ...t.type.meta, color: t.color.accentFg, fontWeight: t.weight.semibold },
 } as const))
@@ -231,6 +231,7 @@ export const BoardScreen = Native.component({
 }).make({
 	init: () => ({ viewport: null, camera: null, base: null, selected: null, sheet: null, threads: null, outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadBoards.make()),
 		Measured: ($, { w, h }) => $.evolve({ viewport: { w, h } }),
 		StartedPan: ($) => $.evolve({ base: cameraOf($.model, boardOf($)) }),
 		MovedPan: ($, { dx, dy }) => ($.model.base === null ? $.model : $.evolve({ camera: panBy($.model.base, dx, dy) })),
@@ -268,10 +269,10 @@ export const BoardScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.board
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { shape: "rect", height: 320 })))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "BoardNotFound")
-			return h.view.style(s.screen).children(EmptyState(h, missing ? { title: "This board is gone", hint: "It may have been deleted." } : { title: "Couldn't load this board", hint: "Check your connection and go back." }))
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the board", fill: true, retry: BoardMessage.PressedRetry(), copy: { BoardNotFound: { sentence: "This board is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
+			)
 		}
 		const board = result.value
 		const index = indexScene(board.shapes)

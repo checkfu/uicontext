@@ -5,15 +5,16 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { ListBoards } from "../../queries/ListBoards.ts"
+import { ReloadBoards } from "../../queries/ReloadBoards.ts"
 import { BoardRoute } from "../../routes.ts"
 
 // The team's boards on a phone: a row each, with its team and how many shapes it holds. A row opens
 // the board over the list.
 
-const BoardListMessage = UiSchema.TaggedEnum({ PressedBoard: { id: Schema.String } })
+const BoardListMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedBoard: { id: Schema.String } })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -24,7 +25,6 @@ const styles = themed((t) => ({
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
-	loading: { padding: t.space.xl, gap: t.space.md },
 } as const))
 
 export const BoardList = Native.component({
@@ -37,14 +37,14 @@ export const BoardList = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadBoards.make()),
 		PressedBoard: ($, { id }) => $.run(Router.push(BoardRoute, BoardRoute.Board({ params: { id }, search: {} })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.boards
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 })))))
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: "Couldn't load your boards", hint: "Check your connection and try again." }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading boards", fill: true, retry: BoardListMessage.PressedRetry(), ready: () => null }))
 		if (result.value.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No boards yet", hint: "Start one in the browser; it shows up here." }))
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			...result.value.map((board) =>

@@ -8,14 +8,15 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { teamOf } from "../../domain/Workspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { TriageIssue } from "../../writes.ts"
 
 // The triage queue on a phone: incoming issues, newest first, each with where it came from and its
@@ -31,6 +32,7 @@ const TriageModel = Schema.Struct({
 })
 
 const TriageMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedIssue: { id: Schema.String },
 	Decided: { id: Schema.String, decision: TriageDecision },
 	PressedDuplicate: { id: Schema.String },
@@ -54,7 +56,6 @@ const styles = themed((t) => ({
 	actions: { flexDirection: "row", gap: t.space.sm, paddingTop: t.space.xs },
 	target: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm },
 	targets: { gap: t.space.xxs },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
@@ -85,6 +86,7 @@ export const TriageScreen = Native.component({
 }).make({
 	init: () => ({ handled: [], merge: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
 		Decided: ($, { id, decision }) =>
 			$.evolve({ handled: (h) => [...h, id], merge: null }).run(
@@ -104,9 +106,7 @@ export const TriageScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (AsyncResult.isInitial(h.queries.issues)) {
-			return h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 96 }))))
-		}
+		if (!AsyncResult.isSuccess(h.queries.issues)) return h.view.style(s.screen).children(QueryView(h, h.queries.issues, { label: "Loading triage", fill: true, retry: TriageMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const queue = queueOf(issues, model.handled)
 		if (queue.length === 0) return EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." })

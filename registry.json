@@ -55310,6 +55310,11 @@
           "target": "~/src/ui/uicontext/components/templates/tables/queries/ListViews.ts"
         },
         {
+          "path": "src/templates/tables/queries/ReloadTables.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/ReloadTables.ts"
+        },
+        {
           "path": "src/templates/tables/routes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/routes.ts"
@@ -60381,6 +60386,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -60454,6 +60464,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/reactions.ts",
@@ -60554,6 +60569,11 @@
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/Reactions.ts",
@@ -60704,6 +60724,11 @@
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListViews.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ReloadIssues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ReloadIssues.ts"
         },
         {
           "path": "src/templates/issue-tracker/routes.ts",
@@ -61687,6 +61712,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -61755,6 +61785,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/recordList.ts",
@@ -61830,6 +61865,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RecordList.ts",
@@ -61935,6 +61975,11 @@
           "path": "src/templates/tables/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/tables/queries/ListViews.ts"
+        },
+        {
+          "path": "src/templates/tables/queries/ReloadTables.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/ReloadTables.ts"
         },
         {
           "path": "src/templates/tables/routes.ts",
@@ -65348,6 +65393,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
@@ -65406,6 +65456,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -65498,6 +65553,11 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -65571,6 +65631,11 @@
           "path": "src/templates/work/native/screens/Task.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/work/native/screens/Task.ts"
+        },
+        {
+          "path": "src/templates/work/queries/ReloadWork.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/work/queries/ReloadWork.ts"
         },
         {
           "path": "src/templates/work/queries/WatchOverview.ts",
@@ -67498,6 +67563,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -67551,6 +67621,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/reactions.ts",
@@ -67626,6 +67701,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/Reactions.ts",
@@ -67716,6 +67796,11 @@
           "path": "src/templates/whiteboard/queries/ListBoards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ListBoards.ts"
+        },
+        {
+          "path": "src/templates/whiteboard/queries/ReloadBoards.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/whiteboard/queries/ReloadBoards.ts"
         },
         {
           "path": "src/templates/whiteboard/routes.ts",

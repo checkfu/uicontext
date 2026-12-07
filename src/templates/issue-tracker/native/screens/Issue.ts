@@ -1,22 +1,22 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { Detail } from "../../../../native/Detail.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Prose } from "../../../../native/Prose.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members } from "../../domain/Issue.ts"
 import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { ChangeComment, EditIssue } from "../../writes.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
@@ -25,6 +25,7 @@ import { ChangeComment, EditIssue } from "../../writes.ts"
 // and says why.
 
 const IssueMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
@@ -49,7 +50,6 @@ const styles = themed((t) => ({
 	empty: { ...t.type.body, color: t.color.faint },
 	entry: { ...t.type.body, color: t.color.muted },
 	who: { color: t.color.fg, fontWeight: t.weight.medium },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 /** A comment's write, answering its request: accepted, or refused with the service's reason. */
@@ -73,6 +73,7 @@ export const IssueScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditIssue.make({ id: item, key, value }).pipe(Command.match({
@@ -89,13 +90,9 @@ export const IssueScreen = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 160 })))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
 			return h.view.style(s.screen).children(
-				EmptyState(h, missing ? { title: "This issue is gone", hint: "It may have been deleted or moved." } : { title: "Couldn't load this issue", hint: "Check your connection and go back." }),
+				QueryView(h, result, { label: "Loading the issue", fill: true, retry: IssueMessage.PressedRetry(), copy: { IssueNotFound: { sentence: "This issue is gone.", nextStep: "It may have been deleted or moved." } }, ready: () => null }),
 			)
 		}
 		const { issue, description, threads, activity }: IssueDetail = result.value

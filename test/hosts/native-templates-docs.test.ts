@@ -9,7 +9,7 @@ import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
 import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
 import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
@@ -29,6 +29,18 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<Retur
 const press = { x: 0, y: 0 }
 
 describe("work on a phone", () => {
+	it("says when the tasks or the schedule can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WorkNative, RouterStack.props(WorkRoute))
+				for (const path of ["/", "/scheduled"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: WorkRoute },
+		))
+
 	it("opens a task that needs you, approves its email, and pauses a scheduled task", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,20 +1,20 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { deliverableKind, pageCount } from "../../../../domain/Deliverable.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { agentName, type App, type Deliverable, type Entry, type TaskDetail } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
+import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
@@ -23,6 +23,7 @@ import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../.
 // while the task runs, its Stop stops it.
 
 const TaskMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ToggledRun: { entry: Schema.String },
 	PressedChoice: { entry: Schema.String, choice: Schema.String },
 	PressedGrant: { entry: Schema.String, allow: Schema.Boolean },
@@ -76,7 +77,6 @@ const styles = themed((t) => ({
 	file: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	event: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
 	composer: { paddingHorizontal: t.space.md, paddingBottom: t.space.md, paddingTop: t.space.xs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const TaskScreen = Native.component({
@@ -92,6 +92,7 @@ export const TaskScreen = Native.component({
 }).make({
 	init: ($) => $.set({ runs: {}, answering: {} }).run(MarkTaskRead.make({ task: $.props.task })),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWork.make()),
 		ToggledRun: ($, { entry }) => $.evolve({ runs: (runs) => ({ ...runs, [entry]: !(runs[entry] ?? false) }) }),
 		PressedChoice: ($, { entry, choice }) =>
 			$.evolve({ answering: (a) => ({ ...a, [entry]: null }) }).run(AnswerAsk.make({ task: $.props.task, entry, choice }).pipe(Command.match({
@@ -117,13 +118,9 @@ export const TaskScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 3 }), Skeleton(h, { shape: "rect", height: 120 })))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "TaskNotFound")
 			return h.view.style(s.screen).children(
-				EmptyState(h, missing ? { title: "This task doesn't exist", hint: "It may have been deleted, or the link is mistyped." } : { title: "Couldn't load this task", hint: "Check your connection and go back." }),
+				QueryView(h, result, { label: "Loading the task", fill: true, retry: TaskMessage.PressedRetry(), copy: { TaskNotFound: { sentence: "This task doesn't exist.", nextStep: "It may have been deleted, or the link is mistyped." } }, ready: () => null }),
 			)
 		}
 		const detail: TaskDetail = result.value

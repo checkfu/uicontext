@@ -6,18 +6,20 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { agentName, type Task, type TaskState } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
+import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { StartTask } from "../../writes.ts"
 
 // Your tasks on a phone: the composer to hand over a new one on top, then what needs you, what's in
 // progress and what's done. A task opens over the list; a new one opens as it starts.
 
 const HomeMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	Sent: { text: Schema.String, mode: Schema.NullOr(Schema.String) },
 	Started: { task: Schema.String },
 	FailedStart: { reason: Schema.String },
@@ -46,7 +48,6 @@ const styles = themed((t) => ({
 	unread: { fontWeight: t.weight.semibold },
 	meta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	waiting: { color: t.color.warning },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const HomeScreen = Native.component({
@@ -59,6 +60,7 @@ export const HomeScreen = Native.component({
 }).make({
 	init: () => ({ error: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWork.make()),
 		Sent: ($, { text, mode }) =>
 			$.evolve({ error: null }).run(StartTask.make({ text, mode: mode === "ask" ? "ask" : "work", without: [] }).pipe(Command.match({
 				onSuccess: (task) => HomeMessage.Started({ task: task.id }),
@@ -95,16 +97,14 @@ export const HomeScreen = Native.component({
 					),
 				)
 
-		const list = AsyncResult.isInitial(result)
-			? h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
-			: !AsyncResult.isSuccess(result)
-				? EmptyState(h, { title: "Couldn't load your tasks", hint: "Check your connection and try again." })
-				: groups.length === 0
-					? EmptyState(h, { title: "No tasks yet", hint: "Describe an outcome above and it starts." })
-					: h.view.children(groups.flatMap((g) => [
-						h.text.key(`g-${g.id}`).style(s.group).prop("role", "heading").children(g.label),
-						...g.tasks.map(row),
-					]))
+		const list = !AsyncResult.isSuccess(result)
+			? QueryView(h, result, { label: "Loading your tasks", retry: HomeMessage.PressedRetry(), ready: () => null })
+			: groups.length === 0
+				? EmptyState(h, { title: "No tasks yet", hint: "Describe an outcome above and it starts." })
+				: h.view.children(groups.flatMap((g) => [
+					h.text.key(`g-${g.id}`).style(s.group).prop("role", "heading").children(g.label),
+					...g.tasks.map(row),
+				]))
 
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			h.view.style(s.top).children(

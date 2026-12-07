@@ -226,6 +226,18 @@ describe("analytics settings on a phone", () => {
 })
 
 describe("whiteboard on a phone", () => {
+	it("says when the boards can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				for (const path of ["/"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: BoardRoute },
+		))
+
 	const retro = seedBoards[0]!
 	const sticky = retro.shapes.find((s) => s.kind === "sticky" && s.text !== undefined)!
 

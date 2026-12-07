@@ -164,6 +164,18 @@ const triaged = await Effect.gen(function* () {
 }).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("issue tracker on native", () => {
+	it("says when the issues, the inbox, triage or plans can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				for (const path of ["/", "/inbox", "/triage", "/cycles", "/projects"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens an issue from the list, moves it to In Progress, and goes back", () =>
 		run(
 			Effect.gen(function* () {

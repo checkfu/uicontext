@@ -10,6 +10,7 @@ import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
 import type { Workspace } from "../../domain/Workspace.ts"
@@ -17,6 +18,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueRow } from "./rows.ts"
 
 // A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
@@ -24,6 +26,7 @@ import { IssueRow } from "./rows.ts"
 // row opens its issue over the list. Only the rows on screen are drawn.
 
 const IssueListMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedView: { view: Schema.String },
 	PressedIssue: { id: Schema.String },
 })
@@ -64,6 +67,7 @@ export const IssueList = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
 		PickedView: ($, { view }) => {
 			const views = AsyncResult.getOrElse($.queries.views, () => []).filter((v) => ($.props.scope._tag === "Mine") === v.id.startsWith(MINE))
@@ -84,6 +88,7 @@ export const IssueList = Native.component({
 		const row = (issue: Item) => IssueRow(h, { issue, fields, onPress: IssueListMessage.PressedIssue({ id: issue.id }) })
 
 		const list = () => {
+			if (AsyncResult.isFailure(h.queries.issues)) return QueryView(h, h.queries.issues, { label: "Loading issues", fill: true, retry: IssueListMessage.PressedRetry(), ready: () => null })
 			if (loading || saved === undefined) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
 			const issues = viewOrder(scopeIssues(all, scope), saved.view, fields)
 			if (issues.length === 0) return EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." })

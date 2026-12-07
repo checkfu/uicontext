@@ -1,18 +1,18 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Detail } from "../../../../native/Detail.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { TableName } from "../../domain/Base.ts"
 import { GetRecord } from "../../queries/GetRecord.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { recordRoute, TablesRoute } from "../../routes.ts"
+import { ReloadTables } from "../../queries/ReloadTables.ts"
 import { EditRecord } from "../../writes.ts"
 
 // One record on a phone, pushed over its table: the title and every field as rows, then the records
@@ -20,6 +20,7 @@ import { EditRecord } from "../../writes.ts"
 // and a refusal (Won needs a contract) puts the old one back and says why.
 
 const RecordMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
@@ -38,7 +39,6 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.body, color: t.color.faint },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const RecordScreen = Native.component({
@@ -54,6 +54,7 @@ export const RecordScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadTables.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditRecord.make({ table: $.props.table, id: item, key, value }).pipe(Command.match({
@@ -70,13 +71,9 @@ export const RecordScreen = Native.component({
 		const s = styles(themeOf(h))
 		const { table } = h.props
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 160 })))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "RecordNotFound")
 			return h.view.style(s.screen).children(
-				EmptyState(h, missing ? { title: "This record is gone", hint: "It may have been deleted." } : { title: "Couldn't load this record", hint: "Check your connection and go back." }),
+				QueryView(h, result, { label: "Loading the record", fill: true, retry: RecordMessage.PressedRetry(), copy: { RecordNotFound: { sentence: "This record is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
 			)
 		}
 		const { record, links } = result.value

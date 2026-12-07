@@ -7,30 +7,15 @@ import type { Item } from "../../../../domain/Record.ts"
 import { groupItems } from "../../../../domain/RecordQuery.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Progress } from "../../../../native/Progress.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { pushTo } from "../../../../layout/stack.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import {
-	type Cycle,
-	cycleDates,
-	cycleName,
-	cycleState,
-	cycleTotals,
-	cycleWhen,
-	healthColor,
-	healthLabel,
-	latestUpdate,
-	personName,
-	type Project,
-	projectProgress,
-	projectStatusLabel,
-	shortDate,
-	type Workspace,
-} from "../../domain/Workspace.ts"
+import { type Cycle, cycleDates, cycleName, cycleState, cycleTotals, cycleWhen, healthColor, healthLabel, latestUpdate, personName, type Project, projectProgress, projectStatusLabel, shortDate, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueRow } from "./rows.ts"
 
 // Cycles and projects on a phone. Each list is a column of cards with what to know at a glance (a
@@ -38,6 +23,7 @@ import { IssueRow } from "./rows.ts"
 // card opens its page over the list: the summary up top, then its issues by status.
 
 const PlansMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedCycle: { id: Schema.String },
 	PressedProject: { id: Schema.String },
 	PressedIssue: { id: Schema.String },
@@ -62,13 +48,9 @@ const styles = themed((t) => ({
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	group: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
 	issues: { paddingBottom: t.space.xxl },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 type S = ReturnType<typeof styles>
-
-const loadingView = <M>(h: Native.H<M>, s: S) =>
-	h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 88 }))))
 
 /** "4 of 9 done" */
 const doneOf = (done: number, all: number) => `${done} of ${all} done`
@@ -121,6 +103,7 @@ export const CyclesScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -128,7 +111,7 @@ export const CyclesScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const { now } = h.props
-		if (AsyncResult.isInitial(h.queries.workspace)) return loadingView(h, s)
+		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const cycles = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).cycles
 		if (cycles.length === 0) return EmptyState(h, { title: "No cycles yet", hint: "Cycles plan the team's next weeks." })
@@ -159,6 +142,7 @@ export const CycleScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -166,7 +150,8 @@ export const CycleScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const { now, id } = h.props
-		if (AsyncResult.isInitial(h.queries.workspace) || AsyncResult.isInitial(h.queries.issues)) return loadingView(h, s)
+		const loaded = AsyncResult.all([h.queries.workspace, h.queries.issues])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const cycle = workspace.cycles.find((c) => c.id === id)
 		if (cycle === undefined) return EmptyState(h, { title: "This cycle isn't here", hint: "It may have been removed." })
@@ -221,6 +206,7 @@ export const ProjectsScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -228,7 +214,7 @@ export const ProjectsScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const { now } = h.props
-		if (AsyncResult.isInitial(h.queries.workspace)) return loadingView(h, s)
+		if (!AsyncResult.isSuccess(h.queries.workspace)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspace, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const projects = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace).projects
 		if (projects.length === 0) return EmptyState(h, { title: "No projects yet", hint: "Projects gather issues toward an outcome and a date." })
@@ -258,6 +244,7 @@ export const ProjectScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedCycle: ($, { id }) => $.run(push(IssueTrackerRoute.Cycle({ params: { id } }))),
 		PressedProject: ($, { id }) => $.run(push(IssueTrackerRoute.Project({ params: { id } }))),
 		PressedIssue: ($, { id }) => $.run(push(IssueTrackerRoute.Issue({ params: { id } }))),
@@ -265,7 +252,8 @@ export const ProjectScreen = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const { now, id } = h.props
-		if (AsyncResult.isInitial(h.queries.workspace) || AsyncResult.isInitial(h.queries.issues)) return loadingView(h, s)
+		const loaded = AsyncResult.all([h.queries.workspace, h.queries.issues])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading plans", fill: true, retry: PlansMessage.PressedRetry(), ready: () => null }))
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
 		const project = workspace.projects.find((p) => p.id === id)
 		if (project === undefined) return EmptyState(h, { title: "This project isn't here", hint: "It may have been removed." })
