@@ -58,6 +58,8 @@ import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale
 import { boardLabels } from "./locale/en/board.ts"
 
 import {
+	type BoardColumn as Column,
+	type BoardLayout as Layout,
 	type BoardCardProperty,
 	BoardEvents,
 	boardGroupBy,
