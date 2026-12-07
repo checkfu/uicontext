@@ -9,9 +9,11 @@ import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, 
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
+import { sceneToSvg } from "../../../canvas/Export.ts"
+import { downloadExport } from "../../../canvas/ExportFile.ts"
 import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
-	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape,
+	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape, topmost,
 	type ShapePatch,
 } from "../../../canvas/Scene.ts"
 import { designTools, Toolbar } from "../../../canvas/Toolbar.ts"
@@ -120,6 +122,9 @@ const FilePageModel = Schema.Struct({
 	/** collaborators' cursor steps */
 	moved: Schema.Number,
 	nonce: Schema.String,
+	/** how many times its size a PNG export is, and what the last export said */
+	exportScale: Schema.Literals([1, 2, 3]),
+	exported: Schema.NullOr(Schema.String),
 })
 type FilePageModel = typeof FilePageModel.Type
 
@@ -136,6 +141,9 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PickedTool: { tool: CanvasTool },
 	PickedMode: { mode: CanvasMode },
 	PickedTokenMode: { mode: TokenMode },
+	PickedExportScale: { scale: Schema.Literals([1, 2, 3]) },
+	ClickedExport: { format: Schema.Literals(["png", "svg"]) },
+	FinishedExport: { note: Schema.String },
 	PickedLeftTab: { tab: Schema.Literals(["layers", "assets", "agent"]) },
 	PickedRightTab: { tab: Schema.Literals(["design", "comments", "history"]) },
 	ClickedUndo: {},
@@ -251,6 +259,19 @@ export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/Sav
 			onFailure: () => FilePageMessage.SucceededSaveVersion({ saved: false }),
 		}))))
 }
+
+/** A layer's or page's name as a file: "Home — dark" at 2x is "home-dark@2x.png". */
+const exportName = (name: string, format: "png" | "svg", scale: number) =>
+	`${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "export"}${scale === 1 ? "" : `@${scale}x`}.${format}`
+
+/** Saves an export as a file. */
+const ExportFile = Command.make("design-tool/ExportFile", {
+	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "svg"]), file: Schema.String },
+	mode: "switch",
+}, (args) => downloadExport(args).pipe(Effect.match({
+	onSuccess: () => FilePageMessage.FinishedExport({ note: `Exported ${args.file}` }),
+	onFailure: () => FilePageMessage.FinishedExport({ note: `Couldn't export ${args.file}.` }),
+})))
 
 /** Streams the agent's steps onto the canvas as it works. Stop interrupts it; what it drew stays. */
 export class GenerateDesign extends Command.Service<GenerateDesign>()("design-tool/GenerateDesign", {
@@ -626,6 +647,7 @@ export const FilePageNoDeps = Html.component({
 			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
 			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
+			exportScale: 2 as const, exported: null,
 		}
 	},
 	subscriptions: ($) => [
@@ -752,6 +774,19 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, mode: message.mode, right: "design", openPaint: null })
 			case "PickedTokenMode":
 				return $.set({ ...m, tokenMode: message.mode })
+			case "PickedExportScale":
+				return $.set({ ...m, exportScale: message.scale })
+			case "ClickedExport": {
+				// the selection, or the whole page, as it looks in the token mode shown
+				const shapes = resolveTokens(m.canvas.shapes, p.initialFile.colors, m.tokenMode)
+				const ids = m.canvas.selection.length === 0 ? undefined : topmost(indexScene(shapes), m.canvas.selection)
+				const svg = sceneToSvg(shapes, { sketch: false, look: "design", background: null, padding: 0 }, ids)
+				if (svg === null) return $.set({ ...m, exported: "Nothing to export on this page." })
+				const name = ids?.length === 1 ? indexScene(shapes).byId.get(ids[0]!)?.name ?? "layer" : m.pages.find((x) => x.id === m.page)?.name ?? "page"
+				return $.set({ ...m, exported: null }).run(ExportFile.make({ ...svg, scale: m.exportScale, format: message.format, file: exportName(name, message.format, message.format === "png" ? m.exportScale : 1) }))
+			}
+			case "FinishedExport":
+				return $.set({ ...m, exported: message.note })
 			case "PickedLeftTab":
 				return $.set({ ...m, left: message.tab })
 			case "PickedRightTab":
@@ -1194,6 +1229,16 @@ export const FilePageNoDeps = Html.component({
 				),
 		)
 
+		const exportSection = h.div.key("export").attrs(sx(styles.group)).children(
+			h.h3.attrs(sx(styles.groupTitle)).children("Export"),
+			h.p.attrs(sx(styles.hint)).children(sel.length === 0 ? "The whole page." : sel.length === 1 ? sel[0]!.name : `${sel.length} layers`),
+			SegmentedControl(h, { key: "export-scale", label: "PNG size", size: "sm", fullWidth: true, value: String(m.exportScale), options: [{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }], onChange: (scale) => FilePageMessage.PickedExportScale({ scale: scale === "1" ? 1 : scale === "3" ? 3 : 2 }) }),
+			h.div.attrs(sx(styles.actionsRow)).children(
+				Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedExport({ format: "png" })).children("Export PNG"),
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedExport({ format: "svg" })).children("Export SVG"),
+			),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.hint) }).children(m.exported),
+		)
 		const designPanel = () => {
 			if (m.mode === "inspect") {
 				const s = sel[0] ?? null
@@ -1262,12 +1307,13 @@ export const FilePageNoDeps = Html.component({
 						h.h3.attrs(sx(styles.groupTitle)).children("Token mode"),
 						SegmentedControl(h, { key: "token-mode-right", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
 					),
+					exportSection,
 				]
 			}
 			const one = sel.length === 1 ? sel[0]! : null
 			const variants = one?.component === undefined ? null : variantsOf(all, one.component)
 			const main = one?.component === undefined ? undefined : all.find((x) => x.id === one.component)
-			return DesignInspector(h, {
+			return [DesignInspector(h, {
 				shapes: sel,
 				parents: sel.map((s) => index.byId.get(s.parent ?? "") ?? null),
 				mainName: main === undefined ? undefined : variants !== null ? variants.set.name : main.name,
@@ -1278,7 +1324,7 @@ export const FilePageNoDeps = Html.component({
 				tokens: tokenSwatches,
 				canCreateComponent: canEdit && sel.every((x) => x.kind !== "component" && x.kind !== "instance" && x.componentSet !== true),
 				on: inspectorEvents,
-			})
+			}), exportSection]
 		}
 
 		const rightPanel = h.aside.key("right").attrs({ "aria-label": "Properties", ...sx(styles.right, phone && styles.rightSheet) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(

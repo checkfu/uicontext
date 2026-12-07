@@ -1,5 +1,5 @@
 import { connectorEnds, descendantsOf, indexScene, isConnector, type Shape } from "../../../canvas/Scene.ts"
-import { svgDataUrl, wrapText } from "./exportSvg.ts"
+import { svgDataUrl, wrapText } from "../../../canvas/Export.ts"
 
 // "Make it real": a wireframe sketched in a frame becomes a clean interface, drawn beside it as a
 // preview on the board. Each sketched part maps to a control by its shape: big text is a heading, a

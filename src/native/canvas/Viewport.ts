@@ -84,7 +84,7 @@ const polyline = (points: ReadonlyArray<Point>) => points.map((p, i) => `${i ===
 
 // the view's helper carries the native message too, so the drawing helpers take the whole union
 type H = Native.H<CanvasViewportMessage | typeof NativeMessage.Type>
-type Node = Native.NoTextInput<CanvasViewportMessage>
+type Node = Native.NoTextInput<CanvasViewportMessage | typeof NativeMessage.Type>
 
 /** A shape and what it holds, placed in the layer whose top left is the world point `o`, as the browser nests them. */
 const drawShape = (h: H, index: SceneIndex, s: Shape, o: Point, sketch: boolean, editing: string | null): ReadonlyArray<Node> => {

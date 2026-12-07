@@ -269,6 +269,7 @@ export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 				})
 					.on("click", ({ shift, meta, ctrl }) => LayerTreeMessage.ClickedRow({ id: s.id, shift, mod: meta || ctrl }))
 					.on("dblclick", LayerTreeMessage.DoubleClickedRow({ id: s.id }))
+					// reading-order arrows: LayerTree.core.ts turns Left and Right with inlineKey
 					.on("keydown", ({ key, shift, alt }) =>
 						["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "F2", "Enter"].includes(key) || (shift && /^[hl]$/iu.test(key))
 							? LayerTreeMessage.PressedKey({ key, shift, alt }) : undefined, { preventDefault: true })

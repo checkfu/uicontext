@@ -4,7 +4,7 @@ import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
-import { sceneToSvg, svgDataUrl } from "./exportSvg.ts"
+import { sceneToSvg, svgDataUrl } from "../../../canvas/Export.ts"
 import { Icon } from "./icons.ts"
 import { type LibraryItem, type LibrarySet } from "./library.ts"
 

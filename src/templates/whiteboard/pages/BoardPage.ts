@@ -21,7 +21,8 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight,
 import { chrome } from "../components/chrome.ts"
 import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
 import { type ExportFormat, ExportDialog, HelpDialog, ShareDialog } from "../components/Dialogs.ts"
-import { exportBounds, sceneToSvg, svgDataUrl } from "../components/exportSvg.ts"
+import { exportBounds, sceneToSvg, svgDataUrl } from "../../../canvas/Export.ts"
+import { downloadExport } from "../../../canvas/ExportFile.ts"
 import { Icon } from "../components/icons.ts"
 import { itemBounds, itemFrom, LibraryItem, librarySets, placeShapes } from "../components/library.ts"
 import { AssistantPanel, LibraryPanel } from "../components/Panels.ts"
@@ -204,44 +205,12 @@ const Think = Command.make("whiteboard/Think", { args: { request: Schema.Number 
 const WaitForNotice = Command.make("whiteboard/WaitForNotice", { args: { seq: Schema.Number }, mode: "switch" }, ({ seq }) =>
 	Effect.as(Effect.sleep("2400 millis"), BoardPageMessage.ExpiredNotice({ seq })))
 
-const saveBlob = (blob: Blob, file: string) => {
-	const url = URL.createObjectURL(blob)
-	const a = document.createElement("a")
-	a.href = url
-	a.download = file
-	document.body.append(a)
-	a.click()
-	a.remove()
-	setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 /** Writes the export to a file: the SVG as it is, or painted onto a PNG at the chosen scale. */
 const DownloadExport = Command.make("whiteboard/DownloadExport", {
 	args: { svg: Schema.String, w: Schema.Number, h: Schema.Number, scale: Schema.Number, format: Schema.Literals(["png", "svg"]), file: Schema.String },
 	mode: "switch",
-}, ({ svg, w, h, scale, format, file }) =>
-	(format === "svg"
-		? Effect.sync(() => saveBlob(new Blob([svg], { type: "image/svg+xml" }), file))
-		: Effect.callback<void, string>((resume) => {
-			const image = new Image()
-			image.onload = () => {
-				const canvas = document.createElement("canvas")
-				canvas.width = Math.round(w * scale)
-				canvas.height = Math.round(h * scale)
-				const ctx = canvas.getContext("2d")
-				if (ctx === null) return resume(Effect.fail("no canvas"))
-				ctx.scale(scale, scale)
-				ctx.drawImage(image, 0, 0, w, h)
-				canvas.toBlob((blob) => {
-					if (blob === null) return resume(Effect.fail("no image"))
-					saveBlob(blob, file)
-					resume(Effect.void)
-				}, "image/png")
-			}
-			image.onerror = () => resume(Effect.fail("unreadable"))
-			image.src = svgDataUrl(svg)
-		})
-	).pipe(Effect.match({ onSuccess: () => BoardPageMessage.SucceededDownload({ file }), onFailure: () => BoardPageMessage.FailedDownload({ file }) })))
+}, (args) =>
+	downloadExport(args).pipe(Effect.match({ onSuccess: () => BoardPageMessage.SucceededDownload({ file: args.file }), onFailure: () => BoardPageMessage.FailedDownload({ file: args.file }) })))
 
 // --- mounts ---------------------------------------------------------------------------------------
 

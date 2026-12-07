@@ -1,15 +1,21 @@
-import { defaultInk, defaultSticky, inkOn, toCss } from "../../../canvas/Color.ts"
-import { type Box, union } from "../../../canvas/Geometry.ts"
-import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "../../../canvas/Scene.ts"
-import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "../../../canvas/Sketch.ts"
+import { defaultInk, defaultSticky, inkOn, toCss } from "./Color.ts"
+import { type Box, union } from "./Geometry.ts"
+import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "./Scene.ts"
+import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "./Sketch.ts"
 
-// A board as an SVG file: the same hand-drawn or clean paths the canvas draws, written out as text, so
-// an export looks like the board. It's pure: the export dialog previews it, the Library draws its
-// thumbnails with it, and downloads write it to a file or paint it onto a PNG. It has no host, so
-// the phone's board reads its colors and text wrapping too.
+// A scene as an SVG file: the shapes the canvas draws, written out as text, so an export looks like
+// the canvas. A board's hand-drawn or clean paths, or a design's frames and boxes with their stacked
+// fills, inside strokes, corner radius, clipping, shadows and blur. It's pure, with no host: an
+// export dialog previews it, a library draws thumbnails with it, and a download writes it to a file
+// or paints it onto a PNG, in the browser or on a phone.
 
 export interface SvgOptions {
 	readonly sketch: boolean
+	/**
+	 * How boxes draw: "board" (default) as a whiteboard's shapes, named frames included; "design" as
+	 * a design tool's layers: frames and boxes with every fill, strokes inside, effects, no names.
+	 */
+	readonly look?: "board" | "design"
 	/** the page color behind the shapes; null leaves it transparent */
 	readonly background: string | null
 	/** a dark export: colors inverted, as the board looks in dark mode */
@@ -45,13 +51,51 @@ export const wrapText = (text: string, width: number, size: number) => {
 	})
 }
 
-const textBlock = (lines: ReadonlyArray<string>, x: number, y: number, size: number, lh: number, anchor: "start" | "middle" | "end", fill: string, family: string, weight: number) =>
-	`<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-family="${esc(family)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="hanging">${
+const textBlock = (lines: ReadonlyArray<string>, x: number, y: number, size: number, lh: number, anchor: "start" | "middle" | "end", fill: string, family: string, weight: number, spacing = 0) =>
+	`<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" font-family="${esc(family)}" font-weight="${weight}"${spacing === 0 ? "" : ` letter-spacing="${n(spacing)}"`} fill="${fill}" text-anchor="${anchor}" dominant-baseline="hanging">${
 		lines.map((line, i) => `<tspan x="${n(x)}" dy="${i === 0 ? 0 : n(lh)}">${esc(line)}</tspan>`).join("")}</text>`
 
-const familyOf = (shape: Shape, sketch: boolean) => shape.font?.family ?? (sketch ? sketchFonts.hand : sketchFonts.sans)
+// a reader without the font still gets a sans face, not the default serif
+const familyOf = (shape: Shape, sketch: boolean) => {
+	const family = shape.font?.family ?? (sketch ? sketchFonts.hand : sketchFonts.sans)
+	return family.includes(",") ? family : `${family}, ui-sans-serif, system-ui, sans-serif`
+}
 
-interface Context { clips: number }
+interface Context { clips: number; defs: Array<string> }
+
+/** What a design draws as a box: frames, components and plain shapes with solid fills. */
+const isBox = (s: Shape) =>
+	s.kind === "frame" || s.kind === "component" || s.kind === "instance" || ((s.kind === "rect" || s.kind === "ellipse") && (s.fillStyle ?? "solid") === "solid")
+
+/** A design layer: its fills bottom first, its stroke inside, its corners, shadows and blur; a clipping frame cuts its children. */
+const designBox = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context, kids: string): string => {
+	const w = Math.max(0, s.w), h = Math.max(0, s.h)
+	const ellipse = s.kind === "ellipse"
+	const r = ellipse ? 0 : Math.min(s.radius ?? 0, Math.min(w, h) / 2)
+	const shape = (inset: number, attrs: string) => ellipse
+		? `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(Math.max(0, w / 2 - inset))}" ry="${n(Math.max(0, h / 2 - inset))}" ${attrs}/>`
+		: `<rect x="${n(inset)}" y="${n(inset)}" width="${n(Math.max(0, w - inset * 2))}" height="${n(Math.max(0, h - inset * 2))}"${r > 0 ? ` rx="${n(Math.max(0, r - inset))}"` : ""} ${attrs}/>`
+	const fills = (s.fills ?? []).filter((p) => p.visible !== false).map((p) => shape(0, `fill="${toCss(p.color, p.opacity ?? 1)}"`)).join("")
+	const ink = (s.strokes ?? []).filter((p) => p.visible !== false)[0]
+	const width = s.strokeWidth ?? 1
+	const dash = s.dash === "dashed" ? ` stroke-dasharray="${n(width * 3)} ${n(width * 2.5)}"` : s.dash === "dotted" ? ` stroke-dasharray="0 ${n(width * 2.2)}"` : ""
+	const stroke = ink === undefined || width <= 0 ? "" : shape(width / 2, `fill="none" stroke="${toCss(ink.color, ink.opacity ?? 1)}" stroke-width="${n(width)}"${dash}`)
+	const effects = (s.effects ?? []).filter((e) => e.visible !== false)
+	// inner shadows have no plain SVG filter; they're left out of the file
+	const filter = effects.filter((e) => e.kind !== "inner-shadow").map((e) => e.kind === "blur"
+		? `<feGaussianBlur stdDeviation="${n(e.blur / 2)}"/>`
+		: `<feDropShadow dx="${n(e.x)}" dy="${n(e.y)}" stdDeviation="${n(e.blur / 2)}" flood-color="${toCss(e.color)}"/>`)
+	const filterId = filter.length === 0 ? null : `fx-${ctx.clips++}`
+	if (filterId !== null) ctx.defs.push(`<filter id="${filterId}" x="-50%" y="-50%" width="200%" height="200%">${filter.join("")}</filter>`)
+	const opacity = s.opacity !== undefined && s.opacity < 1 ? ` opacity="${n(s.opacity)}"` : ""
+	const turn = (s.rotation ?? 0) !== 0 ? ` rotate(${n(s.rotation!)} ${n(w / 2)} ${n(h / 2)})` : ""
+	const body = `<g transform="translate(${n(s.x)} ${n(s.y)})${turn}"${filterId === null ? "" : ` filter="url(#${filterId})"`}>${fills}${stroke}</g>`
+	if (kids === "") return `<g${opacity}>${body}</g>`
+	if (s.clip !== true) return `<g${opacity}>${body}${kids}</g>`
+	const clip = `clip-${ctx.clips++}`
+	ctx.defs.push(`<clipPath id="${clip}"><rect x="${n(s.x)}" y="${n(s.y)}" width="${n(w)}" height="${n(h)}"${r > 0 ? ` rx="${n(r)}"` : ""}/></clipPath>`)
+	return `<g${opacity}>${body}<g clip-path="url(#${clip})">${kids}</g></g>`
+}
 
 const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): string => {
 	if (isHidden(index, s)) return ""
@@ -81,6 +125,7 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 		})()
 		return `<g${opacity}><path d="${o.sketch ? sketchRoute(s.id, a, b, s.route, 1, via) : path.d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"${dash}/>${heads}${label}</g>`
 	}
+	if (o.look === "design" && isBox(s)) return designBox(index, s, o, ctx, kids)
 	switch (s.kind) {
 		case "group":
 			return `<g${opacity}>${kids}</g>`
@@ -105,7 +150,7 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 			const align = s.font?.align ?? "left"
 			const x = align === "center" ? s.w / 2 : align === "right" ? s.w : 0
 			const lines = wrapText(s.text ?? "", s.w, size)
-			return `<g ${at}${opacity}>${textBlock(lines, x, (lh - size) / 2, size, lh, align === "center" ? "middle" : align === "right" ? "end" : "start", fill ?? defaultInk, familyOf(s, o.sketch), s.font?.weight ?? 400)}</g>${kids}`
+			return `<g ${at}${opacity}>${textBlock(lines, x, (lh - size) / 2, size, lh, align === "center" ? "middle" : align === "right" ? "end" : "start", fill ?? defaultInk, familyOf(s, o.sketch), s.font?.weight ?? 400, s.font?.letterSpacing ?? 0)}</g>${kids}`
 		}
 		case "sticky": {
 			const size = s.font?.size ?? 18
@@ -133,35 +178,36 @@ const shapeSvg = (index: SceneIndex, s: Shape, o: SvgOptions, ctx: Context): str
 }
 
 /** The box an export covers: everything, or what's listed. */
-export const exportBounds = (shapes: ReadonlyArray<Shape>, ids?: ReadonlyArray<string>): Box | null => {
+export const exportBounds = (shapes: ReadonlyArray<Shape>, ids?: ReadonlyArray<string>, look: SvgOptions["look"] = "board"): Box | null => {
 	const index = indexScene(shapes)
 	const roots = ids === undefined || ids.length === 0 ? (index.children.get(null) ?? []) : ids.flatMap((id) => { const s = index.byId.get(id); return s === undefined ? [] : [s] })
 	return union(roots.filter((s) => !isHidden(index, s)).map((s) => {
 		const b = boundsOf(index, s)
-		// a frame's name sits above it
-		return s.kind === "frame" ? { ...b, y: b.y - 24, h: b.h + 24 } : b
+		// a board frame's name sits above it
+		return s.kind === "frame" && look === "board" ? { ...b, y: b.y - 24, h: b.h + 24 } : b
 	}))
 }
 
 /**
  * The shapes as an SVG document. `ids` exports just those shapes (and what's inside them); left out,
- * the whole board. Returns null for nothing to export.
+ * the whole scene. Returns null for nothing to export.
  */
 export const sceneToSvg = (shapes: ReadonlyArray<Shape>, options: SvgOptions, ids?: ReadonlyArray<string>): { readonly svg: string; readonly w: number; readonly h: number } | null => {
 	const all = indexScene(shapes)
 	const keep = ids === undefined || ids.length === 0 ? null : new Set(ids)
 	const roots = keep === null ? (all.children.get(null) ?? []) : shapes.filter((s) => keep.has(s.id))
-	const bounds = exportBounds(shapes, ids)
+	const bounds = exportBounds(shapes, ids, options.look)
 	if (bounds === null) return null
 	const pad = options.padding ?? 32
 	const view = { x: bounds.x - pad, y: bounds.y - pad, w: bounds.w + pad * 2, h: bounds.h + pad * 2 }
-	const ctx: Context = { clips: 0 }
+	const ctx: Context = { clips: 0, defs: [] }
 	const body = roots.map((s) => shapeSvg(all, s, options, ctx)).join("")
 	const bg = options.background === null ? "" : `<rect x="${n(view.x)}" y="${n(view.y)}" width="${n(view.w)}" height="${n(view.h)}" fill="${options.dark === true ? "#121212" : options.background}"/>`
+	const defs = ctx.defs.length === 0 ? "" : `<defs>${ctx.defs.join("")}</defs>`
 	const content = options.dark === true ? `<g style="filter: invert(93%) hue-rotate(180deg)">${body}</g>` : body
 	const w = Math.ceil(view.w), h = Math.ceil(view.h)
 	return {
-		svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}">${bg}${content}</svg>`,
+		svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}">${defs}${bg}${content}</svg>`,
 		w,
 		h,
 	}
