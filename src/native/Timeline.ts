@@ -229,8 +229,10 @@ export const Timeline = Native.component({
 								{ name: "longer", label: "End a day later" },
 							]
 						: []
+				// a tap opens the record; a drag moves the bar
+				const tap = Pressable(h, { onPress: TimelineMessage.PressedBar({ item: item.id }), props: { pressedStyle: s.pressed } })
 				const pan = Pan(h, {
-					element: Pressable(h, { onPress: TimelineMessage.PressedBar({ item: item.id }), props: { pressedStyle: s.pressed } }),
+					element: tap,
 					props: { axis: "x", threshold: 6 },
 					...(locked === undefined
 						? {
