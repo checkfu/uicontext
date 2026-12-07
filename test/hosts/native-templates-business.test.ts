@@ -16,7 +16,7 @@ import { pageOf, slotsOf } from "../../src/templates/scheduling/native/screens/B
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { Scheduling } from "../../src/templates/scheduling/services/Scheduling.ts"
 import { sampleClock, sampleNow } from "../../src/templates/shared/clock.ts"
-import { inStock } from "../../src/templates/storefront/domain/Shop.ts"
+import { inStock, returnable } from "../../src/templates/storefront/domain/Shop.ts"
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { Store } from "../../src/templates/storefront/services/Store.ts"
@@ -202,4 +202,57 @@ describe("storefront on native", () => {
 			{ routes: StoreRoute },
 		)
 	})
+
+	/** the first line that can go back, as the sample service starts: delivered, with units left */
+	const returnLine = Effect.gen(function* () {
+		const store = yield* Store
+		const returns = yield* store.returns
+		const order = [...(yield* store.myOrders)].sort((a, b) => b.placedAt.localeCompare(a.placedAt)).find((o) => o.fulfillment === "delivered" && o.lines.some((l) => returnable(l, returns.filter((r) => r.order === o.id)) > 0))!
+		const line = order.lines.find((l) => returnable(l, returns.filter((r) => r.order === order.id)) > 0)!
+		return { order: order.id, number: order.number, variant: line.variant }
+	}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+	it("adds an address from the account, and starts a return", async () => {
+		const line = await returnLine
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* play.expect(role("heading", { name: "Shop" })).toExist()
+				yield* play.fire(role("tab", { name: /^Account/u }), "press", press)
+				yield* play.fire(Locator.testId("account-addresses"), "press", press)
+				yield* play.expect(role("heading", { name: "Addresses" })).toExist()
+				yield* play.fire(Locator.testId("address-add"), "press", press)
+				yield* play.fire(Locator.testId("address-save"), "press", press)
+				yield* play.expect(Locator.text("Enter the name to deliver to.")).toExist()
+				yield* play.fire(Locator.testId("address-label"), "input", { value: "Cabin" })
+				for (const [field, value] of [["name", "Ada Park"], ["line1", "12 Ridge Rd"], ["city", "Bend"], ["region", "OR"], ["postal", "97701"]] as const) {
+					yield* play.fire(Locator.testId(`address-${field}`), "input", { value })
+				}
+				yield* play.fire(Locator.testId("address-save"), "press", press)
+				yield* play.expect(Locator.text("Added Cabin")).toExist()
+				yield* play.expect(role("button", { name: /^Cabin\. Ada Park/u })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(Locator.testId("account-returns"), "press", press)
+				yield* play.expect(role("heading", { name: "Returns" })).toExist()
+				yield* play.fire(Locator.testId(`return-start-${line.order}-${line.variant}`), "press", press)
+				yield* play.fire(Locator.testId("return-send"), "press", press)
+				yield* play.expect(Locator.text("Pick a reason.")).toExist()
+				yield* play.fire(role("radio", { name: "Changed my mind" }), "press", press)
+				yield* play.fire(Locator.testId("return-send"), "press", press)
+				yield* play.expect(Locator.text(`Return started for order ${line.number}`)).toExist()
+			}),
+			{ routes: StoreRoute },
+		)
+	})
+
+	it("says the merchant's pages are on the web, with a link", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* play.expect(role("heading", { name: "Dashboard" })).toExist()
+				yield* play.expect(Locator.text("This page is on the web only.")).toExist()
+				yield* play.expect(role("link", { name: "Open Dashboard on the web" })).toExist()
+			}),
+			{ routes: StoreRoute, url: "/admin" },
+		))
 })

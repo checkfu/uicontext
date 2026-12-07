@@ -7,6 +7,7 @@ import { AsyncResult } from "effect/reactivity"
 import { formatTime } from "../../../../domain/Time.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { count, money } from "../../domain/Shop.ts"
@@ -16,10 +17,10 @@ import { StoreRoute } from "../../routes.ts"
 import { shopper } from "../../services/seed.ts"
 import { orderStatus } from "./Bits.ts"
 
-// The shopper's account on a phone: who's signed in, and their orders, newest first, each with
+// The shopper's account on a phone: who's signed in, links to their addresses and returns, and their orders, newest first, each with
 // where it stands and its total. An order opens over the list.
 
-const AccountMessage = UiSchema.TaggedEnum({ PressedOrder: { id: Schema.String } })
+const AccountMessage = UiSchema.TaggedEnum({ PressedOrder: { id: Schema.String }, PressedAddresses: {}, PressedReturns: {} })
 
 const ROW = 72
 
@@ -37,6 +38,8 @@ const styles = themed((t) => ({
 	number: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	end: { alignItems: "flex-end", gap: t.space.xs },
 	total: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	place: { flexDirection: "row", alignItems: "center", minHeight: 52, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	placeLabel: { ...t.type.body, flex: 1, color: t.color.fg },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
@@ -53,6 +56,8 @@ export const AccountScreen = Native.component({
 	init: () => ({}),
 	update: {
 		PressedOrder: ($, { id }) => $.run(Router.push(StoreRoute, StoreRoute.AccountOrder({ params: { id } })).pipe(Command.asNoop)),
+		PressedAddresses: ($) => $.run(Router.push(StoreRoute, StoreRoute.Addresses()).pipe(Command.asNoop)),
+		PressedReturns: ($) => $.run(Router.push(StoreRoute, StoreRoute.Returns()).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const theme = themeOf(h)
@@ -80,9 +85,18 @@ export const AccountScreen = Native.component({
 				)
 		}
 
-		const who = h.view.key("who").style(s.who).children(
-			h.text.style(s.name).prop("role", "heading").children(shopper.name),
-			h.text.style(s.meta).children(shopper.email),
+		const place = (label: string, onPress: typeof AccountMessage.Type, testID: string) =>
+			Pressable(h, { onPress, props: { pressedStyle: s.rowPressed } }).style(s.place).prop("role", "link").prop("accessibilityLabel", label).prop("testID", testID).children(
+				h.text.style(s.placeLabel).children(label),
+				Icon(h, "forward", { size: 16, color: theme.color.faint }),
+			)
+		const who = h.view.key("who").children(
+			h.view.style(s.who).children(
+				h.text.style(s.name).prop("role", "heading").children(shopper.name),
+				h.text.style(s.meta).children(shopper.email),
+			),
+			place("Addresses", AccountMessage.PressedAddresses(), "account-addresses"),
+			place("Returns", AccountMessage.PressedReturns(), "account-returns"),
 		)
 		const heading = h.text.key("orders").style(s.heading).prop("role", "heading").children(orders.length === 0 ? "Orders" : `Orders · ${orders.length}`)
 

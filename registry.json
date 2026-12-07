@@ -56993,6 +56993,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
         },
         {
+          "path": "src/templates/shared/native/WebOnly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
+        },
+        {
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
@@ -57028,6 +57033,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Account.ts"
         },
         {
+          "path": "src/templates/storefront/native/screens/Addresses.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Addresses.ts"
+        },
+        {
           "path": "src/templates/storefront/native/screens/Bag.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Bag.ts"
@@ -57051,6 +57061,11 @@
           "path": "src/templates/storefront/native/screens/Product.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Product.ts"
+        },
+        {
+          "path": "src/templates/storefront/native/screens/Returns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/native/screens/Returns.ts"
         },
         {
           "path": "src/templates/storefront/native/screens/Shop.ts",
@@ -57091,6 +57106,11 @@
           "path": "src/templates/storefront/queries/ListMyOrders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListMyOrders.ts"
+        },
+        {
+          "path": "src/templates/storefront/queries/ListReturns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/queries/ListReturns.ts"
         },
         {
           "path": "src/templates/storefront/routes.ts",

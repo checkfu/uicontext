@@ -1,13 +1,16 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
+import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
+import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { itemCount } from "../domain/Shop.ts"
 import { GetCart } from "../queries/GetCart.ts"
 import { GetMyOrder } from "../queries/GetMyOrder.ts"
@@ -16,20 +19,24 @@ import { ListAddresses } from "../queries/ListAddresses.ts"
 import { ListCatalog } from "../queries/ListCatalog.ts"
 import { ListCollections } from "../queries/ListCollections.ts"
 import { ListMyOrders } from "../queries/ListMyOrders.ts"
+import { ListReturns } from "../queries/ListReturns.ts"
 import { StoreRoute } from "../routes.ts"
 import { shopper } from "../services/seed.ts"
 import { StoreLive } from "../services/Store.ts"
-import { EditCart, PlaceOrderCommand } from "./commands.ts"
+import { DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress } from "./commands.ts"
 import { AccountScreen } from "./screens/Account.ts"
+import { AddressesScreen } from "./screens/Addresses.ts"
 import { Bag } from "./screens/Bag.ts"
 import { Checkout } from "./screens/Checkout.ts"
 import { OrderScreen } from "./screens/Order.ts"
 import { ProductScreen } from "./screens/Product.ts"
+import { ReturnsScreen } from "./screens/Returns.ts"
 import { Shop } from "./screens/Shop.ts"
 
 // The shop on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,
-// checkout and an order push over their tab. The merchant's screens stay in the browser.
+// checkout and an order push over their tab; Account leads to addresses and returns. The merchant's
+// screens stay in the browser: a phone says so and links to them.
 
 const StorefrontMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(StoreRoute) },
@@ -61,7 +68,7 @@ const currentLink = (route: StoreRoute): string | undefined => {
 		case "Product": return undefined
 		case "Cart": case "Checkout": case "Confirmation": return "bag"
 		case "Account": case "AccountOrder": case "Addresses": case "Returns": return "account"
-		default: return "collection:all"
+		default: return undefined
 	}
 }
 
@@ -71,10 +78,36 @@ const removedLine = (id: string) => {
 	return { index: Number(index), quantity: Number(quantity), variant: variant.join(":") }
 }
 
-/** What the screens need, together: each branch of the stack's match needs only its own. */
-type Screens =
-	| ListCatalog | ListCollections | GetProduct | GetCart | ListAddresses | ListMyOrders | GetMyOrder
-	| EditCart | PlaceOrderCommand | Router.Services | Component.Shared<"ToastProvider">
+/** Each route's screen. The merchant's pages are the browser's: a phone says so and links there. */
+const screen = (s: Native.H<never>, route: StoreRoute, now: string) => {
+	const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now } })
+	const web = (title: string) => s.view.key(`web:${route._tag}`).style({ flex: 1 }).children(WebOnly(s, { title, href: webUrl("storefront", StoreRoute.print(route)) }))
+	return StoreRoute.match(route, {
+		Home: () => shopScreen("all"),
+		Collection: ({ params }) => shopScreen(params.id),
+		Product: ({ params }) => ProductScreen(s, { key: `product:${params.handle}`, props: { handle: params.handle } }),
+		Cart: () => Bag(s, { key: "bag", props: {} }),
+		Checkout: () => Checkout(s, { key: "checkout", props: { now } }),
+		Confirmation: ({ params }) => OrderScreen(s, { key: `placed:${params.id}`, props: { id: params.id, confirmation: true } }),
+		Account: () => AccountScreen(s, { key: "account", props: {} }),
+		AccountOrder: ({ params }) => OrderScreen(s, { key: `order:${params.id}`, props: { id: params.id, confirmation: false } }),
+		Addresses: () => AddressesScreen(s, { key: "addresses", props: {} }),
+		Returns: () => ReturnsScreen(s, { key: "returns", props: {} }),
+		Dashboard: () => web("Dashboard"),
+		Orders: () => web("Orders"),
+		AdminOrder: () => web("Order"),
+		Products: () => web("Products"),
+		NewProduct: () => web("New product"),
+		ProductEditor: () => web("Edit product"),
+		Customers: () => web("Customers"),
+		Discounts: () => web("Discounts"),
+		NotFound: () => s.view.key("not-found").style({ flex: 1 }).children(EmptyState(s, { title: "Page not found", hint: "This link doesn't go anywhere in the shop.", testID: "not-found" })),
+	})
+}
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const StorefrontShell = Native.component({
 	name: "StorefrontShell",
@@ -131,7 +164,11 @@ const StorefrontShell = Native.component({
 				case "Cart": return "Bag"
 				case "Checkout": return "Checkout"
 				case "Confirmation": return "Order placed"
-				case "Account": case "Addresses": case "Returns": return "Account"
+				case "Account": return "Account"
+				case "Addresses": return "Addresses"
+				case "Returns": return "Returns"
+				case "Dashboard": case "Orders": case "AdminOrder": case "Products": case "NewProduct": case "ProductEditor": case "Customers": case "Discounts": return "Admin"
+				case "NotFound": return "Not found"
 				case "AccountOrder": return "Order"
 				default: return "Shop"
 			}
@@ -154,32 +191,7 @@ const StorefrontShell = Native.component({
 					...(model.stack.length > 1 ? { back: { onPress: StorefrontMessage.PressedBack() } } : {}),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, Screens> => {
-							const shopScreen = (collection: string) => Shop(s, { key: "shop", props: { collection, now: model.now } })
-							return StoreRoute.match(route, {
-								Home: () => shopScreen("all"),
-								Collection: ({ params }) => shopScreen(params.id),
-								Product: ({ params }) => ProductScreen(s, { key: `product:${params.handle}`, props: { handle: params.handle } }),
-								Cart: () => Bag(s, { key: "bag", props: {} }),
-								Checkout: () => Checkout(s, { key: "checkout", props: { now: model.now } }),
-								Confirmation: ({ params }) => OrderScreen(s, { key: `placed:${params.id}`, props: { id: params.id, confirmation: true } }),
-								Account: () => AccountScreen(s, { key: "account", props: {} }),
-								AccountOrder: ({ params }) => OrderScreen(s, { key: `order:${params.id}`, props: { id: params.id, confirmation: false } }),
-								// addresses and returns stay in the browser for now: a phone shows the account
-								Addresses: () => AccountScreen(s, { key: "account", props: {} }),
-								Returns: () => AccountScreen(s, { key: "account", props: {} }),
-								// the merchant's screens are the browser's: a phone shows the shop
-								Dashboard: () => shopScreen("all"),
-								Orders: () => shopScreen("all"),
-								AdminOrder: () => shopScreen("all"),
-								Products: () => shopScreen("all"),
-								NewProduct: () => shopScreen("all"),
-								ProductEditor: () => shopScreen("all"),
-								Customers: () => shopScreen("all"),
-								Discounts: () => shopScreen("all"),
-								NotFound: () => shopScreen("all"),
-							})
-						},
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 					}),
 				}),
 			],
@@ -199,8 +211,8 @@ const StorefrontNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
-	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer,
-	EditCart.layer, PlaceOrderCommand.layer,
+	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer, ListReturns.layer,
+	EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

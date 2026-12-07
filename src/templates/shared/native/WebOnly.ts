@@ -25,7 +25,7 @@ export const WebOnly = <M>(h: Native.H<M>, { title, href }: { readonly title: st
 	return h.view.style(s.root).prop("testID", "web-only").children(
 		h.text.style(s.title).prop("role", "heading").children(title),
 		h.text.style(s.hint).children("This page is on the web only."),
-		Link(h, { href }).style(s.link).prop("accessibilityLabel", `Open ${title} on the web`).children(
+		Link(h, { href }).style(s.link).prop("role", "link").prop("accessibilityLabel", `Open ${title} on the web`).children(
 			h.text.style(s.linkText).children("Open on the web"),
 		),
 	)
