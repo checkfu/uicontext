@@ -13,6 +13,7 @@ export const boardLabels = {
 	"board.jAndKMove2": "j and k move between cards, Space peeks, Enter opens.",
 	"board.labelOfValue": "{label} of {value}",
 	"board.labelSelectedCards": "{label}: selected cards",
+	"board.move": "Move…",
 	"board.nOfLimit": "{n} of {limit}",
 	"board.nOfLimitOver": "{n} of {limit}, over the limit",
 	"board.new": "New",

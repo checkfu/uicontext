@@ -248,6 +248,7 @@ export const ja: Translation = {
 	"board.jAndKMove2": "j と k でカード間を移動、Space でプレビュー、Enter で開きます。",
 	"board.labelOfValue": "{label}：{value}",
 	"board.labelSelectedCards": "{label}：選択したカード",
+	"board.move": "移動…",
 	"board.nOfLimit": "{n}/{limit}",
 	"board.nOfLimitOver": "{n}/{limit}、上限超過",
 	"board.new": "新規",

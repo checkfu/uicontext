@@ -248,6 +248,7 @@ export const es: Translation = {
 	"board.jAndKMove2": "j y k mueven entre tarjetas, Espacio muestra un vistazo, Intro abre.",
 	"board.labelOfValue": "{label} de {value}",
 	"board.labelSelectedCards": "{label}: tarjetas seleccionadas",
+	"board.move": "Mover…",
 	"board.nOfLimit": "{n} de {limit}",
 	"board.nOfLimitOver": "{n} de {limit}, por encima del límite",
 	"board.new": "Nueva",

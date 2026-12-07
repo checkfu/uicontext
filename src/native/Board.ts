@@ -1,0 +1,379 @@
+import { Pan } from "@effect/ui-native/kit/Pan"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { type BoardCardProperty, BoardEvents, BoardProps, type BoardLayout, layoutOf, lockedReason, planMove, shortTotal, shownValue, sumOf } from "../Board.core.ts"
+import { type Item, viewOf, visibleFields } from "../domain/Record.ts"
+import { Edit, formatValue, isEmpty, prunePending, recordName, shownEdit } from "../domain/RecordQuery.ts"
+import { labels, localeRead } from "../locale/labels.ts"
+import { boardLabels } from "../locale/en/board.ts"
+import { makeRequestNonce } from "../RequestNonce.ts"
+import { themeSource } from "../theme/key.ts"
+import { localeSource } from "../locale/key.ts"
+import { GlyphView } from "./Glyph.ts"
+import { Icon } from "./Icon.ts"
+import { Sheet } from "./Sheet.ts"
+import { Skeleton } from "./Skeleton.ts"
+import { alpha, themed, themeOf } from "./Theme.ts"
+
+export { BoardCardProperty, BoardEvents, BoardProps } from "../Board.core.ts"
+
+const { t } = labels(boardLabels)
+
+// The board on a phone: the same columns, cards and requests as the browser's, from the shared rules
+// in ../Board.core.ts. Columns sit side by side and scroll sideways; each scrolls its own cards. A
+// long press picks a card up and a pan carries it to another column or place; the card lands at once
+// and a refusal sends it back with the reason on it. "Move to…" in a card's actions, or its sheet,
+// does the same without dragging. A tap opens the card.
+//
+//   Board(h, { props: { label: "Issues", records, fields, view: { groupBy: "status" } }, onEmit: { RequestedEdit: (edit) => ... } })
+
+const BoardMessage = UiSchema.TaggedEnum({
+	MeasuredColumn: { group: Schema.String, x: Schema.Number, width: Schema.Number },
+	MeasuredCard: { item: Schema.String, y: Schema.Number, height: Schema.Number },
+	ScrolledColumn: { group: Schema.String, y: Schema.Number },
+	StartedDrag: { item: Schema.String },
+	Dragged: { dx: Schema.Number, dy: Schema.Number },
+	Dropped: {},
+	CancelledDrag: {},
+	PressedCard: { item: Schema.String },
+	OpenedMove: { item: Schema.String },
+	ClosedMove: {},
+	PickedColumn: { group: Schema.String },
+	ClickedCreate: { group: Schema.String },
+	ClickedDismissRefusal: { request: Schema.String },
+})
+type BoardMessage = typeof BoardMessage.Type
+
+const BoardModel = Schema.Struct({
+	nonce: Schema.String,
+	seq: Schema.Number,
+	pending: Schema.Array(Edit),
+	dismissed: Schema.Array(Schema.String),
+	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String) })),
+	/** each column's place in the row, and each card's in its column, as they last laid out */
+	columns: Schema.Record(Schema.String, Schema.Struct({ x: Schema.Number, width: Schema.Number })),
+	cards: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
+	/** how far each column is scrolled */
+	offsets: Schema.Record(Schema.String, Schema.Number),
+	/** the card being carried, and how far */
+	drag: Schema.NullOr(Schema.Struct({ item: Schema.String, dx: Schema.Number, dy: Schema.Number })),
+	/** the card whose "Move to" sheet is open */
+	moving: Schema.NullOr(Schema.String),
+	/** a sentence for screen readers about the last move */
+	said: Schema.String,
+})
+type BoardModel = typeof BoardModel.Type
+
+/**
+ * Where a carried card would land: the column under its middle, and the card it would sit before
+ * there (null for the end). Columns and cards are where they last laid out, less each column's scroll.
+ */
+const dropTarget = (model: BoardModel, layout: BoardLayout): { readonly group: string; readonly before: string | null } | null => {
+	const drag = model.drag
+	if (drag === null) return null
+	const at = layout.at.get(drag.item)
+	const from = at === undefined ? undefined : layout.columns[at[0]]
+	const card = model.cards[drag.item]
+	const source = from === undefined ? undefined : model.columns[from.group.value]
+	if (from === undefined || card === undefined || source === undefined) return null
+	const x = source.x + source.width / 2 + drag.dx
+	const column = layout.columns.find((c) => {
+		const box = model.columns[c.group.value]
+		return box !== undefined && x >= box.x && x < box.x + box.width
+	}) ?? (x < source.x ? layout.columns[0] : layout.columns.at(-1))
+	if (column === undefined) return null
+	// the card's middle, in the target column's own coordinates
+	const y = card.y - (model.offsets[from.group.value] ?? 0) + card.height / 2 + drag.dy + (model.offsets[column.group.value] ?? 0)
+	const before = column.items.find((i) => {
+		if (i.id === drag.item) return false
+		const box = model.cards[i.id]
+		return box !== undefined && y < box.y + box.height / 2
+	})
+	return { group: column.group.value, before: before?.id ?? null }
+}
+
+const styles = themed((t) => ({
+	root: { flex: 1, gap: t.space.sm },
+	notice: { ...t.type.body, color: t.color.warning, paddingHorizontal: t.space.lg },
+	row: { paddingHorizontal: t.space.lg, gap: t.space.md, alignItems: "stretch" },
+	column: { backgroundColor: t.color.sidebar, borderRadius: t.corner.card, borderCurve: "continuous", paddingVertical: t.space.sm, flexShrink: 0 },
+	columnOver: { backgroundColor: t.color.selected },
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.md, minHeight: t.density.control },
+	headText: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg, flexShrink: 1 },
+	headCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	over: { color: t.color.warning },
+	total: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	spacer: { flex: 1 },
+	add: { width: t.density.control, height: t.density.control, alignItems: "center", justifyContent: "center", borderRadius: t.corner.control },
+	pressed: { backgroundColor: t.color.hover },
+	cards: { flex: 1 },
+	cardsBody: { paddingHorizontal: t.space.sm, gap: t.space.sm, paddingBottom: t.space.md },
+	card: {
+		backgroundColor: t.color.panel,
+		borderWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		borderRadius: t.corner.control,
+		borderCurve: "continuous",
+		padding: t.space.lg,
+		gap: t.space.sm,
+		...t.shadow.card,
+	},
+	cardCompact: { padding: t.space.md, gap: t.space.xs },
+	cardPressed: { backgroundColor: t.color.hover },
+	cardLifted: { ...t.shadow.raised, zIndex: 10, opacity: 0.96 },
+	cardPending: { opacity: 0.7 },
+	cardRefused: { borderColor: t.color.danger },
+	top: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm },
+	prefix: { ...t.type.meta, color: t.color.muted },
+	title: { ...t.type.body, fontSize: t.font.base, fontWeight: t.weight.medium, color: t.color.fg, flex: 1, minWidth: 0 },
+	footer: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
+	valueText: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
+	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	refusalText: { ...t.type.meta, color: t.color.danger, flex: 1 },
+	dismiss: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.xs },
+	drop: { height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), marginHorizontal: t.space.sm },
+	empty: { ...t.type.meta, color: t.color.faint, textAlign: "center", paddingVertical: t.space.lg },
+	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, borderRadius: t.corner.control },
+	optionText: { ...t.type.control, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
+	options: { marginHorizontal: -t.space.md },
+	spoken: { position: "absolute", width: 1, height: 1, opacity: 0 },
+	loading: { paddingHorizontal: t.space.md, gap: t.space.md },
+} as const))
+
+const WIDTH = { regular: 280, narrow: 240 } as const
+
+export const Board = Native.component({
+	name: "Board",
+	props: BoardProps,
+	model: BoardModel,
+	message: BoardMessage,
+	events: BoardEvents,
+	reads: { locale: localeSource, theme: themeSource },
+}).make({
+	init: () => ({
+		nonce: makeRequestNonce(),
+		seq: 0,
+		pending: [],
+		dismissed: [],
+		placed: [],
+		columns: {},
+		cards: {},
+		offsets: {},
+		drag: null,
+		moving: null,
+		said: "",
+	}),
+	update: ($, message) => {
+		const props = $.props
+		const model = $.model
+		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
+		const layout = layoutOf({ pending, placed: model.placed }, props)
+		const move = (item: string, group: string, before: string | null | undefined) => {
+			const plan = planMove({ pending, placed: model.placed }, props, layout, { item, to: group, before, request: `${model.nonce}.${model.seq}` })
+			switch (plan._tag) {
+				case "None":
+					return $.evolve({ drag: null, moving: null })
+				case "Reorder":
+					return $.evolve({ drag: null, moving: null, placed: plan.placed, said: plan.said }).emit(BoardEvents.RequestedReorder({ item, before: plan.before }))
+				case "Edit": {
+					const step = $.evolve({ drag: null, moving: null, placed: plan.placed, pending: [...pending, plan.edit], seq: model.seq + 1, said: plan.said })
+						.emit(BoardEvents.RequestedEdit(plan.edit))
+					return plan.before === undefined ? step : step.emit(BoardEvents.RequestedReorder({ item, before: plan.before }))
+				}
+			}
+		}
+		return BoardMessage.match(message, {
+			MeasuredColumn: ({ group, x, width }) => $.evolve({ columns: { ...model.columns, [group]: { x, width } } }),
+			MeasuredCard: ({ item, y, height }) => $.evolve({ cards: { ...model.cards, [item]: { y, height } } }),
+			ScrolledColumn: ({ group, y }) => $.evolve({ offsets: { ...model.offsets, [group]: y } }),
+			StartedDrag: ({ item }) => {
+				const card = layout.byId.get(item)
+				return card === undefined || lockedReason(props, card, layout.groupBy) !== undefined ? $.model : $.evolve({ drag: { item, dx: 0, dy: 0 } })
+			},
+			Dragged: ({ dx, dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dx, dy } })),
+			Dropped: () => {
+				const target = dropTarget(model, layout)
+				return model.drag === null || target === null ? $.evolve({ drag: null }) : move(model.drag.item, target.group, target.before)
+			},
+			CancelledDrag: () => $.evolve({ drag: null }),
+			PressedCard: ({ item }) => $.emit(BoardEvents.RequestedOpen({ item })),
+			OpenedMove: ({ item }) => $.evolve({ moving: item }),
+			ClosedMove: () => $.evolve({ moving: null }),
+			PickedColumn: ({ group }) => (model.moving === null ? $.model : move(model.moving, group, undefined)),
+			ClickedCreate: ({ group }) => $.emit(BoardEvents.RequestedCreate({ group })),
+			ClickedDismissRefusal: ({ request }) => $.evolve({ dismissed: [...model.dismissed, request].slice(-50) }),
+		})
+	},
+	view: (h, model) => {
+		const props = h.props
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const locale = props.locale ?? localeRead(h)?.locale
+		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
+		const state = { pending, placed: model.placed }
+		const layout = layoutOf(state, props)
+		const groupBy = layout.groupBy
+		const width = WIDTH[props.columnWidth ?? "regular"]
+		const compact = props.density === "compact"
+		const target = dropTarget(model, layout)
+		const view = viewOf(props.view, "board")
+		const shown = visibleFields(props.fields, view)
+		const cardFields: ReadonlyArray<BoardCardProperty> = props.card ?? shown.filter((p) => p.key !== groupBy).map((p) => ({ key: p.key }))
+		const totalField = props.total === undefined ? undefined : props.fields.find((f) => f.key === props.total)
+
+		const card = (item: Item) => {
+			const dragging = model.drag?.item === item.id
+			const moving = shownEdit(pending, props.outcomes, item, groupBy)
+			const refused = moving._tag === "Refused" ? moving : null
+			const locked = lockedReason(props, item, groupBy)
+			const name = recordName(item)
+			const values = cardFields.flatMap((c) => {
+				const property = props.fields.find((f) => f.key === c.key)
+				const value = shownValue(state, props, item, c.key)
+				return property === undefined || isEmpty(value) ? [] : [{ c, property, text: formatValue(property, value, locale) }]
+			})
+			const described = [name, ...values.map((v) => `${v.property.label}: ${v.text}`)].join(". ")
+			const body = Pressable(h, {
+				onPress: BoardMessage.PressedCard({ item: item.id }),
+				...(locked === undefined ? { onLongPress: BoardMessage.StartedDrag({ item: item.id }) } : {}),
+				props: { pressedStyle: s.cardPressed, delayLongPress: 250 },
+			})
+				.style({
+					...s.card,
+					...(compact ? s.cardCompact : {}),
+					...(moving._tag === "Pending" ? s.cardPending : {}),
+					...(refused !== null ? s.cardRefused : {}),
+				})
+				.prop("role", "button")
+				.prop("accessibilityLabel", described)
+				.prop("accessibilityHint", locked)
+				.prop("accessibilityActions", locked === undefined ? [{ name: "move", label: t(h, "board.move") }] : [])
+				.on("accessibilityAction", ({ actionName }) => (actionName === "move" ? BoardMessage.OpenedMove({ item: item.id }) : undefined))
+				.on("layout", ({ layout: box }) => BoardMessage.MeasuredCard({ item: item.id, y: box.y, height: box.height }))
+				.prop("testID", `card-${item.id}`)
+				.children(
+					h.view.style(s.top).children(
+						h.text.style(s.title).prop("numberOfLines", 3).children(
+							item.prefix !== undefined && h.text.style(s.prefix).children(`${item.prefix}  `),
+							item.title,
+						),
+						...values.filter((v) => v.c.at === "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("importantForAccessibility", "no").prop("numberOfLines", 1).children(v.text)),
+					),
+					values.some((v) => v.c.at !== "corner") &&
+						h.view.style(s.footer).prop("importantForAccessibility", "no-hide-descendants").children(
+							...values.filter((v) => v.c.at !== "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("numberOfLines", 1).children(v.text)),
+						),
+					refused !== null &&
+						h.view.style(s.refusal).prop("accessibilityLiveRegion", "polite").children(
+							h.text.style(s.refusalText).children(refused.message),
+							Pressable(h, { onPress: BoardMessage.ClickedDismissRefusal({ request: refused.request }), props: { hitSlop: 8 } })
+								.prop("role", "button")
+								.prop("accessibilityLabel", t(h, "board.dismiss"))
+								.children(h.text.style(s.dismiss).children(t(h, "board.dismiss"))),
+						),
+				)
+			const lifted = dragging && model.drag !== null
+				? body.style({ ...s.cardLifted, transform: [{ translateX: model.drag.dx }, { translateY: model.drag.dy }, { scale: 1.02 }] })
+				: body
+			// the pan only answers once a long press has picked the card up; until then the column scrolls
+			return Pan(h, {
+				element: lifted,
+				props: { threshold: dragging ? 0 : 10_000, capture: dragging },
+				onMove: (g) => (dragging ? BoardMessage.Dragged({ dx: g.dx, dy: g.dy }) : undefined),
+				onEnd: () => (dragging ? BoardMessage.Dropped() : undefined),
+				onCancel: () => (dragging ? BoardMessage.CancelledDrag() : undefined),
+			}).key(item.id)
+		}
+
+		const marker = (key: string) => h.view.key(key).style(s.drop).prop("importantForAccessibility", "no")
+
+		const column = (c: BoardLayout["columns"][number]) => {
+			const group = c.group.value
+			const limit = props.limits?.[group]
+			const overLimit = limit !== undefined && c.items.length > limit
+			const total = totalField === undefined ? undefined : shortTotal(totalField, sumOf(c.items, totalField.key), locale)
+			const over = target !== null && model.drag !== null && target.group === group
+			// a line where the carried card would land
+			const cards = c.items.flatMap((item) =>
+				over && target.before === item.id && item.id !== model.drag?.item ? [marker(`drop-${item.id}`), card(item)] : [card(item)],
+			)
+			return h.view
+				.key(group || "none")
+				.style({ ...s.column, width, ...(over ? s.columnOver : {}) })
+				.prop("accessibilityLabel", c.group.label)
+				.prop("testID", `column-${group || "none"}`)
+				.on("layout", ({ layout: box }) => BoardMessage.MeasuredColumn({ group, x: box.x, width: box.width }))
+				.children(
+					h.view.style(s.head).children(
+						c.group.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, c.group.glyph)),
+						h.text.style(s.headText).prop("role", "heading").prop("numberOfLines", 1).children(c.group.label),
+						h.text
+							.style({ ...s.headCount, ...(overLimit ? s.over : {}) })
+							.prop("accessibilityLabel", limit === undefined ? undefined : overLimit ? t(h, "board.nOfLimitOver", { n: c.items.length, limit }) : t(h, "board.nOfLimit", { n: c.items.length, limit }))
+							.children(limit === undefined ? String(c.items.length) : `${c.items.length}/${limit}`),
+						total !== undefined && h.text.style(s.total).children(total),
+						h.view.style(s.spacer),
+						props.create !== undefined &&
+							props.readOnly === undefined &&
+							Pressable(h, { onPress: BoardMessage.ClickedCreate({ group }), props: { pressedStyle: s.pressed, hitSlop: 4 } })
+								.style(s.add)
+								.prop("role", "button")
+								.prop("accessibilityLabel", t(h, "board.createInLabel", { create: props.create, label: c.group.label }))
+								.children(Icon(h, "plus", { size: 16, color: theme.color.muted })),
+					),
+					h.scroll
+						.style(s.cards)
+						.contentContainerStyle(s.cardsBody)
+						.scrollEventThrottle(32)
+						.prop("scrollEnabled", model.drag === null)
+						.on("scrollEndDrag", ({ y }) => BoardMessage.ScrolledColumn({ group, y }))
+						.on("momentumScrollEnd", ({ y }) => BoardMessage.ScrolledColumn({ group, y }))
+						.children(
+							...cards,
+							over && target.before === null && marker("drop-end"),
+							c.items.length === 0 && h.text.style(s.empty).children(model.drag === null ? t(h, "board.noCards") : t(h, "board.dropACardHere")),
+						),
+				)
+		}
+
+		const moving = model.moving === null ? undefined : layout.byId.get(model.moving)
+		const current = moving === undefined ? undefined : String(shownValue(state, props, moving, groupBy) ?? "")
+
+		return h.view.style(s.root).prop("accessibilityLabel", props.label).children(
+			props.notice != null && h.text.style(s.notice).prop("accessibilityLiveRegion", "polite").children(props.notice),
+			props.readOnly !== undefined && h.text.style(s.notice).children(props.readOnly),
+			h.text.style(s.spoken).prop("accessibilityLiveRegion", "polite").children(model.said),
+			props.loading === true
+				? h.view.style({ ...s.row, flexDirection: "row" }).children(
+						...[0, 1].map((i) =>
+							h.view.key(`${i}`).style({ ...s.column, ...s.loading, width }).children(Skeleton(h, { shape: "text", width: "40%" }), Skeleton(h, { shape: "rect", height: 72 }), Skeleton(h, { shape: "rect", height: 72 })),
+						),
+					)
+				: h.scroll.horizontal(true).prop("scrollEnabled", model.drag === null).contentContainerStyle(s.row).children(...layout.columns.map(column)),
+			Sheet(h, {
+				key: "move",
+				open: moving !== undefined,
+				title: moving === undefined ? "" : recordName(moving),
+				onOpenChange: (open) => (open ? undefined : BoardMessage.ClosedMove()),
+				children: h.view.style(s.options).prop("role", "radiogroup").children(
+					...layout.columns.map((c) => {
+						const checked = c.group.value === current || (current === "" && c.group.value === "")
+						return Pressable(h, { onPress: BoardMessage.PickedColumn({ group: c.group.value }), props: { pressedStyle: s.pressed } })
+							.key(c.group.value || "none")
+							.style(s.option)
+							.prop("role", "radio")
+							.prop("accessibilityLabel", c.group.label)
+							.prop("accessibilityState", { checked })
+							.children(
+								c.group.glyph !== undefined && GlyphView(h, c.group.glyph),
+								h.text.style(s.optionText).children(c.group.label),
+								checked && Icon(h, "check", { size: 18, color: theme.color.accent }),
+							)
+					}),
+				),
+			}),
+		)
+	},
+})

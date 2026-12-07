@@ -248,6 +248,7 @@ export const de: Translation = {
 	"board.jAndKMove2": "Mit j und k wechseln Sie zwischen Karten, Leertaste zeigt eine Vorschau, Enter öffnet.",
 	"board.labelOfValue": "{label} von {value}",
 	"board.labelSelectedCards": "{label}: ausgewählte Karten",
+	"board.move": "Verschieben…",
 	"board.nOfLimit": "{n} von {limit}",
 	"board.nOfLimitOver": "{n} von {limit}, über dem Limit",
 	"board.new": "Neu",

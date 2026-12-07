@@ -78,6 +78,21 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
 	},
 	reactions: { title: "Reactions", views: { native: ["src/native/Reactions.ts"] } },
+	board: {
+		title: "Board",
+		core: "src/Board.core.ts",
+		views: { native: ["src/native/Board.ts"] },
+		props: "BoardProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's board; a phone has no agent transport yet",
+				quickAdd: "the + asks the app for a record; a phone has no inline title field yet",
+				selectable: "a long press picks a card up to move it, not to select it",
+				actions: "bulk actions wait for selection on a phone",
+				shortcuts: "a phone has no keys to press",
+			},
+		},
+	},
 	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
 	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },

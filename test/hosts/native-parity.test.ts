@@ -57,6 +57,10 @@ describe("native parity", () => {
 				max: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
 				unavailable: /\brulesOf\(props\b/u,
 				step: /\bslotsOf\(props\b/u,
+				// the board's columns and moves come from its core
+				hiddenColumns: /\blayoutOf\([^)]*props\)/u,
+				showEmptyGroup: /\blayoutOf\([^)]*props\)/u,
+				reorderable: /\bplanMove\(/u,
 				// who may be removed is the core's rule
 				removable: /\bremoveProblem\(props\b/u,
 				// the composer's typeahead reads what "@", "#", ":" and "/" offer

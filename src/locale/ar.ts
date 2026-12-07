@@ -249,6 +249,7 @@ export const ar: Translation = {
 	"board.jAndKMove2": "j وk للتنقل بين البطاقات، وSpace للمعاينة، وEnter للفتح.",
 	"board.labelOfValue": "{label} من {value}",
 	"board.labelSelectedCards": "{label}: البطاقات المحددة",
+	"board.move": "نقل…",
 	"board.nOfLimit": "{n} من {limit}",
 	"board.nOfLimitOver": "{n} من {limit}، تجاوز الحد",
 	"board.new": "جديد",
