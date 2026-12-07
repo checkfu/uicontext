@@ -1,51 +1,45 @@
-import { Option } from "effect"
-import type { Item, Property, SavedView, Value } from "../../domain/Record.ts"
+import { Option, Schema } from "effect"
+import { type Item, type Property, type SavedView, Value } from "../../domain/Record.ts"
 import type { CommandItem } from "../../CommandMenu.ts"
-import { issueShortcuts, type RelationKey, statusGlyph } from "./domain/Issue.ts"
+import { issueShortcuts, type RelationKey, relationKeys, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, teams, type Workspace } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE } from "./routes.ts"
 
 // The command menu's commands, shared by every page: Mod+K jumps anywhere and starts a new issue,
-// and on one issue it changes that issue's fields and relations too. Ids carry what to do, so a page
-// reads a run command with `commandOf` and needs no table of its own.
+// and on one issue it changes that issue's fields and relations too. A command's id is the command
+// itself, encoded as JSON by its Schema, so a page decodes a run command with `commandOf` and needs no
+// table of its own. A page of choices (`field|status`) isn't a command, and decodes to nothing.
 
-export type TrackerCommand =
-	| { readonly _tag: "go"; readonly route: IssueTrackerRoute }
-	| { readonly _tag: "set"; readonly key: string; readonly value: Value }
-	| { readonly _tag: "toggle"; readonly key: string; readonly value: string }
-	| { readonly _tag: "relate"; readonly key: RelationKey; readonly target: string }
-	| { readonly _tag: "create" }
-	| { readonly _tag: "shortcuts" }
+/** What a command asks for. */
+export const TrackerCommand = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("go", { route: IssueTrackerRoute }),
+	Schema.TaggedStruct("set", { key: Schema.String, value: Value }),
+	Schema.TaggedStruct("toggle", { key: Schema.String, value: Schema.String }),
+	Schema.TaggedStruct("relate", { key: Schema.Literals(relationKeys), target: Schema.String }),
+	Schema.TaggedStruct("create", {}),
+	Schema.TaggedStruct("shortcuts", {}),
+])
+export type TrackerCommand = typeof TrackerCommand.Type
 
-const NONE = ":none"
-const go = (route: IssueTrackerRoute) => `go|${IssueTrackerRoute.print(route)}`
+const CommandId = /* @__PURE__ */ Schema.fromJsonString(TrackerCommand)
+const idOf = (command: TrackerCommand): string => Schema.encodeSync(CommandId)(command)
+const go = (route: IssueTrackerRoute) => idOf({ _tag: "go", route })
 
 /** What a command id asks for, or undefined for a page of choices. */
-export const commandOf = (id: string): TrackerCommand | undefined => {
-	if (id === "create") return { _tag: "create" }
-	if (id === "shortcuts") return { _tag: "shortcuts" }
-	const [kind, key, value] = id.split("|")
-	if (kind === "go" && key !== undefined) {
-		return Option.match(IssueTrackerRoute.parse(key), { onNone: () => undefined, onSome: (route) => ({ _tag: "go" as const, route }) })
-	}
-	if (kind === "set" && key !== undefined && value !== undefined) return { _tag: "set", key, value: value === NONE ? null : value }
-	if (kind === "toggle" && key !== undefined && value !== undefined) return { _tag: "toggle", key, value }
-	if (kind === "relate" && key !== undefined && value !== undefined) return { _tag: "relate", key: key as RelationKey, target: value }
-	return undefined
-}
+export const commandOf = (id: string): TrackerCommand | undefined => Option.getOrUndefined(Schema.decodeUnknownOption(CommandId)(id))
 
 /** Jump to any screen, saved view, cycle, project or issue, and start a new issue. */
 export const navigationCommands = (issues: ReadonlyArray<Item>, views: ReadonlyArray<SavedView>, workspace: Workspace | undefined, now: string): ReadonlyArray<CommandItem> => {
 	const current = workspace?.cycles.find((c) => cycleState(c, now) === "current")
 	return [
-		{ id: "create", label: "New issue", group: "Issues", keywords: ["create", "add"], shortcut: ["C"] },
+		{ id: idOf({ _tag: "create" }), label: "New issue", group: "Issues", keywords: ["create", "add"], shortcut: ["C"] },
 		{ id: go(IssueTrackerRoute.Inbox()), label: "Go to Inbox", group: "Go to", shortcut: ["G", "I"] },
 		{ id: go(IssueTrackerRoute.MyIssues()), label: "Go to My issues", group: "Go to", shortcut: ["G", "M"] },
 		{ id: go(IssueTrackerRoute.Triage()), label: "Go to Triage", group: "Go to", shortcut: ["G", "T"] },
 		{ id: go(IssueTrackerRoute.Cycles()), label: "Go to Cycles", group: "Go to", shortcut: ["G", "C"] },
 		...(current === undefined ? [] : [{ id: go(IssueTrackerRoute.Cycle({ params: { id: current.id } })), label: `Go to the current cycle (${cycleName(current)})`, group: "Go to", keywords: ["cycle", "sprint"] }]),
 		{ id: go(IssueTrackerRoute.Projects()), label: "Go to Projects", group: "Go to", shortcut: ["G", "P"] },
-		{ id: "shortcuts", label: "Keyboard shortcuts", group: "Help", keywords: ["keys", "help"], shortcut: ["?"] },
+		{ id: idOf({ _tag: "shortcuts" }), label: "Keyboard shortcuts", group: "Help", keywords: ["keys", "help"], shortcut: ["?"] },
 		...teams.map((t) => ({ id: go(IssueTrackerRoute.Team({ params: { team: t.id } })), label: `${t.name} team`, group: "Teams", keywords: [t.key, "team"] })),
 		...views.filter((v) => !v.id.startsWith(MINE)).map((view, index) => ({
 			id: go(index === 0 ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view: view.id } })), label: view.label, group: "Views", keywords: ["view"],
@@ -86,12 +80,12 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 		out.push({ id: parent, label: `Change ${field.label.toLowerCase()}…`, group: "This issue", ...(shortcut === undefined ? {} : { shortcut: [shortcut.key.toUpperCase()] }) })
 		const many = field.kind === "multiSelect"
 		if (!many && (field.kind === "person" || field.empty !== undefined)) {
-			out.push({ id: `set|${field.key}|${NONE}`, parent, label: field.empty ?? "None", ...(current === null ? { hint: "Current" } : {}) })
+			out.push({ id: idOf({ _tag: "set", key: field.key, value: null }), parent, label: field.empty ?? "None", ...(current === null ? { hint: "Current" } : {}) })
 		}
 		for (const option of field.options) {
 			const on = many ? Array.isArray(current) && current.includes(option.value) : option.value === current
 			out.push({
-				id: many ? `toggle|${field.key}|${option.value}` : `set|${field.key}|${option.value}`,
+				id: idOf(many ? { _tag: "toggle", key: field.key, value: option.value } : { _tag: "set", key: field.key, value: option.value }),
 				parent,
 				label: option.label,
 				keywords: [field.label],
@@ -106,7 +100,7 @@ export const issueCommands = (issue: Item, fields: ReadonlyArray<Property>, issu
 		for (const other of issues) {
 			if (other.id === issue.id) continue
 			const glyph = statusGlyph(other.values["status"])
-			out.push({ id: `relate|${key}|${other.id}`, parent, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) })
+			out.push({ id: idOf({ _tag: "relate", key, target: other.id }), parent, label: other.title, hint: other.id, keywords: [other.id], ...(glyph === undefined ? {} : { glyph }) })
 		}
 	}
 	return out

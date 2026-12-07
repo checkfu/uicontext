@@ -7,7 +7,7 @@ import { issueFieldsFor } from "../../src/templates/issue-tracker/domain/Issue.t
 import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
-import { relatedValue } from "../../src/templates/issue-tracker/commands.ts"
+import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
 // against the in-memory implementation; the measures its cycle and project pages draw; and the
@@ -189,5 +189,20 @@ describe("issue tracker: routes", () => {
 		expect(parsed._tag === "Some" && parsed.value._tag).toBe("Issue")
 		const unknown = IssueTrackerRoute.parse("/nowhere/at/all")
 		expect(unknown._tag === "Some" && unknown.value._tag).toBe("NotFound")
+	})
+})
+
+describe("issue tracker: command ids", () => {
+	it("decode to the command they were made from, and a page of choices to nothing", () => {
+		const issue = { id: "WEB-1", title: "One", values: { status: "todo", labels: ["bug"] } }
+		const other = { id: "WEB-2", title: "Two", values: {} }
+		const fields = issueFieldsFor({ cycles: [], projects: [] }, [issue, other])
+		const commands = [...issueCommands(issue, fields, [issue, other]), ...navigationCommands([issue], [], undefined, "2026-01-01")]
+		const decoded = commands.map((c) => commandOf(c.id))
+		expect(decoded).toContainEqual({ _tag: "create" })
+		expect(decoded).toContainEqual({ _tag: "go", route: IssueTrackerRoute.Issue({ params: { id: "WEB-1" } }) })
+		expect(decoded).toContainEqual({ _tag: "set", key: "status", value: "todo" })
+		expect(decoded).toContainEqual({ _tag: "relate", key: "blocks", target: "WEB-2" })
+		expect(commandOf("field|status")).toBeUndefined()
 	})
 })
