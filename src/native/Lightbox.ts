@@ -12,6 +12,7 @@ import { lightboxLabels } from "../locale/en/lightbox.ts"
 import { sheetLabels } from "../locale/en/sheet.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { alpha, type Theme, themed, themeFor, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...lightboxLabels, ...sheetLabels })
 
@@ -183,7 +184,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 														.style({ ...s.stripThumb, ...(i === model.index ? s.stripOn : {}) })
 														.prop("role", "button")
 														.prop("accessibilityLabel", `${i + 1}: ${it.alt}`)
-														.prop("accessibilityState", { selected: i === model.index })
+														.prop("accessibilityState", a11yState({ selected: i === model.index }))
 														.children(Image(h, { source: { uri: it.thumb ?? it.src }, resizeMode: "cover" }).style(s.fill)),
 												),
 											),

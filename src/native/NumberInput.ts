@@ -7,6 +7,7 @@ import { labels, localeRead } from "../locale/labels.ts"
 import { numberInputLabels } from "../locale/en/numberInput.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(numberInputLabels)
 
@@ -244,7 +245,7 @@ export const NumberField = Native.component({
 					.prop("accessibilityLabel", p.required ? `${p.label}, required` : p.label)
 					.prop("accessibilityHint", hint === "" ? undefined : hint)
 					.prop("accessibilityValue", { ...(p.min === undefined ? {} : { min: p.min }), ...(p.max === undefined ? {} : { max: p.max }), ...(p.value === null ? {} : { now: p.value }), text: shown })
-					.prop("accessibilityState", { disabled: p.disabled })
+					.prop("accessibilityState", a11yState({ disabled: p.disabled }))
 					.prop("testID", p.testID)
 					.on("input", ({ value }) => FieldMessage.Typed({ text: value }))
 					.on("blur", FieldMessage.Left())

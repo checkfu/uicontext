@@ -5,6 +5,7 @@ import { localeRead } from "../locale/labels.ts"
 import { Skeleton } from "./Skeleton.ts"
 import { Sparkline } from "./Sparkline.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // One number that matters on a phone: its value, how it changed against the period before, and its
 // trend. It takes the browser's Stat options. Tiles go in a TileRow, which sizes them.
@@ -56,7 +57,7 @@ export const StatTile = <M>(h: Native.H<M>, o: StatTileOptions) => {
 	const delta = change === undefined ? undefined : formatDelta(change.value, changeFormat, locale)
 	const period = change === undefined || change.period === "" ? "vs the period before" : change.period
 	if (o.loading === true) {
-		return h.view.key(o.label).style(s.tile).prop("accessible", true).prop("accessibilityLabel", `${o.label}, loading`).prop("accessibilityState", { busy: true }).children(
+		return h.view.key(o.label).style(s.tile).prop("accessible", true).prop("accessibilityLabel", `${o.label}, loading`).prop("accessibilityState", a11yState({ busy: true })).children(
 			h.text.style(s.label).prop("numberOfLines", 1).children(o.label),
 			Skeleton(h, { shape: "text", width: "60%", height: theme.font.xl }),
 			h.view.style(s.foot),

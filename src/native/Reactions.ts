@@ -7,6 +7,7 @@ import { reactionsLabels } from "../locale/en/reactions.ts"
 import { PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { mix, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export type { Reaction } from "../domain/Comment.ts"
 
@@ -92,7 +93,7 @@ export const ReactionPicker = <M>(h: Native.H<M>, options: ReactionPickerOptions
 						.style({ ...s.choice, ...(chosen ? s.chosen : {}) })
 						.prop("role", "button")
 						.prop("accessibilityLabel", t(h, "reactions.reactWithEmoji", { emoji }))
-						.prop("accessibilityState", { selected: chosen })
+						.prop("accessibilityState", a11yState({ selected: chosen }))
 						.children(h.text.style(s.choiceText).prop("importantForAccessibility", "no").children(emoji))
 				}),
 			),
@@ -124,7 +125,7 @@ export const Reactions = <M>(h: Native.H<M>, options: ReactionsOptions<M>) => {
 				.style({ ...s.chip, ...(r.mine ? s.mine : {}), ...(canReact ? {} : s.disabled) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, "reactions.emojiCountWhoReacted", { emoji: r.emoji, count: r.count, who, value: r.mine ? t(h, "reactions.includingYou") : "" }))
-				.prop("accessibilityState", { selected: r.mine, disabled: !canReact })
+				.prop("accessibilityState", a11yState({ selected: r.mine, disabled: !canReact }))
 				.children(
 					h.text.style(s.emoji).prop("importantForAccessibility", "no").children(r.emoji),
 					h.text.style({ ...s.count, ...(r.mine ? s.countMine : {}) }).prop("importantForAccessibility", "no").children(compactCount(r.count)),

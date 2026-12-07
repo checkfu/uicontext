@@ -11,6 +11,7 @@ import { Icon, PathIcon } from "./Icon.ts"
 import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 
@@ -204,7 +205,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 				.style(style)
 				.prop("role", "link")
 				.prop("accessibilityLabel", said)
-				.prop("accessibilityState", { selected: here })
+				.prop("accessibilityState", a11yState({ selected: here }))
 				.children(...body)
 		}
 		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), props: { pressedStyle: s.linkPressed } })
@@ -212,7 +213,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 			.style(style)
 			.prop("role", "link")
 			.prop("accessibilityLabel", said)
-			.prop("accessibilityState", { selected: here })
+			.prop("accessibilityState", a11yState({ selected: here }))
 			.children(...body)
 	}
 	const linked = new Set(options.sections.flatMap((section) => section.items.map((item) => item.id)))
@@ -249,7 +250,7 @@ const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 						.style(s.barButton)
 						.prop("role", "button")
 						.prop("accessibilityLabel", t(h, "appFrame.showNavigation"))
-						.prop("accessibilityState", { expanded: nav.open })
+						.prop("accessibilityState", a11yState({ expanded: nav.open }))
 						.children(PathIcon(h, MENU, { size: 22 }))
 				: null
 	const header =

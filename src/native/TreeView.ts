@@ -11,6 +11,7 @@ import { pressRow, type TreeRow, TreeViewEvents, TreeViewProps, visibleRows } fr
 import { GlyphView } from "./Glyph.ts"
 import { PathIcon } from "./Icon.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { TreeNode, TreeViewEvents, TreeViewProps } from "../TreeView.core.ts"
 
@@ -81,7 +82,7 @@ export const TreeView = Native.component({
 				.style({ ...s.row, paddingStart: indent(level), ...(selected ? s.selected : {}), ...(disabled ? s.disabled : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", node.meta === undefined ? node.label : `${node.label}, ${node.meta}`)
-				.prop("accessibilityState", { selected, disabled, ...(open === null ? {} : { expanded: open }) })
+				.prop("accessibilityState", a11yState({ selected, disabled, ...(open === null ? {} : { expanded: open }) }))
 				.prop("testID", `tree-${node.id}`)
 				.children(
 					h.view.style({ ...s.chevron, ...(open === true ? s.open : {}) }).children(open !== null && PathIcon(h, CHEVRON, { viewBox: 12, size: 12, color: ink })),

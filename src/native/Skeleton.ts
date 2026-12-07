@@ -1,6 +1,7 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
 import type * as Native from "@effect/ui-native/Native"
 import { type Theme, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // Skeleton on a phone: grey shapes in the place of content that's loading. Build one from the real
 // layout, a text line for each line of text at its font size, a circle for an avatar, a block for an
@@ -105,7 +106,7 @@ export const SkeletonGroup = <M>(h: Native.H<M>, options: SkeletonGroupOptions) 
 		.style(styles(theme).group)
 		.prop("accessible", true)
 		.prop("accessibilityLabel", options.label)
-		.prop("accessibilityState", { busy: true })
+		.prop("accessibilityState", a11yState({ busy: true }))
 		.prop("testID", options.testID)
 	return options.delay === false
 		? group

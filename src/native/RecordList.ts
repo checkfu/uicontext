@@ -18,6 +18,7 @@ import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { RecordListColumn, RecordListEvents, RecordListProps } from "../RecordList.core.ts"
 
@@ -301,7 +302,7 @@ export const RecordList = Native.component({
 					.style(s.groupToggle)
 					.prop("role", "button")
 					.prop("accessibilityLabel", `${entry.group.label}, ${formatNumber(entry.group.items.length, locale)}`)
-					.prop("accessibilityState", { expanded: !entry.collapsed })
+					.prop("accessibilityState", a11yState({ expanded: !entry.collapsed }))
 					.children(
 						h.view.style({ ...s.chevron, ...(entry.collapsed ? s.closed : {}) }).children(Icon(h, "chevronDown", { size: 14, color: theme.color.muted })),
 						entry.group.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, entry.group.glyph)),
@@ -339,7 +340,7 @@ export const RecordList = Native.component({
 						.style(s.option)
 						.prop("role", "radio")
 						.prop("accessibilityLabel", o.label)
-						.prop("accessibilityState", { checked: on })
+						.prop("accessibilityState", a11yState({ checked: on }))
 						.children(
 							"glyph" in o && o.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph)),
 							h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label),

@@ -8,6 +8,7 @@ import type { Glyph } from "../domain/Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { ComboboxEvents, ComboboxOption, ComboboxProps, PickerEvents, PickerOption, PickerProps } from "../Picker.core.ts"
 
@@ -105,7 +106,7 @@ export const Combobox = Native.component(ComboboxLogic).make({
 										.style(s.row)
 										.prop("role", "radio")
 										.prop("accessibilityLabel", o.label)
-										.prop("accessibilityState", { checked, disabled: readOnly })
+										.prop("accessibilityState", a11yState({ checked, disabled: readOnly }))
 										.children(
 											drawn(o.glyph) && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, o.glyph)),
 											h.text.style(s.label).prop("numberOfLines", 1).children(o.label),

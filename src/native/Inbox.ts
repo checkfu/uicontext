@@ -17,6 +17,7 @@ import { inboxLabels } from "../locale/en/inbox.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(inboxLabels)
 
@@ -149,7 +150,7 @@ export const Inbox = Native.component(InboxLogic).make({
 							.key(view)
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
 							.prop("role", "tab")
-							.prop("accessibilityState", { selected: on })
+							.prop("accessibilityState", a11yState({ selected: on }))
 							.children(h.text.style({ ...s.tabText, ...(on ? s.tabTextOn : {}) }).children(view === "unread" && unread > 0 ? `${label} ${unread}` : label))
 					}),
 				),

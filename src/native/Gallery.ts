@@ -8,6 +8,7 @@ import { GalleryLogic, GalleryMessage, shownFields, shownRecords, titleOf } from
 import { labels, localeRead } from "../locale/labels.ts"
 import { galleryLabels } from "../locale/en/gallery.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(galleryLabels)
 
@@ -109,7 +110,7 @@ export const Gallery = Native.component(GalleryLogic).make({
 			return h.view
 				.style({ ...s.body, ...(compact ? s.bodyCompact : {}) })
 				.prop("accessibilityLabel", t(h, "gallery.loadingLabel", { label: props.label }))
-				.prop("accessibilityState", { busy: true })
+				.prop("accessibilityState", a11yState({ busy: true }))
 				.children(rows(Array.from({ length: columns * 2 }, () => h.view.style(s.placeholder))))
 		}
 		if (records.length === 0 && props.create === undefined) {

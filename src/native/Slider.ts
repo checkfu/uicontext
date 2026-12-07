@@ -7,6 +7,7 @@ import { formatNumber } from "../domain/Format.ts"
 import { localeSource } from "../locale/key.ts"
 import { localeRead } from "../locale/labels.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // Slider on a phone: drag a thumb to pick a number, or two thumbs for a range. The value moves in
 // steps and shows in a bubble over the thumb while it's held. A tap on the track jumps the nearest
@@ -71,6 +72,9 @@ export const snapped = (value: number, min: number, max: number, step: number) =
 /** The values with thumb `index` moved to `to`, kept `gap` apart from the other thumb. */
 export const moved = (values: ReadonlyArray<number>, index: number, to: number, gap: number): ReadonlyArray<number> =>
 	values.length < 2 ? [to] : index === 0 ? [Math.min(to, values[1]! - gap), values[1]!] : [values[0]!, Math.max(to, values[0]! + gap)]
+
+// the same array every render, so it isn't resent each time
+const STEPS = [{ name: "increment" }, { name: "decrement" }]
 
 const percent = (value: number, min: number, max: number) => (max === min ? 0 : ((value - min) / (max - min)) * 100)
 const at = (n: number): `${number}%` => `${n}%`
@@ -222,8 +226,8 @@ export const SliderTrack = Native.component({
 				.prop("role", "slider")
 				.prop("accessibilityLabel", range ? `${p.label}, ${index === 0 ? "minimum" : "maximum"}` : p.label)
 				.prop("accessibilityValue", { min: p.min, max: p.max, now: value, text: p.texts[index] ?? String(value) })
-				.prop("accessibilityState", { disabled: p.disabled })
-				.prop("accessibilityActions", [{ name: "increment" }, { name: "decrement" }])
+				.prop("accessibilityState", a11yState({ disabled: p.disabled }))
+				.prop("accessibilityActions", STEPS)
 				.prop("testID", p.testID === undefined ? undefined : `${p.testID}-${index}`)
 				.on("accessibilityAction", ({ actionName }) =>
 					actionName === "increment" ? TrackMessage.Stepped({ index, by: 1 }) : actionName === "decrement" ? TrackMessage.Stepped({ index, by: -1 }) : undefined,

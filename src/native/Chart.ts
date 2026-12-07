@@ -9,6 +9,7 @@ import { frameLabels } from "../locale/en/frame.ts"
 import { Button } from "./Button.ts"
 import { Drawing, Shape } from "./Icon.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...chartLabels, ...frameLabels })
 
@@ -216,7 +217,7 @@ export const Chart = <M>(h: Native.H<M>, options: ChartOptions<M>) => {
 				.style({ ...s.column, ...place })
 				.prop("role", "button")
 				.prop("accessibilityLabel", said(i))
-				.prop("accessibilityState", { selected: i === at })
+				.prop("accessibilityState", a11yState({ selected: i === at }))
 		})
 	const summary = `${options.label}, ${t(h, "chart.chart")}. ${reading === undefined ? "" : said(at)}`
 	const plot = h.view
@@ -262,7 +263,7 @@ export const Chart = <M>(h: Native.H<M>, options: ChartOptions<M>) => {
 					.style({ ...s.key, ...s.keyPressable, ...(off ? s.keyOff : {}) })
 					.prop("role", "switch")
 					.prop("accessibilityLabel", series.label)
-					.prop("accessibilityState", { checked: !off })
+					.prop("accessibilityState", a11yState({ checked: !off }))
 					.children(...inner)
 			}),
 		)

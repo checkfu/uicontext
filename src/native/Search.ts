@@ -22,6 +22,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { SearchAnswer, SearchEvents, SearchProps, SearchResult, SearchScope, SearchSource } from "../Search.core.ts"
 
@@ -133,7 +134,7 @@ export const Search = Native.component(SearchLogic).make({
 
 		const answerCard =
 			answer !== null
-				? h.view.style(s.answer).prop("accessibilityLabel", t(h, "search.aiAnswer")).prop("accessibilityLiveRegion", "polite").prop("accessibilityState", { busy: answer.status === "streaming" }).children(
+				? h.view.style(s.answer).prop("accessibilityLabel", t(h, "search.aiAnswer")).prop("accessibilityLiveRegion", "polite").prop("accessibilityState", a11yState({ busy: answer.status === "streaming" })).children(
 						h.view.style(s.answerHead).children(
 							h.text.style(s.answerTitle).prop("role", "heading").children(t(h, "search.aiAnswer2")),
 							answer.status === "streaming" && Button(h, { label: t(h, "search.stop"), size: "sm", emphasis: "outline", onPress: SearchMessage.ClickedStop() }),
@@ -213,7 +214,7 @@ export const Search = Native.component(SearchLogic).make({
 												.style({ ...s.list, ...(props.status === "loading" ? s.busy : {}) })
 												.keyboardShouldPersistTaps("handled")
 												.prop("accessibilityLabel", t(h, "search.resultsForQuery", { query: props.query }))
-												.prop("accessibilityState", { busy: props.status === "loading" }),
+												.prop("accessibilityState", a11yState({ busy: props.status === "loading" })),
 										)
 										.children(list.items.map((index) => list.item({ element: result(props.results[index]!, headed(index)), index }))),
 							})

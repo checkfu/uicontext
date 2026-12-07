@@ -11,6 +11,7 @@ import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { ActivityFilter, ActivityInboxEvents, ActivityInboxProps, ActivityItem } from "../ActivityInbox.core.ts"
 
@@ -98,7 +99,7 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 				.style({ ...s.filter, ...(on ? s.filterOn : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", n > 0 ? `${filterLabels[f]}${t(h, "activityInbox.nUnread", { n })}` : filterLabels[f])
-				.prop("accessibilityState", { selected: on })
+				.prop("accessibilityState", a11yState({ selected: on }))
 				.children(
 					h.text.style({ ...s.filterText, ...(on ? s.filterTextOn : {}) }).children(filterLabels[f]),
 					n > 0 && h.text.style({ ...s.filterCount, ...(on ? s.filterCountOn : {}) }).children(formatNumber(n, locale)),

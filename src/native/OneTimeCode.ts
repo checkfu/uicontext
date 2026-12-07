@@ -2,6 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Redacted, Schema } from "effect"
 import { themed, themeOf, themeSource } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // OneTimeCode on a phone: the boxes for a verification code. One input lies over them, so typing,
 // deleting and a pasted code all work as in any field, and the boxes draw what it holds. The code
@@ -120,7 +121,7 @@ const CodeInput = Native.component({
 			.prop("secureTextEntry", p.mask)
 			.prop("accessibilityLabel", p.label)
 			.prop("accessibilityHint", p.hint)
-			.prop("accessibilityState", { disabled: p.disabled })
+			.prop("accessibilityState", a11yState({ disabled: p.disabled }))
 			.prop("testID", p.testID)
 			.on("input", ({ value }) => CodeInputMessage.Typed({ value: Redacted.make(value) }))
 	},

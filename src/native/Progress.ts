@@ -5,6 +5,7 @@ import { localeRead } from "../locale/labels.ts"
 import { PathIcon } from "./Icon.ts"
 import { breath } from "./Skeleton.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // Progress on a phone: how far a task has got, as a bar or a ring. Pass `value: null` while the amount is
 // unknown, and the bar breathes instead of filling. A screen reader hears the label and the value
@@ -75,7 +76,7 @@ export const Progress = <M>(h: Native.H<M>, options: ProgressOptions) => {
 		.prop("accessible", true)
 		.prop("accessibilityLabel", options.label)
 		.prop("accessibilityValue", percent === null ? {} : { min, max, now: options.value ?? min, ...(words === undefined ? {} : { text: words }) })
-		.prop("accessibilityState", { busy: percent === null || percent < 100 })
+		.prop("accessibilityState", a11yState({ busy: percent === null || percent < 100 }))
 		.prop("testID", options.testID)
 		.children(
 			options.hideLabel === true && !showValue
@@ -152,7 +153,7 @@ export const ProgressCircle = <M>(h: Native.H<M>, options: ProgressCircleOptions
 		.prop("accessible", true)
 		.prop("accessibilityLabel", options.label)
 		.prop("accessibilityValue", percent === null ? {} : { min, max, now: options.value ?? min, ...(words === undefined ? {} : { text: words }) })
-		.prop("accessibilityState", { busy: percent === null || percent < 100 })
+		.prop("accessibilityState", a11yState({ busy: percent === null || percent < 100 }))
 		.prop("testID", options.testID)
 		.children(
 			h.view.style({ ...s.box, width: box, height: box }).children(

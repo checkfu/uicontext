@@ -6,6 +6,7 @@ import { streamLabels } from "../locale/en/stream.ts"
 import { Button } from "./Button.ts"
 import { Prose } from "./Prose.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(streamLabels)
 
@@ -58,7 +59,7 @@ export const Stream = <M>(h: Native.H<M>, options: StreamOptions<M>) => {
 			? `Failed${options.failure === undefined ? "" : `: ${options.failure}`}`
 			: null
 	const key = options.key ?? "stream"
-	return h.view.key(key).style(s.root).prop("accessibilityState", { busy: running }).children(
+	return h.view.key(key).style(s.root).prop("accessibilityState", a11yState({ busy: running })).children(
 		empty && running
 			? h.text.key("thinking").style(s.thinking).children(options.waitingLabel ?? t(h, "stream.thinking"))
 			: [

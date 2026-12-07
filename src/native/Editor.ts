@@ -53,6 +53,7 @@ import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { alpha, themed, themeOf, themeSource } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { EditorEvents, EditorProps } from "../Editor.core.ts"
 
@@ -536,7 +537,7 @@ export const Editor = Native.component({
 							.style({ ...s.check, ...(checked ? s.checkOn : {}) })
 							.prop("role", "checkbox")
 							.prop("accessibilityLabel", plainText(block.content) || t(h, "editor.block.todo"))
-							.prop("accessibilityState", { checked, disabled: !editable })
+							.prop("accessibilityState", a11yState({ checked, disabled: !editable }))
 							.prop("testID", `todo-${block.id}`)
 							.children(checked && Icon(h, "check", { size: 14, color: theme.color.accentFg })),
 						field(block, checked ? s.done : {}),

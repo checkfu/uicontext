@@ -222,6 +222,12 @@ const NATIVE_SIDES = {
 	message: "Name the side by reading direction: start/end, marginStart/End, paddingStart/End, borderStartWidth, borderTopStartRadius and kin.",
 }
 
+// The renderer compares a prop by identity, so a new object each render is sent again each render.
+const INLINE_STATE = {
+	selector: "CallExpression[callee.property.name='prop'][arguments.0.value='accessibilityState'][arguments.1.type='ObjectExpression']",
+	message: "Pass accessibilityState through a11yState(...) from ./AccessibilityState.ts, so an unchanged state isn't resent on every render.",
+}
+
 const READING_SIDES = [{
 	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
 	message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
@@ -600,6 +606,11 @@ export default [
 	{
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES] },
+	},
+	// the kit's pieces: an inline accessibilityState object is resent on every render
+	{
+		files: ["src/native/**/*.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE] },
 	},
 	{
 		files: ["src/**/*.ts"],

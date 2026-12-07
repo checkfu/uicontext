@@ -33,6 +33,7 @@ import { Reactions } from "./Reactions.ts"
 import { Receipt, SeenBy } from "./ReadReceipts.ts"
 import { Sheet } from "./Sheet.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { ChannelEvents, ChannelProps } from "../Channel.core.ts"
 
@@ -369,7 +370,7 @@ export const Channel = Native.component({
 							.style(s.quickChoice)
 							.prop("role", "button")
 							.prop("accessibilityLabel", t(h, "channel.reactWithEmoji", { emoji }))
-							.prop("accessibilityState", { selected: mineAlready })
+							.prop("accessibilityState", a11yState({ selected: mineAlready }))
 							.children(h.text.style(s.quickText).prop("importantForAccessibility", "no").children(emoji))
 					}),
 				),

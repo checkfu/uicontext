@@ -2,6 +2,7 @@ import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { formControlsLabels } from "../locale/en/formControls.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(formControlsLabels)
 
@@ -108,7 +109,7 @@ export const TextField = <M>(h: Native.H<M>, options: TextFieldOptions<M>) => {
 		.prop("returnKeyType", options.returnKey)
 		.prop("accessibilityLabel", options.required === true ? `${options.label}, required` : options.label)
 		.prop("accessibilityHint", hint === "" ? undefined : hint)
-		.prop("accessibilityState", { disabled: options.disabled === true })
+		.prop("accessibilityState", a11yState({ disabled: options.disabled === true }))
 		.prop("testID", options.testID)
 		.on("input", ({ value }) => options.onChange(value))
 	if (options.onSubmit !== undefined) input = input.on("submit", options.onSubmit)

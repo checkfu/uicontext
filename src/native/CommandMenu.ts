@@ -7,6 +7,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { CommandItem, CommandMenuEvents, CommandMenuProps } from "../CommandMenu.core.ts"
 
@@ -107,7 +108,7 @@ export const CommandMenu = Native.component(CommandMenuLogic).make({
 				.style({ ...s.row, ...(activeId === c.id ? s.rowActive : {}), ...(disabled ? s.rowDisabled : {}) })
 				.prop("role", opens ? "menuitem" : "button")
 				.prop("accessibilityLabel", spoken)
-				.prop("accessibilityState", { disabled, selected: activeId === c.id })
+				.prop("accessibilityState", a11yState({ disabled, selected: activeId === c.id }))
 				.prop("testID", `command-${c.id}`)
 				.children(
 					c.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, c.glyph)),

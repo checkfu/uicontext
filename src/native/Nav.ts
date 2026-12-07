@@ -11,6 +11,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(navLabels)
 
@@ -127,7 +128,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 								.style(s.chevron)
 								.prop("role", "button")
 								.prop("accessibilityLabel", item.label)
-								.prop("accessibilityState", { expanded })
+								.prop("accessibilityState", a11yState({ expanded }))
 								.children(PathIcon(h, expanded ? DOWN : RIGHT, { size: 14, color: theme.color.faint }))
 						: h.view.style(s.spacer),
 					body,
@@ -147,7 +148,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 								.style(s.title)
 								.prop("role", "button")
 								.prop("accessibilityLabel", sec.title)
-								.prop("accessibilityState", { expanded: !folded })
+								.prop("accessibilityState", a11yState({ expanded: !folded }))
 								.children(
 									h.text.style(s.titleText).prop("role", "heading").children(sec.title),
 									PathIcon(h, folded ? RIGHT : DOWN, { size: 12, color: theme.color.faint }),
@@ -183,7 +184,7 @@ export const Nav = Native.component(NavLogic, { message: PhoneMessage, model: Ph
 							.prop("role", "menuitem")
 							.prop("accessibilityLabel", action.label)
 							.prop("accessibilityHint", action.disabled)
-							.prop("accessibilityState", { disabled: action.disabled !== undefined })
+							.prop("accessibilityState", a11yState({ disabled: action.disabled !== undefined }))
 							.children(
 								h.view.style(s.actionText).children(
 									h.text.style({ ...s.actionLabel, ...(action.consequential === true ? s.danger : {}) }).children(action.label),

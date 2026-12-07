@@ -11,6 +11,7 @@ import { Checkbox } from "./Checkbox.ts"
 import { Icon } from "./Icon.ts"
 import { Menu } from "./Menu.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { ComposerEvents, ComposerProps } from "../Composer.core.ts"
 
@@ -158,7 +159,7 @@ export const Composer = Native.component(ComposerLogic).make({
 								.key(m.id)
 								.style({ ...s.mode, ...(on ? s.modeOn : {}) })
 								.prop("role", "tab")
-								.prop("accessibilityState", { selected: on, disabled: sending })
+								.prop("accessibilityState", a11yState({ selected: on, disabled: sending }))
 								.children(h.text.style({ ...s.modeText, ...(on ? s.modeTextOn : {}) }).children(m.label))
 						}),
 					),

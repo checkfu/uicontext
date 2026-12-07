@@ -26,6 +26,7 @@ import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { CalendarEvents, CalendarProps } from "../Calendar.core.ts"
 
@@ -231,7 +232,7 @@ export const Calendar = Native.component({
 				.style({ ...s.day, ...(on ? s.daySelected : {}), ...(moving !== undefined && !outside ? s.dayTarget : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${dayLabel.format(d)}${count}`)
-				.prop("accessibilityState", { selected: on })
+				.prop("accessibilityState", a11yState({ selected: on }))
 				.prop("testID", `day-${day}`)
 				.children(
 					h.view.style({ ...s.number, ...(isToday ? s.numberToday : {}) }).children(
@@ -268,7 +269,7 @@ export const Calendar = Native.component({
 				.prop("role", "button")
 				.prop("accessibilityLabel", [time, name, meta].filter((part) => part !== undefined && part !== "").join(", "))
 				.prop("accessibilityHint", locked)
-				.prop("accessibilityState", { busy: shown._tag === "Pending" })
+				.prop("accessibilityState", a11yState({ busy: shown._tag === "Pending" }))
 				.prop("accessibilityActions", locked === undefined ? [{ name: "move", label: t(h, "calendar.move") }] : [])
 				.on("accessibilityAction", ({ actionName }) => (actionName === "move" ? CalendarMessage.StartedMove({ item: item.id }) : undefined))
 				.prop("testID", `record-${item.id}`)

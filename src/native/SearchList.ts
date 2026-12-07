@@ -8,6 +8,7 @@ import { SearchListLogic, SearchListMessage, type SearchListItem, searchListMatc
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { SearchListEvents, SearchListItem, SearchListProps } from "../SearchList.core.ts"
 
@@ -64,7 +65,7 @@ export const SearchList = Native.component(SearchListLogic).make({
 				.style({ ...s.item, ...(selected ? s.selected : {}), ...(disabled ? s.disabled : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", [item.key, item.label, item.detail].filter((x) => x !== undefined).join(", "))
-				.prop("accessibilityState", { selected, disabled })
+				.prop("accessibilityState", a11yState({ selected, disabled }))
 				.prop("testID", `search-list-${item.value}`)
 				.children(
 					item.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, item.glyph)),

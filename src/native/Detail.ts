@@ -35,6 +35,7 @@ import { Switch } from "./Switch.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
 import { mix, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { DetailBanner, DetailEvents, DetailProps } from "../Detail.core.ts"
 
@@ -184,7 +185,7 @@ export const Detail = Native.component({
 		const locale = props.locale ?? localeRead(h)?.locale
 
 		if (props.loading === true) {
-			return h.view.style(s.root).prop("accessibilityState", { busy: true }).prop("importantForAccessibility", "no-hide-descendants").children(
+			return h.view.style(s.root).prop("accessibilityState", a11yState({ busy: true })).prop("importantForAccessibility", "no-hide-descendants").children(
 				h.view.style(s.skeletonTitle),
 				[0, 1, 2, 3].map((i) => h.view.key(String(i)).style({ ...s.skeleton, width: `${90 - i * 12}%` as const })),
 			)
@@ -221,7 +222,7 @@ export const Detail = Native.component({
 					.prop("role", toggle ? "switch" : pressable ? "button" : undefined)
 					.prop("accessibilityLabel", `${property.label}: ${text === "" ? none : text}`)
 					.prop("accessibilityHint", locked)
-					.prop("accessibilityState", { busy: busy(property.key), ...(toggle ? { checked: value === true } : {}), ...(pressable ? {} : { disabled: true }) })
+					.prop("accessibilityState", a11yState({ busy: busy(property.key), ...(toggle ? { checked: value === true } : {}), ...(pressable ? {} : { disabled: true }) }))
 					.prop("testID", `detail-${property.key}`)
 					.children(
 						h.text.style(s.label).prop("numberOfLines", 1).children(property.label),
@@ -262,7 +263,7 @@ export const Detail = Native.component({
 								.style(s.option)
 								.prop("role", many ? "checkbox" : "radio")
 								.prop("accessibilityLabel", o.label)
-								.prop("accessibilityState", { checked: o.checked === true })
+								.prop("accessibilityState", a11yState({ checked: o.checked === true }))
 								.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label), o.checked === true && Icon(h, "check", { size: 18, color: theme.color.accent })),
 						),
 					),

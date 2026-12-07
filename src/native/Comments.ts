@@ -13,6 +13,7 @@ import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { Reactions } from "./Reactions.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { CommentsEvents, CommentsProps } from "../Comments.core.ts"
 
@@ -142,7 +143,7 @@ export const Comments = Native.component(CommentsLogic).make({
 				.key(comment.id)
 				.style({ ...s.comment, ...(saving && changed.body === null ? s.commentPending : {}) })
 				.prop("accessibilityLabel", t(h, "comments.nameSComment", { name: comment.actor.name }))
-				.prop("accessibilityState", { busy: saving })
+				.prop("accessibilityState", a11yState({ busy: saving }))
 				.prop("testID", `comment-${comment.id}`)
 				.children(
 					mark(comment.actor),
@@ -271,7 +272,7 @@ export const Comments = Native.component(CommentsLogic).make({
 		}
 
 		const pendingView = (p: { readonly request: string; readonly body: string }) =>
-			h.view.key(p.request).style({ ...s.comment, ...s.commentPending }).prop("accessibilityLabel", t(h, "comments.posting")).prop("accessibilityState", { busy: true }).children(
+			h.view.key(p.request).style({ ...s.comment, ...s.commentPending }).prop("accessibilityLabel", t(h, "comments.posting")).prop("accessibilityState", a11yState({ busy: true })).children(
 				mark(props.me),
 				h.view.style(s.main).children(
 					h.view.style(s.head).children(h.text.style(s.name).children(props.me.name), h.text.style(s.meta).children(t(h, "comments.posting2"))),

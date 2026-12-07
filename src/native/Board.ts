@@ -16,6 +16,7 @@ import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Skeleton } from "./Skeleton.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { BoardCardProperty, BoardEvents, BoardProps } from "../Board.core.ts"
 
@@ -367,7 +368,7 @@ export const Board = Native.component({
 							.style(s.option)
 							.prop("role", "radio")
 							.prop("accessibilityLabel", c.group.label)
-							.prop("accessibilityState", { checked })
+							.prop("accessibilityState", a11yState({ checked }))
 							.children(
 								c.group.glyph !== undefined && GlyphView(h, c.group.glyph),
 								h.text.style(s.optionText).children(c.group.label),

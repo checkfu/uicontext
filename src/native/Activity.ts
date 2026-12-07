@@ -24,6 +24,7 @@ import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { Skeleton } from "./Skeleton.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels(activityLabels)
 
@@ -77,7 +78,7 @@ export const Activity = Native.component({
 		const s = styles(theme)
 		const locale = props.locale ?? localeRead(h)?.locale
 		if (props.loading === true) {
-			return h.view.style(s.root).prop("accessibilityLabel", props.label).prop("accessibilityState", { busy: true }).children(
+			return h.view.style(s.root).prop("accessibilityLabel", props.label).prop("accessibilityState", a11yState({ busy: true })).children(
 				...[0, 1, 2].map((i) => h.view.key(String(i)).children(Skeleton(h, { lines: 2 }))),
 			)
 		}

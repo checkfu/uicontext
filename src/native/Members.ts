@@ -30,6 +30,7 @@ import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Skeleton, SkeletonGroup } from "./Skeleton.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { Member, MemberRole, MembersEvents, MembersProps, PendingInvitation } from "../Members.core.ts"
 
@@ -153,7 +154,7 @@ export const Members = Native.component(MembersLogic, {
 			return h.view
 				.key(p.id)
 				.style({ ...s.row, ...(index === 0 ? s.first : {}), ...(busy ? s.busy : {}) })
-				.prop("accessibilityState", { busy })
+				.prop("accessibilityState", a11yState({ busy }))
 				.prop("testID", `member-${p.id}`)
 				.children(
 					h.view.style(s.line).children(
@@ -251,7 +252,7 @@ export const Members = Native.component(MembersLogic, {
 						return h.view
 							.key(inv.id)
 							.style({ ...s.row, ...(index === 0 ? s.first : {}), ...(busy ? s.busy : {}) })
-							.prop("accessibilityState", { busy })
+							.prop("accessibilityState", a11yState({ busy }))
 							.children(
 								h.view.style(s.line).children(
 									h.view.style(s.invitee).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.inviteeText).children("@")),
@@ -343,7 +344,7 @@ export const Members = Native.component(MembersLogic, {
 						.style(s.option)
 						.prop("role", "radio")
 						.prop("accessibilityLabel", r.label)
-						.prop("accessibilityState", { checked })
+						.prop("accessibilityState", a11yState({ checked }))
 						.children(
 							h.view.style(s.optionText).children(
 								h.text.style(s.optionLabel).children(r.label),

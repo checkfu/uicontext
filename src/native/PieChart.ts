@@ -10,6 +10,7 @@ import { Button } from "./Button.ts"
 import { swatchStyle } from "./Chart.ts"
 import { Drawing, Shape } from "./Icon.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...pieChartLabels, ...frameLabels })
 
@@ -135,7 +136,7 @@ export const PieChart = <M>(h: Native.H<M>, options: PieChartOptions<M>) => {
 			.style(style)
 			.prop("role", "button")
 			.prop("accessibilityLabel", `${d.label}, ${value}`)
-			.prop("accessibilityState", { selected: active?.id === d.id })
+			.prop("accessibilityState", a11yState({ selected: active?.id === d.id }))
 			.children(...inner)
 	})
 	return root.children(

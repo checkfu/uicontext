@@ -5,6 +5,7 @@ import { Button } from "./Button.ts"
 import { Icon, PathIcon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // Menu on a phone: a button that opens its entries in a sheet from the bottom, where a thumb reaches
 // them. Actions close it; checkbox and radio items leave it open to pick again; a submenu takes the
@@ -64,7 +65,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 			.prop("role", o.role)
 			.prop("accessibilityLabel", o.label)
 			.prop("accessibilityHint", o.description)
-			.prop("accessibilityState", { disabled: o.disabled === true, ...(o.checked === undefined ? {} : { checked: o.checked }) })
+			.prop("accessibilityState", a11yState({ disabled: o.disabled === true, ...(o.checked === undefined ? {} : { checked: o.checked }) }))
 			.children(
 				gutter && h.view.style(s.gutter).children(o.checked === true && Icon(h, "check", { size: 18, color: t.color.accent })),
 				h.view.style(s.text).children(

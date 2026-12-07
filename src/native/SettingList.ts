@@ -6,6 +6,7 @@ import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { SettingItem, SettingListEvents, SettingListProps } from "../SettingList.core.ts"
 
@@ -108,7 +109,7 @@ export const SettingList = Native.component(SettingListLogic).make({
 							.style(s.option)
 							.prop("role", "radio")
 							.prop("accessibilityLabel", o.label)
-							.prop("accessibilityState", { checked })
+							.prop("accessibilityState", a11yState({ checked }))
 							.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(o.label), checked && Icon(h, "check", { size: 18, color: theme.color.accent }))
 					}),
 				),

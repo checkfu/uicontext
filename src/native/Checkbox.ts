@@ -2,6 +2,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { PathIcon } from "./Icon.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 // Checkbox on a phone: a box with a tick, or a dash while some of what it stands for is ticked,
 // beside its label. The whole row takes the press. The caller owns the value: pass `checked`,
@@ -79,7 +80,7 @@ export const Checkbox = <M>(h: Native.H<M>, options: CheckboxOptions<M>) => {
 		.prop("role", "checkbox")
 		.prop("accessibilityLabel", name === undefined || options.required !== true ? name : `${name}, required`)
 		.prop("accessibilityHint", options.description)
-		.prop("accessibilityState", { checked: mixed ? "mixed" : options.checked, ...(disabled ? { disabled: true } : {}) })
+		.prop("accessibilityState", a11yState({ checked: mixed ? "mixed" : options.checked, ...(disabled ? { disabled: true } : {}) }))
 		.prop("testID", options.testID)
 		.children(
 			box,

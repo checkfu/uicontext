@@ -12,6 +12,7 @@ import { problemOf, slotsOf, TimePickerEvents, TimePickerProps } from "../TimePi
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 const { t } = labels({ ...timePickerLabels, ...segmentFieldLabels })
 
@@ -123,7 +124,7 @@ export const TimePicker = Native.component({
 				.style({ ...s.row, ...(on ? s.rowPicked : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", label)
-				.prop("accessibilityState", { selected: on })
+				.prop("accessibilityState", a11yState({ selected: on }))
 				.children(h.text.style({ ...s.rowText, ...(on ? s.rowTextPicked : {}) }).children(label), on && Icon(h, "check", 16))
 		}
 		return h.view.style({ ...s.root, ...(props.disabled === true ? s.disabled : {}) }).children(

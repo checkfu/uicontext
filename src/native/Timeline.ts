@@ -33,6 +33,7 @@ import { GlyphView } from "./Glyph.ts"
 import { PathIcon } from "./Icon.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { TimelineDependency, TimelineEvents, TimelineMilestone, TimelineProps } from "../Timeline.core.ts"
 
@@ -257,7 +258,7 @@ export const Timeline = Native.component({
 					.prop("role", "button")
 					.prop("accessibilityLabel", said)
 					.prop("accessibilityHint", locked)
-					.prop("accessibilityState", { busy: shown.includes("Pending"), disabled: locked !== undefined })
+					.prop("accessibilityState", a11yState({ busy: shown.includes("Pending"), disabled: locked !== undefined }))
 					.prop("accessibilityActions", actions)
 					.prop("testID", `bar-${item.id}`)
 					.children(dragging && h.text.style(s.barText).prop("numberOfLines", 1).children(t(h, "timeline.fmtToFmt", { fmt: fmt(span.start), fmt2: fmt(span.end) })))

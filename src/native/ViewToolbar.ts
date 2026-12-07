@@ -32,6 +32,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { ViewToolbarEvents, ViewToolbarProps } from "../ViewToolbar.core.ts"
 
@@ -198,7 +199,7 @@ export const ViewToolbar = Native.component({
 				.style(s.option)
 				.prop("role", "radio")
 				.prop("accessibilityLabel", label)
-				.prop("accessibilityState", { checked })
+				.prop("accessibilityState", a11yState({ checked }))
 				.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(label), checked && Icon(h, "check", { size: 18, color: theme.color.accent }))
 
 		const viewRow =
