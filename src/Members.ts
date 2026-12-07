@@ -3,8 +3,26 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Member as DomainMember } from "./domain/Actor.ts"
-import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
+import { pendingOf, refusalOf } from "./domain/Outcome.ts"
+import {
+	emailOf,
+	filterMembers,
+	invitationOf,
+	invitationProblem,
+	invitingOf,
+	inviteRoleOf,
+	type Member,
+	MembersLogic,
+	MembersMessageFields,
+	type MembersModel,
+	type MembersProps,
+	PAGE,
+	personOf,
+	removeProblem,
+	roleLabel,
+	roleProblem,
+	SEARCH_FROM,
+} from "./Members.core.ts"
 import { buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
@@ -14,8 +32,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { countLabel, labels } from "./Locale.ts"
 import { membersLabels } from "./locale/en/members.ts"
+
+export { filterMembers, Member, MemberRole, MembersEvents, MembersProps, PendingInvitation } from "./Members.core.ts"
 
 const { t } = labels(membersLabels)
 
@@ -24,130 +44,16 @@ const { t } = labels(membersLabels)
 // Keep / Remove confirm) where the viewer may; invitations still waiting, with Resend and Revoke; and
 // an invite form, an optional email and a role, that asks for a link. The app makes the link (each
 // app has its own endpoint) and passes it back to be shown once, with Copy. Every change is a request.
+// The rules live in ./Members.core.ts, shared with the phone's view.
 
-/** A workspace member (the domain's Member: an Actor with an email and a role code; `roles` gives its label). */
-export const Member = Schema.Struct({
-	...DomainMember.fields,
-	/** no longer here: dimmed, with this word ("Removed", "Deactivated") */
-	gone: Schema.optional(Schema.String),
-})
-export type Member = typeof Member.Type
-
-export const MemberRole = Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	/** what it may do, under the select */
-	description: Schema.optional(Schema.String),
-})
-export type MemberRole = typeof MemberRole.Type
-
-/** An invitation nobody has accepted yet. */
-export const PendingInvitation = Schema.Struct({
-	id: Schema.String,
-	/** who it was sent to; absent for a link anyone can use */
-	email: Schema.optional(Schema.String),
-	/** the role code it gives */
-	role: Schema.String,
-	/** when it was sent, formatted by the app: "Sent Nov 28 by Ben" */
-	sent: Schema.optional(Schema.String),
-	/** the link no longer works; Resend makes a new one */
-	expired: Schema.optional(Schema.Boolean),
-})
-export type PendingInvitation = typeof PendingInvitation.Type
-
-/** Show the search field above this many people. */
-const SEARCH_FROM = 8
-/** People shown at once; "Show more" adds this many. */
-const PAGE = 50
-
-export const MembersProps = Schema.Struct({
-	/** null while loading */
-	people: Schema.NullOr(Schema.Array(Member)),
-	/** every role code people may have, with its label */
-	roles: Schema.Array(MemberRole),
-	/** the signed-in person's id: "(you)", and never removable from here */
-	me: Schema.optional(Schema.String),
-	/** people whose role the viewer may change */
-	editable: Schema.optional(Schema.Array(Schema.String)),
-	/** people the viewer may remove */
-	removable: Schema.optional(Schema.Array(Schema.String)),
-	/** said in the remove confirm: "Their automations and connections go to you." */
-	removeNote: Schema.optional(Schema.String),
-	/** invitations nobody has accepted yet; Resend and Revoke show when `invite` is given */
-	invitations: Schema.optional(Schema.Array(PendingInvitation)),
-	/** the invite form; absent when the viewer can't invite */
-	invite: Schema.optional(
-		Schema.Struct({
-			/** the roles an invitation may give (role codes), first is the default */
-			roles: Schema.Array(Schema.String),
-			/** a sentence about invitations: "A link works once, for a week." */
-			note: Schema.optional(Schema.String),
-		}),
-	),
-	/** the link the app made for the last invitation, shown once */
-	invitation: Schema.optional(Schema.NullOr(Schema.Redacted(Schema.String))),
-	/**
-	 * the app's answer to the last request: its id is "invite" for `RequestedInvite`, the person's id
-	 * for `RequestedRole` and `RequestedRemove`, and the invitation's id for `RequestedResend` and
-	 * `RequestedRevoke`. Pending marks that row busy; a refusal shows its reason.
-	 */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-	/** the id agents know this list by; `members` by default */
-	agentId: Schema.optional(Schema.String),
-})
-export type MembersProps = typeof MembersProps.Type
-
-/** An invitation link is being made. */
-const invitingOf = (props: MembersProps) => pendingOf(props.outcome) === "invite"
-
-const MembersModel = Schema.Struct({
-	email: Schema.String,
-	/** the email the last invitation went to; the field empties once the app accepts it */
-	sent: Schema.NullOr(Schema.String),
-	role: Schema.NullOr(Schema.String),
-	removing: Schema.NullOr(Schema.String),
-	copied: Schema.NullOr(Schema.Boolean),
-	/** the search text over people */
-	query: Schema.String,
-	/** how many matching people are shown */
-	shown: Schema.Number,
-})
-type MembersModel = typeof MembersModel.Type
-
-/** The invite field's text: empty once the invitation it holds is accepted, ready for the next one. */
-const emailOf = (props: MembersProps, model: MembersModel) =>
-	props.outcome?._tag === "Accepted" && props.outcome.request === "invite" && model.email === model.sent ? "" : model.email
-
-export const MembersMessage = UiSchema.TaggedEnum({
-	UpdatedEmail: { email: Schema.String },
-	PickedInviteRole: { role: Schema.String },
-	SubmittedInvite: {},
-	PickedRole: { person: Schema.String, role: Schema.String },
-	ClickedRemove: { person: Schema.String },
+/** Keep and Escape in the remove confirm: the browser's own, since they move focus back to Remove. */
+const MembersBrowserFields = {
 	ClickedKeep: {},
 	PressedConfirmKey: { key: Schema.String },
-	ConfirmedRemove: { person: Schema.String },
-	ClickedCopy: {},
-	CompletedCopy: { ok: Schema.Boolean },
-	UpdatedQuery: { query: Schema.String },
-	ClickedClearQuery: {},
-	ClickedShowMore: {},
-	ClickedResend: { invitation: Schema.String },
-	ClickedRevoke: { invitation: Schema.String },
-})
+} as const
+const MembersBrowserMessage = UiSchema.TaggedEnum(MembersBrowserFields)
 
-export const MembersEvents = UiSchema.TaggedEnum({
-	/** invite someone by email with a role */
-	RequestedInvite: { email: Schema.String, role: Schema.String },
-	/** change a member's role */
-	RequestedRole: { person: Schema.String, role: Schema.String },
-	/** remove a member from the workspace, after the person confirmed */
-	RequestedRemove: { person: Schema.String },
-	/** send a pending invitation again, with a fresh link */
-	RequestedResend: { invitation: Schema.String },
-	/** cancel a pending invitation: its link stops working */
-	RequestedRevoke: { invitation: Schema.String },
-})
+export const MembersMessage = UiSchema.TaggedEnum({ ...MembersMessageFields, ...MembersBrowserFields })
 
 const CopyLink = Command.make("Members.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
 	Effect.tryPromise({ try: () => navigator.clipboard.writeText(Redacted.value(text)), catch: () => "unavailable" as const }).pipe(
@@ -159,46 +65,6 @@ const CopyLink = Command.make("Members.copy", { args: { text: Schema.Redacted(Sc
 const KeepButton = Html.ref("Members.keep", "button")
 const RemoveButton = Html.ref("Members.remove", "button")
 const silent = () => Component.noop
-
-const personOf = (props: MembersProps, id: string) => props.people?.find((p) => p.id === id)
-const invitationOf = (props: MembersProps, id: string) => props.invitations?.find((i) => i.id === id)
-const roleLabel = (props: MembersProps, role: string) => props.roles.find((r) => r.value === role)?.label ?? role
-const inviteRoleOf = (props: MembersProps, model: MembersModel) =>
-	model.role !== null && props.invite?.roles.includes(model.role) === true ? model.role : (props.invite?.roles[0] ?? "")
-
-/** The people a search leaves: every word in the name, email or role. */
-export const filterMembers = (
-	people: ReadonlyArray<Member>,
-	roles: ReadonlyArray<MemberRole>,
-	query: string,
-): ReadonlyArray<Member> => {
-	const words = query.trim().toLocaleLowerCase().split(/\s+/u).filter((w) => w !== "")
-	if (words.length === 0) return people
-	return people.filter((p) => {
-		const text = [p.name, p.email, roles.find((r) => r.value === p.role)?.label ?? p.role].join(" ").toLocaleLowerCase()
-		return words.every((w) => text.includes(w))
-	})
-}
-
-const roleProblem = (props: MembersProps, person: string, role: string) => {
-	const found = personOf(props, person)
-	if (found === undefined) return `There's no one with id ${person}.`
-	if (props.editable?.includes(person) !== true) return `You can't change ${found.name}'s role here.`
-	if (!props.roles.some((r) => r.value === role)) return `There's no role ${role}.`
-	return undefined
-}
-
-const removeProblem = (props: MembersProps, person: string) => {
-	const found = personOf(props, person)
-	if (found === undefined) return `There's no one with id ${person}.`
-	if (person === props.me || props.removable?.includes(person) !== true) return `You can't remove ${found.name} here.`
-	return undefined
-}
-
-const invitationProblem = (props: MembersProps, id: string) => {
-	if (props.invite === undefined) return "You can't manage invitations here."
-	return invitationOf(props, id) === undefined ? `There's no pending invitation ${id}.` : undefined
-}
 
 const MembersAgent = Agent.contract({
 	component: "Members",
@@ -391,34 +257,10 @@ const styles = stylex.create({
 
 })
 
-export const Members = Html.component({
-	name: "Members",
-	props: MembersProps,
-	model: MembersModel,
-	message: MembersMessage,
-	events: MembersEvents,
-	reads: { locale: localeSource },
-	restore: (model) => ({ ...model, removing: null, copied: null }),
-}).make({
-	init: () => ({ email: "", sent: null, role: null, removing: null, copied: null, query: "", shown: PAGE }),
+export const Members = Html.component(MembersLogic, { message: MembersBrowserMessage }).make({
 	subscriptions: ($) => [MembersAgent($)],
 	update: {
-		UpdatedEmail: ($, { email }) => $.evolve({ email, sent: null }),
-		PickedInviteRole: ($, { role }) => ($.props.invite?.roles.includes(role) === true ? $.evolve({ role }) : $.model),
-		SubmittedInvite: ($) =>
-			$.props.invite === undefined || invitingOf($.props)
-				? $.model
-				: $.evolve({ copied: null, email: emailOf($.props, $.model), sent: emailOf($.props, $.model) }).emit(
-						MembersEvents.RequestedInvite({ email: emailOf($.props, $.model).trim(), role: inviteRoleOf($.props, $.model) }),
-					),
-		PickedRole: ($, { person, role }) =>
-			roleProblem($.props, person, role) === undefined && personOf($.props, person)?.role !== role && pendingOf($.props.outcome) !== person
-				? $.emit(MembersEvents.RequestedRole({ person, role }))
-				: $.model,
-		ClickedRemove: ($, { person }) =>
-			removeProblem($.props, person) === undefined && pendingOf($.props.outcome) !== person
-				? $.evolve({ removing: person }).run(HtmlCommand.focus(KeepButton.at(person), silent))
-				: $.model,
+		ClickedRemove: ($, { person }) => ($.model.removing === person ? $.run(HtmlCommand.focus(KeepButton.at(person), silent)) : $.model),
 		ClickedKeep: ($) => {
 			const person = $.model.removing
 			return person === null ? $.model : $.evolve({ removing: null }).run(HtmlCommand.focus(RemoveButton.at(person), silent))
@@ -429,26 +271,10 @@ export const Members = Html.component({
 				? $.model
 				: $.evolve({ removing: null }).run(HtmlCommand.focus(RemoveButton.at(person), silent))
 		},
-		ConfirmedRemove: ($, { person }) =>
-			removeProblem($.props, person) === undefined
-				? $.evolve({ removing: null }).emit(MembersEvents.RequestedRemove({ person }))
-				: $.evolve({ removing: null }),
 		ClickedCopy: ($) =>
 			$.props.invitation === undefined || $.props.invitation === null
 				? $.model
 				: $.run(CopyLink.make({ text: $.props.invitation })),
-		CompletedCopy: ($, { ok }) => $.evolve({ copied: ok }),
-		UpdatedQuery: ($, { query }) => $.evolve({ query, shown: PAGE }),
-		ClickedClearQuery: ($) => $.evolve({ query: "", shown: PAGE }),
-		ClickedShowMore: ($) => $.evolve({ shown: (n) => n + PAGE }),
-		ClickedResend: ($, { invitation }) =>
-			invitationProblem($.props, invitation) === undefined && pendingOf($.props.outcome) !== invitation
-				? $.emit(MembersEvents.RequestedResend({ invitation }))
-				: $.model,
-		ClickedRevoke: ($, { invitation }) =>
-			invitationProblem($.props, invitation) === undefined && pendingOf($.props.outcome) !== invitation
-				? $.emit(MembersEvents.RequestedRevoke({ invitation }))
-				: $.model,
 	},
 	view: (h, model) => {
 		const props = h.props

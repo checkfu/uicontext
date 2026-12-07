@@ -57,6 +57,8 @@ describe("native parity", () => {
 				max: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
 				unavailable: /\brulesOf\(props\b/u,
 				step: /\bslotsOf\(props\b/u,
+				// who may be removed is the core's rule
+				removable: /\bremoveProblem\(props\b/u,
 				// the composer's typeahead reads what "@", "#", ":" and "/" offer
 				mentionables: /\btypeahead\(model, props\)/u,
 				paths: /\btypeahead\(model, props\)/u,

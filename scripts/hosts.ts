@@ -70,6 +70,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	members: {
+		title: "Members",
+		core: "src/Members.core.ts",
+		views: { native: ["src/native/Members.ts"] },
+		props: "MembersProps",
+		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
+	},
 	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
 	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },

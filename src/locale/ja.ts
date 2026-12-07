@@ -1781,6 +1781,7 @@ export const ja: Translation = {
 	"members.saving": "保存中…",
 	"members.searchPeople": "メンバーを検索",
 	"members.sendInvitation": "招待を送信",
+	"members.shareLink": "リンクを共有",
 	"members.showMinMoreOf": "さらに {min} 件を表示（全 {value} 件）",
 	"memory.approve": "承認",
 	"memory.approveText": "承認：{text}",

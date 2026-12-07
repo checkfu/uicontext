@@ -31,5 +31,6 @@ export const membersLabels = {
 	"members.saving": "Saving…",
 	"members.searchPeople": "Search people",
 	"members.sendInvitation": "Send invitation",
+	"members.shareLink": "Share link",
 	"members.showMinMoreOf": "Show {min} more of {value}",
 } as const

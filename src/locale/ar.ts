@@ -2070,6 +2070,7 @@ export const ar: Translation = {
 	"members.saving": "جارٍ الحفظ…",
 	"members.searchPeople": "البحث عن أشخاص",
 	"members.sendInvitation": "إرسال الدعوة",
+	"members.shareLink": "مشاركة الرابط",
 	"members.showMinMoreOf": "إظهار {min} أخرى من {value}",
 	"memory.approve": "موافقة",
 	"memory.approveText": "موافقة: {text}",

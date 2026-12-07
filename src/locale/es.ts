@@ -1781,6 +1781,7 @@ export const es: Translation = {
 	"members.saving": "Guardando…",
 	"members.searchPeople": "Buscar personas",
 	"members.sendInvitation": "Enviar invitación",
+	"members.shareLink": "Compartir enlace",
 	"members.showMinMoreOf": "Mostrar {min} más de {value}",
 	"memory.approve": "Aprobar",
 	"memory.approveText": "Aprobar: {text}",
