@@ -112,7 +112,7 @@ describe("bot console on a phone", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
-				yield* play.expect(role("heading", { name: "Needs input · 3" })).toExist()
+				yield* play.expect(role("heading", { name: "Needs input · 4" })).toExist()
 				yield* play.fire(Locator.testId("waiting-mae-refund"), "press", press)
 				const card = Locator.testId("approval-mae-refund")
 				yield* play.expect(role("heading", { name: "Reply to Dana Whitfield" })).toExist()
@@ -120,6 +120,14 @@ describe("bot console on a phone", () => {
 				yield* play.expect(role("button", { name: "Refund & send" }).pipe(Locator.inside(card))).toBeAbsent()
 				yield* play.expect(Locator.text("Refund & send · Bea Navarro").pipe(Locator.inside(card))).toExist()
 
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Needs input · 3" })).toExist()
+				// a question answers in place too
+				yield* play.fire(Locator.testId("waiting-wren-cafes"), "press", press)
+				const question = Locator.testId("ask-wren-cafes")
+				yield* play.fire(role("checkbox", { name: /^Harbor & Pine/u }).pipe(Locator.inside(question)), "press", press)
+				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(question)), "press", press)
+				yield* play.expect(role("checkbox", { name: /^Harbor & Pine/u }).pipe(Locator.inside(question))).toBeAbsent()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Needs input · 2" })).toExist()
 				yield* play.fire(role("tab", { name: /^Routines/u }), "press", press)

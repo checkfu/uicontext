@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Outcome } from "../../../domain/Outcome.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Approval } from "../../../Approval.ts"
+import { Ask } from "../../../Ask.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../Messaging.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
@@ -10,7 +11,7 @@ import { Thinking } from "../../../Stream.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
+import { type Bot, type Entry, questionProps, type Report, timeZone } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
@@ -62,6 +63,7 @@ type Block =
 	| { readonly _tag: "Theirs"; readonly key: string; readonly from: string; readonly entries: ReadonlyArray<Reply> }
 	| { readonly _tag: "Event"; readonly key: string; readonly entry: Extract<Entry, { _tag: "Event" }> }
 	| { readonly _tag: "Action"; readonly key: string; readonly entry: Extract<Entry, { _tag: "Action" }> }
+	| { readonly _tag: "Question"; readonly key: string; readonly entry: Extract<Entry, { _tag: "Question" }> }
 
 /** Entries as blocks: a run from one speaker becomes one group, with a divider after an hour's quiet. */
 export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> => {
@@ -79,6 +81,7 @@ export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> =>
 			if (prev?._tag === "Theirs" && prev.from === entry.from) blocks[blocks.length - 1] = { ...prev, entries: [...prev.entries, entry] }
 			else blocks.push({ _tag: "Theirs", key: entry.id, from: entry.from, entries: [entry] })
 		} else if (entry._tag === "Event") blocks.push({ _tag: "Event", key: entry.id, entry })
+		else if (entry._tag === "Question") blocks.push({ _tag: "Question", key: entry.id, entry })
 		else blocks.push({ _tag: "Action", key: entry.id, entry })
 	}
 	return blocks
@@ -158,6 +161,18 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 					text: entry.text, icon: entry.icon,
 					...(entry.subject === undefined ? {} : { subject: entry.subject }),
 					...(href === undefined ? {} : { href }),
+				}))
+			}
+			case "Question": {
+				const { entry } = block
+				const bot = botOf(entry.from)
+				return h.li.key(block.key).attrs({ id: entryDomId(entry.id), "data-anchor": "", ...sx(styles.item, styles.card) }).children(Ask(h, {
+					key: entry.id,
+					props: {
+						...questionProps(entry, bot),
+						can: options.answer === undefined ? [] : ["answer"], outcome: options.outcomes[entry.id] ?? null,
+					},
+					onEmit: { RequestedAnswer: ({ value }) => options.answer?.(entry.id, value) },
 				}))
 			}
 			case "Action": {

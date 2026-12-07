@@ -6,13 +6,14 @@ import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { Approval } from "../../../../native/Approval.ts"
+import { Ask } from "../../../../native/Ask.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { type Bot, type Entry, mentionedIn, timeZone } from "../../domain/Bot.ts"
+import { type Bot, type Entry, mentionedIn, questionProps, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -20,8 +21,8 @@ import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
 
 // A bot's conversation on a phone: your messages on the end side, the bot's replies and what it
-// did across the screen, and the composer under them. A card that waits on your OK answers in
-// place; a reply's report opens over the conversation. Memory and Skills open from the top.
+// did across the screen, and the composer under them. A card that waits on your OK, or a question
+// the bot asks, answers in place; a reply's report opens over the conversation. Memory and Skills open from the top.
 
 const BotScreenMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -126,6 +127,18 @@ export const BotScreen = Native.component({
 					)
 				case "Event":
 					return h.view.key(e.id).children(h.text.style(s.event).children(`${e.text}${e.subject === undefined ? "" : ` ${e.subject}`}`))
+				case "Question": {
+					const refused = model.refused[e.id]
+					return h.view.key(e.id).children(Ask(h, {
+						key: e.id,
+						props: {
+							...questionProps(e, bots.find((b) => b.id === e.from)),
+							can: ["answer"],
+							outcome: model.answering.includes(e.id) ? { _tag: "Pending", request: e.id } : refused === undefined ? null : { _tag: "Refused", request: e.id, reason: refused },
+						},
+						onEmit: only({ RequestedAnswer: ({ value }) => BotScreenMessage.PressedChoice({ entry: e.id, choice: value }) }),
+					}))
+				}
 				case "Action": {
 					const refused = model.refused[e.id]
 					return h.view.key(e.id).children(Approval(h, {

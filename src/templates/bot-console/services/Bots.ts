@@ -3,7 +3,7 @@ import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
 	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type MemoryEntry, parseSchedule, type Report, type Routine,
-	routineName, type Screen, type Session, type Skill, slugOf,
+	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
@@ -45,6 +45,13 @@ interface Card {
 	readonly fields: ReadonlyArray<typeof ApprovalField.Type>
 	readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string; readonly primary?: boolean; readonly dismiss?: boolean }>
 	readonly then: Readonly<Record<string, FollowUp>>
+}
+
+/** What a bot does with the answer to its question: says what it heard, by the options' labels. */
+const heard = (question: Extract<Entry, { _tag: "Question" }>, answer: string): FollowUp => {
+	const words = answer.split(", ").map((v) => question.options?.find((o) => o.value === v)?.label ?? v)
+	const list = words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`
+	return { doing: ["Noting your answer"], reply: `Got it: ${list}. I'll go from there.`, status: `Going with ${list}.` }
 }
 
 /** What each seeded card does next, by choice. */
@@ -361,7 +368,8 @@ export class Bots extends Context.Service<Bots, {
 
 		/** What happens after the person answers a card. */
 		const followUp = (bot: string, entry: string, choice: string) => Effect.gen(function* () {
-			const next = follow.get(entry)?.[choice]
+			const asked = (yield* read).sessions[bot]?.entries.find((e) => e.id === entry)
+			const next = follow.get(entry)?.[choice] ?? (asked?._tag === "Question" ? heard(asked, choice) : undefined)
 			const reply = yield* startReply(bot)
 			if (next === undefined) {
 				yield* say(bot, reply, "Done.")
@@ -439,7 +447,7 @@ export class Bots extends Context.Service<Bots, {
 			reports: live(SubscriptionRef.changes(state).pipe(Stream.map((s) => s.reports), Stream.changes, Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))))),
 			waiting: live(SubscriptionRef.changes(state).pipe(
 				Stream.map((s) => s.bots.flatMap((b) => (s.sessions[b.id]?.entries ?? []).flatMap((e): ReadonlyArray<Waiting> =>
-					e._tag === "Action" && e.state._tag === "Pending" ? [{ bot: b.id, entry: e.id, title: e.title, at: e.at }] : []))),
+					waitsOnPerson(e) && (e._tag === "Action" || e._tag === "Question") ? [{ bot: b.id, entry: e.id, title: e._tag === "Action" ? e.title : e.question, at: e.at }] : []))),
 				Stream.changesWith((a, b) => a.length === b.length && a.every((x, i) => x.entry === b[i]?.entry)),
 			)),
 			markReportRead: (report) => update((s) => (s.reports.some((r) => r.id === report && !r.read) ? { ...s, reports: s.reports.map((r) => (r.id === report ? { ...r, read: true } : r)) } : s)),
@@ -513,11 +521,13 @@ export class Bots extends Context.Service<Bots, {
 			answer: (bot, entry, choice) => roundTrip(Effect.gen(function* () {
 				const s = yield* read
 				const target = s.sessions[bot]?.entries.find((e) => e.id === entry)
-				if (target === undefined || target._tag !== "Action") return yield* new BotRefused({ reason: "This card is gone. It may have been answered elsewhere." })
-				if (target.state._tag !== "Pending") return yield* new BotRefused({ reason: "This was already answered." })
+				if (target === undefined || (target._tag !== "Action" && target._tag !== "Question")) return yield* new BotRefused({ reason: "This card is gone. It may have been answered elsewhere." })
+				if (!waitsOnPerson(target)) return yield* new BotRefused({ reason: target._tag === "Question" && target.closed !== undefined ? target.closed : "This was already answered." })
+				if (target._tag === "Question" && choice.trim() === "") return yield* new BotRefused({ reason: "Write an answer first." })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: "Wait for the current reply to finish." })
 				const at = yield* now
-				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "bea", name: "Bea Navarro", kind: "person" } } } : e))
+				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: me.id, name: me.name, kind: "person" } } }
+					: e._tag === "Question" ? { ...e, answer: choice.trim() } : e))
 				// running before the work starts, so a watcher never sees the card answered and the bot idle
 				yield* patchSession(bot, (x) => ({ ...x, running: true }))
 				runs.set(bot, yield* Effect.forkDetach(followUp(bot, entry, choice)))

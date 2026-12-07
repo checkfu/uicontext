@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
 import { ComputerControl, ComputerState } from "../../../domain/Computer.ts"
 import { MemoryEntry } from "../../../domain/Memory.ts"
+import { AskInput, AskOption } from "../../../domain/Question.ts"
 import { Persona, personaFor, PersonaState } from "../../../domain/Persona.ts"
 import { RoutineResult } from "../../../domain/Routine.ts"
 import { nextRun, Schedule, scheduleSentence } from "../../../domain/Schedule.ts"
@@ -110,6 +111,25 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 		routine: Schema.optional(Schema.String),
 		bot: Schema.optional(Schema.String),
 	}),
+	/** the bot needs an answer to go on, and waits */
+	Schema.TaggedStruct("Question", {
+		id: Schema.String,
+		from: Schema.String,
+		at: Schema.String,
+		question: Schema.String,
+		/** why it asks, or what it will do with the answer */
+		detail: Schema.optional(Schema.String),
+		/** choices to pick from; without them, the person types an answer */
+		options: Schema.optional(Schema.Array(AskOption)),
+		multiple: Schema.optional(Schema.Boolean),
+		/** with options: a typed answer is allowed too, under this label */
+		other: Schema.optional(Schema.String),
+		input: Schema.optional(AskInput),
+		/** the person's answer, once given: an option's value, values joined by ", ", or what they typed */
+		answer: Schema.optional(Schema.String),
+		/** the bot moved on without an answer, and why */
+		closed: Schema.optional(Schema.String),
+	}),
 	/** an action with outside impact, waiting on the person */
 	Schema.TaggedStruct("Action", {
 		id: Schema.String,
@@ -123,6 +143,24 @@ export const Entry = /* @__PURE__ */ Schema.Union([
 	}),
 ])
 export type Entry = typeof Entry.Type
+
+/** A card that waits on the person: an action to approve, or a question still open. */
+export const waitsOnPerson = (entry: Entry) =>
+	(entry._tag === "Action" && entry.state._tag === "Pending") || (entry._tag === "Question" && entry.answer === undefined && entry.closed === undefined)
+
+/** A question entry as the card's props, less who may answer and the outcome. */
+export const questionProps = (entry: Extract<Entry, { _tag: "Question" }>, bot: Bot | undefined) => ({
+	id: entry.id,
+	question: entry.question,
+	actor: { id: entry.from, name: bot?.name ?? "Bot", kind: "agent" as const },
+	...(entry.detail === undefined ? {} : { detail: entry.detail }),
+	...(entry.options === undefined ? {} : { options: entry.options }),
+	...(entry.multiple === undefined ? {} : { multiple: entry.multiple }),
+	...(entry.other === undefined ? {} : { other: entry.other }),
+	...(entry.input === undefined ? {} : { input: entry.input }),
+	...(entry.closed === undefined ? {} : { closed: entry.closed }),
+	answer: entry.answer === undefined ? null : { value: entry.answer, actor: me },
+})
 
 /** The bot's own computer. */
 export const Screen = /* @__PURE__ */ Schema.Struct({

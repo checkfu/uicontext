@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { Actor } from "./domain/Actor.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
+import { AskInput, AskOption } from "./domain/Question.ts"
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
 
@@ -10,31 +11,7 @@ import { themeSource } from "./theme/key.ts"
 // runs on any host. The browser draws it as a card with a form (./Ask.ts), a phone as a card with
 // options a thumb can reach (./native/Ask.ts).
 
-export const AskOption = /* @__PURE__ */ Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	/** a second line: what picking it means */
-	description: Schema.optional(Schema.String),
-})
-export type AskOption = typeof AskOption.Type
-
-/** What a typed answer must be. The card checks it before sending and says what's wrong. */
-export const AskInput = /* @__PURE__ */ Schema.Struct({
-	/** "long" is a multi-line text box; ⌘↵ (Ctrl+↵) sends it */
-	kind: Schema.optional(Schema.Literals(["text", "long", "number", "email", "url", "date"])),
-	placeholder: Schema.optional(Schema.String),
-	/** shown after a number: "USD", "minutes" */
-	unit: Schema.optional(Schema.String),
-	minLength: Schema.optional(Schema.Number),
-	maxLength: Schema.optional(Schema.Number),
-	/** for numbers, and for dates as YYYY-MM-DD */
-	min: Schema.optional(Schema.Union([Schema.Number, Schema.String])),
-	max: Schema.optional(Schema.Union([Schema.Number, Schema.String])),
-	/** a regular expression the whole answer must match, with `message` saying what's expected */
-	pattern: Schema.optional(Schema.String),
-	message: Schema.optional(Schema.String),
-})
-export type AskInput = typeof AskInput.Type
+export { AskInput, AskOption }
 
 export const AskProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the question, for agents and for the answer */
@@ -158,9 +135,9 @@ export const request = (props: AskProps, model: AskModel) => `${props.id}:${mode
 /** An option's label, for an answer given by value. */
 export const labelOf = (props: AskProps, value: string) => props.options?.find((o) => o.value === value)?.label ?? value
 
-/** The refusal of the latest answer, to show under the card. */
+/** The refusal of the latest answer, to show under the card: filed under that answer's request, or under the question's id. */
 export const refusalOf = (props: AskProps, model: AskModel) =>
-	props.outcome?._tag === "Refused" && props.outcome.request === `${props.id}:${model.sent}` ? props.outcome.reason : null
+	props.outcome?._tag === "Refused" && (props.outcome.request === `${props.id}:${model.sent}` || props.outcome.request === props.id) ? props.outcome.reason : null
 
 /** The answer as the person reads it: options by label, and whether to name who answered. */
 export const answerWords = (props: AskProps) => {

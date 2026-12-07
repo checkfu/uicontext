@@ -12,7 +12,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { labels } from "./Locale.ts"
 import { askLabels } from "./locale/en/ask.ts"
 import {
-	AskEvents, AskInput, AskLogic, AskMessage, type AskModel, AskOption, AskProps, askProblem, answered, canAnswer, hasOptions, kindOf, labelOf, open, ready, sending, typing,
+	AskEvents, AskInput, AskLogic, AskMessage, type AskModel, AskOption, AskProps, askProblem, answered, canAnswer, hasOptions, kindOf, labelOf, open, ready, refusalOf, sending, typing,
 } from "./Ask.core.ts"
 
 export { AskEvents, AskInput, AskMessage, AskOption, AskProps, askProblem }
@@ -188,7 +188,7 @@ export const Ask = /* @__PURE__ */ Html.component(AskLogic).make({
 		const props = h.props
 		const { question, options, answer, actor } = props
 		const busy = sending(props)
-		const refusal = props.outcome?._tag === "Refused" && props.outcome.request === `${props.id}:${model.sent}` ? props.outcome.reason : null
+		const refusal = refusalOf(props, model)
 		const errorId = `ask-${props.id}-error`
 		const problem = model.tried && typing(model, props) ? askProblem(props.input, model.text) : undefined
 		const kind = kindOf(props)

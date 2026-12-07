@@ -29,7 +29,22 @@ describe("bots: sample service", () => {
 			const reports = (yield* first(bots.reports)) ?? []
 			expect(reports.filter((r) => r.bot === "sol").length).toBeGreaterThanOrEqual(7)
 			expect(routines.find((r) => r.id === "stock")?.runs.some((x) => x.status === "failed")).toBe(true)
-			expect(((yield* first(bots.waiting)) ?? []).map((w) => w.bot).sort()).toEqual(["mae", "otto", "pip"])
+			expect(((yield* first(bots.waiting)) ?? []).map((w) => w.bot).sort()).toEqual(["mae", "otto", "pip", "wren"])
+		})))
+
+	it("answers a bot's question once: it says what it heard, and the card stops waiting", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const empty = yield* Effect.flip(bots.answer("wren", "wren-cafes", " "))
+			expect(empty.reason).toBe("Write an answer first.")
+			yield* bots.answer("wren", "wren-cafes", "lantern, harbor")
+			const session = yield* settled(bots, "wren")
+			const question = session?.entries.find((e) => e.id === "wren-cafes")
+			expect(question).toMatchObject({ _tag: "Question", answer: "lantern, harbor" })
+			expect(session?.entries.at(-1)).toMatchObject({ _tag: "Reply", text: "Got it: Lantern Roasters and Harbor & Pine. I'll go from there." })
+			expect(((yield* first(bots.waiting)) ?? []).some((w) => w.entry === "wren-cafes")).toBe(false)
+			const again = yield* Effect.flip(bots.answer("wren", "wren-cafes", "fieldnote"))
+			expect(again.reason).toBe("This was already answered.")
 		})))
 
 	it("makes a bot from a draft, with its routine, and refuses a taken name", () =>

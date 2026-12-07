@@ -1,6 +1,6 @@
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
 import type { Bot, Entry, Group, GroupSession, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
-import { timeZone } from "../domain/Bot.ts"
+import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
@@ -85,6 +85,7 @@ const seats: ReadonlyArray<Seat> = [
 			tools: ["browse", "docs", "sheets"], connections: ["mail"], where: ["Direct messages", "#sourcing"],
 		},
 		unread: true,
+		state: "waiting",
 		job: {
 			topics: /\b(?:research|price|competitor|market|importer|green|lots?|find out|look into|compare)/iu,
 			url: "https://market.example/coffee/arabica", page: { title: "Arabica futures", lines: ["Front month $2.84/lb", "Week −2.1%", "Brazil harvest 94% in", "Freight Santos → NY steady"], highlight: 0 },
@@ -447,6 +448,18 @@ export const seed = (now: number): State => {
 			{ _tag: "Person", id: "w1", text: "What cafés near us charge for a 12 oz bag?", at: at(60 * 27 - 1), mentions: [] },
 			event("w0", 60 * 27 - 1, "message", "Asked by", "Juno", { bot: "juno" }),
 			reply("w2", "wren", 60 * 26, "Here's the comparison. We're in the middle.", "cafe-prices"),
+			{
+				_tag: "Question", id: "wren-cafes", from: "wren", at: at(60 * 3),
+				question: "Which cafés should I check every Monday?",
+				detail: "I'll add their 12 oz prices to the green coffee watch.",
+				options: [
+					{ value: "lantern", label: "Lantern Roasters", description: "Two blocks away, same beans as us" },
+					{ value: "fieldnote", label: "Fieldnote Café", description: "Busiest on weekends" },
+					{ value: "harbor", label: "Harbor & Pine" },
+				],
+				multiple: true,
+				other: "Another café",
+			},
 		],
 		pip: [
 			{
@@ -496,10 +509,10 @@ export const seed = (now: number): State => {
 		const list = sessions[seat.bot.id]!.entries
 		const last = list.at(-1)
 		const latest = [...reports].filter((r) => r.bot === seat.bot.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
-		const waiting = list.some((e) => e._tag === "Action" && e.state._tag === "Pending")
+		const waiting = list.find(waitsOnPerson)
 		return {
 			...seat.bot, at: last?.at ?? at(60), unread: seat.unread === true, state: seat.state ?? "done", paused: false,
-			status: waiting ? seat.job.status : latest?.summary.split(". ")[0]?.replace(/\.?$/u, ".") ?? seat.job.status,
+			status: waiting?._tag === "Question" ? waiting.question : waiting !== undefined ? seat.job.status : latest?.summary.split(". ")[0]?.replace(/\.?$/u, ".") ?? seat.job.status,
 		}
 	})
 

@@ -25892,6 +25892,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
+        },
+        {
           "path": "src/locale/en/ask.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/ask.ts"
@@ -36779,6 +36784,11 @@
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -38857,6 +38867,11 @@
           "path": "src/domain/Proposal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -47059,6 +47074,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -47109,6 +47129,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -60318,6 +60343,7 @@
         "checkfu/uicontext/messaging",
         "checkfu/uicontext/persona-avatar",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/question",
         "checkfu/uicontext/routines",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
@@ -60397,6 +60423,11 @@
           "path": "src/domain/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
+        },
+        {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
         },
         {
           "path": "src/domain/Routine.ts",
@@ -68539,6 +68570,11 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/Ask.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Ask.core.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -68624,6 +68660,11 @@
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
+          "path": "src/domain/Question.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Question.ts"
+        },
+        {
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
@@ -68684,6 +68725,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
+          "path": "src/locale/en/ask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/ask.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -68742,6 +68788,11 @@
           "path": "src/native/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Approval.ts"
+        },
+        {
+          "path": "src/native/Ask.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Ask.ts"
         },
         {
           "path": "src/native/Avatar.ts",
