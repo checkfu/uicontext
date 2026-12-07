@@ -76,9 +76,8 @@ export const stage = stylex.create({
 	// the native view, drawn at build time (scripts/phones.ts), at a phone's size in points
 	phoneFrame: {
 		position: "relative",
-		width: "360px",
-		// the frame's ring sits outside it, so it stays clear of the stage's edges on a phone
-		maxWidth: "calc(100% - 18px)",
+		// on a phone the frame and its ring stay clear of the screen's edges
+		width: "min(360px, 100vw - 4rem)",
 		height: "640px",
 		borderRadius: "44px",
 		overflow: "hidden",

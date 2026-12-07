@@ -128,8 +128,8 @@ const hero = stylex.create({
 	// one column for the whole page, the header's: every block below starts and ends on its edges
 	page: { width: "min(100% - 2 * var(--gutter), var(--shell))", marginInline: "auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", paddingBottom: "2rem" },
 	root: { display: "grid", justifyItems: "start", minWidth: 0, paddingTop: "clamp(3rem, 7vw, 5rem)" },
-	title: { maxWidth: "40rem", fontSize: "clamp(2.125rem, 5vw, 3.25rem)", lineHeight: 1.04, letterSpacing: "-0.04em", fontWeight: weight.semibold, textWrap: "balance" },
-	sub: { maxWidth: "34rem", marginTop: "1rem", color: color.muted, fontSize: "clamp(1rem, 1.6vw, 1.0625rem)", lineHeight: 1.6, textWrap: "pretty" },
+	title: { maxWidth: "52rem", fontSize: "clamp(2rem, 4.2vw, 2.875rem)", lineHeight: 1.04, letterSpacing: "-0.04em", fontWeight: weight.semibold, textWrap: "balance" },
+	sub: { maxWidth: "44rem", marginTop: "1rem", color: color.muted, fontSize: "clamp(1rem, 1.6vw, 1.0625rem)", lineHeight: 1.6, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", minWidth: 0, maxWidth: "100%", marginTop: "2rem" },
 	install: {
 		display: "inline-flex",
@@ -231,7 +231,8 @@ const stage = stylex.create({
 		borderBottomColor: color.line,
 		backgroundColor: color.raised,
 	},
-	title: { display: "flex", alignItems: "baseline", gap: "0.625rem", minWidth: 0, fontSize: "0.8125rem" },
+	// on a phone the tab above names the app, and the bar keeps its room for the actions
+	title: { display: { default: "flex", [PHONE]: "none" }, alignItems: "baseline", gap: "0.625rem", minWidth: 0, fontSize: "0.8125rem" },
 	name: { flexShrink: 0, color: color.fg, fontWeight: weight.semibold },
 	// the line about the app gives way on a narrow window
 	tagline: {
