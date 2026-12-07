@@ -402,7 +402,7 @@ export const IssuesPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: scopeName, href: scopeHref }, { label }],
 				actions: [
-					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search issues…" })
+					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search…" })
 						.value(query).on("input", ({ value }) => IssuesPageMessage.SearchedIssues({ query: value }))),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
 						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
