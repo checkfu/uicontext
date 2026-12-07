@@ -6,7 +6,7 @@ import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
-	numbering, outputOf, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
+	handlerOf, numbering, outputOf, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
 import {
@@ -130,12 +130,27 @@ export class Workflows extends Context.Service<Workflows, {
 			const order = flatten(all).map((s) => s.id)
 			const reuseAt = options.reuseBefore === undefined ? -1 : order.indexOf(options.reuseBefore)
 			const out: Array<RunStep> = []
-			const state: { halted: "failed" | "filtered" | null; failure: string | undefined } = { halted: null, failure: undefined }
+			const state: { halted: "failed" | "filtered" | "handled" | null; failure: string | undefined } = { halted: null, failure: undefined }
+			const halts = { filtered: "the filter stopped the run", failed: "an earlier step failed", handled: "the error handler ran instead" } as const
 			const name = (s: Step) => `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`
-			const play = (sequence: ReadonlyArray<Step>) => {
+			// a step's error handler runs in place of the steps after it; the run ends there, handled
+			const failed = (s: Step, failure: string) => {
+				state.failure = failure
+				const handler = handlerOf(s)
+				if (handler === undefined || handler.steps.length === 0) {
+					state.halted = "failed"
+					return
+				}
+				play(handler.steps)
+				if (state.halted === null) state.halted = "handled"
+			}
+			const passOver = (s: Step) => {
+				for (const x of flatten(handlerOf(s)?.steps ?? [])) out.push({ id: x.id, title: name(x), status: "skipped", reason: "the step didn’t fail" })
+			}
+			const play = (sequence: ReadonlyArray<Step>): void => {
 				for (const s of sequence) {
 					if (state.halted !== null) {
-						out.push({ id: s.id, title: name(s), status: "skipped", reason: state.halted === "filtered" ? "the filter stopped the run" : "an earlier step failed" })
+						out.push({ id: s.id, title: name(s), status: "skipped", reason: halts[state.halted] })
 						continue
 					}
 					if (s.disabled) {
@@ -157,8 +172,7 @@ export class Workflows extends Context.Service<Workflows, {
 							? `${app?.name ?? "The app"} signs an account out when its password changes or after 90 days unused, and every step that uses ${account?.label ?? "it"} stops. Reconnect it, then replay from this step.`
 							: "The step isn’t set up, so the run couldn’t do it. Finish it in the editor, publish, then replay."
 						out.push({ id: s.id, title: name(s), status: "failed", reason, why, ...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }), fix: { label: expired ? `Reconnect ${app?.name ?? "the account"}` : "Open the step" } })
-						state.halted = "failed"
-						state.failure = `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${problem.toLowerCase()}.`
+						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${problem.toLowerCase()}.`)
 						continue
 					}
 					const fail = options.fail?.step === s.id ? options.fail : options.seeded === true ? undefined : stuckAt(workflow.id, s)
@@ -168,8 +182,7 @@ export class Workflows extends Context.Service<Workflows, {
 							...(Object.keys(input).length === 0 ? {} : { input: JSON.stringify(input, null, 2) }),
 							...(fail.fix === undefined ? {} : { fix: { label: fail.fix } }),
 						})
-						state.halted = "failed"
-						state.failure = `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${fail.reason}`
+						failed(s, `Step ${numbers.get(s.id) ?? ""}, ${titleOf(s)}: ${fail.reason}`)
 						continue
 					}
 					const reused = flatten(all).findIndex((x) => x.id === s.id) < reuseAt
@@ -197,6 +210,7 @@ export class Workflows extends Context.Service<Workflows, {
 						...(s.kind === "delay" && options.test ? { reason: "Tests skip the wait" } : {}),
 					})
 					if (s.kind === "loop") play(s.paths[0]?.steps ?? [])
+					passOver(s)
 				}
 			}
 			play(all)
@@ -205,6 +219,7 @@ export class Workflows extends Context.Service<Workflows, {
 				id, title: workflow.title, trigger, startedAt: at, durationMs: out.reduce((t, s) => t + (s.durationMs ?? 0), 180),
 				status: state.halted === "failed" ? "failed" : state.halted === "filtered" ? "skipped" : "succeeded",
 				...(state.halted === "filtered" ? { statusLabel: "Filtered", reason: "The filter’s conditions weren’t met." } : {}),
+				...(state.halted === "handled" ? { statusLabel: "Handled" } : {}),
 				...(state.failure === undefined ? {} : { reason: state.failure }),
 				...(options.test ? { test: true } : {}),
 				...(workflow.live === null ? {} : { version: `v${workflow.live}` }),

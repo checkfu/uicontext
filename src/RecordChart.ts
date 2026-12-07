@@ -26,7 +26,7 @@ import { recordChartLabels } from "./locale/en/recordChart.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { configOf, groupsDates, RecordChartEvents, RecordChartLogic, RecordChartMessage, RecordChartProps } from "./RecordChart.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, space } from "./tokens.stylex.ts"
 
 const { t } = labels(recordChartLabels)
 
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `${stroke.focus} solid ${color.focus}` },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	panel: { display: "grid", gap: space.md, inlineSize: 260, padding: space.md },
 	row: { display: "grid", gap: space.xs, fontSize: font.sm, color: color.muted },

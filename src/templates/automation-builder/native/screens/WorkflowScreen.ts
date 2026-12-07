@@ -9,7 +9,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
-import { numbering, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
+import { handlerLabel, handlerOf, numbering, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
@@ -42,16 +42,17 @@ const styles = themed((t) => ({
 	number: { ...t.type.meta, width: 36, color: t.color.muted, fontVariant: ["tabular-nums"], textAlign: "right" },
 	stepText: { flex: 1, minWidth: 0, gap: 2 },
 	path: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold, paddingVertical: t.space.sm, paddingEnd: t.space.xl },
+	handler: { color: t.color.danger },
 	off: { opacity: 0.5 },
 } as const))
 
 /** Every step and path, depth first, with how deep it sits. */
-type Line = { readonly kind: "step"; readonly step: Step; readonly depth: number } | { readonly kind: "path"; readonly id: string; readonly label: string; readonly depth: number }
+type Line = { readonly kind: "step"; readonly step: Step; readonly depth: number } | { readonly kind: "path"; readonly id: string; readonly label: string; readonly depth: number; readonly handler: boolean }
 const lines = (steps: ReadonlyArray<Step>, depth = 0): ReadonlyArray<Line> =>
 	steps.flatMap((step): ReadonlyArray<Line> => [
 		{ kind: "step", step, depth },
 		...step.paths.flatMap((p): ReadonlyArray<Line> => [
-			...(step.kind === "loop" ? [] : [{ kind: "path" as const, id: p.id, label: p.label, depth: depth + 1 }]),
+			...(step.kind === "loop" ? [] : [{ kind: "path" as const, id: p.id, label: handlerOf(step) === p ? handlerLabel : p.label, depth: depth + 1, handler: handlerOf(step) === p }]),
 			...lines(p.steps, depth + 1),
 		]),
 	])
@@ -104,7 +105,7 @@ export const WorkflowScreen = Native.component({
 		const published = workflow.live !== null
 		const indent = (depth: number) => ({ paddingStart: depth * 16 })
 		const drawn = lines(workflow.steps).map((line) => {
-			if (line.kind === "path") return h.text.key(line.id).style({ ...s.path, paddingStart: 52 + line.depth * 16 }).prop("role", "heading").children(`${numbers.get(line.id) ?? ""} ${line.label}`)
+			if (line.kind === "path") return h.text.key(line.id).style({ ...s.path, ...(line.handler ? s.handler : {}), paddingStart: 52 + line.depth * 16 }).prop("role", "heading").children(`${numbers.get(line.id) ?? ""} ${line.label}`)
 			const step = line.step
 			const app = appOf(step.app)
 			const problem = problemOf(step, workflow.steps, connections)

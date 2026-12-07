@@ -72,7 +72,12 @@ const digest: ReadonlyArray<Step> = [
 
 const churn: ReadonlyArray<Step> = [
 	step({ id: "canceled", kind: "trigger", app: "billing", event: "subscription-canceled", account: "billing-main", sample: "sub-77", test: tested("2026-11-20T10:00:00Z") }),
-	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested("2026-11-20T10:01:00Z") }),
+	step({ id: "update", kind: "action", app: "crm", event: "update-contact", account: "crm-sales", fields: { email: "{{canceled.email}}", stage: "churned" }, test: tested("2026-11-20T10:01:00Z"),
+		// when the CRM refuses, someone still hears about the cancellation
+		paths: [{ id: "update-fails", label: "If it fails", conditions: "", steps: [
+			step({ id: "tell-cs", kind: "action", app: "chat", event: "send-channel", account: "chat-northwind", test: tested("2026-11-20T10:01:30Z"),
+				fields: { channel: "#customer-success", message: "{{canceled.email}} canceled, but the CRM refused the change: {{update.error}}", notify: "false" } }),
+		] }] }),
 	step({ id: "owner", kind: "action", app: "chat", event: "send-direct", account: "chat-northwind", fields: { person: "{{update.owner_email}}", message: "" } }),
 ]
 

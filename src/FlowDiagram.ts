@@ -14,7 +14,7 @@ import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
-import { FlowStepKind } from "./domain/Flow.ts"
+import { FlowStepKind, handlesErrors } from "./domain/Flow.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Tip } from "./Tip.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -55,7 +55,7 @@ export type FlowStepStatus = typeof FlowStepStatus.Type
 export const FlowStepAction = /* @__PURE__ */ Schema.Literals(["move", "remove", "duplicate", "disable"])
 export type FlowStepAction = typeof FlowStepAction.Type
 
-export { FlowStepKind } from "./domain/Flow.ts"
+export { FlowStepKind, handlesErrors } from "./domain/Flow.ts"
 
 export interface FlowStep {
 	readonly id: string
@@ -81,7 +81,7 @@ export interface FlowStep {
 	readonly badge?: { readonly tone: Tone; readonly label: string } | undefined
 	/** turned off: runs pass over it */
 	readonly disabled?: boolean | undefined
-	/** a paths step's branches, or a loop's one body */
+	/** a paths step's branches, a loop's one body, or an action's one error handler (see handlesErrors) */
 	readonly paths?: ReadonlyArray<FlowPath> | undefined
 }
 export interface FlowPath {
@@ -168,6 +168,7 @@ const FlowDiagramMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedDuplicate: { step: Schema.String },
 	ClickedDisable: { step: Schema.String, disabled: Schema.Boolean },
 	ClickedRemove: { step: Schema.String },
+	ClickedHandler: { step: Schema.String, on: Schema.Boolean },
 	ConfirmedRemove: {},
 	ClickedCancelRemove: {},
 	ClickedEdit: {},
@@ -194,6 +195,8 @@ export const FlowDiagramEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedDuplicate: { step: Schema.String },
 	/** turn a step off (runs pass over it) or back on */
 	RequestedDisable: { step: Schema.String, disabled: Schema.Boolean },
+	/** give a step that can fail an error handler, or take it away with its steps */
+	RequestedHandler: { step: Schema.String, on: Schema.Boolean },
 	/** remove a step, after the person confirmed */
 	RequestedRemove: { step: Schema.String },
 	/** the workflow is read-only: open it for editing */
@@ -232,6 +235,8 @@ const canRemove = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && allowsRemoval(step) && editable(p) && p.can.includes("remove")
 const canDuplicate = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && step.kind !== "trigger" && stepAllows(step, "duplicate") && canAdd(p) && p.can.includes("duplicate")
+const canHandle = (p: FlowDiagramProps, step: FlowStep | undefined, on: boolean) =>
+	step !== undefined && handlesErrors(step.kind) && (on ? canAdd(p) && (step.paths ?? []).length === 0 : editable(p) && p.can.includes("remove") && (step.paths ?? []).length > 0)
 const canDisable = (p: FlowDiagramProps, step: FlowStep | undefined) =>
 	step !== undefined && step.kind !== "trigger" && stepAllows(step, "disable") && editable(p) && p.can.includes("disable")
 
@@ -391,6 +396,12 @@ const FlowDiagramAgent = Agent.contract({
 			enabled: (_m, p) => editable(p) && p.can.includes("disable") && allSteps(p.steps).some((s) => canDisable(p, s)),
 			check: (_m, p, message: { readonly step: string }) =>
 				canDisable(p, stepOf(p, message.step)) ? undefined : `${message.step} can't be turned off.`,
+		},
+		ClickedHandler: {
+			description: "Give a step that can fail an error handler (on), or take it away with its steps (off)",
+			enabled: (_m, p) => allSteps(p.steps).some((s) => canHandle(p, s, true) || canHandle(p, s, false)),
+			check: (_m, p, message: { readonly step: string; readonly on: boolean }) =>
+				canHandle(p, stepOf(p, message.step), message.on) ? undefined : `${message.step} can't ${message.on ? "get" : "lose"} an error handler.`,
 		},
 		ClickedRemove: {
 			description: "Ask to remove a step by id (opens the confirmation)",
@@ -719,6 +730,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	loopMark: { fontSize: font.xs, color: color.muted, marginBottom: space.xs },
+	handlerMark: { color: color.danger },
+	handlerLane: { marginBlock: space.sm, padding: space.sm, borderWidth: 1, borderStyle: "dashed", borderColor: color.danger, borderRadius: corner.control },
 	editBar: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	grow: { flexGrow: 1, minWidth: 0 },
 })
@@ -749,6 +762,7 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 		const duplicate = (step: string) => (canDuplicate(p, stepOf(p, step)) ? $.emit(FlowDiagramEvents.RequestedDuplicate({ step })) : m)
 		const disable = (step: string, disabled: boolean) =>
 			canDisable(p, stepOf(p, step)) ? $.emit(FlowDiagramEvents.RequestedDisable({ step, disabled })) : m
+		const handle = (step: string, on: boolean) => (canHandle(p, stepOf(p, step), on) ? $.emit(FlowDiagramEvents.RequestedHandler({ step, on })) : m)
 		const nudge = (step: string, by: number) => {
 			const place = placeOf(p, step)
 			if (place === undefined) return m
@@ -794,6 +808,10 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 						return nudge(message.step, 1)
 					case "remove":
 						return canRemove(p, stepOf(p, message.step)) ? $.evolve({ confirming: message.step }) : m
+					case "handler":
+						return handle(message.step, true)
+					case "unhandle":
+						return handle(message.step, false)
 					default:
 						return m
 				}
@@ -801,6 +819,8 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 				return duplicate(message.step)
 			case "ClickedDisable":
 				return disable(message.step, message.disabled)
+			case "ClickedHandler":
+				return handle(message.step, message.on)
 			case "ClickedRemove":
 				return canRemove(p, stepOf(p, message.step)) ? $.evolve({ confirming: message.step }) : m
 			case "ConfirmedRemove": {
@@ -883,6 +903,10 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 					{ _tag: "Item", value: "up", label: t(h, "flowDiagram.moveUp"), disabled: !canMove(p) || place.index <= place.first },
 					{ _tag: "Item", value: "down", label: t(h, "flowDiagram.moveDown"), disabled: !canMove(p) || place.index >= place.length - 1 },
 				)
+			}
+			if (handlesErrors(s.kind) && p.can.includes("add")) {
+				const has = (s.paths ?? []).length > 0
+				entries.push({ _tag: "Item", value: has ? "unhandle" : "handler", label: has ? t(h, "flowDiagram.removeErrorHandler") : t(h, "flowDiagram.addErrorHandler"), disabled: !canHandle(p, s, !has) })
 			}
 			if (allowsRemoval(s) && p.can.includes("remove")) {
 				if (entries.length > 0) entries.push({ _tag: "Separator" })
@@ -979,17 +1003,21 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 							.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.folded) })
 							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: false }))
 							.children(
-								s.kind === "loop" ? t(h, "flowDiagram.showTheLoopS", { formatCount: countLabel(h, count, "step") }) : t(h, "flowDiagram.showLengthPathsFormatcount", { length: paths.length, formatCount: countLabel(h, count, "step") }),
+								s.kind === "loop"
+									? t(h, "flowDiagram.showTheLoopS", { formatCount: countLabel(h, count, "step") })
+									: handlesErrors(s.kind)
+										? t(h, "flowDiagram.showErrorHandler", { formatCount: countLabel(h, count, "step") })
+										: t(h, "flowDiagram.showLengthPathsFormatcount", { length: paths.length, formatCount: countLabel(h, count, "step") }),
 							),
 					)
 				}
 				const canFold = count > 0
-				return h.div.attrs(sx(styles.item)).children(
+				return h.div.attrs(sx(styles.item, handlesErrors(s.kind) && styles.handlerLane)).children(
 					canFold &&
 						h.button
 							.attrs({ type: "button", "aria-expanded": "true", ...sx(styles.folded) })
 							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: true }))
-							.children(s.kind === "loop" ? t(h, "flowDiagram.hideTheLoopS") : t(h, "flowDiagram.hidePaths")),
+							.children(s.kind === "loop" ? t(h, "flowDiagram.hideTheLoopS") : handlesErrors(s.kind) ? t(h, "flowDiagram.hideErrorHandler") : t(h, "flowDiagram.hidePaths")),
 					canFold && h.div.attrs(sx(styles.connector, styles.connectorEnd)),
 					h.div.attrs(sx(styles.branches)).children(
 						...paths.map((branch, i, all) =>
@@ -1009,7 +1037,9 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }),
 									s.kind === "loop"
 										? h.span.attrs(sx(styles.loopMark)).children(`↻ ${branch.label}`)
-										: h.button
+										: handlesErrors(s.kind)
+											? h.span.attrs(sx(styles.loopMark, styles.handlerMark)).children(`⚠ ${t(h, "flowDiagram.ifItFails")}`)
+											: h.button
 												.attrs({
 													type: "button",
 													"aria-pressed": p.selected === branch.id ? "true" : "false",
@@ -1045,13 +1075,18 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 				)
 			}
 			const after = (s: FlowStep, index: number, last: boolean) =>
-				addButton(path, index, name(s), last && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0, s.disabled === true)
+				handlesErrors(s.kind)
+					? addButton(path, index, name(s), last, false, s.disabled === true)
+					: addButton(path, index, name(s), last && (s.paths ?? []).length === 0, (s.paths ?? []).length > 0, s.disabled === true)
+			// an error handler sits beside the line, between its step and the next; paths and loops end it
+			const tail = (s: FlowStep, index: number, last: boolean) =>
+				handlesErrors(s.kind) ? [branches(s), after(s, index, last)] : [after(s, index, last), branches(s)]
 			return h.div.attrs(sx(styles.column)).children(
 				...steps.slice(0, offset).map((s, i) =>
 					h.div
 						.key(s.id)
 						.attrs(sx(styles.item))
-						.children(card(s, false, { index: i, length: steps.length, first: offset }), after(s, i + 1, sortableSteps.length === 0), branches(s)),
+						.children(card(s, false, { index: i, length: steps.length, first: offset }), ...tail(s, i + 1, sortableSteps.length === 0)),
 				),
 				sortableSteps.length > 0 &&
 					SortableList(h, {
@@ -1107,8 +1142,7 @@ export const FlowDiagram = /* @__PURE__ */ Html.component({
 														}),
 													{ index: offset + i, length: steps.length, first: offset },
 												),
-												after(s, offset + i + 1, i === sortableSteps.length - 1),
-												branches(s),
+												...tail(s, offset + i + 1, i === sortableSteps.length - 1),
 											)
 									}),
 								),

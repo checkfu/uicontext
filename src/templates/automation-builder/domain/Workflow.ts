@@ -2,7 +2,7 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { ProposedChange } from "../../../domain/Proposal.ts"
 import type { Actor } from "../../../domain/Actor.ts"
-import { FlowStepKind } from "../../../domain/Flow.ts"
+import { FlowStepKind, handlesErrors } from "../../../domain/Flow.ts"
 import { conditionsHold, conditionsOf, type MapperConditions, ruleGroups, ruleHolds } from "../../../domain/Conditions.ts"
 import { RunStep, RunSummary } from "../../../domain/Run.ts"
 import { ConversationMessage } from "../../../Conversation.core.ts"
@@ -43,7 +43,7 @@ export interface Step {
 	readonly test: StepTest | null
 	/** the trigger's sample record, which later steps map from */
 	readonly sample: string | null
-	/** a paths step's paths, or a loop's one body */
+	/** a paths step's paths, a loop's one body, or the one error handler of a step that can fail */
 	readonly paths: ReadonlyArray<Path>
 }
 export interface Path {
@@ -276,13 +276,21 @@ export const numbering = (steps: ReadonlyArray<Step>, prefix = ""): ReadonlyMap<
 		const n = `${prefix}${i + 1}`
 		out.set(s.id, n)
 		s.paths.forEach((p, k) => {
-			const at = s.kind === "loop" ? `${n}.` : `${n}${letters[k] ?? String(k + 1)}.`
-			out.set(p.id, s.kind === "loop" ? n : `${n}${letters[k] ?? String(k + 1)}`)
+			const mark = handlesErrors(s.kind) ? "E" : (letters[k] ?? String(k + 1))
+			const at = s.kind === "loop" ? `${n}.` : `${n}${mark}.`
+			out.set(p.id, s.kind === "loop" ? n : `${n}${mark}`)
 			for (const [id, num] of numbering(p.steps, at)) out.set(id, num)
 		})
 	})
 	return out
 }
+
+/** A step's error handler: the path that runs when it fails, in place of the steps after it. */
+export const handlerOf = (step: Step): Path | undefined => (handlesErrors(step.kind) ? step.paths[0] : undefined)
+export const handlerLabel = "If it fails"
+/** What a handler maps from the step that failed: its error. */
+export const ERROR_OUTPUT = "error"
+export const errorSample = "The app refused the request: rate limit reached."
 
 /** The step's name: what the builder called it, or what it does. */
 export const titleOf = (step: Step) =>
@@ -290,7 +298,8 @@ export const titleOf = (step: Step) =>
 
 /**
  * The steps whose data this one can use: every step a run has finished before it reaches this one.
- * Inside a path or a loop, that's the steps before the paths or loop step, and the loop itself.
+ * Inside a path or a loop, that's the steps before the paths or loop step, and the loop itself. An
+ * error handler reads the step that failed too, for its error.
  */
 export const earlierSteps = (steps: ReadonlyArray<Step>, id: string): ReadonlyArray<Step> | undefined => {
 	for (let i = 0; i < steps.length; i++) {
@@ -298,7 +307,7 @@ export const earlierSteps = (steps: ReadonlyArray<Step>, id: string): ReadonlyAr
 		if (s.id === id) return steps.slice(0, i)
 		for (const p of s.paths) {
 			const inner = earlierSteps(p.steps, id)
-			if (inner !== undefined) return [...steps.slice(0, i), ...(s.kind === "loop" ? [s] : []), ...inner]
+			if (inner !== undefined) return [...steps.slice(0, i), ...(s.kind === "loop" || handlesErrors(s.kind) ? [s] : []), ...inner]
 		}
 	}
 	// a path's own conditions read the steps before its paths step
@@ -307,7 +316,7 @@ export const earlierSteps = (steps: ReadonlyArray<Step>, id: string): ReadonlyAr
 		if (s.paths.some((p) => p.id === id)) return steps.slice(0, i)
 		for (const p of s.paths) {
 			const inner = earlierSteps(p.steps, id)
-			if (inner !== undefined) return [...steps.slice(0, i), ...(s.kind === "loop" ? [s] : []), ...inner]
+			if (inner !== undefined) return [...steps.slice(0, i), ...(s.kind === "loop" || handlesErrors(s.kind) ? [s] : []), ...inner]
 		}
 	}
 	return undefined
@@ -328,7 +337,7 @@ const TOKEN = /\{\{([^{}.]+)\.([^{}]+)\}\}/gu
 export const resolve = (value: string, steps: ReadonlyArray<Step>) =>
 	value.replaceAll(TOKEN, (_all, step: string, path: string) => {
 		const found = steps.find((s) => s.id === step)
-		return found === undefined ? "" : (outputOf(found)[path] ?? "")
+		return found === undefined ? "" : path === ERROR_OUTPUT ? (found.test?.error ?? errorSample) : (outputOf(found)[path] ?? "")
 	})
 const tokensIn = (value: string) => [...value.matchAll(TOKEN)].map((m) => ({ step: m[1]!, path: m[2]! }))
 

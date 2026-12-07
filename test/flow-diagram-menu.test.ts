@@ -47,6 +47,24 @@ describe("FlowDiagram's step menu, problems and folding", () => {
 			s.send({ _tag: "ClickedAddPath", step: "p" }).emitted(FlowDiagramEvents.RequestedAddPath({ step: "p" }))
 		})))
 
+	it("gives a step that can fail an error handler, draws it, and takes it away", () =>
+		scoped(Effect.gen(function* () {
+			const s = yield* Story.make(FlowDiagram, props)
+			s.send({ _tag: "PickedStepMenu", step: "a", value: "handler" }).emitted(FlowDiagramEvents.RequestedHandler({ step: "a", on: true }))
+			// a trigger or a paths step can't fail on its own; a step with no handler has none to take away
+			s.send({ _tag: "ClickedHandler", step: "t", on: true }).send({ _tag: "ClickedHandler", step: "p", on: true }).send({ _tag: "ClickedHandler", step: "a", on: false })
+			expect(s.current.emitted).toEqual([])
+			const handled = steps.map((x) => (x.id === "a" ? { ...x, paths: [{ id: "ah", label: "If it fails", steps: [{ id: "tell", kind: "action" as const, number: "2E.1", title: "Tell the team", status: "ready" as const }] }] } : x))
+			s.props({ ...props, steps: handled })
+			s.send({ _tag: "ClickedHandler", step: "a", on: true })
+			expect(s.current.emitted).toEqual([])
+			s.send({ _tag: "PickedStepMenu", step: "a", value: "unhandle" }).emitted(FlowDiagramEvents.RequestedHandler({ step: "a", on: false }))
+			const { html } = yield* HtmlServer.renderToHtml(FlowDiagram, { ...props, steps: handled })
+			expect(html).toContain("If it fails")
+			expect(html).toContain("Hide the error handler")
+			expect(html).toContain("Tell the team")
+		})))
+
 	it("says what needs setup, marks a step turned off, and hides folded paths", () =>
 		Effect.runPromise(Effect.gen(function* () {
 			const { html } = yield* HtmlServer.renderToHtml(FlowDiagram, props)

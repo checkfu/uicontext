@@ -76,6 +76,24 @@ describe("workflow builder: sample Workflows service", () => {
 			expect(passed?.status).toBe("succeeded")
 		})))
 
+	it("runs a step's error handler in place of the steps after it, and ends handled", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const churn = seedWorkflows.find((w) => w.id === "churn-alert")!
+			expect(numbering(churn.steps).get("tell-cs")).toBe("2E.1")
+			// the handler reads the step that failed, for its error
+			expect(earlierSteps(churn.steps, "tell-cs")?.map((s) => s.id)).toEqual(["canceled", "update"])
+			const ok = yield* workflows.test("churn-alert", at)
+			const okSteps = (yield* workflows.run("churn-alert", ok.id))!.steps
+			expect(okSteps.find((s) => s.id === "tell-cs")).toMatchObject({ status: "skipped", reason: "the step didn’t fail" })
+			yield* workflows.saveSteps("churn-alert", editStep(churn.steps, "update", (s) => ({ ...s, fields: { ...s.fields, email: "" } })))
+			const handled = yield* workflows.test("churn-alert", at)
+			expect(handled).toMatchObject({ status: "succeeded", statusLabel: "Handled" })
+			const steps = (yield* workflows.run("churn-alert", handled.id))!.steps
+			expect(steps.map((s) => [s.id, s.status])).toEqual([["canceled", "succeeded"], ["update", "failed"], ["tell-cs", "succeeded"], ["owner", "skipped"]])
+			expect(JSON.parse(steps.find((s) => s.id === "tell-cs")?.input ?? "{}").Message).toContain("refused the change: The app refused")
+		})))
+
 	it("tests a step with the samples before it, and refuses one that isn't set up", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows

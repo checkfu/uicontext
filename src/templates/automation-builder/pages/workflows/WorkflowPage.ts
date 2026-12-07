@@ -10,7 +10,7 @@ import { Toggle } from "../../../../Toggle.ts"
 import { ConfirmDialog, Dialog } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
-import { type FlowPath, type FlowStep, ROOT, FlowDiagram } from "../../../../FlowDiagram.ts"
+import { type FlowPath, type FlowStep, FlowDiagram, handlesErrors, ROOT } from "../../../../FlowDiagram.ts"
 import { type MapperData, type MapperField, StepPanel, type StepPanelProps } from "../../../../StepPanel.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -28,7 +28,7 @@ import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, apps } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
-	emptyConditions, emptyStep, findPath, findStep, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
+	emptyConditions, emptyStep, ERROR_OUTPUT, errorSample, findPath, findStep, flatten, handlerLabel, handlerOf, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
@@ -73,6 +73,7 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	Removed: { step: Schema.String },
 	Duplicated: { step: Schema.String },
 	Disabled: { step: Schema.String, disabled: Schema.Boolean },
+	Handled: { step: Schema.String, on: Schema.Boolean },
 	PickedStep: { id: Schema.String, app: Schema.String, event: Schema.String },
 	PickedAccount: { id: Schema.String, account: Schema.String },
 	RequestedConnectAccount: { id: Schema.String, account: Schema.NullOr(Schema.String) },
@@ -356,8 +357,8 @@ const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers:
 				paths: s.paths.map((p, i): FlowPath => {
 					const condition = describeConditions(p.conditions, earlierSteps(all, p.id) ?? [])
 					return {
-						id: p.id, label: s.kind === "loop" ? "For each item" : p.label, steps: toCanvas(p.steps, all, numbers, connections),
-						...(s.kind === "loop" ? {} : {
+						id: p.id, label: s.kind === "loop" ? "For each item" : handlesErrors(s.kind) ? handlerLabel : p.label, steps: toCanvas(p.steps, all, numbers, connections),
+						...(s.kind !== "paths" ? {} : {
 							condition: condition ?? (i === s.paths.length - 1 ? "When no other path matches" : "No rules yet"),
 							status: pathProblem(p, s.paths) === undefined ? "ready" : "attention",
 						}),
@@ -372,6 +373,10 @@ const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: ReadonlyMap<st
 	(earlierSteps(steps, id) ?? []).flatMap((s) => {
 		const event = eventOf(s.app, s.event)
 		const app = appOf(s.app)
+		// inside its error handler, the step that failed gives its error, not its outputs
+		if (flatten(handlerOf(s)?.steps ?? []).some((x) => x.id === id)) {
+			return [{ step: s.id, label: `${numbers.get(s.id) ?? ""}. ${titleOf(s)}`, app: app?.name, fields: [{ path: ERROR_OUTPUT, label: "Error", type: "text" as const, sample: s.test?.error ?? errorSample }] }]
+		}
 		if (event === undefined || event.outputs.length === 0) return []
 		const output = outputOf(s)
 		return [{
@@ -555,6 +560,13 @@ export const WorkflowPageNoDeps = Html.component({
 			}
 			case "Disabled":
 				return edit(editStep(steps, message.step, (s) => ({ ...s, disabled: message.disabled })))
+			case "Handled": {
+				const step = findStep(steps, message.step)
+				if (step === undefined || !handlesErrors(step.kind) || (step.paths.length > 0) === message.on) return m
+				const handler: Path = { id: fresh("path", m.nextId), label: handlerLabel, conditions: emptyConditions, steps: [] }
+				return edit(editStep(steps, step.id, (s) => ({ ...s, paths: message.on ? [handler] : [] })), message.on ? { nextId: m.nextId + 1 }
+					: flatten(step.paths.flatMap((p) => p.steps)).some((x) => x.id === m.selected) ? { selected: null, detail: false } : {})
+			}
 			case "PickedStep": {
 				const app = appOf(message.app)
 				const event = eventOf(message.app, message.event)
@@ -578,7 +590,8 @@ export const WorkflowPageNoDeps = Html.component({
 						])
 						: kind === "loop"
 							? (s.paths.length === 1 ? s.paths : [{ id: fresh("path", n), label: "For each item", conditions: emptyConditions, steps: s.paths.flatMap((p) => p.steps) }])
-							: [],
+							// a new app or event keeps the step's error handler
+							: handlesErrors(kind) && handlesErrors(s.kind) ? s.paths : [],
 				})), { nextId: n + 2, recent: [app.id, ...m.recent.filter((r) => r !== app.id)].slice(0, 4) })
 			}
 			case "PickedAccount":
@@ -792,6 +805,7 @@ export const WorkflowPageNoDeps = Html.component({
 							RequestedMove: ({ path, from, to }) => WorkflowPageMessage.Moved({ path, from, to }),
 							RequestedDuplicate: ({ step }) => WorkflowPageMessage.Duplicated({ step }),
 							RequestedDisable: ({ step, disabled }) => WorkflowPageMessage.Disabled({ step, disabled }),
+							RequestedHandler: ({ step, on }) => WorkflowPageMessage.Handled({ step, on }),
 							RequestedRemove: ({ step }) => WorkflowPageMessage.Removed({ step }),
 						}) })),
 						// the assistant docks where step setup sits; following a change's link selects its step
