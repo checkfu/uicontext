@@ -1,8 +1,8 @@
 import { Mount, type View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
-import { Glyph, GlyphView } from "./Glyph.ts"
+import { Effect, Stream } from "effect"
+import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 
@@ -28,534 +28,53 @@ import {
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { propertyLabels } from "./locale/en/property.ts"
 import { shimmer } from "./Motion.ts"
+import { dialable, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, valueKind } from "./domain/RecordQuery.ts"
 
 const { t } = labels(propertyLabels)
 
 // The schemas live in the domain; these names stay for code written against this module.
 export { CellState, Item, OptionTone, Outcome, Property, PropertyKind, PropertyOption, Provenance, Sort, Value }
 
-/** A change the person asked for, shown until it settles. */
-export const Edit = Schema.Struct({ request: Schema.String, item: Schema.String, key: Schema.String, value: Value })
-export type Edit = typeof Edit.Type
-
-/** A button above the list for the selected items: "Archive", "Mark done". */
-export const ItemAction = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	tone: Schema.optional(Schema.Literals(["neutral", "accent", "danger"])),
-	/** destructive or irreversible: an agent must name the items it applies to, and a person confirms */
-	consequential: Schema.optional(Schema.Boolean),
-	/**
-	 * in a List: one key that runs it on the focused row, or on the selection when the focused row is
-	 * in it, as `e` marks mail done
-	 */
-	key: Schema.optional(Schema.String),
-})
-export type ItemAction = typeof ItemAction.Type
-
-// --- values ------------------------------------------------------------------------------------
-
-export const sameValue = (a: Value | undefined, b: Value | undefined): boolean => {
-	const x = a ?? null
-	const y = b ?? null
-	if (isList(x) && isList(y)) return x.length === y.length && x.every((v, i) => v === y[i])
-	return x === y
-}
-
-export const isEmpty = (value: Value | undefined) =>
-	value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)
-
-/** Whether a value is a list (a multi-select's, a relation's, files'). A guard, because `Array.isArray` narrows a readonly list to `any[]`. */
-export const isList = (value: Value | undefined): value is ReadonlyArray<string> => Array.isArray(value)
-
-/** A value as a list of strings: a list as it is, nothing for empty, else the one value. */
-export const listOf = (value: Value | undefined): ReadonlyArray<string> =>
-	isList(value) ? value : value === null || value === undefined ? [] : [String(value)]
-
-/** The key of an item's title, as a column, a sort key and an edit's key. */
-export const TITLE = "title"
-
-/** An item's value for a key: its title for `title`, else its `values` entry. */
-export const readValue = (item: Item, key: string): Value => (key === TITLE ? item.title : (item.values[key] ?? null))
-
-export const optionOf = (property: Property, value: string) => property.options?.find((o) => o.value === value)
-
-const dateOnly = /^\d{4}-\d{2}-\d{2}$/u
-
-/** Formats a date value with Intl; a date without a time is shown as that calendar day everywhere. */
-export const formatDate = (value: string, locale: string | undefined, options?: Intl.DateTimeFormatOptions) => {
-	const date = new Date(dateOnly.test(value) ? `${value}T00:00:00Z` : value)
-	if (Number.isNaN(date.getTime())) return value
-	return new Intl.DateTimeFormat(locale, {
-		month: "short",
-		day: "numeric",
-		timeZone: dateOnly.test(value) ? "UTC" : undefined,
-		...options,
-	}).format(date)
-}
-
-/** The kind a field's values behave as: a rollup or formula behaves as its result; the rest as themselves. */
-export const valueKind = (property: Property): PropertyKind =>
-	isComputedKind(property.kind) ? (property.result ?? "text") : property.kind
-
-/** A short mark for each kind, as a column header or a field list shows it. */
-export const kindGlyph: Record<PropertyKind, string> = {
-	text: "Aa",
-	number: "#",
-	date: "◷",
-	select: "◉",
-	multiSelect: "☰",
-	person: "@",
-	checkbox: "☑",
-	url: "↗",
-	email: "✉",
-	phone: "☏",
-	rating: "★",
-	attachment: "⎘",
-	relation: "⇄",
-	rollup: "Σ",
-	formula: "ƒ",
-}
-
-/** Each kind's name, as a field editor offers it. */
-export const kindLabel: Record<PropertyKind, string> = {
-	text: "Text",
-	number: "Number",
-	date: "Date",
-	select: "Select",
-	multiSelect: "Multi-select",
-	person: "Person",
-	checkbox: "Checkbox",
-	url: "URL",
-	email: "Email",
-	phone: "Phone",
-	rating: "Rating",
-	attachment: "Files",
-	relation: "Relation",
-	rollup: "Rollup",
-	formula: "Formula",
-}
-
-/** A column's width by its field's kind, in pixels, until the view says otherwise. */
-export const kindWidth: Record<PropertyKind, number> = {
-	text: 220,
-	number: 132,
-	date: 130,
-	select: 150,
-	multiSelect: 200,
-	person: 170,
-	checkbox: 96,
-	url: 200,
-	email: 210,
-	phone: 150,
-	rating: 132,
-	attachment: 200,
-	relation: 200,
-	rollup: 120,
-	formula: 140,
-}
-
-/** A rating field's most stars. */
-export const ratingMax = (property: Property) => Math.max(1, Math.min(10, Math.round(property.max ?? 5)))
-
-/** A file's name from its URL: the last path segment, decoded. */
-export const fileName = (url: string) => {
-	const path = url.split(/[?#]/u)[0] ?? url
-	const last = path.split("/").filter((part) => part !== "").at(-1) ?? url
-	try {
-		return decodeURIComponent(last)
-	} catch {
-		return last
-	}
-}
-
-/** A number in the field's format: "1,234", "12.5%", "$1,200.00". */
-export const formatNumber = (property: Property, value: number, locale?: string): string => {
-	const format = property.format
-	const digits =
-		format?.decimals === undefined
-			? {}
-			: { minimumFractionDigits: format.decimals, maximumFractionDigits: format.decimals }
-	try {
-		switch (format?.style) {
-			case "integer":
-				return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
-			case "percent":
-				return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, ...digits }).format(value)
-			case "currency":
-				return new Intl.NumberFormat(locale, { style: "currency", currency: format.currency ?? "USD", ...digits }).format(
-					value,
-				)
-			default:
-				return new Intl.NumberFormat(locale, digits).format(value)
-		}
-	} catch {
-		return String(value)
-	}
-}
-
-/** A phone number as dialled: digits and a leading plus, for a tel: link. */
-export const dialable = (phone: string) => phone.replace(/[^\d+]/gu, "")
-
-/** A value as plain text, for screen readers, titles and agents. */
-export const formatValue = (property: Property, value: Value | undefined, locale?: string): string => {
-	if (isComputedKind(property.kind) && property.error !== undefined) return `Error: ${property.error}`
-	if (isEmpty(value)) return property.empty ?? ""
-	switch (valueKind(property)) {
-		case "select":
-		case "person":
-			return optionOf(property, String(value))?.label ?? String(value)
-		case "multiSelect":
-		case "relation":
-			return listOf(value).map((v) => optionOf(property, v)?.label ?? v).join(", ")
-		case "attachment":
-			return listOf(value).map(fileName).join(", ")
-		case "checkbox":
-			return value === true ? "Yes" : "No"
-		case "number":
-			return typeof value === "number" ? formatNumber(property, value, locale) : String(value)
-		case "rating":
-			return typeof value === "number" ? `${value} of ${ratingMax(property)}` : String(value)
-		case "date":
-			return formatDate(String(value), locale)
-		default:
-			return String(value)
-	}
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
-const PHONE = /^\+?[\d\s().-]{5,}$/u
-
-/** Checks a value an agent or a person sent against the property's kind and choices. */
-export const invalidValue = (property: Property, value: Value): string | undefined => {
-	if (isComputedKind(property.kind)) return `${property.label} is computed; it can't be set.`
-	if (value === null) return undefined
-	const known = (v: string) => property.options === undefined || property.options.some((o) => o.value === v)
-	switch (property.kind) {
-		case "select":
-		case "person":
-			return typeof value === "string" && known(value)
-				? undefined
-				: `${String(value)} isn't a choice for ${property.label}.`
-		case "multiSelect":
-			return isList(value) && value.every(known) ? undefined : `${property.label} takes a list of its choices.`
-		case "relation":
-			if (!isList(value) || !value.every(known)) return `${property.label} takes a list of record ids it can link.`
-			return property.relation?.multiple === false && value.length > 1
-				? `${property.label} links one record.`
-				: undefined
-		case "attachment":
-			return isList(value) && value.every((v) => v.trim() !== "")
-				? undefined
-				: `${property.label} takes a list of file URLs.`
-		case "checkbox":
-			return typeof value === "boolean" ? undefined : `${property.label} is true or false.`
-		case "number":
-			return typeof value === "number" && Number.isFinite(value) ? undefined : `${property.label} is a number.`
-		case "rating":
-			return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= ratingMax(property)
-				? undefined
-				: `${property.label} is a whole number from 0 to ${ratingMax(property)}.`
-		case "date":
-			return typeof value === "string" && !Number.isNaN(new Date(value).getTime())
-				? undefined
-				: `${property.label} is an ISO date, such as 2026-01-31.`
-		case "email":
-			return typeof value === "string" && EMAIL.test(value) ? undefined : `${property.label} is an email address.`
-		case "phone":
-			return typeof value === "string" && PHONE.test(value) ? undefined : `${property.label} is a phone number.`
-		default:
-			return typeof value === "string" ? undefined : `${property.label} is text.`
-	}
-}
-
-/** Reads what a native control holds back into a value of the property's kind. */
-export const parseInput = (property: Property, text: string): Value => {
-	const trimmed = text.trim()
-	if (trimmed === "") return property.kind === "attachment" ? [] : null
-	switch (property.kind) {
-		case "number":
-		case "rating": {
-			const n = Number(property.format?.style === "percent" ? trimmed.replace(/%$/u, "") : trimmed.replace(/[,\s]/gu, ""))
-			if (!Number.isFinite(n)) return trimmed
-			return property.format?.style === "percent" && trimmed.endsWith("%") ? n / 100 : n
-		}
-		case "attachment":
-			return trimmed.split(/[\s,]+/u).filter((part) => part !== "")
-		case "text":
-			return text
-		default:
-			return trimmed
-	}
-}
-
-/** What a native input shows for a value. */
-export const inputText = (value: Value | undefined) =>
-	value === null || value === undefined || typeof value === "boolean"
-		? ""
-		: isList(value)
-			? value.join(" ")
-			: String(value)
-
-/**
- * How a person changes a field in place: a menu of choices (select, person, multi-select,
- * relation, rating), a text input, a toggle (checkbox), or nothing (rollup, formula).
- */
-export const editorOf = (property: Property): "menu" | "input" | "toggle" | "none" => {
-	switch (property.kind) {
-		case "select":
-		case "person":
-		case "multiSelect":
-		case "relation":
-		case "rating":
-			return "menu"
-		case "checkbox":
-			return "toggle"
-		case "rollup":
-		case "formula":
-			return "none"
-		default:
-			return "input"
-	}
-}
-
-/** Whether a menu of this field picks several choices (it stays open between picks). */
-export const picksMany = (property: Property) =>
-	property.kind === "multiSelect" || (property.kind === "relation" && property.relation?.multiple !== false)
-
-/** The input type for a field edited as text. */
-export const inputType = (property: Property) => {
-	switch (property.kind) {
-		case "date":
-			return "date"
-		case "url":
-			return "url"
-		case "email":
-			return "email"
-		case "phone":
-			return "tel"
-		default:
-			return "text"
-	}
-}
-
-/** The choices a menu offers for a field: its options, or a rating's star counts. */
-export const choicesOf = (property: Property): ReadonlyArray<PropertyOption> =>
-	property.kind === "rating"
-		? Array.from({ length: ratingMax(property) + 1 }, (_, n) => ({
-				value: String(n),
-				label: n === 0 ? "No rating" : `${"★".repeat(n)}${"☆".repeat(ratingMax(property) - n)}`,
-			}))
-		: (property.options ?? [])
-
-/** A menu's picked value as the field's value: a rating's number, or the choice itself. */
-export const choiceValue = (property: Property, choice: string): Value =>
-	property.kind === "rating" ? Number(choice) : choice
-
-/** Why nobody can edit a field here, or undefined: its `readOnly`, or that it's computed. */
-export const fieldLocked = (property: Property): string | undefined =>
-	property.readOnly ??
-	(property.kind === "formula"
-		? `${property.label} is a formula.`
-		: property.kind === "rollup"
-			? `${property.label} is a rollup.`
-			: undefined)
-
-// --- order and groups ----------------------------------------------------------------------------
-
-const rank = (property: Property, value: Value | undefined): number => {
-	if (property.options === undefined || isEmpty(value)) return Number.MAX_SAFE_INTEGER
-	const first = isList(value) ? value[0] : value
-	const index = property.options.findIndex((o) => o.value === first)
-	return index < 0 ? Number.MAX_SAFE_INTEGER - 1 : index
-}
-
-/** Orders two values the way a person expects: choices in their order, text by the locale, empty last. */
-export const compareValues = (
-	property: Property,
-	a: Value | undefined,
-	b: Value | undefined,
-	collator: Intl.Collator,
-) => {
-	const ea = isEmpty(a)
-	const eb = isEmpty(b)
-	if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1
-	switch (valueKind(property)) {
-		case "select":
-		case "multiSelect":
-			return rank(property, a) - rank(property, b)
-		case "person":
-		case "relation":
-			// linked records by their titles, then by how many
-			return (
-				collator.compare(formatValue(property, a), formatValue(property, b)) ||
-				(isList(a) ? a.length : 1) - (isList(b) ? b.length : 1)
-			)
-		case "attachment":
-			return (isList(a) ? a.length : 1) - (isList(b) ? b.length : 1)
-		case "number":
-		case "rating":
-			return Number(a) - Number(b)
-		case "date":
-			return new Date(String(a)).getTime() - new Date(String(b)).getTime()
-		case "checkbox":
-			return Number(a === true) - Number(b === true)
-		default:
-			return collator.compare(String(a), String(b))
-	}
-}
-
-const titleProperty: Property = { key: TITLE, label: "Title", kind: "text" }
-
-/** The items in `sort` order (stable); without a sort, as the app gave them. */
-export const sortItems = (
-	items: ReadonlyArray<Item>,
-	properties: ReadonlyArray<Property>,
-	sort: Sort | ReadonlyArray<Sort> | null | undefined,
-	locale: string | undefined,
-): ReadonlyArray<Item> => {
-	const sorts = (sort === null || sort === undefined ? [] : "key" in sort ? [sort] : sort).flatMap((s) => {
-		const property = s.key === TITLE ? titleProperty : properties.find((p) => p.key === s.key)
-		return property === undefined ? [] : [{ property, key: s.key, sign: s.direction === "asc" ? 1 : -1 }]
-	})
-	if (sorts.length === 0) return items
-	const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" })
-	const order = (x: Item, y: Item) => {
-		for (const s of sorts) {
-			const d = compareValues(s.property, readValue(x, s.key), readValue(y, s.key), collator)
-			// empty values stay last in either direction
-			if (d !== 0) return isEmpty(readValue(x, s.key)) || isEmpty(readValue(y, s.key)) ? d : s.sign * d
-		}
-		return 0
-	}
-	return items
-		.map((item, index) => ({ item, index }))
-		.sort((x, y) => order(x.item, y.item) || x.index - y.index)
-		.map((x) => x.item)
-}
-
-export interface Group {
-	/** the group's value: an option's value, "" for empty, "true"/"false" for a checkbox */
-	readonly value: string
-	readonly label: string
-	readonly glyph?: Glyph
-	readonly items: ReadonlyArray<Item>
-}
-
-/** The group an item falls in: a multi-select groups by its first choice. */
-export const groupValue = (value: Value | undefined): string =>
-	isEmpty(value) ? "" : isList(value) ? (value[0] ?? "") : String(value)
-
-/**
- * Items in groups by one property. Choices come in their own order and every choice gets a group,
- * even an empty one, when `all` is set (a board's columns); otherwise only groups with items.
- */
-export const groupItems = (
-	items: ReadonlyArray<Item>,
-	property: Property,
-	options: { readonly all?: boolean; readonly locale?: string | undefined },
-): ReadonlyArray<Group> => {
-	const buckets = new Map<string, Array<Item>>()
-	for (const item of items) {
-		const key = groupValue(item.values[property.key])
-		const bucket = buckets.get(key)
-		if (bucket === undefined) buckets.set(key, [item])
-		else bucket.push(item)
-	}
-	const empty = property.empty ?? `No ${property.label.toLowerCase()}`
-	const groups: Array<Group> = []
-	const seen = new Set<string>()
-	for (const option of property.options ?? []) {
-		seen.add(option.value)
-		const bucket = buckets.get(option.value)
-		if (bucket === undefined && options.all !== true) continue
-		const group = { value: option.value, label: option.label, items: bucket ?? [] }
-		groups.push(option.glyph === undefined ? group : { ...group, glyph: option.glyph })
-	}
-	const rest = [...buckets.keys()].filter((k) => !seen.has(k) && k !== "")
-	const collator = new Intl.Collator(options.locale, { numeric: true })
-	for (const key of rest.sort((a, b) => collator.compare(a, b))) {
-		groups.push({
-			value: key,
-			label:
-				property.kind === "checkbox" ? (key === "true" ? property.label : `Not ${property.label.toLowerCase()}`) : key,
-			items: buckets.get(key)!,
-		})
-	}
-	const none = buckets.get("")
-	if (none !== undefined || (options.all === true && property.kind !== "checkbox")) {
-		groups.push({ value: "", label: empty, items: none ?? [] })
-	}
-	return groups
-}
-
-// --- requests ------------------------------------------------------------------------------------
-
-export type Shown =
-	| { readonly _tag: "Settled" }
-	| { readonly _tag: "Pending"; readonly value: Value; readonly request: string }
-	| { readonly _tag: "Refused"; readonly message: string; readonly request: string }
-
-/** What a cell shows given the edits waiting on it: the asked-for value, a refusal, or the app's value. */
-export const shownEdit = (
-	pending: ReadonlyArray<Edit>,
-	outcomes: ReadonlyArray<Outcome> | undefined,
-	item: Item | undefined,
-	key: string,
-): Shown => {
-	for (let i = pending.length - 1; i >= 0; i--) {
-		const edit = pending[i]!
-		if (edit.item !== item?.id || edit.key !== key) continue
-		const outcome = outcomes?.find((o) => o.request === edit.request)
-		if (outcome?._tag === "Accepted") return { _tag: "Settled" }
-		if (outcome?._tag === "Refused") return { _tag: "Refused", message: outcome.reason, request: edit.request }
-		if (item !== undefined && sameValue(readValue(item, key), edit.value)) return { _tag: "Settled" }
-		return { _tag: "Pending", value: edit.value, request: edit.request }
-	}
-	return { _tag: "Settled" }
-}
-
-/**
- * Drops the edits that have settled, the refusals the person dismissed, and any edit an item no
- * longer exists for. Keeps the newest 50, so the Model stays small however long a page is open.
- */
-export const prunePending = (
-	pending: ReadonlyArray<Edit>,
-	items: ReadonlyArray<Item>,
-	outcomes: ReadonlyArray<Outcome> | undefined,
-	dismissed: ReadonlyArray<string>,
-): ReadonlyArray<Edit> => {
-	const byId = new Map(items.map((i) => [i.id, i]))
-	const kept = pending.filter((edit, index) => {
-		if (dismissed.includes(edit.request)) return false
-		const item = byId.get(edit.item)
-		if (item === undefined) return false
-		// a later edit of the same cell replaces this one
-		if (pending.slice(index + 1).some((e) => e.item === edit.item && e.key === edit.key)) return false
-		return shownEdit([edit], outcomes, item, edit.key)._tag !== "Settled"
-	})
-	return kept.slice(-50)
-}
-
-/** The refusals to show: one per cell, newest last. */
-export const refusals = (
-	pending: ReadonlyArray<Edit>,
-	items: ReadonlyArray<Item>,
-	outcomes: ReadonlyArray<Outcome> | undefined,
-): ReadonlyArray<{
-	readonly item: string
-	readonly key: string
-	readonly message: string
-	readonly request: string
-}> => {
-	const byId = new Map(items.map((i) => [i.id, i]))
-	return pending.flatMap((edit) => {
-		const shown = shownEdit(pending, outcomes, byId.get(edit.item), edit.key)
-		return shown._tag === "Refused" && shown.request === edit.request
-			? [{ item: edit.item, key: edit.key, message: shown.message, request: edit.request }]
-			: []
-	})
-}
+// Reading, formatting, checking, sorting and grouping values live in the domain, with no host.
+export {
+	Edit,
+	ItemAction,
+	sameValue,
+	isEmpty,
+	isList,
+	listOf,
+	TITLE,
+	readValue,
+	optionOf,
+	formatDate,
+	valueKind,
+	kindGlyph,
+	kindLabel,
+	kindWidth,
+	ratingMax,
+	fileName,
+	formatNumber,
+	dialable,
+	formatValue,
+	invalidValue,
+	parseInput,
+	inputText,
+	editorOf,
+	picksMany,
+	inputType,
+	choicesOf,
+	choiceValue,
+	fieldLocked,
+	compareValues,
+	sortItems,
+	groupValue,
+	groupItems,
+	shownEdit,
+	prunePending,
+	refusals,
+	type Group,
+	type Shown,
+} from "./domain/RecordQuery.ts"
 
 // --- display -------------------------------------------------------------------------------------
 

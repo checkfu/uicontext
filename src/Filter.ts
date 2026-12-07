@@ -11,7 +11,6 @@ import {
 	Filter,
 	FilterGroup,
 	FilterOperator,
-	type Item,
 	Property,
 	type PropertyKind,
 	SavedView,
@@ -31,16 +30,14 @@ import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import {
 	choicesOf,
-	fileName,
 	formatDate,
 	formatNumber,
-	isEmpty,
 	kindGlyph,
 	optionOf,
 	ratingMax,
-	readValue,
 	valueKind,
 } from "./Property.ts"
+import { allConditions, filterItems, incomplete, isEmptyFilter, matches, takesValue } from "./domain/RecordQuery.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
 import { Rating } from "./Rating.ts"
@@ -71,6 +68,8 @@ const formatCount = (from: object, count: { readonly shown: number; readonly tot
 // The schemas live in the domain (a saved view keeps a whole View); these names stay for code
 // written against this module.
 export { Condition, emptyFilter, Filter, FilterGroup, FilterOperator, SavedView }
+// testing records against a filter lives in the domain, with no host
+export { allConditions, filterItems, incomplete, isEmptyFilter, matches }
 
 // --- operators and matching ----------------------------------------------------------------------
 
@@ -121,8 +120,6 @@ export const operatorLabel = (property: Property, op: FilterOperator) =>
 			? "is none of"
 			: opLabels[op]
 
-const takesValue = (op: FilterOperator) => op !== "isEmpty" && op !== "isNotEmpty"
-
 /** A new condition on a property, with its default operator and an empty value. */
 export const newCondition = (property: Property): Condition => ({
 	key: property.key,
@@ -134,122 +131,6 @@ export const newCondition = (property: Property): Condition => ({
 				? []
 				: null,
 })
-
-/** A condition still waiting for its value; it filters nothing yet. */
-export const incomplete = (condition: Condition) => takesValue(condition.op) && isEmpty(condition.value)
-
-const day = (value: Value) => (typeof value === "string" ? value.slice(0, 10) : "")
-
-const holds = (property: Property, condition: Condition, value: Value): boolean => {
-	const { op } = condition
-	const wanted = condition.value
-	if (op === "isEmpty") return isEmpty(value)
-	if (op === "isNotEmpty") return !isEmpty(value)
-	switch (valueKind(property)) {
-		case "attachment": {
-			const names = (Array.isArray(value) ? value : []).map((url) => fileName(url).toLowerCase())
-			const needle = String(wanted ?? "").toLowerCase()
-			const found = names.some((name) => name.includes(needle))
-			return op === "notContains" ? !found : found
-		}
-		case "text":
-		case "url":
-		case "email":
-		case "phone":
-		case "rollup":
-		case "formula": {
-			const text = String(value ?? "").toLowerCase()
-			const needle = String(wanted ?? "").toLowerCase()
-			return op === "contains"
-				? text.includes(needle)
-				: op === "notContains"
-					? !text.includes(needle)
-					: op === "is"
-						? text === needle
-						: text !== needle
-		}
-		case "number":
-		case "rating": {
-			if (typeof value !== "number" || typeof wanted !== "number") return op === "isNot"
-			return op === "is"
-				? value === wanted
-				: op === "isNot"
-					? value !== wanted
-					: op === "gt"
-						? value > wanted
-						: op === "lt"
-							? value < wanted
-							: op === "gte"
-								? value >= wanted
-								: value <= wanted
-		}
-		case "date": {
-			const a = day(value)
-			const b = day(wanted)
-			if (a === "") return false
-			return op === "is" ? a === b : op === "before" ? a < b : a > b
-		}
-		case "select":
-		case "person": {
-			const choices = Array.isArray(wanted) ? wanted : [String(wanted)]
-			const inside = typeof value === "string" && choices.includes(value)
-			return op === "isNot" ? !inside : inside
-		}
-		case "multiSelect":
-		case "relation": {
-			const have = Array.isArray(value) ? value : []
-			const choices = Array.isArray(wanted) ? wanted : []
-			return op === "hasAll"
-				? choices.every((c) => have.includes(c))
-				: op === "hasNone"
-					? !choices.some((c) => have.includes(c))
-					: choices.some((c) => have.includes(c))
-		}
-		case "checkbox":
-			return (value === true) === (wanted === true)
-	}
-}
-
-/** Whether an item passes a filter. Unknown properties and conditions without a value pass. */
-export const matches = (item: Item, filter: Filter, properties: ReadonlyArray<Property>): boolean => {
-	/** each condition that can test something, as true or false; the rest are left out */
-	const tested = (conditions: ReadonlyArray<Condition>) =>
-		conditions.flatMap((condition) => {
-			const property =
-				condition.key === "title"
-					? ({ key: "title", label: "Title", kind: "text" } satisfies Property)
-					: properties.find((p) => p.key === condition.key)
-			return property === undefined || incomplete(condition)
-				? []
-				: [holds(property, condition, readValue(item, condition.key))]
-		})
-	const fold = (results: ReadonlyArray<boolean>, match: Filter["match"]) =>
-		match === "all" ? results.every(Boolean) : results.some(Boolean)
-	const results = [
-		...tested(filter.conditions),
-		// a group counts as one condition; a group with nothing to test is left out like an empty condition
-		...(filter.groups ?? []).flatMap((group) => {
-			const inner = tested(group.conditions)
-			return inner.length === 0 ? [] : [fold(inner, group.match)]
-		}),
-	]
-	if (results.length === 0) return true
-	return fold(results, filter.match)
-}
-
-/** Whether a filter has nothing in it: no conditions and no groups with conditions. */
-export const isEmptyFilter = (filter: Filter) =>
-	filter.conditions.length === 0 && (filter.groups ?? []).every((g) => g.conditions.length === 0)
-
-/** Every condition in a filter, those in its groups included. */
-export const allConditions = (filter: Filter): ReadonlyArray<Condition> => [
-	...filter.conditions,
-	...(filter.groups ?? []).flatMap((g) => g.conditions),
-]
-
-/** The items that pass a filter, in their order. */
-export const filterItems = (items: ReadonlyArray<Item>, filter: Filter, properties: ReadonlyArray<Property>) =>
-	isEmptyFilter(filter) ? items : items.filter((item) => matches(item, filter, properties))
 
 const valueText = (property: Property, value: Value, locale: string | undefined): string => {
 	if (Array.isArray(value)) {
