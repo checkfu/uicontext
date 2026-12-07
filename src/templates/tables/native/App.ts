@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
+import { LayoutProvider, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -67,7 +67,7 @@ const TablesShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(TablesRoute) }),
 	model: TablesModel,
 	message: TablesMessage,
-	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: {
 		companies: { query: ListRecords, args: () => ({ table: "Companies" as const }) },
 		contacts: { query: ListRecords, args: () => ({ table: "Contacts" as const }) },

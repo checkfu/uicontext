@@ -6,9 +6,9 @@ import type { FrameLink, FrameSection } from "../frame.ts"
 import { labels } from "../locale/labels.ts"
 import { appFrameLabels } from "../locale/en/appFrame.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
-import { AppShell } from "./AppShell.ts"
+import { shellAt } from "./AppShell.ts"
 import { Icon, PathIcon } from "./Icon.ts"
-import { layoutOf, navigationBeside } from "./Layout.ts"
+import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
 import { themed, themeOf } from "./Theme.ts"
 
@@ -19,8 +19,7 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 // of screens, which NativeRouter fills from the routes.ts the browser uses. A bar on top names the
 // screen and leads with the way back on a pushed screen, or the drawer's button on a first one.
 //
-// On a tablet or a phone on its side (the app's root reads `layout: layoutSource` under a
-// LayoutProvider) the links stay beside the page and the tab bar goes, as in the browser. Where the
+// On a tablet or a phone on its side (under a LayoutProvider, which it reads itself) the links stay beside the page and the tab bar goes, as in the browser. Where the
 // window `splits` (Layout.ts), the app can pass the record its list opened as `detail`, beside it.
 //
 // The app's root holds the stack, as the browser's holds the route:
@@ -171,6 +170,12 @@ const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "
 export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never>(
 	h: Native.H<M>,
 	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side>,
+) => WithLayout<M, Main | Panel | Top | Status | Actions | Side>(h, { key: "frame", view: (layout) => frameAt(h, options, layout) })
+
+const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
+	h: Native.H<M>,
+	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side>,
+	layout: LayoutValue,
 ) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
@@ -178,7 +183,7 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 	// `sidebar: false` leaves the drawer out, and its button
 	const nav = options.sidebar === false ? undefined : drawer
 	// on a tablet the links stay beside the page: no drawer to open, and the tab bar's places join them
-	const beside = nav !== undefined && navigationBeside(layoutOf(h), options.detail !== undefined)
+	const beside = nav !== undefined && navigationBeside(layout, options.detail !== undefined)
 	const close = nav === undefined ? undefined : nav.onOpenChange(false)
 
 	// a link in the drawer: the app follows it, or the Router does; the drawer closes as the screen changes
@@ -281,7 +286,7 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 					),
 				)
 
-	return AppShell(h, {
+	return shellAt(h, {
 		main: options.main,
 		mainLabel: options.mainLabel,
 		...(options.detail === undefined
@@ -308,5 +313,5 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 					},
 		panel: options.panel,
 		testID: options.testID,
-	})
+	}, layout)
 }

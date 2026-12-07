@@ -8,7 +8,6 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { layoutSource } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -45,7 +44,7 @@ const AiChatNativeNoDeps = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(AiChatRoute) }),
 	model: Schema.Struct({ stack: RouterStack.Stack(AiChatRoute), drawer: Schema.Boolean, now: Schema.String, fresh: Schema.Number }),
 	message: AiChatNativeMessage,
-	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: { list: { query: ListChats, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, fresh: 0 }),

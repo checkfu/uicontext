@@ -4,7 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
-import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
+import { LayoutProvider, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -55,7 +55,7 @@ const WhiteboardShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(BoardRoute) }),
 	model: WhiteboardModel,
 	message: WhiteboardMessage,
-	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: { boards: { query: ListBoards, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),

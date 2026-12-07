@@ -9,8 +9,8 @@ import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, 
 export { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack }
 
 // How much room the app has on a phone or a tablet. LayoutProvider follows the window's size as it
-// turns or shares the screen and shares its size class; the frame, sheets and an app's screens read
-// it with `layoutOf(h)` and their component lists `reads: { layout: layoutSource }`. Without a
+// turns or shares the screen and shares its size class. The frame and sheets read it themselves; a
+// screen reads it with `layoutOf(h)` and lists `reads: { layout: layoutSource }`. Without a
 // provider a piece lays out for a phone held upright.
 //
 //   ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => Shell(h, { ... }) }) })

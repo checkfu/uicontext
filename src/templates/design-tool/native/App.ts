@@ -4,7 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame } from "../../../native/AppFrame.ts"
-import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
+import { LayoutProvider } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { topOf } from "../../../layout/stack.ts"
@@ -41,7 +41,7 @@ const DesignShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(DesignRoute) }),
 	model: DesignModel,
 	message: DesignMessage,
-	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: { file: { query: GetFile, args: () => ({ id: FILE }) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),

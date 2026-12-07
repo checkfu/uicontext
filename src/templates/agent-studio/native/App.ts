@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
+import { LayoutProvider } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -60,7 +60,7 @@ const StudioShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(StudioRoute) }),
 	model: StudioModel,
 	message: StudioMessage,
-	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),

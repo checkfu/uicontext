@@ -1,3 +1,4 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { TestDevice } from "@effect/ui-native/testing"
 import { UiSchema } from "effect/ui"
@@ -173,6 +174,69 @@ describe("the frame at each size", () => {
 			device.resize(phone)
 			yield* play.expect(drawerButton).toExist()
 			yield* play.expect(Locator.text("issue detail")).toBeAbsent()
+		}).pipe(
+			(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
+			Effect.scoped,
+			Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+			Effect.runPromise,
+		))
+})
+
+// a screen with state of its own, in an app that doesn't read the layout: the frame reads it
+const Counted = UiSchema.TaggedEnum({ Pressed: {} })
+const Counter = Native.component({
+	name: "Counter",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ count: Schema.Number }),
+	message: Counted,
+}).make({
+	init: () => ({ count: 0 }),
+	update: { Pressed: ($) => $.evolve({ count: $.model.count + 1 }) },
+	view: (h, model) => Pressable(h, { onPress: Counted.Pressed() }).prop("role", "button").prop("accessibilityLabel", "Count").children(h.text.children(`Counted ${model.count}`)),
+})
+
+const Plain = Native.component({
+	name: "Plain",
+	props: Schema.Struct({}),
+	model: Schema.Struct({}),
+	message: Msg,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) =>
+		AppFrame(h, {
+			app: { name: "Northstar", mark: "N", href: "/" },
+			sections,
+			current: "issues",
+			title: "Issues",
+			navigate: (href) => Msg.Opened({ href }),
+			drawer: { open: false, onOpenChange: (open) => Msg.ChangedDrawer({ open }) },
+			main: Counter(h, { props: {} }),
+		}),
+})
+
+const PlainApp = Native.component({ name: "PlainApp", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never }).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => Plain(h, { props: {} }) }) }),
+})
+
+describe("turning the device", () => {
+	it("keeps a screen's state, with the frame reading the layout itself", () =>
+		Effect.gen(function* () {
+			const device = yield* TestDevice.TestDevice
+			const play = yield* Play.make(PlainApp, {})
+			yield* play.expect(drawerButton).toExist()
+			yield* play.fire(role("button", { name: "Count" }), "press", tap)
+			yield* play.fire(role("button", { name: "Count" }), "press", tap)
+			yield* play.expect(Locator.text("Counted 2")).toExist()
+			device.resize(tablet)
+			yield* play.expect(sidebar).toExist()
+			yield* play.expect(Locator.text("Counted 2")).toExist()
+			device.resize(phone)
+			yield* play.expect(drawerButton).toExist()
+			yield* play.expect(Locator.text("Counted 2")).toExist()
 		}).pipe(
 			(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
 			Effect.scoped,

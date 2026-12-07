@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
+import { LayoutProvider, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { topOf } from "../../../layout/stack.ts"
@@ -56,7 +56,7 @@ const AssistantShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(TeamAssistantRoute) }),
 	model: Schema.Struct({ stack: RouterStack.Stack(TeamAssistantRoute), now: Schema.String, drawer: Schema.Boolean }),
 	message: AssistantMessage,
-	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
+	reads: { theme: themeSource, locale: localeSource },
 	queries: {
 		channels: { query: ListChannels, args: () => ({}) },
 		settings: { query: GetSettings, args: () => ({}) },

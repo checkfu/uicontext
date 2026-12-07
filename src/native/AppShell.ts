@@ -1,6 +1,6 @@
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import type * as Native from "@effect/ui-native/Native"
-import { layoutOf, navigationBeside } from "./Layout.ts"
+import { type LayoutValue, navigationBeside, WithLayout } from "./Layout.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 
@@ -9,7 +9,7 @@ import { themed, themeOf } from "./Theme.ts"
 // edge, and a side panel as a sheet from the bottom. Every region but the page is optional, and the
 // shell keeps them inside the safe area. AppFrame fills it with the app's links.
 //
-// It follows the layout its component reads (`reads: { layout: layoutSource }`, from Layout.ts):
+// It reads the layout itself, under a LayoutProvider (Layout.ts), and keeps one tree as it changes:
 // from a medium window up the navigation stays beside the page in place of the drawer and the tab
 // bar, and a `detail` pane, such as the record a list opened, shows beside the page. Spanned across
 // a hinge, the page and its detail take a screen each; a page with no detail takes the second screen,
@@ -80,9 +80,15 @@ const styles = themed((t) => ({
 export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = never, Nav = never, Panel = never>(
 	h: Native.H<M>,
 	options: AppShellOptions<M, Main, Head, Tabs, Status, Nav, Panel>,
+) => WithLayout<M, Main | Head | Tabs | Status | Nav | Panel>(h, { key: "shell", view: (layout) => shellAt(h, options, layout) })
+
+/** The shell at a layout already read: for AppFrame, which reads it to choose its own parts. */
+export const shellAt = <M, Main = never, Head = never, Tabs = never, Status = never, Nav = never, Panel = never>(
+	h: Native.H<M>,
+	options: AppShellOptions<M, Main, Head, Tabs, Status, Nav, Panel>,
+	layout: LayoutValue,
 ) => {
 	const s = styles(themeOf(h))
-	const layout = layoutOf(h)
 	const navigation = options.navigation
 	const panel = options.panel
 	const detail = options.detail
