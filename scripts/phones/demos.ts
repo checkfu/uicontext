@@ -556,7 +556,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 	// the toaster's body is the app's; drawn here as one view
 	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as never, press("Archive")),
 	composer: scene((h) => h.view.style({ flex: 1, justifyContent: "flex-end" }).children(Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }))),
-	members: scene((h) => Members(h, { props: members })),
+	members: padded((h) => Members(h, { props: members })),
 	reactions: screen((h) => Reactions(h, {
 		reactions: [{ emoji: "👍", count: 2, mine: true, names: ["Ada", "Ben"] }, { emoji: "🎉", count: 1, mine: false, names: ["Cy"] }],
 		onToggle: none,
@@ -575,7 +575,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	board: scene((h) => Board(h, { props: board })),
 	calendar: scene((h) => Calendar(h, { props: calendar })),
-	comments: scene((h) => Comments(h, { props: comments })),
+	comments: padded((h) => Comments(h, { props: comments })),
 	"swipe-list": scene((h) => SwipeList(h, { props: { label: "Inbox", items: mail, left: { id: "archive", label: "Archive", tone: "danger", removes: true }, right: { id: "read", label: "Mark read", tone: "info" } } })),
 	"activity-inbox": scene((h) => ActivityInbox(h, { props: { items: activity, filter: "all", now: "2026-12-07T10:00:00Z" } })),
 	"tree-view": padded((h) => TreeView(h, { props: { label: "Files", nodes: tree, expanded: ["src"], selected: "app" } })),
