@@ -25,3 +25,6 @@ export const editor = stylex.defineVars({
 	/** the width of a list marker or check box */
 	marker: "1.625em",
 })
+
+/** How far the toolbar's edges fade, set while buttons are hidden past them. @internal */
+export const toolbarFade = stylex.defineVars({ start: "0px", end: "0px" })

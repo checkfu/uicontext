@@ -6,7 +6,8 @@ import { contract } from "./agent/Agent.ts"
 import { EditorComment } from "./domain/Comment.ts"
 import { formatKeys, KeyHint } from "./Kbd.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, varName } from "./Sx.ts"
+import { toolbarFade } from "./editor.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import {
 	Block,
@@ -722,15 +723,15 @@ const styles = stylex.create({
 		padding: space.xs,
 		borderRadius: `calc(${corner.control} + 4px)`,
 		// on a phone the toolbar scrolls sideways rather than running off the screen, its edges fading
-		// where more buttons wait (FadeHiddenEdges sets how far)
+		// where more buttons wait (FadeHiddenEdges sets `toolbarFade`)
 		maxInlineSize: "100%",
 		overflowX: "auto",
 		overscrollBehaviorX: "contain",
 		scrollbarWidth: "none",
 		"::-webkit-scrollbar": { display: "none" },
 		maskImage: {
-			default: "linear-gradient(to right, transparent 0, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent 100%)",
-			":dir(rtl)": "linear-gradient(to left, transparent 0, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent 100%)",
+			default: `linear-gradient(to right, transparent 0, #000 ${toolbarFade.start}, #000 calc(100% - ${toolbarFade.end}), transparent 100%)`,
+			":dir(rtl)": `linear-gradient(to left, transparent 0, #000 ${toolbarFade.start}, #000 calc(100% - ${toolbarFade.end}), transparent 100%)`,
 		},
 	},
 	tool: {
@@ -1134,8 +1135,8 @@ const FadeHiddenEdges = Mount.make("Editor.FadeHiddenEdges", {}, (node: HTMLElem
 			const edges = () => {
 				const room = node.scrollWidth - node.clientWidth
 				const start = Math.abs(node.scrollLeft)
-				node.style.setProperty("--fade-start", room > 1 && start > 1 ? "20px" : "0px")
-				node.style.setProperty("--fade-end", room > 1 && start < room - 1 ? "28px" : "0px")
+				node.style.setProperty(varName(toolbarFade.start), room > 1 && start > 1 ? "20px" : "0px")
+				node.style.setProperty(varName(toolbarFade.end), room > 1 && start < room - 1 ? "28px" : "0px")
 			}
 			const sizes = new ResizeObserver(edges)
 			sizes.observe(node)
