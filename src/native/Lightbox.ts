@@ -1,4 +1,4 @@
-import { Image } from "@effect/ui-native/kit/Image"
+import { Image, type ImageStyle } from "@effect/ui-native/kit/Image"
 import { Modal } from "@effect/ui-native/kit/Modal"
 import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
@@ -24,6 +24,12 @@ const ZOOM_IN = "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5M5 7h4M7 5v4"
 const ZOOM_OUT = "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5M5 7h4"
 // how far a finger travels, mostly sideways, before it counts as a swipe
 const SWIPE = 48
+
+// enlarged around the point pressed, as fractions of the picture
+const zoomAt = (x: number, y: number): ImageStyle => ({
+	transform: [{ scale: ZOOM }],
+	transformOrigin: [`${Math.round(x * 100)}%` as const, `${Math.round(y * 100)}%` as const, 0],
+})
 
 const NativeMessage = UiSchema.TaggedEnum({
 	MeasuredStage: { x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number },
@@ -84,13 +90,17 @@ export const Lightbox = Native.component(LightboxLogic, {
 			x: stage.width === 0 ? 0.5 : Math.min(1, Math.max(0, (x - stage.x) / stage.width)),
 			y: stage.height === 0 ? 0.5 : Math.min(1, Math.max(0, (y - stage.y) / stage.height)),
 		})
-		const tool = (label: string, onPress: typeof LightboxCoreMessage.Type, icon: ReturnType<typeof Icon>, pressed?: boolean) =>
+		const tool = (label: string, onPress: LightboxCoreMessage, icon: "zoomIn" | "zoomOut" | "close", pressed?: boolean) =>
 			Pressable(h, { onPress, props: { pressedStyle: s.toolPressed, hitSlop: 4 } })
 				.style(s.tool)
 				.prop("role", "button")
 				.prop("accessibilityLabel", label)
 				.prop("accessibilityState", pressed === undefined ? undefined : { selected: pressed })
-				.children(icon)
+				.children(
+					icon === "close"
+						? Icon(h, "close", { size: 20, color: ink })
+						: PathIcon(h, icon === "zoomOut" ? ZOOM_OUT : ZOOM_IN, { size: 20, viewBox: 16, color: ink, strokeWidth: 1.6 }),
+				)
 
 		const thumb = (i: number) => {
 			const it = items[i]
@@ -98,7 +108,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 			return Pressable(h, { onPress: LightboxCoreMessage.OpenedAt({ index: i }), props: { pressedStyle: s.thumbPressed } })
 				.key(it.id)
 				.style({ ...s.cell, ...s.thumb })
-				.prop("role", "imagebutton")
+				.prop("role", "button")
 				.prop("accessibilityLabel", t(h, "lightbox.altOpenFullSize", { alt: it.alt }))
 				.children(Image(h, { source: { uri: it.thumb ?? it.src }, resizeMode: "cover" }).style(s.fill).prop("importantForAccessibility", "no"))
 		}
@@ -113,6 +123,8 @@ export const Lightbox = Native.component(LightboxLogic, {
 				),
 			)
 
+		// a press on the picture zooms in there; the pan around it takes drags and swipes
+		const stagePress = Pressable(h, { element: h.view, onPress: (p) => LightboxCoreMessage.ClickedStage(at(p.x, p.y)) })
 		const viewer =
 			!model.open || item === undefined
 				? null
@@ -125,13 +137,13 @@ export const Lightbox = Native.component(LightboxLogic, {
 									tool(
 										model.zoomed ? t(h, "lightbox.zoomOut") : t(h, "lightbox.zoomIn"),
 										LightboxCoreMessage.ClickedZoom({ zoom: !model.zoomed }),
-										PathIcon(h, model.zoomed ? ZOOM_OUT : ZOOM_IN, { size: 20, viewBox: 16, color: ink, strokeWidth: 1.6 }),
+										model.zoomed ? "zoomOut" : "zoomIn",
 										model.zoomed,
 									),
-									tool(t(h, "sheet.close"), LightboxCoreMessage.ChangedOpen({ open: false }), Icon(h, "close", { size: 20, color: ink })),
+									tool(t(h, "sheet.close"), LightboxCoreMessage.ChangedOpen({ open: false }), "close"),
 								),
 								Pan(h, {
-									element: Pressable(h, { onPress: (p) => LightboxCoreMessage.ClickedStage(at(p.x, p.y)) }),
+									element: stagePress,
 									props: { threshold: 12 },
 									// zoomed, a drag looks around; otherwise a sideways fling goes on or back
 									onMove: (g) => (model.zoomed ? LightboxCoreMessage.MovedOnStage(at(g.moveX, g.moveY)) : undefined),
@@ -142,14 +154,14 @@ export const Lightbox = Native.component(LightboxLogic, {
 								})
 									.style(s.stage)
 									.prop("accessibilityLabel", item.alt)
-									.prop("role", "image")
+									.prop("role", "img")
 									.on("layout", ({ layout }) => NativeMessage.MeasuredStage({ x: layout.x, y: layout.y, width: layout.width, height: layout.height }))
 									.children(
 										Image(h, { source: { uri: item.src, width: item.width, height: item.height }, resizeMode: "contain" })
 											.key(item.id)
 											.style({
 												...s.fill,
-												...(model.zoomed ? { transform: [{ scale: ZOOM }], transformOrigin: `${Math.round(model.x * 100)}% ${Math.round(model.y * 100)}%` } : {}),
+												...(model.zoomed ? zoomAt(model.x, model.y) : {}),
 											})
 											.prop("importantForAccessibility", "no"),
 									),

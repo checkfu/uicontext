@@ -102,14 +102,14 @@ describe("lightbox on native", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(Lightbox, photos)
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
-				yield* play.fire(role("imagebutton", { name: "Hall, open full size" }), "press", { x: 0, y: 0 })
+				yield* play.fire(role("button", { name: "Hall, open full size" }), "press", { x: 0, y: 0 })
 				yield* play.expect(Locator.tag("modal")).toExist()
 				yield* play.expect(Locator.text("2 of 3")).toExist()
-				yield* play.expect(role("image", { name: "Hall" })).toExist()
+				yield* play.expect(role("img", { name: "Hall" })).toExist()
 				yield* play.fire(role("button", { name: "1: Kitchen" }), "press", { x: 0, y: 0 })
 				yield* play.expect(Locator.text("Morning light")).toExist()
 				yield* play.expect(Locator.text("Ana Ruiz")).toExist()
-				yield* play.fire(role("image", { name: "Kitchen" }), "panEnd", { x0: 300, y0: 400, moveX: 100, moveY: 410, dx: -200, dy: 10, vx: -1, vy: 0, numberActiveTouches: 0 })
+				yield* play.fire(role("img", { name: "Kitchen" }), "panEnd", { x0: 300, y0: 400, moveX: 100, moveY: 410, dx: -200, dy: 10, vx: -1, vy: 0, numberActiveTouches: 0 })
 				yield* play.expect(Locator.text("2 of 3")).toExist()
 				yield* play.fire(role("button", { name: "Zoom in" }), "press", { x: 0, y: 0 })
 				expect(play.root.model()?.zoomed).toBe(true)
@@ -123,8 +123,8 @@ describe("lightbox on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(Lightbox, photos)
-				yield* play.fire(role("imagebutton", { name: "Kitchen, open full size" }), "press", { x: 0, y: 0 })
-				const stage = role("image", { name: "Kitchen" })
+				yield* play.fire(role("button", { name: "Kitchen, open full size" }), "press", { x: 0, y: 0 })
+				const stage = role("img", { name: "Kitchen" })
 				yield* play.fire(stage, "layout", { layout: { x: 0, y: 100, width: 400, height: 600 } })
 				yield* play.fire(stage, "press", { x: 100, y: 400 })
 				expect(play.root.model()).toMatchObject({ zoomed: true, x: 0.25, y: 0.5 })
