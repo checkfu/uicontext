@@ -28,6 +28,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
+import { Switch } from "./Switch.ts"
 import { Sheet } from "./Sheet.ts"
 import { TextField } from "./TextField.ts"
 import { mix, themed, themeOf } from "./Theme.ts"
@@ -77,6 +78,8 @@ const styles = themed((t) => ({
 	trail: { ...t.type.body, flex: 1, minWidth: 0, color: t.color.muted },
 	position: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+	pager: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
+	toggle: { flex: 1, alignItems: "flex-end" },
 	banner: { flexDirection: "row", alignItems: "center", gap: t.space.md, padding: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", borderWidth: t.stroke.hairline },
 	bannerText: { ...t.type.body, flex: 1, color: t.color.fg },
 	title: { ...t.type.pageTitle, color: t.color.fg },
@@ -215,7 +218,12 @@ export const Detail = Native.component({
 					.prop("testID", `detail-${property.key}`)
 					.children(
 						h.text.style(s.label).prop("numberOfLines", 1).children(property.label),
-						h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
+						toggle
+							// a checkbox is a switch on a phone; the row says it, so the switch is hidden from a screen reader
+							? h.view.style(s.toggle).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
+								Switch(h, { checked: value === true, readOnly: !pressable, ariaLabel: property.label, onToggle: () => DetailMessage.PressedProperty({ key: property.key }) }),
+							)
+							: h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
 						pressable && !toggle && Icon(h, "forward", { size: 14, color: theme.color.faint }),
 					),
 				refusal(property.key),
@@ -278,7 +286,7 @@ export const Detail = Native.component({
 				h.view.style(s.head).children(
 					h.text.style(s.trail).prop("numberOfLines", 1).prop("accessibilityLabel", props.trail === undefined ? undefined : `${t(h, "detail.trail")}: ${props.trail.join(", ")}`).children((props.trail ?? []).join(" / ")),
 					position !== undefined &&
-						h.view.style(s.actions).children(
+						h.view.style(s.pager).children(
 							h.text.style(s.position).children(t(h, "detail.nOfCount", { n: position.index + 1, count: position.count })),
 							Button(h, { label: t(h, "detail.previousRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "back", { size: 16 }), ...(position.previous === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: -1 }) }) }),
 							Button(h, { label: t(h, "detail.nextRecord"), iconOnly: true, size: "sm", emphasis: "ghost", icon: Icon(h, "forward", { size: 16 }), ...(position.next === null ? { disabled: true } : { onPress: DetailMessage.PressedStep({ by: 1 }) }) }),
