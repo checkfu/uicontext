@@ -4,7 +4,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { billingCan, BillingEvents, BillingMessage, BillingMessageFields, BillingModel, BillingProps, cancelReasons } from "../blocks/saas/Billing.core.ts"
-import { formatCount, formatMoney } from "../domain/Format.ts"
+import { formatCount, formatMoney, formatNumber } from "../domain/Format.ts"
 import { pendingOf } from "../domain/Outcome.ts"
 import { localeRead } from "../locale/labels.ts"
 import { Badge } from "./Badge.ts"
@@ -135,8 +135,9 @@ export const Billing = Native.component({
 								label: u.label,
 								value: u.used,
 								...(u.limit === null ? {} : { max: u.limit }),
-								valueText: u.limit === null ? formatCount(u.used, u.unit.replace(/s$/u, ""), u.unit) : `${u.used} of ${u.limit} ${u.unit}`,
-								...(u.resets === undefined ? {} : { advice: `Resets ${u.resets}` }),
+								// as the browser's meter says it: "1,240 of 2,000 tasks this month"
+								valueText: `${u.limit === null ? formatNumber(u.used, locale) : `${formatNumber(u.used, locale)} of ${formatNumber(u.limit, locale)}`} ${u.unit}${u.period === undefined ? "" : ` ${u.period}`}`,
+								...(u.resets === undefined ? {} : { advice: u.resets }),
 							}))),
 					}),
 					SettingsSection(h, {

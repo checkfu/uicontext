@@ -4,16 +4,15 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Redacted, Result, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { formatCount, formatMoney } from "../../../../domain/Format.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { ApiAccess, type Invoice } from "../../../../domain/Saas.ts"
+import { ApiAccess } from "../../../../domain/Saas.ts"
 import { only } from "../../../../Emit.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Billing } from "../../../../native/Billing.ts"
 import { Members } from "../../../../native/Members.ts"
-import { Meter } from "../../../../native/Meter.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
@@ -69,7 +68,6 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PressedCreateKey: {},
 	PressedShareKey: {},
 	PressedRevokeKey: { id: Schema.String, name: Schema.String },
-	PressedCancelPlan: { ends: Schema.String },
 	Answered: { request: Schema.String, change: Schema.NullOr(WorkspaceChange) },
 })
 
@@ -90,14 +88,7 @@ const styles = themed((t) => ({
 	label: { ...t.type.control, color: t.color.fg },
 	secret: { ...t.type.code, color: t.color.fg, padding: t.space.lg, borderRadius: t.corner.control, borderCurve: "continuous", backgroundColor: t.color.hover },
 	note: { ...t.type.body, color: t.color.muted },
-	plan: { gap: t.space.md, padding: t.space.md },
-	planName: { ...t.type.cardTitle, color: t.color.fg, flex: 1, minWidth: 0 },
-	body: { ...t.type.body, color: t.color.muted },
-	meters: { gap: t.space.lg, padding: t.space.md },
-	amount: { ...t.type.control, color: t.color.fg, fontVariant: ["tabular-nums"] },
 } as const))
-
-const invoiceTone = (status: Invoice["status"]) => (status === "paid" ? "success" : status === "failed" ? "danger" : status === "due" ? "warning" : "neutral")
 
 export const SettingsScreen = Native.component({
 	name: "AnalyticsSettings",
@@ -145,14 +136,6 @@ export const SettingsScreen = Native.component({
 					message: "Anything using this key stops working at once.",
 					buttons: [{ id: "keep", text: "Keep", style: "cancel" }, { id: "revoke", text: "Revoke", style: "destructive" }],
 				}).pipe(Command.map((pressed) => SettingsMessage.Answered({ request: `revoke:${id}`, change: Result.getOrUndefined(pressed) === "revoke" ? { _tag: "RevokeKey", id } : null }))),
-			),
-		PressedCancelPlan: ($, { ends }) =>
-			$.run(
-				Alert.make({
-					title: "Cancel your plan?",
-					message: `You keep everything until ${ends}. Your data stays, and you can come back any time.`,
-					buttons: [{ id: "keep", text: "Keep plan", style: "cancel" }, { id: "cancel", text: "Cancel plan", style: "destructive" }],
-				}).pipe(Command.map((pressed) => SettingsMessage.Answered({ request: "cancel", change: Result.getOrUndefined(pressed) === "cancel" ? { _tag: "Cancel", cancelled: true } : null }))),
 			),
 		Answered: ($, { request, change }) => (change === null ? $.model : $.evolve({ outcome: pending(request) }).run(changed(request, change))),
 	},
@@ -296,56 +279,29 @@ export const SettingsScreen = Native.component({
 			)
 		}
 
-		const plan = w.plan
-		const money = (n: number) => formatMoney(n, "USD")
-		const ending = plan.cancelsOn !== undefined
-		const planError = refusal("cancel") ?? refusal("resume")
+		// the plan, usage, card and invoices as the browser's Billing shows them; cancelling asks why in its sheet
 		return h.view.style(s.screen).children(SettingsBody(h, {
 			title: "Settings",
 			titleInBar: true,
 			children: [
 				header,
-				SettingsSection(h, {
-					title: "Plan",
-					children: h.view.style(s.plan).children(
-						h.view.style(s.line).children(
-							h.text.style(s.planName).children(plan.name),
-							ending ? Badge(h, { label: "Ending", tone: "warning", size: "sm" }) : plan.status === "past_due" ? Badge(h, { label: "Payment failed", tone: "danger", size: "sm" }) : null,
-						),
-						h.text.style(s.body).children(`${money(plan.amount)} per ${plan.period === "yearly" ? "year" : "month"} · ${formatCount(plan.seats, "seat")}`),
-						h.text.style(s.body).children(ending ? `Ends on ${plan.cancelsOn}` : plan.status === "trialing" ? `Trial ends ${plan.renews}` : `Renews on ${plan.renews}`),
-						planError !== null && h.text.style(s.error).prop("role", "alert").children(planError),
-						h.view.style(s.line).children(
-							ending
-								? Button(h, { label: "Keep my plan", tone: "primary", size: "sm", busy: isPending(outcome, "resume"), busyLabel: "Keeping…", onPress: SettingsMessage.Requested({ request: "resume", change: { _tag: "Cancel", cancelled: false } }), testID: "keep-plan" })
-								: Button(h, { label: "Cancel plan", emphasis: "ghost", tone: "danger", size: "sm", busy: isPending(outcome, "cancel"), busyLabel: "Cancelling…", onPress: SettingsMessage.PressedCancelPlan({ ends: plan.renews }), testID: "cancel-plan" }),
-						),
-					),
-				}),
-				SettingsSection(h, {
-					title: "Usage",
-					description: "What this workspace used against its plan.",
-					children: h.view.style(s.meters).children(
-						Meter(h, { key: "events", label: "Events this month", value: w.eventsThisMonth, max: 10_000_000, valueText: `${formatCount(w.eventsThisMonth, "event")} of 10,000,000`, advice: "Resets Dec 1" }),
-						Meter(h, { key: "seats", label: "Seats", value: seatsUsed, max: plan.seats, valueText: `${seatsUsed} of ${plan.seats}` }),
-					),
-				}),
-				SettingsSection(h, {
-					title: "Invoices",
-					card: "flush",
-					children: w.invoices.length === 0
-						? h.text.style(s.empty).children("Invoices show here after each payment.")
-						: h.view.children(w.invoices.map((inv, i) =>
-							h.view.key(inv.id).style({ ...s.row, ...(i === 0 ? s.first : {}) }).children(
-								h.view.style(s.line).children(
-									h.text.style(s.name).prop("numberOfLines", 1).children(inv.date),
-									h.text.style(s.amount).children(money(inv.amount)),
-								),
-								h.view.style(s.line).children(
-									h.text.style({ ...s.meta, flex: 1 }).prop("numberOfLines", 1).children(`${inv.number} · ${inv.description}`),
-									Badge(h, { label: inv.status.charAt(0).toUpperCase() + inv.status.slice(1), tone: invoiceTone(inv.status), size: "sm" }),
-								),
-							))),
+				Billing(h, {
+					key: "billing",
+					props: {
+						headingLevel: 2,
+						currency: "USD", plan: w.plan, card: { brand: "Visa", last4: "4242", expires: "08/28" }, billingEmail: "billing@larkspur.studio", invoices: w.invoices,
+						usage: [
+							{ id: "events", label: "Events this month", used: w.eventsThisMonth, limit: 10_000_000, unit: "events", resets: "Resets Dec 1" },
+							{ id: "seats", label: "Seats", used: seatsUsed, limit: w.plan.seats, unit: "seats" },
+						],
+						outcome: outcome?.request === "cancel" || outcome?.request === "resume" ? outcome : null,
+						// plans, cards and the billing email change in the browser, behind its checkout
+						can: [],
+					},
+					onEmit: only({
+						RequestedCancel: () => SettingsMessage.Requested({ request: "cancel", change: { _tag: "Cancel", cancelled: true } }),
+						RequestedResume: () => SettingsMessage.Requested({ request: "resume", change: { _tag: "Cancel", cancelled: false } }),
+					}),
 				}),
 			],
 		}))

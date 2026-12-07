@@ -216,8 +216,7 @@ describe("analytics settings on a phone", () => {
 
 				yield* play.fire(role("radio", { name: "Billing" }), "press", press)
 				yield* play.fire(Locator.testId("cancel-plan"), "press", press)
-				device.answerAlert("Cancel plan")
-				yield* play.expect(Locator.testId("keep-plan")).toExist()
+				yield* play.fire(Locator.testId("confirm-cancel"), "press", press)
 				yield* play.expect(Locator.testId("keep-plan")).toExist()
 				yield* play.fire(Locator.testId("keep-plan"), "press", press)
 				yield* play.expect(Locator.testId("cancel-plan")).toExist()
