@@ -134,4 +134,4 @@ export const keys = stylex.create({
 })
 
 /** A table's sideways scroll: a named region that takes focus, so a keyboard can scroll it too. */
-export const scrollRegion = (label: string) => ({ role: "region", "aria-label": label, tabindex: "0", ...sx(table.scroll) })
+export const scrollRegion = (label: string) => ({ role: "region" as const, "aria-label": label, tabindex: "0", ...sx(table.scroll) })
