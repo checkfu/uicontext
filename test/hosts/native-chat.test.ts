@@ -7,6 +7,8 @@ import { CommentsEvents, type CommentsProps } from "../../src/Comments.core.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
 import { MembersEvents, type MembersProps } from "../../src/Members.core.ts"
 import { Comments } from "../../src/native/Comments.ts"
+import { ChannelEvents, type ChannelProps } from "../../src/Channel.core.ts"
+import { Channel } from "../../src/native/Channel.ts"
 import { ConversationViewEvents, type ConversationViewProps } from "../../src/Conversation.core.ts"
 import { ConversationView } from "../../src/native/Conversation.ts"
 import { Bubble, BubbleGroup, ThreadEvent, type ThreadEventOptions, TimeDivider } from "../../src/native/Messaging.ts"
@@ -364,6 +366,73 @@ describe("conversation on native", () => {
 				yield* play.fire(Locator.testId("conversation-edit"), "input", { value: "Summarize the launch notes in one line" })
 				yield* play.fire(role("button", { name: "Save" }), "press", press)
 				expect(play.root.emitted).toContainEqual(ConversationViewEvents.RequestedAction({ message: "q1", action: "edit", body: "Summarize the launch notes in one line" }))
+			}),
+		))
+})
+
+const scoutAgent: Actor = { id: "scout", name: "Scout", kind: "agent" }
+
+const channel: ChannelProps = {
+	label: "#triage",
+	me: "ada",
+	now: "2026-12-04T12:00:00Z",
+	locale: "en-US",
+	timeZone: "UTC",
+	can: ["react", "reply", "edit", "delete", "save"],
+	lastRead: "m1",
+	start: "This is the start of #triage.",
+	typing: [alan],
+	readers: [{ actor: alan, lastRead: "m3" }],
+	messages: [
+		{ id: "m0", actor: alan, body: "Yesterday's note", at: "2026-12-03T09:00:00Z" },
+		{ id: "m1", actor: alan, body: "Export is broken", at: "2026-12-04T09:00:00Z", reactions: [{ emoji: "👀", count: 1, mine: false }], replies: { count: 2, participants: [scoutAgent], lastAt: "2026-12-04T10:00:00Z" } },
+		{ id: "m2", actor: scoutAgent, body: "Build finished", at: "2026-12-04T10:30:00Z", card: { title: "Build #42", tone: "success", actions: [{ id: "deploy", label: "Deploy", primary: true }] } },
+		{ id: "m3", actor: ada, body: "Thanks!", at: "2026-12-04T11:00:00Z" },
+		{ id: "m4", actor: ada, body: "Shipping now", at: "2026-12-04T11:01:00Z", delivery: "failed" },
+	],
+}
+
+describe("channel on native", () => {
+	it("shows days, the New line, threads, cards, who read it and who is typing", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, channel)
+				yield* play.expect(Locator.text("This is the start of #triage.")).toExist()
+				yield* play.expect(Locator.text("Today")).toExist()
+				yield* play.expect(Locator.text("Yesterday")).toExist()
+				yield* play.expect(Locator.text("New")).toExist()
+				yield* play.expect(Locator.text("Seen by Alan Turing")).toExist()
+				yield* play.expect(Locator.text("Alan Turing is typing…")).toExist()
+				yield* play.fire(Locator.testId("replies-m1"), "press", press)
+				yield* play.fire(role("button", { name: "Deploy" }), "press", press)
+				yield* play.fire(role("button", { name: /^👀 1/u }), "press", press)
+				yield* play.fire(role("button", { name: "Retry" }), "press", press)
+				expect(play.root.emitted).toEqual([
+					ChannelEvents.RequestedOpenThread({ message: "m1" }),
+					ChannelEvents.RequestedAction({ message: "m2", action: "deploy" }),
+					ChannelEvents.RequestedReaction({ message: "m1", emoji: "👀", on: true }),
+					ChannelEvents.RequestedRetry({ message: "m4" }),
+				])
+			}),
+		))
+
+	it("reacts, saves and edits from a message's sheet", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, channel)
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("button", { name: "React with 🎉" }), "press", press)
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Save for later" }), "press", press)
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Edit message" }), "press", press)
+				yield* play.fire(Locator.testId("channel-edit"), "input", { value: "Thanks, all!" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				expect(play.root.emitted).toEqual([
+					ChannelEvents.RequestedReaction({ message: "m3", emoji: "🎉", on: true }),
+					ChannelEvents.RequestedSave({ message: "m3", on: true }),
+					ChannelEvents.RequestedEdit({ message: "m3", body: "Thanks, all!" }),
+				])
 			}),
 		))
 })

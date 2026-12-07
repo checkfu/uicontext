@@ -121,6 +121,19 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	channel: {
+		title: "Channel",
+		core: "src/Channel.core.ts",
+		views: { native: ["src/native/Channel.ts"] },
+		props: "ChannelProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's channel; a phone has no agent transport yet",
+				editRequest: "Up in an empty composer opens an edit; a phone has no Up key, and Edit sits in the message's sheet",
+				maxHeight: "a phone's screen sizes the timeline",
+			},
+		},
+	},
 	comments: {
 		title: "Comments",
 		core: "src/Comments.core.ts",

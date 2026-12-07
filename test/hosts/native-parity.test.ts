@@ -62,7 +62,9 @@ describe("native parity", () => {
 				showEmptyGroup: /\blayoutOf\([^)]*props\)/u,
 				reorderable: /\bplanMove\(/u,
 				// what the reader may do is the comments core's rule
-				can: /\bmay\(props,/u,
+				can: /\b(?:may|canReact|canReply|canSave)\(props\b/u,
+				// who has read up to a message is the channel core's rule
+				readers: /\breadersAt\(props\b/u,
 				// who may be removed is the core's rule
 				removable: /\bremoveProblem\(props\b/u,
 				// the composer's typeahead reads what "@", "#", ":" and "/" offer
