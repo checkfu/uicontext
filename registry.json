@@ -50256,6 +50256,11 @@
           "target": "~/src/ui/uicontext/components/templates/crm/services/seed.ts"
         },
         {
+          "path": "src/templates/crm/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/writes.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -56556,6 +56561,11 @@
           "path": "src/templates/crm/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/services/seed.ts"
+        },
+        {
+          "path": "src/templates/crm/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/writes.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",

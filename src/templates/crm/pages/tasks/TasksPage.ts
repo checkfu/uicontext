@@ -26,6 +26,7 @@ import { CrmRoute, dealHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { SetTaskDone } from "../../writes.ts"
 
 // `/tasks`: what to do today. Overdue first, then today, then the week ahead; each task links to
 // its deal and person. Ticking one off shows at once and stays in place until you leave, so a slip
@@ -42,15 +43,6 @@ export const TasksPageMessage = UiSchema.TaggedEnum({
 	FailedAddTask: { reason: Schema.String },
 	ClickedRetry: {},
 })
-
-export class SetTaskDone extends Command.Service<SetTaskDone>()("crm/SetTaskDone", {
-	args: { id: Schema.String, done: Schema.Boolean },
-	success: TasksPageMessage,
-	mode: "queue",
-	invalidates: () => [CrmTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ id, done }) => Effect.as(Effect.ignore(crm.setTaskDone(id, done)), TasksPageMessage.CompletedToggleTask({ id }))))
-}
 
 export class AddTask extends Command.Service<AddTask>()("crm/AddTask", {
 	args: { title: Schema.String, due: Schema.String },
@@ -130,7 +122,10 @@ export const TasksPageNoDeps = Html.component({
 	init: () => ({ scope: "mine", ticked: {}, title: "", due: "", error: null }),
 	subscriptions: ($) => [TasksAgent($)],
 	update: {
-		ToggledTask: ($, { id, done }) => $.evolve({ ticked: (t) => ({ ...t, [id]: done }) }).run(SetTaskDone.make({ id, done }).pipe(Command.afterRefetch("3 seconds"))),
+		ToggledTask: ($, { id, done }) => $.evolve({ ticked: (t) => ({ ...t, [id]: done }) }).run(SetTaskDone.make({ id, done }).pipe(
+			Command.match({ onSuccess: () => TasksPageMessage.CompletedToggleTask({ id }), onFailure: () => TasksPageMessage.CompletedToggleTask({ id }) }),
+			Command.afterRefetch("3 seconds"),
+		)),
 		CompletedToggleTask: ($) => $.model,
 		PickedScope: ($, { scope }) => $.evolve({ scope: Schema.is(Scope)(scope) ? scope : "mine" }),
 		DraftedTask: ($, { title }) => $.evolve({ title, error: null }),

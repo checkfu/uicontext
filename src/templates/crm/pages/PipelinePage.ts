@@ -16,7 +16,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { space } from "../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { due, localDate } from "../components/format.ts"
 import { NewDealDialog } from "../components/NewDeal.ts"
@@ -29,6 +29,7 @@ import { Crm, CrmLive } from "../services/Crm.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { CreateDeal } from "../writes.ts"
 
 // `/`: the pipeline. Open deals in columns by stage, each column's amount on its header, and above
 // them what the pipeline is worth: open, weighted by each stage's odds, closing this month, and won
@@ -62,18 +63,6 @@ export class MoveDeal extends Command.Service<MoveDeal>()("crm/MoveDeal", {
 		crm.update({ kind: "deal", id: deal, key, value }).pipe(Effect.match({
 			onSuccess: () => PipelinePageMessage.SucceededMoveDeal({ request, deal, from, to: key === "stage" && Schema.is(Stage)(value) ? value : from }),
 			onFailure: (error) => PipelinePageMessage.FailedMoveDeal({ request, reason: error._tag === "CrmRefused" ? error.reason : "This deal no longer exists." }),
-		}))))
-}
-
-export class CreateDeal extends Command.Service<CreateDeal>()("crm/CreateDeal", {
-	args: { deal: NewDeal },
-	success: PipelinePageMessage,
-	invalidates: () => [CrmTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ deal }) =>
-		crm.createDeal(deal).pipe(Effect.match({
-			onSuccess: (created) => PipelinePageMessage.SucceededCreateDeal({ id: created.id, name: created.name }),
-			onFailure: ({ reason }) => PipelinePageMessage.FailedCreateDeal({ reason }),
 		}))))
 }
 
@@ -191,7 +180,13 @@ export const PipelinePageNoDeps = Html.component({
 		}),
 		ClosedNewDeal: ($) => $.evolve({ creating: null }),
 		SubmittedNewDeal: ($, { deal }) => $.evolve({ creating: (c) => (c === null ? c : { ...c, busy: true, error: null }) })
-			.run(CreateDeal.make({ deal }).pipe(Command.afterRefetch("3 seconds"))),
+			.run(CreateDeal.make({ deal }).pipe(
+				Command.match({
+					onSuccess: (created) => PipelinePageMessage.SucceededCreateDeal({ id: created.id, name: created.name }),
+					onFailure: ({ reason }) => PipelinePageMessage.FailedCreateDeal({ reason }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			)),
 		SucceededCreateDeal: ($, { id, name }) => $.send(ToastProvider, showToast({ id: `created:${id}`, title: `Added ${name}`, variant: "success" }))
 			.evolve({ creating: null }),
 		FailedCreateDeal: ($, { reason }) => $.evolve({ creating: (c) => (c === null ? c : { ...c, busy: false, error: reason }) }),

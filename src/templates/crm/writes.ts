@@ -1,0 +1,38 @@
+import { Command } from "effect/ui"
+import { Schema } from "effect"
+import { Value } from "../../domain/Record.ts"
+import { CrmNotFound, CrmRefused, CrmTag, Deal, NewDeal, RecordKind } from "./domain/Crm.ts"
+import { Crm } from "./services/Crm.ts"
+
+// The writes both hosts make, over the template's service. Each answers with the service's own
+// result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
+
+/** One field of one deal, company or person. */
+export class EditRecord extends Command.Service<EditRecord>()("crm/EditRecord", {
+	args: { kind: RecordKind, id: Schema.String, key: Schema.String, value: Value },
+	error: Schema.Union([CrmRefused, CrmNotFound]),
+	mode: "queue",
+	invalidates: () => [CrmTag],
+}) {
+	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ kind, id, key, value }) => crm.update({ kind, id, key, value })))
+}
+
+/** A new deal, with its company: an existing one, or a new one by name. */
+export class CreateDeal extends Command.Service<CreateDeal>()("crm/CreateDeal", {
+	args: { deal: NewDeal },
+	success: Deal,
+	error: CrmRefused,
+	invalidates: () => [CrmTag],
+}) {
+	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ deal }) => crm.createDeal(deal)))
+}
+
+/** Ticks a task off, or back on. */
+export class SetTaskDone extends Command.Service<SetTaskDone>()("crm/SetTaskDone", {
+	args: { id: Schema.String, done: Schema.Boolean },
+	error: CrmNotFound,
+	mode: "queue",
+	invalidates: () => [CrmTag],
+}) {
+	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ id, done }) => crm.setTaskDone(id, done)))
+}

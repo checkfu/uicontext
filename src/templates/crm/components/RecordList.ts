@@ -1,11 +1,11 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
-import { type Item, Value, View, viewOf } from "../../../domain/Record.ts"
+import { type Item, View, viewOf } from "../../../domain/Record.ts"
 import { Input } from "../../../FormControls.ts"
 import { Edit } from "../../../Property.ts"
 import { QueryView } from "../../../QueryView.ts"
@@ -13,15 +13,16 @@ import { DataGrid } from "../../../DataGrid.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
-import { companyFields, companyItem, CrmTag, personFields, personItem, RecordKind } from "../domain/Crm.ts"
+import { companyFields, companyItem, personFields, personItem } from "../domain/Crm.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
 import { ReloadCrm } from "../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
-import { Crm, CrmLive } from "../services/Crm.ts"
+import { CrmLive } from "../services/Crm.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { EditRecord } from "../writes.ts"
 
 // The companies or the people, in a grid: search, sort by any column, edit in place, and open one
 // on its own page. Enrichment's columns say where their values came from.
@@ -35,19 +36,6 @@ export const RecordListMessage = UiSchema.TaggedEnum({
 	RequestedOpen: { item: Schema.String },
 	ClickedRetry: {},
 })
-
-export class EditRecord extends Command.Service<EditRecord>()("crm/EditRecord", {
-	args: { request: Schema.String, kind: RecordKind, id: Schema.String, key: Schema.String, value: Value },
-	success: RecordListMessage,
-	mode: "queue",
-	invalidates: () => [CrmTag],
-}) {
-	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ request, kind, id, key, value }) =>
-		crm.update({ kind, id, key, value }).pipe(Effect.match({
-			onSuccess: () => RecordListMessage.SucceededEditRecord({ request }),
-			onFailure: (error) => RecordListMessage.FailedEditRecord({ request, reason: error._tag === "CrmRefused" ? error.reason : "This record no longer exists." }),
-		}))))
-}
 
 const styles = stylex.create({
 	search: { width: "min(100%, 15rem)", minWidth: 0 },
@@ -76,7 +64,13 @@ export const RecordListNoDeps = Html.component({
 		RequestedView: ($, { view }) => $.evolve({ view }),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-				.run(EditRecord.make({ request, kind: $.props.kind, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+				.run(EditRecord.make({ kind: $.props.kind, id: item, key, value }).pipe(
+					Command.match({
+						onSuccess: () => RecordListMessage.SucceededEditRecord({ request }),
+						onFailure: (error) => RecordListMessage.FailedEditRecord({ request, reason: error._tag === "CrmRefused" ? error.reason : "This record no longer exists." }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				)),
 		SucceededEditRecord: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditRecord: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(CrmRoute, $.props.kind === "company" ? CrmRoute.Company({ params: { id: item } }) : CrmRoute.Person({ params: { id: item } })).pipe(Command.asNoop)),

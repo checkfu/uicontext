@@ -16,7 +16,7 @@ import { type Deal, dealFields, dealItem, isOpen, me, stageLabel, weighted } fro
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { CrmRoute, dealHref } from "../../routes.ts"
-import { EditRecord } from "../commands.ts"
+import { EditRecord } from "../../writes.ts"
 
 // The pipeline on a phone: open deals in columns by stage, side by side, with what the pipeline is
 // worth above them. Hold a card to carry it to another stage, or use Move to… in its actions; the

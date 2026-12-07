@@ -11,7 +11,7 @@ import { themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me, Stage, stages } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
-import { CreateDeal } from "../commands.ts"
+import { CreateDeal } from "../../writes.ts"
 
 // A new deal, in a sheet over any screen: its name, the company (one on file by name, or a new one),
 // an open stage and an amount. It closes a month out and is yours; change either on its screen.

@@ -17,7 +17,7 @@ import { GetDeal } from "../../queries/GetDeal.ts"
 import { GetPerson } from "../../queries/GetPerson.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { companyHref, CrmRoute, dealHref, personHref } from "../../routes.ts"
-import { EditRecord } from "../commands.ts"
+import { EditRecord } from "../../writes.ts"
 
 // A deal, a company or a person on a phone, pushed over its list: the name and the fields as rows,
 // then what it's about and its history. A tap on a field edits it in a sheet; the new value shows at

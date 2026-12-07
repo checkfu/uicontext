@@ -18,7 +18,8 @@ import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ListTasks } from "../../queries/ListTasks.ts"
 import { CrmRoute, dealHref, personHref } from "../../routes.ts"
-import { CreateTask, SetTaskDone } from "../commands.ts"
+import { CreateTask } from "../commands.ts"
+import { SetTaskDone } from "../../writes.ts"
 
 // What to do, on a phone: overdue first, then today, the week ahead and later. A tick shows at once
 // and the task stays where it was, struck through, until you leave, so a slip of the thumb is one
