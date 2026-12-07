@@ -2,6 +2,7 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
+import type * as View from "effect/ui/View"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
@@ -65,6 +66,30 @@ const currentLink = (route: BotsRoute): string | undefined => {
 		default: return undefined
 	}
 }
+
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
+	BotsRoute.match(route, {
+		Today: () => Today(s, { key: "today", props: { now } }),
+		Directory: () => Directory(s, { key: "bots", props: { now } }),
+		Schedule: () => ScheduleScreen(s, { key: "routines", props: { now } }),
+		Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
+		// a routine's editor stays in the browser for now: a phone opens its bot
+		Routine: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
+		Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report } }),
+		Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
+		Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
+		// groups, new groups and connections stay in the browser for now: a phone shows the bots
+		Group: () => Directory(s, { key: "bots", props: { now } }),
+		NewGroup: () => Directory(s, { key: "bots", props: { now } }),
+		Connections: () => Directory(s, { key: "bots", props: { now } }),
+		New: () => Today(s, { key: "today", props: { now } }),
+		NotFound: () => Today(s, { key: "today", props: { now } }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const BotsShell = Native.component({
 	name: "BotsShell",
@@ -137,24 +162,7 @@ const BotsShell = Native.component({
 					actions: Button(h, { label: "New bot", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: BotsMessage.PressedNewBot(), testID: "new-bot" }),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) =>
-							BotsRoute.match(route, {
-								Today: () => Today(s, { key: "today", props: { now } }),
-								Directory: () => Directory(s, { key: "bots", props: { now } }),
-								Schedule: () => ScheduleScreen(s, { key: "routines", props: { now } }),
-								Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
-								// a routine's editor stays in the browser for now: a phone opens its bot
-								Routine: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
-								Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report } }),
-								Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
-								Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
-								// groups, new groups and connections stay in the browser for now: a phone shows the bots
-								Group: () => Directory(s, { key: "bots", props: { now } }),
-								NewGroup: () => Directory(s, { key: "bots", props: { now } }),
-								Connections: () => Directory(s, { key: "bots", props: { now } }),
-								New: () => Today(s, { key: "today", props: { now } }),
-								NotFound: () => Today(s, { key: "today", props: { now } }),
-							}),
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, now),
 					}),
 				}),
 				model.creating !== null && NewBot(h, {
