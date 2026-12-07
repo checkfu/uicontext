@@ -18,12 +18,16 @@ export const Capabilities = Schema.Struct({
 	commands: Schema.Boolean,
 	/** New workspace can ask for the pull request to open as a draft */
 	draftPullRequests: Schema.Boolean,
+	/** a checkpoint can be restored */
+	restore: Schema.Boolean,
+	/** a new workspace can start from a checkpoint */
+	fork: Schema.Boolean,
 	/** where a person connects a repository, or null */
 	connectHref: Schema.NullOr(Schema.String),
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, connectHref: null }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, restore: false, fork: false, connectHref: null }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -41,6 +45,8 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		branchSearch: ws.searchBranches !== undefined,
 		commands: ws.commands !== undefined,
 		draftPullRequests: ws.draftPullRequests === true,
+		restore: ws.restoreCheckpoint !== undefined,
+		fork: ws.forkWorkspace !== undefined,
 		connectHref: ws.connectHref ?? null,
 	})))
 }

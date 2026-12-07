@@ -605,6 +605,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
         },
         {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
+        },
+        {
           "path": "src/locale/en/checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
@@ -1833,6 +1838,11 @@
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
         },
         {
           "path": "src/locale/en/checks.ts",
@@ -3070,6 +3080,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
         },
         {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
+        },
+        {
           "path": "src/locale/en/checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
@@ -4303,6 +4318,11 @@
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
         },
         {
           "path": "src/locale/en/checks.ts",
@@ -5543,6 +5563,11 @@
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
         },
         {
           "path": "src/locale/en/checks.ts",
@@ -31296,6 +31321,121 @@
       ]
     },
     {
+      "name": "checkpoints",
+      "type": "registry:item",
+      "title": "Checkpoints",
+      "description": "An agent's work after each turn, newest first, to restore or to fork new work from.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checkpoints.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
+        },
+        {
+          "path": "src/Checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "turn-footer",
       "type": "registry:item",
       "title": "Turn Footer",
@@ -36842,6 +36982,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
+        },
+        {
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
@@ -37295,6 +37440,16 @@
           "path": "src/CheckboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CheckboxGroup.ts"
+        },
+        {
+          "path": "src/Checkpoints.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
+        },
+        {
+          "path": "src/Checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.ts"
         },
         {
           "path": "src/Checks.ts",
@@ -38937,6 +39092,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
+        },
+        {
           "path": "src/domain/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Checks.ts"
@@ -39390,6 +39550,11 @@
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
         },
         {
           "path": "src/locale/en/checks.ts",
@@ -47011,6 +47176,169 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "checkpoints-core",
+      "type": "registry:item",
+      "title": "Checkpoints core",
+      "description": "The checkpoints's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checkpoints.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
+        },
+        {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "checkpoints-native",
+      "type": "registry:item",
+      "title": "Checkpoints for Effect UI Native",
+      "description": "The checkpoints for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checkpoints.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
+        },
+        {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkpoints.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -59543,6 +59871,7 @@
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/button",
         "checkfu/uicontext/changed-files",
+        "checkfu/uicontext/checkpoints",
         "checkfu/uicontext/ci-checks",
         "checkfu/uicontext/code-review",
         "checkfu/uicontext/composer",
@@ -59601,6 +59930,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
         },
         {
           "path": "src/domain/Checks.ts",
@@ -67138,6 +67472,11 @@
           "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
+          "path": "src/Checkpoints.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -67186,6 +67525,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Checkpoint.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checkpoint.ts"
         },
         {
           "path": "src/domain/Checks.ts",
@@ -67273,6 +67617,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
+          "path": "src/locale/en/checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -67351,6 +67700,11 @@
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/Checkpoints.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkpoints.ts"
         },
         {
           "path": "src/native/Composer.ts",

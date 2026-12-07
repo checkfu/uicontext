@@ -171,6 +171,36 @@ describe("agent studio: sample Workspaces service", () => {
 			expect((yield* ws.commands!("fieldwork/web")).map((c) => c.name)).toContain("review")
 		})))
 
+	it("keeps a checkpoint per turn, restores one (later ones stay) and forks a new workspace from one", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "medium", mode: "code" })
+			const done = (yield* until(created.id, idle))!
+			expect(done.checkpoints?.map((c) => c.turn)).toEqual([0, 1])
+			expect(done.checkpoint).toBe(done.checkpoints![1]!.id)
+			expect(done.checkpoints![1]!.files).toBe(2)
+			const restored = yield* ws.restoreCheckpoint!({ id: created.id, checkpoint: done.checkpoints![0]!.id })
+			expect(restored.files.filter((f) => f.before !== f.after)).toEqual([])
+			expect(restored.checkpoints).toHaveLength(2)
+			const back = yield* ws.restoreCheckpoint!({ id: created.id, checkpoint: done.checkpoints![1]!.id })
+			expect(back.files.filter((f) => f.before !== f.after).map((f) => f.path)).toEqual(["src/routes/index.ts", "test/add-health-check-queue.test.ts"])
+			const fork = yield* ws.forkWorkspace!({ id: created.id, checkpoint: done.checkpoints![1]!.id })
+			expect(fork.id).not.toBe(created.id)
+			expect(fork.branch).toBe("rohan/add-health-check-queue-turn-1")
+			expect(fork.turns).toEqual([])
+			expect(fork.files.filter((f) => f.before !== f.after)).toHaveLength(2)
+			expect(reasonOf(yield* Effect.flip(ws.restoreCheckpoint!({ id: created.id, checkpoint: "nope" })))).toBe("That checkpoint is gone.")
+		})))
+
+	it("seeds checkpoints for every sample workspace, the files at the latest", () =>
+		run(Effect.gen(function* () {
+			const all = yield* Stream.runHead((yield* Workspaces).list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			for (const w of all) {
+				expect(w.checkpoints?.[0]?.turn).toBe(0)
+				expect(w.checkpoints?.some((c) => c.id === w.checkpoint)).toBe(true)
+			}
+		})))
+
 	it("queues a message sent while the agent works, and stops on request", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

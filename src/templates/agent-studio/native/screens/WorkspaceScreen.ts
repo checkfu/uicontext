@@ -7,6 +7,7 @@ import type { ToolCall } from "../../../../domain/ToolCall.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Checkpoints } from "../../../../native/Checkpoints.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -14,10 +15,10 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { chatRunning, fileStats, modelName, statusOf, type Turn, type Workspace } from "../../domain/Workspace.ts"
+import { chatRunning, fileStats, modelName, running, statusOf, type Turn, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
-import { type Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
+import { Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
 import { ActOnWorkspace, MarkSeen, PhoneAction } from "../commands.ts"
 import { cost, statusTone, statusWords, tokens } from "../words.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -33,12 +34,12 @@ type PhonePane = typeof PhonePane.Type
 const WorkspaceScreenMessage = UiSchema.TaggedEnum({
 	PickedPane: { pane: PhonePane },
 	Acted: { action: PhoneAction },
-	Succeeded: { what: Schema.String },
+	Succeeded: { what: Schema.String, opened: Schema.NullOr(Schema.String) },
 	Failed: { reason: Schema.String },
 	PressedRetry: {},
 })
 
-const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" ? pane : "chat")
+const phonePane = (pane: Pane | undefined): PhonePane => (pane === "changes" || pane === "checks" || pane === "terminal" ? pane : pane === "history" ? "changes" : "chat")
 
 /** What a done action says in a toast; nothing for the ones whose result shows on screen. */
 const doneWords = (action: PhoneAction): string | null => {
@@ -46,6 +47,7 @@ const doneWords = (action: PhoneAction): string | null => {
 		case "CreatePullRequest": return "Pull request opened"
 		case "Merge": return "Merged"
 		case "Archive": return action.archived ? "Archived" : "Restored"
+		case "Restore": return "Files restored"
 		case "FixChecks": return "Asked the agent to fix the checks"
 		case "UpdateBranch": return "Updating the branch"
 		default: return null
@@ -91,7 +93,7 @@ const styles = themed((t) => ({
 
 export const WorkspaceScreen = Native.component({
 	name: "WorkspaceScreen",
-	props: Schema.Struct({ id: Schema.String, pane: Schema.optional(Schema.Literals(["changes", "checks", "terminal", "browser", "files"])), now: Schema.String }),
+	props: Schema.Struct({ id: Schema.String, pane: Schema.optional(Pane), now: Schema.String }),
 	model: Schema.Struct({ busy: Schema.NullOr(Schema.String) }),
 	message: WorkspaceScreenMessage,
 	reads: { theme: themeSource },
@@ -103,12 +105,16 @@ export const WorkspaceScreen = Native.component({
 		Acted: ($, { action }) => {
 			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop") return $.model
 			const what = doneWords(action) ?? ""
-			return $.evolve({ busy: action._tag }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
-				onSuccess: () => WorkspaceScreenMessage.Succeeded({ what }),
+			// a checkpoint's request is named by it, so its row shows the wait
+			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag
+			return $.evolve({ busy }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
+				onSuccess: (opened) => WorkspaceScreenMessage.Succeeded({ what, opened }),
 				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
 			})))
 		},
-		Succeeded: ($, { what }) => {
+		Succeeded: ($, { what, opened }) => {
+			// a fork opens the workspace it started
+			if (opened !== null) return $.evolve({ busy: null }).run(Router.push(StudioRoute, workspaceRoute(opened)).pipe(Command.asNoop))
 			const done = $.evolve({ busy: null })
 			return what === "" ? done : done.send(ToastProvider, showToast({ id: `done:${$.props.id}:${what}`, title: what, variant: "success" }))
 		},
@@ -208,6 +214,22 @@ export const WorkspaceScreen = Native.component({
 			h.view.style(s.actions).children(
 				pr === null && changed.length > 0 && Button(h, { label: "Create pull request", tone: "accent", busy: model.busy === "CreatePullRequest", onPress: act({ _tag: "CreatePullRequest" }) }),
 				w.behind > 0 && Button(h, { label: `Update from ${w.base}`, emphasis: "outline", busy: model.busy === "UpdateBranch", onPress: act({ _tag: "UpdateBranch" }) }),
+			),
+			(w.checkpoints ?? []).length > 0 && h.view.key("checkpoints").style(s.turn).children(
+				h.text.style(s.section).prop("role", "heading").children("Checkpoints"),
+				Checkpoints(h, {
+					key: `checkpoints-${w.id}`,
+					props: {
+						id: w.id, checkpoints: w.checkpoints ?? [], current: w.checkpoint ?? null, dirty: w.dirty === true,
+						can: w.archived ? [] : ["restore", "fork"],
+						...(running(w) || w.gate !== null ? { blocked: "The agent is working. Stop it to restore or fork." } : {}),
+						outcome: model.busy !== null && (model.busy.startsWith("restore:") || model.busy.startsWith("fork:")) ? { _tag: "Pending", request: model.busy } : null,
+					},
+					onEmit: only({
+						RequestedRestore: ({ checkpoint }) => act({ _tag: "Restore", checkpoint }),
+						RequestedFork: ({ checkpoint }) => act({ _tag: "Fork", checkpoint }),
+					}),
+				}),
 			),
 		)
 

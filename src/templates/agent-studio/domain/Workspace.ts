@@ -1,5 +1,6 @@
 import { Effect, Schema, SubscriptionRef } from "effect"
 import { CheckRun, checksSummary } from "../../../domain/Checks.ts"
+import { Checkpoint } from "../../../domain/Checkpoint.ts"
 import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
@@ -195,6 +196,12 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	chats: Schema.optional(Schema.Array(Chat)),
 	/** the latest AI review of the change */
 	aiReview: Schema.optional(AiReview),
+	/** the worktree after each turn of the first chat, oldest first, the start first of all */
+	checkpoints: Schema.optional(Schema.Array(Checkpoint)),
+	/** the checkpoint the files are at now; null when they match none */
+	checkpoint: Schema.optional(Schema.NullOr(Schema.String)),
+	/** the last turn didn't settle, so the files may differ from every checkpoint */
+	dirty: Schema.optional(Schema.Boolean),
 	/** the agent did something the person hasn't seen */
 	unread: Schema.Boolean,
 	archived: Schema.Boolean,

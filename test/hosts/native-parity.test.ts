@@ -87,7 +87,7 @@ describe("native parity", () => {
 				showEmptyGroup: /\blayoutOf\([^)]*props\)/u,
 				reorderable: /\bplanMove\(/u,
 				// what the reader may do is the comments core's rule
-				can: /\b(?:may|canReact|canReply|canSave)\(props\b/u,
+				can: /\b(?:may|canReact|canReply|canSave|showsRestore|showsFork)\(props\b/u,
 				// who has read up to a message is the channel core's rule
 				readers: /\breadersAt\(props\b/u,
 				// who may be removed is the core's rule
@@ -121,7 +121,7 @@ describe("native parity", () => {
 				closed: /\bNative\.component\(NavLogic\b/u,
 				// an approval's answer in flight, or refused, is its core's rule
 				// as is a delegation's request in flight, or refused
-				outcome: /\b(?:sending|refusalOf)\(props\)|\b(?:inFlight|refusal)\(props, model\)/u,
+				outcome: /\b(?:sending|refusalOf|pendingRequest)\(props\)|\b(?:inFlight|refusal)\(props, model\)/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])

@@ -4,7 +4,7 @@ import { Schema } from "effect"
 // Every screen of the agent studio has a URL. Build links with `StudioRoute.print`, never by hand:
 // under a base path the printed URL carries it.
 
-export const Pane = Schema.Literals(["changes", "checks", "terminal", "browser", "files"])
+export const Pane = Schema.Literals(["changes", "checks", "terminal", "browser", "files", "history"])
 export type Pane = typeof Pane.Type
 
 export const StudioRoute = Route.union({

@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Effort, Mode, Model, WorkspaceNotFound, WorkspaceRefused } from "../domain/Workspace.ts"
-import { Workspaces } from "../services/Workspaces.ts"
+import { Workspaces, type WorkspacesShape } from "../services/Workspaces.ts"
 
 // The writes the phone's screens make, over the same `Workspaces` service as the browser's. The
 // lists are live streams, so a write needs no refetch: the workspace moves on its own.
@@ -17,28 +17,39 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Merge", {}),
 	Schema.TaggedStruct("UpdateBranch", {}),
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
+	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
+	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
 ])
 export type PhoneAction = typeof PhoneAction.Type
 
-/** One action on one workspace; a refusal carries the sentence to show. */
+/** One action on one workspace; a refusal carries the sentence to show. A fork answers with the workspace it started. */
 export class ActOnWorkspace extends Command.Service<ActOnWorkspace>()("agent-studio/native/ActOnWorkspace", {
 	args: { id: Schema.String, action: PhoneAction },
+	success: Schema.NullOr(Schema.String),
 	error: Schema.Union([WorkspaceRefused, WorkspaceNotFound]),
 	mode: "queue",
 }) {
-	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, action }) => {
-		switch (action._tag) {
-			case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
-			case "Stop": return Effect.asVoid(ws.stop(id))
-			case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
-			case "CreatePullRequest": return Effect.asVoid(ws.createPullRequest(id))
-			case "RerunCheck": return Effect.asVoid(ws.rerunCheck({ id, check: action.check }))
-			case "FixChecks": return Effect.asVoid(ws.fixChecks(id))
-			case "Merge": return Effect.asVoid(ws.merge(id))
-			case "UpdateBranch": return Effect.asVoid(ws.updateBranch(id))
-			case "Archive": return Effect.asVoid(ws.archive({ id, archived: action.archived }))
-		}
-	}))
+	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id, action }): Effect.Effect<string | null, WorkspaceRefused | WorkspaceNotFound> =>
+		action._tag !== "Fork" ? Effect.as(act(ws, id, action), null)
+			: ws.forkWorkspace === undefined ? missing
+				: Effect.map(ws.forkWorkspace({ id, checkpoint: action.checkpoint }), (w) => w.id)))
+}
+
+const missing = Effect.fail(new WorkspaceRefused({ reason: "This runner can’t do that." }))
+
+const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { readonly _tag: "Fork" }>): Effect.Effect<void, WorkspaceRefused | WorkspaceNotFound> => {
+	switch (action._tag) {
+	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
+	case "Stop": return Effect.asVoid(ws.stop(id))
+	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
+	case "CreatePullRequest": return Effect.asVoid(ws.createPullRequest(id))
+	case "RerunCheck": return Effect.asVoid(ws.rerunCheck({ id, check: action.check }))
+	case "FixChecks": return Effect.asVoid(ws.fixChecks(id))
+	case "Merge": return Effect.asVoid(ws.merge(id))
+	case "UpdateBranch": return Effect.asVoid(ws.updateBranch(id))
+	case "Archive": return Effect.asVoid(ws.archive({ id, archived: action.archived }))
+	case "Restore": return ws.restoreCheckpoint === undefined ? missing : Effect.asVoid(ws.restoreCheckpoint({ id, checkpoint: action.checkpoint }))
+	}
 }
 
 /** Marks a workspace seen as it opens. */

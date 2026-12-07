@@ -9,6 +9,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { BranchStrip } from "../../../../BranchStrip.ts"
 import { Resizable } from "../../../../Resizable.ts"
 import { Checks, checksSummary } from "../../../../Checks.ts"
+import { Checkpoints } from "../../../../Checkpoints.ts"
 import { Composer } from "../../../../Composer.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { DiffSide } from "../../../../Diff.ts"
@@ -37,7 +38,7 @@ import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
-import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
+import { homeHref, Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
 import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
 
@@ -72,12 +73,15 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Merge", {}),
 	Schema.TaggedStruct("UpdateBranch", {}),
 	Schema.TaggedStruct("Archive", { archived: Schema.Boolean }),
+	Schema.TaggedStruct("Restore", { checkpoint: Schema.String }),
+	Schema.TaggedStruct("Fork", { checkpoint: Schema.String }),
 ])
 export type WorkspaceAction = typeof WorkspaceAction.Type
 
 /** The request an action's outcome is filed under: one per kind, and one per check for a re-run. */
 const requestOf = (action: WorkspaceAction) => (action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "SetAutoFix" ? "auto-fix" : action._tag === "SetAutoMerge" ? "auto-merge"
-	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}` : action._tag)
+	: action._tag === "StopChat" ? `stop:${action.chat}` : action._tag === "CloseChat" ? `close:${action.chat}`
+	: action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag)
 
 /** A field that opens for editing takes focus with its text selected, so typing replaces it. */
 const FocusField = Mount.make("AgentStudio.FocusField", { args: {} }, (node: HTMLInputElement) =>
@@ -104,6 +108,10 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	SucceededApplyAction: { request: Schema.String },
 	/** a new chat opened: show it */
 	OpenedChat: { chat: Schema.String },
+	/** a workspace started from a checkpoint: go to it */
+	Forked: { request: Schema.String, workspace: Schema.String },
+	RequestedRestoreCheckpoint: { checkpoint: Schema.String },
+	RequestedForkCheckpoint: { checkpoint: Schema.String },
 	FailedApplyAction: { request: Schema.String, reason: Schema.String },
 	SentComposer: { text: Schema.String, files: Schema.Array(Schema.String), paths: Schema.Array(Schema.String) },
 	AttachedComposer: { added: Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) })) },
@@ -148,7 +156,7 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	/** an agent opens a chat by id: "main" for the first */
 	RequestedChat: { chat: Schema.String },
 	/** an agent opens a pane: changes, checks, terminal, browser or files */
-	RequestedPane: { pane: Schema.Literals(["changes", "checks", "terminal", "browser", "files"]) },
+	RequestedPane: { pane: Pane },
 })
 type WorkspacePageMessage = typeof WorkspacePageMessage.Type
 
@@ -181,6 +189,8 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Merge": return ws.merge(id)
 				case "UpdateBranch": return ws.updateBranch(id)
 				case "Archive": return ws.archive({ id, archived: action.archived })
+				case "Restore": return ws.restoreCheckpoint === undefined ? missing : ws.restoreCheckpoint({ id, checkpoint: action.checkpoint })
+				case "Fork": return ws.forkWorkspace === undefined ? missing : ws.forkWorkspace({ id, checkpoint: action.checkpoint })
 			}
 		}
 		const request = requestOf(action)
@@ -188,6 +198,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 			onSuccess: (result) => {
 				// the chat it opened is the newest one
 				const opened = action._tag === "OpenChat" ? (result as Workspace).chats?.at(-1)?.id : undefined
+				if (action._tag === "Fork") return WorkspacePageMessage.Forked({ request, workspace: (result as Workspace).id })
 				return opened === undefined ? WorkspacePageMessage.SucceededApplyAction({ request }) : WorkspacePageMessage.OpenedChat({ chat: opened })
 			},
 			onFailure: (error) => WorkspacePageMessage.FailedApplyAction({ request, reason: error._tag === "WorkspaceNotFound" ? "This workspace no longer exists." : (error.reason ?? "That didn’t work.") }),
@@ -220,7 +231,7 @@ export class MarkRead extends Command.Service<MarkRead>()("agent-studio/MarkRead
 	static readonly layer = this.toLayer(Workspaces.useSync((ws) => ({ id }) => ws.markRead(id)))
 }
 
-const WorkspacePageProps = Schema.Struct({ id: Schema.String, pane: Schema.optional(Schema.Literals(["changes", "checks", "terminal", "browser", "files"])), now: Schema.String, timeZone: Schema.String })
+const WorkspacePageProps = Schema.Struct({ id: Schema.String, pane: Schema.optional(Pane), now: Schema.String, timeZone: Schema.String })
 type WorkspacePageProps = typeof WorkspacePageProps.Type
 
 const WorkspacePageModel = Schema.Struct({
@@ -266,7 +277,7 @@ const WorkspaceAgent = Agent.contract({
 		RequestedChat: { description: "Show one of the workspace's chats by id; \"main\" is the first" },
 		ClickedNewChat: { description: "Open another chat with its own agent in the same worktree" },
 		ClickedAiReview: { description: "Ask an AI to review the change; its comments land as drafts in Changes" },
-		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser or files" },
+		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files or history (checkpoints)" },
 		SentComposer: { description: "Send the agent a message; it queues while the agent works" },
 		PickedMode: { description: "Code (the agent edits files) or Ask (it reads and answers)" },
 		RequestedStopComposer: { description: "Stop the agent where it is" },
@@ -531,6 +542,11 @@ export const WorkspacePageNoDeps = Html.component({
 			...(request === "Rename" ? { nameDraft: null } : {}),
 		}),
 		OpenedChat: ($, { chat }) => $.evolve({ chat, outcomes: (o) => ({ ...o, OpenChat: accepted("OpenChat") }) }),
+		Forked: ($, { request, workspace }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: accepted(request) }) }).run(push(workspaceRoute(workspace))),
+		RequestedRestoreCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`restore:${checkpoint}`]: pending(`restore:${checkpoint}`) }), error: null })
+			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Restore", checkpoint } })),
+		RequestedForkCheckpoint: ($, { checkpoint }) => $.evolve({ outcomes: (o) => ({ ...o, [`fork:${checkpoint}`]: pending(`fork:${checkpoint}`) }), error: null })
+			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "Fork", checkpoint } })),
 		FailedApplyAction: ($, { request, reason }) => $.evolve({ outcomes: (o) => ({ ...o, [request]: refused(request, reason) }), error: reason }),
 		SentComposer: ($, { text, files, paths }) => {
 			const held = { chat: $.model.chat, text, files, mentions: paths }
@@ -679,6 +695,7 @@ export const WorkspacePageNoDeps = Html.component({
 			{ id: "terminal", label: "Terminal", icon: "terminal" },
 			{ id: "browser", label: "Browser", icon: "globe" },
 			{ id: "files", label: "Files", icon: "folder" },
+			...((w.checkpoints ?? []).length > 0 ? [{ id: "history" as const, label: "Checkpoints", icon: "clock" as const }] : []),
 		]
 
 		const mergeBlocked = pr === null || pr.state !== "open" ? "No open pull request" : w.conflicts.length > 0 ? `Resolve the conflicts with ${w.base} first`
@@ -726,8 +743,10 @@ export const WorkspacePageNoDeps = Html.component({
 					// unread opens on the agent's newest work: the first thing in its last turn
 					...(onMain && w.unread && chat.turns.at(-1)?.items[0] !== undefined ? { unread: itemDomId(w.id, chat.turns.at(-1)!.items[0]!.id), unreadLabel: "Jump to what's new" } : {}),
 				},
-				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0 && !onMain
-					? EmptyState(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
+				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0
+					? EmptyState(h, onMain
+						? { title: "Nothing asked yet", hint: "The agent works on this branch. Tell it what to do." }
+						: { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
 					: Conversation(h, {
 					workspace: w, chat, now: props.now, timeZone: timeZoneOf(h, props.timeZone), gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
@@ -862,6 +881,19 @@ export const WorkspacePageNoDeps = Html.component({
 					]
 				case "terminal": return Terminal(h, { label: "Terminal", entries: w.terminal, streaming: busy, empty: { title: "Nothing has run yet", hint: "Commands the agent runs show here with their output." } })
 				case "browser": return BrowserPreview(h, { workspace: w })
+				case "history": return Checkpoints(h, {
+					key: w.id,
+					props: {
+						id: w.id, checkpoints: w.checkpoints ?? [], current: w.checkpoint ?? null, dirty: w.dirty === true, timeZone: timeZoneOf(h, props.timeZone),
+						can: w.archived ? [] : [...(can.restore ? ["restore" as const] : []), ...(can.fork ? ["fork" as const] : [])],
+						...(branchBusy || w.gate !== null ? { blocked: "The agent is working. Stop it to restore or fork." } : {}),
+						outcome: Object.values(model.outcomes).find((o) => (o.request.startsWith("restore:") || o.request.startsWith("fork:")) && o._tag !== "Accepted") ?? null,
+					},
+					onEmit: {
+						RequestedRestore: ({ checkpoint }) => WorkspacePageMessage.RequestedRestoreCheckpoint({ checkpoint }),
+						RequestedFork: ({ checkpoint }) => WorkspacePageMessage.RequestedForkCheckpoint({ checkpoint }),
+					},
+				})
 				case "files": {
 					const known = paths ?? w.files.map((f) => f.path)
 					const touched = w.files.find((f) => f.path === model.file)

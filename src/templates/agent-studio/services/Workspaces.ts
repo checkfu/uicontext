@@ -1,10 +1,11 @@
 import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../domain/Checks.ts"
 import { changeCount, type DiffSide } from "../../../domain/Diff.ts"
+import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
@@ -130,6 +131,10 @@ export interface WorkspacesShape {
 	readonly searchBranches?: (input: { readonly repo: string; readonly query: string }) => Effect.Effect<BranchSearch, Unreachable>
 	/** the slash commands a repository's composer offers: its saved prompts and the runner's own */
 	readonly commands?: (repo: string) => Effect.Effect<ReadonlyArray<SlashCommand>, Unreachable>
+	/** puts the worktree back to one of `checkpoints`; later ones stay, so a restore can be undone */
+	readonly restoreCheckpoint?: (input: { readonly id: string; readonly checkpoint: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
+	/** starts a new workspace, on a new branch, with the files of one of `checkpoints`; answers with the new workspace */
+	readonly forkWorkspace?: (input: { readonly id: string; readonly checkpoint: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** the runner opens pull requests as drafts when `NewWorkspace.draft` says so; New workspace shows the toggle */
 	readonly draftPullRequests?: boolean | undefined
 }
@@ -156,7 +161,32 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const t = yield* sampleTime
 		const fixture = wantsFixture() ?? (yield* Effect.service(WorkspacesFixture))
 		const repos = fixture === "worst" ? worstRepos : fixture === "no-repos" ? [] : sampleRepos
-		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>(fixture === "worst" ? worstWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t))
+		// each workspace's files after each turn of its first chat, by checkpoint id
+		const snapshots = new Map<string, Map<string, ReadonlyArray<WorkspaceFile>>>()
+		const keep = (id: string, checkpoint: string, files: ReadonlyArray<WorkspaceFile>) => {
+			const kept = snapshots.get(id) ?? new Map<string, ReadonlyArray<WorkspaceFile>>()
+			kept.set(checkpoint, files)
+			snapshots.set(id, kept)
+		}
+		/** A seeded workspace's checkpoints: the start, then one per finished turn, from the files each turn edited. */
+		const withCheckpoints = (w: Workspace): Workspace => {
+			if (w.checkpoints !== undefined) return w
+			const start = `${w.id}-cp0`
+			keep(w.id, start, w.files.flatMap((f) => (f.before === null ? [] : [{ ...f, after: f.before }])))
+			const checkpoints: Array<Checkpoint> = [{ id: start, turn: 0, files: 0, at: w.createdAt }]
+			const edited = new Set<string>()
+			w.turns.forEach((turn, i) => {
+				for (const item of turn.items) if (item._tag === "Tools") for (const call of item.calls) if (call.kind === "edit" || call.kind === "create") edited.add(call.target)
+				if (turn.state === "running") return
+				const last = i === w.turns.length - 1 || w.turns.at(-1)?.state === "running" && i === w.turns.length - 2
+				const files = last ? w.files : w.files.flatMap((f) => (edited.has(f.path) ? [f] : f.before === null ? [] : [{ ...f, after: f.before }]))
+				const id = `${w.id}-cp${i + 1}`
+				keep(w.id, id, files)
+				checkpoints.push({ id, turn: i + 1, prompt: turn.prompt, files: files.filter((f) => f.before !== f.after).length, ...(turn.endedAt === null ? {} : { at: turn.endedAt }) })
+			})
+			return { ...w, checkpoints, checkpoint: checkpoints.at(-1)!.id }
+		}
+		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>((fixture === "worst" ? worstWorkspaces(t) : fixture === "empty" || fixture === "no-repos" ? [] : seedWorkspaces(t)).map(withCheckpoints))
 		const scope = yield* Effect.scope
 		const latency = yield* Effect.service(SampleLatency)
 		const connectHref = yield* Effect.service(SampleConnectHref)
@@ -281,9 +311,21 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			yield* finishTurn(id, chat)
 		})
 
+		/** The first chat's turn ended: its worktree is a checkpoint, and the files are at it. */
+		const checkpointed = (w: Workspace, at: string): Workspace => {
+			const turn = w.turns.length
+			const id = `${w.id}-cp${turn}`
+			keep(w.id, id, w.files)
+			const checkpoint: Checkpoint = { id, turn, prompt: w.turns.at(-1)?.prompt ?? "", files: changedFiles(w).length, at }
+			return { ...w, checkpoints: [...(w.checkpoints ?? []).filter((c) => c.id !== id), checkpoint], checkpoint: id, dirty: false }
+		}
+
 		/** The turn is over: say so, and start the next queued message. */
 		const finishTurn = (id: string, chat: string = MAIN_CHAT): Effect.Effect<void, WorkspaceNotFound> => Effect.gen(function* () {
-			const w = yield* change(id, (w, at) => lastTurn({ ...w, unread: true }, (turn) => ({ ...turn, state: turn.state === "running" ? "done" : turn.state, endedAt: turn.endedAt ?? at }), chat))
+			const w = yield* change(id, (w, at) => {
+				const ended = lastTurn({ ...w, unread: true }, (turn) => ({ ...turn, state: turn.state === "running" ? "done" : turn.state, endedAt: turn.endedAt ?? at }), chat)
+				return chat === MAIN_CHAT ? checkpointed(ended, at) : ended
+			})
 			working.delete(workKey(id, chat))
 			const c = chatIn(w, chat)
 			const [next, ...rest] = c?.queued ?? []
@@ -487,7 +529,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					model: input.model, effort: input.effort, setup: repo.setup.map((command) => ({ command, state: "queued" })),
 					turns: [{ id: nextId("turn"), prompt: task, mode: input.mode, items: [], state: "running", startedAt: at, endedAt: null, model: input.model, tokens: 0, cost: 0 }],
 					gate: null, files: [], comments: [], terminal: [], preview: null, pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
+					checkpoints: [{ id: `${id}-cp0`, turn: 0, files: 0, at }], checkpoint: `${id}-cp0`,
 				}
+				keep(id, `${id}-cp0`, [])
 				if (input.draft === true) drafts.add(id)
 				yield* SubscriptionRef.update(ref, (list) => [workspace, ...list])
 				const setup = Effect.gen(function* () {
@@ -528,7 +572,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
 				working.delete(id)
 				afterGate.delete(id)
-				return yield* change(id, (x, at) => lastTurn({
+				return yield* change(id, (x, at) => checkpointed(lastTurn({
 					...x, gate: null, queued: [],
 					setup: x.setup.map((s) => (s.state === "done" ? s : { ...s, state: "failed" as const })),
 				}, (turn) => ({
@@ -536,7 +580,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					items: turn.items.map((item) => item._tag !== "Tools" ? item : {
 						...item, calls: item.calls.map((c) => (c.status === "running" || c.status === "waiting" ? { ...c, status: "stopped" as const } : c)),
 					}),
-				})))
+				})), at))
 			})),
 			answerGate: ({ id, approve }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)
@@ -738,6 +782,51 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (next === "") return yield* refuse("A workspace needs a name.")
 				if (next.length > 120) return yield* refuse("Keep the name under 120 characters.")
 				return yield* change(id, (x) => ({ ...x, title: next }))
+			})),
+			restoreCheckpoint: ({ id, checkpoint }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				if (w.archived) return yield* refuse("This workspace is archived. Restore it first.")
+				if (running(w) || w.gate !== null) return yield* refuse("Stop the agent before you restore a checkpoint.")
+				const files = snapshots.get(id)?.get(checkpoint)
+				const target = w.checkpoints?.find((c) => c.id === checkpoint)
+				if (files === undefined || target === undefined) return yield* refuse("That checkpoint is gone.")
+				yield* wait(900)
+				const name = target.turn === 0 ? "the start" : `turn ${target.turn}`
+				return yield* change(id, (x) => {
+					const kept = new Map(files.map((f) => [f.path, f]))
+					// a file the checkpoint didn't have goes back to the base, or away if the agent made it
+					const back = x.files.flatMap((f) => {
+						const k = kept.get(f.path)
+						return k !== undefined ? [{ ...f, after: k.after }] : f.before === null ? [] : [{ ...f, after: f.before }]
+					})
+					const added = files.filter((f) => !x.files.some((g) => g.path === f.path))
+					return terminal(`git restore --source=${checkpoint} .`, `Restored the worktree to ${name}.`)({ ...x, files: [...back, ...added], checkpoint, dirty: false })
+				})
+			})),
+			forkWorkspace: ({ id, checkpoint }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const files = snapshots.get(id)?.get(checkpoint)
+				const target = w.checkpoints?.find((c) => c.id === checkpoint)
+				if (files === undefined || target === undefined) return yield* refuse("That checkpoint is gone.")
+				yield* wait(900)
+				const at = yield* now
+				const all = yield* SubscriptionRef.get(ref)
+				const taken = new Set(all.map((x) => x.branch))
+				const stem = `${w.branch}-${target.turn === 0 ? "start" : `turn-${target.turn}`}`
+				let branch = stem
+				for (let n = 2; taken.has(branch); n++) branch = `${stem}-${n}`
+				const fork = `ws-${counter.workspace++}`
+				const start = `${fork}-cp0`
+				keep(fork, start, files)
+				const workspace: Workspace = {
+					id: fork, repo: w.repo, title: `${w.title} (from ${target.turn === 0 ? "the start" : `turn ${target.turn}`})`, branch, base: w.base, createdAt: at, updatedAt: at,
+					model: w.model, effort: w.effort, setup: [], turns: [], gate: null, files: [...files], comments: [],
+					terminal: [{ id: nextId("term"), cwd: cwd(w), command: `git switch -c ${branch} ${checkpoint}`, exitCode: 0, output: [{ text: `Switched to a new branch '${branch}'` }] }],
+					preview: null, pullRequest: null, behind: w.behind, conflicts: [], queued: [], unread: false, archived: false,
+					checkpoints: [{ id: start, turn: 0, files: files.filter((f) => f.before !== f.after).length, at }], checkpoint: start,
+				}
+				yield* SubscriptionRef.update(ref, (list) => [workspace, ...list])
+				return workspace
 			})),
 			budget: Effect.succeed(sampleBudget),
 			reviewWithAi: (id) => roundTrip(Effect.gen(function* () {

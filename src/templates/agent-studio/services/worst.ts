@@ -65,7 +65,7 @@ export const worstWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => {
 			terminal: [{ id: "t1", cwd: `~/${longRepo.id}`, command: "pnpm vitest run packages/billing-reconciliation --reporter=verbose --coverage", exitCode: 1, output: [{ text: `FAIL  ${longPath} > keeps overrides\nAssertionError: expected 1284 to be 1283\n${longUrl}`, error: true }] }],
 		},
 		{ ...base("w-x", "fieldwork/web", "x", "rohan/x", 3), turns: [turn("x", 3, [{ _tag: "Text", id: "a1", body: "ok" }], { tokens: 1, cost: 0 })] },
-		{ ...base("w-cjk", "fieldwork/web", "修复发票模板中公司名称被截断的问题 🧾", "rohan/修复发票模板", 6), unread: true, turns: [turn("公司名称太长时被截断。", 6, [{ _tag: "Text", id: "a1", body: "已修复。" }], { tokens: 0, cost: 0 })] },
+		{ ...base("w-cjk", "fieldwork/web", "修复发票模板中公司名称被截断的问题 🧾", "rohan/修复发票模板", 6), unread: true, dirty: true, turns: [turn("公司名称太长时被截断。", 6, [{ _tag: "Text", id: "a1", body: "已修复。" }], { tokens: 0, cost: 0 })] },
 		{ ...base("w-rtl", "fieldwork/api", "إصلاح ترتيب الأسماء في تقرير نور الهدى عبد الرحمن", "rohan/rtl-names", 9), effort: "low" },
 		{ ...base("w-emoji", "fieldwork/web", "🦊 👩🏽‍💻 Initials for emoji-first names", "rohan/emoji-initials", 12) },
 		{
