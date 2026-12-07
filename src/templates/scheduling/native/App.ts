@@ -1,11 +1,11 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
-import type * as View from "effect/ui/View"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -29,7 +29,8 @@ import { NotFound } from "./screens/NotFound.ts"
 // Scheduling on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds your calendar, your booking pages and what people booked; the drawer
 // adds finding a time with others and your hours. A booking page, a move or a cancel pushes over
-// them. The toasts' Undo puts a moved event back.
+// them. The toasts' Undo puts a moved event back. On a tablet the places sit in a sidebar, and held
+// sideways a booking page or a booking's move opens beside its list.
 
 const SchedulingMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(SchedulingRoute) },
@@ -48,7 +49,7 @@ const SchedulingModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
-const topOf = (stack: RouterStack.Stack<SchedulingRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<SchedulingRoute>>) => stack[stack.length - 1]!.route
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: SchedulingRoute): string | undefined => {
@@ -105,7 +106,6 @@ const screen = (s: Native.H<never>, route: SchedulingRoute, now: string) =>
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const SchedulingShell = Native.component({
@@ -113,7 +113,7 @@ const SchedulingShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(SchedulingRoute) }),
 	model: SchedulingModel,
 	message: SchedulingMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
 	update: {
@@ -130,7 +130,14 @@ const SchedulingShell = Native.component({
 		clock((now) => SchedulingMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => route._tag === "Book" || route._tag === "Reschedule" || route._tag === "Cancel",
+			lists: (route) => route._tag === "EventTypes" || route._tag === "Bookings",
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			empty: EmptyState(h, { title: "Nothing open", hint: "Pick one from the list." }),
+		})
+		const top = topOf(panes.list)
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("moved:") ? { label: "Undo", message: SchedulingMessage.PressedUndo({ toast: toast.id }) } : undefined),
 			children: [
@@ -138,16 +145,14 @@ const SchedulingShell = Native.component({
 					app: { name: "Cadence", mark: "C", href: link(SchedulingRoute.Calendar()) },
 					sections,
 					tabBar: places.items,
-					current: currentLink(top),
+					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
 					navigate: (href) => SchedulingMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => SchedulingMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: SchedulingMessage.PressedBack() } } : {}),
+					...(panes.list.length > 1 ? { back: { onPress: SchedulingMessage.PressedBack() } } : {}),
 					...(top._tag === "Calendar" ? { actions: Button(h, { label: "Find a time", iconOnly: true, emphasis: "ghost", icon: Icon(h, "people", 20), onPress: SchedulingMessage.PressedFindTime(), testID: "find-time" }) } : {}),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-					}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
 			],
 		})
@@ -162,7 +167,7 @@ const SchedulingNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => SchedulingShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => SchedulingShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

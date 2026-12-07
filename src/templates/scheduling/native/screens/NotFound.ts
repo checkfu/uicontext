@@ -9,7 +9,7 @@ const styles = themed((t) => ({
 	root: { flex: 1, alignItems: "center", justifyContent: "center", gap: t.space.sm, paddingHorizontal: t.space.xxl, backgroundColor: t.color.app },
 	title: { ...t.type.section, fontSize: t.font.lg, color: t.color.fg, textAlign: "center" },
 	hint: { ...t.type.body, color: t.color.muted, textAlign: "center" },
-	link: { marginTop: t.space.md, minHeight: 44, justifyContent: "center", paddingHorizontal: t.space.xl, borderRadius: t.radius, backgroundColor: t.color.accent },
+	link: { marginTop: t.space.md, minHeight: 44, justifyContent: "center", paddingHorizontal: t.space.xl, borderRadius: t.corner.control, backgroundColor: t.color.accent },
 	linkText: { ...t.type.body, fontWeight: "600", color: t.color.accentFg },
 } as const))
 

@@ -8,6 +8,7 @@ import type { Item, Property } from "../../../../domain/Record.ts"
 import { Calendar } from "../../../../native/Calendar.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
+import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { expandEvents, millis, type Occurrence, type ScheduleEvent } from "../../../../schedule/Events.ts"
@@ -72,7 +73,7 @@ export const Agenda = Native.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ month: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome), opened: Schema.NullOr(Schema.String) }),
 	message: AgendaMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: { events: { query: ListEvents, args: () => ({}) } },
 }).make({
 	init: () => ({ month: null, outcomes: [], opened: null }),

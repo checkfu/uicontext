@@ -13,6 +13,8 @@ import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
 import { CrmNative } from "../../src/templates/crm/native/App.ts"
 import { CrmRoute } from "../../src/templates/crm/routes.ts"
 import { Crm } from "../../src/templates/crm/services/Crm.ts"
+import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
+import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
@@ -233,5 +235,18 @@ describe("docs at each size", () => {
 				yield* play.expect(page).toExist()
 				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
 				yield* play.expect(Locator.text("Nothing open")).toBeAbsent()
+			})))
+})
+
+describe("scheduling at each size", () => {
+	it("on a tablet: a booking page opens beside the list of them", () =>
+		at("tablet", SchedulingNative, SchedulingRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(role("link", { name: "Booking pages" }), "press", tap)
+				yield* play.expect(Locator.text("Nothing open")).toExist()
+				yield* play.fire(Locator.testId("type-intro"), "press", tap)
+				yield* play.expect(Locator.testId("book-submit")).toExist()
+				yield* play.expect(role("heading", { name: "Book a time" })).toExist()
+				yield* play.expect(Locator.testId("type-intro")).toExist()
 			})))
 })
