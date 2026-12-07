@@ -180,7 +180,7 @@ export const Book = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const q = h.queries
-		if ([q.types, q.people, q.availability, q.bookings, q.events].some((r) => AsyncResult.isInitial(r))) {
+		if (AsyncResult.isInitial(q.types) || AsyncResult.isInitial(q.people) || AsyncResult.isInitial(q.availability) || AsyncResult.isInitial(q.bookings) || AsyncResult.isInitial(q.events)) {
 			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
 		}
 		const page = pageOf(h.props.target, loadedOf(q))

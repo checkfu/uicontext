@@ -2,6 +2,7 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
+import type * as View from "effect/ui/View"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
@@ -77,6 +78,25 @@ const sections: ReadonlyArray<FrameSection> = [
 	{ label: "Settings", items: [{ id: "availability", label: "Availability", href: link(SchedulingRoute.Availability()), icon: "clock" }] },
 ]
 
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: SchedulingRoute, now: string) =>
+	SchedulingRoute.match(route, {
+		Calendar: () => Agenda(s, { key: "agenda", props: { now } }),
+		// finding a time across people stays in the browser: a phone shows your agenda
+		FindTime: () => Agenda(s, { key: "agenda", props: { now } }),
+		EventTypes: () => BookingPages(s, { key: "pages", props: {} }),
+		Availability: () => AvailabilityScreen(s, { key: "availability", props: {} }),
+		Bookings: () => Bookings(s, { key: "bookings", props: { now } }),
+		Book: ({ params }) => Book(s, { key: `book:${params.host}/${params.type}`, props: { target: { _tag: "Page", host: params.host, type: params.type }, now } }),
+		Reschedule: ({ params }) => Book(s, { key: `move:${params.id}`, props: { target: { _tag: "Move", id: params.id }, now } }),
+		Cancel: ({ params }) => Cancel(s, { key: `cancel:${params.id}`, props: { id: params.id } }),
+		NotFound: () => Agenda(s, { key: "agenda", props: { now } }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
+
 const SchedulingShell = Native.component({
 	name: "SchedulingShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(SchedulingRoute) }),
@@ -90,8 +110,7 @@ const SchedulingShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		// a tab or a drawer link starts its own stack, so Back doesn't walk the tabs
-		Opened: ($, { href }) => Option.match(SchedulingRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.replace(SchedulingRoute, route).pipe(Command.asNoop)) }),
+		Opened: ($, { href }) => Option.match(SchedulingRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(SchedulingRoute, route).pipe(Command.asNoop)) }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(SchedulingRoute, model.stack, (navigation) => SchedulingMessage.Navigated({ navigation })),
@@ -112,19 +131,7 @@ const SchedulingShell = Native.component({
 					...(model.stack.length > 1 ? { back: { onPress: SchedulingMessage.PressedBack() } } : {}),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) =>
-							SchedulingRoute.match(route, {
-								Calendar: () => Agenda(s, { key: "agenda", props: { now: model.now } }),
-								// finding a time across people stays in the browser: a phone shows your agenda
-								FindTime: () => Agenda(s, { key: "agenda", props: { now: model.now } }),
-								EventTypes: () => BookingPages(s, { key: "pages", props: {} }),
-								Availability: () => AvailabilityScreen(s, { key: "availability", props: {} }),
-								Bookings: () => Bookings(s, { key: "bookings", props: { now: model.now } }),
-								Book: ({ params }) => Book(s, { key: `book:${params.host}/${params.type}`, props: { target: { _tag: "Page", host: params.host, type: params.type }, now: model.now } }),
-								Reschedule: ({ params }) => Book(s, { key: `move:${params.id}`, props: { target: { _tag: "Move", id: params.id }, now: model.now } }),
-								Cancel: ({ params }) => Cancel(s, { key: `cancel:${params.id}`, props: { id: params.id } }),
-								NotFound: () => Agenda(s, { key: "agenda", props: { now: model.now } }),
-							}),
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 					}),
 				}),
 			],

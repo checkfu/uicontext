@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity"
 import { zoneCity } from "../../../../dates/DateMath.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { formatHoursRange } from "../../../../schedule/Availability.ts"
+import { type Availability, formatHoursRange } from "../../../../schedule/Availability.ts"
 import { me } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 
@@ -38,7 +38,8 @@ export const AvailabilityScreen = Native.component({
 	update: ($) => $.model,
 	view: (h) => {
 		const s = styles(themeOf(h))
-		const hours = AsyncResult.getOrElse(h.queries.availability, () => ({}))[me]
+		const all: Readonly<Record<string, Availability>> = AsyncResult.getOrElse(h.queries.availability, () => ({}))
+		const hours = all[me]
 		if (hours === undefined) {
 			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
 		}
