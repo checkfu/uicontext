@@ -218,6 +218,7 @@ describe("analytics settings on a phone", () => {
 				yield* play.fire(Locator.testId("cancel-plan"), "press", press)
 				device.answerAlert("Cancel plan")
 				yield* play.expect(Locator.testId("keep-plan")).toExist()
+				yield* play.expect(Locator.testId("keep-plan")).toExist()
 				yield* play.fire(Locator.testId("keep-plan"), "press", press)
 				yield* play.expect(Locator.testId("cancel-plan")).toExist()
 			}),
@@ -398,6 +399,23 @@ describe("saas dashboard on a phone", () => {
 				expect(Locator.all(play.root.container, Locator.testId("setting-signup:email"))[0]?.props.value).toBe(true)
 				yield* play.fire(role("radio", { name: "Profile" }), "press", press)
 				expect(Locator.all(play.root.container, Locator.testId("profile-title"))[0]?.props.value).toBe("Head of revenue")
+			}),
+			{ routes: DashboardRoute },
+		))
+
+	it("sets an account to cancel from billing, and keeps it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				yield* (yield* Router.Router).navigate("/billing")
+				yield* play.fire(Locator.testId("cancel-plan"), "press", press)
+				yield* play.fire(role("radio", { name: "It costs too much" }), "press", press)
+				yield* play.fire(Locator.testId("confirm-cancel"), "press", press)
+				yield* play.expect(Locator.text("Set to cancel at the period’s end")).toExist()
+				yield* play.expect(Locator.testId("keep-plan")).toExist()
+				yield* play.fire(Locator.testId("keep-plan"), "press", press)
+				yield* play.expect(Locator.text("Plan kept")).toExist()
+				yield* play.expect(Locator.testId("cancel-plan")).toExist()
 			}),
 			{ routes: DashboardRoute },
 		))

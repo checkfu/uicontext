@@ -21,17 +21,18 @@ import { ListNotices } from "../queries/ListNotices.ts"
 import { DashboardRoute } from "../routes.ts"
 import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { DashboardLive } from "../services/Dashboard.ts"
-import { AddNote, ChangeSettings, MarkRead, RetryPayments } from "../writes.ts"
+import { AddNote, ChangeSettings, MarkRead, RetryPayments, SetCancelled } from "../writes.ts"
 import { CustomerScreen } from "./screens/Customer.ts"
 import { Customers } from "./screens/Customers.ts"
 import { Notifications } from "./screens/Notifications.ts"
 import { Overview } from "./screens/Overview.ts"
+import { BillingScreen } from "./screens/Billing.ts"
 import { SettingsScreen } from "./screens/Settings.ts"
 
 // The SaaS dashboard on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The tab bar holds the overview, the accounts and the notifications; an account
-// pushes over them, with its plan and invoices. Settings, docs and search stay in the browser for
-// now, and billing on a phone is each account's own screen.
+// pushes over them, with its plan and invoices. The drawer adds billing and settings; docs and
+// search stay in the browser for now.
 
 const DashboardMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(DashboardRoute) },
@@ -53,7 +54,9 @@ const push = pushTo(DashboardRoute)
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: DashboardRoute): string | undefined => {
 	switch (route._tag) {
-		case "Customers": case "Customer": case "Billing": return "customers"
+		case "Customers": case "Customer": return "customers"
+		case "Billing": return "billing"
+		case "Settings": case "SettingsTab": return "settings"
 		case "Notifications": return "notifications"
 		case "Overview": case "NotFound": return "overview"
 		default: return undefined
@@ -107,11 +110,15 @@ const DashboardShell = Native.component({
 			{ id: "customers", label: "Accounts", href: link(DashboardRoute.Customers()), icon: "building" },
 			{ id: "notifications", label: "Notifications", href: link(DashboardRoute.Notifications()), icon: "bell", ...(unread === 0 ? {} : { count: unread }) },
 		] }
+		const workspace: FrameSection = { label: "Workspace", items: [
+			{ id: "billing", label: "Billing", href: link(DashboardRoute.Billing()), icon: "bag" },
+			{ id: "settings", label: "Settings", href: link(DashboardRoute.Settings()), icon: "settings" },
+		] }
 		return Toaster(h, {
 			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: company.name, mark: company.mark, href: link(DashboardRoute.Overview()) },
-					sections: [places],
+					sections: [places, workspace],
 					tabBar: places.items,
 					current: currentLink(top),
 					title: titleOf(top),
@@ -125,10 +132,10 @@ const DashboardShell = Native.component({
 							DashboardRoute.match(route, {
 								Overview: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
 								Customers: () => Customers(s, { key: "customers", props: {} }),
-								Billing: () => WebOnly(s, { title: "Billing", href: webUrl("saas-dashboard", link(route)) }),
+								Billing: () => BillingScreen(s, { key: "billing", props: {} }),
 								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
 								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now } }),
-								// billing, docs and search stay in the browser for now
+								// docs and search stay in the browser for now
 								Search: () => WebOnly(s, { title: "Search", href: webUrl("saas-dashboard", link(route)) }),
 								Docs: () => WebOnly(s, { title: "Docs", href: webUrl("saas-dashboard", link(route)) }),
 								Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now: model.now } }),
@@ -153,7 +160,7 @@ const DashboardNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DashboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, GetSettings.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer, ChangeSettings.layer)
+const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, GetSettings.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer, ChangeSettings.layer, SetCancelled.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const DashboardNative = DashboardNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(DashboardLive))))

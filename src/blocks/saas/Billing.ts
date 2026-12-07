@@ -1,12 +1,9 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { Dialog, DialogBody } from "../../Dialog.ts"
 import { formatCount } from "../../domain/Format.ts"
-import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Textarea } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
@@ -17,9 +14,10 @@ import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { PathIcon, cardIcon, downloadIcon, mailIcon, receiptIcon } from "./Icons.ts"
 import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
-import { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
+import { billingCan, BillingEvents, BillingMessage, BillingModel, BillingProps, cancelReasons } from "./Billing.core.ts"
 
 export { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
+export { billingCan, BillingEvents, BillingMessage, BillingModel, BillingProps, cancelReasons } from "./Billing.core.ts"
 
 // The billing page: the plan and what it costs, usage against the plan's limits, the card on file,
 // and every invoice with its PDF. Cancelling asks why (optional) and says what happens before it
@@ -30,60 +28,6 @@ export { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
 
 
 
-
-export const BillingProps = /* @__PURE__ */ Schema.Struct({
-	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
-	headingLevel: Schema.optional(Schema.Literals([1, 2])),
-	currency: Schema.String,
-	plan: BillingPlan,
-	usage: Schema.Array(BillingUsage),
-	/** the card on file, or null */
-	card: Schema.NullOr(Schema.Struct({ brand: Schema.String, last4: Schema.String, expires: Schema.String })),
-	billingEmail: Schema.String,
-	invoices: Schema.Array(Invoice),
-	/** when the first invoice comes, said while there are none: "December 14" */
-	firstInvoice: Schema.optional(Schema.String),
-	/** the app's answer: request `cancel`, `resume`, or `plan` for a change made in the app's plan dialog */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-	locale: Schema.optional(Schema.String),
-})
-export type BillingProps = typeof BillingProps.Type
-
-export const cancelReasons = [
-	{ value: "price", label: "It costs too much" },
-	{ value: "features", label: "It’s missing something we need" },
-	{ value: "switching", label: "We’re moving to another tool" },
-	{ value: "pause", label: "We’re pausing the project" },
-	{ value: "other", label: "Something else" },
-] as const
-
-export const BillingModel = /* @__PURE__ */ Schema.Struct({
-	cancelling: Schema.Boolean,
-	reason: Schema.NullOr(Schema.String),
-	note: Schema.String,
-})
-export type BillingModel = typeof BillingModel.Type
-
-export const BillingMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedChangePlan: {},
-	ClickedCancel: {},
-	ClosedCancel: {},
-	PickedReason: { reason: Schema.String },
-	UpdatedNote: { note: Schema.String },
-	ConfirmedCancel: {},
-	ClickedResume: {},
-	ClickedUpdateCard: {},
-	ClickedEditEmail: {},
-})
-
-export const BillingEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedChangePlan: {},
-	/** end the plan at the period's end; the reason and note are optional feedback */
-	RequestedCancel: { reason: Schema.NullOr(Schema.String), note: Schema.String },
-	RequestedResume: {},
-	RequestedUpdateCard: {},
-	RequestedEditEmail: {},
-})
 
 const statusBadge = { paid: ["Paid", "success"], due: ["Due", "warning"], failed: ["Failed", "danger"], refunded: ["Refunded", "neutral"] } as const
 
@@ -209,7 +153,7 @@ export const Billing = /* @__PURE__ */ Html.component({
 												.on("click", BillingMessage.ClickedResume())
 												.children(isPending(resume) ? "Keeping…" : "Keep my plan")
 										: [
-												Button(h)
+												billingCan(props, "changePlan") && Button(h)
 													.attr("aria-disabled", isPending(change) ? "true" : undefined)
 													.on("click", BillingMessage.ClickedChangePlan())
 													.children(isPending(change) ? "Changing…" : "Change plan"),
@@ -258,7 +202,7 @@ export const Billing = /* @__PURE__ */ Html.component({
 										? [h.span.attrs(sx(styles.cardMain)).children("No card on file"), h.span.attrs(sx(styles.cardSub)).children("Add one before your trial ends to keep your plan.")]
 										: [h.span.attrs(sx(styles.cardMain)).children(`${props.card.brand} ending in ${props.card.last4}`), h.span.attrs(sx(styles.cardSub)).children(`Expires ${props.card.expires}`)],
 								),
-								Button(h, { size: "sm" }).on("click", BillingMessage.ClickedUpdateCard()).children(props.card === null ? "Add card" : "Update"),
+								billingCan(props, "updateCard") && Button(h, { size: "sm" }).on("click", BillingMessage.ClickedUpdateCard()).children(props.card === null ? "Add card" : "Update"),
 							),
 							h.div.attrs(sx(styles.divider)),
 							h.div.attrs(sx(styles.cardRow)).children(
@@ -267,7 +211,7 @@ export const Billing = /* @__PURE__ */ Html.component({
 									h.span.attrs(sx(styles.cardMain)).children(props.billingEmail),
 									h.span.attrs(sx(styles.cardSub)).children("Invoices and receipts go here."),
 								),
-								Button(h, { size: "sm" }).on("click", BillingMessage.ClickedEditEmail()).children("Edit"),
+								billingCan(props, "editEmail") && Button(h, { size: "sm" }).on("click", BillingMessage.ClickedEditEmail()).children("Edit"),
 							),
 						],
 					}),

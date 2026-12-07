@@ -26,6 +26,16 @@ export class AddNote extends Command.Service<AddNote>()("saas-dashboard/AddNote"
 	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ customer, body }) => dashboard.addNote(customer, body)))
 }
 
+/** Sets an account to cancel at the period's end, or keeps its plan; a refusal says why. */
+export class SetCancelled extends Command.Service<SetCancelled>()("dashboard/SetCancelled", {
+	args: { customer: Schema.String, cancelled: Schema.Boolean },
+	error: DashboardRefused,
+	mode: "queue",
+	invalidates: () => [CustomersTag],
+}) {
+	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ customer, cancelled }) => dashboard.setCancelled(customer, cancelled)))
+}
+
 /** Charges failed payments again: which went through, and why the rest didn't. */
 export class RetryPayments extends Command.Service<RetryPayments>()("saas-dashboard/RetryPayments", {
 	args: { ids: Schema.Array(Schema.String) },

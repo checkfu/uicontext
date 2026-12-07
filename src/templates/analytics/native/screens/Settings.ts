@@ -322,8 +322,8 @@ export const SettingsScreen = Native.component({
 					title: "Usage",
 					description: "What this workspace used against its plan.",
 					children: h.view.style(s.meters).children(
-						Meter(h, { key: "events", label: "Events this month", value: w.eventsThisMonth, max: 10_000_000, valueText: `${formatCount(w.eventsThisMonth, "event")} of 10,000,000`, warn: 8_000_000, critical: 10_000_000, advice: "Resets Dec 1" }),
-						Meter(h, { key: "seats", label: "Seats", value: seatsUsed, max: plan.seats, valueText: `${seatsUsed} of ${plan.seats}`, warn: plan.seats - 1, critical: plan.seats }),
+						Meter(h, { key: "events", label: "Events this month", value: w.eventsThisMonth, max: 10_000_000, valueText: `${formatCount(w.eventsThisMonth, "event")} of 10,000,000`, advice: "Resets Dec 1" }),
+						Meter(h, { key: "seats", label: "Seats", value: seatsUsed, max: plan.seats, valueText: `${seatsUsed} of ${plan.seats}` }),
 					),
 				}),
 				SettingsSection(h, {

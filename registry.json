@@ -46457,6 +46457,11 @@
           "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
         },
         {
+          "path": "src/blocks/saas/Billing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Billing.core.ts"
+        },
+        {
           "path": "src/blocks/saas/Billing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/saas/Billing.ts"
@@ -48990,6 +48995,11 @@
           "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
         },
         {
+          "path": "src/blocks/saas/Billing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Billing.core.ts"
+        },
+        {
           "path": "src/blocks/saas/Billing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/saas/Billing.ts"
@@ -51227,6 +51237,11 @@
           "path": "src/blocks/saas/AuthFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Billing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Billing.core.ts"
         },
         {
           "path": "src/blocks/saas/Billing.ts",
@@ -54842,6 +54857,11 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/blocks/saas/Billing.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Billing.core.ts"
+        },
+        {
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
@@ -54925,6 +54945,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
           "path": "src/locale/en/chart.ts",
@@ -55022,9 +55047,19 @@
           "target": "~/src/ui/uicontext/components/native/Badge.ts"
         },
         {
+          "path": "src/native/Billing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Billing.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
         },
         {
           "path": "src/native/Chart.ts",
@@ -55075,6 +55110,11 @@
           "path": "src/native/Picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Picker.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",
@@ -55162,6 +55202,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/main.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/native/screens/Billing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Billing.ts"
+        },
+        {
           "path": "src/templates/saas-dashboard/native/screens/Customer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/screens/Customer.ts"
@@ -55210,6 +55255,11 @@
           "path": "src/templates/saas-dashboard/queries/ListNotices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ListNotices.ts"
+        },
+        {
+          "path": "src/templates/saas-dashboard/queries/ReloadDashboard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/queries/ReloadDashboard.ts"
         },
         {
           "path": "src/templates/saas-dashboard/routes.ts",

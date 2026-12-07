@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
@@ -14,11 +14,12 @@ import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
-import { type Customer, CustomersTag } from "../../domain/Dashboard.ts"
+import type { Customer } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
-import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
+import { SetCancelled } from "../../writes.ts"
+import { DashboardLive } from "../../services/Dashboard.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/billing`, the Billing tab: an account's plan, usage, card and invoices, as they see it on their
@@ -35,19 +36,12 @@ const BillingPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-/** Sets an account to cancel at the period's end, or keeps it. */
-export class SetCancelled extends Command.Service<SetCancelled>()("dashboard/SetCancelled", {
-	args: { request: Schema.String, customer: Schema.String, cancelled: Schema.Boolean },
-	success: BillingPageMessage,
-	mode: "queue",
-	invalidates: () => [CustomersTag],
-}) {
-	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ request, customer, cancelled }) =>
-		dashboard.setCancelled(customer, cancelled).pipe(Effect.match({
-			onSuccess: () => BillingPageMessage.SucceededSetCancelled({ request, cancelled }),
-			onFailure: (error) => BillingPageMessage.FailedSetCancelled({ request, reason: error.reason }),
-		}))))
-}
+/** The account's plan set to cancel, or kept, answering `request`. */
+const setCancelled = (request: string, customer: string, cancelled: boolean) =>
+	SetCancelled.make({ customer, cancelled }).pipe(Command.match({
+		onSuccess: () => BillingPageMessage.SucceededSetCancelled({ request, cancelled }),
+		onFailure: (error) => BillingPageMessage.FailedSetCancelled({ request, reason: error.reason }),
+	}))
 
 const BillingModel = Schema.Struct({ account: Schema.NullOr(Schema.String), outcome: Schema.NullOr(Outcome) })
 type BillingModel = typeof BillingModel.Type
@@ -99,11 +93,11 @@ export const BillingPageNoDeps = Html.component({
 		PickedAccount: ($, { id }) => $.evolve({ account: id, outcome: null }),
 		RequestedCancelBilling: ($) => {
 			const id = shownAccount($.model, $.props.selected, AsyncResult.getOrElse($.queries.customers, () => []))
-			return id === null ? $.model : $.evolve({ outcome: pending("cancel") }).run(SetCancelled.make({ request: "cancel", customer: id, cancelled: true }))
+			return id === null ? $.model : $.evolve({ account: id, outcome: pending("cancel") }).run(setCancelled("cancel", id, true))
 		},
 		RequestedResumeBilling: ($) => {
 			const id = shownAccount($.model, $.props.selected, AsyncResult.getOrElse($.queries.customers, () => []))
-			return id === null ? $.model : $.evolve({ outcome: pending("resume") }).run(SetCancelled.make({ request: "resume", customer: id, cancelled: false }))
+			return id === null ? $.model : $.evolve({ account: id, outcome: pending("resume") }).run(setCancelled("resume", id, false))
 		},
 		RequestedElsewhere: ($, { what }) => $.send(ToastProvider, showToast({ id: `elsewhere:${what}`, title: `${what} happens in the account’s own settings`, description: "Send them a link from the account’s notes." })),
 		SucceededSetCancelled: ($, { request, cancelled }) => $.evolve({ outcome: accepted(request) })
