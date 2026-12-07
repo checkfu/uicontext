@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { ContextMenu as KitContextMenu } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import type { ContextMenuState } from "./Menu.core.ts"
 import { eventOf, itemsOf, type MenuEntry, type MenuEvents, menuPopupStyle, menuRows } from "./Menu.ts"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
@@ -27,16 +27,7 @@ import { only } from "./Emit.ts"
 //
 // The caller keeps `state`, so a test or an agent can open it on a given row.
 
-/** Whether the menu is open, the area it opened from, and which submenu is open. */
-export const ContextMenuState = Schema.Struct({
-	open: Schema.Boolean,
-	/** the id given to the area it opened from, or null */
-	target: Schema.NullOr(Schema.String),
-	submenu: Schema.NullOr(Schema.String),
-})
-export type ContextMenuState = typeof ContextMenuState.Type
-
-export const contextMenuClosed: ContextMenuState = { open: false, target: null, submenu: null }
+export { contextMenuClosed, ContextMenuState } from "./Menu.core.ts"
 
 const styles = stylex.create({
 	// the area itself: a right click shouldn't select its text first on macOS, and the long press

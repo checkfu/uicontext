@@ -1,15 +1,15 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Menu as KitMenu, type MenuItem as KitMenuItem } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, icon, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, radioValue } from "./Menu.core.ts"
+
+export { eventOf, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
 
 // Menu: a button that opens a list of actions: plain items, checkbox items, a radio group, labels,
 // separators, shortcuts and one level of submenus. The arrow keys move through it, typing jumps to an
@@ -28,101 +28,6 @@ import { localeSource } from "./Locale.ts"
 //   })
 //
 // Values name items across the whole menu, submenus included, so each is used once.
-
-const ItemFields = {
-	value: Schema.String,
-	label: Schema.String,
-	/** shown on the right and announced as the item's shortcut: "mod+r", "⌘⇧P" */
-	shortcut: Schema.optional(Schema.String),
-	disabled: Schema.optional(Schema.Boolean),
-	/** a second, quieter line under the label: what the item does */
-	description: Schema.optional(Schema.String),
-}
-
-/** An action. */
-export const MenuAction = Schema.TaggedStruct("Item", {
-	...ItemFields,
-	/** "danger" for an action that destroys something */
-	tone: Schema.optional(Schema.Literal("danger")),
-})
-/** A setting turned on or off from the menu; picking it leaves the menu open. */
-export const MenuCheckbox = Schema.TaggedStruct("Checkbox", { ...ItemFields, checked: Schema.Boolean })
-/** One choice among several, under an optional label; picking one leaves the menu open. */
-export const MenuRadio = Schema.TaggedStruct("Radio", {
-	group: Schema.String,
-	label: Schema.optional(Schema.String),
-	value: Schema.NullOr(Schema.String),
-	options: Schema.Array(Schema.Struct({
-		value: Schema.String,
-		label: Schema.String,
-		disabled: Schema.optional(Schema.Boolean),
-		/** a second, quieter line under the label: what the choice means */
-		description: Schema.optional(Schema.String),
-	})),
-})
-export const MenuSeparator = Schema.TaggedStruct("Separator", {})
-/** A heading over the items that follow it. */
-export const MenuLabel = Schema.TaggedStruct("Label", { label: Schema.String })
-
-const FlatEntry = Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel])
-/** An item that opens a menu of its own, beside this one. */
-export const MenuSubmenu = Schema.TaggedStruct("Submenu", {
-	value: Schema.String,
-	label: Schema.String,
-	disabled: Schema.optional(Schema.Boolean),
-	entries: Schema.Array(FlatEntry),
-})
-
-export const MenuEntry = Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel, MenuSubmenu])
-export type MenuEntry = typeof MenuEntry.Type
-type FlatEntry = typeof FlatEntry.Type
-
-export const MenuProps = Schema.Struct({
-	/** the button's text, and its accessible name */
-	label: Schema.String,
-	/** the menu's actions, checkbox and radio items, separators, labels and submenus, in order */
-	entries: Schema.Array(MenuEntry),
-	/** show only an icon on the button (the label still names it): "⋯" by default */
-	iconOnly: Schema.optional(Schema.Boolean),
-	/** the icon the button shows instead of its label, by name; "chevron" draws a down chevron */
-	icon: Schema.optional(Schema.String),
-	/** outline (the default) or ghost, as Button's */
-	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
-	/** "xs": a 24px icon button, for a row's or a block's actions */
-	size: Schema.optional(Schema.Literals(["xs", "sm", "md"])),
-	/** which edge of the button the menu lines up with */
-	align: Schema.optional(Schema.Literals(["start", "end"])),
-	/** the button can't open the menu */
-	disabled: Schema.optional(Schema.Boolean),
-	/**
-	 * false for a row's menu that its row opens from the keyboard (Shift+F10): the button leaves the
-	 * Tab order, so a long list isn't a Tab stop per row
-	 */
-	tabbable: Schema.optional(Schema.Boolean),
-})
-export type MenuProps = typeof MenuProps.Type
-
-const MenuModel = Schema.Struct({ open: Schema.Boolean, submenu: Schema.NullOr(Schema.String) })
-
-export const MenuMessage = UiSchema.TaggedEnum({
-	RequestedOpenMenu: {},
-	RequestedCloseMenu: {},
-	RequestedOpenSubmenu: { value: Schema.String },
-	RequestedCloseSubmenu: { value: Schema.String },
-	PickedMenuItem: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
-})
-
-export const MenuEvents = UiSchema.TaggedEnum({
-	/** an action was picked */
-	RequestedPick: { value: Schema.String },
-	/** a checkbox item asks for `checked` */
-	RequestedToggle: { value: Schema.String, checked: Schema.Boolean },
-	/** a radio item asks for `value` in its group */
-	RequestedPickRadio: { group: Schema.String, value: Schema.String },
-})
-
-// A radio option's value in the kit's list: its group and its value, so two groups can share values.
-const radioValue = (group: string, value: string) => `radio:${group}:${value}`
 
 /** What the kit's menu lists for `entries`, in drawing order: every pickable row, and nothing else. */
 export const itemsOf = (entries: ReadonlyArray<MenuEntry>): ReadonlyArray<KitMenuItem> =>
@@ -145,38 +50,6 @@ export const itemsOf = (entries: ReadonlyArray<MenuEntry>): ReadonlyArray<KitMen
 		}
 	})
 
-/** What a pick of the kit's `value` means, looked up in every menu: the event to emit, if any. */
-export const eventOf = (
-	entries: ReadonlyArray<MenuEntry>,
-	value: string,
-	checked: boolean | undefined,
-): typeof MenuEvents.Type | undefined => {
-	for (const entry of entries) {
-		switch (entry._tag) {
-			case "Item":
-				if (entry.value === value && entry.disabled !== true) return MenuEvents.RequestedPick({ value })
-				break
-			case "Checkbox":
-				if (entry.value === value && entry.disabled !== true) {
-					return MenuEvents.RequestedToggle({ value, checked: checked ?? !entry.checked })
-				}
-				break
-			case "Radio": {
-				const option = entry.options.find((o) => radioValue(entry.group, o.value) === value)
-				if (option !== undefined && option.disabled !== true) {
-					return option.value === entry.value ? undefined : MenuEvents.RequestedPickRadio({ group: entry.group, value: option.value })
-				}
-				break
-			}
-			case "Submenu": {
-				const inner = eventOf(entry.entries, value, checked)
-				if (inner !== undefined) return inner
-				break
-			}
-		}
-	}
-	return undefined
-}
 
 
 const styles = stylex.create({
@@ -449,27 +322,7 @@ export const ariaShortcut = (keys: string) =>
  * A menu button. Its component name differs from the kit's `Menu` it draws, so the two never read
  * each other as a parent menu.
  */
-export const Menu = Html.component({
-	name: "MenuButton",
-	props: MenuProps,
-	model: MenuModel,
-	message: MenuMessage,
-	events: MenuEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ open: false, submenu: null }),
-	update: {
-		RequestedOpenMenu: ($) => ($.props.disabled === true || $.model.open ? $.model : $.evolve({ open: true })),
-		RequestedCloseMenu: ($) => ($.model.open ? $.evolve({ open: false, submenu: null }) : $.model),
-		RequestedOpenSubmenu: ($, { value }) => ($.model.open ? $.evolve({ submenu: value }) : $.model),
-		RequestedCloseSubmenu: ($, { value }) => ($.model.submenu === value ? $.evolve({ submenu: null }) : $.model),
-		PickedMenuItem: ($, { value, checked }) => {
-			const event = eventOf($.props.entries, value, checked)
-			if (event === undefined) return $.model
-			// an action closes every menu; a checkbox or a radio item leaves them open to pick again
-			return event._tag === "RequestedPick" ? $.evolve({ open: false, submenu: null }).emit(event) : $.emit(event)
-		},
-	},
+export const Menu = Html.component(MenuLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const events = {
