@@ -54726,6 +54726,21 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/Channel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Channel.core.ts"
+        },
+        {
+          "path": "src/Comments.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Comments.core.ts"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -54739,6 +54754,11 @@
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
+        },
+        {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -54759,6 +54779,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -54786,6 +54811,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -54794,6 +54824,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -54836,6 +54871,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/detail.ts"
@@ -54859,6 +54899,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -54901,6 +54946,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Comments.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -54939,6 +54989,16 @@
           "path": "src/native/Progress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Progress.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Reactions.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",

@@ -1,5 +1,5 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
@@ -53,4 +53,25 @@ export class TriageIssue extends Command.Service<TriageIssue>()("issue-tracker/T
 	invalidates: () => [IssuesTag],
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision }) => issues.triage(id, decision)))
+}
+
+/** Posts, edits and deletes a comment on an issue: the issue's comments, on either host. */
+export class ChangeComment extends Command.Service<ChangeComment>()("issue-tracker/ChangeComment", {
+	args: {
+		issue: Schema.String,
+		change: Schema.Union([
+			Schema.TaggedStruct("Post", { thread: Schema.NullOr(Schema.String), body: Schema.String }),
+			Schema.TaggedStruct("Edit", { comment: Schema.String, body: Schema.String }),
+			Schema.TaggedStruct("Delete", { comment: Schema.String }),
+		]),
+	},
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	mode: "queue",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
+		(change._tag === "Post"
+			? issues.comment({ issue, thread: change.thread, body: change.body })
+			: change._tag === "Edit" ? issues.editComment(issue, change.comment, change.body) : issues.deleteComment(issue, change.comment)
+		).pipe(Effect.asVoid)))
 }

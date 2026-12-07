@@ -152,6 +152,22 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("comments on an issue, mentioning a teammate", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
+				yield* play.expect(role("heading", { name: "Comments" })).toExist()
+				yield* play.fire(Locator.testId("comment-box-:new"), "input", { value: "@Pri" })
+				yield* play.fire(role("button", { name: "Priya Das" }), "press", press)
+				yield* play.fire(Locator.testId("comment-box-:new"), "input", { value: "@Priya Das can you check this on Safari?" })
+				yield* play.fire(Locator.testId("post-:new"), "press", press)
+				yield* play.expect(Locator.text("@Priya Das can you check this on Safari?")).toExist()
+				yield* play.expect(Locator.text("Posting…")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("files a new issue from the bar: asks for a title, then offers to open it", () =>
 		run(
 			Effect.gen(function* () {

@@ -5,27 +5,36 @@ import { AsyncResult } from "effect/reactivity"
 import { toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
+import { Comments } from "../../../../native/Comments.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Prose } from "../../../../native/Prose.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
-import { type IssueDetail, issueFieldsFor, issuePanel } from "../../domain/Issue.ts"
+import { type IssueDetail, issueFieldsFor, issuePanel, meActor, members } from "../../domain/Issue.ts"
 import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
-import { EditIssue } from "../../writes.ts"
+import { ChangeComment, EditIssue } from "../../writes.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
-// and what happened. A tap on a field edits it in a sheet; the new value shows at once, and a
-// refusal (Done needs an estimate) puts the old one back and says why.
+// and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
+// sheet; the new value shows at once, and a refusal (Done needs an estimate) puts the old one back
+// and says why.
 
 const IssueMessage = UiSchema.TaggedEnum({
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
+	RequestedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
+	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
+	RequestedDeleteComment: { request: Schema.String, comment: Schema.String },
 })
+
+const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) =>
+	e._tag === "IssueRefused" && e.reason !== undefined ? e.reason : "This issue no longer exists."
 
 const IssueProps = Schema.Struct({ id: Schema.String, now: Schema.String })
 
@@ -42,6 +51,13 @@ const styles = themed((t) => ({
 	who: { color: t.color.fg, fontWeight: t.weight.medium },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
+
+/** A comment's write, answering its request: accepted, or refused with the service's reason. */
+const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =>
+	write.pipe(Command.match({
+		onSuccess: () => IssueMessage.SucceededEdit({ request }),
+		onFailure: (e) => IssueMessage.FailedEdit({ request, reason: reasonOf(e) }),
+	}))
 
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
@@ -61,11 +77,14 @@ export const IssueScreen = Native.component({
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditIssue.make({ id: item, key, value }).pipe(Command.match({
 					onSuccess: () => IssueMessage.SucceededEdit({ request }),
-					onFailure: (e) => IssueMessage.FailedEdit({ request, reason: e._tag === "IssueRefused" ? e.reason : "This issue no longer exists." }),
+					onFailure: (e) => IssueMessage.FailedEdit({ request, reason: reasonOf(e) }),
 				})),
 			),
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
+		RequestedComment: ($, { request, thread, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body } }))),
+		RequestedEditComment: ($, { request, comment, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
+		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
@@ -79,7 +98,7 @@ export const IssueScreen = Native.component({
 				EmptyState(h, missing ? { title: "This issue is gone", hint: "It may have been deleted or moved." } : { title: "Couldn't load this issue", hint: "Check your connection and go back." }),
 			)
 		}
-		const { issue, description, activity }: IssueDetail = result.value
+		const { issue, description, threads, activity }: IssueDetail = result.value
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues)
 		const text = toMarkdown(description).trim()
@@ -100,7 +119,7 @@ export const IssueScreen = Native.component({
 				slots: {
 					body: h.view.style(s.section).children(
 						h.text.style(s.heading).prop("role", "heading").children("Description"),
-						text === "" ? h.text.style(s.empty).children("No description.") : h.text.style(s.body).prop("selectable", true).children(text),
+						text === "" ? h.text.style(s.empty).children("No description.") : Prose(h, { key: `description:${issue.id}`, props: { text, size: "reading" } }),
 					),
 					activity: h.view.style(s.section).children(
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
@@ -109,6 +128,19 @@ export const IssueScreen = Native.component({
 								h.text.style(s.who).children(entry.actor.name),
 								` ${entry.action}${entry.to?.label === undefined ? "" : ` to ${entry.to.label}`} · ${since(entry.at, h.props.now)}`,
 							)),
+						h.text.style(s.heading).prop("role", "heading").children("Comments"),
+						Comments(h, {
+							key: `comments:${issue.id}`,
+							props: { label: `Comments on ${issue.id}`, threads, me: meActor, mentionables: members.filter((m) => m.id !== meActor.id), can: ["comment"], outcomes: model.outcomes, now: h.props.now, empty: "" },
+							onEmit: {
+								RequestedPost: ({ request, thread, body }) => IssueMessage.RequestedComment({ request, thread, body }),
+								RequestedEdit: ({ request, comment, body }) => IssueMessage.RequestedEditComment({ request, comment, body }),
+								RequestedDelete: ({ request, comment }) => IssueMessage.RequestedDeleteComment({ request, comment }),
+								RequestedResolve: () => undefined,
+								RequestedReaction: () => undefined,
+								RequestedStop: () => undefined,
+							},
+						}),
 					),
 				},
 			}),

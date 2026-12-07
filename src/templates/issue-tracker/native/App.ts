@@ -22,7 +22,7 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeNotifications, CreateIssue, EditIssue, TriageIssue } from "../writes.ts"
+import { ChangeComment, ChangeNotifications, CreateIssue, EditIssue, TriageIssue } from "../writes.ts"
 import { InboxScreen } from "./screens/Inbox.ts"
 import { IssueScreen } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
@@ -236,7 +236,7 @@ const TrackerNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer,
-	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer,
+	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

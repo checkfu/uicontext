@@ -38,7 +38,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { EditIssue } from "../../writes.ts"
+import { ChangeComment, EditIssue } from "../../writes.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -135,31 +135,15 @@ const SaveDescriptionOnLeave = SaveOnLeave(
 		}),
 )
 
-/** Posts, edits and deletes a comment; each answers its request. */
-export class ChangeComment extends Command.Service<ChangeComment>()("issue-tracker/ChangeComment", {
-	args: {
-		request: Schema.String,
-		issue: Schema.String,
-		change: Schema.Union([
-			Schema.TaggedStruct("Post", { thread: Schema.NullOr(Schema.String), body: Schema.String }),
-			Schema.TaggedStruct("Edit", { comment: Schema.String, body: Schema.String }),
-			Schema.TaggedStruct("Delete", { comment: Schema.String }),
-		]),
-	},
-	success: IssuePageMessage,
-	mode: "queue",
-	invalidates: () => [IssuesTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, issue, change }) => {
-		const run: Effect.Effect<unknown, { readonly _tag: string; readonly reason?: string }> = change._tag === "Post"
-			? issues.comment({ issue, thread: change.thread, body: change.body })
-			: change._tag === "Edit" ? issues.editComment(issue, change.comment, change.body) : issues.deleteComment(issue, change.comment)
-		return run.pipe(Effect.match({
+/** A comment's write, answering its request once the issue reloads. */
+const commented = (request: string, write: ReturnType<typeof ChangeComment.make>) =>
+	write.pipe(
+		Command.match({
 			onSuccess: () => IssuePageMessage.SucceededComment({ request }),
 			onFailure: (error) => IssuePageMessage.FailedComment({ request, reason: reasonOf(error) }),
-		}))
-	}))
-}
+		}),
+		Command.afterRefetch("3 seconds"),
+	)
 
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
@@ -264,11 +248,11 @@ export const IssuePageNoDeps = Html.component({
 		SavedDescription: ($) => $.model,
 		FailedDescription: ($, { reason }) => $.evolve({ saveError: reason }),
 		RequestedComment: ($, { request, thread, body }) =>
-			$.run(ChangeComment.make({ request, issue: $.props.id, change: { _tag: "Post", thread, body } }).pipe(Command.afterRefetch("3 seconds"))),
+			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body } }))),
 		RequestedEditComment: ($, { request, comment, body }) =>
-			$.run(ChangeComment.make({ request, issue: $.props.id, change: { _tag: "Edit", comment, body } }).pipe(Command.afterRefetch("3 seconds"))),
+			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
 		RequestedDeleteComment: ($, { request, comment }) =>
-			$.run(ChangeComment.make({ request, issue: $.props.id, change: { _tag: "Delete", comment } }).pipe(Command.afterRefetch("3 seconds"))),
+			$.run(commented(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 		SucceededComment: ($, { request }) => $.evolve({ commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), accepted(request)] }),
 		FailedComment: ($, { request, reason }) => $.evolve({ commentOutcomes: (o) => [...o.slice(-40).filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(push(IssueTrackerRoute.Issue({ params: { id: item } }))),
@@ -422,7 +406,7 @@ export const IssuePageNoDeps = Html.component({
 									agentId: `issue-tracker-comments:${issue.id}`,
 									threads,
 									me: meActor,
-									mentionables: members,
+									mentionables: members.filter((m) => m.id !== meActor.id),
 									can: ["comment"],
 									outcomes: model.commentOutcomes,
 									now: h.props.now,
