@@ -71,8 +71,8 @@ const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly ro
 	TeamChatRoute.match(route, {
 		Home: () => ConversationsScreen(s, { key: "home", props: { only: "all" } }),
 		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
-		Conversation: ({ params }) => ConversationScreen(s, { key: `c-${params.id}`, props: { id: params.id, thread: null, now } }),
-		Thread: ({ params }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}`, props: { id: params.id, thread: params.thread, now } }),
+		Conversation: ({ params, search }) => ConversationScreen(s, { key: `c-${params.id}-${search.m ?? ""}`, props: { id: params.id, thread: null, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
+		Thread: ({ params, search }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}-${search.m ?? ""}`, props: { id: params.id, thread: params.thread, ...(search.m === undefined ? {} : { focus: search.m }), now } }),
 		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
 		You: () => YouScreen(s, { key: "you", props: {} }),
 		Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),

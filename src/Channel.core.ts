@@ -184,7 +184,7 @@ export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 	 * what the reader may do: react, open threads to reply (both by default), and opt-in: edit and
 	 * delete their own messages, save messages for later
 	 */
-	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save", "pin"])),
+	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save", "pin", "link"])),
 	/** the emoji a hovered message offers in one press; three common ones by default */
 	quickReactions: Schema.optional(Schema.Array(Schema.String)),
 	/**
@@ -200,6 +200,11 @@ export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 	 * start, unless the reader wrote them.
 	 */
 	lastRead: Schema.optional(Schema.String),
+	/**
+	 * A message to open at and mark, as when the reader followed a link to it. It's drawn even when
+	 * it's far back in a long history.
+	 */
+	focus: Schema.optional(Schema.String),
 	/**
 	 * How far the others have read: each one's faces and "Seen by" sit under the last message they
 	 * have read. The reader, and anyone whose message it is, are left out.
@@ -231,6 +236,8 @@ export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedEdit: { message: Schema.String, body: Schema.String },
 	/** save a message for later (`on`), or take it off the list */
 	RequestedSave: { message: Schema.String, on: Schema.Boolean },
+	/** copy a link to a message: the app knows its address */
+	RequestedCopyLink: { message: Schema.String },
 	/** pin a message to the channel (`on`), or unpin it */
 	RequestedPin: { message: Schema.String, on: Schema.Boolean },
 	/** delete the reader's own message, or discard one that failed to send */
@@ -308,6 +315,8 @@ export const canReply = (props: ChannelProps) => props.thread !== true && (props
 export const canSave = (props: ChannelProps) => props.can?.includes("save") === true
 /** pinning is for messages everyone sees, when `can` has "pin" */
 export const canPin = (props: ChannelProps, m: ChannelMessage) => props.can?.includes("pin") === true && actionable(m)
+/** a link is for a stored message everyone sees, when `can` has "link" */
+export const canLink = (props: ChannelProps, m: ChannelMessage) => props.can?.includes("link") === true && actionable(m)
 export const isMine = (props: ChannelProps, m: ChannelMessage) => props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true
 /** the reader's own, shared message, when `can` has "edit" and the app offers no "edit" action of its own */
 export const canEdit = (props: ChannelProps, m: ChannelMessage) =>

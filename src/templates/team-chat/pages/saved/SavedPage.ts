@@ -18,7 +18,7 @@ import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
 import { GetSaved } from "../../queries/GetSaved.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { conversationHref, threadHref } from "../../routes.ts"
+import { messageHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
@@ -132,7 +132,7 @@ export const SavedPageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load your saved messages." },
 				retry: SavedPageMessage.ClickedRetry(),
 				ready: () => h.ul.attrs({ "aria-label": model.filter === "open" ? "Saved messages" : "Done", ...sx(styles.list) }).children(...shown.map((x) => {
-					const href = x.parent === null ? conversationHref(x.conversation) : threadHref(x.conversation, x.parent)
+					const href = messageHref(x.conversation, x.message.id, x.parent ?? undefined)
 					return h.li.key(x.message.id).attrs(sx(styles.item)).children(
 						h.input.attrs({ type: "checkbox", "aria-label": x.done ? "Mark as not done" : "Mark as done", ...sx(styles.check) })
 							.checked(x.done)

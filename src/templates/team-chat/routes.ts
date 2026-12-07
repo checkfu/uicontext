@@ -7,8 +7,9 @@ import { Schema } from "effect"
 export const TeamChatRoute = Route.union({
 	/** the conversation list on a phone; the last conversation on a wide screen */
 	Home: Route.make("/"),
-	Conversation: Route.make("/c/:id", { params: { id: Schema.String } }),
-	Thread: Route.make("/c/:id/t/:thread", { params: { id: Schema.String, thread: Schema.String } }),
+	/** `?m=` opens at that message and marks it, as a link to a message does */
+	Conversation: Route.make("/c/:id", { params: { id: Schema.String }, search: { m: Schema.optional(Schema.String) } }),
+	Thread: Route.make("/c/:id/t/:thread", { params: { id: Schema.String, thread: Schema.String }, search: { m: Schema.optional(Schema.String) } }),
 	Dms: Route.make("/dms"),
 	Activity: Route.make("/activity"),
 	Unreads: Route.make("/unreads"),
@@ -23,6 +24,11 @@ export type TeamChatRoute = typeof TeamChatRoute.Type
 export const homeHref = () => TeamChatRoute.print(TeamChatRoute.Home())
 export const conversationHref = (id: string) => TeamChatRoute.print(TeamChatRoute.Conversation({ params: { id } }))
 export const threadHref = (id: string, thread: string) => TeamChatRoute.print(TeamChatRoute.Thread({ params: { id, thread } }))
+/** A link to one message: it opens there, in its thread when it's a reply. */
+export const messageHref = (id: string, message: string, parent?: string) =>
+	TeamChatRoute.print(parent === undefined
+		? TeamChatRoute.Conversation({ params: { id }, search: { m: message } })
+		: TeamChatRoute.Thread({ params: { id, thread: parent }, search: { m: message } }))
 export const dmsHref = () => TeamChatRoute.print(TeamChatRoute.Dms())
 export const activityHref = () => TeamChatRoute.print(TeamChatRoute.Activity())
 export const unreadsHref = () => TeamChatRoute.print(TeamChatRoute.Unreads())

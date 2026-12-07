@@ -124,13 +124,15 @@ export const ConversationScreen = Native.component({
 		id: Schema.String,
 		/** the thread's first message, for a thread */
 		thread: Schema.NullOr(Schema.String),
+		/** the message a link led to: the screen opens there and marks it */
+		focus: Schema.optional(Schema.String),
 		now: Schema.String,
 	}),
 	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
-		detail: { query: GetConversation, args: ($) => ({ id: $.props.id, limit: PAGE }) },
+		detail: { query: GetConversation, args: ($) => ({ id: $.props.id, limit: PAGE, ...($.props.focus === undefined || $.props.thread !== null ? {} : { around: $.props.focus }) }) },
 		thread: { query: GetThread, args: ($) => ($.props.thread === null ? undefined : { conversation: $.props.id, parent: $.props.thread }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		me: { query: GetMe, args: () => ({}) },
@@ -222,6 +224,7 @@ export const ConversationScreen = Native.component({
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
 					...(thread === null && readers.length > 0 ? { readers } : {}),
 					...(thread === null ? {} : { thread: true }),
+					...(h.props.focus === undefined ? {} : { focus: h.props.focus }),
 				},
 				onEmit: only({
 					RequestedReaction: ({ message, emoji, on }) => ConversationScreenMessage.Reacted({ message, emoji, on }),

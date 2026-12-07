@@ -10,6 +10,7 @@ import {
 	canEdit,
 	canReact,
 	canReply,
+	canLink,
 	canPin,
 	canSave,
 	type ChannelMessage,
@@ -64,6 +65,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	PickedDelete: { message: Schema.String },
 	PickedMarkUnread: { message: Schema.String },
 	PickedPin: { message: Schema.String, on: Schema.Boolean },
+	PickedCopyLink: { message: Schema.String },
 	PickedAction: { message: Schema.String, action: Schema.String },
 	PressedRetry: { message: Schema.String },
 	PressedDismiss: { message: Schema.String },
@@ -92,6 +94,8 @@ const styles = themed((t) => ({
 	rowFirst: { paddingTop: t.space.md },
 	rowPressed: { backgroundColor: t.color.hover },
 	mentioned: { backgroundColor: alpha(t.color.warning, 0.08), borderStartWidth: 2, borderColor: t.color.warning },
+	// the message a link led to
+	linked: { backgroundColor: alpha(t.color.info, 0.08), borderStartWidth: 2, borderColor: t.color.info },
 	pending: { opacity: 0.55 },
 	gutter: { width: 36, alignItems: "center" },
 	main: { flex: 1, minWidth: 0, gap: t.space.xs },
@@ -197,6 +201,10 @@ export const Channel = Native.component({
 			CancelledEdit: () => $.evolve({ editing: null }),
 			PickedSave: ({ message: id, on }) =>
 				canSave(props) && findMessage(props, id) !== undefined ? $.evolve(closed).emit(ChannelEvents.RequestedSave({ message: id, on })) : $.model,
+			PickedCopyLink: ({ message: id }) => {
+				const found = findMessage(props, id)
+				return found !== undefined && canLink(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedCopyLink({ message: id })) : $.model
+			},
 			PickedPin: ({ message: id, on }) => {
 				const found = findMessage(props, id)
 				return found !== undefined && canPin(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedPin({ message: id, on })) : $.model
@@ -253,7 +261,7 @@ export const Channel = Native.component({
 			const reactions = m.reactions ?? []
 			return Pressable(h, { ...(actionable(m) ? { onLongPress: ChannelMessages.LongPressed({ message: m.id }) } : {}), props: { pressedStyle: s.rowPressed, delayLongPress: 350 } })
 				.key(m.id)
-				.style({ ...s.row, ...(g.first ? s.rowFirst : {}), ...(m.mentioned === true ? s.mentioned : {}), ...(m.delivery === "pending" ? s.pending : {}) })
+				.style({ ...s.row, ...(g.first ? s.rowFirst : {}), ...(m.mentioned === true ? s.mentioned : {}), ...(props.focus === m.id ? s.linked : {}), ...(m.delivery === "pending" ? s.pending : {}) })
 				.prop("testID", `message-${m.id}`)
 				.prop("accessibilityHint", m.mentioned === true ? t(h, "channel.mentionsYou") : undefined)
 				.prop(
@@ -358,6 +366,8 @@ export const Channel = Native.component({
 		const typing = (props.typing ?? []).filter((a) => a.id !== props.me)
 		if (typing.length > 0) push(":typing", h.text.style(s.typing).prop("accessibilityLiveRegion", "polite").children(typingWords(h, typing.map((a) => a.name))))
 
+		// it opens at the message a link led to, or else at the New line
+		const linked = props.focus !== undefined && messages.some((m) => m.id === props.focus)
 		const open = model.sheet === null ? undefined : findMessage(props, model.sheet)
 		const option = (label: string, onPress: typeof ChannelMessages.Type, key: string, danger = false) =>
 			Pressable(h, { onPress, props: { pressedStyle: s.optionPressed } })
@@ -385,6 +395,7 @@ export const Channel = Native.component({
 			canSave(props) && option(m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater"), ChannelMessages.PickedSave({ message: m.id, on: m.saved !== true }), ":save"),
 			canEdit(props, m) && option(t(h, "channel.editMessage"), ChannelMessages.PickedEdit({ message: m.id }), ":edit"),
 			option(t(h, "channel.markUnread"), ChannelMessages.PickedMarkUnread({ message: m.id }), ":unread"),
+			canLink(props, m) && option(t(h, "channel.copyLink"), ChannelMessages.PickedCopyLink({ message: m.id }), ":link"),
 			canPin(props, m) && option(m.pinned === true ? t(h, "channel.unpin") : t(h, "channel.pinToChannel"), ChannelMessages.PickedPin({ message: m.id, on: m.pinned !== true }), ":pin"),
 			...(m.actions ?? []).map((a) => option(a.label, ChannelMessages.PickedAction({ message: m.id, action: a.id }), a.id, a.tone === "danger")),
 			canDelete(props, m) && option(t(h, "channel.deleteMessage"), ChannelMessages.PickedDelete({ message: m.id }), ":delete", true),
@@ -392,7 +403,7 @@ export const Channel = Native.component({
 
 		return h.view.style(s.list).prop("accessibilityLabel", t(h, "channel.messagesLabel", { label: props.label })).children(
 			VirtualList(h, {
-				props: { keys, itemSize: 64, initialCount: 24, overscan: 6, followEnd: true, scrollTo: { target: unreadId === undefined ? { _tag: "End" } : { _tag: "Key", key: ":new" }, id: "open", align: "start" } },
+				props: { keys, itemSize: 64, initialCount: 24, overscan: 6, followEnd: true, scrollTo: { target: linked ? { _tag: "Key", key: props.focus! } : unreadId === undefined ? { _tag: "End" } : { _tag: "Key", key: ":new" }, id: linked ? `open:${props.focus}` : "open", align: "start" } },
 				view: (list) =>
 					list
 						.list(h.scroll.style(s.list).contentContainerStyle(s.listBody).keyboardShouldPersistTaps("handled"))

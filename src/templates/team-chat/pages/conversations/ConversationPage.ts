@@ -32,7 +32,7 @@ import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { GetTools } from "../../queries/GetTools.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { conversationHref, dmsHref, homeHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
+import { conversationHref, dmsHref, homeHref, messageHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
@@ -73,6 +73,7 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedRetryChannel: { message: Schema.String },
 	RequestedSaveChannel: { message: Schema.String, on: Schema.Boolean },
 	RequestedPinChannel: { message: Schema.String, on: Schema.Boolean },
+	RequestedCopyLinkChannel: { message: Schema.String },
 	RequestedMarkUnreadChannel: { message: Schema.String },
 	RequestedActionChannel: { message: Schema.String, action: Schema.String },
 	RequestedCloseThreadPane: {},
@@ -344,6 +345,8 @@ type ConversationPageModel = typeof ConversationPageModel.Type
 const ConversationPageProps = Schema.Struct({
 	id: Schema.String,
 	thread: Schema.NullOr(Schema.String),
+	/** the message a link led to: the conversation opens there and marks it */
+	focus: Schema.optional(Schema.String),
 	now: Schema.String,
 	me: Schema.Struct({ id: Schema.String, name: Schema.String }),
 	people: Schema.Array(Person),
@@ -494,7 +497,7 @@ export const ConversationPageNoDeps = Html.component({
 	queries: {
 		detail: {
 			query: GetConversation,
-			args: ({ props, model }) => ({ id: props.id, limit: model.limit }),
+			args: ({ props, model }) => ({ id: props.id, limit: model.limit, ...(props.focus === undefined || props.thread !== null ? {} : { around: props.focus }) }),
 		},
 		thread: { query: GetThread, args: ({ props }) => (props.thread === null ? undefined : { conversation: props.id, parent: props.thread }) },
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
@@ -595,6 +598,11 @@ export const ConversationPageNoDeps = Html.component({
 		},
 		RequestedSaveChannel: ($, { message, on }) =>
 			$.evolve({ saved: (all) => [...all.filter((s) => s.message !== message), { message, on }] }).run(SaveMessage.make({ message, on })),
+		// a reply's link opens its thread; anything else opens in the conversation
+		RequestedCopyLinkChannel: ($, { message }) => {
+			const inThread = $.props.thread !== null && message !== $.props.thread
+			return $.run(CopyLink.make({ path: messageHref($.props.id, message, inThread ? $.props.thread! : undefined) }))
+		},
 		RequestedPinChannel: ($, { message, on }) =>
 			$.evolve({ pinning: (all) => [...all.filter((s) => s.message !== message), { message, on }] }).run(PinMessage.make({ message, on })),
 		RequestedMarkUnreadChannel: ($, { message }) => {
@@ -739,6 +747,7 @@ export const ConversationPageNoDeps = Html.component({
 			RequestedEdit: ({ message, body }: { readonly message: string; readonly body: string }) => ConversationPageMessage.RequestedEditChannel({ message, body }),
 			RequestedSave: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedSaveChannel({ message, on }),
 			RequestedPin: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedPinChannel({ message, on }),
+			RequestedCopyLink: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedCopyLinkChannel({ message }),
 			RequestedDelete: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedDeleteChannel({ message }),
 			RequestedRetry: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedRetryChannel({ message }),
 			RequestedMarkUnread: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedMarkUnreadChannel({ message }),
@@ -870,7 +879,8 @@ export const ConversationPageNoDeps = Html.component({
 				: h.div.attrs(sx(styles.row)).children(
 					h.div.attrs(sx(styles.timeline, props.thread !== null && styles.hiddenNarrow)).children(
 						Channel(h, {
-							key: `${props.id}:${model.tab}`,
+							// a new link opens a fresh timeline at its message
+							key: `${props.id}:${model.tab}:${props.focus ?? ""}`,
 							props: {
 								label,
 								agentId: `team-chat-channel:${props.id}`,
@@ -878,7 +888,8 @@ export const ConversationPageNoDeps = Html.component({
 								me: props.me.id,
 								now: props.now,
 								typing,
-								can: readOnly ? ["react", "reply", "edit", "delete", "save"] : ["react", "reply", "edit", "delete", "save", "pin"],
+								can: readOnly ? ["react", "reply", "edit", "delete", "save", "link"] : ["react", "reply", "edit", "delete", "save", "pin", "link"],
+								...(props.focus === undefined || props.thread !== null || model.tab !== "messages" ? {} : { focus: props.focus }),
 								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
 								...(model.tab === "pins" || detail.readers.length === 0 ? {} : { readers: detail.readers }),
 								...(model.editRequest === null ? {} : { editRequest: model.editRequest }),
@@ -957,7 +968,7 @@ export const ConversationPageNoDeps = Html.component({
 									),
 									Channel(h, {
 										key: `thread:${parent.id}`,
-										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing, can: ["react", "edit", "delete", "save"] },
+										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing, can: ["react", "edit", "delete", "save", "link"], ...(props.focus === undefined ? {} : { focus: props.focus }) },
 										onEmit: channelEvents,
 										profile,
 									}),

@@ -10,7 +10,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { MessagesTag, type SavedItem, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetSaved } from "../../queries/GetSaved.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { conversationHref, TeamChatRoute, threadHref } from "../../routes.ts"
+import { messageHref, TeamChatRoute } from "../../routes.ts"
 import { Chat } from "../../services/Chat.ts"
 import { plain } from "../../../shared/plain.ts"
 import { Loaded } from "../Loaded.ts"
@@ -47,7 +47,7 @@ const actions = [
 	{ id: "unsave", label: "Unsave", tone: "danger" as const },
 ]
 
-const hrefOf = (item: SavedItem) => (item.parent === null ? conversationHref(item.conversation) : threadHref(item.conversation, item.parent))
+const hrefOf = (item: SavedItem) => messageHref(item.conversation, item.message.id, item.parent ?? undefined)
 
 const itemOf = (saved: SavedItem): Item => ({
 	id: saved.message.id,

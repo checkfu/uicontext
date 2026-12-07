@@ -13,7 +13,7 @@ import {
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import * as seed from "./seed.ts"
-import { conversationHref, dmsHref, threadHref } from "../routes.ts"
+import { conversationHref, dmsHref, messageHref, threadHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
@@ -40,7 +40,8 @@ export const ChatKeeps: Context.Reference<boolean> = Context.Reference<boolean>(
 export class Chat extends Context.Service<Chat, {
 	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	/** the newest `limit` messages of a conversation */
-	readonly conversation: (id: string, limit: number) => Effect.Effect<ConversationDetail, ConversationNotFound | Unreachable>
+	/** the newest `limit` messages, reaching back to `around` (a message a link led to) when it's older */
+	readonly conversation: (id: string, limit: number, around?: string) => Effect.Effect<ConversationDetail, ConversationNotFound | Unreachable>
 	readonly thread: (conversation: string, parent: string) => Effect.Effect<ThreadDetail, ConversationNotFound | Unreachable>
 	readonly post: (post: Post) => Effect.Effect<void, ChatRefused>
 	readonly edit: (edit: { readonly id: string; readonly body: string }) => Effect.Effect<void, ChatRefused>
@@ -373,7 +374,7 @@ const make = (initial: State, persist: boolean) => {
 				if (m.actor.id !== me.id && m.deleted !== true && mentions(m.body, me)) {
 					const id = `mention:${m.id}`
 					items.push({ id, kind: "mention", actor: personActor(m.actor), context: label, snippet: m.body, at: m.at, unread: !state.activityRead.includes(id),
-						href: parent === undefined ? conversationHref(c.id) : threadHref(c.id, parent) })
+						href: messageHref(c.id, m.id, parent) })
 				}
 				// one row per message reacted to: "Mira Patel and 2 others reacted 👀 💯", not a row per person
 				if (m.actor.id === me.id) {
@@ -385,7 +386,7 @@ const make = (initial: State, persist: boolean) => {
 						const id = `reaction:${m.id}`
 						items.push({ id, kind: "reaction", actor: { id: first.id, name: first.name, kind: first.kind }, emoji: [...new Set(reacted.map((r) => r.emoji))].join(" "),
 							...(people.length > 1 ? { others: people.length - 1 } : {}), context: label, snippet: m.body,
-							at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: conversationHref(c.id) })
+							at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: messageHref(c.id, m.id) })
 					}
 				}
 			}
@@ -431,7 +432,7 @@ const make = (initial: State, persist: boolean) => {
 	const textOf = (m: ChannelMessage) => plain(m.body || m.card?.title || "")
 	const citationOf = ({ c, m, parent }: Found): Citation => ({
 		message: m.id, author: m.actor.name, where: labelOf(c), at: m.at,
-		href: parent === undefined ? conversationHref(c.id) : threadHref(c.id, parent), snippet: clip(textOf(m), 140),
+		href: messageHref(c.id, m.id, parent), snippet: clip(textOf(m), 140),
 	})
 	/** Every message people wrote, threads included, newest first. */
 	const everything = (): ReadonlyArray<Found> => state.conversations
@@ -567,14 +568,16 @@ const make = (initial: State, persist: boolean) => {
 				scheduled: state.scheduled.length,
 			}
 		})),
-		conversation: (id, limit) => read(Effect.gen(function* () {
+		conversation: (id, limit, around) => read(Effect.gen(function* () {
 			const conversation = yield* info(id)
 			const list = (state.messages[id] ?? []).filter((m) => !(m.deleted === true && (state.threads[m.id] ?? []).length === 0))
-			const shown = list.slice(-limit)
+			const linked = around === undefined ? -1 : list.findIndex((m) => m.id === around)
+			const reach = linked === -1 ? limit : Math.max(limit, list.length - linked + 10)
+			const shown = list.slice(-reach)
 			return {
 				conversation,
 				messages: shown.map(view),
-				more: list.length > limit,
+				more: list.length > reach,
 				lastRead: state.lastRead[id] ?? null,
 				readers: readersOf(id, shown),
 				notify: state.notify[id] ?? (isDirect(conversation) ? "all" : "all"),
@@ -690,7 +693,7 @@ const make = (initial: State, persist: boolean) => {
 					const hit = q === "" ? scoped : words.includes(q) || (terms.length >= 2 && terms.filter((t) => words.includes(t)).length >= 2)
 					if (has.includes("file") && (m.attachments ?? []).length === 0) continue
 					if (has.includes("link") && firstLink(m.body) === undefined) continue
-					const href = parent === undefined ? conversationHref(c.id) : threadHref(c.id, parent)
+					const href = messageHref(c.id, m.id, parent)
 					if (hit) {
 						results.push({ at: Date.parse(m.at), id: `message:${m.id}`, title: `${m.actor.name} in ${label(c)}`, snippet: m.body || m.card?.title || "", source: "Messages",
 							meta: formatTime(m.at, { locale: "en-US" }, { month: "short", day: "numeric" }), href })

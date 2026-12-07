@@ -436,6 +436,16 @@ describe("channel on native", () => {
 			}),
 		))
 
+	it("copies a link to a message, and marks the one a link led to", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Channel, { ...channel, can: [...channel.can!, "link"], focus: "m0" })
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Copy link" }), "press", press)
+				expect(play.root.emitted).toEqual([ChannelEvents.RequestedCopyLink({ message: "m3" })])
+			}),
+		))
+
 	it("pins and unpins from a message's sheet", () =>
 		run(
 			Effect.gen(function* () {

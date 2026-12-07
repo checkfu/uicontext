@@ -31,6 +31,7 @@ import {
 	canEdit,
 	canReact,
 	canReply,
+	canLink,
 	canPin,
 	canSave,
 	ChannelEvents,
@@ -113,6 +114,7 @@ export const ChannelMessages = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRetry: { message: Schema.String },
 	ClickedMarkUnread: { message: Schema.String },
 	ClickedPin: { message: Schema.String, on: Schema.Boolean },
+	ClickedCopyLink: { message: Schema.String },
 	ClickedThreadLink: { message: Schema.String },
 	ReceivedEditRequest: { message: Schema.String },
 	ReachedEarlier: { before: Schema.String },
@@ -220,6 +222,11 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		// a long press opens the action sheet, not the browser's callout
 		WebkitTouchCallout: "none",
+	},
+	// the message a link led to
+	focusedRow: {
+		backgroundColor: tint.infoWash,
+		boxShadow: `inset 3px 0 0 ${color.info}`,
 	},
 	mentionedRow: {
 		backgroundColor: tint.cautionWash,
@@ -707,11 +714,14 @@ const SPAN = 3 * PAGE
 /** The messages a channel shows: one per id, and private notes only to a signed-in reader. */
 const drawable = (props: ChannelProps) => uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
 
-/** Where the newest page starts: far enough back to hold the "New" line, so the first unread message is there. */
+/** Where the newest page starts: far enough back to hold the linked message or the "New" line. */
 const tailStart = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps) => {
 	const newest = Math.max(0, messages.length - PAGE)
 	const unread = firstUnread(messages, props.lastRead, props.me)
-	return unread === -1 ? newest : Math.min(newest, Math.max(0, unread - 10))
+	const linked = props.focus === undefined ? -1 : messages.findIndex((m) => m.id === props.focus)
+	// a linked message is drawn, with a little before it
+	const from = linked !== -1 ? linked : unread
+	return from === -1 ? newest : Math.min(newest, Math.max(0, from - 10))
 }
 
 const indexOf = (messages: ReadonlyArray<ChannelMessage>, id: string | null) => (id === null ? -1 : messages.findIndex((m) => m.id === id))
@@ -949,6 +959,10 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		},
 		ClickedRetry: ($, { message }) =>
 			find($.props, message)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message })) : $.model,
+		ClickedCopyLink: ($, { message }) => {
+			const found = find($.props, message)
+			return found !== undefined && canLink($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedCopyLink({ message })) : $.model
+		},
 		ClickedPin: ($, { message, on }) => {
 			const found = find($.props, message)
 			return found !== undefined && canPin($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedPin({ message, on })) : $.model
@@ -1010,6 +1024,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		retry: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedRetry({ message }))),
 		markUnread: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedMarkUnread({ message }))),
 		pin: p.part("button", (button, message: string, on: boolean) => button.on("click", ChannelMessages.ClickedPin({ message, on }))),
+		copyLink: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedCopyLink({ message }))),
 		openPicker: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedOpenPicker({ message }))),
 		closePopup: p.part("button", (button) => button.on("click", ChannelMessages.ClickedClosePopup())),
 		pickerSearch: p.part("input", (input, message: string, first: string | undefined, on: boolean) =>
@@ -1061,6 +1076,7 @@ const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...par
 const menuEntries = (from: object, props: ChannelProps, m: ChannelMessage) => [
 	...(canEdit(props, m) ? [{ id: "edit", label: t(from, "channel.editMessage") }] : []),
 	...(m.actor.id !== props.me ? [{ id: "unread", label: t(from, "channel.markUnread") }] : []),
+	...(canLink(props, m) ? [{ id: "link", label: t(from, "channel.copyLink") }] : []),
 	...(canPin(props, m) ? [{ id: "pin", label: m.pinned === true ? t(from, "channel.unpin") : t(from, "channel.pinToChannel") }] : []),
 	...(m.actions ?? []).map((a) => ({ id: `action:${a.id}`, label: a.label, tone: a.tone })),
 	...(canDelete(props, m) ? [{ id: "delete", label: t(from, "channel.deleteMessage"), tone: "danger" as const }] : []),
@@ -1073,6 +1089,8 @@ const menuButton = <M>(ctx: RowContext<M>, m: ChannelMessage, entry: { readonly 
 		? channel.edit(button, m.id)
 		: entry.id === "unread"
 			? channel.markUnread(button, m.id)
+			: entry.id === "link"
+				? channel.copyLink(button, m.id)
 			: entry.id === "pin"
 				? channel.pin(button, m.id, m.pinned !== true)
 			: entry.id === "delete"
@@ -1108,6 +1126,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			// a tap or click focuses the row, which shows its actions to the keyboard too
 			tabindex: "-1",
 			"data-anchor": "",
+			...(props.focus === m.id ? { id: domId(ctx.scope, "linked"), "aria-current": "true" } : {}),
 			"aria-label": withNotes(h, t(h, "channel.messageFrom", { name: m.actor.name, time }), [
 				m.ephemeral === true && t(h, "channel.onlyVisibleToYou"),
 				m.mentioned === true && t(h, "channel.mentionsYou"),
@@ -1118,6 +1137,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				first && styles.first,
 				m.ephemeral && styles.ephemeral,
 				m.mentioned && styles.mentionedRow,
+				props.focus === m.id && styles.focusedRow,
 				m.delivery === "failed" && styles.failedRow,
 				styles.rowFocus,
 				stylex.defaultMarker(),
@@ -1485,6 +1505,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					TypingIndicator(h, props.typing ?? []),
 				)
 			const own = [...messages].reverse().find((m) => m.actor.id === props.me)
+			const focused = props.focus !== undefined && shown.some((m) => m.id === props.focus)
 			return ConversationViewport(h, {
 				key: `channel:${scope}`,
 				props: {
@@ -1493,7 +1514,10 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					inset: 34,
 					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
 					...(own === undefined ? {} : { latest: own.id }),
-					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: countLabel(h, unreadCount, "newMessage", localeOf(h, props.locale)) }),
+					// it opens at the message a link led to, or else at the New line
+					...(focused
+						? { unread: domId(scope, "linked"), unreadLabel: t(h, "channel.backToLinkedMessage") }
+						: unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: countLabel(h, unreadCount, "newMessage", localeOf(h, props.locale)) }),
 				},
 				// the app loads older messages only once every message it gave is drawn
 				onEmit: { ReachedStart: () => (older?.more === true && start === 0 ? older.request : undefined) },

@@ -55,6 +55,15 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Press embargo lifts"), "Alt+Down opens #launch-q3")
 	})
 
+	it("opens at the message a link led to, and copies a message's link", async () => {
+		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
+		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the linked message is marked")
+		await until(() => linked.getBoundingClientRect().top >= 0 && linked.getBoundingClientRect().top < window.innerHeight, "it's in view")
+		const copy = [...linked.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Copy link")!
+		await userEvent.click(copy)
+		await until(() => text(root).includes("Link copied.") || text(root).includes("Couldn’t copy the link"), "it says whether the link was copied")
+	})
+
 	it("sends, edits the last message with Up, and reacts", async () => {
 		const root = start({ route: conversation("eng-platform") })
 		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #eng-platform"]')

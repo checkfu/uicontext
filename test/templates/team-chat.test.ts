@@ -75,6 +75,16 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.conversation("design-crit", 60)).messages.filter((m) => m.pinned === true).map((m) => m.id)).toEqual(["design-crit-2"])
 		})))
 
+	it("reaches back to a linked message older than the page it loads", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const newest = yield* chat.conversation("general", 2)
+			expect(newest.messages.some((m) => m.id === "general-1")).toBe(false)
+			const linked = yield* chat.conversation("general", 2, "general-1")
+			expect(linked.messages.some((m) => m.id === "general-1")).toBe(true)
+			expect(linked.messages.at(-1)?.id).toBe(newest.messages.at(-1)?.id)
+		})))
+
 	it("refuses a post where only admins write", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
