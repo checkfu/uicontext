@@ -14896,6 +14896,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
           "path": "src/tints.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tints.stylex.ts"
@@ -43595,6 +43600,16 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/variants.ts",

@@ -1,11 +1,13 @@
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Citation } from "./Conversation.core.ts"
 import { Glyph } from "./domain/Glyph.ts"
-import { Can } from "./domain/Permission.ts"
+import { allows, Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
+import { localeSource } from "./locale/key.ts"
+import { themeSource } from "./theme/key.ts"
 
-// A search's props, results, query and events as data, with no host. The browser's view is
+// A search's props, results, query, events and rules, with no host. The browser's view is
 // Search.ts, the phone's native/Search.ts.
 
 /**
@@ -160,3 +162,45 @@ export const withScope = (draft: string, token: string) => {
 
 /** The draft with the scope being typed at its end given a value: "launch from:@maya ". */
 export const withScopeValue = (draft: string, value: string) => `${draft.replace(/([a-z]+:)\S*$/u, `$1${value}`)} `
+
+export const SearchMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
+	UpdatedQuery: { query: Schema.String },
+	/** Enter in the field, return on a phone, or an agent */
+	SubmittedQuery: { query: Schema.String },
+	ToggledSource: { id: Schema.String },
+	OpenedResult: { id: Schema.String },
+	ClickedRecent: { query: Schema.String },
+	ClickedAsk: {},
+	ClickedStop: {},
+	ClickedScope: { token: Schema.String },
+	ClickedScopeValue: { value: Schema.String },
+})
+
+const SearchDefinition = /* @__PURE__ */ Component.define({
+	name: "Search",
+	props: SearchProps,
+	model: Schema.Struct({ draft: Schema.String }),
+	message: SearchMessage,
+	events: SearchEvents,
+	// the browser's styles come from the cascade; native reads the theme its provider shares
+	reads: { locale: localeSource, theme: themeSource },
+})
+
+/** The search with no view: `Html.component(SearchLogic)` and `Native.component(SearchLogic)` draw it. */
+export const SearchLogic = SearchDefinition.logic({
+	init: ($) => ({ draft: $.props.query }),
+	update: {
+		UpdatedQuery: ($, { query }) => $.evolve({ draft: query }).emit(SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] })),
+		SubmittedQuery: ($, { query }) => $.evolve({ draft: query }).emit(SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] })),
+		ClickedRecent: ($, { query }) => $.evolve({ draft: query }).emit(SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] })),
+		ToggledSource: ($, { id }) => $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources: toggledSources($.props.selected ?? [], id) })),
+		OpenedResult: ($, { id }) => (resultVisible($.props, id) ? $.emit(SearchEvents.RequestedOpen({ id })) : $.model),
+		ClickedAsk: ($) => (allows($.props.can, "ask") ? $.emit(SearchEvents.RequestedAsk({ query: $.props.query })) : $.model),
+		ClickedStop: ($) => $.emit(SearchEvents.RequestedStop()),
+		ClickedScope: ($, { token }) => $.evolve({ draft: withScope($.model.draft, token) }),
+		ClickedScopeValue: ($, { value }) => {
+			const query = withScopeValue($.model.draft, value)
+			return $.evolve({ draft: query }).emit(SearchEvents.RequestedSearch({ query: query.trim(), sources: $.props.selected ?? [] }))
+		},
+	},
+})

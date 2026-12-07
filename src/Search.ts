@@ -12,7 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight,
 import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { labels, localeOf, localeSource } from "./Locale.ts"
+import { labels, localeOf } from "./Locale.ts"
 import { searchLabels } from "./locale/en/search.ts"
 import {
 	ALL,
@@ -23,15 +23,14 @@ import {
 	resultVisible,
 	scopeAtEnd,
 	SearchEvents,
+	SearchLogic,
+	SearchMessage,
 	SearchProps,
 	SearchResult,
-	toggledSources,
-	withScope,
-	withScopeValue,
 } from "./Search.core.ts"
 
 export { parseSearchQuery, SearchResult }
-export { SearchAnswer, SearchEvents, SearchProps, SearchScope, SearchSource } from "./Search.core.ts"
+export { SearchAnswer, SearchEvents, SearchLogic, SearchMessage, SearchProps, SearchScope, SearchSource } from "./Search.core.ts"
 
 const { t } = labels(searchLabels)
 
@@ -49,22 +48,13 @@ const { t } = labels(searchLabels)
 // `parseSearchQuery` reads them back out for the backend. Results that come grouped by source (in
 // the order the app sends them) get a heading per group.
 
-const SearchModel = /* @__PURE__ */ Schema.Struct({ draft: Schema.String, active: Schema.NullOr(Schema.String) })
-type SearchModel = typeof SearchModel.Type
+/** the shared draft, and the row the browser's keys and pointer highlight */
+type SearchModel = { readonly draft: string; readonly active: string | null }
 
-const SearchMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	UpdatedQuery: { query: Schema.String },
-	/** Enter in the field, or an agent */
-	SubmittedQuery: { query: Schema.String },
+// the browser adds the keys that move through the list and the pointer over a row
+const BrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String },
-	ToggledSource: { id: Schema.String },
 	HoveredResult: { id: Schema.String },
-	OpenedResult: { id: Schema.String },
-	ClickedRecent: { query: Schema.String },
-	ClickedAsk: {},
-	ClickedStop: {},
-	ClickedScope: { token: Schema.String },
-	ClickedScopeValue: { value: Schema.String },
 })
 
 const Result = /* @__PURE__ */ Html.ref("Search.result", "li")
@@ -286,28 +276,17 @@ const styles = stylex.create({
 
 // --- the component -----------------------------------------------------------------------------------
 
-export const Search = /* @__PURE__ */ Html.component({
-	name: "Search",
-	props: SearchProps,
-	model: SearchModel,
-	message: SearchMessage,
-	events: SearchEvents,
-	reads: { locale: localeSource },
+export const Search = /* @__PURE__ */ Html.component(SearchLogic, {
+	message: BrowserMessage,
+	model: Schema.Struct({ active: Schema.NullOr(Schema.String) }),
 }).make({
-	init: ($) => ({ draft: $.props.query, active: null }),
+	init: () => ({ active: null }),
 	subscriptions: ($) => [SearchAgent($)],
 	update: {
-		UpdatedQuery: ($, { query }) =>
-			$.evolve({ draft: query, active: null }).emit(
-				SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] }),
-			),
-		SubmittedQuery: ($, { query }) =>
-			$.evolve({ draft: query, active: null }).emit(
-				SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] }),
-			),
-		ToggledSource: ($, { id }) => {
-			return $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources: toggledSources($.props.selected ?? [], id) }))
-		},
+		// after the shared rules: a new query clears the highlighted row
+		UpdatedQuery: ($) => $.evolve({ active: null }),
+		SubmittedQuery: ($) => $.evolve({ active: null }),
+		ClickedRecent: ($) => $.evolve({ active: null }),
 		PressedKey: ($, { key }) => {
 			const recent = recentOf($.props, $.model.draft)
 			if (recent.length > 0) {
@@ -350,21 +329,10 @@ export const Search = /* @__PURE__ */ Html.component({
 			(resultVisible($.props, id) || recentOf($.props, $.model.draft).some((q) => RECENT + q === id)) && $.model.active !== id
 				? $.evolve({ active: id })
 				: $.model,
-		ClickedRecent: ($, { query }) =>
-			$.evolve({ draft: query, active: null }).emit(SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] })),
-		OpenedResult: ($, { id }) =>
-			resultVisible($.props, id) ? $.evolve({ active: id }).emit(SearchEvents.RequestedOpen({ id })) : $.model,
-		ClickedAsk: ($) => $.emit(SearchEvents.RequestedAsk({ query: $.props.query })),
-		ClickedScope: ($, { token }) => {
-			return $.evolve({ draft: withScope($.model.draft, token), active: null }).run(HtmlCommand.focus(Field, silent))
-		},
-		ClickedScopeValue: ($, { value }) => {
-			const query = withScopeValue($.model.draft, value)
-			return $.evolve({ draft: query, active: null })
-				.emit(SearchEvents.RequestedSearch({ query: query.trim(), sources: $.props.selected ?? [] }))
-				.run(HtmlCommand.focus(Field, silent))
-		},
-		ClickedStop: ($) => $.emit(SearchEvents.RequestedStop()),
+		OpenedResult: ($, { id }) => (resultVisible($.props, id) ? $.evolve({ active: id }) : $.model),
+		// a scope chip puts the cursor back in the field, to go on typing
+		ClickedScope: ($) => $.evolve({ active: null }).run(HtmlCommand.focus(Field, silent)),
+		ClickedScopeValue: ($) => $.evolve({ active: null }).run(HtmlCommand.focus(Field, silent)),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -458,7 +426,7 @@ export const Search = /* @__PURE__ */ Html.component({
 								"aria-selected": `${activeId === id}`,
 								...sx(styles.recentRow, activeId === id && styles.resultActive),
 							})
-							.on("pointermove", SearchMessage.HoveredResult({ id }))
+							.on("pointermove", BrowserMessage.HoveredResult({ id }))
 							.on("click", SearchMessage.ClickedRecent({ query: q }))
 							.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.recentIcon) }).children("↺"), h.span.attrs(sx(styles.recentText)).children(q))
 					}),
@@ -500,7 +468,7 @@ export const Search = /* @__PURE__ */ Html.component({
 												"aria-selected": `${active}`,
 												...sx(styles.result, active && styles.resultActive),
 											})
-											.on("pointermove", SearchMessage.HoveredResult({ id: r.id }))
+											.on("pointermove", BrowserMessage.HoveredResult({ id: r.id }))
 											.on("click", ({ button, alt, ctrl, meta, shift }) =>
 												r.href !== undefined && (button !== 0 || alt || ctrl || meta || shift)
 													? undefined
@@ -574,7 +542,7 @@ export const Search = /* @__PURE__ */ Html.component({
 							"keydown",
 							({ key, composing }) =>
 								!composing && (key === "ArrowDown" || key === "ArrowUp" || (key === "Enter" && activeId !== null))
-									? SearchMessage.PressedKey({ key })
+									? BrowserMessage.PressedKey({ key })
 									: undefined,
 							{ preventDefault: true },
 						),

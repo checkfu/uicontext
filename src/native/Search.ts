@@ -2,11 +2,8 @@ import { Link } from "@effect/ui-native/kit/Link"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
-import { Schema } from "effect"
 import { allows } from "../domain/Permission.ts"
 import { labels, localeRead } from "../locale/labels.ts"
-import { localeSource } from "../locale/key.ts"
 import { searchLabels } from "../locale/en/search.ts"
 import {
 	ALL,
@@ -14,14 +11,10 @@ import {
 	recentOf,
 	resultVisible,
 	scopeAtEnd,
-	SearchEvents,
-	SearchProps,
+	SearchLogic,
+	SearchMessage,
 	type SearchResult,
-	toggledSources,
-	withScope,
-	withScopeValue,
 } from "../Search.core.ts"
-import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
 import { Chip } from "./Chip.ts"
 import { EmptyState } from "./EmptyState.ts"
@@ -41,17 +34,6 @@ const { t } = labels(searchLabels)
 //
 //   Search(h, { props: { query, results, status }, onEmit: { RequestedSearch: ..., RequestedOpen: ..., RequestedAsk: ..., RequestedStop: ... } })
 
-const SearchMessage = UiSchema.TaggedEnum({
-	Typed: { query: Schema.String },
-	Submitted: {},
-	ToggledSource: { id: Schema.String },
-	PressedResult: { id: Schema.String },
-	PressedRecent: { query: Schema.String },
-	PressedScope: { token: Schema.String },
-	PressedScopeValue: { value: Schema.String },
-	PressedAsk: {},
-	PressedStop: {},
-})
 
 const styles = themed((t) => ({
 	root: { flex: 1, minHeight: 0, gap: t.space.sm },
@@ -105,33 +87,7 @@ const plain = (text: string) =>
 		.replaceAll(/\*\*(.+?)\*\*/gu, "$1")
 		.replaceAll(/`([^`]+)`/gu, "$1")
 
-export const Search = Native.component({
-	name: "Search",
-	props: SearchProps,
-	model: Schema.Struct({ draft: Schema.String }),
-	message: SearchMessage,
-	events: SearchEvents,
-	reads: { locale: localeSource, theme: themeSource },
-}).make({
-	init: ($) => ({ draft: $.props.query }),
-	update: ($, message) => {
-		const props = $.props
-		const search = (query: string) => $.evolve({ draft: query }).emit(SearchEvents.RequestedSearch({ query, sources: props.selected ?? [] }))
-		return SearchMessage.match(message, {
-			Typed: ({ query }) => search(query),
-			Submitted: () => search($.model.draft),
-			ToggledSource: ({ id }) => $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources: toggledSources(props.selected ?? [], id) })),
-			PressedResult: ({ id }) => (resultVisible(props, id) ? $.emit(SearchEvents.RequestedOpen({ id })) : $.model),
-			PressedRecent: ({ query }) => search(query),
-			PressedScope: ({ token }) => $.evolve({ draft: withScope($.model.draft, token) }),
-			PressedScopeValue: ({ value }) => {
-				const query = withScopeValue($.model.draft, value)
-				return $.evolve({ draft: query }).emit(SearchEvents.RequestedSearch({ query: query.trim(), sources: props.selected ?? [] }))
-			},
-			PressedAsk: () => (allows(props.can, "ask") ? $.emit(SearchEvents.RequestedAsk({ query: props.query })) : $.model),
-			PressedStop: () => $.emit(SearchEvents.RequestedStop()),
-		})
-	},
+export const Search = Native.component(SearchLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const theme = themeOf(h)
@@ -155,14 +111,14 @@ export const Search = Native.component({
 			(typing === undefined
 				? chips(
 						t(h, "search.narrowTheSearch"),
-						scopes.map((scope) => Chip(h, { label: scope.token, onPress: SearchMessage.PressedScope({ token: scope.token }) }).key(scope.token).prop("accessibilityLabel", t(h, "search.narrowByLabel", { label: scope.label.toLowerCase() }))),
+						scopes.map((scope) => Chip(h, { label: scope.token, onPress: SearchMessage.ClickedScope({ token: scope.token }) }).key(scope.token).prop("accessibilityLabel", t(h, "search.narrowByLabel", { label: scope.label.toLowerCase() }))),
 					)
 				: chips(
 						t(h, "search.labelPickOne", { label: typing.scope.label }),
 						typing.scope.values
 							.filter((v) => typing.typed === "" || v.value.toLowerCase().includes(typing.typed) || v.label.toLowerCase().includes(typing.typed))
 							.slice(0, 8)
-							.map((v) => Chip(h, { label: v.label, onPress: SearchMessage.PressedScopeValue({ value: v.value }) }).key(v.value)),
+							.map((v) => Chip(h, { label: v.label, onPress: SearchMessage.ClickedScopeValue({ value: v.value }) }).key(v.value)),
 					))
 
 		const sourceRow =
@@ -180,8 +136,8 @@ export const Search = Native.component({
 				? h.view.style(s.answer).prop("accessibilityLabel", t(h, "search.aiAnswer")).prop("accessibilityLiveRegion", "polite").prop("accessibilityState", { busy: answer.status === "streaming" }).children(
 						h.view.style(s.answerHead).children(
 							h.text.style(s.answerTitle).prop("role", "heading").children(t(h, "search.aiAnswer2")),
-							answer.status === "streaming" && Button(h, { label: t(h, "search.stop"), size: "sm", emphasis: "outline", onPress: SearchMessage.PressedStop() }),
-							(answer.status === "succeeded" || answer.status === "failed") && allows(props.can, "ask") && Button(h, { label: t(h, "search.askAgain"), size: "sm", emphasis: "ghost", onPress: SearchMessage.PressedAsk() }),
+							answer.status === "streaming" && Button(h, { label: t(h, "search.stop"), size: "sm", emphasis: "outline", onPress: SearchMessage.ClickedStop() }),
+							(answer.status === "succeeded" || answer.status === "failed") && allows(props.can, "ask") && Button(h, { label: t(h, "search.askAgain"), size: "sm", emphasis: "ghost", onPress: SearchMessage.ClickedAsk() }),
 						),
 						answer.text !== "" && h.text.style(s.answerText).prop("selectable", true).children(plain(answer.text)),
 						answer.notice !== undefined &&
@@ -202,13 +158,13 @@ export const Search = Native.component({
 					)
 				: allows(props.can, "ask") &&
 					query !== "" &&
-					h.view.style(s.ask).children(Button(h, { label: t(h, "search.askAiAboutQuery", { query: props.query }), size: "sm", emphasis: "outline", onPress: SearchMessage.PressedAsk() }))
+					h.view.style(s.ask).children(Button(h, { label: t(h, "search.askAiAboutQuery", { query: props.query }), size: "sm", emphasis: "outline", onPress: SearchMessage.ClickedAsk() }))
 
 		const result = (r: SearchResult, heading: boolean) => {
 			const meta = [props.grouped === true ? undefined : r.source, r.meta].filter((x) => x !== undefined).join(" · ")
 			const row = (r.href === undefined
-				? Pressable(h, { onPress: SearchMessage.PressedResult({ id: r.id }), props: { pressedStyle: s.pressed } })
-				: Link(h, { href: r.href, onPress: SearchMessage.PressedResult({ id: r.id }), props: { pressedStyle: s.pressed } }))
+				? Pressable(h, { onPress: SearchMessage.OpenedResult({ id: r.id }), props: { pressedStyle: s.pressed } })
+				: Link(h, { href: r.href, onPress: SearchMessage.OpenedResult({ id: r.id }), props: { pressedStyle: s.pressed } }))
 				.style(s.result)
 				.prop("role", r.href === undefined ? "button" : "link")
 				.prop("accessibilityLabel", [r.title, meta === "" ? undefined : meta, r.path, r.snippet].filter((x) => x !== undefined).join(", "))
@@ -235,7 +191,7 @@ export const Search = Native.component({
 					? h.view.children(
 							h.text.style(s.heading).prop("role", "heading").children(t(h, "search.recentSearches")),
 							recent.map((q) =>
-								Pressable(h, { onPress: SearchMessage.PressedRecent({ query: q }), props: { pressedStyle: s.pressed } })
+								Pressable(h, { onPress: SearchMessage.ClickedRecent({ query: q }), props: { pressedStyle: s.pressed } })
 									.key(q)
 									.style(s.recent)
 									.prop("role", "button")
@@ -275,8 +231,8 @@ export const Search = Native.component({
 					.prop("autoCorrect", false)
 					.prop("returnKeyType", "search")
 					.prop("accessibilityLabel", label)
-					.on("input", ({ value }) => SearchMessage.Typed({ query: value }))
-					.on("submit", SearchMessage.Submitted()),
+					.on("input", ({ value }) => SearchMessage.UpdatedQuery({ query: value }))
+					.on("submit", SearchMessage.SubmittedQuery({ query: model.draft })),
 			),
 			scopeRow,
 			sourceRow,
