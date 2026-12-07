@@ -57,8 +57,9 @@ export class LayoutReport extends Context.Service<LayoutReport, Ref.Ref<Hinge | 
 
 // tells the model the hinge, and the report while the provider is mounted, putting back the one
 // before it when it goes
-const following = (hinge: Hinge | null): Stream.Stream<typeof LayoutMessage.Type> =>
-	Stream.scoped(
+const following = (hinge: Hinge | null): Stream.Stream<typeof LayoutMessage.Type> => {
+	const changed: typeof LayoutMessage.Type = LayoutMessage.ChangedHinge({ hinge })
+	return Stream.scoped(
 		Stream.fromEffect(
 			Effect.serviceOption(LayoutReport).pipe(
 				Effect.flatMap((report): Effect.Effect<void, never, Scope.Scope> =>
@@ -67,8 +68,9 @@ const following = (hinge: Hinge | null): Stream.Stream<typeof LayoutMessage.Type
 						: Effect.asVoid(Effect.acquireRelease(Ref.getAndSet(report.value, hinge), (before) => Ref.set(report.value, before))),
 				),
 			),
-		).pipe(Stream.flatMap(() => Stream.concat(Stream.make<typeof LayoutMessage.Type>(LayoutMessage.ChangedHinge({ hinge })), Stream.never))),
+		).pipe(Stream.flatMap(() => Stream.concat(Stream.succeed(changed), Stream.never))),
 	)
+}
 
 const LayoutOwner = Native.component({
 	name: "Layout",
