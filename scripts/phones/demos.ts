@@ -16,7 +16,7 @@ import type { BoardProps } from "../../src/Board.core.ts"
 import type { CalendarProps } from "../../src/Calendar.core.ts"
 import type { CommentsProps } from "../../src/Comments.core.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
-import type { Item, Property } from "../../src/domain/Record.ts"
+import type { Item, Property, Value } from "../../src/domain/Record.ts"
 import type { MembersProps } from "../../src/Members.core.ts"
 import type { NavSection } from "../../src/Nav.core.ts"
 import type { SwipeItem } from "../../src/SwipeList.core.ts"
@@ -33,6 +33,8 @@ import { Composer } from "../../src/native/Composer.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
+import { FactGrid } from "../../src/native/FactGrid.ts"
+import { FieldValue } from "../../src/native/Fields.ts"
 import { ChatScreen, ConversationView } from "../../src/native/Conversation.ts"
 import { QueryView } from "../../src/native/QueryView.ts"
 import { StatTile } from "../../src/native/StatTile.ts"
@@ -328,6 +330,18 @@ const issues: ReadonlyArray<Item> = [
 	{ id: "i3", prefix: "ENG-3", title: "Slow search", values: { status: "todo", labels: ["ui"], points: 5 } },
 ]
 
+// one field of each kind a record screen draws, with a value
+const kinds: ReadonlyArray<readonly [Property, Value | undefined]> = [
+	[{ key: "status", label: "Status", kind: "select", options: [{ value: "doing", label: "In progress", tone: "blue" }] }, "doing"],
+	[{ key: "priority", label: "Priority", kind: "select", options: [{ value: "high", label: "High", tone: "red" }] }, "high"],
+	[{ key: "labels", label: "Labels", kind: "multiSelect", options: [{ value: "bug", label: "Bug", tone: "red" }, { value: "ios", label: "iOS" }, { value: "billing", label: "Billing", tone: "purple" }, { value: "v2", label: "v2" }] }, ["bug", "ios", "billing", "v2"]],
+	[{ key: "score", label: "Score", kind: "rating" }, 4],
+	[{ key: "due", label: "Due", kind: "date" }, "2026-03-14"],
+	[{ key: "site", label: "Website", kind: "url" }, "https://acme.app/"],
+	[{ key: "files", label: "Files", kind: "attachment" }, ["https://acme.app/files/contract.pdf", "https://acme.app/files/logo.png"]],
+	[{ key: "owner", label: "Owner", kind: "person" }, undefined],
+]
+
 const dated: ReadonlyArray<Property> = [{ key: "start", label: "Start", kind: "date" }, { key: "end", label: "End", kind: "date" }]
 const plans: ReadonlyArray<Item> = [
 	{ id: "p1", title: "Launch", values: { start: "2026-03-02", end: "2026-03-08" } },
@@ -561,6 +575,24 @@ export const demos: Readonly<Record<string, Demo>> = {
 			),
 		press("Copy invite link"),
 	),
+	"fact-grid": screen((h) =>
+		FactGrid(h, {
+			label: "Account",
+			facts: [
+				{ label: "Plan", value: "Business", hint: "Renews 1 March" },
+				{ label: "Seats", value: "48 of 50", tone: "warning" },
+				{ label: "Lifetime value", value: "$48,200", hint: "+12% this year" },
+				{ label: "Open tickets", value: "0", tone: "success" },
+			],
+		})),
+	fields: screen((h) =>
+		h.view.style({ gap: 14 }).children(
+			...kinds.map(([property, value]) =>
+				h.view.key(property.key).style({ flexDirection: "row", alignItems: "center", gap: 12 }).children(
+					h.text.style({ width: 96, color: themeOf(h).color.muted }).children(property.label),
+					h.view.style({ flex: 1, minWidth: 0, alignItems: "flex-start" }).children(FieldValue(h, { property, value, locale: "en-US", labelEmpty: true })),
+				)),
+		)),
 	stat: screen((h) =>
 		h.view.style({ flexDirection: "row", gap: 12 }).children(
 			h.view.style({ flex: 1 }).children(StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: 0.124, trend: [31, 34, 33, 38, 41, 40, 45, 48], locale: "en-US" })),

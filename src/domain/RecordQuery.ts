@@ -142,6 +142,13 @@ export const fileName = (url: string) => {
 	}
 }
 
+/** A file's extension, upper case and short, as its chip's mark: "PDF", "PNG". */
+export const fileExtension = (url: string) => {
+	const name = fileName(url)
+	const dot = name.lastIndexOf(".")
+	return dot < 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
+}
+
 /** A number in the field's format: "1,234", "12.5%", "$1,200.00". */
 export const formatNumber = (property: Property, value: number, locale?: string): string => {
 	const format = property.format

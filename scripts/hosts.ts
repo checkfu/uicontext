@@ -178,6 +178,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
 	stat: { title: "Stat", views: { native: ["src/native/StatTile.ts"] } },
+	"fact-grid": { title: "Fact Grid", views: { native: ["src/native/FactGrid.ts"] } },
+	fields: { title: "Fields", views: { native: ["src/native/Fields.ts"] } },
 	alert: { title: "Alert", views: { native: ["src/native/Callout.ts"] } },
 	"empty-state": { title: "Empty State", views: { native: ["src/native/EmptyState.ts"] } },
 	"query-view": { title: "Query View", views: { native: ["src/native/QueryView.ts"] } },

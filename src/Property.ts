@@ -29,7 +29,7 @@ import {
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { propertyLabels } from "./locale/en/property.ts"
 import { shimmer } from "./Motion.ts"
-import { dialable, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, valueKind } from "./domain/RecordQuery.ts"
+import { dialable, fileExtension, fileName, formatValue, isEmpty, listOf, optionOf, ratingMax, valueKind } from "./domain/RecordQuery.ts"
 
 const { t } = labels(propertyLabels)
 
@@ -472,12 +472,7 @@ export const ValueView = <M>(
 	}
 }
 
-/** A file's extension, upper case and short, as its chip's mark: "PDF", "PNG". */
-export const fileExtension = (url: string) => {
-	const name = fileName(url)
-	const dot = name.lastIndexOf(".")
-	return dot < 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
-}
+export { fileExtension }
 
 /** The marks around a cell's value: who filled it, whether it's being filled, stale, or failed. */
 export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>

@@ -10,6 +10,7 @@ import {
 	formatValue,
 	inputText,
 	invalidValue,
+	isEmpty,
 	parseInput,
 	picksMany,
 	prunePending,
@@ -17,6 +18,7 @@ import {
 	sameValue,
 	shownEdit,
 	TITLE,
+	valueKind,
 } from "../domain/RecordQuery.ts"
 import { labels, localeRead } from "../locale/labels.ts"
 import { localeSource } from "../locale/key.ts"
@@ -27,6 +29,7 @@ import { dialogLabels } from "../locale/en/dialog.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { themeSource } from "../theme/key.ts"
 import { Button } from "./Button.ts"
+import { FieldValue } from "./Fields.ts"
 import { Icon } from "./Icon.ts"
 import { Switch } from "./Switch.ts"
 import { Sheet } from "./Sheet.ts"
@@ -72,6 +75,9 @@ const DetailModel = Schema.Struct({
 const keyboardOf = (property: Property) =>
 	property.kind === "number" ? "decimal-pad" : property.kind === "email" ? "email-address" : property.kind === "phone" ? "phone-pad" : property.kind === "url" || property.kind === "attachment" ? "url" : "default"
 
+// kinds drawn as pills, chips, stars or files rather than words
+const drawn = new Set(["select", "person", "multiSelect", "rating", "relation", "attachment"])
+
 const styles = themed((t) => ({
 	root: { gap: t.space.xl, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
 	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm, flexWrap: "wrap" },
@@ -91,6 +97,7 @@ const styles = themed((t) => ({
 	label: { ...t.type.body, width: "38%", color: t.color.muted },
 	value: { ...t.type.body, fontSize: t.font.lg, flex: 1, minWidth: 0, color: t.color.fg },
 	empty: { color: t.color.faint },
+	drawn: { flex: 1, minWidth: 0, alignItems: "flex-start" },
 	pending: { opacity: 0.6 },
 	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.xs },
 	refusalText: { ...t.type.body, flex: 1, color: t.color.danger },
@@ -223,6 +230,9 @@ export const Detail = Native.component({
 							? h.view.style(s.toggle).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
 								Switch(h, { checked: value === true, readOnly: !pressable, ariaLabel: property.label, onToggle: () => DetailMessage.PressedProperty({ key: property.key }) }),
 							)
+							// a choice, chips, stars or files are drawn by kind, as the browser's panel does
+							: drawn.has(valueKind(property)) && !isEmpty(value)
+								? h.view.style(s.drawn).children(FieldValue(h, { property, value, locale }))
 							// a link drops its scheme and keeps to one line, cut short rather than broken mid-word
 							: property.kind === "url" && text !== ""
 								? h.text.style(s.value).prop("numberOfLines", 1).children(text.replace(/^https?:\/\//, "").replace(/\/$/, ""))
