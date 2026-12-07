@@ -686,7 +686,7 @@ const styles = stylex.create({
 	chosenText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	chosenApp: { fontSize: font.xs, color: color.muted },
 	chosenEvent: { fontWeight: 600, overflowWrap: "anywhere" },
-	pickerBox: { display: "flex", flexDirection: "column", maxHeight: 440, minHeight: 0 },
+	pickerBox: { display: "flex", flexDirection: "column", maxHeight: "min(70dvh, 720px)", minHeight: 0 },
 	// the pill editor: text runs and pills flow and wrap like one field
 	editor: {
 		boxSizing: "border-box",
@@ -1308,7 +1308,7 @@ export const StepPanel = Html.component({
 					.on("change", ({ value }) => message(value))
 					.children(
 						choice.value === null &&
-							h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(choice.placeholder ?? t(h, "stepPanel.chooseLabel", { label: label.toLowerCase() })),
+							h.option.key("placeholder").attrs({ value: "", disabled: "", selected: "" }).children(choice.placeholder ?? t(h, "stepPanel.chooseLabel", { label: label.toLowerCase() })),
 						...choice.options.map((o) =>
 							h.option
 								.key(o.value)
@@ -1606,7 +1606,7 @@ export const StepPanel = Html.component({
 												.value(rule.op)
 												.on("change", ({ value: next }) => StepPanelMessage.PickedOperator({ field: f.id, index: i, op: next }))
 												.children(
-													rule.op === "" && h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(t(h, "stepPanel.chooseAComparison")),
+													rule.op === "" && h.option.key("placeholder").attrs({ value: "", disabled: "", selected: "" }).children(t(h, "stepPanel.chooseAComparison")),
 													...opOptions(),
 												),
 											unary
@@ -1688,7 +1688,7 @@ export const StepPanel = Html.component({
 							.children(
 								f.value === "" &&
 									h.option
-										.key("")
+										.key("placeholder")
 										// selected as well: a select whose only option is disabled shows blank without it
 										.attrs({ value: "", disabled: "", selected: "" })
 										.children(f.optionsStatus === "loading" ? t(h, "stepPanel.loadingChoices") : (f.placeholder ?? t(h, "stepPanel.choose"))),
