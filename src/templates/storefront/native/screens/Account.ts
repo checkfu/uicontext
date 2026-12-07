@@ -101,7 +101,7 @@ export const AccountScreen = Native.component({
 		)
 		const heading = h.text.key("orders").style(s.heading).prop("role", "heading").children(orders.length === 0 ? "Orders" : `Orders · ${orders.length}`)
 
-		if (!AsyncResult.isSuccess(h.queries.orders)) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.orders, { label: "Loading your orders", fill: true, retry: AccountMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(h.queries.orders)) return h.view.style(s.screen).children(QueryView(h, h.queries.orders, { label: "Loading your orders", fill: true, retry: AccountMessage.PressedRetry(), ready: () => null }))
 		if (orders.length === 0) return h.view.style(s.screen).children(who, EmptyState(h, { title: "No orders yet", hint: "Orders you place show here, with where each one is." }))
 		if (orders.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).children(who, heading, ...orders.map(row))
 		return VirtualList(h, {

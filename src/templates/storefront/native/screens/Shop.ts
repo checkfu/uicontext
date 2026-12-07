@@ -131,7 +131,7 @@ export const Shop = Native.component({
 		}
 
 		const list = () => {
-			if (loading) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.catalog, { label: "Loading products", fill: true, retry: ShopMessage.PressedRetry(), ready: () => null }))
+			if (loading) return h.view.style(s.screen).children(QueryView(h, h.queries.catalog, { label: "Loading products", fill: true, retry: ShopMessage.PressedRetry(), ready: () => null }))
 			if (products.length === 0) return EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
 			const blurb = collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
 			if (wide) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, h.view.key("grid").style(s.grid).children(...products.map(card)))

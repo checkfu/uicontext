@@ -117,7 +117,7 @@ export const ReturnsScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const loaded = AsyncResult.all([h.queries.returns, h.queries.orders])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style({ flex: 1 }).children(QueryView(h, loaded, { label: "Loading returns", fill: true, retry: ReturnsMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading returns", fill: true, retry: ReturnsMessage.PressedRetry(), ready: () => null }))
 		const returns = [...AsyncResult.getOrElse(h.queries.returns, () => [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 		const orders = AsyncResult.getOrElse(h.queries.orders, () => [])
 		// what can still go back: each delivered order's lines with units left

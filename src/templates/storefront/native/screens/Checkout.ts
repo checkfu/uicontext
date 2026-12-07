@@ -112,7 +112,7 @@ export const Checkout = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const loaded = AsyncResult.all([h.queries.cart, h.queries.addresses])
-		if (!AsyncResult.isSuccess(loaded)) return h.view.style({ flex: 1 }).children(QueryView(h, loaded, { label: "Loading checkout", fill: true, retry: CheckoutMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading checkout", fill: true, retry: CheckoutMessage.PressedRetry(), ready: () => null }))
 		const cart = AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null }))
 		if (cart.lines.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Your bag is empty", hint: "Add something to check out." }))
 		const address = model.address ?? AsyncResult.getOrElse(h.queries.addresses, () => []).find((a) => a.isDefault)?.address ?? emptyAddress()

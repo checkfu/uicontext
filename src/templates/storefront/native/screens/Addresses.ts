@@ -132,7 +132,7 @@ export const AddressesScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (!AsyncResult.isSuccess(h.queries.addresses)) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.addresses, { label: "Loading addresses", fill: true, retry: AddressesMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(h.queries.addresses)) return h.view.style(s.screen).children(QueryView(h, h.queries.addresses, { label: "Loading addresses", fill: true, retry: AddressesMessage.PressedRetry(), ready: () => null }))
 		const addresses = [...AsyncResult.getOrElse(h.queries.addresses, () => [])].sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
 
 		const card = (a: SavedAddress) => {

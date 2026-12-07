@@ -96,7 +96,7 @@ export const Bag = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		if (!AsyncResult.isSuccess(h.queries.cart)) return h.view.style({ flex: 1 }).children(QueryView(h, h.queries.cart, { label: "Loading your bag", fill: true, retry: BagMessage.PressedRetry(), ready: () => null }))
+		if (!AsyncResult.isSuccess(h.queries.cart)) return h.view.style(s.screen).children(QueryView(h, h.queries.cart, { label: "Loading your bag", fill: true, retry: BagMessage.PressedRetry(), ready: () => null }))
 		const cart = AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null }))
 		if (cart.lines.length === 0)
 			return h.view.style(s.screen).children(EmptyState(h, {
