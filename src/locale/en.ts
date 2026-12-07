@@ -13,6 +13,7 @@ import { appShellLabels } from "./en/appShell.ts"
 import { approvalLabels } from "./en/approval.ts"
 import { artifactLabels } from "./en/artifact.ts"
 import { askLabels } from "./en/ask.ts"
+import { publicLinkLabels } from "./en/publicLink.ts"
 import { attributionLabels } from "./en/attribution.ts"
 import { auditLabels } from "./en/audit.ts"
 import { autocompleteLabels } from "./en/autocomplete.ts"
@@ -253,6 +254,7 @@ export const en = {
 	...approvalLabels,
 	...artifactLabels,
 	...askLabels,
+	...publicLinkLabels,
 	...attributionLabels,
 	...auditLabels,
 	...autocompleteLabels,

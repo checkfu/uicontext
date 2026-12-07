@@ -314,6 +314,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"activity-feed": ["Activity Feed", "What happened to a record, who did it and when.", "src/Activity.ts"],
 		attribution: ["Attribution", "Shows who wrote something: a person, an agent, or an agent for a person.", "src/Attribution.ts"],
 		sharing: ["Sharing", "Invite people and set who can view or edit.", "src/Share.ts"],
+		"public-link": ["Public Link", "Share one thing by its address, read-only, and turn the link off.", "src/PublicLink.ts"],
 		"pull-request": ["Pull Request", "A pull request's status, checks and reviewers.", "src/PullRequest.ts"],
 	},
 	"Chat": {
@@ -629,6 +630,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"agent-settings": ["new-agent", "the agent doesn't exist yet"],
 	computer: ["terminal", "the agent works in a terminal and files"],
 	"persona-avatar": ["avatar", "the face is a person's"],
+	"public-link": ["sharing", "you invite named people and set what they may do"],
 	"agent-list": ["task-tree", "each agent owns a list of tasks"],
 	"task-tree": ["agent-list", "you show agents as conversations"],
 	"new-agent": ["agent-settings", "the agent already exists"],

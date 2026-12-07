@@ -122,6 +122,7 @@ import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
 import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
+import { PublicLink } from "../../src/native/PublicLink.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
 // scripts/phones.ts mounts it on TestHost in Node, inside a ThemeProvider, and draws the tree.
@@ -1001,4 +1002,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 		PersonaAvatar(h, { persona: { shape: "circle", color: "pink" }, size: "sm" }),
 		PersonaAvatar(h, { persona: { shape: "blob", color: "brown" }, size: "xs" }),
 	)),
+	"public-link": padded((h) => PublicLink(h, {
+		props: { id: "weekly-sales", url: "https://example.com/p/weekly-sales-7f3k", title: "Weekly sales", can: ["share"] },
+	})),
 }
