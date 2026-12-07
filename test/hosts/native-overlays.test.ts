@@ -10,7 +10,9 @@ import { Button } from "../../src/native/Button.ts"
 import { ContextMenu, type ContextMenuOptions } from "../../src/native/ContextMenu.ts"
 import { Menu } from "../../src/native/Menu.ts"
 import { ConfirmDialog, type ConfirmDialogOptions, Dialog, type DialogOptions } from "../../src/native/Dialog.ts"
+import { Popover, type PopoverOptions } from "../../src/native/Popover.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import type { PopoverOptions as WebPopoverOptions } from "../../src/Popover.ts"
 import { closeToast, showToast, ToastProvider, Toaster, type ToasterOptions } from "../../src/native/Toast.ts"
 import type { ToasterOptions as WebToasterOptions } from "../../src/Toast.ts"
 import { role, styleOf } from "./native.ts"
@@ -31,6 +33,9 @@ parity<Covers<ContextMenuOptions<never>, Omit<WebContextMenuOptions<never, never
 
 // the body takes native views, and StyleX is the browser's
 parity<Covers<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "children" | "style">>>(true)
+
+// a phone opens it as a sheet from the bottom, not beside its trigger; StyleX is the browser's
+parity<Covers<PopoverOptions<never>, Omit<WebPopoverOptions<never, []>, "placement" | "style" | "children">>>(true)
 
 const press = { x: 0, y: 0 }
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
@@ -289,4 +294,42 @@ describe("native toast", () => {
 				expect(play.root.model()?.dismissed).toEqual(["saved"])
 			}),
 		))
+})
+
+const PopoverScreen = Native.component({
+	name: "PopoverScreen",
+	props: Schema.Struct({ label: Schema.optional(Schema.String) }),
+	model: Schema.Struct({ open: Schema.Boolean }),
+	message: UiSchema.TaggedEnum({ Changed: { open: Schema.Boolean } }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ open: false }),
+	update: { Changed: ($, { open }) => $.evolve({ open }) },
+	view: (h, model) =>
+		h.view.children(
+			Button(h, { label: "Share", onPress: { _tag: "Changed", open: true } }),
+			Popover(h, {
+				id: "share",
+				open: model.open,
+				...(h.props.label === undefined ? {} : { label: h.props.label }),
+				onOpenChange: (open) => ({ _tag: "Changed", open }) as const,
+				children: [h.text.children("Anyone with the link can view")],
+			}),
+		),
+})
+
+describe("native popover", () => {
+	it("opens its content in a sheet named by its label; Back closes it", () => {
+		const s = Scene.start(PopoverScreen, { label: "Share" })
+		s.fire(role("button", { name: "Share" }), "press", press)
+		s.expect(role("heading", { name: "Share" })).toExist().expect(Locator.text("Anyone with the link can view")).toExist()
+		s.fire(Locator.tag("modal"), "requestClose", {})
+		s.expect(Locator.tag("modal")).toBeAbsent()
+	})
+
+	it("without a label, draws no empty heading", () => {
+		const s = Scene.start(PopoverScreen, {})
+		s.fire(role("button", { name: "Share" }), "press", press)
+		s.expect(Locator.tag("modal")).toExist().expect(role("heading")).toBeAbsent()
+	})
 })
