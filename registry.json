@@ -16961,6 +16961,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Calculation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -37057,6 +37062,11 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Calculation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -39190,6 +39200,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Calculation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
         },
         {
           "path": "src/domain/Chat.ts",
@@ -64599,6 +64614,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Calculation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Calculation.ts"
         },
         {
           "path": "src/domain/Chat.ts",
