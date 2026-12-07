@@ -6,6 +6,7 @@ import { Citation, type ConversationMessage, ToolCall } from "../../../../Conver
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Chip, ChipList } from "../../../../native/Chip.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { ChatScreen as ChatLayout, ConversationView } from "../../../../native/Conversation.ts"
@@ -16,6 +17,7 @@ import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ReloadChats } from "../../queries/ReloadChats.ts"
 import { Chats } from "../../services/Chats.ts"
+import { suggestions } from "../../services/seed.ts"
 
 // A chat on a phone: the native ConversationView, the reader's messages as bubbles on the end side,
 // with the composer pinned above the keyboard. An answer streams in as it's written, thinking first
@@ -86,6 +88,7 @@ type Working = typeof Working.Type
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	empty: { flex: 1, justifyContent: "center" },
+	prompts: { flexShrink: 1, justifyContent: "center" },
 	loading: { padding: t.space.lg },
 } as const))
 
@@ -199,7 +202,12 @@ export const ChatScreen = Native.component({
 			: loading
 				? h.view.style(s.loading).children(SkeletonList(h, { label: "Loading the chat", count: 6 }))
 				: path.length === 0
-					? h.view.style(s.empty).children(EmptyState(h, { title: "Ask anything", hint: "Answers stream in as they're written.", headingLevel: 2 }))
+					? h.view.style(s.empty).children(EmptyState(h, {
+						title: "How can I help today?",
+						headingLevel: 2,
+						// the browser's prompts: a press sends one
+						actions: ChipList(h, { label: "Suggestions" }, suggestions.slice(0, 4).map((x) => Chip(h, { label: x.title, onPress: ChatScreenMessage.Sent({ text: x.prompt }) }).key(x.id))).style(s.prompts),
+					}))
 					: ConversationView(h, {
 							key: "conversation",
 							props: { messages, me: you.id, label: "Messages", actionsBelow: true },

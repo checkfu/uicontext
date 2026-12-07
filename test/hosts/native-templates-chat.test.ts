@@ -162,13 +162,24 @@ describe("AI chat on a phone", () => {
 	const run = on(AiChatRoute, 1, true)
 	const tick = (ms: number) => TestClock.adjust(`${ms} millis`)
 
+	it("sends a suggested prompt from an empty chat", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.fire(role("button", { name: "Make a landing page" }), "press", tap)
+				yield* play.expect(Locator.text("Make a landing page for a coffee subscription called Morning Ritual")).toExist()
+				yield* play.expect(role("heading", { name: "How can I help today?" })).toBeAbsent()
+			}),
+		))
+
 	it("asks in a new chat and watches the answer stream in", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
 				yield* tick(10)
 				yield* play.expect(role("heading", { name: "New chat" })).toExist()
-				yield* play.expect(role("heading", { name: "Ask anything" })).toExist()
+				yield* play.expect(role("heading", { name: "How can I help today?" })).toExist()
 
 				yield* play.fire(field, "input", { value: "Convert 350°F to Celsius" })
 				yield* play.fire(role("button", { name: "Send" }), "press", tap)

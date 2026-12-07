@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { layoutSource } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
@@ -91,7 +92,7 @@ const AiChatNativeNoDeps = Native.component({
 			current: top._tag === "Chat" ? top.params.id : undefined,
 			title,
 			sidebarTop: Button(h, { label: "New chat", tone: "accent", onPress: AiChatNativeMessage.PressedNewChat() }),
-			actions: Button(h, { label: "New chat", emphasis: "ghost", onPress: AiChatNativeMessage.PressedNewChat() }),
+			actions: Button(h, { label: "New chat", iconOnly: true, emphasis: "ghost", icon: Icon(h, "pencil", 20), onPress: AiChatNativeMessage.PressedNewChat() }),
 			drawer: { open: model.drawer, onOpenChange: (open) => AiChatNativeMessage.ChangedDrawer({ open }) },
 			navigate: (href) => AiChatNativeMessage.Opened({ href }),
 			main: Stack(h, {
