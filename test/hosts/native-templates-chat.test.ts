@@ -49,17 +49,15 @@ describe("team chat on a phone", () => {
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
 
 				const channel = Locator.testId("conversation-design-crit")
-				// the reader's last message: who has read on since
-				yield* play.expect(Locator.text("Seen by").pipe(Locator.inside(channel))).toExist()
 				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Shipping the new pricing page today" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", tap)
 				yield* play.expect(Locator.text("Shipping the new pricing page today")).toExist()
 				expect(play.root.get(field.pipe(Locator.inside(channel))).props?.value ?? "").toBe("")
-				yield* play.expect(Locator.text("Sent", { exact: true }).pipe(Locator.inside(channel))).toExist()
+				yield* play.expect(role("status").pipe(Locator.inside(channel))).toBeAbsent()
 
 				// the list lays out on a screen tall enough for the whole channel
 				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(channel)), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
-				yield* play.fire(role("button", { name: /^3 replies to / }), "press", tap)
+				yield* play.fire(Locator.testId("replies-design-crit-2"), "press", tap)
 				yield* play.expect(role("heading", { name: "Thread" })).toExist()
 				yield* play.expect(Locator.text("3 replies")).toExist()
 				const thread = Locator.testId("thread-design-crit-2")
@@ -95,7 +93,8 @@ describe("team chat on a phone", () => {
 				yield* play.fire(field.pipe(Locator.inside(agent)), "input", { value: "Who owns the pricing page?" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(agent)), "press", tap)
 				yield* play.expect(Locator.text("Who owns the pricing page?").pipe(Locator.inside(agent))).toExist()
-				yield* play.expect(Locator.text("Sent", { exact: true }).pipe(Locator.inside(agent))).toExist()
+				// the reader's own message is a bubble on the end side
+				yield* play.expect(Locator.testId("message-agent-scout-1").pipe(Locator.inside(agent))).toExist()
 			}),
 		))
 
@@ -178,11 +177,11 @@ describe("AI chat on a phone", () => {
 				yield* tick(100)
 				yield* play.expect(Locator.text("Thinking…")).toExist()
 				yield* tick(175)
-				yield* play.expect(Locator.text("177 °C. Mo")).toExist()
-				yield* play.expect(Locator.text("▍")).toExist()
+				yield* play.expect(Locator.text("177 °C.")).toExist()
+				yield* play.expect(Locator.text("180 °C")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Stop" })).toExist()
 				yield* tick(2000)
-				yield* play.expect(Locator.text("177 °C. Most ovens round it to 180 °C.", { exact: true })).toExist()
-				yield* play.expect(Locator.text("▍")).toBeAbsent()
+				yield* play.expect(Locator.text("Most ovens round it to 180 °C.")).toExist()
 				yield* play.expect(role("button", { name: "Send" })).toExist()
 
 				// the drawer lists it with the rest

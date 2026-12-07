@@ -53081,6 +53081,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
         },
         {
+          "path": "src/locale/en/conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -53089,6 +53094,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -53129,6 +53139,11 @@
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
+        },
+        {
+          "path": "src/native/Conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Conversation.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -53264,11 +53279,6 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/plain.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/plain.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
@@ -57180,6 +57190,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/channel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/channel.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -57188,6 +57203,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -57225,6 +57245,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -57260,6 +57285,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Channel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Channel.ts"
+        },
+        {
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
@@ -57273,6 +57303,11 @@
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
+        },
+        {
+          "path": "src/native/Conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Conversation.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
