@@ -221,6 +221,18 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	timeline: {
+		title: "Timeline",
+		core: "src/Timeline.core.ts",
+		views: { native: ["src/native/Timeline.ts"] },
+		props: "TimelineProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's timeline; a phone has no agent transport yet",
+				bar: "a phone's bar is too short for marks; the row shows the colorBy glyph",
+			},
+		},
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",

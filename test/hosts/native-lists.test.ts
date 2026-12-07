@@ -8,6 +8,8 @@ import type { DescriptionListOptions as WebDescriptionListOptions } from "../../
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { RecordList } from "../../src/native/RecordList.ts"
+import { Timeline } from "../../src/native/Timeline.ts"
+import { TimelineEvents } from "../../src/Timeline.core.ts"
 import { RecordListEvents } from "../../src/RecordList.core.ts"
 import { DetailEvents } from "../../src/Detail.core.ts"
 import type { Item, Property } from "../../src/domain/Record.ts"
@@ -408,6 +410,41 @@ describe("native lists and records", () => {
 				yield* empty.expect(Locator.text("No issues")).toExist()
 				yield* empty.fire(role("button", { name: "New issue" }), "press", press)
 				expect(empty.root.emitted).toEqual([RecordListEvents.RequestedCreate({})])
+			}),
+		))
+
+	it("Timeline: bars fit the screen; a drag moves a bar by days, a screen reader nudges it, and the toolbar pages", () =>
+		run(
+			Effect.gen(function* () {
+				const dated: ReadonlyArray<Property> = [
+					{ key: "start", label: "Start", kind: "date" },
+					{ key: "end", label: "End", kind: "date" },
+				]
+				const projects: ReadonlyArray<Item> = [
+					{ id: "p1", title: "Launch", values: { start: "2026-03-02", end: "2026-03-08" } },
+					{ id: "p2", title: "Docs", values: { start: null, end: null } },
+				]
+				const play = yield* Play.make(Timeline, { label: "Projects", records: projects, fields: dated, from: "2026-03-01", to: "2026-03-30", today: "2026-03-10" })
+				// 30 days across 300 points: 10 a day
+				yield* play.fire(Locator.testId("timeline-axis"), "layout", { layout: { x: 0, y: 0, width: 300, height: 28 } })
+				const launch = role("button", { name: /^Launch: / })
+				yield* play.fire(launch, "panStart", gesture(0))
+				yield* play.fire(launch, "pan", gesture(-21))
+				yield* play.fire(launch, "panEnd", gesture(-21))
+				yield* play.fire(role("button", { name: "Earlier" }), "press", press)
+				yield* play.fire(role("button", { name: /^Docs: no dates/ }), "press", press)
+				yield* play.fire(role("button", { name: /^Launch: / }), "accessibilityAction", { actionName: "later" })
+				expect(play.root.emitted.map((e) => (e._tag === "RequestedEdit" ? [e.item, e.key, e.value] : e))).toEqual([
+					// dragged two days earlier
+					["p1", "start", "2026-02-28"],
+					["p1", "end", "2026-03-06"],
+					TimelineEvents.RequestedRange({ from: "2026-01-30", to: "2026-02-28" }),
+					["p2", "start", "2026-03-10"],
+					["p2", "end", "2026-03-16"],
+					// then a day later, from where the drag left it
+					["p1", "start", "2026-03-01"],
+					["p1", "end", "2026-03-07"],
+				])
 			}),
 		))
 })
