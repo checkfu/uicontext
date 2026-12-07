@@ -67,6 +67,9 @@ const styles = themed((t) => ({
 	canvas: { flex: 1, overflow: "hidden" },
 	text: { position: "absolute" },
 	layer: { position: "absolute" },
+	scene: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0 },
+	run: { position: "absolute", top: 0, left: 0 },
+	clip: { position: "absolute", overflow: "hidden" },
 	pin: { position: "absolute", width: 28, height: 28, marginStart: -14, marginTop: -28, alignItems: "center", justifyContent: "center" },
 	pinDot: { width: 22, height: 22, borderRadius: 11, borderBottomStartRadius: 2, backgroundColor: t.color.fg, alignItems: "center", justifyContent: "center" },
 	pinText: { ...t.type.meta, color: t.color.panel, fontWeight: t.weight.semibold },
@@ -134,7 +137,7 @@ export const layerPath = (index: SceneIndex, layer: Layer, camera: Camera): stri
 const visiblePaint = (paints: Layer["fills"]) => (paints ?? []).find((p) => p.visible !== false)
 
 /** The page's layers drawn by the native SVG views, at the camera. */
-const drawLayers = <M>(h: Native.H<M>, t: Theme, index: SceneIndex, layers: ReadonlyArray<Layer>, camera: Camera, size: { readonly w: number; readonly h: number }, selected: Layer | undefined) => {
+const drawLayers = <M>(h: Native.H<M>, t: Theme, index: SceneIndex, layers: ReadonlyArray<Layer>, camera: Camera, size: { readonly w: number; readonly h: number }) => {
 	const shapes = layers.flatMap((layer) => {
 		const d = layerPath(index, layer, camera)
 		if (d === null) return []
@@ -150,8 +153,51 @@ const drawLayers = <M>(h: Native.H<M>, t: Theme, index: SceneIndex, layers: Read
 			...(layer.dash === "dashed" ? { dash: [6, 4] } : layer.dash === "dotted" ? { dash: [1, 4] } : {}),
 		})]
 	})
-	const outline = selected === undefined ? null : ((b) => Shape(h, { key: "selection", d: roundedRect({ x: b.x - 1, y: b.y - 1, w: b.w + 2, h: b.h + 2 }, 0), stroke: t.color.info, strokeWidth: 2 }))(screenBox(camera, boundsOf(index, selected)))
-	return Drawing(h, { width: size.w, height: size.h, testID: "design-canvas" }, [...shapes, outline])
+	return Drawing(h, { width: size.w, height: size.h }, shapes)
+}
+
+/** The outermost frame around `layer` that clips what it holds, if any. */
+const clipOf = (index: SceneIndex, layer: Layer): Layer | undefined => {
+	let found: Layer | undefined = layer.kind === "frame" && layer.clip === true ? layer : undefined
+	for (let p = layer.parent ?? null, depth = 0; p !== null && depth < 20; depth++) {
+		const parent = index.byId.get(p)
+		if (parent === undefined) break
+		if (parent.kind === "frame" && parent.clip === true) found = parent
+		p = parent.parent ?? null
+	}
+	return found
+}
+
+/**
+ * The layers and their text, in paint order. What a clipping frame holds is drawn in a view the
+ * frame's size that hides what spills past its edges, as the browser's canvas does.
+ */
+const drawScene = <M>(h: Native.H<M>, t: Theme, s: ReturnType<typeof styles>, index: SceneIndex, layers: ReadonlyArray<Layer>, camera: Camera, size: { readonly w: number; readonly h: number }) => {
+	const runs: Array<{ clip: Layer | undefined; layers: Array<Layer> }> = []
+	for (const layer of layers) {
+		const clip = clipOf(index, layer)
+		const last = runs[runs.length - 1]
+		if (last !== undefined && last.clip?.id === clip?.id) last.layers.push(layer)
+		else runs.push({ clip, layers: [layer] })
+	}
+	return runs.map((run, i) => {
+		if (run.clip === undefined) return h.view.key(`run:${i}`).style(s.run).prop("pointerEvents", "none").children(drawLayers(h, t, index, run.layers, camera, size), ...drawText(h, s, run.layers, camera))
+		const b = screenBox(camera, boundsOf(index, run.clip))
+		const inside = { ...camera, x: camera.x + b.x / camera.zoom, y: camera.y + b.y / camera.zoom }
+		// canvas coordinates run left to right in every language
+		return h.view.key(`run:${i}`).style({ ...s.clip, left: b.x, top: b.y, width: b.w, height: b.h }).prop("pointerEvents", "none").children(
+			drawLayers(h, t, index, run.layers, inside, { w: b.w, h: b.h }),
+			...drawText(h, s, run.layers, inside),
+		)
+	})
+}
+
+const drawSelection = <M>(h: Native.H<M>, t: Theme, index: SceneIndex, camera: Camera, size: { readonly w: number; readonly h: number }, selected: Layer | undefined) => {
+	if (selected === undefined) return null
+	const b = screenBox(camera, boundsOf(index, selected))
+	return h.view.key("selection").style({ position: "absolute", left: 0, top: 0 }).prop("pointerEvents", "none").children(
+		Drawing(h, { width: size.w, height: size.h }, [Shape(h, { key: "selection", d: roundedRect({ x: b.x - 1, y: b.y - 1, w: b.w + 2, h: b.h + 2 }, 0), stroke: t.color.info, strokeWidth: 2 })]),
+	)
 }
 
 const screenBox = (camera: Camera, b: Box): Box => {
@@ -281,8 +327,8 @@ export const CanvasScreen = Native.component({
 			.prop("accessibilityLabel", page.name)
 			.prop("testID", "design-pan")
 			.children(
-				drawLayers(h, t, index, shown, camera, size, selected),
-				...drawText(h, s, shown, camera),
+				h.view.key("scene").style(s.scene).prop("testID", "design-canvas").prop("pointerEvents", "none").children(...drawScene(h, t, s, index, shown, camera, size)),
+				drawSelection(h, t, index, camera, size, selected),
 				...targets,
 				...pins,
 			)
