@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style, visuallyHidden } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { localeOf } from "../../../Locale.ts"
 import { money, swatch } from "../domain/Shop.ts"
@@ -17,7 +18,7 @@ const styles = stylex.create({
 	was: { color: color.faint, textDecorationLine: "line-through", fontSize: "0.9em" },
 	dot: {
 		display: "inline-block", flexShrink: 0, inlineSize: 14, blockSize: 14, borderRadius: corner.pill,
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 16%, transparent)`,
+		boxShadow: `inset 0 0 0 1px ${tint.fgSoft}`,
 	},
 	stepper: {
 		display: "inline-flex", alignItems: "center", blockSize: `calc(${density.control} + 4px)`, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.lineStrong,

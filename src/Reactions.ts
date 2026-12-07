@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { reactionsLabels } from "./locale/en/reactions.ts"
@@ -55,7 +56,7 @@ const styles = stylex.create({
 		outlineOffset: 1,
 	},
 	mine: {
-		borderColor: { default: `color-mix(in srgb, ${color.info} 45%, ${color.line})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.info } },
+		borderColor: { default: tint.infoEdge, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.info } },
 		backgroundColor: { default: `color-mix(in srgb, ${color.info} 10%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.info} 16%, ${color.panel})` } },
 		color: color.info,
 	},

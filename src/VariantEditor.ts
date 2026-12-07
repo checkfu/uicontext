@@ -8,6 +8,7 @@ import { only } from "./Emit.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { variantEditorLabels } from "./locale/en/variantEditor.ts"
@@ -164,7 +165,7 @@ const styles = stylex.create({
 	add: { justifySelf: "start" },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: density.control },
 	summary: { flexGrow: 1, margin: 0, fontSize: font.xs, color: color.muted, unicodeBidi: "plaintext" },
-	bulk: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.accent} 8%, transparent)` },
+	bulk: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: tint.accentWash },
 	bulkCount: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, marginInlineEnd: space.sm },
 	bulkInput: { inlineSize: "6rem" },
 	scroll: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },

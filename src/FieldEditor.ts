@@ -24,6 +24,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -593,7 +594,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	dot: { width: 12, height: 12, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 12%, transparent)` },
+	dot: { width: 12, height: 12, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1px ${tint.fgSoft}` },
 	swatches: { display: "grid", gridTemplateColumns: "repeat(4, 28px)", gap: space.xs, padding: space.sm },
 	swatch: {
 		display: "inline-flex",

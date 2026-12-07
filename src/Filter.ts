@@ -26,6 +26,7 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	choicesOf,
@@ -427,7 +428,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus": color.fg },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus": `0 0 0 3px ${tint.fgWash}` },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
@@ -1383,7 +1384,7 @@ const bar = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus": color.fg },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus": `0 0 0 3px ${tint.fgWash}` },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },

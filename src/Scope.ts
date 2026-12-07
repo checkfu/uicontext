@@ -8,6 +8,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -243,11 +244,11 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	sourceHere: {
-		backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
+		backgroundColor: tint.accentSoft,
 		color: color.accent,
 	},
 	sourceEnforced: {
-		backgroundColor: `color-mix(in srgb, ${color.warning} 14%, transparent)`,
+		backgroundColor: tint.warningSoft,
 		color: color.warning,
 	},
 	options: { display: "flex", flexDirection: "column", gap: space.xxs },

@@ -8,6 +8,7 @@ import { Button } from "./Button.ts"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
@@ -112,7 +113,7 @@ const styles = stylex.create({
 		// fixed shape: pinned over the scrolling columns, an edge and a soft shadow say the run's title runs on beneath it
 		boxShadow: {
 			default: null,
-			"@container (min-width: 521px) and (max-width: 880px)": `inset 1px 0 0 ${color.line}, -8px 0 12px -8px color-mix(in srgb, ${color.fg} 18%, transparent)`,
+			"@container (min-width: 521px) and (max-width: 880px)": `inset 1px 0 0 ${color.line}, -8px 0 12px -8px ${tint.fgStrong}`,
 		},
 	},
 	actionsSelected: { backgroundColor: { default: null, "@container (min-width: 521px) and (max-width: 880px)": color.selected } },

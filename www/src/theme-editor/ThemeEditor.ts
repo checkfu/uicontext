@@ -15,6 +15,7 @@ import { Sheet } from "../../../src/Sheet.ts"
 import { Slider } from "../../../src/Slider.ts"
 import { sx } from "../../../src/Sx.ts"
 import { scheme } from "../../../src/themes.stylex.ts"
+import { tint } from "../../../src/tints.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
@@ -394,7 +395,7 @@ const styles = stylex.create({
 	presetName: { maxWidth: "100%", lineHeight: 1.2, textAlign: "center", textWrap: "balance" },
 	presetDots: { display: "flex" },
 	// an inner edge, so a dark dot still shows on a dark tile
-	dot: { width: 14, height: 14, borderRadius: corner.pill, boxShadow: `0 0 0 1.5px ${color.panel}, inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`, flexShrink: 0 },
+	dot: { width: 14, height: 14, borderRadius: corner.pill, boxShadow: `0 0 0 1.5px ${color.panel}, inset 0 0 0 1px ${tint.fgSoft}`, flexShrink: 0 },
 	dotLeft: { marginInlineEnd: -4 },
 	grays: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: space.xs },
 	grayChip: {
@@ -441,13 +442,13 @@ const styles = stylex.create({
 		outlineOffset: 1,
 	},
 	swatchButtonOpen: { borderColor: color.focusRing },
-	swatch: { width: 20, height: 20, borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`, flexShrink: 0 },
+	swatch: { width: 20, height: 20, borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px ${tint.fgSoft}`, flexShrink: 0 },
 	fill: (value: string) => ({ backgroundColor: value }),
 	hex: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	grow: { flex: "1", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	small: { fontSize: font.xs, color: color.muted },
 	scale: { display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: 2, borderRadius: corner.tag, overflow: "hidden" },
-	scaleStep: { height: 18, display: "grid", placeItems: "center", boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 10%, transparent)` },
+	scaleStep: { height: 18, display: "grid", placeItems: "center", boxShadow: `inset 0 0 0 1px ${tint.fgWash}` },
 	badges: { display: "grid", gridTemplateColumns: "auto 1fr auto", alignItems: "center", columnGap: space.md, rowGap: space.xs, fontSize: font.xs, color: color.muted },
 	ratio: { fontVariantNumeric: "tabular-nums", color: color.fg, textAlign: "end" },
 	picker: { padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
@@ -490,7 +491,7 @@ const styles = stylex.create({
 	radiusSample: { width: 22, height: 22, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: color.raised },
 	report: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	check: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: space.md, minWidth: 0 },
-	sample: { display: "grid", placeItems: "center", width: 32, height: 24, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600, flexShrink: 0, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 10%, transparent)` },
+	sample: { display: "grid", placeItems: "center", width: 32, height: 24, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600, flexShrink: 0, boxShadow: `inset 0 0 0 1px ${tint.fgWash}` },
 	sampleColors: (fg: string, bg: string) => ({ color: fg, backgroundColor: bg }),
 	checkText: { display: "grid", minWidth: 0, fontSize: font.sm, color: color.fg },
 	checkMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

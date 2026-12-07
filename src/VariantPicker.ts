@@ -5,6 +5,7 @@ import { formatMoney } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { isDark } from "./SwatchPicker.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { ProductVariant, VariantSet } from "./VariantEditor.ts"
@@ -100,7 +101,7 @@ const styles = stylex.create({
 	},
 	swatchOn: { boxShadow: `0 0 0 2px ${color.app}, 0 0 0 4px ${color.fg}` },
 	swatchUnmade: { opacity: 0.45 },
-	fill: { inlineSize: 30, blockSize: 30, borderRadius: corner.pill, pointerEvents: "none", boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)` },
+	fill: { inlineSize: 30, blockSize: 30, borderRadius: corner.pill, pointerEvents: "none", boxShadow: `inset 0 0 0 1px ${tint.fgSoft}` },
 	// a diagonal line through what can't be bought
 	slash: { position: "absolute", inlineSize: 34, blockSize: 2, pointerEvents: "none", transform: "rotate(-45deg)", borderRadius: corner.pill, boxShadow: `0 0 0 ${stroke.hairline} ${color.app}` },
 	button: {

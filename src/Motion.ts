@@ -2,6 +2,7 @@ import { Component, Mount } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import type { Style } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, motion } from "./tokens.stylex.ts"
 
 // Shared motion, so every menu and popover grows and leaves the same way.
@@ -57,7 +58,7 @@ const bands = stylex.create({
 	},
 	sheen: {
 		overflow: "hidden",
-		"::after": { ...band, backgroundImage: `linear-gradient(100deg, transparent 30%, color-mix(in srgb, ${color.fg} 6%, transparent) 50%, transparent 70%)` },
+		"::after": { ...band, backgroundImage: `linear-gradient(100deg, transparent 30%, ${tint.fgWash} 50%, transparent 70%)` },
 	},
 })
 

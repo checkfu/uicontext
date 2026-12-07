@@ -10,6 +10,7 @@ import { Avatar } from "./Glyph.ts"
 import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
@@ -120,7 +121,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		boxShadow: {
 			default: elevation.card,
-			":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+			":focus-within": `0 0 0 3px ${tint.fgWash}`,
 		},
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.base,
@@ -166,12 +167,12 @@ const styles = stylex.create({
 	mirror: { ...mirrorText, gridRow: "1", gridColumn: "1", color: "transparent", pointerEvents: "none", userSelect: "none", overflow: "hidden" },
 	chip: {
 		borderRadius: corner.tag,
-		backgroundColor: `color-mix(in srgb, ${color.info} 13%, transparent)`,
-		boxShadow: `0 0 0 2px color-mix(in srgb, ${color.info} 13%, transparent)`,
+		backgroundColor: tint.infoSoft,
+		boxShadow: `0 0 0 2px ${tint.infoSoft}`,
 	},
 	agentChip: {
-		backgroundColor: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
-		boxShadow: `0 0 0 2px color-mix(in srgb, ${color.agent} 14%, transparent)`,
+		backgroundColor: tint.agentSoft,
+		boxShadow: `0 0 0 2px ${tint.agentSoft}`,
 	},
 	// the typeahead opens above the field, so it never covers what the person is writing
 	// in the top layer, anchored above the field, so no scrolling or clipping parent cuts it off

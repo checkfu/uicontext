@@ -10,6 +10,7 @@ import { FormView } from "../../../src/FormView.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Switch } from "../../../src/Switch.ts"
+import { tint } from "../../../src/tints.stylex.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { only } from "../../../src/Emit.ts"
@@ -167,7 +168,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, "@media (max-width: 600px)": 0 },
 		borderRadius: corner.modal,
 		backgroundColor: color.app,
-		backgroundImage: `radial-gradient(circle at 1px 1px, color-mix(in srgb, ${color.fg} 7%, transparent) 1px, transparent 0)`,
+		backgroundImage: `radial-gradient(circle at 1px 1px, ${tint.fgWash} 1px, transparent 0)`,
 		backgroundSize: "20px 20px",
 	},
 	toolbar: {

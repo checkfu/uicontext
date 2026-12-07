@@ -10,6 +10,7 @@ import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	BusyMark,
@@ -265,7 +266,7 @@ const styles = stylex.create({
 		resize: "none",
 		fieldSizing: "content",
 		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.fg}, 0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.fg}, 0 0 0 3px ${tint.fgWash}`,
 	},
 	actions: { display: "flex", gap: space.sm, flexShrink: 0 },
 	banner: {
@@ -402,7 +403,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.fg,
 		backgroundColor: color.panel,
-		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+		boxShadow: `0 0 0 3px ${tint.fgWash}`,
 		color: color.fg,
 		font: "inherit",
 		outline: { default: "none", ":focus": "2px solid transparent" },

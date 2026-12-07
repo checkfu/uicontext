@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import { NumberField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
@@ -42,7 +43,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([data-disabled], [data-readonly])": color.raised },
 		overflow: "hidden",
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

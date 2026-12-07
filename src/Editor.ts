@@ -8,6 +8,7 @@ import { formatKeys, KeyHint } from "./Kbd.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toolbarFade } from "./editor.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	Block,
@@ -801,7 +802,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: { default: "none", ":focus": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus": `0 0 0 3px ${tint.fgWash}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -868,7 +869,7 @@ const styles = stylex.create({
 		fontWeight: weight.medium,
 	},
 	shortcut: { flexShrink: 0, fontSize: font.xs, color: color.faint, letterSpacing: "0.04em", fontFamily: "inherit" },
-	matched: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)`, textDecorationLine: "underline", textDecorationColor: `color-mix(in srgb, ${color.fg} 35%, transparent)`, textUnderlineOffset: "0.2em" },
+	matched: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)`, textDecorationLine: "underline", textDecorationColor: tint.fgEdge, textUnderlineOffset: "0.2em" },
 	// the gutter beside the hovered block: "+" and the handle
 	gutter: {
 		position: "absolute",
@@ -911,7 +912,7 @@ const styles = stylex.create({
 		height: 3,
 		borderRadius: corner.pill,
 		backgroundColor: color.info,
-		boxShadow: `0 0 0 1px color-mix(in srgb, ${color.info} 25%, transparent)`,
+		boxShadow: `0 0 0 1px ${tint.infoStrong}`,
 		pointerEvents: "none",
 	},
 	// the app's database views, placed over their blocks

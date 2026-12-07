@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 
@@ -40,7 +41,7 @@ const styles = stylex.create({
 		display: "inline-grid",
 		placeItems: "center",
 		borderRadius: corner.pill,
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`,
+		boxShadow: `inset 0 0 0 1px ${tint.fgSoft}`,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, box-shadow",

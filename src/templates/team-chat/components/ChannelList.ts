@@ -9,6 +9,7 @@ import { Button } from "../../../Button.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke, weight } from "../../../tokens.stylex.ts"
 import {
 	ChannelListDoc, formatDue, groupByStatus, isOverdue, type ListItem, ListItem as ListItemSchema, ListPriority, ListStatus, ListView,
@@ -79,8 +80,8 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 const statusPill = stylex.create({
 	todo: { color: statusInk.todo, backgroundColor: `color-mix(in srgb, ${statusInk.todo} 16%, transparent)` },
 	doing: { color: statusInk.progress, backgroundColor: `color-mix(in srgb, ${statusInk.progress} 16%, transparent)` },
-	blocked: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 16%, transparent)` },
-	done: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)` },
+	blocked: { color: color.danger, backgroundColor: tint.dangerSoft },
+	done: { color: color.success, backgroundColor: tint.successSoft },
 })
 const priorityPill = stylex.create({
 	p0: { color: priority.urgent, backgroundColor: `color-mix(in srgb, ${priority.urgent} 14%, transparent)` },
@@ -90,8 +91,8 @@ const priorityPill = stylex.create({
 const laneTint = stylex.create({
 	todo: { backgroundColor: `color-mix(in srgb, ${statusInk.todo} 9%, transparent)` },
 	doing: { backgroundColor: `color-mix(in srgb, ${statusInk.progress} 9%, transparent)` },
-	blocked: { backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)` },
-	done: { backgroundColor: `color-mix(in srgb, ${color.success} 9%, transparent)` },
+	blocked: { backgroundColor: tint.dangerWash },
+	done: { backgroundColor: tint.successWash },
 })
 const laneInk = stylex.create({
 	todo: { color: statusInk.todo },
@@ -209,7 +210,7 @@ const styles = stylex.create({
 	},
 	chip: { borderRadius: corner.tag, paddingInline: space.sm, fontVariantNumeric: "tabular-nums" },
 	chipLabel: { display: "inline-flex", alignItems: "center" },
-	owner: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)`, borderRadius: corner.tag, maxInlineSize: 180, textOverflow: "ellipsis" },
+	owner: { color: color.info, backgroundColor: tint.infoSoft, borderRadius: corner.tag, maxInlineSize: 180, textOverflow: "ellipsis" },
 	ownerNone: { color: color.muted, backgroundColor: "transparent", boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	date: {
 		...pressable,

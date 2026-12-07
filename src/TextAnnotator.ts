@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { textAnnotatorLabels } from "./locale/en/textAnnotator.ts"
@@ -206,7 +207,7 @@ const styles = stylex.create({
 	},
 	word: { borderRadius: `calc(${corner.tag} / 2)` },
 	cursor: { boxShadow: { default: "none", ":is(:focus-visible *)": `inset 0 -2px 0 ${color.fg}` } },
-	picked: { backgroundColor: `color-mix(in srgb, ${color.focusRing} 28%, transparent)` },
+	picked: { backgroundColor: tint.focusRingStrong },
 	mark: {
 		paddingBlock: 2,
 		paddingInline: 2,

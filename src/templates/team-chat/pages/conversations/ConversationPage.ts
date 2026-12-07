@@ -19,6 +19,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { ThreadPane } from "../../../../ThreadPane.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, density, weight } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
@@ -371,7 +372,7 @@ const styles = stylex.create({
 	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: corner.control, backgroundColor: color.success, color: color.accentFg },
 	liveText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1, fontSize: font.sm },
 	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: `calc(${weight.semibold} + 50)` },
-	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: weight.bold, letterSpacing: "0.04em" },
+	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: tint.successStrong, color: color.success, fontSize: font.xs, fontWeight: weight.bold, letterSpacing: "0.04em" },
 	liveWho: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// messages waiting to send from here: one line over the composer
 	waiting: {

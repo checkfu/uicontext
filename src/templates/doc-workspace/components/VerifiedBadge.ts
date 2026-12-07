@@ -7,6 +7,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { Menu } from "../../../Menu.ts"
 import { Popover } from "../../../Popover.ts"
 import { sx } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { me, nameOf, people, REMIND_WITHIN, Verification, verificationLabel, verificationState, type VerificationState } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
@@ -80,8 +81,8 @@ const styles = stylex.create({
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
-	verified: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)` },
-	warn: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 13%, transparent)` },
+	verified: { color: color.info, backgroundColor: tint.infoSoft },
+	warn: { color: color.warning, backgroundColor: tint.warningSoft },
 	none: { color: color.muted, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
 	seal: { flexShrink: 0 },
 	menu: { display: "grid", gap: space.xxs, minWidth: 240, padding: space.xs },
@@ -101,7 +102,7 @@ const styles = stylex.create({
 	reminder: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, marginBlock: space.md,
 		paddingBlock: space.md, paddingInline: space.lg, borderRadius: corner.control, color: color.fg, fontSize: font.sm, lineHeight: 1.5,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 9%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.warning} 25%, transparent)`,
+		backgroundColor: tint.warningWash, boxShadow: `inset 0 0 0 1px ${tint.warningStrong}`,
 	},
 	reminderText: { margin: 0, minWidth: 0, flexBasis: 280, flexGrow: 1 },
 })

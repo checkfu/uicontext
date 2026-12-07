@@ -10,6 +10,7 @@ import { ThemeSignature } from "../../src/ThemeSignature.ts"
 import { ThemeSpec, typeStyle } from "../../src/ThemeSpec.ts"
 import * as themeStyles from "../../src/themes.stylex.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
+import { tint } from "../../src/tints.stylex.ts"
 import { color, corner, elevation, font, motion, signal, space } from "../../src/tokens.stylex.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { blockHref } from "./BlockCatalog.ts"
@@ -101,7 +102,7 @@ const styles = stylex.create({
 	cardSummary: { margin: 0, color: color.muted },
 	meta: { color: color.muted, whiteSpace: "nowrap" },
 	strip: { display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr)) repeat(4, 12px)", gap: space.xs, alignItems: "stretch", blockSize: "40px" },
-	chip: { borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)` },
+	chip: { borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px ${tint.fgSoft}` },
 	fill: (value: string) => ({ backgroundColor: value }),
 	signal: { borderRadius: corner.pill },
 	specimen: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minWidth: 0 },

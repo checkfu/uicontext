@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber, formatPercent } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { cohortTableLabels } from "./locale/en/cohortTable.ts"
@@ -81,11 +82,11 @@ const silent = () => Component.noop
 
 // eight steps of shade: shares from 0 to 100% land in one, and text turns light from the sixth on
 const heat = stylex.create({
-	h0: { backgroundColor: `color-mix(in srgb, ${color.accent} 4%, transparent)` },
-	h1: { backgroundColor: `color-mix(in srgb, ${color.accent} 10%, transparent)` },
-	h2: { backgroundColor: `color-mix(in srgb, ${color.accent} 18%, transparent)` },
-	h3: { backgroundColor: `color-mix(in srgb, ${color.accent} 28%, transparent)` },
-	h4: { backgroundColor: `color-mix(in srgb, ${color.accent} 40%, transparent)` },
+	h0: { backgroundColor: tint.accentWash },
+	h1: { backgroundColor: tint.accentWash },
+	h2: { backgroundColor: tint.accentStrong },
+	h3: { backgroundColor: tint.accentStrong },
+	h4: { backgroundColor: tint.accentEdge },
 	h5: { backgroundColor: `color-mix(in srgb, ${color.accent} 64%, transparent)`, color: color.accentFg },
 	h6: { backgroundColor: `color-mix(in srgb, ${color.accent} 74%, transparent)`, color: color.accentFg },
 	h7: { backgroundColor: `color-mix(in srgb, ${color.accent} 90%, transparent)`, color: color.accentFg },

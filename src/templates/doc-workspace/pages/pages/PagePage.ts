@@ -25,6 +25,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { DataGrid } from "../../../../DataGrid.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
@@ -228,7 +229,7 @@ const RevealBlock = Mount.makeStream("DocPage/RevealBlock", { args: { block: Sch
 				node.setAttribute("data-revealed", block)
 				target.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
 				target.animate(
-					[{ backgroundColor: `color-mix(in srgb, ${color.caution} 24%, transparent)` }, { backgroundColor: `color-mix(in srgb, ${color.caution} 24%, transparent)`, offset: 0.6 }, { backgroundColor: "transparent" }],
+					[{ backgroundColor: tint.cautionStrong }, { backgroundColor: tint.cautionStrong, offset: 0.6 }, { backgroundColor: "transparent" }],
 					{ duration: 2400, easing: "ease-out" },
 				)
 			},

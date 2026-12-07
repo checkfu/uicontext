@@ -27,6 +27,7 @@ import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
 import { gridEdge, gridVars } from "./grid.stylex.ts"
@@ -972,7 +973,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		paddingBlock: space.xxs,
 		borderRadius: corner.pill,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)`,
+		backgroundColor: tint.dangerSoft,
 		color: color.danger,
 		fontSize: font.sm,
 	},
@@ -1067,7 +1068,7 @@ const styles = stylex.create({
 	/** the last frozen column's edge, so the scrolling ones pass under a line */
 	frozenEdge: {
 		boxShadow: {
-			default: `1px 0 0 ${color.lineStrong}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
+			default: `1px 0 0 ${color.lineStrong}, 6px 0 8px -6px ${tint.fgStrong}`,
 			"@container (max-width: 559px)": "none",
 		},
 	},
@@ -1095,7 +1096,7 @@ const styles = stylex.create({
 		zIndex: 1,
 		[gridEdge.line]: stylex.firstThatWorks(gridVars.line, color.line),
 		// fixed shape: a line and a soft shadow, so what scrolls beneath reads as beneath
-		boxShadow: `1px 0 0 ${gridEdge.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
+		boxShadow: `1px 0 0 ${gridEdge.line}, 6px 0 8px -6px ${tint.fgStrong}`,
 	},
 	frozenTitleOpenable: { insetInlineStart: tableLead.openable },
 	thFrozen: { zIndex: 3 },
@@ -1242,7 +1243,7 @@ const styles = stylex.create({
 	tdRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
 	tdChanged: {
 		animationName: { default: stylex.keyframes({
-			from: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)` },
+			from: { backgroundColor: tint.infoSoft },
 			to: { backgroundColor: "transparent" },
 		}), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",

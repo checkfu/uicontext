@@ -17,6 +17,7 @@ import { dayStart } from "../../../../schedule/Layout.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, type Person, timeZone } from "../../domain/Scheduling.ts"
@@ -104,7 +105,7 @@ const styles = stylex.create({
 		backgroundImage: `repeating-linear-gradient(135deg, ${color.raised} 0 4px, ${color.hover} 4px 8px)` },
 	hours: { position: "absolute", insetBlock: 0, backgroundColor: color.panel, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	busy: { position: "absolute", insetBlock: 3, borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: color.neutral, opacity: 0.55 },
-	free: { position: "absolute", insetBlock: 0, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.success}` },
+	free: { position: "absolute", insetBlock: 0, backgroundColor: tint.successStrong, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.success}` },
 	scale: { display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md },
 	ticks: { position: "relative", blockSize: 14, fontSize: 10, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	tick: { position: "absolute", transform: "translateX(-50%)" },

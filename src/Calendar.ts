@@ -8,6 +8,7 @@ import { calendarVars } from "./calendar.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	Edit,
@@ -260,7 +261,7 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		paddingInline: space.md,
 		borderRadius: corner.control,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
+		backgroundColor: tint.dangerWash,
 		color: color.danger,
 		fontSize: font.sm,
 	},

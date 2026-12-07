@@ -11,6 +11,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
@@ -64,7 +65,7 @@ const styles = stylex.create({
 	author: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: weight.semibold },
 	where: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	reminder: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
-	due: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger, fontWeight: weight.semibold },
+	due: { backgroundColor: tint.dangerSoft, color: color.danger, fontWeight: weight.semibold },
 	body: { fontSize: font.sm, overflowWrap: "anywhere" },
 	doneBody: { color: color.muted, textDecorationLine: "line-through" },
 	empty: { padding: space.xl },

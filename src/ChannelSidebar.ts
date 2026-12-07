@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
@@ -280,7 +281,7 @@ const styles = stylex.create({
 	},
 	glyph: { flexShrink: 0, color: color.faint },
 	// a call going on: a headphones glyph and the count, in the color of something live
-	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)`, color: color.success, fontSize: 11, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
+	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success, fontSize: 11, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
 	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 })

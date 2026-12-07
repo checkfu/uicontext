@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
@@ -53,7 +54,7 @@ const styles = stylex.create({
 		},
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([data-disabled])": color.raised },
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
 		cursor: "text",
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,

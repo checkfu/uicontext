@@ -9,6 +9,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
@@ -280,10 +281,10 @@ const styles = stylex.create({
 	response: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, minInlineSize: 0 },
 	responseHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, fontSize: font.sm },
 	status: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.tag, fontFamily: font.mono, fontSize: font.sm, fontWeight: weight.semibold },
-	s2: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 10%, transparent)` },
-	s3: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 10%, transparent)` },
-	s4: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)` },
-	s5: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)` },
+	s2: { color: color.success, backgroundColor: tint.successWash },
+	s3: { color: color.info, backgroundColor: tint.infoWash },
+	s4: { color: color.warning, backgroundColor: tint.warningSoft },
+	s5: { color: color.danger, backgroundColor: tint.dangerWash },
 	fact: { color: color.muted, fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },
 	grow: { flexGrow: 1 },
 	pre: { margin: 0, padding: space.md, maxBlockSize: `calc(${density.row} * 9)`, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },

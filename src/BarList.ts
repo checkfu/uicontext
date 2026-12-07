@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
@@ -50,7 +51,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		zIndex: -1,
 		borderRadius: corner.tag,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
+		backgroundColor: tint.accentSoft,
 		transformOrigin: { default: "left", ":dir(rtl)": "right" },
 		transitionProperty: "transform",
 		transitionDuration: { default: motion.slow, "@media (prefers-reduced-motion: reduce)": "0s" },

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
@@ -68,7 +69,7 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": 0.5 },
 		boxShadow: {
 			default: "none",
-			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)` },
+			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px ${tint.fgWash}` },
 		},
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,

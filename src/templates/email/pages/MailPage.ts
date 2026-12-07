@@ -15,6 +15,7 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { frame } from "../../../AppFrame.ts"
@@ -662,7 +663,7 @@ const styles = stylex.create({
 	keys: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.md, maxWidth: 420, fontSize: font.xs, color: color.faint },
 	keyHint: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	caught: { display: "grid", justifyItems: "center", gap: space.md, paddingBlock: "15%", paddingInline: space.xl, textAlign: "center" },
-	caughtMark: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)`, color: color.success,
+	caughtMark: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: corner.pill, backgroundColor: tint.successSoft, color: color.success,
 		transform: { default: "none", "@starting-style": "scale(0.9)" }, opacity: { default: 1, "@starting-style": 0 },
 		transitionProperty: "transform, opacity", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut },
 	caughtTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },

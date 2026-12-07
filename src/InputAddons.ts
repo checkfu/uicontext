@@ -5,6 +5,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // InputAddons: an input with things inside its frame, at its start or end: a search icon, a
@@ -58,8 +59,8 @@ const styles = stylex.create({
 		overflow: "hidden",
 		boxShadow: {
 			default: "none",
-			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
-			":has([aria-invalid='true']):has(input:focus-visible)": `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`,
+			":has(input:focus-visible, textarea:focus-visible, select:focus-visible)": `0 0 0 3px ${tint.focusRingStrong}`,
+			":has([aria-invalid='true']):has(input:focus-visible)": `0 0 0 3px ${tint.dangerStrong}`,
 		},
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,

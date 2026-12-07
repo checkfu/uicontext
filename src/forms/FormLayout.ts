@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
 import { type Style, sx } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
@@ -73,7 +74,7 @@ const styles = stylex.create({
 		padding: space.xl,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.danger} 35%, ${color.line})`,
+		borderColor: tint.dangerEdge,
 		borderInlineStartWidth: 3,
 		borderInlineStartColor: color.danger,
 		borderRadius: `calc(${corner.card} - 4px)`,

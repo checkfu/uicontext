@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { fileBrowserLabels } from "./locale/en/fileBrowser.ts"
@@ -183,7 +184,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.control,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([data-over])": `color-mix(in srgb, ${color.accent} 15%, transparent)` },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([data-over])": tint.accentSoft },
 		color: { default: color.muted, ":is([aria-current=page])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -265,8 +266,8 @@ const styles = stylex.create({
 		backgroundColor: {
 			default: "transparent",
 			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
-			":is([aria-selected=true])": `color-mix(in srgb, ${color.accent} 12%, transparent)`,
-			":is([data-over])": `color-mix(in srgb, ${color.accent} 22%, transparent)`,
+			":is([aria-selected=true])": tint.accentSoft,
+			":is([data-over])": tint.accentStrong,
 		},
 		cursor: "default",
 		userSelect: "none",

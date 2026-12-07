@@ -11,6 +11,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { directory } from "../../components/Directory.ts"
@@ -60,7 +61,7 @@ const styles = stylex.create({
 	stat: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 639px)": "none" } },
 	draft: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.selected },
 	live: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, color: color.success,
-		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
+		backgroundColor: tint.successSoft },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 })
 

@@ -20,6 +20,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
@@ -393,7 +394,7 @@ const styles = stylex.create({
 	},
 	tabOn: { color: color.fg, backgroundColor: color.selected },
 	badge: { minInlineSize: 18, paddingInline: 5, borderRadius: corner.pill, backgroundColor: color.raised, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "center", color: color.muted },
-	badgeBad: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger },
+	badgeBad: { backgroundColor: tint.dangerSoft, color: color.danger },
 	close: { marginInlineStart: "auto", flexShrink: 0 },
 	paneBody: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", padding: space.lg },
 	flush: { padding: 0 },
@@ -418,7 +419,7 @@ const styles = stylex.create({
 	},
 	chatClose: { marginInlineStart: `calc(-1 * ${space.xs})`, marginInlineEnd: space.xxs },
 	chatDot: { inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.info },
-	chatAsk: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
+	chatAsk: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: tint.infoSoft, color: color.info },
 	uploads: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, fontSize: font.xs, color: color.muted },
 	prBody: { fontSize: font.sm, color: color.fg, minWidth: 0 },
 	prForm: { display: "flex", flexDirection: "column", gap: space.sm },

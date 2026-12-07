@@ -9,6 +9,7 @@ import { Outcome, outcomeFor } from "../domain/Outcome.ts"
 import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
@@ -250,15 +251,15 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 	},
 	mono: { fontFamily: font.mono, fontSize: font.xs },
-	removedLine: { backgroundColor: `color-mix(in srgb, ${color.danger} 7%, transparent)`, color: color.muted },
-	addedLine: { backgroundColor: `color-mix(in srgb, ${color.success} 8%, transparent)`, color: color.fg },
+	removedLine: { backgroundColor: tint.dangerWash, color: color.muted },
+	addedLine: { backgroundColor: tint.successWash, color: color.fg },
 	sign: { fontFamily: font.mono, fontSize: font.xs, userSelect: "none" },
 	minus: { color: color.danger },
 	plus: { color: color.success },
 	del: { textDecorationLine: "line-through", textDecorationColor: `color-mix(in srgb, ${color.danger} 70%, transparent)` },
 	ins: { textDecorationLine: "none" },
-	delWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`, color: color.danger },
-	insWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: `color-mix(in srgb, ${color.success} 70%, ${color.fg})` },
+	delWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: tint.dangerStrong, color: color.danger },
+	insWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: tint.successStrong, color: `color-mix(in srgb, ${color.success} 70%, ${color.fg})` },
 	valueRow: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
 	field: { color: color.faint },
 	value: { fontWeight: weight.medium, color: color.fg },

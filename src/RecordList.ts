@@ -21,6 +21,7 @@ import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
@@ -441,9 +442,9 @@ const styles = stylex.create({
 	rowSelected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	// a row the app just added: tinted, then fading back as `fresh` lets go of it
-	rowFresh: { backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionDuration: "0ms" },
+	rowFresh: { backgroundColor: { default: tint.accentSoft, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionDuration: "0ms" },
 	rowAttention: {
-		backgroundColor: { default: `color-mix(in srgb, ${color.warning} 4%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		backgroundColor: { default: tint.warningWash, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	// a finger resting on a row picks it up rather than selecting its text
 	rowMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },
@@ -645,7 +646,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		height: 20,
 		borderRadius: corner.pill,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)`,
+		backgroundColor: tint.dangerSoft,
 		color: color.danger,
 		fontSize: font.xs,
 	},
@@ -681,7 +682,7 @@ const styles = stylex.create({
 		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: color.fg,
-		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+		boxShadow: `0 0 0 3px ${tint.fgWash}`,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",

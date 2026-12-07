@@ -16,6 +16,7 @@ import {
 import { relativeTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { labels } from "./Locale.ts"
@@ -112,7 +113,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 	},
-	unread: { backgroundColor: { default: `color-mix(in srgb, ${color.info} 5%, transparent)`, "@media (hover: hover) and (pointer: fine)": { default: `color-mix(in srgb, ${color.info} 5%, transparent)`, ":hover": color.hover } } },
+	unread: { backgroundColor: { default: tint.infoWash, "@media (hover: hover) and (pointer: fine)": { default: tint.infoWash, ":hover": color.hover } } },
 	face: { position: "relative", alignSelf: "start" },
 	kindMark: {
 		position: "absolute",

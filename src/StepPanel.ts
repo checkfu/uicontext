@@ -9,6 +9,7 @@ import { field as fieldStyles } from "./FormControls.ts"
 import { Popover } from "./Popover.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { AgentAvatar, AgentOption, AgentPicture } from "./AgentEditor.ts"
@@ -703,7 +704,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus-within": color.fg },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.fgWash}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		cursor: "text",
@@ -742,14 +743,14 @@ const styles = stylex.create({
 		paddingInlineEnd: 0,
 		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.accent} 10%, ${color.panel})`,
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.accent} 24%, transparent)`,
+		boxShadow: `inset 0 0 0 1px ${tint.accentStrong}`,
 		fontSize: font.sm,
 		color: color.fg,
 		whiteSpace: "nowrap",
 	},
 	pillBroken: {
 		backgroundColor: `color-mix(in srgb, ${color.danger} 12%, ${color.panel})`,
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 40%, transparent)`,
+		boxShadow: `inset 0 0 0 1px ${tint.dangerEdge}`,
 		color: color.danger,
 	},
 	pillStep: {
@@ -945,7 +946,7 @@ const styles = stylex.create({
 		backgroundColor: color.app, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	footerButton: { width: "100%", justifyContent: "center" },
 	outKey: { display: "inline-flex", alignItems: "center", alignSelf: "start", maxWidth: "100%", minHeight: 22, paddingInline: space.sm, borderRadius: corner.tag,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 8%, ${color.panel})`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.accent} 18%, transparent)`,
+		backgroundColor: `color-mix(in srgb, ${color.accent} 8%, ${color.panel})`, boxShadow: `inset 0 0 0 1px ${tint.accentStrong}`,
 		fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
 	samples: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	sample: {

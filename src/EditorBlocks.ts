@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	type Block,
@@ -54,7 +55,7 @@ export const blockStyles = stylex.create({
 		fontSize: "1em",
 		borderRadius: corner.tag,
 		// a block chosen with Escape or its handle, and the blocks a drag carries
-		backgroundColor: { default: null, ":is([data-selected])": `color-mix(in srgb, ${color.info} 14%, transparent)` },
+		backgroundColor: { default: null, ":is([data-selected])": tint.infoSoft },
 		opacity: { default: null, ":is([data-dragging])": 0.35 },
 		transitionProperty: "background-color, opacity",
 		transitionDuration: motion.fast,
@@ -329,7 +330,7 @@ export const blockStyles = stylex.create({
 	link: {
 		color: "inherit",
 		textDecorationLine: "underline",
-		textDecorationColor: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
+		textDecorationColor: tint.fgEdge,
 		textUnderlineOffset: "0.18em",
 		cursor: "pointer",
 	},
@@ -355,12 +356,12 @@ export const blockStyles = stylex.create({
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		fontWeight: weight.medium,
 	},
-	mentionAgent: { color: color.agent, backgroundColor: { default: `color-mix(in srgb, ${color.agent} 12%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.agent} 20%, transparent)` } } },
+	mentionAgent: { color: color.agent, backgroundColor: { default: tint.agentSoft, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": tint.agentStrong } } },
 	mentionAt: { color: color.faint, fontWeight: weight.regular },
 	// a page or another object: a link with its icon
 	mentionObject: {
 		textDecorationLine: "underline",
-		textDecorationColor: `color-mix(in srgb, ${color.fg} 30%, transparent)`,
+		textDecorationColor: tint.fgEdge,
 		textUnderlineOffset: "0.18em",
 	},
 	mentionIcon: {

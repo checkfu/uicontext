@@ -10,6 +10,7 @@ import { Callout } from "../../../../Callout.ts"
 import { Select } from "../../../../FormControls.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
@@ -128,7 +129,7 @@ const styles = stylex.create({
 	select: { minWidth: "10rem" },
 	scroll: { overflowX: "auto", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	line: { color: color.faint, fontVariantNumeric: "tabular-nums", width: "3rem" },
-	bad: { backgroundColor: `color-mix(in srgb, ${color.danger} 6%, transparent)` },
+	bad: { backgroundColor: tint.dangerWash },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	file: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	counts: { display: "flex", gap: space.lg, flexWrap: "wrap", fontSize: font.sm, color: color.muted },

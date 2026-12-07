@@ -12,6 +12,7 @@ import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { shareLabels } from "./locale/en/share.ts"
@@ -516,7 +517,7 @@ const styles = stylex.create({
 		borderColor: { default: color.controlLine, ":focus-within": color.fg },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.fgWash}` },
 		cursor: "text",
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -626,7 +627,7 @@ const styles = stylex.create({
 		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line }, ":focus-visible": color.fg },
-		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus-visible": `0 0 0 3px ${tint.fgWash}` },
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,

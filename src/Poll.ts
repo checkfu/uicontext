@@ -6,6 +6,7 @@ import { Checkbox } from "./Checkbox.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { pollLabels } from "./locale/en/poll.ts"
@@ -117,7 +118,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":has(:checked)": color.accent },
 		borderRadius: corner.control,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":has(:checked)": `color-mix(in srgb, ${color.accent} 8%, transparent)` },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":has(:checked)": tint.accentWash },
 		fontSize: font.sm,
 		color: color.fg,
 		cursor: "pointer",
@@ -135,13 +136,13 @@ const styles = stylex.create({
 		inset: 0,
 		zIndex: -1,
 		transformOrigin: { default: "left", ":dir(rtl)": "right" },
-		backgroundColor: `color-mix(in srgb, ${color.accent} 18%, transparent)`,
+		backgroundColor: tint.accentStrong,
 		transitionProperty: "transform",
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeOut,
 		"@media (prefers-reduced-motion: reduce)": { transitionDuration: "0s" },
 	},
-	fillLead: { backgroundColor: `color-mix(in srgb, ${color.accent} 30%, transparent)` },
+	fillLead: { backgroundColor: tint.accentEdge },
 	fill: (fraction: number) => ({ transform: `scaleX(${fraction})` }),
 	resultName: { display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0, overflowWrap: "anywhere" },
 	resultNum: { fontVariantNumeric: "tabular-nums", color: color.muted, whiteSpace: "nowrap" },

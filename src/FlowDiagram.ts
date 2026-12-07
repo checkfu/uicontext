@@ -7,6 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Tone } from "./variants.ts"
@@ -514,7 +515,7 @@ const styles = stylex.create({
 	},
 	cardSelected: {
 		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		boxShadow: { default: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent), ${elevation.raised}`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent), ${elevation.raised}` } },
+		boxShadow: { default: `0 0 0 3px ${tint.fgWash}, ${elevation.raised}`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px ${tint.fgWash}, ${elevation.raised}` } },
 	},
 	// a step that needs setup gets a warm edge, so problems show at a glance even zoomed out
 	cardAttention: { borderInlineStartWidth: 3, borderInlineStartColor: { default: color.warning, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.warning } } },

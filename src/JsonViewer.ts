@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { iconStroke } from "./IconStroke.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -215,7 +216,7 @@ const styles = stylex.create({
 	boolean: { color: color.warning },
 	null: { color: color.muted, fontStyle: "italic" },
 	summary: { color: color.muted },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.warning} 28%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
+	mark: { backgroundColor: tint.warningStrong, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
 	empty: { margin: 0, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, color: color.muted },
 	// keys and values are code: they read left to right in any page
 	ltr: { direction: "ltr", unicodeBidi: "isolate" },

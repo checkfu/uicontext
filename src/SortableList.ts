@@ -4,6 +4,7 @@ import { SortableList as KitSortableList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { sortableListLabels } from "./locale/en/sortableList.ts"
@@ -53,7 +54,7 @@ const styles = stylex.create({
 		borderColor: { default: color.line, ":is([data-moving])": color.focusRing },
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":is([data-moving])": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 20%, transparent)` },
+		boxShadow: { default: "none", ":is([data-moving])": `0 0 0 3px ${tint.focusRingStrong}` },
 		transitionProperty: "border-color, box-shadow, opacity",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,

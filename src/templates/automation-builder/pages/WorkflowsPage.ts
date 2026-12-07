@@ -13,6 +13,7 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { formatDateTime } from "../../../domain/Time.ts"
 import { sx } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
@@ -81,7 +82,7 @@ const styles = stylex.create({
 	introText: { display: "grid", gap: space.xs, minWidth: 0 },
 	search: { width: { default: 260, [narrow]: "100%" } },
 	alert: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: corner.card,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 7%, ${color.panel})`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 28%, transparent)` },
+		backgroundColor: `color-mix(in srgb, ${color.danger} 7%, ${color.panel})`, boxShadow: `inset 0 0 0 1px ${tint.dangerStrong}` },
 	alertHead: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 	alertTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.danger },
 	alertList: { margin: 0, paddingInlineStart: space.lg, display: "grid", gap: space.xxs, fontSize: font.sm },

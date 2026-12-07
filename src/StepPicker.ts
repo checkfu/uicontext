@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -275,7 +276,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus-within": color.fg },
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.fgWash}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-within": "2px solid transparent" },

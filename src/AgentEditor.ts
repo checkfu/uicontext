@@ -9,6 +9,7 @@ import { field } from "./FormControls.ts"
 import { ConfirmDialog, DialogBody } from "./Dialog.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { Notice } from "./domain/Notice.ts"
@@ -53,7 +54,7 @@ const avatarStyles = stylex.create({
 		userSelect: "none",
 		objectFit: "cover",
 		// a hairline keeps pale tints and photos crisp against the panel
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+		boxShadow: `inset 0 0 0 1px ${tint.fgWash}`,
 	},
 	sm: { width: 20, height: 20, fontSize: 9, borderRadius: corner.tag },
 	md: { width: 32, height: 32, fontSize: font.xs },

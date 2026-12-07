@@ -6,6 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { formatNumber, initials } from "./domain/Format.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Tone } from "./variants.ts"
@@ -368,7 +369,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	mergeReady: { boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.success} 45%, transparent)` },
+	mergeReady: { boxShadow: `inset 0 0 0 1px ${tint.successEdge}` },
 	mergeHead: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
 	mergeTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold },
 	blockers: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },

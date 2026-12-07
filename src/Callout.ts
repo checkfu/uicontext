@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -35,7 +36,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 	},
 	// a refusal is a hairline card with a red edge, never a red-filled box
-	danger: { backgroundColor: color.panel, borderColor: `color-mix(in srgb, ${color.danger} 35%, ${color.line})` },
+	danger: { backgroundColor: color.panel, borderColor: tint.dangerEdge },
 	// centered on the first line: half of what the line height leaves around the 6px dot
 	dot: { flexShrink: 0, inlineSize: 6, blockSize: 6, marginBlockStart: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: corner.pill },
 	text: { flexGrow: 1, minInlineSize: 0 },

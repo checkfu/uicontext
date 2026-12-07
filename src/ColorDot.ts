@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, stroke } from "./tokens.stylex.ts"
 
 // ColorDot: the small mark that ties a thing to its color: a project, a label, a calendar, a line in a
@@ -20,7 +21,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		borderRadius: corner.pill,
 		// a pale color still shows on a pale surface
-		boxShadow: `inset 0 0 0 ${stroke.hairline} color-mix(in srgb, ${color.fg} 14%, transparent)`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${tint.fgSoft}`,
 		verticalAlign: "middle",
 	},
 	square: { borderRadius: `calc(${corner.tag} / 2)` },

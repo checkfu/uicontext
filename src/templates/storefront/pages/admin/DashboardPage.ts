@@ -9,6 +9,7 @@ import { Stat } from "../../../../charts/Stat.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { admin } from "../../components/admin.ts"
@@ -32,7 +33,7 @@ const styles = stylex.create({
 	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: space.lg },
 	charts: { display: "grid", gridTemplateColumns: { default: "minmax(0, 2fr) minmax(0, 1fr)", "@container (max-width: 900px)": "minmax(0, 1fr)" }, gap: space.lg },
 	lists: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 900px)": "minmax(0, 1fr)" }, gap: space.lg },
-	todo: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap", padding: space.lg, borderRadius: corner.card, backgroundColor: `color-mix(in srgb, ${color.warning} 9%, ${color.panel})`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: `color-mix(in srgb, ${color.warning} 30%, ${color.line})` },
+	todo: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap", padding: space.lg, borderRadius: corner.card, backgroundColor: `color-mix(in srgb, ${color.warning} 9%, ${color.panel})`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: tint.warningEdge },
 	todoText: { margin: 0, fontWeight: weight.medium },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	item: { position: "relative", display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },

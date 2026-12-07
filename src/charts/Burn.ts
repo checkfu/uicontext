@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 import { formatTime } from "../domain/Time.ts"
 import { type Style, sx } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, font, space, weight } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
@@ -161,8 +162,8 @@ const styles = stylex.create({
 	completed: { backgroundColor: chart.s1 },
 	verdict: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.fg },
 	tag: { flexShrink: 0, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: 1.7 },
-	good: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
-	bad: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)` },
+	good: { color: color.success, backgroundColor: tint.successSoft },
+	bad: { color: color.danger, backgroundColor: tint.dangerSoft },
 	plain: { color: color.muted, backgroundColor: color.hover },
 })
 

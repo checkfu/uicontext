@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { labelCell } from "./Truncated.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
@@ -53,11 +54,11 @@ const soft = stylex.create({
 })
 const outline = stylex.create({
 	neutral: { borderColor: color.lineStrong, color: color.muted },
-	accent: { borderColor: `color-mix(in srgb, ${color.accent} 45%, ${color.line})`, color: color.accent },
-	danger: { borderColor: `color-mix(in srgb, ${color.danger} 45%, ${color.line})`, color: color.danger },
-	warning: { borderColor: `color-mix(in srgb, ${color.warning} 45%, ${color.line})`, color: color.warning },
-	success: { borderColor: `color-mix(in srgb, ${color.success} 45%, ${color.line})`, color: color.success },
-	info: { borderColor: `color-mix(in srgb, ${color.info} 45%, ${color.line})`, color: color.info },
+	accent: { borderColor: tint.accentEdge, color: color.accent },
+	danger: { borderColor: tint.dangerEdge, color: color.danger },
+	warning: { borderColor: tint.warningEdge, color: color.warning },
+	success: { borderColor: tint.successEdge, color: color.success },
+	info: { borderColor: tint.infoEdge, color: color.info },
 })
 const solid = stylex.create({
 	neutral: { backgroundColor: color.fg, color: color.panel },

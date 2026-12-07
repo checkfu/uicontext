@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { promptTemplateLabels } from "./locale/en/promptTemplate.ts"
@@ -130,7 +131,7 @@ const styles = stylex.create({
 		borderColor: { default: color.controlLine, ":focus-within": color.fg },
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-within": "2px solid transparent" },
@@ -174,10 +175,10 @@ const styles = stylex.create({
 		caretColor: color.fg,
 		outline: "none",
 		"::placeholder": { color: color.faint },
-		"::selection": { backgroundColor: `color-mix(in srgb, ${color.focusRing} 30%, transparent)` },
+		"::selection": { backgroundColor: tint.focusRingEdge },
 	},
-	token: { borderRadius: `calc(${corner.tag} / 2)`, backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`, color: color.accent, boxShadow: `0 0 0 1px color-mix(in srgb, ${color.accent} 22%, transparent)` },
-	tokenUnknown: { backgroundColor: `color-mix(in srgb, ${color.warning} 18%, transparent)`, color: color.fg, boxShadow: `0 0 0 1px ${color.warning}`, textDecorationLine: "underline", textDecorationStyle: "wavy", textDecorationColor: color.warning },
+	token: { borderRadius: `calc(${corner.tag} / 2)`, backgroundColor: tint.accentSoft, color: color.accent, boxShadow: `0 0 0 1px ${tint.accentStrong}` },
+	tokenUnknown: { backgroundColor: tint.warningStrong, color: color.fg, boxShadow: `0 0 0 1px ${color.warning}`, textDecorationLine: "underline", textDecorationStyle: "wavy", textDecorationColor: color.warning },
 	warn: { margin: 0, fontSize: font.sm, color: color.fg },
 	warnMark: { color: color.warning, fontWeight: weight.semibold },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
@@ -219,7 +220,7 @@ const styles = stylex.create({
 	plus: { color: color.muted },
 	uses: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	unused: { fontStyle: "italic" },
-	unknownTag: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.warning} 22%, transparent)` },
+	unknownTag: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: tint.warningStrong },
 	description: { margin: 0, fontSize: font.xs, color: color.muted },
 	sample: { minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	preview: {
@@ -237,7 +238,7 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 	},
-	filled: { backgroundColor: `color-mix(in srgb, ${color.accent} 10%, transparent)`, borderRadius: `calc(${corner.tag} / 2)` },
+	filled: { backgroundColor: tint.accentWash, borderRadius: `calc(${corner.tag} / 2)` },
 	empty: { color: color.muted },
 	wrap: { containerType: "inline-size", display: "grid", gap: space.sm },
 })

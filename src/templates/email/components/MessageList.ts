@@ -2,6 +2,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { displayName, firstName, isMe, type Label, type ThreadSummary } from "../domain/Mail.ts"
 import { laterTime, listTime } from "./format.ts"
@@ -79,7 +80,7 @@ const styles = stylex.create({
 	action: { pointerEvents: { default: "none", [stylex.when.ancestor(":hover", rowMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" } }, display: "grid", placeItems: "center", width: 26, height: 22, padding: 0, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.caution} 28%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
+	mark: { backgroundColor: tint.cautionStrong, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
 })
 
 export interface RowGroup {

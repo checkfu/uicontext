@@ -10,6 +10,7 @@ import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
@@ -219,12 +220,12 @@ const styles = stylex.create({
 		WebkitTouchCallout: "none",
 	},
 	mentionedRow: {
-		backgroundColor: `color-mix(in srgb, ${color.caution} 9%, transparent)`,
+		backgroundColor: tint.cautionWash,
 		boxShadow: `inset 3px 0 0 ${color.caution}`,
 	},
 	// quieter while it sends, but still readable
 	pending: { color: color.muted },
-	failedRow: { backgroundColor: `color-mix(in srgb, ${color.danger} 5%, transparent)` },
+	failedRow: { backgroundColor: tint.dangerWash },
 	deleted: { margin: 0, fontSize: font.sm, fontStyle: "italic", color: color.faint },
 	marker: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	savedMarker: { color: color.success },
@@ -274,7 +275,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		borderRadius: corner.card,
 		backgroundColor: { default: `color-mix(in srgb, ${color.info} 6%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.info} 8%, ${color.panel})` } },
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.info} 18%, ${color.line})`,
+		boxShadow: `inset 0 0 0 1px ${tint.infoStrong}`,
 	},
 	gutter: { display: "flex", justifyContent: "center", paddingBlockStart: 2 },
 	// a continued message's time sits in the gutter, shown while the row is hovered or focused

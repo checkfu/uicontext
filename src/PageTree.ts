@@ -8,6 +8,7 @@ import { ancestorsOf, childrenIndex, descendantsOf, dropMove, dropPlace, movePag
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -388,7 +389,7 @@ const styles = stylex.create({
 	// where a drop lands: a line before or after the row (from its indent), or the row itself for inside
 	dropBefore: { boxShadow: `inset 0 2px 0 0 ${color.info}` },
 	dropAfter: { boxShadow: `inset 0 -2px 0 0 ${color.info}` },
-	dropInside: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.info} 60%, transparent)` },
+	dropInside: { backgroundColor: tint.infoSoft, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.info} 60%, transparent)` },
 	chevron: {
 		display: "inline-flex",
 		alignItems: "center",

@@ -5,6 +5,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, type Style, visuallyHidden } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { anchorName } from "../Anchor.ts"
 import {
@@ -77,7 +78,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -86,7 +87,7 @@ const styles = stylex.create({
 	},
 	controlInvalid: {
 		borderColor: { default: color.danger, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-within": color.danger },
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.dangerStrong}` },
 	},
 	controlQuiet: {
 		backgroundColor: color.raised,
@@ -123,7 +124,7 @@ const styles = stylex.create({
 		"::placeholder": { color: color.faint, opacity: 1 },
 		"::selection": { backgroundColor: "transparent" },
 	},
-	segmentFocusedInvalid: { backgroundColor: { default: "transparent", ":focus": `color-mix(in srgb, ${color.danger} 16%, transparent)` } },
+	segmentFocusedInvalid: { backgroundColor: { default: "transparent", ":focus": tint.dangerSoft } },
 	literal: { color: color.faint, paddingInline: 1, userSelect: "none" },
 	end: { display: "flex", alignItems: "center", flexShrink: 0 },
 	// the empty end of the box: a press there goes to the first empty part

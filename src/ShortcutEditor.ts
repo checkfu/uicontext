@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { formatKeys, Kbd, splitKeys, spokenKeys } from "./Kbd.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { shortcutEditorLabels } from "./locale/en/shortcutEditor.ts"
@@ -173,7 +174,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, border-color",
 		transitionDuration: motion.fast,
 	},
-	recording: { borderColor: color.accent, backgroundColor: `color-mix(in srgb, ${color.accent} 8%, transparent)`, color: color.fg },
+	recording: { borderColor: color.accent, backgroundColor: tint.accentWash, color: color.fg },
 	none: { color: color.faint },
 	prompt: { fontSize: font.xs, color: color.muted },
 	small: {
@@ -207,7 +208,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.md,
 		borderRadius: corner.control,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 10%, transparent)`,
+		backgroundColor: tint.warningWash,
 		fontSize: font.xs,
 		color: color.fg,
 	},

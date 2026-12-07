@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
@@ -249,7 +250,7 @@ const styles = stylex.create({
 	th: { paddingBlock: space.xs, paddingInline: space.sm, textAlign: "start", fontWeight: weight.semibold, color: color.muted, backgroundColor: color.app, whiteSpace: "nowrap" },
 	td: { paddingBlock: space.xs, paddingInline: space.sm, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, whiteSpace: "nowrap", maxInlineSize: "16rem", overflow: "hidden", textOverflow: "ellipsis" },
 	line: { color: color.muted, fontVariantNumeric: "tabular-nums" },
-	bad: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)` },
+	bad: { color: color.danger, backgroundColor: tint.dangerWash },
 	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	summary: { margin: 0, fontSize: font.sm, color: color.fg },
 	skips: { display: "block", fontSize: font.xs, color: color.muted },

@@ -7,6 +7,7 @@ import { Prose } from "../../../Prose.ts"
 import { type ToolCall, ToolCallGroup } from "../../../ToolCallGroup.ts"
 import { TurnFooter } from "../../../TurnFooter.ts"
 import { sx } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
 import { type Chat, MAIN_CHAT, modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
@@ -38,7 +39,7 @@ const styles = stylex.create({
 	},
 	promptMeta: { display: "flex", alignItems: "center", gap: space.sm, marginBlockEnd: space.xs, fontSize: font.xs, color: color.muted },
 	tag: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: color.selected, color: color.muted },
-	askTag: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
+	askTag: { backgroundColor: tint.infoSoft, color: color.info },
 	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
 	reviewPath: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
 	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },

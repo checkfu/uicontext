@@ -10,6 +10,7 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -630,7 +631,7 @@ const styles = stylex.create({
 	views: { display: { default: "inline-flex", [NARROW]: "none" } },
 	refusal: {
 		display: "flex", alignItems: "center", gap: space.sm, marginInline: space.lg, marginBlockStart: space.sm, paddingBlock: space.xs, paddingInline: space.md,
-		borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm,
+		borderRadius: corner.control, backgroundColor: tint.dangerWash, color: color.danger, fontSize: font.sm,
 	},
 	dismiss: {
 		marginInlineStart: "auto", minInlineSize: { default: 24, [COARSE]: density.control }, minBlockSize: { default: 24, [COARSE]: density.control },
@@ -731,7 +732,7 @@ const styles = stylex.create({
 	},
 	gap: {
 		position: "absolute", insetInline: 0, pointerEvents: "none",
-		backgroundImage: `repeating-linear-gradient(135deg, color-mix(in srgb, ${color.warning} 14%, transparent) 0 4px, transparent 4px 8px)`,
+		backgroundImage: `repeating-linear-gradient(135deg, ${tint.warningSoft} 0 4px, transparent 4px 8px)`,
 	},
 	pastTint: { position: "absolute", insetInline: 0, insetBlockStart: 0, backgroundColor: `color-mix(in srgb, ${color.app} 30%, transparent)`, pointerEvents: "none" },
 	event: {
@@ -783,7 +784,7 @@ const styles = stylex.create({
 	nowDot: { position: "absolute", insetInlineStart: -5, insetBlockStart: -4, inlineSize: 10, blockSize: 10, borderRadius: corner.pill, backgroundColor: color.danger },
 	cursor: {
 		position: "absolute", zIndex: 2, boxSizing: "border-box", borderRadius: corner.tag, pointerEvents: "none", opacity: { default: 0, ":focus-visible": 1 },
-		backgroundColor: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		backgroundColor: tint.focusRingSoft, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		display: "flex", alignItems: "start", paddingInline: space.sm, paddingBlock: 2, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums",
 	},
 	// both layouts before the grid has measured: the container picks

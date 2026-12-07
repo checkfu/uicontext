@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { Schema } from "effect"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -102,7 +103,7 @@ const styles = stylex.create({
 	},
 	markerPress: { transform: { default: null, ":is(button:active > *)": `scale(${motion.press})` } },
 	upcoming: { borderColor: color.lineStrong, color: color.muted, backgroundColor: color.panel },
-	current: { borderColor: color.accent, color: color.fg, backgroundColor: color.panel, boxShadow: `0 0 0 3px color-mix(in srgb, ${color.accent} 14%, transparent)` },
+	current: { borderColor: color.accent, color: color.fg, backgroundColor: color.panel, boxShadow: `0 0 0 3px ${tint.accentSoft}` },
 	complete: { borderColor: color.accent, backgroundColor: color.accent, color: color.accentFg },
 	error: { borderColor: color.danger, backgroundColor: color.danger, color: "light-dark(#ffffff, #18181b)" },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingBlockStart: 4 },

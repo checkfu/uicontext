@@ -7,6 +7,7 @@ import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { touchArea } from "../touch.stylex.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
@@ -89,7 +90,7 @@ const styles = stylex.create({
 		},
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: { default: "none", ":has(> input:focus-visible)": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
+		boxShadow: { default: "none", ":has(> input:focus-visible)": `0 0 0 3px ${tint.focusRingStrong}` },
 		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

@@ -13,6 +13,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { sx, liveRegion } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { localZoneOf, TimeZonePicker } from "../TimeZonePicker.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
@@ -205,7 +206,7 @@ const styles = stylex.create({
 	day: {
 		position: "relative", inlineSize: "100%", maxInlineSize: 48, aspectRatio: "1", marginInline: "auto", display: "grid", placeItems: "center", borderRadius: corner.pill, borderWidth: 0,
 		fontFamily: "inherit", fontSize: font.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer", color: color.fg,
-		backgroundColor: { default: `color-mix(in srgb, ${color.info} 10%, transparent)`, [HOVER]: { default: `color-mix(in srgb, ${color.info} 10%, transparent)`, ":hover": `color-mix(in srgb, ${color.info} 20%, transparent)` } },
+		backgroundColor: { default: tint.infoWash, [HOVER]: { default: tint.infoWash, ":hover": tint.infoStrong } },
 		fontWeight: weight.semibold, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 		// a tap anywhere in the day's cell picks it
@@ -230,7 +231,7 @@ const styles = stylex.create({
 	},
 	slot: {
 		inlineSize: "100%", minBlockSize: { default: 40, [COARSE]: 44 }, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid",
-		borderColor: { default: `color-mix(in srgb, ${color.info} 40%, ${color.line})`, [HOVER]: { default: `color-mix(in srgb, ${color.info} 40%, ${color.line})`, ":hover": color.info } },
+		borderColor: { default: tint.infoEdge, [HOVER]: { default: tint.infoEdge, ":hover": color.info } },
 		backgroundColor: color.panel, color: color.info, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, border-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
@@ -239,7 +240,7 @@ const styles = stylex.create({
 	form: { display: "grid", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, maxInlineSize: 520 },
 	formTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
-	refusal: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm },
+	refusal: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: tint.dangerWash, color: color.danger, fontSize: font.sm },
 	done: { display: "grid", justifyItems: "center", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, textAlign: "center" },
 	check: {
 		display: "grid", placeItems: "center", inlineSize: 48, blockSize: 48, borderRadius: corner.pill, color: color.accentFg, backgroundColor: color.success,

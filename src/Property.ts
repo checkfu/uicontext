@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
@@ -107,7 +108,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		// a quiet fill, no outline: a row of labels reads as text, not as a row of buttons; a tint of the
 		// ink, so it shows on a hovered or selected row too
-		backgroundColor: `color-mix(in srgb, ${color.fg} 6%, transparent)`,
+		backgroundColor: tint.fgWash,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		color: color.fg,
@@ -168,7 +169,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		// a quiet fill, no outline: a row of labels reads as text, not as a row of buttons; a tint of the
 		// ink, so it shows on a hovered or selected row too
-		backgroundColor: `color-mix(in srgb, ${color.fg} 6%, transparent)`,
+		backgroundColor: tint.fgWash,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		color: color.fg,

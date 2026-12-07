@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
@@ -41,12 +42,12 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderColor: { default: color.line, ":is([aria-pressed=true])": `color-mix(in srgb, ${color.info} 35%, transparent)` },
+		borderColor: { default: color.line, ":is([aria-pressed=true])": tint.infoEdge },
 		borderRadius: corner.pill,
 		backgroundColor: {
 			default: "transparent",
 			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover },
-			":is([aria-pressed=true])": `color-mix(in srgb, ${color.info} 10%, transparent)`,
+			":is([aria-pressed=true])": tint.infoWash,
 		},
 		color: { default: color.muted, ":is([aria-pressed=true])": color.info, ":disabled": color.faint },
 		fontFamily: "inherit",

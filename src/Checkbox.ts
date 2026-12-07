@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Checkbox: a box that is ticked, unticked, or mixed (some of the things it stands for are ticked).
@@ -69,7 +70,7 @@ const styles = stylex.create({
 	hover: {
 		boxShadow: {
 			default: "none",
-			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)` },
+			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px ${tint.fgWash}` },
 		},
 	},
 	indicator: { display: "contents" },

@@ -17,6 +17,7 @@ import { EmptyState } from "../../../States.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
@@ -95,11 +96,11 @@ const styles = stylex.create({
 	down: { color: color.danger },
 	callout: { display: "flex", alignItems: "center", gap: space.lg, flexWrap: { default: "nowrap", [narrow]: "wrap" }, padding: { default: space.xl, [narrow]: space.lg },
 		borderWidth: stroke.hairline, borderStyle: "solid", borderRadius: corner.popover,
-		borderColor: `color-mix(in srgb, ${color.danger} 30%, ${color.line})`, backgroundColor: `color-mix(in srgb, ${color.danger} 5%, ${color.panel})` },
+		borderColor: tint.dangerEdge, backgroundColor: `color-mix(in srgb, ${color.danger} 5%, ${color.panel})` },
 	calloutCalm: { borderColor: color.line, backgroundColor: color.raised },
 	calloutIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: corner.pill, color: color.danger,
-		backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)` },
-	calloutIconCalm: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
+		backgroundColor: tint.dangerSoft },
+	calloutIconCalm: { color: color.success, backgroundColor: tint.successSoft },
 	calloutText: { display: "grid", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	calloutTitle: { margin: 0, fontWeight: weight.semibold },
 	calloutHint: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },

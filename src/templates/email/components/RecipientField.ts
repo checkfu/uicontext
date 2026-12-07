@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../../Avatar.ts"
 import { sx, visuallyHidden } from "../../../Sx.ts"
+import { tint } from "../../../tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Address, Contact, parseAddresses, validEmail } from "../domain/Mail.ts"
 import { MailIcon } from "./parts.ts"
@@ -46,7 +47,7 @@ const styles = stylex.create({
 	field: { position: "relative", display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, flexGrow: 1, minWidth: 0, paddingBlock: space.xs },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, maxWidth: "100%", minWidth: 0, height: `calc(${density.control} - 8px)`, paddingInlineStart: 3, paddingInlineEnd: space.xxs,
 		borderRadius: corner.pill, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, fontSize: font.sm },
-	bad: { backgroundColor: `color-mix(in srgb, ${color.danger} 10%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 40%, transparent)`, color: color.danger },
+	bad: { backgroundColor: tint.dangerWash, boxShadow: `inset 0 0 0 1px ${tint.dangerEdge}`, color: color.danger },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, paddingInlineStart: space.xxs },
 	remove: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, padding: 0, borderWidth: 0, borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",

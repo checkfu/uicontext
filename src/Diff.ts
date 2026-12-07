@@ -8,6 +8,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, hunks, words, DiffSide } from "./domain/Diff.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
@@ -138,16 +139,16 @@ const styles = stylex.create({
 	},
 	sign: { position: "relative", textAlign: "center", userSelect: "none", verticalAlign: "top", color: color.faint },
 	code: { paddingInlineEnd: { default: space.lg, [tiny]: space.sm }, whiteSpace: "pre-wrap", overflowWrap: "anywhere", verticalAlign: "top" },
-	added: { backgroundColor: `color-mix(in srgb, ${color.success} 8%, transparent)` },
-	removed: { backgroundColor: `color-mix(in srgb, ${color.danger} 7%, transparent)` },
+	added: { backgroundColor: tint.successWash },
+	removed: { backgroundColor: tint.dangerWash },
 	addedWord: {
-		backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`,
+		backgroundColor: tint.successStrong,
 		textDecoration: "none",
 		borderRadius: `calc(${corner.tag} - 4px)`,
 		color: "inherit",
 	},
 	removedWord: {
-		backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`,
+		backgroundColor: tint.dangerStrong,
 		textDecorationLine: "line-through",
 		textDecorationColor: `color-mix(in srgb, ${color.danger} 60%, transparent)`,
 		borderRadius: `calc(${corner.tag} - 4px)`,

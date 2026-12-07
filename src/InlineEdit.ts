@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { inlineEditLabels } from "./locale/en/inlineEdit.ts"
@@ -93,7 +94,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		outline: "none",
-		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
+		boxShadow: `0 0 0 3px ${tint.focusRingStrong}`,
 	},
 	wrap: { display: "block", minInlineSize: 0, paddingInline: space.sm },
 })

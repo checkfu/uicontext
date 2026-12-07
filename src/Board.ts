@@ -20,6 +20,7 @@ import { dragSort, dragSortAttrs } from "./DragSort.ts"
 import { ToastProvider } from "./Toast.ts"
 import { boardCard, boardVars } from "./board.stylex.ts"
 import { slot } from "./Slot.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { Peek } from "./Peek.ts"
@@ -487,7 +488,7 @@ const styles = stylex.create({
 	countOver: {
 		paddingInline: space.xs,
 		borderRadius: corner.tag,
-		backgroundColor: `color-mix(in srgb, ${color.warning} 16%, transparent)`,
+		backgroundColor: tint.warningSoft,
 		color: color.fg,
 		fontWeight: weight.medium,
 	},
@@ -603,7 +604,7 @@ const styles = stylex.create({
 	cardPeeked: { boxShadow: `0 0 0 2px ${color.focusRing}` },
 	cardSelected: {
 		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+		boxShadow: `0 0 0 3px ${tint.fgWash}`,
 	},
 	// a finger resting on a card picks it up rather than selecting its text
 	cardMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },

@@ -8,6 +8,7 @@ import { Avatar } from "../../Glyph.ts"
 import { Popover, PopoverTrigger } from "../../Popover.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
+import { tint } from "../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
@@ -134,7 +135,7 @@ const styles = stylex.create({
 	},
 	list: { margin: 0, padding: 0, listStyle: "none" },
 	item: { position: "relative", display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, paddingBlock: space.md, paddingInline: space.lg, alignItems: "start" },
-	unreadItem: { backgroundColor: `color-mix(in srgb, ${color.info} 5%, transparent)` },
+	unreadItem: { backgroundColor: tint.infoWash },
 	link: {
 		display: "grid",
 		gap: space.xs,

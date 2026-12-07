@@ -8,6 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, settingsStyles, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
+import { tint } from "../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf } from "./form.ts"
@@ -64,7 +65,7 @@ const silent = () => Component.noop
 export const confirmsName = (typed: string, name: string) => typed.trim().toLowerCase() === name.trim().toLowerCase()
 
 const styles = stylex.create({
-	card: { borderColor: `color-mix(in srgb, ${color.danger} 40%, ${color.line})` },
+	card: { borderColor: tint.dangerEdge },
 	row: { display: "flex", alignItems: "center", gap: space.xl, paddingBlock: space.lg, flexWrap: "wrap" },
 	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	text: { display: "grid", gap: space.xs, flexGrow: 1, flexBasis: 260, minWidth: 0 },

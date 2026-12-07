@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
+import { tint } from "../tints.stylex.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
@@ -109,7 +110,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.fg,
 		backgroundColor: `color-mix(in srgb, ${color.fg} 5%, ${color.panel})`,
-		boxShadow: `0 0 0 4px color-mix(in srgb, ${color.fg} 8%, transparent)`,
+		boxShadow: `0 0 0 4px ${tint.fgWash}`,
 	},
 	// files over the page, not yet over the zone: the zone lights up as the place they go
 	waiting: { borderColor: color.controlLine, backgroundColor: color.raised },

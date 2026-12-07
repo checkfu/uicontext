@@ -6,6 +6,7 @@ import { ComputerControl, ComputerSource, ComputerState } from "./domain/Compute
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { ConfirmDialog } from "./Dialog.ts"
@@ -235,7 +236,7 @@ const styles = stylex.create({
 	// the person is driving: an ink ring says so at a glance
 	windowPerson: {
 		borderColor: color.fg,
-		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 10%, transparent)`,
+		boxShadow: `0 0 0 3px ${tint.fgWash}`,
 	},
 	windowOffered: { borderColor: color.controlLine },
 	bar: {

@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../../src/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { tint } from "../../../../src/tints.stylex.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
@@ -22,7 +23,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	text: { margin: 0, fontSize: font.lg, lineHeight: 1.6, color: color.fg },
-	selected: { backgroundColor: `color-mix(in srgb, ${color.accent} 18%, transparent)`, borderRadius: corner.tag },
+	selected: { backgroundColor: tint.accentStrong, borderRadius: corner.tag },
 	ask: { justifySelf: "start" },
 })
 

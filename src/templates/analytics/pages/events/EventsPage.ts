@@ -12,6 +12,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
@@ -73,7 +74,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	fill: { position: "absolute", insetBlock: 3, insetInlineStart: 0, zIndex: -1, borderRadius: corner.tag, backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":is(button:hover *)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 20%, transparent)` } } },
+	fill: { position: "absolute", insetBlock: 3, insetInlineStart: 0, zIndex: -1, borderRadius: corner.tag, backgroundColor: { default: tint.accentSoft, ":is(button:hover *)": { default: null, "@media (hover: hover) and (pointer: fine)": tint.accentStrong } } },
 	share: (size: string) => ({ inlineSize: size }),
 	barValue: { fontVariantNumeric: "tabular-nums", color: color.muted },
 	recent: { listStyle: "none", margin: 0, padding: 0, display: "grid" },

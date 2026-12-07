@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { ScrollArea as KitScrollArea } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, motion } from "./tokens.stylex.ts"
 
 // ScrollArea: a box that scrolls with a thin scrollbar that matches the theme, for a sidebar, a
@@ -55,7 +56,7 @@ const styles = stylex.create({
 	thumb: {
 		flexGrow: 1,
 		borderRadius: corner.pill,
-		backgroundColor: { default: `color-mix(in srgb, ${color.fg} 28%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.fg} 44%, transparent)` } },
+		backgroundColor: { default: tint.fgStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": tint.fgEdge } },
 	},
 	thumbY: { blockSize: "var(--scroll-area-thumb-height)" },
 	thumbX: { inlineSize: "var(--scroll-area-thumb-width)" },

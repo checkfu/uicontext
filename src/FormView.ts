@@ -20,6 +20,7 @@ import {
 } from "./domain/Record.ts"
 import { Input, Select, Textarea } from "./FormControls.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
@@ -899,7 +900,7 @@ const styles = stylex.create({
 		paddingInline: space.xl,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderColor: `color-mix(in srgb, ${color.danger} 35%, ${color.line})`,
+		borderColor: tint.dangerEdge,
 		borderInlineStartWidth: 3,
 		borderInlineStartColor: color.danger,
 		borderRadius: `calc(${corner.card} - 4px)`,
@@ -922,7 +923,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textAlign: "start",
 		textDecorationLine: "underline",
-		textDecorationColor: `color-mix(in srgb, ${color.fg} 35%, transparent)`,
+		textDecorationColor: tint.fgEdge,
 		textUnderlineOffset: 3,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

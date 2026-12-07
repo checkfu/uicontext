@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FieldMessage } from "./FieldMessage.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -83,9 +84,9 @@ const styles = stylex.create({
 		boxShadow: {
 			default: "none",
 			":autofill": autofilled,
-			":focus-visible": { default: `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
-			":autofill:focus-visible": { default: `${autofilled}, 0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: autofilled },
-			':is([aria-invalid="true"]):focus-visible': { default: `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
+			":focus-visible": { default: `0 0 0 3px ${tint.focusRingStrong}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
+			":autofill:focus-visible": { default: `${autofilled}, 0 0 0 3px ${tint.focusRingStrong}`, [stylex.when.ancestor("[data-control-frame]")]: autofilled },
+			':is([aria-invalid="true"]):focus-visible': { default: `0 0 0 3px ${tint.dangerStrong}`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
 		},
 		WebkitTextFillColor: { default: null, ":autofill": color.fg },
 		transitionProperty: "border-color, box-shadow, background-color",
@@ -143,8 +144,8 @@ const styles = stylex.create({
 		overflow: "hidden",
 		boxShadow: {
 			default: "none",
-			":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
-			":has([aria-invalid='true']):focus-within": `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`,
+			":focus-within": `0 0 0 3px ${tint.focusRingStrong}`,
+			":has([aria-invalid='true']):focus-within": `0 0 0 3px ${tint.dangerStrong}`,
 		},
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,

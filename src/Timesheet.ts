@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
@@ -169,7 +170,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		paddingInline: space.xs,
 		borderRadius: `calc(${corner.tag} / 2)`,
-		backgroundColor: `color-mix(in srgb, ${color.success} 10%, transparent)`,
+		backgroundColor: tint.successWash,
 		color: color.success,
 		fontSize: font.xs,
 		fontWeight: weight.medium,

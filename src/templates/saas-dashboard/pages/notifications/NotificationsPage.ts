@@ -12,6 +12,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, motion, space, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
@@ -59,7 +60,7 @@ const styles = stylex.create({
 	row: { position: "relative", display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
-	unread: { backgroundColor: `color-mix(in srgb, ${color.accent} 5%, transparent)` },
+	unread: { backgroundColor: tint.accentWash },
 	link: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.sm, lineHeight: 1.45, outline: "none",
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.control },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 } },

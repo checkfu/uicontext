@@ -6,6 +6,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { productCardMarker } from "./productCard.stylex.ts"
 import { RatingDisplay } from "./Rating.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
 import { productCardLabels } from "./locale/en/productCard.ts"
@@ -134,7 +135,7 @@ const styles = stylex.create({
 	sale: { color: color.danger },
 	was: { color: color.faint, textDecorationLine: "line-through", fontSize: "0.9em" },
 	dots: { display: "flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs },
-	dot: { inlineSize: 12, blockSize: 12, borderRadius: "50%", boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 18%, transparent)` },
+	dot: { inlineSize: 12, blockSize: 12, borderRadius: "50%", boxShadow: `inset 0 0 0 1px ${tint.fgStrong}` },
 	low: { color: color.warning, fontSize: font.xs },
 	out: { opacity: 0.55 },
 })

@@ -7,6 +7,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Comment, CommentThread } from "./domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "./domain/Outcome.ts"
@@ -252,7 +253,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontWeight: weight.medium,
 	},
-	mentionAgent: { backgroundColor: `color-mix(in srgb, ${color.agent} 14%, transparent)`, color: color.agent },
+	mentionAgent: { backgroundColor: tint.agentSoft, color: color.agent },
 	box: {
 		display: "flex",
 		flexDirection: "column",
@@ -289,7 +290,7 @@ const styles = stylex.create({
 		fieldSizing: "content",
 		maxHeight: 240,
 		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: { default: "none", ":focus": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: "none", ":focus": `0 0 0 3px ${tint.fgWash}` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -406,7 +407,7 @@ const styles = stylex.create({
 		padding: space.sm,
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 7%, ${color.panel})`,
-		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 30%, ${color.line})`,
+		boxShadow: `inset 0 0 0 1px ${tint.dangerEdge}`,
 	},
 	refusalText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 160 },
 	refusalBody: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

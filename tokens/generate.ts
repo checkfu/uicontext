@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import {
-	type Pair, primitive, reducedMotion, type RoleGroups, roles, roleValues, semantic, themeAliases, themeMeta, themeNames, themes,
+	type Pair, primitive, reducedMotion, type RoleGroups, roles, roleValues, semantic, themeAliases, tintLevels, tintRoles, themeMeta, themeNames, themes,
 	touchRoles, touchTarget, type TypeRole, typeRoles, type Typography,
 } from "./source.ts"
 
@@ -123,6 +123,31 @@ const tokensFile =
 
 writeFileSync(join(root, "src/tokens.stylex.ts"), tokensFile)
 
+// ---- Tints: color roles over transparent, as variables that read the role's ----------------------------
+
+const tints = Object.fromEntries(
+	tintRoles.flatMap((role) => Object.entries(tintLevels).map(([level, percent]) => [`${role}${capital(level)}`, { role, percent }] as const)),
+)
+const tintSource = ({ role, percent }: { readonly role: string; readonly percent: number }) =>
+	`\`color-mix(in srgb, \${color.${role}} ${percent}%, transparent)\``
+const tintBody = Object.entries(tints).map(([k, v]) => `\t${k}: ${tintSource(v)},`).join("\n")
+
+writeFileSync(
+	join(root, "src/tints.stylex.ts"),
+	header +
+		`import * as stylex from "@stylexjs/stylex"
+import { color } from "./tokens.stylex.ts"
+
+// A color role over whatever is behind it: \`tint.dangerWash\` for a row, \`dangerSoft\` for a fill,
+// \`dangerStrong\` for a selected chip or a focus halo, \`dangerEdge\` for a border. A theme that sets
+// colors sets these again beside them, so they read its roles.
+
+export const tint = stylex.defineVars({
+${tintBody}
+})
+`,
+)
+
 // ---- Plain values: the default colors as data, for code that checks or derives colors at runtime ----
 
 const pairsOf = (values: Record<string, string | Pair>) =>
@@ -146,6 +171,11 @@ export interface ColorPair {
 export const colorValues = {
 ${pairsOf(semantic.color)}
 } as const satisfies Record<string, ColorPair>
+
+/** Each tint in tints.stylex.ts: the color role it mixes over transparent, and how much of it. */
+export const tintValues = {
+${Object.entries(tints).map(([k, v]) => `\t${k}: { role: ${lit(v.role)}, percent: ${v.percent} },`).join("\n")}
+} as const
 `,
 )
 
@@ -252,6 +282,7 @@ const themeFile =
 	header +
 	`import * as stylex from "@stylexjs/stylex"
 import { ${themedGroups.join(", ")} } from "./tokens.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
@@ -272,12 +303,14 @@ export const scheme = stylex.create({
 			const parts = Object.entries(groups).map(([group, entries]) =>
 				`export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
 			)
+			// a theme that sets colors sets the tints beside them, so they mix its roles, not the page's
+			if ("color" in groups) parts.push(`export const ${name}Tint = stylex.createTheme(tint, {\n${tintBody}\n})`)
 			return [
 				`// ${theme.label}: starts ${theme.scheme === "system" ? "in the system scheme" : theme.scheme}`,
 				...parts,
 				`export const ${name}Scheme = scheme.${theme.scheme}`,
 				`/** Every group ${theme.label} sets. */`,
-				`export const ${name} = [${Object.keys(groups).map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
+				`export const ${name} = [${[...Object.keys(groups), ...("color" in groups ? ["tint"] : [])].map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
 				"",
 			].join("\n")
 		})
@@ -287,7 +320,7 @@ export const scheme = stylex.create({
 ` +
 	Object.entries(themeAliases)
 		.flatMap(([alias, target]) => [
-			...Object.keys(allThemeGroups[target]!).map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
+			...[...Object.keys(allThemeGroups[target]!), ...("color" in allThemeGroups[target]! ? ["tint"] : [])].map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
 			`export const ${alias}Scheme = ${target}Scheme`,
 		])
 		.join("\n") +

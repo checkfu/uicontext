@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { evalCompareLabels } from "./locale/en/evalCompare.ts"
@@ -217,8 +218,8 @@ const styles = stylex.create({
 	outputHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	outputName: { fontWeight: weight.semibold, color: color.fg },
 	badge: { display: "inline-flex", alignItems: "center", gap: 4, paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold },
-	pass: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
-	fail: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 6%, transparent)` },
+	pass: { color: color.success, backgroundColor: tint.successSoft },
+	fail: { color: color.danger, backgroundColor: tint.dangerWash },
 	metric: { fontVariantNumeric: "tabular-nums" },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	reason: { margin: 0, fontSize: font.xs, color: color.danger },

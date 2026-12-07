@@ -6,6 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { type Style, sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
 import { callLabels } from "./locale/en/call.ts"
@@ -103,7 +104,7 @@ const pseudo = stylex.create({
 			position: "absolute",
 			inset: 0,
 			borderRadius: "inherit",
-			boxShadow: `0 0 0 4px color-mix(in srgb, ${color.success} 45%, transparent)`,
+			boxShadow: `0 0 0 4px ${tint.successEdge}`,
 			pointerEvents: "none",
 			opacity: 0,
 			animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },

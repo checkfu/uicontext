@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
@@ -69,7 +70,7 @@ const styles = stylex.create({
 		inlineSize: 22,
 		blockSize: 22,
 		borderRadius: corner.tag,
-		backgroundColor: `color-mix(in srgb, ${color.success} 14%, transparent)`,
+		backgroundColor: tint.successSoft,
 		color: color.success,
 	},
 	merged: { backgroundColor: `color-mix(in srgb, ${color.done} 14%, transparent)`, color: color.done },
@@ -89,7 +90,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	behind: { color: color.muted, backgroundColor: color.raised },
-	conflicts: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)` },
+	conflicts: { color: color.warning, backgroundColor: tint.warningSoft },
 	chipButton: { marginInlineStart: space.xs },
 	checks: { gap: space.xs },
 	popover: { inlineSize: "min(26rem, calc(100vw - 24px))", maxWidth: "min(26rem, calc(100vw - 24px))", maxHeight: "min(70dvh, 560px)", padding: space.lg },

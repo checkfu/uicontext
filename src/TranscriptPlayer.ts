@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -304,7 +305,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: 2, minInlineSize: 0 },
 	speaker: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.fg },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, overflowWrap: "anywhere" },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.warning} 35%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
+	mark: { backgroundColor: tint.warningEdge, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
 	audio: { display: "none" },
 })
 

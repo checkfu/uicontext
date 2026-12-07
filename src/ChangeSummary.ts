@@ -6,6 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { formatCount, formatNumber, middleTruncate } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -138,9 +139,9 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		color: color.success,
-		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)`,
+		backgroundColor: tint.successSoft,
 	},
-	removed: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)` },
+	removed: { color: color.danger, backgroundColor: tint.dangerSoft },
 	unseen: { flexShrink: 0, inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.info },
 	more: {
 		display: "flex",

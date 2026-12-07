@@ -7,6 +7,7 @@ import { DatePicker } from "./DatePicker.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { TimePicker } from "./TimePicker.ts"
 import { localZoneOf, TimeZonePicker } from "./TimeZonePicker.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, space, weight } from "./tokens.stylex.ts"
 import {
 	describeZone,
@@ -64,7 +65,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontVariantNumeric: "tabular-nums",
 	},
-	warn: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 10%, transparent)` },
+	warn: { color: color.warning, backgroundColor: tint.warningWash },
 	noteIcon: { flexShrink: 0, marginTop: 2 },
 })
 

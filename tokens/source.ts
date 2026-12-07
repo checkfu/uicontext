@@ -132,6 +132,12 @@ export const semantic = {
 	space: { px: "1px", xxs: "2px", xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px", xxl: "24px" },
 } as const
 
+// Tints: a color role washed over whatever is behind it, at four strengths: a row or badge wash, a
+// soft fill, a strong fill (a selected chip, a focus halo) and an edge for borders. Each is the
+// role mixed with transparent, so it follows the role in every theme and scheme.
+export const tintRoles = ["fg", "accent", "focusRing", "danger", "warning", "caution", "info", "success", "agent"] as const
+export const tintLevels = { wash: 8, soft: 14, strong: 22, edge: 40 } as const
+
 /** Motion values for people who ask for reduced motion: no travel, no growth. */
 export const reducedMotion = { move: "0ms", press: "1", pop: "1", shift: "0px" } as const
 

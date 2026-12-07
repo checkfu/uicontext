@@ -9,6 +9,7 @@ import { Input } from "../../../../FormControls.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
+import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, density, font, motion, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
 import { count, perMonth } from "../../components/format.ts"
@@ -68,7 +69,7 @@ const styles = stylex.create({
 	text: { display: "grid", minWidth: 0 },
 	label: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.accent} 22%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
+	mark: { backgroundColor: tint.accentStrong, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
 })
 
 /** The text with each match of the query marked. */

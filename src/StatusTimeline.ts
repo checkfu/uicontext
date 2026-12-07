@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // StatusTimeline: the steps something goes through, top to bottom, each with when it happened: an
@@ -68,7 +69,7 @@ const styles = stylex.create({
 		color: color.panel,
 	},
 	done: { borderColor: color.fg, backgroundColor: color.fg },
-	current: { borderColor: color.focusRing, boxShadow: `0 0 0 4px color-mix(in srgb, ${color.focusRing} 18%, transparent)` },
+	current: { borderColor: color.focusRing, boxShadow: `0 0 0 4px ${tint.focusRingStrong}` },
 	failed: { borderColor: color.danger, backgroundColor: color.danger },
 	pulse: {
 		"::after": {

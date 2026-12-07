@@ -2,6 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
+import { tint } from "../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { longDate } from "./Content.ts"
@@ -72,8 +73,8 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 	},
-	bannerOk: { borderColor: `color-mix(in srgb, ${color.success} 30%, ${color.line})`, backgroundColor: `color-mix(in srgb, ${color.success} 7%, ${color.panel})` },
-	bannerBad: { borderColor: `color-mix(in srgb, ${color.warning} 34%, ${color.line})`, backgroundColor: `color-mix(in srgb, ${color.warning} 7%, ${color.panel})` },
+	bannerOk: { borderColor: tint.successEdge, backgroundColor: `color-mix(in srgb, ${color.success} 7%, ${color.panel})` },
+	bannerBad: { borderColor: tint.warningEdge, backgroundColor: `color-mix(in srgb, ${color.warning} 7%, ${color.panel})` },
 	bannerIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: "50%", color: color.panel },
 	iconOk: { backgroundColor: color.success },
 	iconBad: { backgroundColor: color.warning },

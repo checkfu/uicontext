@@ -3,6 +3,7 @@ import { OTPField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
@@ -52,8 +53,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		boxShadow: {
 			default: "none",
-			":focus": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
-			":is([aria-invalid=true]):focus": `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`,
+			":focus": `0 0 0 3px ${tint.focusRingStrong}`,
+			":is([aria-invalid=true]):focus": `0 0 0 3px ${tint.dangerStrong}`,
 		},
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,

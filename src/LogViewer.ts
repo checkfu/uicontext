@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { logViewerLabels } from "./locale/en/logViewer.ts"
@@ -169,7 +170,7 @@ const styles = stylex.create({
 		borderInlineStartColor: "transparent",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
-	error: { borderInlineStartColor: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 7%, transparent)` },
+	error: { borderInlineStartColor: color.danger, backgroundColor: tint.dangerWash },
 	warn: { borderInlineStartColor: color.warning },
 	time: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	tag: { fontWeight: weight.semibold },
@@ -181,7 +182,7 @@ const styles = stylex.create({
 	message: { whiteSpace: "pre", color: color.fg },
 	wrap: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	debugText: { color: color.muted },
-	mark: { backgroundColor: `color-mix(in srgb, ${color.warning} 30%, transparent)`, color: "inherit" },
+	mark: { backgroundColor: tint.warningEdge, color: "inherit" },
 	note: { margin: 0, paddingBlock: space.sm, paddingInline: space.md, fontFamily: "inherit", fontSize: font.xs, color: color.muted },
 	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.md, textAlign: "center", fontSize: font.sm, color: color.muted },
 	// times, levels and messages are code: they read left to right in any page

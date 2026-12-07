@@ -1,5 +1,5 @@
 import type { ThemeValues } from "../../../src/themeValues.ts"
-import { type Pair, roleValues, semantic, touchRoles, touchTarget, typeRoles } from "../../../tokens/source.ts"
+import { type Pair, roleValues, semantic, tintLevels, tintRoles, touchRoles, touchTarget, typeRoles } from "../../../tokens/source.ts"
 import { chartDefaults, cssValues, flatTypography, roleGroupNames, type Tokens } from "./derive.ts"
 import { fonts, type ThemeSpec } from "./spec.ts"
 
@@ -54,6 +54,7 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 			"export const theme = [] as const",
 			"",
 		].join("\n")
+	const tinted = changed.includes("color")
 	const lines = [
 		"// A UiContext theme. Open it in the editor:",
 		`//   ${link}`,
@@ -66,6 +67,7 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 		...(changed.some((g) => !chartGroups.includes(g)) ? [`import { ${changed.filter((g) => !chartGroups.includes(g)).join(", ")} } from "./tokens.stylex.ts"`] : []),
 		// the chart palette lives with the charts: drop it if the app has none
 		...(changed.some((g) => chartGroups.includes(g)) ? [`import { chart, series } from "./charts/chart.stylex.ts"`] : []),
+		...(tinted ? [`import { tint } from "./tints.stylex.ts"`] : []),
 		"",
 		...changed.flatMap((g) => [
 			`export const theme${capital(g)} = stylex.createTheme(${g}, {`,
@@ -74,8 +76,17 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 			"})",
 			"",
 		]),
+		// the tints mix the color roles: set beside the colors, they read this theme's
+		...(tinted
+			? [
+				"export const themeTint = stylex.createTheme(tint, {",
+				...tintRoles.flatMap((role) => Object.entries(tintLevels).map(([level, percent]) => `\t${role}${capital(level)}: \`color-mix(in srgb, \${color.${role}} ${percent}%, transparent)\`,`)),
+				"})",
+				"",
+			]
+			: []),
 		"/** Every group the theme sets, for `sx(...theme)` or `stylex.props(...theme)`. */",
-		`export const theme = [${changed.map((g) => `theme${capital(g)}`).join(", ")}] as const`,
+		`export const theme = [${[...changed, ...(tinted ? ["tint" as const] : [])].map((g) => `theme${capital(g)}`).join(", ")}] as const`,
 		"",
 	]
 	return lines.join("\n")

@@ -2,6 +2,7 @@ import { Mount } from "effect/ui"
 import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
+import { tint } from "./tints.stylex.ts"
 import { color, corner } from "./tokens.stylex.ts"
 import {
 	backspaceAtStart,
@@ -188,18 +189,18 @@ const styles = stylex.create({
 	held: {
 		position: "absolute",
 		borderRadius: `calc(${corner.tag} - 4px)`,
-		backgroundColor: `color-mix(in srgb, ${color.accent} 20%, transparent)`,
+		backgroundColor: tint.accentStrong,
 		pointerEvents: "none",
 	},
 	// text someone commented on: a warm underline, stronger while its thread is open
 	comment: {
 		position: "absolute",
-		backgroundColor: `color-mix(in srgb, ${color.caution} 16%, transparent)`,
+		backgroundColor: tint.cautionSoft,
 		boxShadow: `inset 0 -2px 0 color-mix(in srgb, ${color.caution} 60%, transparent)`,
 		pointerEvents: "none",
 	},
 	commentActive: {
-		backgroundColor: `color-mix(in srgb, ${color.caution} 30%, transparent)`,
+		backgroundColor: tint.cautionEdge,
 		boxShadow: `inset 0 -2px 0 ${color.caution}`,
 	},
 })

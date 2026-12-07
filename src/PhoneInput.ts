@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
+import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { phoneInputLabels } from "./locale/en/phoneInput.ts"
@@ -235,7 +236,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		fontVariantNumeric: "tabular-nums",
-		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
+		boxShadow: { default: "none", ":focus-within": `0 0 0 3px ${tint.focusRingStrong}` },
 		zIndex: { default: null, ":focus-within": 1 },
 		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
