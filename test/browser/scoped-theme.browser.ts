@@ -18,11 +18,14 @@ const Host = Html.component({
 	name: "ScopedThemeHost",
 	props: Schema.Struct({ ink: Schema.Boolean, sidebarWidth: Schema.optional(Schema.Number) }),
 	model: Schema.Struct({}),
+	message: Schema.Never,
 }).make({
 	init: () => ({}),
+	update: {},
 	view: (h) =>
 		h.div.attrs(sx(violet, roomy, h.props.ink && inkPrimary)).attr("style", "height: 100%").children(
 			AppShell(h, {
+				onEmit: () => undefined,
 				props: { label: "Workspace", ...(h.props.sidebarWidth === undefined ? {} : { sidebarWidth: h.props.sidebarWidth }) },
 				slots: { sidebar: h.p.children("Inbox"), main: Button(h, { tone: "primary" }).attr("data-primary", "").children("Save") },
 			}),
