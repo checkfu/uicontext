@@ -21,7 +21,7 @@ Pin `effect`, which includes Effect UI, in your root `package.json`. Bun needs t
 ```json
 {
   "overrides": {
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   }
 }
 ```

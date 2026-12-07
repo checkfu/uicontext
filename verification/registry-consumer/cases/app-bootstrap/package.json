@@ -8,6 +8,6 @@
     "typescript": "7.0.2"
   },
   "overrides": {
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   }
 }
