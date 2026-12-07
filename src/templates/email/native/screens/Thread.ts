@@ -3,6 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { only } from "../../../../Emit.ts"
 import { Button } from "../../../../native/Button.ts"
 import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { Menu } from "../../../../native/Menu.ts"
@@ -227,7 +228,7 @@ export const ThreadScreen = Native.component({
 								{ _tag: "Item", value: "forward", label: "Forward" },
 							],
 						},
-						onEmit: { RequestedPick: ({ value }) => ThreadMessage.PickedMore({ value }) },
+						onEmit: only({ RequestedPick: ({ value }) => ThreadMessage.PickedMore({ value }) }),
 					}),
 				),
 				Button(h, { label: "Reply", icon: Icon(h, "send", 16), onPress: ThreadMessage.PressedReply({ mode: "reply" }), testID: "thread-reply" }),
@@ -244,8 +245,8 @@ export const ThreadScreen = Native.component({
 					onChange: (labels) => ThreadMessage.ChangedLabels({ labels }),
 				})],
 				footer: [
-					Button(h, { key: "cancel", label: "Cancel", emphasis: "ghost", onPress: ThreadMessage.ClosedLabels() }),
-					Button(h, { key: "save", label: "Save", tone: "accent", onPress: ThreadMessage.PressedSaveLabels() }),
+					Button(h, { label: "Cancel", emphasis: "ghost", onPress: ThreadMessage.ClosedLabels() }).key("cancel"),
+					Button(h, { label: "Save", tone: "accent", onPress: ThreadMessage.PressedSaveLabels() }).key("save"),
 				],
 			}),
 			model.replying !== null && Compose(h, {
