@@ -5,6 +5,7 @@ import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
+import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
@@ -51,13 +52,6 @@ const styles = themed((t) => ({
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	doing: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	event: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
-	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
-	cardTitle: { ...t.type.cardTitle, color: t.color.fg },
-	field: { gap: 2 },
-	label: { ...t.type.meta, color: t.color.muted },
-	value: { ...t.type.body, color: t.color.fg },
-	choices: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-	answered: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.medium },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md },
 	loading: { padding: t.space.xl },
@@ -131,29 +125,18 @@ export const BotScreen = Native.component({
 				case "Event":
 					return h.view.key(e.id).children(h.text.style(s.event).children(`${e.text}${e.subject === undefined ? "" : ` ${e.subject}`}`))
 				case "Action": {
-					const busy = model.answering.includes(e.id)
 					const refused = model.refused[e.id]
-					const state = e.state
-					return h.view.key(e.id).style(s.card).prop("testID", `action-${e.id}`).children(
-						h.text.style(s.from).children(`${nameOf(e.from)} asks · ${when(e.at)}`),
-						h.text.style(s.cardTitle).prop("role", "heading").children(e.title),
-						...e.fields.map((f) => h.view.key(f.label).style(s.field).children(
-							h.text.style(s.label).children(f.label),
-							h.text.style(s.value).prop("numberOfLines", f.kind === "long" ? 8 : 3).children(f.value),
-						)),
-						state._tag === "Pending"
-							? h.view.style(s.choices).children(e.choices.map((c) => h.view.key(c.id).children(Button(h, {
-								label: c.label, size: "sm", disabled: busy,
-								...(c.primary === true ? { tone: "primary" as const } : { emphasis: "outline" as const }),
-								onPress: BotScreenMessage.PressedChoice({ entry: e.id, choice: c.id }),
-							}))))
-							: h.text.style(s.answered).prop("accessibilityLiveRegion", "polite").children(
-								state._tag === "Answered"
-									? `${(() => { const c = e.choices.find((x) => x.id === state.choice); return c?.answered ?? c?.label ?? state.choice })()} · ${state.actor.name}`
-									: state._tag === "Expired" ? "Expired" : state.reason,
-							),
-						refused !== undefined && h.text.style({ ...s.error, paddingHorizontal: 0 }).prop("accessibilityLiveRegion", "polite").children(refused),
-					)
+					return h.view.key(e.id).children(Approval(h, {
+						key: e.id,
+						props: {
+							id: e.id, title: e.title, fields: e.fields, digest: e.id, choices: e.choices,
+							actor: { id: e.from, name: nameOf(e.from), kind: "agent" },
+							...(e.tool === undefined ? {} : { tool: e.tool }),
+							can: ["answer"], state: e.state, timeZone,
+							outcome: model.answering.includes(e.id) ? { _tag: "Pending", request: e.id } : refused === undefined ? null : { _tag: "Refused", request: e.id, reason: refused },
+						},
+						onEmit: only({ RequestedPick: ({ choice }) => BotScreenMessage.PressedChoice({ entry: e.id, choice }) }),
+					}))
 				}
 			}
 		}

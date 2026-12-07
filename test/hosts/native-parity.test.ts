@@ -89,6 +89,8 @@ describe("native parity", () => {
 				panel: /\bpanelOf\(props\)/u,
 				titleEditable: /\blockedReason\(props\b/u,
 				readOnly: /\blockedReason\(props\b/u,
+				// an approval's answer in flight, or refused, is its core's rule
+				outcome: /\b(?:sending|refusalOf)\(props\)/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])

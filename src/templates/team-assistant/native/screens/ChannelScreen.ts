@@ -5,7 +5,9 @@ import { Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ChannelMessage } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
+import { Outcome } from "../../../../domain/Outcome.ts"
 import { only } from "../../../../Emit.ts"
+import { Approval } from "../../../../native/Approval.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -16,7 +18,6 @@ import { GetThread } from "../../queries/GetThread.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { TeamAssistantRoute } from "../../routes.ts"
 import { Team } from "../../services/Team.ts"
-import { ApprovalCard } from "../ApprovalCard.ts"
 import { AnswerApproval, DismissMessage, PostMessage, PostReply } from "../commands.ts"
 import { Loaded } from "../Loaded.ts"
 import { MessageRow } from "../MessageRow.ts"
@@ -35,9 +36,9 @@ export const ChannelScreenMessage = UiSchema.TaggedEnum({
 	FailedPost: { id: Schema.String, reason: Schema.String },
 	PressedThread: { id: Schema.String },
 	PressedDismiss: { message: Schema.String },
-	PickedApproval: { message: Schema.String, digest: Schema.String, choice: Schema.String },
+	PickedApproval: { approval: Schema.String, message: Schema.String, digest: Schema.String, choice: Schema.String },
 	Answered: {},
-	FailedAnswer: { reason: Schema.String },
+	FailedAnswer: { approval: Schema.String, reason: Schema.String },
 	PressedRetry: {},
 })
 
@@ -63,7 +64,8 @@ const ChannelScreenModel = Schema.Struct({
 	/** Scout's answer while it writes */
 	working: Schema.NullOr(Working),
 	dismissed: Schema.Array(Schema.String),
-	answering: Schema.Boolean,
+	/** the reader's answer to an approval: on its way, or refused */
+	answer: Schema.NullOr(Outcome),
 	error: Schema.NullOr(Schema.String),
 	/** numbers this screen's new messages, with the channel's `next` */
 	sent: Schema.Number,
@@ -97,7 +99,7 @@ export const ChannelScreen = Native.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], working: null, dismissed: [], answering: false, error: null, sent: 0 }),
+	init: () => ({ posts: [], working: null, dismissed: [], answer: null, error: null, sent: 0 }),
 	update: {
 		Sent: ($, { text, mentions }) => {
 			const body = text.trim()
@@ -134,18 +136,18 @@ export const ChannelScreen = Native.component({
 		PressedThread: ($, { id }) =>
 			$.run(Router.push(TeamAssistantRoute, TeamAssistantRoute.Thread({ params: { channel: $.props.channel, thread: id } })).pipe(Command.asNoop)),
 		PressedDismiss: ($, { message }) => $.evolve({ dismissed: (all) => [...all, message] }).run(DismissMessage.make({ message }).pipe(Command.asNoop)),
-		PickedApproval: ($, { message, digest, choice }) => {
-			if ($.model.answering || !AsyncResult.isSuccess($.queries.detail)) return $.model
+		PickedApproval: ($, { approval, message, digest, choice }) => {
+			if ($.model.answer?._tag === "Pending" || !AsyncResult.isSuccess($.queries.detail)) return $.model
 			const id = `${$.props.channel}-${$.queries.detail.value.next}-${$.model.sent}`
-			return $.evolve({ answering: true, error: null, sent: (n) => n + 1 }).run(
+			return $.evolve({ answer: { _tag: "Pending", request: approval } satisfies Outcome, sent: (n) => n + 1 }).run(
 				AnswerApproval.make({ message, digest, choice, id, at: $.props.now }).pipe(Command.match({
 					onSuccess: () => ChannelScreenMessage.Answered(),
-					onFailure: (e) => ChannelScreenMessage.FailedAnswer({ reason: e.reason }),
+					onFailure: (e) => ChannelScreenMessage.FailedAnswer({ approval, reason: e.reason }),
 				})),
 			)
 		},
-		Answered: ($) => $.evolve({ answering: false }),
-		FailedAnswer: ($, { reason }) => $.evolve({ answering: false, error: reason }),
+		Answered: ($) => $.evolve({ answer: null }),
+		FailedAnswer: ($, { approval, reason }) => $.evolve({ answer: { _tag: "Refused", request: approval, reason } satisfies Outcome }),
 		PressedRetry: ($) => $.run(ReloadTeam.make()),
 	},
 	view: (h, model) => {
@@ -166,11 +168,11 @@ export const ChannelScreen = Native.component({
 				onDismiss: (message: string) => ChannelScreenMessage.PressedDismiss({ message }),
 				extra: (m: ChannelMessage) => {
 					const approval = approvals.find((a) => a.message === m.id)
-					return approval === undefined ? undefined : ApprovalCard(h, {
-						approval,
-						answering: model.answering,
-						onPick: (choice) => ChannelScreenMessage.PickedApproval({ message: approval.message, digest: approval.digest, choice }),
-					})
+					return approval === undefined ? undefined : h.view.key(approval.id).children(Approval(h, {
+						key: approval.id,
+						props: { ...approval, actor: { ...scout, name: scoutName }, can: ["answer"], outcome: model.answer },
+						onEmit: only({ RequestedPick: ({ choice }) => ChannelScreenMessage.PickedApproval({ approval: approval.id, message: approval.message, digest: approval.digest, choice }) }),
+					}))
 				},
 				...(thread === null ? { onOpenThread: (message: string) => ChannelScreenMessage.PressedThread({ id: message }) } : {}),
 			}

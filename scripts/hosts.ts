@@ -230,6 +230,18 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ActivityInboxProps",
 		skips: { native: { agentId: "agents reach the browser's inbox; a phone has no agent transport yet" } },
 	},
+	approval: {
+		title: "Approval",
+		core: "src/Approval.core.ts",
+		views: { native: ["src/native/Approval.ts"] },
+		props: "ApprovalProps",
+		skips: {
+			native: {
+				digest: "agents answer by digest in the browser; a phone has no agent transport yet",
+				mac: "a phone has no hardware keyboard, so no keycaps",
+			},
+		},
+	},
 	"tree-view": { title: "Tree View", core: "src/TreeView.core.ts", views: { native: ["src/native/TreeView.ts"] }, props: "TreeViewProps" },
 	"search-list": {
 		title: "Search List",

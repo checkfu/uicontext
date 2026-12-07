@@ -1,19 +1,28 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Actor } from "./domain/Actor.ts"
-import { Outcome } from "./domain/Outcome.ts"
-import { Can } from "./domain/Permission.ts"
 import { formatTime } from "./domain/Time.ts"
-import { ApprovalChoice, ApprovalField, ApprovalState, dismissChoice, primaryChoice } from "./domain/Approval.ts"
+import {
+	type ApprovalChoice,
+	ApprovalLogic,
+	ApprovalMessage,
+	type ApprovalModel,
+	type ApprovalProps,
+	answerable,
+	answeredLabel,
+	dismissChoice,
+	orderedChoices,
+	primaryChoice,
+	refusalOf,
+	sending,
+} from "./Approval.core.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { approvalLabels } from "./locale/en/approval.ts"
 
 const { t } = labels(approvalLabels)
@@ -28,17 +37,18 @@ const { t } = labels(approvalLabels)
 // the main one is solid. While the card has focus, Escape picks the dismissing choice and ⌘↵ (Ctrl+↵)
 // the main one, as the keycaps inside the buttons say.
 
-export { ApprovalChoice, ApprovalField, ApprovalState, dismissChoice, primaryChoice }
+export {
+	ApprovalChoice,
+	ApprovalEvents,
+	ApprovalField,
+	ApprovalProps,
+	ApprovalState,
+	dismissChoice,
+	primaryChoice,
+} from "./Approval.core.ts"
 
-const ApprovalMessage = UiSchema.TaggedEnum({
-	ClickedChoice: { choice: Schema.String },
-	PressedShortcut: { key: Schema.Literals(["escape", "mod+enter"]) },
-})
-
-export const ApprovalEvents = UiSchema.TaggedEnum({
-	/** the person picked one of `choices`, by its id */
-	RequestedPick: { choice: Schema.String },
-})
+// What it asks and when an answer may go is ./Approval.core.ts, shared with native; this file draws
+// it in the browser and adds the keys and the agent contract.
 
 const narrow = "@container approval (max-width: 380px)"
 const styles = stylex.create({
@@ -142,24 +152,6 @@ const ToolIcon = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-type ApprovalProps = {
-	readonly id: string
-	readonly title: string
-	readonly digest: string
-	readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string }>
-	readonly fields: ReadonlyArray<{ readonly label: string; readonly value: string }>
-	readonly can: ReadonlyArray<"answer">
-	readonly state: typeof ApprovalState.Type
-	readonly outcome?: Outcome | null | undefined
-}
-
-/** The answer is on its way: the app passed a pending outcome for this approval's id. */
-const sending = (props: ApprovalProps) => props.outcome?._tag === "Pending" && props.outcome.request === props.id
-/** The app couldn't take the answer: why, to show under the buttons. */
-const refusalOf = (props: ApprovalProps) =>
-	props.outcome?._tag === "Refused" && props.outcome.request === props.id && props.state._tag === "Pending" ? props.outcome.reason : null
-const answerable = (props: ApprovalProps) => props.can.includes("answer") && props.state._tag === "Pending" && !sending(props)
-
 /**
  * Agents may answer an approval only where the app's allow list says so, and always by naming the
  * action's digest, so an answer can't land on a different action than the one they read.
@@ -168,7 +160,7 @@ const ApprovalAgent = Agent.contract({
 	component: "Approval",
 	message: ApprovalMessage,
 	id: (props: ApprovalProps) => `approval:${props.id}`,
-	label: (_model: { readonly chosen: string | null }, props) => props.title,
+	label: (_model: ApprovalModel, props: ApprovalProps) => props.title,
 	snapshot: {
 		schema: Schema.Struct({
 			title: Schema.String,
@@ -202,64 +194,8 @@ const ApprovalAgent = Agent.contract({
 	},
 })
 
-export const Approval = Html.component({
-	name: "Approval",
-	props: Schema.Struct({
-		/** identifies the request, for agents and for the outcome */
-		id: Schema.String,
-		/** what will happen, as a sentence: "Send this email to finance@example.com" */
-		title: Schema.String,
-		/** the exact action: where, to whom, with what content */
-		fields: Schema.Array(ApprovalField),
-		/** identifies this exact action (operation, target, payload); an answer applies only to it */
-		digest: Schema.String,
-		/** who asked: the agent (or person) that wants to take the action */
-		actor: Actor,
-		/** the tool it would call, shown small under the title: "issues.update" */
-		tool: Schema.optional(Schema.String),
-		/** the answers to offer, such as Allow once and Deny; one may be primary */
-		choices: Schema.Array(ApprovalChoice),
-		/** "answer" when this person may answer; without it, `whoMayAnswer` says who can */
-		can: Can(["answer"]),
-		/** shown to people who can't answer: "Only workspace admins can approve this." */
-		whoMayAnswer: Schema.optional(Schema.String),
-		/** already formatted: "Expires in 30 minutes" */
-		expires: Schema.optional(Schema.String),
-		/** whether the request is pending, answered (with the choice and who made it), expired or retired */
-		state: ApprovalState,
-		/** ⌘ on a Mac, Ctrl elsewhere, for the keycaps; true by default */
-		mac: Schema.optional(Schema.Boolean),
-		/** formats the answer's ISO time; the reader's own when left out */
-		locale: Schema.optional(Schema.String),
-		/** the time zone for the answer's time; the reader's own when left out */
-		timeZone: Schema.optional(Schema.String),
-		/**
-		 * The app's answer to `RequestedPick`, by this approval's `id`. Pending holds the buttons while the answer
-		 * travels; Refused shows the reason and lets the person answer again. Accepted needs nothing:
-		 * pass the new `state`.
-		 */
-		outcome: Schema.optional(Schema.NullOr(Outcome)),
-	}),
-	/** the choice last sent, to mark while it travels */
-	model: Schema.Struct({ chosen: Schema.NullOr(Schema.String) }),
-	message: ApprovalMessage,
-	events: ApprovalEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ chosen: null }),
+export const Approval = Html.component(ApprovalLogic).make({
 	subscriptions: ($) => [ApprovalAgent($)],
-	update: {
-		// a second press while the first answer travels does nothing
-		ClickedChoice: ($, { choice }) =>
-			answerable($.props) && $.props.choices.some((c) => c.id === choice)
-				? $.evolve({ chosen: choice }).emit(ApprovalEvents.RequestedPick({ choice }))
-				: $.model,
-		PressedShortcut: ($, { key }) => {
-			if (!answerable($.props)) return $.model
-			const choice = key === "escape" ? dismissChoice($.props.choices) : primaryChoice($.props.choices)
-			return choice === undefined ? $.model : $.evolve({ chosen: choice.id }).emit(ApprovalEvents.RequestedPick({ choice: choice.id }))
-		},
-	},
 	view: (h, model) => {
 		const { title, fields, actor, choices, whoMayAnswer, expires, state } = h.props
 		const canAnswer = h.props.can.includes("answer")
@@ -267,28 +203,25 @@ export const Approval = Html.component({
 		const busy = sending(h.props)
 		const refusal = refusalOf(h.props)
 		// while an answer travels the buttons stay, held, so nothing jumps
-		const answerable = pending && canAnswer
+		const showButtons = pending && canAnswer
 		const primary = primaryChoice(choices)
 		const dismiss = dismissChoice(choices)
 		const mac = h.props.mac ?? true
 		const modEnter = mac ? "Meta+Enter" : "Control+Enter"
-		const answeredLabel =
-			state._tag === "Answered"
-				? (choices.find((c) => c.id === state.choice)?.answered ?? choices.find((c) => c.id === state.choice)?.label ?? state.choice)
-				: null
+		const answered = answeredLabel(h.props)
 		const shortcutOf = (c: ApprovalChoice) => (c.id === primary?.id ? "mod+enter" : c.id === dismiss?.id ? "esc" : null)
 		const keyshortcuts = [dismiss !== undefined ? "Escape" : null, primary !== undefined ? modEnter : null].filter((k) => k !== null).join(" ")
 		return h.section
 			.attrs({
 				"aria-label": t(h, "approval.approvalTitle", { title }),
-				tabindex: answerable ? "-1" : undefined,
-				"aria-keyshortcuts": answerable && keyshortcuts !== "" ? keyshortcuts : undefined,
+				tabindex: showButtons ? "-1" : undefined,
+				"aria-keyshortcuts": showButtons && keyshortcuts !== "" ? keyshortcuts : undefined,
 				...sx(styles.card, pending && styles.pending),
 			})
 			.on(
 				"keydown",
 				({ key, meta, ctrl, composing }) =>
-					!answerable || composing
+					!showButtons || composing
 						? undefined
 						: key === "Escape" && dismiss !== undefined
 							? ApprovalMessage.PressedShortcut({ key: "escape" })
@@ -330,15 +263,15 @@ export const Approval = Html.component({
 							.attrs(sx(styles.outcome))
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, state.choice === primary?.id && styles.approved) }),
-								`${answeredLabel} · ${state.actor.name}${state.at.trim() === "" ? "" : ` · ${formatTime(state.at, h.props)}`}`,
+								`${answered} · ${state.actor.name}${state.at.trim() === "" ? "" : ` · ${formatTime(state.at, h.props)}`}`,
 							),
 					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children(t(h, "approval.expiredWithoutAnAnswer")),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 					// secondary choices first, the main one last at the right edge
-					answerable &&
+					showButtons &&
 						h.div.attrs(sx(styles.buttons)).children(
-							[...choices.filter((c) => c.primary !== true), ...choices.filter((c) => c.primary === true)].map((c) => {
+							orderedChoices(choices).map((c) => {
 								const shortcut = shortcutOf(c)
 								return h.button
 									.key(c.id)

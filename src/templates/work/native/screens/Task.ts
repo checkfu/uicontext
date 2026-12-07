@@ -5,14 +5,14 @@ import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { deliverableKind, pageCount } from "../../../../domain/Deliverable.ts"
 import { only } from "../../../../Emit.ts"
+import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { since } from "../../../shared/clock.ts"
-import type { App, Deliverable, Entry, TaskDetail } from "../../domain/Work.ts"
+import { agentName, type App, type Deliverable, type Entry, type TaskDetail } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../commands.ts"
@@ -70,9 +70,6 @@ const styles = themed((t) => ({
 	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.raised },
 	cardTitle: { ...t.type.cardTitle, color: t.color.fg },
 	cardMeta: { ...t.type.meta, color: t.color.muted },
-	field: { gap: 2 },
-	fieldLabel: { ...t.type.meta, color: t.color.faint },
-	fieldValue: { ...t.type.body, color: t.color.fg },
 	choices: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	answer: { ...t.type.meta, color: t.color.muted },
 	refusal: { ...t.type.meta, color: t.color.danger },
@@ -193,30 +190,17 @@ export const TaskScreen = Native.component({
 					)
 				}
 				case "Ask": {
-					const answered = e.state._tag === "Answered" ? e.state : undefined
-					const choice = answered === undefined ? undefined : e.choices.find((c) => c.id === answered.choice)
-					return h.view.key(e.id).style(s.card).prop("testID", `ask-${e.id}`).children(
-						h.text.style(s.cardTitle).prop("role", "heading").children(e.title),
-						...e.fields.map((f, i) => h.view.key(`f${i}`).style(s.field).children(
-							h.text.style(s.fieldLabel).children(f.label),
-							h.text.style(s.fieldValue).prop("selectable", true).prop("numberOfLines", f.kind === "long" ? 8 : 3).children(f.value),
-						)),
-						e.state._tag === "Pending"
-							? h.view.style(s.choices).children(e.choices.map((c) =>
-								h.view.key(c.id).children(Button(h, {
-									label: c.label,
-									...(c.primary === true ? { tone: "primary" as const } : { emphasis: "outline" as const }),
-									busy: c.primary === true && busy(e.id),
-									disabled: busy(e.id),
-									onPress: TaskMessage.PressedChoice({ entry: e.id, choice: c.id }),
-								})),
-							))
-							: h.text.style(s.answer).prop("accessibilityLiveRegion", "polite").children(
-								answered !== undefined ? `${choice?.answered ?? choice?.label ?? answered.choice} · ${answered.actor.name} · ${since(answered.at, h.props.now)}`
-								: e.state._tag === "Expired" ? "Expired" : e.state._tag === "Retired" ? e.state.reason : "",
-							),
-						refusal(e.id),
-					)
+					const reason = model.answering[e.id]
+					return h.view.key(e.id).children(Approval(h, {
+						key: e.id,
+						props: {
+							id: e.id, title: e.title, fields: e.fields, digest: e.id, actor: { id: "work", name: agentName, kind: "agent" }, choices: e.choices,
+							...(e.tool === undefined ? {} : { tool: e.tool }),
+							can: ["answer"], state: e.state,
+							outcome: reason === undefined ? null : reason === null ? { _tag: "Pending", request: e.id } : { _tag: "Refused", request: e.id, reason },
+						},
+						onEmit: only({ RequestedPick: ({ choice }) => TaskMessage.PressedChoice({ entry: e.id, choice }) }),
+					}))
 				}
 				case "Scheduled":
 					return h.view.key(e.id).style(s.event).prop("accessible", true).prop("accessibilityLabel", `Created scheduled task: ${e.title}, ${e.sentence}`).children(

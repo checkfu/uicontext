@@ -21,6 +21,7 @@ import type { NavSection } from "../../src/Nav.core.ts"
 import type { SwipeItem } from "../../src/SwipeList.core.ts"
 import type { TreeNode } from "../../src/TreeView.core.ts"
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
+import { Approval } from "../../src/native/Approval.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -642,4 +643,26 @@ export const demos: Readonly<Record<string, Demo>> = {
 		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
 	})),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
+	approval: padded((h) => Approval(h, {
+		props: {
+			id: "refund-1042",
+			title: "Refund order #1042",
+			digest: "refund-1042:payments.refund",
+			actor: { id: "scout", name: "Scout", kind: "agent" },
+			tool: "payments.refund",
+			fields: [
+				{ label: "Amount", value: "$84.00 to Dana Wu" },
+				{ label: "Why", value: "The parcel arrived damaged; photos are on the ticket." },
+				{ label: "Call", value: "refund(order: 1042, amount: 8400)", kind: "code" },
+			],
+			choices: [
+				{ id: "deny", label: "Deny", answered: "Denied", dismiss: true },
+				{ id: "edit", label: "Edit" },
+				{ id: "approve", label: "Approve", answered: "Approved", primary: true },
+			],
+			can: ["answer"],
+			expires: "Expires in 30 minutes",
+			state: { _tag: "Pending" },
+		},
+	})),
 }

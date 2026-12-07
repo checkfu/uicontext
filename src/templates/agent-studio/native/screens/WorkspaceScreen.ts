@@ -5,8 +5,8 @@ import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
 import type { ToolCall } from "../../../../domain/ToolCall.ts"
 import { only } from "../../../../Emit.ts"
+import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -70,8 +70,6 @@ const styles = themed((t) => ({
 	callTarget: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg, flex: 1, minWidth: 0 },
 	callFailed: { color: t.color.danger },
 	foot: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
-	command: { ...t.type.code, color: t.color.fg, backgroundColor: t.color.raised, padding: t.space.md, borderRadius: t.corner.control },
-	reason: { ...t.type.body, color: t.color.muted },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queued: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
@@ -164,14 +162,18 @@ export const WorkspaceScreen = Native.component({
 					...w.setup.map((step, i) => h.text.key(`setup-${i}`).style(s.line).children(`${step.state === "done" ? "✓" : step.state === "failed" ? "✕" : "…"} ${step.command}`)),
 				),
 				...w.turns.map(turnView),
-				gate !== null && h.view.key(`gate-${gate.id}`).prop("testID", "gate").children(Callout(h, { title: gate.title, tone: "warning" }, h.view.style(s.turn).children(
-					h.text.style(s.command).prop("selectable", true).children(gate.command),
-					h.text.style(s.reason).children(gate.reason),
-					h.view.style(s.actions).children(
-						Button(h, { label: "Approve", tone: "accent", busy: model.busy === "AnswerGate", onPress: act({ _tag: "AnswerGate", approve: true }) }),
-						Button(h, { label: "Deny", emphasis: "outline", onPress: act({ _tag: "AnswerGate", approve: false }) }),
-					),
-				))),
+				gate !== null && h.view.key(`gate-${gate.id}`).prop("testID", "gate").children(Approval(h, {
+					key: `${w.id}:${gate.id}`,
+					props: {
+						id: `${w.id}:${gate.id}`, title: gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },
+						fields: [{ label: "Command", value: gate.command, kind: "code" }, { label: "Why", value: gate.reason }],
+						digest: `${w.id}:${gate.id}:${gate.command}`,
+						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
+						can: ["answer"], state: { _tag: "Pending" },
+						outcome: model.busy === "AnswerGate" ? { _tag: "Pending", request: `${w.id}:${gate.id}` } : null,
+					},
+					onEmit: only({ RequestedPick: ({ choice }) => act({ _tag: "AnswerGate", approve: choice === "approve" }) }),
+				})),
 				...w.queued.map((text, i) => h.text.key(`q-${i}`).style(s.queued).children(`Queued: ${text}`)),
 			),
 			h.view.key("composer").style(s.composer).children(Composer(h, {
