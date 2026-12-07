@@ -1,0 +1,142 @@
+import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
+import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
+import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { Toaster } from "../../../native/Toast.ts"
+import { localeSource } from "../../../locale/key.ts"
+import { clock, sampleNow } from "../../shared/clock.ts"
+import { me, statusOf } from "../domain/Workspace.ts"
+import { GetBudget } from "../queries/GetBudget.ts"
+import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { ListModels } from "../queries/ListModels.ts"
+import { ListRepos } from "../queries/ListRepos.ts"
+import { ListWorkspaces } from "../queries/ListWorkspaces.ts"
+import { StudioRoute, workspaceRoute } from "../routes.ts"
+import { WorkspacesLive } from "../services/Workspaces.ts"
+import { ActOnWorkspace, MarkSeen, StartWorkspace } from "./commands.ts"
+import { NewWorkspace } from "./screens/NewWorkspace.ts"
+import { Usage } from "./screens/Usage.ts"
+import { WorkspaceList } from "./screens/WorkspaceList.ts"
+import { WorkspaceScreen } from "./screens/WorkspaceScreen.ts"
+
+// The agent studio on a phone: a stack of screens over the same routes, queries and service as the
+// browser's. The workspace list is the bottom screen and a workspace pushes over it; the tab bar
+// holds Workspaces and Usage. New workspace is on every screen's bar.
+
+const StudioMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(StudioRoute) },
+	Ticked: { now: Schema.String },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+	PressedNew: {},
+	ClosedNew: {},
+	CreatedWorkspace: { id: Schema.String },
+})
+
+const StudioModel = Schema.Struct({
+	stack: RouterStack.Stack(StudioRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+	/** how many times New workspace opened, while it's open: a fresh form each time */
+	creating: Schema.NullOr(Schema.Number),
+	opened: Schema.Number,
+})
+
+const push = (route: StudioRoute) => Router.push(StudioRoute, route).pipe(Command.asNoop)
+
+const topOf = (stack: RouterStack.Stack<StudioRoute>) => stack[stack.length - 1]!.route
+
+const currentLink = (route: StudioRoute): string | undefined => (route._tag === "Usage" ? "usage" : route._tag === "Workspace" ? undefined : "workspaces")
+
+const StudioShell = Native.component({
+	name: "StudioShell",
+	props: Schema.Struct({ stack: RouterStack.Stack(StudioRoute) }),
+	model: StudioModel,
+	message: StudioMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) } },
+}).make({
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
+	update: {
+		// a link from the drawer closes it as the screen changes
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(StudioRoute, stack, navigation), drawer: false }),
+		Ticked: ($, { now }) => $.evolve({ now }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		Opened: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		PressedNew: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
+		ClosedNew: ($) => $.evolve({ creating: null }),
+		CreatedWorkspace: ($, { id }) => $.evolve({ creating: null }).run(push(workspaceRoute(id))),
+	},
+	subscriptions: ({ model }) => [
+		RouterStack.subscription(StudioRoute, model.stack, (navigation) => StudioMessage.Navigated({ navigation })),
+		clock((now) => StudioMessage.Ticked({ now })),
+	],
+	view: (h, model) => {
+		const top = topOf(model.stack)
+		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
+		const waiting = workspaces.filter((w) => !w.archived && statusOf(w) === "waiting").length
+		const link = (route: StudioRoute) => StudioRoute.print(route)
+		const places: FrameSection = { items: [
+			{ id: "workspaces", label: "Workspaces", href: link(StudioRoute.Home()), icon: "branch", ...(waiting > 0 ? { count: waiting } : {}) },
+			{ id: "usage", label: "Usage", href: link(StudioRoute.Usage()), icon: "chart" },
+		] }
+		const title = top._tag === "Workspace" ? workspaces.find((w) => w.id === top.params.id)?.title ?? "Workspace" : top._tag === "Usage" ? "Usage" : "Workspaces"
+		return Toaster(h, {
+			children: [
+				AppFrame(h, {
+					app: { name: "Agent studio", mark: "A", href: link(StudioRoute.Home()) },
+					sections: [places],
+					tabBar: places.items,
+					current: currentLink(top),
+					title,
+					account: { name: me.name, meta: me.meta },
+					navigate: (href) => StudioMessage.Opened({ href }),
+					drawer: { open: model.drawer, onOpenChange: (open) => StudioMessage.ChangedDrawer({ open }) },
+					...(model.stack.length > 1 ? { back: { onPress: StudioMessage.PressedBack() } } : {}),
+					actions: Button(h, { label: "New workspace", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: StudioMessage.PressedNew(), testID: "new-workspace" }),
+					main: Stack(h, {
+						entries: model.stack,
+						screen: (s, { route }) =>
+							StudioRoute.match(route, {
+								Home: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
+								Workspace: ({ params, search }) => WorkspaceScreen(s, { key: `workspace:${params.id}`, props: { id: params.id, now: model.now, ...(search.pane === undefined ? {} : { pane: search.pane }) } }),
+								Usage: () => Usage(s, { key: "usage", props: {} }),
+								NotFound: () => WorkspaceList(s, { key: "list", props: { now: model.now } }),
+							}),
+					}),
+				}),
+				model.creating !== null && NewWorkspace(h, {
+					key: `new:${model.creating}`,
+					props: {},
+					onEmit: { Created: ({ id }) => StudioMessage.CreatedWorkspace({ id }), Closed: () => StudioMessage.ClosedNew() },
+				}),
+			],
+		})
+	},
+})
+
+const StudioNoDeps = Native.component({
+	name: "AgentStudioNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(StudioRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => StudioShell(h, { props: { stack: h.props.stack } }) }),
+})
+
+const services = Layer.mergeAll(
+	ListWorkspaces.layer, ListRepos.layer, ListModels.layer, GetWorkspace.layer, GetBudget.layer,
+	ActOnWorkspace.layer, MarkSeen.layer, StartWorkspace.layer,
+)
+
+/** The root for a native entry: the stack comes from the Router the entry provides. */
+export const AgentStudioNative = StudioNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(WorkspacesLive))))

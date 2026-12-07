@@ -55158,6 +55158,393 @@
       ]
     },
     {
+      "name": "agent-studio-native",
+      "type": "registry:item",
+      "title": "Agent studio for the native",
+      "description": "The agent studio template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/Toast.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/appFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
+        },
+        {
+          "path": "src/locale/en/pageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AppFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
+        },
+        {
+          "path": "src/native/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Composer.ts"
+        },
+        {
+          "path": "src/native/CountBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Meter.ts"
+        },
+        {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/TabBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/App.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/commands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/commands.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/main.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/NewWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/NewWorkspace.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/Usage.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/WorkspaceList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/WorkspaceList.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/screens/WorkspaceScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/screens/WorkspaceScreen.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/native/words.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/native/words.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetBudget.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetBudget.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListModels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListModels.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListRepos.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListRepos.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListWorkspaces.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListWorkspaces.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/Reload.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/routes.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/Workspaces.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/Workspaces.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/seed.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/worst.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "work-native",
       "type": "registry:item",
       "title": "Work for the native",

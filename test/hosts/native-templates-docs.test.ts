@@ -3,6 +3,8 @@ import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
+import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
+import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -98,5 +100,28 @@ describe("bot console on a phone", () => {
 				yield* play.expect(role("heading", { name: "Mae" })).toExist()
 			}),
 			{ routes: BotsRoute },
+		))
+})
+
+describe("agent studio on a phone", () => {
+	it("opens a workspace that needs you, approves its migration, and sends a follow-up", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				yield* play.expect(role("heading", { name: "Workspaces" })).toExist()
+				yield* play.fire(Locator.testId("workspace-row-audit-export"), "press", press)
+				yield* play.expect(role("heading", { name: "Export the audit log as CSV" })).toExist()
+				yield* play.expect(Locator.text("Run a database migration")).toExist()
+				yield* play.fire(role("button", { name: "Approve" }), "press", press)
+				yield* play.expect(Locator.testId("gate")).toBeAbsent()
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Add a test for an empty log" })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("Add a test for an empty log")).toExist()
+				yield* play.fire(role("radio", { name: "Checks" }), "press", press)
+				yield* play.expect(Locator.text("No pull request yet")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
+			}),
+			{ routes: StudioRoute },
 		))
 })

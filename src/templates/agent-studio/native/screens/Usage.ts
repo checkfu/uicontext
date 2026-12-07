@@ -1,0 +1,101 @@
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Meter } from "../../../../native/Meter.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { SkeletonList } from "../../../../native/Skeleton.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { chatsOf, modelName, usageOf } from "../../domain/Workspace.ts"
+import { GetBudget } from "../../queries/GetBudget.ts"
+import { ListRepos } from "../../queries/ListRepos.ts"
+import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
+import { cost, tokens } from "../words.ts"
+
+// What the agents cost, on a phone: spend against the budget, then tokens and spend by model and
+// by workspace, the costliest first.
+
+const UsageMessage = UiSchema.TaggedEnum({ PickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	content: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl },
+	total: { ...t.type.figure, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	caption: { ...t.type.meta, color: t.color.muted },
+	section: { gap: t.space.xs },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingBottom: t.space.xs },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	name: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
+	figure: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	strong: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"], minWidth: 64, textAlign: "right" },
+	loading: { padding: t.space.xl },
+} as const))
+
+export const Usage = Native.component({
+	name: "Usage",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]) }),
+	message: UsageMessage,
+	reads: { theme: themeSource },
+	queries: {
+		workspaces: { query: ListWorkspaces, args: () => ({}) },
+		repos: { query: ListRepos, args: () => ({}) },
+		budget: { query: GetBudget, args: () => ({}) },
+	},
+}).make({
+	init: () => ({ by: "cost" as const }),
+	update: { PickedSort: ($, { by }) => $.evolve({ by }) },
+	view: (h, model) => {
+		const s = styles(themeOf(h))
+		if (AsyncResult.isInitial(h.queries.workspaces)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading usage", count: 5 })))
+		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
+		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
+		const budget = AsyncResult.getOrElse(h.queries.budget, () => null)
+		const total = workspaces.reduce((sum, w) => { const u = usageOf(w); return { tokens: sum.tokens + u.tokens, cost: sum.cost + u.cost } }, { tokens: 0, cost: 0 })
+		if (total.tokens === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No usage yet", hint: "Spend shows here once an agent works." }))
+
+		const byModel = new Map<string, { tokens: number; cost: number }>()
+		for (const turn of workspaces.flatMap((w) => chatsOf(w).flatMap((c) => c.turns))) {
+			const sum = byModel.get(turn.model) ?? { tokens: 0, cost: 0 }
+			byModel.set(turn.model, { tokens: sum.tokens + turn.tokens, cost: sum.cost + turn.cost })
+		}
+		const key = model.by
+		const sorted = <A extends { readonly tokens: number; readonly cost: number }>(rows: ReadonlyArray<A>) => [...rows].sort((a, b) => b[key] - a[key])
+		const repoName = (id: string) => repos.find((r) => r.id === id)?.name ?? id
+		const line = (id: string, name: string, sub: string | null, u: { readonly tokens: number; readonly cost: number }) =>
+			h.view.key(id).style(s.row).prop("accessible", true).prop("accessibilityLabel", `${name}, ${cost(u.cost)}, ${tokens(u.tokens)} tokens`).children(
+				h.view.style({ flex: 1, minWidth: 0 }).children(
+					h.text.style(s.name).prop("numberOfLines", 1).children(name),
+					sub !== null && h.text.style(s.caption).prop("numberOfLines", 1).children(sub),
+				),
+				h.text.style(s.figure).children(tokens(u.tokens)),
+				h.text.style(s.strong).children(cost(u.cost)),
+			)
+
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			h.view.style(s.section).children(
+				h.text.style(s.total).children(cost(total.cost)),
+				h.text.style(s.caption).children(`${tokens(total.tokens)} tokens${budget === null ? "" : ` · ${budget.period}`}`),
+			),
+			budget !== null && h.view.style(s.section).children(
+				Meter(h, { label: `Budget ${budget.period}`, value: total.cost, max: budget.dollars, valueText: `${cost(total.cost)} of ${cost(budget.dollars)}`, warn: budget.dollars * 0.8, critical: budget.dollars }),
+				budget.resets !== undefined && h.text.style(s.caption).children(budget.resets),
+			),
+			SegmentedControl(h, {
+				value: key,
+				label: "Sort by",
+				options: [{ value: "cost", label: "Cost" }, { value: "tokens", label: "Tokens" }],
+				onChange: (by) => UsageMessage.PickedSort({ by: by === "tokens" ? "tokens" : "cost" }),
+			}),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("By model"),
+				...sorted([...byModel].map(([id, u]) => ({ id, ...u }))).map((u) => line(`m-${u.id}`, modelName(u.id), null, u)),
+			),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("By workspace"),
+				...sorted(workspaces.map((w) => ({ w, ...usageOf(w) }))).filter((u) => u.tokens > 0).slice(0, 12).map((u) => line(`w-${u.w.id}`, u.w.title, repoName(u.w.repo), u)),
+			),
+		)
+	},
+})
