@@ -95,6 +95,19 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"context-menu": { title: "Context Menu", views: { native: ["src/native/ContextMenu.ts"] } },
 	toast: { title: "Toast", views: { native: ["src/native/Toast.ts"] } },
 	popover: { title: "Popover", views: { native: ["src/native/Popover.ts"] } },
+	glyphs: { title: "Glyphs", views: { native: ["src/native/Glyph.ts"] } },
+	combobox: {
+		title: "Combobox",
+		core: "src/Picker.core.ts",
+		views: { native: ["src/native/Picker.ts"] },
+		props: "PickerProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's picker; a phone has no agent transport yet",
+				agent: "agents reach the browser's picker; a phone has no agent transport yet",
+			},
+		},
+	},
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
