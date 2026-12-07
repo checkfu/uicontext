@@ -10,6 +10,7 @@ import { GlyphView } from "../../../../native/Glyph.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
@@ -80,7 +81,7 @@ export const TriageScreen = Native.component({
 	name: "TrackerTriage",
 	model: TriageModel,
 	message: TriageMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: { issues: { query: ListIssues, args: () => ({}) } },
 }).make({
 	init: () => ({ handled: [], merge: null }),

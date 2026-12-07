@@ -1,14 +1,13 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
-import type * as View from "effect/ui/View"
 import { AsyncResult } from "effect/reactivity"
 import { Value } from "../../../domain/Record.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -34,7 +33,8 @@ import { TriageScreen } from "./screens/Triage.ts"
 // The issue tracker on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. A list is the bottom screen and an issue pushes over it; the tab bar holds the Inbox,
 // All issues and My issues, and the drawer triage, cycles, projects, the saved views and the teams.
-// New issue is on every screen's bar.
+// New issue is on every screen's bar. On a tablet the places sit in a sidebar, and held sideways an
+// issue, a cycle or a project opens beside the list it came from.
 
 const TrackerMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(IssueTrackerRoute) },
@@ -60,7 +60,7 @@ const TrackerModel = Schema.Struct({
 
 const push = (route: IssueTrackerRoute) => Router.push(IssueTrackerRoute, route).pipe(Command.asNoop)
 
-const topOf = (stack: RouterStack.Stack<IssueTrackerRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<IssueTrackerRoute>>) => stack[stack.length - 1]!.route
 
 /** A top-level screen, as opposed to one record's page. */
 const isPlace = (route: IssueTrackerRoute) => route._tag !== "Issue" && route._tag !== "Cycle" && route._tag !== "Project"
@@ -126,7 +126,6 @@ const NotFound = Native.component({
 })
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const TrackerShell = Native.component({
@@ -134,7 +133,7 @@ const TrackerShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(IssueTrackerRoute) }),
 	model: TrackerModel,
 	message: TrackerMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		views: { query: ListViews, args: () => ({}) },
 		issues: { query: ListIssues, args: () => ({}) },
@@ -168,7 +167,13 @@ const TrackerShell = Native.component({
 		clock((now) => TrackerMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => !isPlace(route),
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			empty: EmptyState(h, { title: "No issue open", hint: "Pick one from the list." }),
+		})
+		const top = topOf(panes.list)
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => !v.id.startsWith(MINE))
 		const link = (route: IssueTrackerRoute) => IssueTrackerRoute.print(route)
 		const unread = AsyncResult.getOrElse(h.queries.inbox, () => []).filter((n) => !n.read && (n.snoozedUntil === undefined || n.snoozedUntil <= model.now)).length
@@ -190,29 +195,27 @@ const TrackerShell = Native.component({
 		]
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: TrackerMessage.PressedOpenIssue({ id: toast.id.slice("created:".length) }) } : undefined),
-			children: [
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: "Northstar", mark: "N", href: link(IssueTrackerRoute.Issues()) },
 					sections,
 					tabBar: places.items,
-					current: currentLink(top),
+					current: currentLink(topOf(model.stack)),
 					title: titleOf(top),
 					account: { name: me.name, meta: me.meta },
 					navigate: (href) => TrackerMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => TrackerMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
+					...(panes.list.length > 1 ? { back: { onPress: TrackerMessage.PressedBack() } } : {}),
 					actions: Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-					}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
 				model.creating !== null && NewIssue(h, {
 					key: `new:${model.creating.n}`,
 					props: { values: model.creating.values },
 					onEmit: { Created: ({ id }) => TrackerMessage.CreatedIssue({ id }), Closed: () => TrackerMessage.ClosedNewIssue() },
 				}),
-			],
+			),
 		})
 	},
 })
@@ -225,7 +228,7 @@ const TrackerNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => TrackerShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TrackerShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

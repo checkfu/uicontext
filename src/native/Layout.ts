@@ -32,14 +32,18 @@ const LayoutMessage = UiSchema.TaggedEnum({ Resized: { width: Schema.Number, hei
 
 const LayoutModel = Schema.Struct({ width: Schema.Number, height: Schema.Number })
 
-const valueOf = (props: LayoutProviderProps, model: typeof LayoutModel.Type): LayoutValue => layoutFor(model.width, model.height, props.hinge ?? null)
+// a provider inside another, such as a template's inside the app's, keeps the hinge the outer one
+// was told: only the app's root hears from the device's fold
+const valueOf = (props: LayoutProviderProps, model: typeof LayoutModel.Type, outer: LayoutValue | undefined): LayoutValue =>
+	layoutFor(model.width, model.height, props.hinge ?? outer?.hinge ?? null)
 
 const LayoutOwner = Native.component({
 	name: "Layout",
 	props: LayoutProviderProps,
 	model: LayoutModel,
 	message: LayoutMessage,
-	shares: { key: LayoutKey, value: ({ props, model }) => valueOf(props, model), schema: LayoutValue },
+	reads: { outer: layoutSource },
+	shares: { key: LayoutKey, value: ({ props, model, reads }) => valueOf(props, model, reads.outer), schema: LayoutValue },
 }).make({
 	init: () => ({ width: compactLayout.width, height: compactLayout.height }),
 	update: {
@@ -47,7 +51,7 @@ const LayoutOwner = Native.component({
 		Resized: ($, { width, height }) => (width === 0 ? $.model : $.set({ width, height })),
 	},
 	subscriptions: () => [Dimensions.onChange(({ window }) => LayoutMessage.Resized({ width: window.width, height: window.height }))],
-	parts: (p, model) => valueOf(p.props, model),
+	parts: (p, model) => valueOf(p.props, model, p.reads.outer),
 })
 
 /**

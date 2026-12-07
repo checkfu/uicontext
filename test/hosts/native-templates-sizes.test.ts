@@ -21,6 +21,8 @@ import { CrmRoute } from "../../src/templates/crm/routes.ts"
 import { Crm } from "../../src/templates/crm/services/Crm.ts"
 import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
+import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
+import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
@@ -283,5 +285,39 @@ describe("automations at each size", () => {
 				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
 				yield* play.expect(role("heading", { name: "Workflows" })).toExist()
 				yield* play.expect(Locator.testId("step-weekly")).toExist()
+			})))
+})
+
+describe("issue tracker at each size", () => {
+	const firstIssue = Locator.make("first issue", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("issue-row-")).slice(0, 1))
+	const dialog = Locator.make("dialog", (root) => Locator.elements(root).filter((node) => styleOf(node)["maxWidth"] === 560))
+
+	it("on a tablet: an issue opens beside the list, and New issue is a dialog", () =>
+		at("tablet", IssueTrackerNative, IssueTrackerRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(Locator.text("No issue open")).toExist()
+				yield* play.fire(firstIssue, "press", tap)
+				yield* play.expect(Locator.testId("detail-status")).toExist()
+				yield* play.expect(role("heading", { name: "Issues" })).toExist()
+				yield* play.expect(firstIssue).toExist()
+				yield* play.fire(Locator.testId("new-issue"), "press", tap)
+				yield* play.expect(dialog).toExist()
+			})))
+
+	it("across two screens: the list on one, the issue on the other", () =>
+		at("spanned", IssueTrackerNative, IssueTrackerRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(drawerButton).toExist()
+				yield* play.fire(firstIssue, "press", tap)
+				yield* play.expect(Locator.testId("detail-status")).toExist()
+				yield* play.expect(role("heading", { name: "Issues" })).toExist()
+			})))
+
+	it("on a phone: New issue comes up from the bottom", () =>
+		at("phone", IssueTrackerNative, IssueTrackerRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(Locator.testId("new-issue"), "press", tap)
+				yield* play.expect(role("heading", { name: "New issue" })).toExist()
+				yield* play.expect(dialog).toBeAbsent()
 			})))
 })
