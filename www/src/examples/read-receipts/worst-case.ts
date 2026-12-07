@@ -33,4 +33,4 @@ export const ReadReceiptsWorstCase = <M>(h: Html.H<M>) =>
 		),
 	)
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "messaging" }
