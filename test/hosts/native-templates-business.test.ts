@@ -19,7 +19,7 @@ import { wallTime } from "../../src/dates/DateMath.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { Scheduling } from "../../src/templates/scheduling/services/Scheduling.ts"
 import { sampleClock, sampleNow } from "../../src/templates/shared/clock.ts"
-import { inStock, returnable } from "../../src/templates/storefront/domain/Shop.ts"
+import { inStock, priceRange, returnable } from "../../src/templates/storefront/domain/Shop.ts"
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { Store } from "../../src/templates/storefront/services/Store.ts"
@@ -572,6 +572,59 @@ describe("storefront on native", () => {
 				yield* play.expect(role("heading", { name: "Thanks for your order" })).toExist()
 				yield* play.fire(role("button", { name: /^Bag/u }), "press", press)
 				yield* play.expect(Locator.text("Your bag is empty")).toExist()
+			}),
+			{ routes: StoreRoute },
+		)
+	})
+
+	it("takes a discount code in the bag, says why a bad one fails, and takes it off", async () => {
+		const product = await first
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* play.fire(Locator.testId(`product-row-${product.handle}`), "press", press)
+				yield* play.fire(Locator.testId("add-to-bag"), "press", press)
+				yield* play.fire(role("button", { name: "View bag" }), "press", press)
+				yield* play.fire(Locator.testId("bag-apply"), "press", press)
+				yield* play.expect(Locator.text("Enter a code.")).toExist()
+				yield* play.fire(Locator.testId("bag-code"), "input", { value: "NOPE" })
+				yield* play.fire(Locator.testId("bag-apply"), "press", press)
+				yield* play.expect(Locator.text("That code isn’t valid.")).toExist()
+				yield* play.fire(Locator.testId("bag-code"), "input", { value: "WELCOME10" })
+				yield* play.fire(Locator.testId("bag-apply"), "press", press)
+				yield* play.expect(Locator.text("Code applied")).toExist()
+				yield* play.expect(Locator.text("Discount (WELCOME10)")).toExist()
+				yield* play.fire(Locator.testId("bag-remove-code"), "press", press)
+				yield* play.expect(Locator.testId("bag-code")).toExist()
+			}),
+			{ routes: StoreRoute },
+		)
+	})
+
+	it("searches the shop, sorts it by price, and filters to what's in stock", async () => {
+		const catalog = await Effect.gen(function* () {
+			return yield* (yield* Store).catalog
+		}).pipe(Effect.provide(Store.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+		const named = catalog.find((p) => p.title.split(" ").length > 1)!
+		const cheapest = [...catalog].sort((a, b) => priceRange(a).min - priceRange(b).min)[0]!
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(StorefrontNative, RouterStack.props(StoreRoute))
+				yield* play.fire(Locator.testId("shop-search"), "input", { value: named.title })
+				yield* play.expect(Locator.testId(`product-row-${named.handle}`)).toExist()
+				yield* play.fire(Locator.testId("shop-search"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("No products match")).toExist()
+				yield* play.fire(Locator.testId("shop-clear"), "press", press)
+				yield* play.fire(role("button", { name: /^Sort: / }), "press", press)
+				yield* play.fire(role("radio", { name: "Price, low to high" }), "press", press)
+				const rows = Locator.elements(play.root.container).filter((n) => String(n.props?.["testID"] ?? "").startsWith("product-row-"))
+				expect(rows[0]?.props?.["testID"]).toBe(`product-row-${cheapest.handle}`)
+				yield* play.fire(Locator.testId("shop-filters"), "press", press)
+				yield* play.fire(Locator.testId("filter-stock"), "change", { checked: true })
+				yield* play.fire(Locator.testId("filters-show"), "press", press)
+				yield* play.expect(role("button", { name: "Filters (1)" })).toExist()
+				const sold = catalog.find((p) => !inStock(p))
+				if (sold !== undefined) yield* play.expect(Locator.testId(`product-row-${sold.handle}`)).toBeAbsent()
 			}),
 			{ routes: StoreRoute },
 		)

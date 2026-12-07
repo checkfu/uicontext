@@ -6,16 +6,17 @@ import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { NumberInput } from "../../../../native/NumberInput.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { count, FREE_SHIPPING, itemCount, lineTotal, money, subtotalOf, variantLabel } from "../../domain/Shop.ts"
+import { count, FREE_SHIPPING, itemCount, lineTotal, money, subtotalOf, totalsOf, variantLabel } from "../../domain/Shop.ts"
 import type { CartEdit, CartLine } from "../../domain/Store.ts"
 import { GetCart } from "../../queries/GetCart.ts"
 import { StoreRoute } from "../../routes.ts"
 import { Price, Tile } from "./Bits.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
-import { EditCart } from "../../writes.ts"
+import { EditCart, SetPromo } from "../../writes.ts"
 
 // The bag on a phone: each line with its quantity and Remove, the subtotal, how far it is from free
 // shipping, and Checkout. A removed line can come back from its toast.
@@ -30,12 +31,20 @@ const BagMessage = UiSchema.TaggedEnum({
 	Saved: { variant: Schema.String },
 	Removed: { variant: Schema.String, title: Schema.String, quantity: Schema.Number, index: Schema.Number },
 	Failed: { variant: Schema.String, reason: Schema.String },
+	ChangedCode: { code: Schema.String },
+	PressedApply: {},
+	PressedRemoveCode: {},
+	SettledPromo: { applied: Schema.Boolean },
+	FailedPromo: { reason: Schema.String },
 })
 
 const BagModel = Schema.Struct({
 	/** a quantity being typed, by variant, until it's committed */
 	drafts: Schema.Record(Schema.String, Schema.NullOr(Schema.Number)),
 	error: Schema.NullOr(Schema.String),
+	code: Schema.String,
+	promoBusy: Schema.Boolean,
+	promoError: Schema.NullOr(Schema.String),
 })
 
 const styles = themed((t) => ({
@@ -53,11 +62,21 @@ const styles = themed((t) => ({
 	totalValue: { ...t.type.section, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	note: { ...t.type.meta, color: t.color.muted },
 	error: { ...t.type.meta, color: t.color.danger },
+	promo: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm },
+	grow: { flex: 1 },
+	section: { gap: t.space.xs },
+	apply: { marginTop: t.space.xl + t.space.sm },
+	applied: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
+	code: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold },
+	saving: { ...t.type.body, color: t.color.fg, fontVariant: ["tabular-nums"] },
 } as const))
 
 const edit = (variant: string, e: CartEdit, done: (cartVariant: string) => BagMessage) =>
 	EditCart.make({ edit: e }).pipe(Command.match({ onSuccess: () => done(variant), onFailure: (x) => BagMessage.Failed({ variant, reason: x.reason }) }))
 type BagMessage = typeof BagMessage.Type
+
+const promo = (code: string | null) =>
+	SetPromo.make({ code }).pipe(Command.match({ onSuccess: () => BagMessage.SettledPromo({ applied: code !== null }), onFailure: ({ reason }) => BagMessage.FailedPromo({ reason }) }))
 
 export const Bag = Native.component({
 	name: "Bag",
@@ -67,7 +86,7 @@ export const Bag = Native.component({
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { cart: { query: GetCart, args: () => ({}) } },
 }).make({
-	init: () => ({ drafts: {}, error: null }),
+	init: () => ({ drafts: {}, error: null, code: "", promoBusy: false, promoError: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
 		ChangedQuantity: ($, { variant, value }) => $.evolve({ drafts: (d) => ({ ...d, [variant]: value }) }),
@@ -92,6 +111,19 @@ export const Bag = Native.component({
 		Removed: ($, { variant, title, quantity, index }) =>
 			$.send(ToastProvider, showToast({ id: `removed:${index}:${quantity}:${variant}`, title: `Removed ${title}`, variant: "neutral" })),
 		Failed: ($, { variant, reason }) => $.evolve({ error: reason, drafts: ({ [variant]: _, ...rest }) => rest }),
+		ChangedCode: ($, { code }) => $.evolve({ code, promoError: null }),
+		PressedApply: ($) => {
+			if ($.model.promoBusy) return $.model
+			const code = $.model.code.trim()
+			if (code === "") return $.evolve({ promoError: "Enter a code." })
+			return $.evolve({ promoBusy: true, promoError: null }).run(promo(code))
+		},
+		PressedRemoveCode: ($) => ($.model.promoBusy ? $.model : $.evolve({ promoBusy: true }).run(promo(null))),
+		SettledPromo: ($, { applied }) => {
+			const next = $.evolve({ promoBusy: false, code: "" })
+			return applied ? next.send(ToastProvider, showToast({ id: "promo", title: "Code applied", variant: "success" })) : next
+		},
+		FailedPromo: ($, { reason }) => $.evolve({ promoBusy: false, promoError: reason }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -105,6 +137,8 @@ export const Bag = Native.component({
 				actions: Button(h, { label: "Shop now", onPress: BagMessage.PressedShop() }),
 			}))
 		const subtotal = subtotalOf(cart.lines)
+		const applied = cart.promo
+		const discount = applied === null || applied.problem !== null ? 0 : totalsOf(cart.lines, applied, null, null).discount
 		const line = (l: CartLine) => {
 			const label = variantLabel(l)
 			return h.view.key(l.variant).style(s.line).prop("testID", `bag-line-${l.variant}`).children(
@@ -135,6 +169,32 @@ export const Bag = Native.component({
 				h.view.style(s.total).prop("accessible", true).prop("accessibilityLabel", `Subtotal, ${count(itemCount(cart), "item")}, ${money(subtotal)}`).children(
 					h.text.style(s.totalLabel).children(`Subtotal · ${count(itemCount(cart), "item")}`),
 					h.text.style(s.totalValue).children(money(subtotal)),
+				),
+				applied === null
+					? h.view.style(s.promo).children(
+						h.view.style(s.grow).children(TextField(h, {
+							key: "promo-code",
+							label: "Discount code",
+							value: model.code,
+							autoCapitalize: "characters",
+							returnKey: "done",
+							onChange: (code) => BagMessage.ChangedCode({ code }),
+							onSubmit: BagMessage.PressedApply(),
+							...(model.promoError === null ? {} : { error: model.promoError }),
+							testID: "bag-code",
+						})),
+						h.view.style(s.apply).children(Button(h, { label: "Apply", busy: model.promoBusy, busyLabel: "Applying…", onPress: BagMessage.PressedApply(), testID: "bag-apply" })),
+					)
+					: h.view.style(s.section).children(
+						h.view.style(s.applied).children(
+							h.text.style(s.grow).children(h.text.style(s.code).children(applied.code), ` · ${applied.label}`),
+							Button(h, { label: "Remove", size: "sm", emphasis: "ghost", busy: model.promoBusy, onPress: BagMessage.PressedRemoveCode(), testID: "bag-remove-code" }),
+						),
+						applied.problem !== null && h.text.style(s.error).children(applied.problem),
+					),
+				discount > 0 && h.view.style(s.total).prop("accessible", true).prop("accessibilityLabel", `Discount, ${money(discount)} off`).children(
+					h.text.style(s.note).children(`Discount (${applied?.code ?? ""})`),
+					h.text.style(s.saving).children(`−${money(discount)}`),
 				),
 				h.text.style(s.note).children(subtotal >= FREE_SHIPPING ? "Free standard shipping in the US. Tax at checkout." : `${money(FREE_SHIPPING - subtotal)} more for free US shipping. Tax at checkout.`),
 				model.error !== null && h.text.style(s.error).prop("role", "alert").children(model.error),

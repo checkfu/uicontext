@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Select } from "../../../../FormControls.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -12,9 +12,10 @@ import { color, corner, font, space, stroke, weight, family } from "../../../../
 import { BagLines, FreeShipping, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { arrival, countries, deliveryOptions, itemCount, money, subtotalOf, totalsOf, localDay } from "../../domain/Shop.ts"
-import { Cart, CartTag } from "../../domain/Store.ts"
+import { Cart } from "../../domain/Store.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
-import { Store, StoreLive } from "../../services/Store.ts"
+import { StoreLive } from "../../services/Store.ts"
+import { SetPromo } from "../../writes.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
@@ -35,17 +36,6 @@ export const CartPageMessage = UiSchema.TaggedEnum({
 	PickedDelivery: { delivery: Schema.String },
 })
 
-export class ApplyPromo extends Command.Service<ApplyPromo>()("store/ApplyPromo", {
-	args: { code: Schema.NullOr(Schema.String) },
-	success: CartPageMessage,
-	invalidates: () => [CartTag],
-}) {
-	static readonly layer = this.toLayer(Store.useSync((store) => ({ code }) =>
-		(code === null ? store.removePromo : store.applyPromo(code)).pipe(Effect.match({
-			onSuccess: () => CartPageMessage.SucceededPromo(),
-			onFailure: ({ reason }) => CartPageMessage.FailedPromo({ reason }),
-		}))))
-}
 
 const wide = "@container (min-width: 900px)"
 const styles = stylex.create({
@@ -78,7 +68,14 @@ const CartPageModel = Schema.Struct({
 	delivery: Schema.String,
 })
 
-export const CartPageNoDeps = Html.component({
+export /** Puts the code on the bag, or takes it off, and answers once the totals have caught up. */
+const promo = (code: string | null) =>
+	SetPromo.make({ code }).pipe(
+		Command.match({ onSuccess: () => CartPageMessage.SucceededPromo(), onFailure: ({ reason }) => CartPageMessage.FailedPromo({ reason }) }),
+		Command.afterRefetch("3 seconds"),
+	)
+
+const CartPageNoDeps = Html.component({
 	name: "CartPage",
 	props: Schema.Struct({ cart: Schema.NullOr(Cart), busy: Schema.Boolean, now: Schema.String }),
 	model: CartPageModel,
@@ -95,9 +92,9 @@ export const CartPageNoDeps = Html.component({
 		SubmittedCode: ($) => {
 			if ($.model.promoBusy) return $.model
 			if ($.model.code.trim() === "") return $.evolve({ promoError: "Enter a code." })
-			return $.evolve({ promoBusy: true, promoError: null }).run(ApplyPromo.make({ code: $.model.code }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ promoBusy: true, promoError: null }).run(promo($.model.code))
 		},
-		ClickedRemoveCode: ($) => $.evolve({ promoBusy: true }).run(ApplyPromo.make({ code: null }).pipe(Command.afterRefetch("3 seconds"))),
+		ClickedRemoveCode: ($) => $.evolve({ promoBusy: true }).run(promo(null)),
 		SucceededPromo: ($) => $.evolve({ promoBusy: false, code: "" }),
 		FailedPromo: ($, { reason }) => $.evolve({ promoBusy: false, promoError: reason }),
 		PickedCountry: ($, { country }) => $.evolve({ country, delivery: "standard" }),
@@ -180,4 +177,4 @@ promo === null && h.form.attrs({ novalidate: "", "aria-labelledby": "promo-title
 	},
 })
 
-export const CartPage = CartPageNoDeps.pipe(Component.provide(ApplyPromo.layer.pipe(Layer.provide(StoreLive))))
+export const CartPage = CartPageNoDeps.pipe(Component.provide(SetPromo.layer.pipe(Layer.provide(StoreLive))))

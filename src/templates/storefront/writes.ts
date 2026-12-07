@@ -56,3 +56,13 @@ export class DeleteAddress extends Command.Service<DeleteAddress>()("store/Delet
 }) {
 	static readonly layer = this.toLayer(Store.useSync((store) => ({ id }) => store.deleteAddress(id)))
 }
+
+/** A discount code on the bag, or none to take it off. */
+export class SetPromo extends Command.Service<SetPromo>()("store/SetPromo", {
+	args: { code: Schema.NullOr(Schema.String) },
+	success: Cart,
+	error: StoreRefused,
+	invalidates: () => [CartTag],
+}) {
+	static readonly layer = this.toLayer(Store.useSync((store) => ({ code }) => (code === null ? store.removePromo : store.applyPromo(code))))
+}

@@ -17,14 +17,15 @@ import { Dot } from "../../components/Bits.ts"
 import { GridItem, GridSkeleton, ProductGrid } from "../../components/Grid.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
 import { QuickView } from "../../components/QuickView.ts"
-import { bySize, count, inCollection, inStock, offered, priceRange } from "../../domain/Shop.ts"
-import { CartEdit, type Product } from "../../domain/Store.ts"
+import { bySize, count, inCollection } from "../../domain/Shop.ts"
+import { CartEdit } from "../../domain/Store.ts"
 import { ListCatalog } from "../../queries/ListCatalog.ts"
 import { ListCollections } from "../../queries/ListCollections.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { type CollectionRoute, collectionHref, Sort, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
+import { applyFilters, boundsOf, type Filters, filtersOf, sorts } from "../../domain/Filters.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
@@ -37,62 +38,6 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 export const PAGE_SIZE = 12
 
 export { inCollection }
-
-const sorts: ReadonlyArray<{ readonly value: Sort; readonly label: string }> = [
-	{ value: "featured", label: "Featured" },
-	{ value: "newest", label: "Newest" },
-	{ value: "price-asc", label: "Price, low to high" },
-	{ value: "price-desc", label: "Price, high to low" },
-	{ value: "rating", label: "Top rated" },
-]
-
-const split = (value: string | undefined) => (value === undefined || value === "" ? [] : value.split(","))
-
-export interface Filters {
-	readonly sizes: ReadonlyArray<string>
-	readonly colors: ReadonlyArray<string>
-	readonly min: number | null
-	readonly max: number | null
-	readonly stock: boolean
-	readonly q: string
-}
-
-export const filtersOf = (search: CollectionRoute["search"]): Filters => ({
-	sizes: split(search.size), colors: split(search.color), min: search.min ?? null, max: search.max ?? null, stock: search.stock === "1", q: search.q?.trim() ?? "",
-})
-
-/** The products that pass every filter, in the chosen order. */
-export const applyFilters = (products: ReadonlyArray<Product>, f: Filters, sort: Sort) => {
-	const words = f.q.toLowerCase().split(/\s+/u).filter(Boolean)
-	const passed = products.filter((p) => {
-		const variants = offered(p).filter((v) =>
-			(f.sizes.length === 0 || (v.size !== null && f.sizes.includes(v.size))) &&
-			(f.colors.length === 0 || (v.color !== null && f.colors.includes(v.color))) &&
-			(f.min === null || v.price >= f.min * 100) && (f.max === null || v.price <= f.max * 100) &&
-			(!f.stock || v.stock > 0))
-		if (variants.length === 0) return false
-		const text = `${p.title} ${p.kind} ${p.colors.join(" ")} ${p.tags.join(" ")}`.toLowerCase()
-		return words.every((w) => text.includes(w))
-	})
-	const price = (p: Product) => priceRange(p).min
-	const sorted = [...passed]
-	switch (sort) {
-		case "newest": sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt)); break
-		case "price-asc": sorted.sort((a, b) => price(a) - price(b)); break
-		case "price-desc": sorted.sort((a, b) => price(b) - price(a)); break
-		case "rating": sorted.sort((a, b) => b.rating - a.rating || b.reviews - a.reviews); break
-		// featured: what's in stock first, then the most reviewed
-		case "featured": sorted.sort((a, b) => Number(inStock(b)) - Number(inStock(a)) || b.reviews - a.reviews)
-	}
-	return sorted
-}
-
-/** Whole-dollar bounds for the price slider. */
-const boundsOf = (products: ReadonlyArray<Product>): readonly [number, number] => {
-	const prices = products.flatMap((p) => offered(p).map((v) => v.price))
-	if (prices.length === 0) return [0, 100]
-	return [Math.floor(Math.min(...prices) / 100), Math.ceil(Math.max(...prices) / 100)]
-}
 
 export const CollectionPageMessage = UiSchema.TaggedEnum({
 	ToggledSize: { size: Schema.String },

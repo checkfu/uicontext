@@ -31,7 +31,7 @@ import { OrderScreen } from "./screens/Order.ts"
 import { ProductScreen } from "./screens/Product.ts"
 import { ReturnsScreen } from "./screens/Returns.ts"
 import { Shop } from "./screens/Shop.ts"
-import { DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress } from "../writes.ts"
+import { DeleteAddress, EditCart, PlaceOrderCommand, RequestReturn, SaveAddress, SetPromo } from "../writes.ts"
 
 // The shop on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,
@@ -223,7 +223,7 @@ const StorefrontNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer, ListReturns.layer,
-	EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer,
+	EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer, SetPromo.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

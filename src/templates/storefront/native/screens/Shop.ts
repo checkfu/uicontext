@@ -4,16 +4,24 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { Button } from "../../../../native/Button.ts"
+import { CheckboxGroup } from "../../../../native/CheckboxGroup.ts"
 import { Chip } from "../../../../native/Chip.ts"
+import { Menu } from "../../../../native/Menu.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { Switch } from "../../../../native/Switch.ts"
+import { TextField } from "../../../../native/TextField.ts"
+import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { count, inCollection, inStock, money, priceRange } from "../../domain/Shop.ts"
+import { applyFilters, filterCount, sorts } from "../../domain/Filters.ts"
+import { bySize, count, inCollection, inStock, money, priceRange } from "../../domain/Shop.ts"
 import type { Product } from "../../domain/Store.ts"
 import { ListCatalog } from "../../queries/ListCatalog.ts"
 import { ListCollections } from "../../queries/ListCollections.ts"
-import { StoreRoute } from "../../routes.ts"
+import { Sort, StoreRoute } from "../../routes.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { Price, Tile } from "./Bits.ts"
 
@@ -26,6 +34,13 @@ const ShopMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PickedCollection: { id: Schema.String },
 	PressedProduct: { handle: Schema.String },
+	TypedSearch: { q: Schema.String },
+	PickedSort: { sort: Schema.String },
+	OpenedFilters: { open: Schema.Boolean },
+	ToggledSize: { size: Schema.String },
+	PickedColors: { colors: Schema.Array(Schema.String) },
+	ToggledStock: { stock: Schema.Boolean },
+	PressedClear: {},
 })
 
 const ROW = 80
@@ -48,10 +63,26 @@ const styles = themed((t) => ({
 	grid: { flexDirection: "row", flexWrap: "wrap", gap: t.space.lg, paddingHorizontal: t.space.xl },
 	card: { gap: t.space.xs, borderRadius: t.corner.card, paddingBottom: t.space.sm },
 	cardPressed: { opacity: 0.7 },
+	tools: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingTop: t.space.md },
+	toolsWide: { flexDirection: "row", alignItems: "flex-end", gap: t.space.lg, paddingHorizontal: t.space.xl, paddingTop: t.space.md },
+	grow: { flex: 1 },
+	stretch: { alignSelf: "stretch" },
+	buttons: { flexDirection: "row", alignItems: "center", gap: t.space.sm, marginHorizontal: -t.space.sm },
+	form: { gap: t.space.xl },
+	group: { gap: t.space.sm },
+	legend: { ...t.type.meta, color: t.color.fg, fontWeight: t.weight.semibold },
+	sizes: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 } as const))
 
-/** In stock first, then the most reviewed: the browser's Featured. */
-const featured = (products: ReadonlyArray<Product>) => [...products].sort((a, b) => Number(inStock(b)) - Number(inStock(a)) || b.reviews - a.reviews)
+const ShopModel = Schema.Struct({
+	q: Schema.String,
+	sort: Sort,
+	sizes: Schema.Array(Schema.String),
+	colors: Schema.Array(Schema.String),
+	stock: Schema.Boolean,
+	filtering: Schema.Boolean,
+})
+const cleared = { q: "", sizes: [], colors: [], stock: false }
 
 export const collectionRoute = (id: string): StoreRoute =>
 	id === "all" ? StoreRoute.Home() : StoreRoute.Collection({ params: { id }, search: { sort: "featured", page: 1 } })
@@ -59,7 +90,7 @@ export const collectionRoute = (id: string): StoreRoute =>
 export const Shop = Native.component({
 	name: "Shop",
 	props: Schema.Struct({ collection: Schema.String, now: Schema.String }),
-	model: Schema.Struct({}),
+	model: ShopModel,
 	message: ShopMessage,
 	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
@@ -67,20 +98,33 @@ export const Shop = Native.component({
 		collections: { query: ListCollections, args: () => ({}) },
 	},
 }).make({
-	init: () => ({}),
+	init: () => ({ q: "", sort: "featured" as const, sizes: [], colors: [], stock: false, filtering: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadStore.make()),
-		// the chips swap the list in place, so Back leaves the shop rather than walking its collections
-		PickedCollection: ($, { id }) => $.run(Router.replace(StoreRoute, collectionRoute(id)).pipe(Command.asNoop)),
+		// the chips swap the list in place, so Back leaves the shop rather than walking its collections;
+		// a size or a color one collection has may not be in the next, so the filters start over
+		PickedCollection: ($, { id }) => $.evolve(cleared).run(Router.replace(StoreRoute, collectionRoute(id)).pipe(Command.asNoop)),
+		TypedSearch: ($, { q }) => $.evolve({ q }),
+		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(Sort)(sort) ? sort : "featured" }),
+		OpenedFilters: ($, { open }) => $.evolve({ filtering: open }),
+		ToggledSize: ($, { size }) => $.evolve({ sizes: (on) => (on.includes(size) ? on.filter((x) => x !== size) : [...on, size]) }),
+		PickedColors: ($, { colors }) => $.evolve({ colors }),
+		ToggledStock: ($, { stock }) => $.evolve({ stock }),
+		PressedClear: ($) => $.evolve(cleared),
 		PressedProduct: ($, { handle }) => $.run(Router.push(StoreRoute, StoreRoute.Product({ params: { handle }, search: {} })).pipe(Command.asNoop)),
 	},
-	view: (h) => {
+	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
 		const collection = collections.find((c) => c.id === h.props.collection)
 		const loading = !AsyncResult.isSuccess(h.queries.catalog)
-		const products = featured(inCollection(AsyncResult.getOrElse(h.queries.catalog, () => []), collection, h.props.collection, h.props.now))
+		const base = inCollection(AsyncResult.getOrElse(h.queries.catalog, () => []), collection, h.props.collection, h.props.now)
+		const filters = { sizes: model.sizes, colors: model.colors, min: null, max: null, stock: model.stock, q: model.q }
+		const products = applyFilters(base, filters, model.sort)
+		const on = filterCount(filters)
+		const sizes = [...new Set(base.flatMap((p) => p.sizes))].filter((x) => x !== "One size").sort(bySize)
+		const colors = [...new Set(base.flatMap((p) => p.colors))].sort()
 
 		const row = (product: Product) => {
 			const price = priceRange(product)
@@ -132,8 +176,13 @@ export const Shop = Native.component({
 
 		const list = () => {
 			if (loading) return h.view.style(s.screen).children(QueryView(h, h.queries.catalog, { label: "Loading products", fill: true, retry: ShopMessage.PressedRetry(), ready: () => null }))
-			if (products.length === 0) return EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
-			const blurb = collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
+			if (base.length === 0) return EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
+			if (products.length === 0)
+				return EmptyState(h, { title: "No products match", hint: "Try other words, or fewer filters.", actions: Button(h, { label: "Clear filters", onPress: ShopMessage.PressedClear(), testID: "shop-clear" }) })
+			const narrowed = on > 0 || model.q.trim() !== ""
+			const blurb = narrowed
+				? h.text.key("blurb").style(s.blurb).prop("role", "status").children(`${count(products.length, "product")} of ${base.length}.`)
+				: collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
 			if (wide) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, h.view.key("grid").style(s.grid).children(...products.map(card)))
 			if (products.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, ...products.map(row))
 			return VirtualList(h, {
@@ -154,7 +203,42 @@ export const Shop = Native.component({
 					.prop("role", "group")
 					.prop("accessibilityLabel", "Collections")
 					.children(collections.map((c) => h.view.key(c.id).children(Chip(h, { label: c.title, selected: c.id === h.props.collection, onPress: ShopMessage.PickedCollection({ id: c.id }), testID: `collection-${c.id}` })))),
+			!loading && base.length > 0 && h.view.style(wide ? s.toolsWide : s.tools).children(
+				h.view.style(wide ? s.grow : s.stretch).children(TextField(h, { key: "search", label: collection === undefined ? "Search the shop" : `Search ${collection.title}`, size: "sm", value: model.q, placeholder: "Name, kind or color", onChange: (q) => ShopMessage.TypedSearch({ q }), returnKey: "search", autoCapitalize: "none", testID: "shop-search" })),
+				h.view.style(s.buttons).children(
+					Menu(h, {
+						key: "sort",
+						props: {
+							label: `Sort: ${sorts.find((x) => x.value === model.sort)?.label ?? "Featured"}`,
+							size: "sm",
+							emphasis: "ghost",
+							icon: "chevron",
+							entries: [{ _tag: "Radio", group: "sort", label: "Sort by", value: model.sort, options: sorts.map((x) => ({ value: x.value, label: x.label })) }],
+						},
+						onEmit: only({ RequestedPickRadio: ({ value }) => ShopMessage.PickedSort({ sort: value }) }),
+					}),
+					Button(h, { label: on === 0 ? "Filters" : `Filters (${on})`, size: "sm", emphasis: "ghost", onPress: ShopMessage.OpenedFilters({ open: true }), testID: "shop-filters" }),
+				),
+			),
 			list(),
+			h.view.children(Sheet(h, {
+				key: "filters",
+				open: model.filtering,
+				title: "Filters",
+				onOpenChange: (open) => ShopMessage.OpenedFilters({ open }),
+				children: h.view.style(s.form).children(
+					Switch(h, { key: "stock", label: "In stock only", checked: model.stock, onToggle: (stock) => ShopMessage.ToggledStock({ stock }), testID: "filter-stock" }),
+					sizes.length > 0 && h.view.style(s.group).prop("role", "group").prop("accessibilityLabel", "Size").children(
+						h.text.style(s.legend).children("Size"),
+						h.view.style(s.sizes).children(sizes.map((x) => h.view.key(x).children(Chip(h, { label: x, selected: model.sizes.includes(x), onPress: ShopMessage.ToggledSize({ size: x }), testID: `filter-size-${x}` })))),
+					),
+					colors.length > 1 && CheckboxGroup(h, { key: "colors", legend: "Color", options: colors.map((c) => ({ value: c, label: c })), value: model.colors, onChange: (picked) => ShopMessage.PickedColors({ colors: picked }) }),
+				),
+				footer: [
+					Button(h, { label: "Clear", emphasis: "ghost", disabled: on === 0, onPress: ShopMessage.PressedClear() }).key("clear"),
+					Button(h, { label: products.length === 0 ? "No products match" : `Show ${count(products.length, "product")}`, tone: "accent", onPress: ShopMessage.OpenedFilters({ open: false }), testID: "filters-show" }).key("show"),
+				],
+			})),
 		)
 	},
 })
