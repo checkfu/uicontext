@@ -21,7 +21,7 @@ export interface DescriptionItem<M> {
 	/** The label: "Status", "Billing email". */
 	readonly term: string
 	/** What it is: text, a badge, a link, a person. */
-	readonly value: string | Native.NoTextInput<M, unknown>
+	readonly value: string | Native.NoTextInput<M>
 	/** The text a long press selects, and the Copy button copies. */
 	readonly copy?: string
 	/** A quieter line under the value: "Renews on 4 March". */
@@ -72,7 +72,7 @@ export const DescriptionList = <M>(h: Native.H<M>, options: DescriptionListOptio
 					h.text.style(s.term).children(item.term),
 					text
 						? h.text.style(s.value).prop("selectable", item.copy !== undefined).children(item.value as string)
-						: (item.value as Native.NoTextInput<M, unknown>),
+						: (item.value as Native.NoTextInput<M>),
 					item.hint !== undefined && h.text.style(s.hint).children(item.hint),
 				)
 				const copy = item.copy !== undefined && options.onCopy !== undefined

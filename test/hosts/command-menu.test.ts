@@ -1,11 +1,11 @@
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, Play, Story, TestHost } from "effect/ui/testing"
+import { Locator, Play, Story } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { type CommandItem, CommandMenuEvents, CommandMenuLogic, CommandMenuMessage } from "../../src/CommandMenu.core.ts"
 import { CommandMenu as NativeCommandMenu } from "../../src/native/CommandMenu.ts"
 import { CommandMenu } from "../../src/tui/CommandMenu.ts"
-import { role } from "./native.ts"
+import { role, run } from "./native.ts"
 
 const commands: ReadonlyArray<CommandItem> = [
 	{ id: "new", label: "New issue", group: "Issue", shortcut: ["C"] },
@@ -16,8 +16,6 @@ const commands: ReadonlyArray<CommandItem> = [
 	{ id: "go-inbox", label: "Go to inbox", group: "Navigation" },
 ]
 
-const run = <A, E>(effect: Effect.Effect<A, E, import("effect").Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 describe("command menu core", () => {
 	it("runs with no host: opens, finds a command inside a page, and runs it", () => {

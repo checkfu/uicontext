@@ -36,13 +36,13 @@ export interface TabsOptions<M, V extends string> {
 	/** The message for a tab the person picked. */
 	readonly onChange: (value: V) => M
 	/** Draws the panel for a tab's value. */
-	readonly panel: (value: V) => Native.NoTextInput<M, unknown>
+	readonly panel: (value: V) => Native.NoTextInput<M>
 	/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
 	readonly panelMode?: "shared" | undefined
 	/** Controls at the end of the tab row, such as a filter or a New button. */
-	readonly actions?: Native.NoTextInput<M, unknown>
+	readonly actions?: Native.NoTextInput<M>
 	/** Content between the tab row and the panels, such as a toolbar. */
-	readonly beforePanels?: Native.NoTextInput<M, unknown>
+	readonly beforePanels?: Native.NoTextInput<M>
 	/** `segmented` by default: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections. */
 	readonly variant?: "segmented" | "underline" | undefined
 	/** names it for tests: `Locator.testId(...)` */

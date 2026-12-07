@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
-import { Effect, type Scope, Schema } from "effect"
+import { Locator, Play, Scene } from "effect/ui/testing"
+import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { ConfirmDialog as WebConfirmDialog, DialogOptions as WebDialogOptions } from "../../src/Dialog.ts"
 import type { ContextMenuOptions as WebContextMenuOptions } from "../../src/ContextMenu.ts"
@@ -18,7 +18,7 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PopoverOptions as WebPopoverOptions } from "../../src/Popover.ts"
 import { closeToast, showToast, ToastProvider, Toaster, type ToasterOptions } from "../../src/native/Toast.ts"
 import type { ToasterOptions as WebToasterOptions } from "../../src/Toast.ts"
-import { role, styleOf } from "./native.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // The native overlays, drawn on the test host: they open over the screen in a native modal, say what
 // they are to a screen reader, and Back, the dimmed screen and their buttons ask the caller to close.
@@ -41,9 +41,6 @@ parity<Covers<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "childre
 parity<Covers<PopoverOptions<never>, Omit<WebPopoverOptions<never, []>, "placement" | "style" | "children">>>(true)
 
 const press = { x: 0, y: 0 }
-// a component whose children may need anything reads as needing `unknown`; the test host provides what these do
-const run = <A, E>(effect: Effect.Effect<A, E, unknown>) =>
-	(effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 const dark = { name: "default", scheme: "dark", reduceMotion: false, fonts: {} } as const
 
 const Message = UiSchema.TaggedEnum({

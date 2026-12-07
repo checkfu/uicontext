@@ -19,27 +19,27 @@ const { t } = labels(numberInputLabels)
 
 /** How the number reads, as `Intl.NumberFormat` options; the same fields the browser's field takes. */
 export interface Format {
-	readonly localeMatcher?: "lookup" | "best fit"
-	readonly numberingSystem?: string
-	readonly style?: "decimal" | "percent" | "currency" | "unit"
-	readonly currency?: string
-	readonly currencyDisplay?: "code" | "symbol" | "narrowSymbol" | "name"
-	readonly currencySign?: "standard" | "accounting"
-	readonly unit?: string
-	readonly unitDisplay?: "short" | "long" | "narrow"
-	readonly notation?: "standard" | "scientific" | "engineering" | "compact"
-	readonly compactDisplay?: "short" | "long"
-	readonly signDisplay?: "auto" | "never" | "always" | "exceptZero" | "negative"
-	readonly useGrouping?: boolean | "always" | "auto" | "min2" | "true" | "false"
-	readonly minimumIntegerDigits?: number
-	readonly minimumFractionDigits?: number
-	readonly maximumFractionDigits?: number
-	readonly minimumSignificantDigits?: number
-	readonly maximumSignificantDigits?: number
-	readonly roundingPriority?: "auto" | "morePrecision" | "lessPrecision"
-	readonly roundingIncrement?: number
-	readonly roundingMode?: "ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven"
-	readonly trailingZeroDisplay?: "auto" | "stripIfInteger"
+	readonly localeMatcher?: "lookup" | "best fit" | undefined
+	readonly numberingSystem?: string | undefined
+	readonly style?: "decimal" | "percent" | "currency" | "unit" | undefined
+	readonly currency?: string | undefined
+	readonly currencyDisplay?: "code" | "symbol" | "narrowSymbol" | "name" | undefined
+	readonly currencySign?: "standard" | "accounting" | undefined
+	readonly unit?: string | undefined
+	readonly unitDisplay?: "short" | "long" | "narrow" | undefined
+	readonly notation?: "standard" | "scientific" | "engineering" | "compact" | undefined
+	readonly compactDisplay?: "short" | "long" | undefined
+	readonly signDisplay?: "auto" | "never" | "always" | "exceptZero" | "negative" | undefined
+	readonly useGrouping?: boolean | "always" | "auto" | "min2" | "true" | "false" | undefined
+	readonly minimumIntegerDigits?: number | undefined
+	readonly minimumFractionDigits?: number | undefined
+	readonly maximumFractionDigits?: number | undefined
+	readonly minimumSignificantDigits?: number | undefined
+	readonly maximumSignificantDigits?: number | undefined
+	readonly roundingPriority?: "auto" | "morePrecision" | "lessPrecision" | undefined
+	readonly roundingIncrement?: number | undefined
+	readonly roundingMode?: "ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven" | undefined
+	readonly trailingZeroDisplay?: "auto" | "stripIfInteger" | undefined
 }
 
 export interface NumberInputOptions<M> {

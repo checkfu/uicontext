@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Play, Scene, Story, TestHost } from "effect/ui/testing"
-import { Effect, Schema, type Scope } from "effect"
+import { Locator, Play, Scene, Story } from "effect/ui/testing"
+import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { FrameIconName } from "../../src/AppFrame.ts"
 import { GalleryEvents, GalleryLogic, GalleryMessage, type GalleryProps } from "../../src/Gallery.core.ts"
@@ -11,7 +11,7 @@ import { Gallery } from "../../src/native/Gallery.ts"
 import { Lightbox } from "../../src/native/Lightbox.ts"
 import { Icon, type IconName, iconPaths, PathIcon } from "../../src/native/Icon.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
-import { role, styleOf } from "./native.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // Icons and media on a phone: the browser's icons by the same names and paths, drawn by native SVG
 // views, hidden from screen readers unless named, and inked by the theme.
@@ -39,7 +39,7 @@ const Screen = Native.component({
 
 const light = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
 const dark = themeFor({ name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
-const pathOf = (s: ReturnType<typeof Scene.start>, id: string) => s.get(Locator.testId(id)).children?.find((n) => typeof n === "object" && n.tag === "svgPath") as Locator.Node
+const pathOf = (s: { readonly get: (locator: Locator.Locator) => Locator.Node }, id: string) => s.get(Locator.testId(id)).children?.find((n) => typeof n === "object" && n.tag === "svgPath") as Locator.Node
 
 describe("native icons", () => {
 	it("draws a named icon from the browser's path data, hidden and inked by the theme", () => {
@@ -79,8 +79,6 @@ const photos: LightboxProps = {
 	items: ["Kitchen", "Hall", "Bedroom"].map((alt, i) => ({ id: `p${i}`, src: `https://example.com/${i}.jpg`, alt, width: 1200, height: 900, ...(i === 0 ? { caption: "Morning light", credit: "Ana Ruiz" } : {}) })),
 }
 
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 describe("lightbox core", () => {
 	it("opens a picture, goes round the ends, and zooms where it was pressed", () => {

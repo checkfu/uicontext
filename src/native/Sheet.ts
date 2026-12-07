@@ -34,9 +34,9 @@ export interface SheetOptions<M> {
 	/** a request to close (Back, a press outside, the close button): the Model decides */
 	readonly onOpenChange: (open: boolean) => M | undefined
 	/** the sheet's body */
-	readonly children: Native.NoTextInput<M, unknown>
+	readonly children: Native.NoTextInput<M>
 	/** actions at the bottom, the primary one last */
-	readonly footer?: Native.NoTextInput<M, unknown>
+	readonly footer?: Native.NoTextInput<M>
 }
 
 const widths = { sm: "70%", md: "85%", lg: "100%" } as const

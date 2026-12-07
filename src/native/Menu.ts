@@ -74,7 +74,7 @@ export const menuRows = <M>(h: Native.H<M>, entries: ReadonlyArray<MenuEntry | F
 				o.submenu === true && Icon(h, "forward", { size: 16, color: t.color.faint }),
 			)
 	return h.view.style(s.rows).children(
-		...entries.map((entry, index): Native.NoTextInput<M, unknown> => {
+		...entries.map((entry, index): Native.NoTextInput<M> => {
 			switch (entry._tag) {
 				case "Item":
 					return row({ key: entry.value, role: "menuitem", label: entry.label, description: entry.description, disabled: entry.disabled, danger: entry.tone === "danger", onPress: options.pick(entry.value, undefined) })

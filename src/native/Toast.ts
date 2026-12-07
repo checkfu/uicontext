@@ -147,7 +147,7 @@ export interface ToastAction<M> {
 
 export interface ToasterOptions<M> {
 	/** the app's body: components inside it can send to the provider */
-	readonly children: Native.NoTextInput<M, unknown>
+	readonly children: Native.NoTextInput<M>
 	/** the action button a toast offers, from its id or variant; none by default */
 	readonly action?: (toast: ToastItem) => ToastAction<M> | undefined
 	/** a toast closed by the person or by its timer */

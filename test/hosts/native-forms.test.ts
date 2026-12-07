@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui"
 import { Locator, Scene } from "effect/ui/testing"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Effect, Redacted, type Scope } from "effect"
+import { Effect, Redacted } from "effect"
 import { Play, TestHost } from "effect/ui/testing"
 import type { CheckboxOptions as WebCheckboxOptions } from "../../src/Checkbox.ts"
 import type { CheckboxGroupOptions as WebCheckboxGroupOptions } from "../../src/CheckboxGroup.ts"
@@ -29,7 +29,7 @@ import type { RadioGroupOptions as WebRadioGroupOptions } from "../../src/RadioG
 import type { SegmentedControlOptions as WebSegmentedControlOptions } from "../../src/SegmentedControl.ts"
 import type { ToggleOptions as WebToggleOptions } from "../../src/Toggle.ts"
 import type { ToggleGroupOptions as WebToggleGroupOptions } from "../../src/ToggleGroup.ts"
-import { role, styleOf } from "./native.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // The form controls on a phone: what each says to a screen reader, what a press sends back, and
 // that the browser's options reach them. The browser's own tests cover the same pieces there.
@@ -291,7 +291,7 @@ describe("native checkboxes, codes and numbers", () => {
 	})
 
 	it("OneTimeCode: one input over the boxes keeps only digits; a full code changes, then completes", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(Choices, {})
 				const input = Locator.testId("code")
@@ -408,12 +408,11 @@ const RightToLeft = Native.component({
 		}),
 })
 
-const runPlay = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) => effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 const gesture = (dx: number) => ({ x0: 0, y0: 0, moveX: dx, moveY: 0, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
 
 describe("native sliders and tags", () => {
 	it("Slider: a drag moves by steps across the track's width, and letting go commits", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(More, {})
 				const thumb = Locator.testId("volume-0")
@@ -431,7 +430,7 @@ describe("native sliders and tags", () => {
 		))
 
 	it("Slider: a tap on the track jumps there and commits; a drag follows the reading direction", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(More, {})
 				yield* play.fire(Locator.testId("volume-at-80"), "press", tap)
@@ -441,7 +440,7 @@ describe("native sliders and tags", () => {
 		))
 
 	it("Slider: right to left, a drag to the left raises it", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(RightToLeft, {})
 				const thumb = Locator.testId("volume-0")
@@ -453,7 +452,7 @@ describe("native sliders and tags", () => {
 		))
 
 	it("Slider: a range names its thumbs and keeps them apart", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(More, {})
 				yield* play.expect(role("slider", { name: "Price, minimum" })).toExist()
@@ -464,7 +463,7 @@ describe("native sliders and tags", () => {
 		))
 
 	it("TagInput: return and commas add, suggestions add on a press, chips remove, and the rules hold", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(More, {})
 				const input = Locator.make("tag field", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Add Labels"))
@@ -517,7 +516,7 @@ const When = Native.component({
 
 describe("native date and time pickers", () => {
 	it("DatePicker: the sheet's month picks a day, steps months, takes words, and holds the rules", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(When, {})
 				yield* play.fire(role("button", { name: "Due date, No date" }), "press", tap)
@@ -547,7 +546,7 @@ describe("native date and time pickers", () => {
 		))
 
 	it("TimePicker: the sheet lists times in range on the reader's clock and ticks the picked one", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(When, {})
 				yield* play.fire(role("button", { name: "Start, 9:00 AM" }), "press", tap)

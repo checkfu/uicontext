@@ -18,7 +18,7 @@ export interface PopoverOptions<M> {
 	/** The sheet's heading and accessible name; none for content with its own heading. */
 	readonly label?: string
 	/** What the popover holds. */
-	readonly children: Native.NoTextInput<M, unknown>
+	readonly children: Native.NoTextInput<M>
 }
 
 export const Popover = <M>(h: Native.H<M>, options: PopoverOptions<M>) =>

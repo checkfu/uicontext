@@ -41,7 +41,7 @@ export interface ContextMenuOptions<M> {
 	 * Draws the screen. `area(element, id)` makes an element open this menu on a long press, and the
 	 * id comes back as `state.target`; leave the id out for a single area.
 	 */
-	readonly view: (area: ContextMenuArea) => Native.NoTextInput<M, unknown>
+	readonly view: (area: ContextMenuArea) => Native.NoTextInput<M>
 }
 
 const styles = themed((t) => ({

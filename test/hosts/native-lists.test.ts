@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
-import { Effect, Schema, type Scope } from "effect"
+import { Locator, Play, Scene } from "effect/ui/testing"
+import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { ActivityInboxEvents, type ActivityItem } from "../../src/ActivityInbox.core.ts"
 import type { DescriptionListOptions as WebDescriptionListOptions } from "../../src/DescriptionList.ts"
@@ -14,7 +14,7 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { type SettingItem, SettingListEvents } from "../../src/SettingList.core.ts"
 import type { SettingsSaveBar as WebSettingsSaveBar } from "../../src/Settings.ts"
 import { type SwipeItem, SwipeListEvents } from "../../src/SwipeList.core.ts"
-import { role, styleOf } from "./native.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // Lists and records on a phone: what each says to a screen reader, and that a press asks the app
 // for the same change the browser's would. The browser's own tests cover the same pieces there.
@@ -78,8 +78,6 @@ const press = { x: 0, y: 0 }
 const heard = (s: { get: (l: Locator.Locator) => Locator.Node }) => Locator.textOf(s.get(Locator.testId("heard")))
 const light = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
 
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 describe("native lists and records", () => {
 	it("DescriptionList: each fact reads term then value; a copy value is selectable and has a Copy button", () => {

@@ -16,7 +16,7 @@ export interface ScrollAreaOptions<M> {
 	readonly orientation?: "vertical" | "horizontal" | "both"
 	/** Fade the edges where there's more to scroll to; on by default. Android fades them; iOS shows its scroll bar. */
 	readonly fade?: boolean
-	readonly children: Native.NoTextInput<M, unknown>
+	readonly children: Native.NoTextInput<M>
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
