@@ -7337,6 +7337,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -33948,6 +33953,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Routine.ts"
@@ -35976,6 +35986,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
         },
         {
           "path": "src/domain/Routine.ts",
@@ -41032,6 +41047,83 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "query-view-native",
+      "type": "registry:item",
+      "title": "Query View for the native",
+      "description": "The query view on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },

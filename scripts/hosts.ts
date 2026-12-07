@@ -178,6 +178,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	stat: { title: "Stat", views: { native: ["src/native/StatTile.ts"] } },
 	alert: { title: "Alert", views: { native: ["src/native/Callout.ts"] } },
 	"empty-state": { title: "Empty State", views: { native: ["src/native/EmptyState.ts"] } },
+	"query-view": { title: "Query View", views: { native: ["src/native/QueryView.ts"] } },
 	dialog: { title: "Dialog", views: { native: ["src/native/Dialog.ts"] } },
 	menu: {
 		title: "Menu",

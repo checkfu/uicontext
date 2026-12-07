@@ -1,7 +1,8 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Locator, type Play } from "effect/ui/testing"
-import { type Effect, Redacted, Schema } from "effect"
+import { Cause, type Effect, Redacted, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import type { CommandItem } from "../../src/CommandMenu.core.ts"
 import type { GalleryProps } from "../../src/Gallery.core.ts"
 import type { InboxProps } from "../../src/Inbox.core.ts"
@@ -30,6 +31,7 @@ import { Comments } from "../../src/native/Comments.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
 import { ChatScreen, ConversationView } from "../../src/native/Conversation.ts"
+import { QueryView } from "../../src/native/QueryView.ts"
 import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Members } from "../../src/native/Members.ts"
@@ -522,6 +524,10 @@ export const demos: Readonly<Record<string, Demo>> = {
 	alert: screen(
 		(h) => Callout(h, { tone: "danger", title: "Payment failed", href: "/billing", linkLabel: "Update payment" }, "The card was declined."),
 		(h) => Callout(h, {}, "Only admins can change this."),
+	),
+	// the failure a list shows in place of its rows, with a way to try again
+	"query-view": screen((h) =>
+		h.view.style({ height: 360 }).children(QueryView(h, AsyncResult.failure(Cause.fail({ _tag: "Offline" })), { label: "Loading deals", fill: true, retry: noop, copy: { Offline: { sentence: "You're offline.", nextStep: "Deals load when you're back online.", action: "Try again" } }, ready: () => null })),
 	),
 	"empty-state": screen((h) => EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", actions: Button(h, { label: "Connect an app", onPress: noop }) })),
 	dialog: screen(

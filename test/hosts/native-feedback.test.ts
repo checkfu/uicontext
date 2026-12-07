@@ -1,7 +1,8 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Scene } from "effect/ui/testing"
-import { Schema } from "effect"
+import { Locator, Play, Scene } from "effect/ui/testing"
+import { Cause, Effect, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
 import { describe, expect, it } from "vitest"
 import type { BadgeOptions as WebBadgeOptions } from "../../src/Badge.ts"
 import type { CountBadgeOptions as WebCountBadgeOptions } from "../../src/CountBadge.ts"
@@ -27,7 +28,9 @@ import { EmptyState, type EmptyStateOptions } from "../../src/native/EmptyState.
 import { Meter, MeterBreakdown, type MeterBreakdownOptions, type MeterOptions } from "../../src/native/Meter.ts"
 import { Progress, ProgressCircle, type ProgressCircleOptions, type ProgressOptions } from "../../src/native/Progress.ts"
 import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type SkeletonListOptions, type SkeletonOptions } from "../../src/native/Skeleton.ts"
-import { role, styleOf } from "./native.ts"
+import type { LoadMoreOptions as WebLoadMoreOptions, QueryViewOptions as WebQueryViewOptions } from "../../src/QueryView.ts"
+import { LoadMore, type LoadMoreOptions, QueryView, type QueryViewOptions } from "../../src/native/QueryView.ts"
+import { role, run, styleOf } from "./native.ts"
 
 // Feedback and display pieces on a phone: what each says to a screen reader and that it draws in the
 // theme's colors. The browser's own tests cover the same pieces there.
@@ -56,6 +59,9 @@ parity<Covers<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
 parity<Covers<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
 parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
+parity<Covers<QueryViewOptions<ReadonlyArray<string>, unknown, never>, WebQueryViewOptions<ReadonlyArray<string>, unknown, never>>>(true)
+// `controls` is the browser's aria-controls
+parity<Covers<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 
@@ -241,4 +247,74 @@ describe("native feedback pieces", () => {
 		s.expect(Locator.text("80%")).toExist()
 		s.expect(Locator.tag("svgIcon")).toHaveCount(2)
 	})
+})
+
+// ---- A query's states -------------------------------------------------------------------------------
+
+describe("query view", () => {
+	const State = Schema.Literals(["loading", "offline", "unknown", "empty", "ready"])
+	const Msg = UiSchema.TaggedEnum({ Retried: {}, More: {} })
+	const resultOf = (state: typeof State.Type): AsyncResult.AsyncResult<ReadonlyArray<string>, { readonly _tag: string }> =>
+		state === "loading"
+			? AsyncResult.initial(true)
+			: state === "offline"
+				? AsyncResult.failure(Cause.fail({ _tag: "Offline" }))
+				: state === "unknown"
+					? AsyncResult.failure(Cause.fail({ _tag: "Boom" }))
+					: AsyncResult.success(state === "empty" ? [] : ["Acme renewal", "Globex pilot"])
+	const Deals = Native.component({
+		name: "Deals",
+		props: Schema.Struct({ state: State, more: Schema.Boolean }),
+		model: Schema.Struct({ retried: Schema.Number, more: Schema.Number }),
+		message: Msg,
+	}).make({
+		init: () => ({ retried: 0, more: 0 }),
+		update: { Retried: ($) => $.evolve({ retried: (n) => n + 1 }), More: ($) => $.evolve({ more: (n) => n + 1 }) },
+		view: (h, model) =>
+			h.view.children(
+				QueryView(h, resultOf(h.props.state), {
+					label: "Loading deals",
+					retry: Msg.Retried(),
+					copy: { Offline: { sentence: "You're offline.", nextStep: "Deals load when you're back online." } },
+					isEmpty: (deals) => deals.length === 0,
+					empty: () => EmptyState(h, { title: "No deals yet" }),
+					ready: (deals) => h.view.children(...deals.map((d) => h.text.key(d).children(d)), LoadMore(h, { hasMore: h.props.more, onMore: Msg.More() })),
+				}),
+				h.text.children(`retried ${model.retried}, more ${model.more}`),
+			),
+	})
+	const at = (state: typeof State.Type, more = false) => Play.make(Deals, { state, more })
+
+	it("shows rows of placeholders while nothing has arrived, named for a screen reader", () =>
+		run(Effect.gen(function* () {
+			const play = yield* at("loading")
+			yield* play.expect(Locator.make("loading label", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "Loading deals"))).toExist()
+			yield* play.expect(Locator.text("No deals yet")).toBeAbsent()
+		})))
+
+	it("says what failed in the app's words, and Try again asks for it", () =>
+		run(Effect.gen(function* () {
+			const play = yield* at("offline")
+			yield* play.expect(Locator.text("You're offline.")).toExist()
+			yield* play.expect(Locator.text("Deals load when you're back online.")).toExist()
+			yield* play.expect(role("alert")).toExist()
+			yield* play.fire(role("button", { name: "Try again" }), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("retried 1, more 0")).toExist()
+		})))
+
+	it("falls back to plain words for a failure the app has none for", () =>
+		run(Effect.gen(function* () {
+			const play = yield* at("unknown")
+			yield* play.expect(Locator.text("Couldn't load this.")).toExist()
+		})))
+
+	it("shows the empty state for nothing, and the rows with a way to load more", () =>
+		run(Effect.gen(function* () {
+			const empty = yield* at("empty")
+			yield* empty.expect(Locator.text("No deals yet")).toExist()
+			const ready = yield* at("ready", true)
+			yield* ready.expect(Locator.text("Globex pilot")).toExist()
+			yield* ready.fire(role("button", { name: "Load more" }), "press", { x: 0, y: 0 })
+			yield* ready.expect(Locator.text("retried 0, more 1")).toExist()
+		})))
 })
