@@ -47,7 +47,8 @@ const RecordListModel = Schema.Struct({
 })
 
 const styles = themed((t) => ({
-	root: { flex: 1, minHeight: 0 },
+	// a list that has a whole tablet to itself keeps to a reading measure, centered
+	root: { flex: 1, minHeight: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
 	list: { flex: 1 },
 	bar: {
 		flexDirection: "row",

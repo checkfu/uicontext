@@ -30,6 +30,8 @@ const TableProps = Schema.Struct({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
+	// the views' tabs over the rows, both at the list's reading measure on a tablet
+	measure: { flex: 1, minHeight: 0, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
 	list: { flex: 1, minHeight: 0 },
 } as const))
 
@@ -79,7 +81,7 @@ export const TableScreen = Native.component({
 					onEmit: only({ RequestedOpen: ({ item }) => TableMessage.PressedRecord({ id: item }) }),
 				}))
 
-		return h.view.style(s.screen).children(
+		return h.view.style(s.screen).children(h.view.style(s.measure).children(
 			views.length > 1 && saved !== undefined
 				? Tabs(h, {
 					label: "Views",
@@ -90,6 +92,6 @@ export const TableScreen = Native.component({
 					panel: list,
 				})
 				: list(),
-		)
+		))
 	},
 })
