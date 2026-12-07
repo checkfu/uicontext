@@ -39,7 +39,7 @@ const { t } = labels(appFrameLabels)
 // a compact page, below 640px: the size classes of layout/key.ts, as a container query
 const compact = "@container (max-width: 639px)"
 
-/** Style atoms the templates' pages share: toolbars, pills, dialogs. */
+/** Style atoms the templates' pages share: a page's content column, toolbars, pills, dialogs. */
 export const frame = stylex.create({
 	// the app's box: sheets and dialogs cover it, not the whole screen, when the app sits inside a page.
 	// The name is scoped to the frame, so overlays outside it (a page's search) and in other frames on
@@ -86,6 +86,9 @@ export const frame = stylex.create({
 	search: { width: "min(100%, 13rem)", minWidth: 0 },
 	select: { width: "9.5rem", maxWidth: "100%" },
 	modal: { display: "grid", gap: space.xl },
+	// a page's content inside the frame: a centered column, padded, that scrolls with the page
+	content: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 1120, marginInline: "auto", boxSizing: "border-box",
+		paddingBlock: { default: space.xl, [compact]: space.lg }, paddingInline: { default: space.xl, [compact]: space.lg } },
 	hideNarrow: { display: { default: "inline-flex", [compact]: "none" } },
 })
 

@@ -160,32 +160,25 @@ export const AppRoute = Route.union({
 })`
 
 const appModule = `import { createApp } from "./ui/uicontext/components/app/createApp.ts"
-import { AppShell } from "./ui/uicontext/components/AppShell.ts"
-import { Nav } from "./ui/uicontext/components/Nav.ts"
+import { AppFrame, frame } from "./ui/uicontext/components/AppFrame.ts"
+import { sx } from "./ui/uicontext/components/Sx.ts"
 import { AppRoute } from "./routes.ts"
 
 export const app = createApp({
   routes: AppRoute,
   page: (h, { route }) =>
     AppRoute.match(route, {
-      Home: () => h.h1.children("Hello"),
-      NotFound: () => h.h1.children("Page not found"),
+      // frame.content is a page's padded column inside the frame
+      Home: () => h.div.attrs(sx(frame.content)).children(h.h1.children("Hello")),
+      NotFound: () => h.div.attrs(sx(frame.content)).children(h.h1.children("Page not found")),
     }),
   shell: (h, { page, route }) =>
-    AppShell(h, {
-      props: { label: "Workspace" },
-      onEmit: () => undefined,
-      slots: {
-        sidebar: Nav(h, {
-          props: {
-            label: "Workspace",
-            current: route._tag === "Home" ? "home" : "",
-            sections: [{ id: "pages", items: [{ id: "home", label: "Home", href: "/" }] }],
-          },
-          onEmit: () => undefined,
-        }),
-        main: page,
-      },
+    AppFrame(h, {
+      app: { name: "My app", mark: "M", href: "/" },
+      agentId: "app",
+      current: route._tag === "Home" ? "home" : undefined,
+      sections: [{ items: [{ id: "home", label: "Home", href: "/", icon: "grid" }] }],
+      main: page,
     }),
 })`
 
@@ -388,7 +381,7 @@ export const installation: Guide = {
 			] },
 			{ title: "Add the setup and the shell", blocks: [
 				{ words: "The setup brings the Vite config with StyleX, a base stylesheet and TypeScript settings. Inter is the face the type is tuned for." },
-				{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json https://uicontext.com/r/sidebar.json", label: "Copy the setup command" },
+				{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-frame.json", label: "Copy the setup command" },
 				{ command: "npm install @fontsource-variable/inter", label: "Copy the font command" },
 				{ words: "Point `tsconfig.json` at the shared settings:" },
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
