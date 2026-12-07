@@ -20,9 +20,10 @@ const Host = Html.component({
 	message: Schema.Never,
 }).make({
 	init: () => ({}),
+	update: ($) => $.model,
 	view: (h) => {
 		const props = { label: "Issues", records, fields, loading: h.props.loading }
-		return h.div.children(h.props.piece === "grid" ? DataGrid(h, { props, onEmit: () => undefined }) : RecordList(h, { props, onEmit: () => undefined }))
+		return h.div.children(h.props.piece === "grid" ? DataGrid(h, { props, onEmit: {} } as never) : RecordList(h, { props, onEmit: {} } as never))
 	},
 })
 
