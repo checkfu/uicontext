@@ -30418,6 +30418,11 @@
           "target": "~/src/ui/uicontext/components/canvas/VersionHistory.ts"
         },
         {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -33022,6 +33027,11 @@
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -35020,6 +35030,11 @@
           "path": "src/domain/Diff.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Diff.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -52565,7 +52580,7 @@
       "name": "design-tool",
       "type": "registry:item",
       "title": "Design",
-      "description": "Design screens with people and agents on one infinite canvas. Ask an agent for a screen, watch it draw, then prototype and hand off.",
+      "description": "Design screens with people and agents on one infinite canvas. Ask an agent for a screen, watch it draw, then prototype and hand off. On a phone the file opens to view: pan, zoom, inspect a layer and comment.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -52579,6 +52594,7 @@
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/color-picker",
         "checkfu/uicontext/comments",
+        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inspect-panel",
@@ -52630,9 +52646,24 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Comment.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -57895,6 +57926,258 @@
           "path": "src/templates/shared/words.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/words.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "design-tool-native",
+      "type": "registry:item",
+      "title": "Design for the native",
+      "description": "The design template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/canvas/Camera.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Comment.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/FileVersion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/FileVersion.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/appFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/descriptionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/pageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AppFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
+        },
+        {
+          "path": "src/native/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CountBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DescriptionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DescriptionList.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/TabBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/design-tool/domain/Design.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/domain/Design.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/App.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/commands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/commands.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/main.ts"
+        },
+        {
+          "path": "src/templates/design-tool/native/screens/Canvas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/native/screens/Canvas.ts"
+        },
+        {
+          "path": "src/templates/design-tool/queries/GetFile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetFile.ts"
+        },
+        {
+          "path": "src/templates/design-tool/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/routes.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/Design.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/Design.ts"
+        },
+        {
+          "path": "src/templates/design-tool/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
         },
         {
           "path": "src/theme/key.ts",

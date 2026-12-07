@@ -18,7 +18,7 @@ import { canvasColor } from "./canvas.stylex.ts"
 import { isLight, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, inkPath, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import {
-	ancestorsOf, ArrowHead, boundsOf, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, connectorVia, create, Dash, descendantsOf, FillStyle,
+	ancestorsOf, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, connectorEnds, connectorVia, create, Dash, descendantsOf, FillStyle,
 	HandleName, handles, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
@@ -84,15 +84,7 @@ export const CanvasPin = Schema.Struct({
 })
 export type CanvasPin = typeof CanvasPin.Type
 
-/** A prototype link: tapping `from` goes to the frame `to`. */
-export const CanvasWire = Schema.Struct({
-	id: Schema.String,
-	from: Schema.String,
-	to: Schema.String,
-	/** "On tap → Smart animate" */
-	label: Schema.optional(Schema.String),
-})
-export type CanvasWire = typeof CanvasWire.Type
+export { CanvasWire }
 
 /** How new strokes, shapes and notes look: the whiteboard's style panel sets it. */
 export const DrawStyle = Schema.Struct({

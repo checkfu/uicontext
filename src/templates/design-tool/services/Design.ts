@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
-import type { FileVersion } from "../../../canvas/VersionHistory.ts"
+import type { FileVersion } from "../../../domain/FileVersion.ts"
 import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { type DesignFile, type DesignPage, type DevStatus, FileNotFound, type Interaction, type PinnedThread } from "../domain/Design.ts"
 import { seedFile } from "./seed.ts"

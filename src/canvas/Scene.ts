@@ -774,3 +774,13 @@ export const nextName = (shapes: ReadonlyArray<Shape>, kind: ShapeKind) => {
 	}
 	return `${base} ${n}`
 }
+
+/** A prototype link: tapping `from` goes to the frame `to`. */
+export const CanvasWire = Schema.Struct({
+	id: Schema.String,
+	from: Schema.String,
+	to: Schema.String,
+	/** "On tap → Smart animate" */
+	label: Schema.optional(Schema.String),
+})
+export type CanvasWire = typeof CanvasWire.Type
