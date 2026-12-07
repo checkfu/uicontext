@@ -8,6 +8,7 @@ import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Si
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { imageCropLabels } from "../locale/en/imageCrop.ts"
+import { motionStyles } from "../Motion.ts"
 
 const { t } = labels(imageCropLabels)
 
@@ -130,12 +131,7 @@ const styles = stylex.create({
 	loading: {
 		position: "absolute",
 		inset: 0,
-		backgroundImage: "linear-gradient(100deg, rgb(255 255 255 / 0.04) 30%, rgb(255 255 255 / 0.1) 50%, rgb(255 255 255 / 0.04) 70%)",
-		backgroundSize: "200% 100%",
-		animationName: stylex.keyframes({ from: { backgroundPosition: "100% 0" }, to: { backgroundPosition: "-100% 0" } }),
-		animationDuration: { default: "1.4s", "@media (prefers-reduced-motion: reduce)": "0s" },
-		animationIterationCount: "infinite",
-		animationTimingFunction: "linear",
+		backgroundColor: "rgb(255 255 255 / 0.04)",
 	},
 	error: {
 		position: "absolute",
@@ -428,7 +424,7 @@ export const ImageCrop = Html.component({
 						.children(
 							h.span.attrs(sx(styles.thirds, model.gesturing && styles.thirdsOn)),
 							h.span.attrs(sx(styles.ring)),
-							image === null && !failed && h.span.attrs(sx(styles.loading)),
+							image === null && !failed && h.span.attrs(sx(styles.loading, motionStyles.sheen)),
 						),
 					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "imageCrop.thisImageCanT")),
 					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children(t(h, "imageCrop.dragOrUseThe")),

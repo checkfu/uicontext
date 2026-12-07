@@ -15,9 +15,9 @@ import { localeSource } from "./Locale.ts"
 //
 // A text line is one line box tall at its font size, with the bar where the letters would be, so a
 // line of skeleton and a line of text take the same height. One sweep of light runs across every
-// shape on the page together; with reduced motion the shapes breathe in place instead.
+// shape; with reduced motion the shapes breathe in place instead.
 
-const sweep = stylex.keyframes({ from: { backgroundPosition: "100vw 0" }, to: { backgroundPosition: "-100vw 0" } })
+const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(100%)" } })
 const breathe = stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.5 }, "100%": { opacity: 1 } })
 const appear = stylex.keyframes({ from: { opacity: 0 } })
 
@@ -28,17 +28,24 @@ const styles = stylex.create({
 		display: "block",
 		flexShrink: 0,
 		boxSizing: "border-box",
+		position: "relative",
+		overflow: "hidden",
 		backgroundColor: color.selected,
-		// one band of light, fixed to the viewport so every shape catches it at the same moment
-		backgroundImage: {
-			default: `linear-gradient(90deg, transparent 0, ${shine} 50%, transparent 100%)`,
-			"@media (prefers-reduced-motion: reduce)": "none",
+		// a band of light crosses each shape, moved by transform so nothing repaints
+		"::after": {
+			content: "''",
+			position: "absolute",
+			inset: 0,
+			backgroundImage: `linear-gradient(90deg, transparent 0, ${shine} 50%, transparent 100%)`,
+			transform: "translateX(-100%)",
+			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
+			animationDuration: "1.6s",
+			animationTimingFunction: motion.easeInOut,
+			animationIterationCount: "infinite",
 		},
-		backgroundSize: "50vw 100%",
-		backgroundRepeat: "no-repeat",
-		backgroundAttachment: "fixed",
-		animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": breathe },
-		animationDuration: { default: "1.6s", "@media (prefers-reduced-motion: reduce)": "2s" },
+		// with reduced motion the shape breathes in place instead
+		animationName: { default: "none", "@media (prefers-reduced-motion: reduce)": breathe },
+		animationDuration: "2s",
 		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 		userSelect: "none",

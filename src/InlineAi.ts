@@ -15,6 +15,7 @@ import { Prose } from "./Prose.ts"
 import { Stream } from "./Stream.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { inlineAiLabels } from "./locale/en/inlineAi.ts"
+import { motionStyles } from "./Motion.ts"
 
 const { t } = labels(inlineAiLabels)
 
@@ -402,11 +403,6 @@ const styles = stylex.create({
 		height: 10,
 		maxWidth: 140,
 		borderRadius: corner.tag,
-		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
-		backgroundSize: "200% 100%",
-		animationName: { default: stylex.keyframes({ "0%": { backgroundPosition: "100% 0" }, "100%": { backgroundPosition: "-100% 0" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.4s",
-		animationIterationCount: "infinite",
 	},
 	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.warning },
 	staleText: { color: color.muted },
@@ -637,7 +633,7 @@ const cellView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			case "waiting":
 			case "streaming":
 				return [
-					p.result === "" ? h.span.attrs({ role: "status", "aria-label": t(h, "inlineAi.generating"), ...sx(styles.shimmer) }) : text(p.result),
+					p.result === "" ? h.span.attrs({ role: "status", "aria-label": t(h, "inlineAi.generating"), ...sx(motionStyles.shimmer, styles.shimmer) }) : text(p.result),
 					can &&
 						h.button
 							.attrs({ type: "button", "aria-label": t(h, "inlineAi.stopGeneratingLabel", { label }), title: t(h, "inlineAi.stop"), ...sx(styles.icon) })

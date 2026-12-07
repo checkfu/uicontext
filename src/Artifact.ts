@@ -17,6 +17,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { artifactLabels } from "./locale/en/artifact.ts"
+import { motionStyles } from "./Motion.ts"
 
 const { t } = labels(artifactLabels)
 
@@ -142,11 +143,6 @@ const styles = stylex.create({
 	shimmer: {
 		position: "absolute",
 		inset: 0,
-		backgroundImage: `linear-gradient(100deg, transparent 30%, color-mix(in srgb, ${color.fg} 6%, transparent) 50%, transparent 70%)`,
-		backgroundSize: "200% 100%",
-		animationName: { default: stylex.keyframes({ "0%": { backgroundPosition: "120% 0" }, "100%": { backgroundPosition: "-120% 0" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.6s",
-		animationIterationCount: "infinite",
 	},
 	body: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, flexGrow: 1 },
 	tileBody: { paddingInline: space.md, paddingBottom: space.md },
@@ -550,7 +546,7 @@ export const ArtifactCard = Html.component({
 						p.preview !== undefined && status !== "blocked"
 							? h.img.attrs({ src: p.preview.src, alt: p.preview.alt, loading: "lazy", ...sx(styles.image) })
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.placeholderKind) }).children(kindMark(h, p.kind, 32)),
-						status === "generating" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.shimmer) }),
+						status === "generating" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.shimmer, motionStyles.sheen) }),
 					),
 				menu !== false && h.div.attrs(sx(styles.tileActions)).children(...menu),
 				h.div.attrs(sx(styles.body, styles.tileBody)).children(title, meta, progress),

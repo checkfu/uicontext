@@ -12,6 +12,7 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 import { AiMark } from "./Attribution.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { suggestLabels } from "./locale/en/suggest.ts"
+import { motionStyles } from "./Motion.ts"
 
 const { t } = labels(suggestLabels)
 
@@ -226,17 +227,6 @@ const styles = stylex.create({
 		width: 96,
 		height: 12,
 		borderRadius: corner.tag,
-		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
-		backgroundSize: "200% 100%",
-		animationName: {
-			default: stylex.keyframes({
-				"0%": { backgroundPosition: "100% 0" },
-				"100%": { backgroundPosition: "-100% 0" },
-			}),
-			"@media (prefers-reduced-motion: reduce)": "none",
-		},
-		animationDuration: "1.4s",
-		animationIterationCount: "infinite",
 	},
 	notice: { fontSize: font.sm, color: color.danger },
 	why: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.md, maxWidth: 320, fontSize: font.sm },
@@ -339,7 +329,7 @@ export const Suggest = Html.component({
 									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? t(h, "suggest.ai") }), t(h, "suggest.suggestsLabel", { label })),
 									p.reasonLoading === true || (p.reason === undefined && model.whyOpen)
 										? h.span
-												.attrs({ role: "status", ...sx(styles.shimmer) })
+												.attrs({ role: "status", ...sx(motionStyles.shimmer, styles.shimmer) })
 												.attrs({ "aria-label": t(h, "suggest.loadingTheReason") })
 										: h.p.attrs(sx(styles.whyText)).children(p.reason ?? t(h, "suggest.noReasonWasGiven")),
 									(p.alternatives ?? []).length > 0 &&
@@ -375,7 +365,7 @@ export const Suggest = Html.component({
 					p.reason !== undefined && h.p.attrs(sx(styles.cardReason)).children(p.reason),
 					h.slots.detail,
 					h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
-						p.status === "processing" && h.span.attrs(sx(styles.shimmer)),
+						p.status === "processing" && h.span.attrs(sx(motionStyles.shimmer, styles.shimmer)),
 						p.status === "pending" &&
 							waitingOn === null && [
 								acceptable(p) &&
@@ -425,7 +415,7 @@ export const Suggest = Html.component({
 				.attrs({ role: "status", "aria-label": t(h, "suggest.findingASuggestedField", { field: p.field.toLowerCase() }), ...sx(styles.chip) })
 				.children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"),
-					h.span.attrs(sx(styles.shimmer)),
+					h.span.attrs(sx(motionStyles.shimmer, styles.shimmer)),
 				)
 		}
 		if (p.status === "auto-applied") {

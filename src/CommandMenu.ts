@@ -174,7 +174,8 @@ const CommandMenuAgent = Agent.contract({
 
 // --- styles ------------------------------------------------------------------------------------------
 
-const sweep = stylex.keyframes({ from: { backgroundPosition: "-40% 0" }, to: { backgroundPosition: "140% 0" } })
+// a band 40% of the bar wide, from just off its start to just past its end
+const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(250%)" } })
 
 const styles = stylex.create({
 	dialog: {
@@ -294,13 +295,19 @@ const styles = stylex.create({
 		height: 2,
 		marginInline: `calc(-1 * ${space.lg})`,
 		marginBlockEnd: -1,
-		backgroundImage: `linear-gradient(90deg, transparent, ${color.focusRing}, transparent)`,
-		backgroundSize: "40% 100%",
-		backgroundRepeat: "no-repeat",
-		animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.1s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: motion.easeInOut,
+		overflow: "hidden",
+		"::after": {
+			content: "''",
+			display: "block",
+			width: "40%",
+			height: "100%",
+			backgroundImage: `linear-gradient(90deg, transparent, ${color.focusRing}, transparent)`,
+			transform: "translateX(-100%)",
+			animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
+			animationDuration: "1.1s",
+			animationIterationCount: "infinite",
+			animationTimingFunction: motion.easeInOut,
+		},
 	},
 	statusMore: { paddingBlock: space.md, fontSize: font.xs },
 	status: {

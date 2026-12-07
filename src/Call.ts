@@ -100,7 +100,8 @@ const CallAgent = Agent.contract({
 	},
 })
 
-const pulse = stylex.keyframes({ "0%, 100%": { boxShadow: `0 0 0 2px ${color.success}` }, "50%": { boxShadow: `0 0 0 4px color-mix(in srgb, ${color.success} 45%, transparent)` } })
+// a soft outer ring that fades in and out; opacity only, so it never repaints
+const pulse = stylex.keyframes({ "0%, 100%": { opacity: 0 }, "50%": { opacity: 1 } })
 
 const styles = stylex.create({
 	bar: {
@@ -140,10 +141,19 @@ const styles = stylex.create({
 	face: { position: "relative", display: "grid", borderRadius: corner.pill, transitionProperty: "box-shadow", transitionDuration: motion.base },
 	speaking: {
 		boxShadow: `0 0 0 2px ${color.success}`,
-		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.2s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: motion.ease,
+		"::after": {
+			content: "''",
+			position: "absolute",
+			inset: 0,
+			borderRadius: "inherit",
+			boxShadow: `0 0 0 4px color-mix(in srgb, ${color.success} 45%, transparent)`,
+			pointerEvents: "none",
+			opacity: 0,
+			animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
+			animationDuration: "1.2s",
+			animationIterationCount: "infinite",
+			animationTimingFunction: motion.ease,
+		},
 	},
 	mutedMark: {
 		position: "absolute",

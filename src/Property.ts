@@ -27,6 +27,7 @@ import {
 } from "./domain/Record.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { propertyLabels } from "./locale/en/property.ts"
+import { motionStyles } from "./Motion.ts"
 
 const { t } = labels(propertyLabels)
 
@@ -623,11 +624,6 @@ const styles = stylex.create({
 		width: 64,
 		height: 10,
 		borderRadius: corner.tag,
-		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
-		backgroundSize: "200% 100%",
-		animationName: { default: stylex.keyframes({ from: { backgroundPosition: "100% 0" }, to: { backgroundPosition: "-100% 0" } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.4s",
-		animationIterationCount: "infinite",
 	},
 	outdated: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.warning },
 	error: { color: color.danger, fontSize: font.xs },
@@ -969,7 +965,7 @@ export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>
 		? null
 		: [
 				state.status === "generating" &&
-					h.span.attrs({ role: "img", "aria-label": t(h, "property.beingFilled"), ...sx(styles.shimmer) }),
+					h.span.attrs({ role: "img", "aria-label": t(h, "property.beingFilled"), ...sx(motionStyles.shimmer, styles.shimmer) }),
 				state.status === "outdated" &&
 					h.span.attrs({
 						role: "img",
