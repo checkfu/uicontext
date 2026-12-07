@@ -223,7 +223,10 @@ export const Detail = Native.component({
 							? h.view.style(s.toggle).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
 								Switch(h, { checked: value === true, readOnly: !pressable, ariaLabel: property.label, onToggle: () => DetailMessage.PressedProperty({ key: property.key }) }),
 							)
-							: h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
+							// a link drops its scheme and keeps to one line, cut short rather than broken mid-word
+							: property.kind === "url" && text !== ""
+								? h.text.style(s.value).prop("numberOfLines", 1).children(text.replace(/^https?:\/\//, "").replace(/\/$/, ""))
+								: h.text.style({ ...s.value, ...(text === "" ? s.empty : {}) }).prop("numberOfLines", 2).children(text === "" ? none : text),
 						pressable && !toggle && Icon(h, "forward", { size: 14, color: theme.color.faint }),
 					),
 				refusal(property.key),
