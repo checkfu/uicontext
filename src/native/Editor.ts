@@ -222,6 +222,18 @@ const styles = themed((t) => ({
 	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
 } as const))
 
+// A row's screen-reader actions, the same array from one render to the next: a new one would be
+// sent to every row on every keystroke.
+const moveActions = new Map<string, ReadonlyArray<{ readonly name: string; readonly label: string }>>()
+const movesFor = (up: string, down: string) => {
+	const key = `${up}\n${down}`
+	const known = moveActions.get(key)
+	if (known !== undefined) return known
+	const made = [{ name: "moveUp", label: up }, { name: "moveDown", label: down }]
+	moveActions.set(key, made)
+	return made
+}
+
 export const Editor = Native.component({
 	name: "Editor",
 	props: EditorProps,
@@ -401,7 +413,7 @@ export const Editor = Native.component({
 		const blank = blocks.length === 0 || (blocks.length === 1 && blocks[0]!.type === "paragraph" && blocks[0]!.content.length === 0)
 		const emptyPlaceholder = props.emptyPlaceholder ?? t(h, "editor.writeSomethingOrPress")
 
-		const moves = [{ name: "moveUp", label: t(h, "editor.moveUp") }, { name: "moveDown", label: t(h, "editor.moveDown") }]
+		const moves = movesFor(t(h, "editor.moveUp"), t(h, "editor.moveDown"))
 		const moved = (block: string, action: string) =>
 			action === "moveUp" ? EditorMessage.PressedMove({ block, delta: -1 }) : action === "moveDown" ? EditorMessage.PressedMove({ block, delta: 1 }) : undefined
 

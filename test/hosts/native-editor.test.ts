@@ -1,4 +1,4 @@
-import { Locator, Play } from "effect/ui/testing"
+import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Block } from "../../src/Blocks.ts"
@@ -74,6 +74,20 @@ describe("native editor", () => {
 				// out of the field, the marks are drawn
 				yield* play.expect(Locator.text("_Ship_ it on **Friday** at noon")).toBeAbsent()
 				yield* play.expect(Locator.testId("text-b")).toExist()
+			}),
+		))
+
+	it("typing in one block changes nothing in the others", () =>
+		run(
+			Effect.gen(function* () {
+				const long = Array.from({ length: 60 }, (_, i): Block => ({ id: `r${i}`, type: "paragraph", content: [{ text: `Line ${i}` }] }))
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: long })
+				yield* play.fire(Locator.testId("text-r3"), "press", press)
+				const host = (yield* TestHost.TestHost).host
+				host.clearOperations()
+				yield* play.fire(Locator.testId("block-r3"), "input", { value: "Line 3, longer" })
+				yield* TestHost.settle
+				expect(host.operations().filter((o) => !o.startsWith("prop <input>") && !o.startsWith("prop <scroll>"))).toEqual([])
 			}),
 		))
 
