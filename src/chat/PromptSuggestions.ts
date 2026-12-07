@@ -5,6 +5,9 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { iconStroke } from "../IconStroke.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { promptSuggestionsLabels } from "../locale/en/promptSuggestions.ts"
+import type { PromptSuggestion } from "../domain/Chat.ts"
+
+export type { PromptSuggestion }
 
 const { t } = labels(promptSuggestionsLabels)
 
@@ -15,18 +18,6 @@ const { t } = labels(promptSuggestionsLabels)
 //
 //   PromptSuggestions(h, { suggestions, onSelect: (s) => Msg.PickedSuggestion({ prompt: promptOf(s) }) })
 //   PromptSuggestions(h, { suggestions, look: "chips", onSelect: ... })
-
-export interface PromptSuggestion {
-	readonly id: string
-	/** the bold first words: "Plan a launch" */
-	readonly title: string
-	/** the rest, muted: "for a mobile app in six weeks" */
-	readonly detail?: string
-	/** what gets sent; the title and detail when left out */
-	readonly prompt?: string
-	/** a chip's mark: page, chart, document, search, code, table, idea, or none */
-	readonly icon?: string
-}
 
 // each mark on a 16-pixel grid with a 1.5 stroke
 const marks: ReadonlyMap<string, string> = new Map([

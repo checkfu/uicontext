@@ -128,3 +128,16 @@ export const feedbackReasons = [
 /** How hard a reasoning model thinks before it answers. */
 export const Effort = Schema.Literals(["low", "medium", "high"])
 export type Effort = typeof Effort.Type
+
+/** A prompt an empty chat offers to start with: a card or a chip. */
+export interface PromptSuggestion {
+	readonly id: string
+	/** the bold first words: "Plan a launch" */
+	readonly title: string
+	/** the rest, muted: "for a mobile app in six weeks" */
+	readonly detail?: string
+	/** what gets sent; the title and detail when left out */
+	readonly prompt?: string
+	/** a chip's mark: page, chart, document, search, code, table, idea, or none */
+	readonly icon?: string
+}

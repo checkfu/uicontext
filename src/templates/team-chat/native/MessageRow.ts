@@ -4,6 +4,7 @@ import type { ChannelMessage } from "../../../Channel.core.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Avatar } from "../../../native/Avatar.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
+import { plain } from "../../shared/plain.ts"
 
 // A conversation's messages on a phone: who wrote each, when, what, and a button into its thread.
 // A run of messages from one person within five minutes shows their name once. Plain view
@@ -26,17 +27,6 @@ const styles = themed((t) => ({
 	repliesText: { ...t.type.control, color: t.color.accent },
 	repliesMeta: { ...t.type.meta, color: t.color.faint },
 } as const))
-
-/** Markdown as a phone shows it for now: the words, without the marks. */
-export const plain = (body: string) =>
-	body
-		.replace(/```[a-z]*\n?/gu, "")
-		.replace(/\*\*(.+?)\*\*/gu, "$1")
-		.replace(/(^|\W)[*_](.+?)[*_](?=\W|$)/gu, "$1$2")
-		.replace(/`([^`]+)`/gu, "$1")
-		.replace(/\[([^\]]+)\]\([^)]+\)/gu, "$1")
-		.replace(/^#+\s+/gmu, "")
-		.replace(/^>\s?/gmu, "")
 
 const FIVE_MINUTES = 5 * 60 * 1000
 

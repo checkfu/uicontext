@@ -1,5 +1,4 @@
-import type { Effort, ChatModel } from "../../../domain/Chat.ts"
-import type { PromptSuggestion } from "../../../chat/PromptSuggestions.ts"
+import type { ChatModel, Effort, PromptSuggestion } from "../../../domain/Chat.ts"
 import type { ChatArtifact, ChatNode, ChatSettings, Conversation, Project, ReplyChunk } from "../domain/Chat.ts"
 import { type Answer, answerTo } from "./answers.ts"
 import { history } from "./history.ts"

@@ -3,10 +3,13 @@ import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
 import * as RouterStack from "effect/ui/RouterStack"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Layer, type Scope } from "effect"
+import { Effect, Layer, type Route, type Scope } from "effect"
+import { TestClock } from "effect/testing"
 import { readFileSync } from "node:fs"
 import { dirname, join, relative } from "node:path"
 import { describe, expect, it } from "vitest"
+import { AiChatNative } from "../../src/templates/ai-chat/native/App.ts"
+import { AiChatRoute } from "../../src/templates/ai-chat/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
@@ -18,12 +21,20 @@ import { role } from "./native.ts"
 const tap = { x: 0, y: 0 }
 const field = Locator.testId("composer-field")
 
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | Router.Services | TestDevice.TestDevice>) =>
+type Env = Scope.Scope | TestHost.TestHost | Router.Services | TestDevice.TestDevice
+
+// `latency` 0 answers at once; above it, the sample service waits on the clock, which a test moves
+const on = (routes: Route.AnyUnion, latency = 0, clocked = false) => <A, E>(effect: Effect.Effect<A, E, Env>) =>
 	effect.pipe(
 		Effect.scoped,
-		Effect.provide(Layer.mergeAll(NativeRouter.layer({ routes: TeamChatRoute }), Layer.succeed(SampleLatency, 0)).pipe(Layer.provideMerge(Layer.merge(TestHost.layer(), TestDevice.layer("ios"))))),
+		Effect.provide(
+			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, latency)).pipe(
+				Layer.provideMerge(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), ...(clocked ? [TestClock.layer()] : []))),
+			),
+		),
 		Effect.runPromise,
 	)
+const run = on(TeamChatRoute)
 
 describe("team chat on a phone", () => {
 	it("opens a channel from Home, sends a message, and opens a thread", () =>
@@ -73,6 +84,63 @@ describe("team chat on a phone", () => {
 		))
 })
 
+describe("AI chat on a phone", () => {
+	const run = on(AiChatRoute, 1, true)
+	const tick = (ms: number) => TestClock.adjust(`${ms} millis`)
+
+	it("asks in a new chat and watches the answer stream in", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.expect(role("heading", { name: "New chat" })).toExist()
+				yield* play.expect(role("heading", { name: "Ask anything" })).toExist()
+
+				yield* play.fire(field, "input", { value: "Convert 350°F to Celsius" })
+				yield* play.fire(role("button", { name: "Send" }), "press", tap)
+				yield* play.expect(Locator.text("Convert 350°F to Celsius")).toExist()
+				yield* play.expect(role("button", { name: "Stop" })).toExist()
+
+				// thinking first, then the words arrive a few at a time
+				yield* tick(100)
+				yield* play.expect(Locator.text("Thinking…")).toExist()
+				yield* tick(175)
+				yield* play.expect(Locator.text("177 °C. Mo")).toExist()
+				yield* play.expect(Locator.text("▍")).toExist()
+				yield* tick(2000)
+				yield* play.expect(Locator.text("177 °C. Most ovens round it to 180 °C.", { exact: true })).toExist()
+				yield* play.expect(Locator.text("▍")).toBeAbsent()
+				yield* play.expect(role("button", { name: "Send" })).toExist()
+
+				// the drawer lists it with the rest
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* tick(100)
+				yield* play.expect(role("link", { name: "Convert 350°F to Celsius" })).toExist()
+			}),
+		))
+
+	it("opens a chat from the drawer, and stops an answer midway", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AiChatNative, RouterStack.props(AiChatRoute))
+				yield* tick(10)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.fire(role("link", { name: "Postgres or SQLite for the admin tool" }), "press", tap)
+				yield* tick(10)
+				yield* play.expect(role("heading", { name: "Postgres or SQLite for the admin tool" })).toExist()
+				expect(play.root.model()?.stack.length).toBe(1)
+
+				yield* play.fire(field, "input", { value: "Convert 350°F to Celsius" })
+				yield* play.fire(role("button", { name: "Send" }), "press", tap)
+				yield* tick(300)
+				yield* play.fire(role("button", { name: "Stop" }), "press", tap)
+				yield* tick(2000)
+				yield* play.expect(Locator.text("Stopped")).toExist()
+				yield* play.expect(role("button", { name: "Send" })).toExist()
+			}),
+		))
+})
+
 // What a phone install brings: nothing from the browser host, through any import.
 const HOSTS = [/^effect\/ui\/html/u, /^effect\/ui\/kit/u, /^@stylexjs\//u, /^react-native$/u]
 const reach = (entry: string) => {
@@ -94,7 +162,7 @@ const reach = (entry: string) => {
 const root = join(import.meta.dirname, "../..")
 
 describe("chat templates' phone entries", () => {
-	it.each(["src/templates/team-chat/native/main.ts"])("%s reaches no browser host", (entry) => {
+	it.each(["src/templates/team-chat/native/main.ts", "src/templates/ai-chat/native/main.ts"])("%s reaches no browser host", (entry) => {
 		expect(reach(entry)).toEqual([])
 	})
 })
