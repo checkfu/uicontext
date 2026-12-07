@@ -1,10 +1,14 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Scene } from "effect/ui/testing"
-import { Schema } from "effect"
+import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
+import { Effect, type Scope, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { ConfirmDialog as WebConfirmDialog, DialogOptions as WebDialogOptions } from "../../src/Dialog.ts"
+import type { ContextMenuOptions as WebContextMenuOptions } from "../../src/ContextMenu.ts"
+import { contextMenuClosed, ContextMenuState, type MenuEntry, MenuEvents } from "../../src/Menu.core.ts"
 import { Button } from "../../src/native/Button.ts"
+import { ContextMenu, type ContextMenuOptions } from "../../src/native/ContextMenu.ts"
+import { Menu } from "../../src/native/Menu.ts"
 import { ConfirmDialog, type ConfirmDialogOptions, Dialog, type DialogOptions } from "../../src/native/Dialog.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { role, styleOf } from "./native.ts"
@@ -20,7 +24,12 @@ parity<Covers<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigg
 // the body takes native views
 parity<Covers<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDialog<never>>[1], "body">>>(true)
 
+// a long press stands in for the right click; the sheet needs a heading the browser's menu doesn't
+parity<Covers<ContextMenuOptions<never>, Omit<WebContextMenuOptions<never, never>, "view">>>(true)
+
 const press = { x: 0, y: 0 }
+const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
+	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 const dark = { name: "default", scheme: "dark", reduceMotion: false, fonts: {} } as const
 
 const Message = UiSchema.TaggedEnum({
@@ -112,5 +121,97 @@ describe("native overlays", () => {
 		s.fire(role("button", { name: "Rename" }), "press", press)
 		const panel = Locator.make("panel", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityViewIsModal === true))
 		expect(styleOf(s.get(panel)).backgroundColor).toBe(themeFor(dark).color.overlay)
+	})
+})
+
+const entries: ReadonlyArray<MenuEntry> = [
+	{ _tag: "Item", value: "rename", label: "Rename", shortcut: "mod+r", description: "Give it a new name" },
+	{ _tag: "Checkbox", value: "pinned", label: "Pinned", checked: false },
+	{ _tag: "Radio", group: "sort", label: "Sort by", value: "name", options: [{ value: "name", label: "Name" }, { value: "date", label: "Date" }] },
+	{ _tag: "Separator" },
+	{ _tag: "Submenu", value: "move", label: "Move to", entries: [{ _tag: "Item", value: "archive", label: "Archive" }] },
+	{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
+]
+
+const MenuScreen = Native.component({
+	name: "MenuScreen",
+	model: Schema.Struct({ heard: Schema.Array(Schema.String), menu: ContextMenuState }),
+	message: UiSchema.TaggedEnum({ Heard: { event: MenuEvents }, ChangedMenu: { menu: ContextMenuState } }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ heard: [], menu: contextMenuClosed }),
+	update: {
+		Heard: ($, { event }) =>
+			$.evolve({
+				heard: (h) => [...h, Object.values(event).join(" ")],
+				// an action closes the context menu; checkbox and radio picks leave it open
+				menu: (m) => (event._tag === "RequestedPick" ? contextMenuClosed : m),
+			}),
+		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
+	},
+	view: (h, model) => {
+		const heard = (event: typeof MenuEvents.Type) => ({ _tag: "Heard", event }) as const
+		return h.view.children(
+			h.text.prop("testID", "heard").children(model.heard.join(" ")),
+			ContextMenu(h, {
+				state: model.menu,
+				title: "Website",
+				entries,
+				onStateChange: (menu) => ({ _tag: "ChangedMenu", menu }) as const,
+				onSelect: (event) => heard(event),
+				view: (area) => [area(h.view, "website").prop("testID", "row-website").children(h.text.children("Website"))],
+			}),
+		)
+	},
+})
+
+const heard = (s: { get: (l: Locator.Locator) => Locator.Node }) => Locator.textOf(s.get(Locator.testId("heard")))
+
+describe("native menus", () => {
+	it("Menu: its button opens the entries in a sheet; an action closes it, a checkbox keeps it open", () =>
+		run(
+			Effect.gen(function* () {
+					const play = yield* Play.make(Menu, { label: "Options", entries })
+					yield* play.fire(role("button", { name: "Options" }), "press", press)
+					yield* play.expect(Locator.tag("modal")).toExist()
+					const rename = role("menuitem", { name: "Rename" })
+					yield* play.expect(Locator.text("Give it a new name").pipe(Locator.inside(rename))).toExist()
+					yield* play.fire(role("checkbox", { name: "Pinned" }), "press", press)
+					yield* play.expect(Locator.tag("modal")).toExist()
+					yield* play.fire(role("radio", { name: "Date" }), "press", press)
+					yield* play.fire(rename, "press", press)
+					yield* play.expect(Locator.tag("modal")).toBeAbsent()
+					expect(play.root.emitted).toEqual([
+						MenuEvents.RequestedToggle({ value: "pinned", checked: true }),
+						MenuEvents.RequestedPickRadio({ group: "sort", value: "date" }),
+						MenuEvents.RequestedPick({ value: "rename" }),
+					])
+			}),
+		))
+
+	it("Menu: a submenu takes the sheet's place, with a row back up; Back closes it all", () =>
+		run(
+			Effect.gen(function* () {
+					const play = yield* Play.make(Menu, { label: "Options", entries })
+					yield* play.fire(role("button", { name: "Options" }), "press", press)
+					yield* play.fire(role("menuitem", { name: "Move to" }), "press", press)
+					yield* play.expect(role("heading", { name: "Move to" })).toExist()
+					yield* play.expect(role("menuitem", { name: "Rename" })).toBeAbsent()
+					yield* play.fire(role("button", { name: "Options" }).pipe(Locator.inside(Locator.tag("modal"))), "press", press)
+					yield* play.expect(role("menuitem", { name: "Rename" })).toExist()
+					yield* play.fire(Locator.tag("modal"), "requestClose", {})
+					yield* play.expect(Locator.tag("modal")).toBeAbsent()
+			}),
+		))
+
+	it("ContextMenu: a long press opens the row's actions and marks the row; a pick reaches the caller", () => {
+		const s = Scene.start(MenuScreen, {})
+		s.expect(Locator.tag("modal")).toBeAbsent()
+		s.fire(Locator.testId("row-website"), "longPress", press)
+		s.expect(role("heading", { name: "Website" })).toExist()
+		expect(styleOf(s.get(Locator.testId("row-website"))).backgroundColor).toBe(themeFor({ ...dark, scheme: "light" }).color.selected)
+		s.fire(role("menuitem", { name: "Delete" }).pipe(Locator.inside(Locator.tag("modal"))), "press", press)
+		expect(heard(s)).toBe("delete RequestedPick")
+		s.expect(Locator.tag("modal")).toBeAbsent()
 	})
 })
