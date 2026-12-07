@@ -74,7 +74,7 @@ export const Preview = Html.component({
 			result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 		)
 		const example = (): View.Content<typeof Message.Type> => {
-			if (isSectionSlug(slug)) return renderPreview(h, slug, item)
+			if (isSectionSlug(slug)) return renderPreview(h, slug, item, fallback)
 			switch (slug) {
 				case "toggle":
 					return row([

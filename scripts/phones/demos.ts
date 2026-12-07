@@ -33,6 +33,7 @@ import { Composer } from "../../src/native/Composer.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { ChatScreen, ConversationView } from "../../src/native/Conversation.ts"
 import { QueryView } from "../../src/native/QueryView.ts"
+import { StatTile } from "../../src/native/StatTile.ts"
 import { Prose } from "../../src/native/Prose.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { Members } from "../../src/native/Members.ts"
@@ -545,6 +546,12 @@ export const demos: Readonly<Record<string, Demo>> = {
 				size: "md",
 			},
 		}),
+	),
+	stat: screen((h) =>
+		h.view.style({ flexDirection: "row", gap: 12 }).children(
+			h.view.style({ flex: 1 }).children(StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: 0.124, trend: [31, 34, 33, 38, 41, 40, 45, 48], locale: "en-US" })),
+			h.view.style({ flex: 1 }).children(StatTile(h, { label: "Churn", value: 0.021, format: { style: "percent" }, change: 0.004, changeFormat: { style: "percent" }, good: "down", trend: [1.6, 1.8, 1.7, 2, 2.1, 2.1], locale: "en-US" })),
+		),
 	),
 	"empty-state": screen((h) => EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", actions: Button(h, { label: "Connect an app", onPress: noop }) })),
 	dialog: screen(

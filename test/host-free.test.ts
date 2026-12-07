@@ -74,3 +74,58 @@ describe("host-free cores", () => {
 		expect(reach(join(root, "src/CommandMenu.ts")).some((p) => p.includes("effect/ui/html"))).toBe(true)
 	})
 })
+
+// Native views, and the scripts the site build runs with Bun, load without the StyleX compiler: a
+// file they reach that calls StyleX when it loads throws there. Types are erased, so only value
+// imports count.
+
+const STYLEX_AT_LOAD = /\bstylex\.(?:create|defineVars|defineConsts|keyframes|createTheme|viewTransitionClass)\(/u
+// a lazy `() => import(...)` loads when it's called, not with the file; `await import` loads with it
+// a call written inside a string, as in docs text, doesn't run
+const withoutStrings = (source: string) => source.replace(/`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/gu, "\"\"")
+const valueImportsOf = (source: string) =>
+	[...withoutComments(source).matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s*)?"([^"]+)"|\bawait\s+import\(\s*"([^"]+)"\s*\)/gmu)]
+		.map((m) => (m[1] ?? m[2])!)
+		.filter((s) => s.startsWith("."))
+
+const resolveImport = (from: string, specifier: string) => {
+	const path = join(dirname(from), specifier)
+	return existsSync(path) ? path : undefined
+}
+
+/** The chain from `entry` to a file that runs StyleX when it loads, or undefined. */
+const stylexChain = (entry: string) => {
+	const seen = new Set<string>()
+	const visit = (file: string, chain: ReadonlyArray<string>): ReadonlyArray<string> | undefined => {
+		if (seen.has(file)) return undefined
+		seen.add(file)
+		const path = [...chain, relative(root, file)]
+		const source = readFileSync(file, "utf8")
+		if (file.endsWith(".stylex.ts") || STYLEX_AT_LOAD.test(withoutStrings(withoutComments(source)))) return path
+		for (const specifier of valueImportsOf(source)) {
+			const next = resolveImport(file, specifier)
+			const found = next === undefined ? undefined : visit(next, path)
+			if (found !== undefined) return found
+		}
+		return undefined
+	}
+	return visit(entry, [])
+}
+
+const tsUnder = (dir: string) =>
+	readdirSync(join(root, dir), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => join(root, dir, f))
+const outsideStylex = [
+	...tsUnder("src/native"),
+	...tsUnder("src/templates").filter((f) => f.includes("/native/")),
+	...["scripts/phones.ts", "scripts/mcp.ts"].map((f) => join(root, f)),
+].sort()
+
+describe("code that loads without the StyleX compiler", () => {
+	it.each(outsideStylex.map((file) => [relative(root, file), file]))("%s reaches no StyleX that runs on load", (_name, file) => {
+		expect(stylexChain(file)?.join(" → ")).toBeUndefined()
+	})
+
+	it("catches a stylesheet reached through another file", () => {
+		expect(stylexChain(join(root, "src/Button.ts"))).toBeDefined()
+	})
+})

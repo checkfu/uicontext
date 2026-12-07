@@ -1,6 +1,6 @@
 import { Component } from "effect/ui"
+import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { waitAttrs } from "../stage.ts"
 
 const previews = {
 	"activity-feed": Component.lazy("ActivitySection", () => import("./Activity.ts").then((m) => m.ActivitySection)),
@@ -71,10 +71,8 @@ export const isSectionSlug = (slug: string): slug is SectionSlug => Object.hasOw
 
 export const preloadSection = (slug: SectionSlug): Promise<void> => previews[slug].preload()
 
-export const renderPreview = <M>(h: Html.H<M>, slug: SectionSlug, example: string) => {
-	const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs()).children(
-		result._tag === "Failure" ? "Couldn’t load this preview. Reload the page to retry." : "Loading preview…",
-	)
+// No styles here: the site's scripts read the slugs outside the StyleX compiler, so the caller draws the fallback.
+export const renderPreview = <M>(h: Html.H<M>, slug: SectionSlug, example: string, fallback: (result: { readonly _tag: string }) => View.Content<M>) => {
 	if (slug === "conversation") return previews.conversation(h, { key: example, props: { example }, fallback })
 	if (slug === "records") return previews.records(h, { key: example, props: { example }, fallback })
 	if (slug === "app-shell") return previews["app-shell"](h, { key: example, props: { example }, fallback })
