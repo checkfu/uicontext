@@ -20,6 +20,65 @@ import { pageKeys } from "./landing/keys.ts"
 import { absolute, itemGuidePages, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 import { only } from "../../src/Emit.ts"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../src/Sx.ts"
+import { color, elevation, family, motion } from "../../src/tokens.stylex.ts"
+
+// The site wears the kit's own tokens. Parts of the page still styled in base.css read them through
+// these custom properties until they move to StyleX too.
+const shell = stylex.create({
+	site: {
+		display: "flex",
+		flexDirection: "column",
+		minHeight: "100dvh",
+		backgroundColor: color.panel,
+		color: color.fg,
+		fontFamily: family.sans,
+		fontSize: "0.9375rem",
+		lineHeight: 1.6,
+		fontFeatureSettings: '"cv11", "ss01"',
+		"--page": color.panel,
+		"--surface": color.panel,
+		"--stage": color.panel,
+		"--raised": color.selected,
+		"--subtle": color.raised,
+		"--code": color.raised,
+		"--hover": color.hover,
+		"--ink": color.fg,
+		"--text": `color-mix(in srgb, ${color.fg} 80%, ${color.panel})`,
+		"--muted": color.muted,
+		"--faint": color.faint,
+		"--line": color.line,
+		"--strong-line": color.lineStrong,
+		"--focus": color.focusRing,
+		"--shadow": elevation.card,
+		"--shadow-lift": elevation.raised,
+		"--ease": motion.ease,
+		"--ease-out": motion.easeOut,
+		"--ease-in-out": motion.easeInOut,
+		"--ease-drawer": motion.easeDrawer,
+		"--fast": motion.fast,
+		"--move": motion.move,
+		"--press": motion.press,
+		"--sans": family.sans,
+		"--mono": family.mono,
+	},
+	main: { flex: 1, minWidth: 0, outline: "none" },
+	// a full preview: the block or app alone, filling the window
+	bareMain: { display: "flex", flexDirection: "column" },
+	skipLink: {
+		position: "fixed",
+		zIndex: 5,
+		top: "0.5rem",
+		left: "0.75rem",
+		translate: { default: "0 -200%", ":focus": "0" },
+		paddingBlock: "0.55rem",
+		paddingInline: "1rem",
+		borderRadius: "0.5rem",
+		backgroundColor: color.fg,
+		color: color.panel,
+	},
+})
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -344,12 +403,12 @@ const SiteNoDeps = Html.component({
 			: route._tag === "BlockPreviewFixture" ? starter?.preview?.fixtures?.includes(route.params.fixture) === true
 			: route._tag === "BlockPreviewAt" && starter !== undefined
 		if (bare) {
-			return h.div.attr("class", "site site--bare").children(
-				h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),
+			return h.div.attrs(sx(shell.site)).children(
+				h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined, ...sx(shell.main, shell.bareMain) }).children(content()),
 			)
 		}
-		return h.div.attr("class", route._tag === "Home" ? "site site--home" : "site").children(
-			h.a.attrs({ href: "#main", class: "skip-link" }).children("Skip to content"),
+		return h.div.attrs(sx(shell.site)).children(
+			h.a.attrs({ href: "#main", ...sx(shell.skipLink) }).children("Skip to content"),
 			// On phones the header keeps the brand and icons; the sections and every docs page sit in this
 			// sheet (a native popover: light dismiss, Escape, the top layer). Following a link closes it.
 			h.div
@@ -368,7 +427,7 @@ const SiteNoDeps = Html.component({
 							mainLinks(),
 							h.a.key("github").attrs({ href: github }).children("GitHub", Icon(h, "diagonal", 13)),
 						),
-						DocsNav(h, current),
+						DocsNav(h, current, true),
 					),
 				),
 			h.header.attr("class", "site-header").children(
@@ -408,7 +467,7 @@ const SiteNoDeps = Html.component({
 			),
 			// the next page's code is on its way: a bar over the top edge, shown only if the wait is noticeable
 			loading && h.div.attrs({ class: "route-progress", "aria-hidden": "true" }),
-			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),
+			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined, ...sx(shell.main) }).children(content()),
 			h.footer.attr("class", "site-footer").children(
 				h.div.attr("class", "site-footer-inner").children(
 					h.div.attr("class", "site-footer-brand").children(
