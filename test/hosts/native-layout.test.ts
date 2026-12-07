@@ -52,7 +52,7 @@ const Shell = Native.component({
 				navigate: (href) => Msg.Opened({ href }),
 				drawer: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }) },
 				main: h.text.children("issue list"),
-				...(splits(layoutOf(h)) ? { detail: h.text.children("issue detail"), detailLabel: "Issue" } : {}),
+				...(splits(layoutOf(h)) ? { detail: h.text.children("issue detail"), detailTitle: "NS-12" } : {}),
 			}),
 			Sheet(h, { open: model.sheet, title: "New issue", onOpenChange: () => Msg.ClosedSheet(), children: h.text.children("form") }),
 		),

@@ -25,6 +25,8 @@ export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, St
 	readonly detail?: Native.NoTextInput<M, Main>
 	/** the detail pane's accessible name */
 	readonly detailLabel?: string | undefined
+	/** the bar over the detail pane: its title */
+	readonly detailHeader?: Native.NoTextInput<M, Head>
 	/** the page's accessible name: the screen it shows */
 	readonly mainLabel?: string | undefined
 	/** the bar over the page: the screen's title, the way back, the navigation button */
@@ -62,8 +64,8 @@ const styles = themed((t) => ({
 	column: { flex: 1, minWidth: 0, minHeight: 0 },
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },
 	// a list beside its record: wide enough for a row's title and meta, the rest for the record
-	list: { flexGrow: 0, flexShrink: 0, flexBasis: 360, minHeight: 0, backgroundColor: t.color.app, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
-	detail: { flex: 1, minWidth: 0, minHeight: 0, backgroundColor: t.color.app },
+	list: { flexGrow: 0, flexShrink: 0, flexBasis: 360, minHeight: 0, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	detail: { flex: 1, minWidth: 0, minHeight: 0 },
 	sidebar: { width: t.density.sidebar, minHeight: 0, backgroundColor: t.color.sidebar, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
 	sidebarTitle: { ...t.type.cardTitle, color: t.color.fg, minHeight: t.density.header, paddingHorizontal: t.space.lg, textAlignVertical: "center", lineHeight: t.density.header },
 	sidebarBody: { paddingHorizontal: t.space.sm, paddingBottom: t.space.lg, gap: t.space.lg },
@@ -81,22 +83,24 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	// the navigation as a column beside the page, or undefined for a drawer
 	const beside = navigation !== undefined && sidebarShows(layout) ? navigation : undefined
 	const detail = options.detail
-	const page = (style: Native.ViewStyle) => h.view.style(style).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
-	const second = detail !== undefined && h.view.key("detail").style(s.detail).prop("accessibilityLabel", options.detailLabel).children(detail)
+	const page = h.view.style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
+	const tabs = beside === undefined && options.tabs
 	const hinge = layout.hinge
-	// one screen: the bar over the page and its detail; spanned: the page, its bar and tabs on the
-	// first screen and the detail on the second, a hinge's width apart
+	// one pane: the bar, the page, then the status and tabs under it. Split: the page keeps its bar and
+	// tabs, and the detail has its own bar beside it; across a hinge each takes a screen.
 	const content =
-		hinge !== null && detail !== undefined
-			? h.view.style(s.row).children(
-					h.view.key("first").style({ ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }).children(options.header, page(s.main), options.status, options.tabs),
-					second,
-				)
-			: h.view.style(s.column).children(
-					options.header,
-					detail === undefined ? page(s.main) : h.view.style(s.row).children(page(s.list), second),
-					options.status,
-					beside === undefined && options.tabs,
+		detail === undefined
+			? h.view.style(s.column).children(options.header, page, options.status, tabs)
+			: h.view.style(s.row).children(
+					h.view
+						.key("first")
+						.style(hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width })
+						.children(options.header, page, options.status, tabs),
+					h.view
+						.key("detail")
+						.style(s.detail)
+						.prop("accessibilityLabel", options.detailLabel)
+						.children(options.detailHeader, h.view.style(s.main).children(detail)),
 				)
 	return SafeArea(h)
 		.style(s.root)

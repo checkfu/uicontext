@@ -81,8 +81,8 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly mainLabel?: string | undefined
 	/** beside the page where the window splits: the record the page's list opened, or a hint to pick one */
 	readonly detail?: Native.NoTextInput<M, Main>
-	/** the detail's accessible name */
-	readonly detailLabel?: string | undefined
+	/** the detail's title, in a bar over it */
+	readonly detailTitle?: string | undefined
 	/** an end panel, as a sheet from the bottom: an assistant, a record's details */
 	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Native.NoTextInput<M, Panel>; readonly closed: M } | undefined
 	/** the main places, as a tab bar along the bottom: up to five links, each with an icon */
@@ -284,7 +284,15 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 	return AppShell(h, {
 		main: options.main,
 		mainLabel: options.mainLabel,
-		...(options.detail === undefined ? {} : { detail: options.detail, detailLabel: options.detailLabel }),
+		...(options.detail === undefined
+			? {}
+			: {
+					detail: options.detail,
+					detailLabel: options.detailTitle,
+					detailHeader:
+						options.detailTitle !== undefined &&
+						h.view.style(s.bar).children(h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.detailTitle)),
+				}),
 		header,
 		status: options.status,
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),

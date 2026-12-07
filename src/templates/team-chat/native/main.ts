@@ -3,11 +3,12 @@ import * as NativeApp from "@effect/ui-native/NativeApp"
 import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { RouterStack } from "effect/ui"
 import { Layer, Schema } from "effect"
+import { LayoutProvider } from "../../../native/Layout.ts"
 import { ThemeProvider } from "../../../native/Theme.ts"
 import { TeamChatRoute } from "../routes.ts"
 import { TeamChatNative } from "./App.ts"
 
-// The phone entry: the team chat in the theme, on NativeRouter, so Android's Back pops a screen
+// The phone and tablet entry: the team chat in the theme and the window's layout, on NativeRouter, so Android's Back pops a screen
 // and a `teamchat://c/design-crit` link opens that conversation. Import this from the app's
 // index.js in place of the starter screen.
 
@@ -19,7 +20,7 @@ const Root = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => TeamChatNative(h, { key: "app", props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TeamChatNative(h, { key: "app", props: { stack: h.props.stack } }) }) }),
 })
 
 NativeApp.register(

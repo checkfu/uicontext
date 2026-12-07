@@ -1,0 +1,108 @@
+import * as Native from "@effect/ui-native/Native"
+import * as NativeRouter from "@effect/ui-native/NativeRouter"
+import { TestDevice } from "@effect/ui-native/testing"
+import { type Route, RouterStack } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer, Schema, type Scope } from "effect"
+import { describe, it } from "vitest"
+import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
+import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
+import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
+import { role } from "./native.ts"
+
+// The templates at the sizes they meet: a phone upright and on its side, a tablet, and two screens
+// across a hinge. Each mounts as its main.ts does, in a layout provider.
+
+const sizes = {
+	phone: { width: 390, height: 844 },
+	phoneSideways: { width: 844, height: 390 },
+	tablet: { width: 1180, height: 820 },
+	spanned: { width: 1114, height: 705 },
+} as const
+const hinge: Hinge = { start: 540, width: 34 }
+const tap = { x: 0, y: 0 }
+
+type AnyRoot = (h: Native.H<never>, options: { readonly key: string; readonly props: { readonly stack: never } }) => unknown
+
+/** The app under a layout provider, as its main.ts mounts it. */
+const sized = (App: unknown, routes: Route.AnyUnion, spans: boolean) =>
+	Native.component({
+		name: "Sized",
+		props: Schema.Struct({ stack: RouterStack.Stack(routes as never) }),
+		model: Schema.Struct({}),
+		message: Schema.Never,
+	}).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => LayoutProvider(h, { props: { hinge: spans ? hinge : null }, view: () => (App as AnyRoot)(h, { key: "app", props: { stack: h.props.stack as never } }) as never }),
+	})
+
+const at = (size: keyof typeof sizes, App: unknown, routes: Route.AnyUnion, journey: (play: Play.Play<any, any, any, any>) => Effect.Effect<void, unknown, unknown>) =>
+	Effect.gen(function* () {
+		const device = yield* TestDevice.TestDevice
+		device.resize(sizes[size])
+		const play = yield* Play.make(sized(App, routes, size === "spanned"), RouterStack.props(routes as never) as never)
+		yield* journey(play)
+	}).pipe(
+		(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
+		Effect.scoped,
+		Effect.provide(
+			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, 0)).pipe(
+				Layer.provideMerge(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+			),
+		),
+		Effect.runPromise,
+	)
+
+const drawerButton = role("button", { name: "Show navigation" })
+const sidebar = role("navigation")
+
+describe("team chat at each size", () => {
+	const channel = role("link", { name: "channel design-crit, unread, 1 mention" })
+	const open = Locator.testId("conversation-design-crit")
+
+	it("on a phone: tabs, and the channel over the list", () =>
+		at("phone", TeamChatNative, TeamChatRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toExist()
+				yield* play.expect(sidebar).toBeAbsent()
+				yield* play.fire(channel, "press", tap)
+				yield* play.expect(open).toExist()
+				// the channel takes the bar's title; the list is under it
+				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
+				yield* play.expect(role("heading", { name: "Northwind Labs" })).toBeAbsent()
+			})))
+
+	it("on a phone on its side: the places in a sidebar, one pane", () =>
+		at("phoneSideways", TeamChatNative, TeamChatRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toBeAbsent()
+				yield* play.expect(role("link", { name: "DMs, 3" })).toExist()
+				yield* play.fire(channel, "press", tap)
+				yield* play.expect(open).toExist()
+			})))
+
+	it("on a tablet: the channel opens beside the list, under its own title", () =>
+		at("tablet", TeamChatNative, TeamChatRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(Locator.text("No conversation open")).toExist()
+				yield* play.fire(channel, "press", tap)
+				yield* play.expect(open).toExist()
+				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
+				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
+				yield* play.expect(drawerButton).toBeAbsent()
+			})))
+
+	it("across two screens: the list on one, the channel on the other", () =>
+		at("spanned", TeamChatNative, TeamChatRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toBeAbsent()
+				yield* play.expect(role("tab", { name: "DMs, 3 items" })).toExist()
+				yield* play.fire(channel, "press", tap)
+				yield* play.expect(open).toExist()
+				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
+			})))
+})

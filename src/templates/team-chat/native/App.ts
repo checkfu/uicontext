@@ -1,4 +1,3 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
@@ -6,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { layoutOf, layoutSource, type ServicesOf, sidebarShows, stackPanes } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetActivity } from "../queries/GetActivity.ts"
@@ -32,6 +32,9 @@ import { YouScreen } from "./screens/YouScreen.ts"
 // and You are the tabs; a conversation and a thread push on top, and Back (or Android's) pops
 // them. It owns the `Chat` service's lifetime, so every screen shares one workspace. main.ts mounts
 // it under NativeRouter; a test mounts it under `RouterStack.layer`.
+//
+// On a tablet the places sit in a sidebar, and on one held sideways (or across two screens) the
+// conversation opens beside the list it came from.
 
 export const TeamChatNativeMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(TeamChatRoute) },
@@ -62,11 +65,26 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 
 const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
 
-// the browser has these; the phone gets them next
+/** Each route's screen. */
+const screenFor = (now: string) => (s: Native.H<never>, { route }: { readonly route: TeamChatRoute }) =>
+	TeamChatRoute.match(route, {
+		Home: () => ConversationsScreen(s, { key: "home", props: { only: "all" } }),
+		Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
+		Conversation: ({ params }) => ConversationScreen(s, { key: `c-${params.id}`, props: { id: params.id, thread: null, now } }),
+		Thread: ({ params }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}`, props: { id: params.id, thread: params.thread, now } }),
+		Activity: () => ActivityScreen(s, { key: "activity", props: { now } }),
+		You: () => YouScreen(s, { key: "you", props: {} }),
+		Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),
+		Saved: () => SavedScreen(s, { key: "saved", props: {} }),
+		Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now } }),
+		Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
+		NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
+	})
+
 /** What the screens need, together: each branch of the stack's match needs only its own. */
-type Screens = GetWorkspace | GetConversation | GetThread | GetMe | GetActivity | PostMessage | AskAgent | ReactToMessage | MarkActivityRead
-	| GetUnreads | MarkConversationRead | MarkAllRead | GetSaved | CompleteSaved | Unsave | GetScheduled | SendScheduledNow | CancelScheduled | SearchChat
-	| Router.Services
+type Screens = ServicesOf<ReturnType<ReturnType<typeof screenFor>>>
+
+const isRecord = (route: TeamChatRoute) => route._tag === "Conversation" || route._tag === "Thread"
 
 const TeamChatNativeNoDeps = Native.component({
 	name: "TeamChatNative",
@@ -79,7 +97,7 @@ const TeamChatNativeNoDeps = Native.component({
 		tab: Schema.NullOr(Schema.String),
 	}),
 	message: TeamChatNativeMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, tab: null }),
@@ -142,35 +160,28 @@ const TeamChatNativeNoDeps = Native.component({
 			tab("activity", "Activity", activityHref(), "bell", workspace?.activity),
 			tab("you", "You", youHref(), "person"),
 		]
-		const top = model.stack[model.stack.length - 1]!.route
-		const under = model.stack[model.stack.length - 2]?.route
+		const screen = screenFor(model.now)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord,
+			screen: (s, entry): Native.NoTextInput<never, Screens> => screen(s, entry),
+			empty: EmptyState(h, { title: "No conversation open", hint: "Pick one from the list." }),
+		})
+		const top = panes.list[panes.list.length - 1]!.route
+		const under = panes.list[panes.list.length - 2]?.route
 		const pushed = !tabHrefs.has(TeamChatRoute.print(top)) && top._tag !== "NotFound"
 		return AppFrame(h, {
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
 			tabBar: tabs,
-			current: tabOf(top, dms),
+			current: tabOf(model.stack[model.stack.length - 1]!.route, dms),
 			title: titleOf(top),
-			sidebar: false,
+			// a phone has the tab bar alone; a tablet lists the places beside the page
+			...(sidebarShows(layoutOf(h)) ? { drawer: { open: false, onOpenChange: (open: boolean) => TeamChatNativeMessage.ChangedDrawer({ open }) } } : { sidebar: false as const }),
 			navigate: (href) => TeamChatNativeMessage.Opened({ href }),
 			back: pushed && under !== undefined ? { onPress: TeamChatNativeMessage.PressedBack(), label: titleOf(under) } : undefined,
-			main: Stack(h, {
-				entries: model.stack,
-				screen: (s, { route }): Native.NoTextInput<never, Screens> =>
-					TeamChatRoute.match(route, {
-						Home: () => ConversationsScreen(s, { key: "home", props: { only: "all" } }),
-						Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
-						Conversation: ({ params }) => ConversationScreen(s, { key: `c-${params.id}`, props: { id: params.id, thread: null, now: model.now } }),
-						Thread: ({ params }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}`, props: { id: params.id, thread: params.thread, now: model.now } }),
-						Activity: () => ActivityScreen(s, { key: "activity", props: { now: model.now } }),
-						You: () => YouScreen(s, { key: "you", props: {} }),
-						Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),
-						Saved: () => SavedScreen(s, { key: "saved", props: {} }),
-						Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now: model.now } }),
-						Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
-						NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
-					}),
-			}),
+			main: panes.main,
+			...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 		})
 	},
 })

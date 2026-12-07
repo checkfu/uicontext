@@ -1,6 +1,7 @@
 import * as Dimensions from "@effect/ui-native/kit/Dimensions"
+import { Stack, type StackOptions } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
+import type { RouterStack, View } from "effect/ui"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
@@ -63,3 +64,35 @@ export const LayoutProvider = <M, R = never>(h: Native.H<M>, options: {
 		props: options.props ?? {},
 		view: options.view,
 	}) as View.Content<M, R>
+
+/** What a stack's screens need together, from the function that draws each: `ServicesOf<ReturnType<typeof screen>>`. */
+export type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+
+/**
+ * A router's stack as the window shows it. On a phone, or anywhere a window doesn't split, the
+ * whole stack is the page and `detail` is undefined. Where it splits, the page holds the places
+ * down to the first record and `detail` the top record, or `empty` while none is open. `list` is
+ * what the page shows, for its title and its way back, and `record` the route beside it.
+ *
+ *   const panes = stackPanes(h, { entries: model.stack, isRecord: (r) => r._tag === "Issue", screen, empty: EmptyState(h, { title: "No issue open" }) })
+ *   AppFrame(h, { ..., main: panes.main, detail: panes.detail })
+ */
+export const stackPanes = <M, A, R, E = never>(h: Native.H<M>, options: {
+	readonly entries: ReadonlyArray<RouterStack.Entry<A>>
+	readonly isRecord: (route: A) => boolean
+	readonly screen: StackOptions<A, R>["screen"]
+	readonly empty: Native.NoTextInput<M, E>
+}) => {
+	const split = splits(layoutOf(h))
+	const { list, detail } = split ? splitStack(options.entries, options.isRecord) : { list: options.entries, detail: undefined }
+	// a stack that starts at a record, from a link, has no list to sit beside
+	const top = list[list.length - 1]
+	const alone = top !== undefined && options.isRecord(top.route)
+	const record = !split || alone ? undefined : detail?.route
+	return {
+		list,
+		record,
+		main: Stack(h, { entries: list, screen: options.screen }),
+		detail: !split || alone ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: options.screen }),
+	}
+}
