@@ -9,7 +9,7 @@ export const piece: Piece = {
 		{ keys: ["delete", "backspace"], does: "Close the tab" },
 	],
 	accessibility: [
-		"A `tablist` with one Tab stop on the open tab: Left and Right move, Home and End jump, Enter or Space shows the focused tab, Delete closes it and Alt+Shift with the arrows moves it.",
+		"A `tablist` with one Tab stop on the open tab.",
 		"Each × is named for its tab (“Close Billing”) and left out of the Tab order, since Delete does the same; a tab with unsaved changes reads “(edited)”.",
 		"Agents read the tabs and show, close or move one by id.",
 	],

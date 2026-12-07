@@ -8,7 +8,6 @@ export const piece: Piece = {
 		{ keys: ["tab"], does: "Move into the panel" },
 	],
 	accessibility: [
-		"Follows the tabs pattern: arrow keys move between tabs, Home and End jump to the ends, Enter or Space selects.",
 		"Each panel is labelled by its tab. Set `keepMounted` on a tab whose panel holds unsaved input.",
 	],
 	worstCase: "worst-case.ts",

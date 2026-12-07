@@ -9,8 +9,8 @@ export const piece: Piece = {
 		{ keys: ["enter"], does: "Follow the link" },
 	],
 	accessibility: [
-		"A `nav` landmark whose sections are each a WAI-ARIA tree and one Tab stop: Up and Down move, Right opens or moves in, Left closes or moves out, Home and End jump, and typing jumps to an item.",
-		"Enter follows the link, and the current page is `aria-current=\"page\"`. Shift+F10 opens an item's actions; Alt with the arrow keys moves a movable item.",
+		"A `nav` landmark whose sections are each a WAI-ARIA tree and one Tab stop; typing jumps to an item.",
+		"The current page is `aria-current=\"page\"`. Shift+F10 opens an item's actions; Alt with the arrow keys moves a movable item.",
 		"Counts and attention dots are read as words. Agents read the visible items and open one by id.",
 	],
 	worstCase: "worst-case.ts",

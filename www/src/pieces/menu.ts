@@ -14,8 +14,7 @@ export const piece: Piece = {
 		{ keys: ["tab"], does: "Close the menu and move on" },
 	],
 	accessibility: [
-		"Follows the menu button pattern: the arrow keys move, typing jumps to an item, Enter or Space picks, Right opens a submenu and Left closes it.",
-		"Escape closes the menu and puts focus back on its button. Checkbox and radio items say whether they're checked, and shortcuts are read through `aria-keyshortcuts`.",
+		"Checkbox and radio items say whether they're checked, and shortcuts are read through `aria-keyshortcuts`.",
 		"An icon-only trigger is named by its `label`.",
 	],
 	worstCase: "worst-case.ts",

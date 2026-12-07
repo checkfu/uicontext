@@ -13,8 +13,8 @@ export const piece: Piece = {
 		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the page among its siblings" },
 	],
 	accessibility: [
-		"Each section is a WAI-ARIA tree and one Tab stop: Up and Down move, Right opens or moves in, Left closes or moves out, Home and End jump, and typing jumps to a title.",
-		"F2 renames in place (Enter keeps it, Escape cancels) and Shift+F10 opens a row's menu. Alt with the arrow keys moves a page, and focus follows it.",
+		"Each section is a WAI-ARIA tree and one Tab stop.",
+		"A moved page keeps focus.",
 		"Drops show a line before or after a row, or highlight the row for inside, and every drag has a keyboard twin.",
 	],
 	worstCase: "worst-case.ts",

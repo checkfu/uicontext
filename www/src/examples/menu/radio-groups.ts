@@ -42,7 +42,7 @@ export const ViewOptions = Html.component({
 					RequestedPickRadio: ({ group, value }) => Message.PickedRadio({ group, value }),
 				}),
 			}),
-			h.p.attrs({ role: "status", ...sx(styles.status) }).children(`Sorted by ${sort}, ${density} rows.`),
+			h.p.attrs({ role: "status", ...sx(styles.status) }).children(`Sorted by ${(sorts[sort as keyof typeof sorts] ?? sort).toLowerCase()}, ${density} rows.`),
 		),
 })
 

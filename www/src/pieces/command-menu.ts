@@ -10,7 +10,6 @@ export const piece: Piece = {
 		{ keys: ["escape"], does: "Close the menu" },
 	],
 	accessibility: [
-		"⌘K or Ctrl+K opens it anywhere on the page. Arrows move, Enter runs, Escape goes back a level or closes.",
 		"The input is a combobox and the commands its listbox, so screen readers announce the active command.",
 		"Disabled commands stay in the list and say why they can't run.",
 	],

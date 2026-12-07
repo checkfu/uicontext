@@ -9,8 +9,7 @@ export const piece: Piece = {
 		{ keys: ["escape"], does: "Close without picking" },
 	],
 	accessibility: [
-		"The trigger is a button that names the field and its value, such as \"Status: In progress\". Opening it puts focus in a filter field over the list.",
-		"Typing filters, the arrow keys move, Enter picks and Escape closes; the chosen option is marked checked.",
+		"The trigger is a button that names the field and its value, such as \"Status: In progress\". Opening it puts focus in a filter field over the list, and the chosen option is marked checked.",
 		"Agents read the current value and the choices, and pick one by value.",
 	],
 	worstCase: "worst-case.ts",

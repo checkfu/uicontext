@@ -12,8 +12,8 @@ export const piece: Piece = {
 		{ keys: ["arrowdown", "arrowup"], does: "In the snooze choices, move between them" },
 	],
 	accessibility: [
-		"The rows are links in a list with one Tab stop: Up and Down (or J and K) move, Home and End jump, and Enter opens.",
-		"E marks a row done and moves to the next, U toggles read, and S snoozes. Each row says whether it's unread or needs you.",
+		"The rows are links in a list with one Tab stop.",
+		"Each row says whether it's unread or needs you.",
 		"A row that waits on you carries its answers as buttons. Agents must name the row they answer.",
 	],
 	worstCase: "worst-case.ts",
