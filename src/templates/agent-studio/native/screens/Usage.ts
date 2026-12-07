@@ -11,6 +11,7 @@ import { chatsOf, modelName, usageOf } from "../../domain/Workspace.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
+import { ReloadStudio } from "../../queries/Reload.ts"
 import { cost, tokens } from "../words.ts"
 
 // What the agents cost, on a phone: spend against the budget, then tokens and spend by model and
@@ -44,7 +45,7 @@ export const Usage = Native.component({
 	},
 }).make({
 	init: () => ({ by: "cost" as const }),
-	update: { PickedSort: ($, { by }) => $.evolve({ by }) },
+	update: { PressedRetry: ($) => $.run(ReloadStudio.make()), PickedSort: ($, { by }) => $.evolve({ by }) },
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		if (!AsyncResult.isSuccess(h.queries.workspaces)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspaces, { label: "Loading usage", fill: true, retry: UsageMessage.PressedRetry(), ready: () => null }))
