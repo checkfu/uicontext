@@ -54,6 +54,10 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
 	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },
 	sheet: { title: "Sheet", views: { native: ["src/native/Sheet.ts"] } },
+	badge: { title: "Badge", views: { native: ["src/native/Badge.ts"] } },
+	status: { title: "Status", views: { native: ["src/native/StatusBadge.ts"] } },
+	separator: { title: "Separator", views: { native: ["src/native/Separator.ts"] } },
+	"count-badge": { title: "Count Badge", views: { native: ["src/native/CountBadge.ts"] } },
 }
 
 /** Files every native piece draws with, installed with each: the theme and its generated values. */
