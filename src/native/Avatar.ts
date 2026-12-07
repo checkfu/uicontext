@@ -75,7 +75,8 @@ const SIZES = {
 } as const
 
 const styles = themed((t) => ({
-	face: { alignSelf: "flex-start", flexShrink: 0 },
+	// sized to the tile, so the presence dot sits on its corner and a row can center it
+	face: { flexShrink: 0 },
 	tile: {
 		alignItems: "center",
 		justifyContent: "center",
@@ -124,7 +125,7 @@ export const Avatar = <M>(h: Native.H<M>, options: AvatarOptions) => {
 			options.image === undefined ? null : (image as Native.Element<M, never, {}, "avatarImage">).style(s.image).prop("source", [{ uri: options.image }]),
 		)
 	const root = h.view
-		.style(s.face)
+		.style({ ...s.face, width: dims.box, height: dims.box })
 		.prop("testID", options.testID)
 		.children(face, options.presence === undefined ? null : h.view.style({ ...s.dot, width: dims.dot, height: dims.dot }).children(h.view.style({ ...s.mark, ...s[options.presence] })))
 	const named =

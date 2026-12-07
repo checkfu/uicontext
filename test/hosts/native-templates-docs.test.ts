@@ -128,6 +128,19 @@ describe("bot console on a phone", () => {
 			}),
 			{ routes: BotsRoute },
 		))
+
+	it("brings another bot into a message with @", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/bots/juno")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "@Wr" })
+				yield* play.fire(Locator.testId("composer-field"), "selectionChange", { selection: { start: 3, end: 3 } })
+				yield* play.expect(role("button", { name: /^Wren/u })).toExist()
+				yield* play.expect(role("button", { name: /^Juno/u })).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
 })
 
 describe("agent studio on a phone", () => {

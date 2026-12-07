@@ -52,6 +52,6 @@ export const IssueRow = <M>(h: Native.H<M>, { issue, fields, onPress }: { readon
 			),
 			// an empty priority or assignee keeps its place, so the column lines up down the list
 			priorityGlyph !== undefined ? GlyphView(h, priorityGlyph, 16) : h.view.style(s.glyphSlot),
-			assignee !== undefined ? Avatar(h, { id: assignee.id, name: assignee.name, size: "xs", decorative: true }).style({ alignSelf: "center" }) : h.view.style(s.avatarSlot),
+			assignee !== undefined ? Avatar(h, { id: assignee.id, name: assignee.name, size: "xs", decorative: true }) : h.view.style(s.avatarSlot),
 		)
 }

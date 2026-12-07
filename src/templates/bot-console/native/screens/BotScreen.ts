@@ -164,6 +164,8 @@ export const BotScreen = Native.component({
 						placeholder: bot === undefined ? "Message" : `Message ${bot.name}`,
 						running: session.running,
 						disabledReason: bot?.paused === true ? "Paused bots take no messages." : null,
+						// "@" brings in another bot, as on the web
+						mentionables: bots.filter((b) => b.id !== h.props.bot).map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 					},
 					onEmit: only({
 						RequestedSend: ({ text }) => BotScreenMessage.Sent({ text, mentions: mentionedIn(text, bots) }),
