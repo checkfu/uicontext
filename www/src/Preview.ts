@@ -132,7 +132,7 @@ export const Preview = Html.component({
 		return h.div.attrs(sx(frame.root)).children(
 			h.div.attrs(sx(frame.bar)).children(
 				phoned
-					? h.div.attrs({ role: "group", "aria-label": "Show on", "data-copy-skip": "", ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Phone"))
+					? h.div.attrs({ role: "group", "aria-label": "Show on", "data-copy-skip": "", ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Native"))
 					: h.div.attrs({ "data-copy-skip": "", ...sx(lineTabs.row) }).children(
 						h.span.attrs({ "aria-current": "true", ...sx(lineTabs.tab, lineTabs.current) }).children("Preview"),
 					),

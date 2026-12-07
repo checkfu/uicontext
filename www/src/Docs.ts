@@ -61,9 +61,12 @@ const code = stylex.create({
 	cardCode: { paddingRight: "2.5rem" },
 })
 
-/** "Native" before a phone view's install line, leading to how a phone app starts. */
+/** "Native" before a native view's install line, leading to how an Effect UI Native app starts. */
 export const NativeLabel = <M>(h: Html.H<M>) =>
-	h.a.attrs({ href: "/docs/installation#phone", title: "The same piece in an Expo app: same props, same tokens", ...sx(nativeLabel.root) }).children("Native")
+	h.a.attrs({ href: nativeHref, title: "Renders native views through Fabric, in Expo or any React Native app.", ...sx(nativeLabel.root) }).children("Native")
+
+/** Where the docs explain Effect UI Native once: the Installation section. */
+export const nativeHref = "/docs/installation#native"
 
 /** A one-line command with a copy button, for page headers. */
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string, style?: Style): View.Content<M> =>
@@ -81,6 +84,7 @@ const PieceNotes = Component.lazy("PieceNotes", () => import("./PieceNotes.ts").
 const startPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
+	{ href: nativeHref, label: "Effect UI Native" },
 	{ href: "/docs/app", label: "Start an app" },
 	{ href: "/docs/localization", label: "Localization" },
 	{ href: "/docs/updating", label: "Updating" },

@@ -22,7 +22,7 @@ import { lineTabs } from "./controls.ts"
 const pieces = new Intl.ListFormat("en", { type: "conjunction" })
 
 const Tab = Schema.Literals(["preview", "code", "phone"])
-const tabLabels = { preview: "Preview", code: "Code", phone: "Phone" } as const
+const tabLabels = { preview: "Preview", code: "Code", phone: "Native" } as const
 const Data = Schema.Literals(["sample", "worst"])
 const Message = UiSchema.TaggedEnum({
 	ClickedData: { data: Data },

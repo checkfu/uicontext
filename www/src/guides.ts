@@ -365,7 +365,7 @@ const componentsJson = `{
 export const installation: Guide = {
 	path: "/docs/installation",
 	title: "Installation",
-	description: "Set up a web app, add UiContext to one you have, or start a phone app.",
+	description: "Set up a web app, add UiContext to one you have, or start an Effect UI Native app.",
 	trail: [{ href: "/docs", label: "Docs" }, { label: "Installation" }],
 	sections: [
 		{ id: "new-app", title: "Start a web app", blocks: [{ steps: [
@@ -411,8 +411,9 @@ export const installation: Guide = {
 			{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
 			{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
 		] },
-		{ id: "phone", title: "Start a phone app", blocks: [
-			{ words: "Pieces with a native view run in an Expo app on iOS and Android, without React. A native view takes the web view's props, less what only a browser has, and the same tokens; a stateful piece shares its Model and update too. It installs as its name plus `-native`, and its page shows that line. Tab Bar is phone-only: `tab-bar-native`." },
+		{ id: "native", title: "Effect UI Native", blocks: [
+			{ words: "Renders native views through Fabric, in Expo or any React Native app." },
+			{ words: "A native view takes the web view's props and the same tokens; a stateful piece shares its Model and update too. It installs as its name plus `-native`, and its page shows that line. Tab Bar is native-only: `tab-bar-native`." },
 			{ steps: [
 				{ title: "Create an Expo app with a development build", blocks: [
 					{ command: "npx create-expo-app@latest my-app --template blank-typescript && cd my-app && npx expo install expo-dev-client", label: "Copy the Expo create command" },

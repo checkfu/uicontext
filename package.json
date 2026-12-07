@@ -8,7 +8,7 @@
     "postinstall": "bun scripts/api-reference.ts",
     "build": "bun run api:generate && bun run registry:build && bun run phones && vite build www && bun scripts/mcp.ts site",
     "mcp:build": "bun run api:generate && bun scripts/mcp.ts package",
-    "dev": "bun run api:generate && vite www",
+    "dev": "bun run api:generate && bun run phones && vite www",
     "preview": "vite preview www",
     "phones": "bun scripts/phones.ts",
     "previews": "bun scripts/previews.ts",

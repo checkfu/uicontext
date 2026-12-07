@@ -8,7 +8,7 @@ import { stage } from "./stage.ts"
 // A piece's native view on a phone. The site build draws each one (scripts/phones.ts) to a static
 // file per piece and theme, holding the light and the dark screen; the page fetches it when the
 // reader picks Phone. It's a drawing of the native view, close but not the platform's own controls.
-// Without the build (the dev server), no piece has a Phone tab.
+// `bun run dev` and the build both draw them; without that, no piece has a Native tab.
 
 const listed = import.meta.glob<ReadonlyArray<string>>("./generated/phones.json", { eager: true, import: "default" })
 const phones = new Set(Object.values(listed)[0] ?? [])
