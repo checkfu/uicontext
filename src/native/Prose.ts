@@ -1,6 +1,6 @@
 import { Open } from "@effect/ui-native/kit/Linking"
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema, type View } from "effect/ui"
+import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { type Block, fromMarkdown, type Inline, indentOf, numbering } from "../Blocks.ts"
 import { Icon } from "./Icon.ts"
@@ -14,7 +14,6 @@ import { themed, themeOf, themeSource } from "./Theme.ts"
 //   Prose(h, { key: "body", props: { text: message.body, size: "reading" } })
 
 const ProseMessage = UiSchema.TaggedEnum({ PressedLink: { url: Schema.String } })
-type Msg = typeof ProseMessage.Type
 
 // the system's monospace where the app hasn't loaded one
 const MONO = "Menlo"
@@ -119,7 +118,7 @@ export const Prose = Native.component({
 		const words = (block: Block, style: object, last: boolean) =>
 			h.text.style({ ...base, ...style }).prop("selectable", true).children(...inline(block.content), last && caret)
 
-		const draw = (block: Block, last: boolean): View.Content<Msg> => {
+		const draw = (block: Block, last: boolean) => {
 			switch (block.type) {
 				case "heading1": return words(block, s.heading1, last).prop("role", "heading")
 				case "heading2": return words(block, s.heading2, last).prop("role", "heading")
