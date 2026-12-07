@@ -80,7 +80,7 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
 	tabTitle: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: `calc(${corner.tag} - 3px)`, color: "#fff", fontSize: 9, fontWeight: weight.bold, lineHeight: 1 },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: `calc(${corner.tag} - 3px)`, color: color.accentFg, fontSize: 9, fontWeight: weight.bold, lineHeight: 1 },
 	markLoading: { borderRadius: corner.pill, backgroundColor: "transparent", borderWidth: 2, borderStyle: "solid", borderColor: color.lineStrong,
 		borderTopColor: color.fg, boxSizing: "border-box",
 		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "0.8s", animationIterationCount: "infinite", animationTimingFunction: "linear" },
