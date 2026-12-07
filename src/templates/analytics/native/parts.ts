@@ -17,8 +17,8 @@ export const styles = themed((t) => ({
 	cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	title: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
-	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
-	stat: { flexGrow: 1, flexBasis: 150, gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	// TileRow sets its width
+	stat: { gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	statLabel: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	statFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.sm },

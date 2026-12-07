@@ -13771,7 +13771,8 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/app-shell"
+        "checkfu/uicontext/app-shell",
+        "checkfu/uicontext/color-dot"
       ],
       "files": [
         {
@@ -37164,6 +37165,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
           "path": "src/locale/en/inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
@@ -37182,6 +37188,11 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
           "path": "src/native/Inbox.ts",
@@ -42256,6 +42267,11 @@
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -48690,6 +48706,7 @@
         "checkfu/uicontext/board",
         "checkfu/uicontext/burn-chart",
         "checkfu/uicontext/button",
+        "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/dialog",
@@ -50612,6 +50629,7 @@
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
+        "checkfu/uicontext/color-dot",
         "checkfu/uicontext/date-picker",
         "checkfu/uicontext/date-time-picker",
         "checkfu/uicontext/dialog",
@@ -54141,6 +54159,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/TileRow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TileRow.ts"
+        },
+        {
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
@@ -54234,6 +54257,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/native/WebOnly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
@@ -54363,6 +54391,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -54421,6 +54454,11 @@
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
         },
         {
           "path": "src/native/Composer.ts",
@@ -56026,6 +56064,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
@@ -56428,6 +56471,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
@@ -56446,6 +56494,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TileRow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TileRow.ts"
         },
         {
           "path": "src/native/Toast.ts",
@@ -56875,6 +56928,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/TileRow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TileRow.ts"
+        },
+        {
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
@@ -56988,6 +57046,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/native/WebOnly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
@@ -58291,6 +58354,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
         },
         {
           "path": "src/native/TabBar.ts",
@@ -60561,6 +60629,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/native/WebOnly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",

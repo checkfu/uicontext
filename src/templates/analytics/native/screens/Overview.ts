@@ -12,6 +12,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { TileRow } from "../../../../native/TileRow.ts"
 import { compact, day, localDate, money, number, percent, signedPercent } from "../../components/format.ts"
 import type { Overview, Totals } from "../../domain/Analytics.ts"
 import { GetOverview } from "../../queries/GetOverview.ts"
@@ -92,12 +93,13 @@ export const OverviewScreen = Native.component({
 		const reading = model.day !== null && data.days.some((d) => d.date === model.day) ? model.day : null
 		return h.view.style(s.screen).children(
 			h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "overview").children(
-				h.view.key("stats").style(s.stats).prop("accessibilityLabel", "Key numbers").children(
+				h.view.key("stats").children(TileRow(h, { label: "Key numbers", width: h.reads.report.width - theme.space.lg * 2, tiles: [
 					stat("Visitors", "visitors"),
 					stat("Daily active", "active"),
 					stat("Signups", "signups"),
 					stat("Conversion", "conversion", { style: "percent", digits: 2 }),
 					stat("Revenue", "revenue", usd),
+				] }),
 				),
 				Card(h, null, [
 					SegmentedControl(h, {

@@ -12,6 +12,7 @@ import { Chart } from "../../../../native/Chart.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { TileRow } from "../../../../native/TileRow.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { count, money, perMonth } from "../../components/format.ts"
 import { type Customer, retentionTrend } from "../../domain/Dashboard.ts"
@@ -39,8 +40,8 @@ const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
-	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
-	stat: { flexBasis: 150, flexGrow: 1, gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	// TileRow sets its width
+	stat: { gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	statLabel: { ...t.type.meta, color: t.color.muted },
 	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	statFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.sm },
@@ -124,7 +125,7 @@ export const Overview = Native.component({
 		const largest = [...customers].sort((a, b) => b.mrr - a.mrr).slice(0, 5)
 		return h.view.style(s.screen).children(
 			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(
-				h.view.style(s.stats).prop("accessibilityLabel", "Key numbers").children(...stats()),
+				TileRow(h, { label: "Key numbers", width: h.props.width - themeOf(h).space.xl * 2, tiles: stats() }),
 				h.view.style(s.card).children(
 					h.text.style(s.cardTitle).prop("role", "heading").children("Monthly recurring revenue"),
 					Chart(h, {

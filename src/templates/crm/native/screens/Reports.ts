@@ -11,6 +11,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { TileRow } from "../../../../native/TileRow.ts"
 import { count, daysBetween, localDate, money, moneyShort, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
@@ -30,8 +31,8 @@ const ReportsMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.lg, gap: t.space.lg, paddingBottom: t.space.xxl },
-	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
-	stat: { flexBasis: 150, flexGrow: 1, padding: t.space.md, gap: t.space.xxs, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
+	// TileRow sets its width
+	stat: { padding: t.space.md, gap: t.space.xxs, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	statLabel: { ...t.type.meta, color: t.color.muted },
 	statValue: { ...t.type.section, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	statChange: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
@@ -144,12 +145,12 @@ export const ReportsScreen = Native.component({
 
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("testID", "crm-reports").children(
 			head,
-			h.view.style(s.stats).prop("accessibilityLabel", "Summary").children(
+			TileRow(h, { label: "Summary", width: (h.props.width || 390) - theme.space.lg * 2, tiles: [
 				stat("Won", moneyShort(now.wonAmount), change(now.wonAmount, before.wonAmount)),
 				stat("Deals won", String(now.won.length), change(now.won.length, before.won.length)),
 				stat("Win rate", now.winRate === null ? "—" : percentOf(now.winRate), now.winRate === null || before.winRate === null ? undefined : now.winRate - before.winRate, "up", true),
 				stat("Days to win", now.cycle === null ? "—" : `${now.cycle} days`, change(now.cycle, before.cycle), "down"),
-			),
+			] }),
 			h.view.key("won-lost").style(s.card).children(
 				h.text.style(s.cardTitle).prop("role", "heading").children("Won and lost by month"),
 				SegmentedControl(h, {
