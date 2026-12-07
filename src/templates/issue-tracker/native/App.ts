@@ -74,6 +74,9 @@ const titleOf = (route: IssueTrackerRoute): string => {
 	}
 }
 
+/** What the screens need, together: each branch of the stack's match needs only its own. */
+type Screens = ListIssues | ListViews | GetWorkspace | GetIssue | EditIssue | Router.Services | Component.Shared<"ToastProvider">
+
 const TrackerShell = Native.component({
 	name: "TrackerShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(IssueTrackerRoute) }),
@@ -132,7 +135,7 @@ const TrackerShell = Native.component({
 					actions: Button(h, { label: "New issue", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: TrackerMessage.PressedNewIssue(), testID: "new-issue" }),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) =>
+						screen: (s, { route }): Native.NoTextInput<never, Screens> =>
 							IssueTrackerRoute.match(route, {
 								Issues: () => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: null } }),
 								View: ({ params }) => IssueList(s, { key: "list", props: { scope: { _tag: "All" }, view: params.view } }),
