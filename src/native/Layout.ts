@@ -5,7 +5,7 @@ import * as StackTransition from "@effect/ui-native/kit/StackTransition"
 import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
 import { Router, Subscription, UiSchema } from "effect/ui"
-import { Context, Effect, Layer, Ref, Schema, Stream } from "effect"
+import { Context, Effect, Layer, Ref, Schema, type Scope, Stream } from "effect"
 import { themeOf } from "./Theme.ts"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
@@ -57,17 +57,17 @@ export class LayoutReport extends Context.Service<LayoutReport, Ref.Ref<Hinge | 
 
 // tells the model the hinge, and the report while the provider is mounted, putting back the one
 // before it when it goes
-const following = (hinge: Hinge | null) =>
+const following = (hinge: Hinge | null): Stream.Stream<typeof LayoutMessage.Type> =>
 	Stream.scoped(
 		Stream.fromEffect(
 			Effect.serviceOption(LayoutReport).pipe(
-				Effect.flatMap((report) =>
+				Effect.flatMap((report): Effect.Effect<void, never, Scope.Scope> =>
 					report._tag === "None"
 						? Effect.void
-						: Effect.acquireRelease(Ref.getAndSet(report.value, hinge), (before) => Ref.set(report.value, before)),
+						: Effect.asVoid(Effect.acquireRelease(Ref.getAndSet(report.value, hinge), (before) => Ref.set(report.value, before))),
 				),
 			),
-		).pipe(Stream.flatMap(() => Stream.concat(Stream.make(LayoutMessage.ChangedHinge({ hinge })), Stream.never))),
+		).pipe(Stream.flatMap(() => Stream.concat(Stream.make<typeof LayoutMessage.Type>(LayoutMessage.ChangedHinge({ hinge })), Stream.never))),
 	)
 
 const LayoutOwner = Native.component({
