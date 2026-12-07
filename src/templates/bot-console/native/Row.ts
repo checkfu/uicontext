@@ -1,10 +1,10 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import { Avatar } from "../../../native/Avatar.ts"
+import { PersonaAvatar } from "../../../native/Persona.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
 import type { Bot } from "../domain/Bot.ts"
 
-// One line of a list on a phone: a bot's face, a title, a line of state under it and a time at the
+// One line of a list on a phone: a bot's face (its persona), a title, a line of state under it and a time at the
 // end. The whole row opens where you act on it.
 
 const styles = themed((t) => ({
@@ -37,7 +37,8 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 		.prop("accessibilityLabel", [o.title, o.line, o.when].filter((x) => x !== undefined && x !== "").join(". "))
 		.prop("testID", o.testID)
 		.children(
-			o.bot !== undefined && Avatar(h, { id: o.bot.id, name: o.bot.name, agent: true, size: "md", decorative: true }),
+			// the face says what the bot is doing: it bobs while it works, a dot when it needs you
+			o.bot !== undefined && PersonaAvatar(h, { persona: o.bot.persona, size: "lg", state: o.bot.paused ? "idle" : o.bot.state }),
 			h.view.style(s.text).children(
 				h.text.style(s.title).prop("numberOfLines", 1).children(o.title),
 				o.line !== "" && h.text.style(s.line).prop("numberOfLines", 2).children(o.line),

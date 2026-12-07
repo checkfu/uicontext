@@ -11,6 +11,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { PersonaAvatar } from "../../../../native/Persona.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { type Bot, type Entry, mentionedIn, questionProps, timeZone } from "../../domain/Bot.ts"
@@ -51,6 +52,7 @@ const styles = themed((t) => ({
 	content: { padding: t.space.xl, gap: t.space.lg },
 	mine: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	reply: { gap: t.space.xs },
+	speaker: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
 	from: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	doing: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
@@ -107,6 +109,10 @@ export const BotScreen = Native.component({
 		const bots = AsyncResult.getOrElse(h.queries.bots, (): ReadonlyArray<Bot> => [])
 		const bot = bots.find((b) => b.id === h.props.bot)
 		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
+		const faceOf = (id: string, state: "working" | "idle") => {
+			const found = bots.find((b) => b.id === id)
+			return found === undefined ? null : PersonaAvatar(h, { persona: found.persona, size: "xs", state })
+		}
 		const format = { timeZone, locale: "en-US" }
 		const when = (at: string) => relativeTime(at, h.props.now, format)
 
@@ -116,7 +122,10 @@ export const BotScreen = Native.component({
 					return h.view.key(e.id).style(s.mine).prop("accessibilityLabel", `You: ${e.text}`).children(h.text.style(s.body).prop("selectable", true).children(e.text))
 				case "Reply":
 					return h.view.key(e.id).style(s.reply).children(
-						h.text.style(s.from).children(`${nameOf(e.from)} · ${when(e.at)}`),
+						h.view.style(s.speaker).children(
+							faceOf(e.from, e.status === "working" ? "working" : "idle"),
+							h.text.style(s.from).children(`${nameOf(e.from)} · ${when(e.at)}`),
+						),
 						e.text === "" && e.status === "working"
 							? h.text.style(s.doing).prop("accessibilityLiveRegion", "polite").children(`${e.doing ?? "Working"}…`)
 							: h.text.style(s.body).prop("selectable", true).children(e.text),
