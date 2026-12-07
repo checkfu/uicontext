@@ -22,11 +22,14 @@ import { ListTickets } from "../queries/ListTickets.ts"
 import { HelpdeskRoute, viewRoute } from "../routes.ts"
 import { HelpdeskLive } from "../services/Helpdesk.ts"
 import { EditTicket } from "./commands.ts"
+import { GetSettings } from "../queries/GetSettings.ts"
+import { ChangeSettings } from "../writes.ts"
 import { PostToTicket } from "../components/commands.ts"
 import { Articles, ArticleScreen } from "./screens/Articles.ts"
 import { CustomerScreen, Customers } from "./screens/Customers.ts"
 import { Orgs, OrgScreen } from "./screens/Orgs.ts"
 import { Queue } from "./screens/Queue.ts"
+import { SettingsScreen } from "./screens/Settings.ts"
 import { TicketScreen } from "./screens/Ticket.ts"
 
 // The helpdesk on a phone: a stack of screens over the same routes, queries and service as the
@@ -81,7 +84,7 @@ const titleOf = (route: HelpdeskRoute): string => {
 	}
 }
 
-/** Each route's screen. Reports and settings stay on the web: a phone says so and links there. */
+/** Each route's screen. Reports stay on the web: a phone says so and links there. */
 const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string) =>
 	HelpdeskRoute.match(route, {
 		Queue: () => Queue(s, { key: "queue", props: { view: "unassigned", now } }),
@@ -94,8 +97,8 @@ const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string) =>
 		Articles: () => Articles(s, { key: "articles", props: {} }),
 		Article: ({ params }) => ArticleScreen(s, { key: `article:${params.id}`, props: { id: params.id, now } }),
 		Reports: () => s.view.key("reports").style({ flex: 1 }).children(WebOnly(s, { title: "Reports", href: webUrl("helpdesk", "/reports") })),
-		Settings: () => s.view.key("settings").style({ flex: 1 }).children(WebOnly(s, { title: "Settings", href: webUrl("helpdesk", "/settings") })),
-		SettingsTab: ({ params }) => s.view.key("settings").style({ flex: 1 }).children(WebOnly(s, { title: "Settings", href: webUrl("helpdesk", `/settings/${params.tab}`) })),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
 		NotFound: () => s.view.key("missing").style({ flex: 1 }).children(EmptyState(s, { title: "This page isn't here", hint: "Open the queue from the menu." })),
 	})
 
@@ -182,7 +185,7 @@ const HelpdeskNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(splitPush(isRecord), ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, EditTicket.layer, PostToTicket.layer)
+const services = Layer.mergeAll(splitPush(isRecord), ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, GetSettings.layer, EditTicket.layer, PostToTicket.layer, ChangeSettings.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const HelpdeskNative = HelpdeskNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(HelpdeskLive))))

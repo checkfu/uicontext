@@ -266,7 +266,8 @@ export const Members = Native.component(MembersLogic, {
 								),
 								props.invite !== undefined &&
 									h.view.style(s.actions).children(
-										Button(h, { label: t(h, "members.resend"), size: "sm", emphasis: "ghost", disabled: busy, onPress: MembersCoreMessage.ClickedResend({ invitation: inv.id }), testID: `resend-${inv.id}` }),
+										props.invite.resend !== false &&
+											Button(h, { label: t(h, "members.resend"), size: "sm", emphasis: "ghost", disabled: busy, onPress: MembersCoreMessage.ClickedResend({ invitation: inv.id }), testID: `resend-${inv.id}` }),
 										Button(h, { label: t(h, "members.revoke"), size: "sm", emphasis: "ghost", tone: "danger", disabled: busy, onPress: MembersCoreMessage.ClickedRevoke({ invitation: inv.id }), testID: `revoke-${inv.id}` }),
 									),
 								error(inv.id),

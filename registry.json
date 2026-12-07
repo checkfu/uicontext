@@ -52688,6 +52688,11 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/services/seed.ts"
         },
         {
+          "path": "src/templates/helpdesk/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/writes.ts"
+        },
+        {
           "path": "src/templates/shared/RowMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
@@ -59094,6 +59099,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Mention.ts"
@@ -59107,6 +59117,16 @@
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/SettingList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SettingList.core.ts"
+        },
+        {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -59204,6 +59224,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
@@ -59212,6 +59237,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/detail.ts",
@@ -59229,14 +59259,29 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/tagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -59284,6 +59329,11 @@
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
         },
         {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
@@ -59319,6 +59369,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
@@ -59327,6 +59382,16 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/SettingList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SettingList.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -59352,6 +59417,11 @@
           "path": "src/native/Tabs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Tabs.ts"
+        },
+        {
+          "path": "src/native/TagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TagInput.ts"
         },
         {
           "path": "src/native/TextField.ts",
@@ -59419,6 +59489,11 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Queue.ts"
         },
         {
+          "path": "src/templates/helpdesk/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Settings.ts"
+        },
+        {
           "path": "src/templates/helpdesk/native/screens/Ticket.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Ticket.ts"
@@ -59437,6 +59512,11 @@
           "path": "src/templates/helpdesk/queries/GetOrg.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/GetOrg.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/GetSettings.ts"
         },
         {
           "path": "src/templates/helpdesk/queries/GetTicket.ts",
@@ -59477,6 +59557,11 @@
           "path": "src/templates/helpdesk/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/services/seed.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/writes.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",

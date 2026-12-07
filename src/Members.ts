@@ -436,7 +436,7 @@ export const Members = Html.component(MembersLogic, { message: MembersBrowserMes
 								h.div.attrs(sx(styles.controls)).children(
 									h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.tag) }).children(busy ? t(h, "members.saving") : null),
 									h.span.attrs(sx(styles.role)).children(roleLabel(props, inv.role)),
-									props.invite !== undefined &&
+									props.invite !== undefined && props.invite.resend !== false &&
 										h.button
 											.attrs({ type: "button", "aria-label": t(h, "members.resendTheInvitationTo", { who }), "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
 											.on("click", MembersMessage.ClickedResend({ invitation: inv.id }))

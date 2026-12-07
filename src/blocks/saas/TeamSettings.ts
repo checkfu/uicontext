@@ -27,6 +27,8 @@ export const TeamSettingsProps = Schema.Struct({
 	invitations: Schema.Array(PendingInvitation),
 	/** roles the viewer may invite with, first is the default; empty when they can't invite */
 	inviteRoles: Schema.Array(Schema.String),
+	/** false when an invitation can't be sent again */
+	resend: Schema.optional(Schema.Boolean),
 	seats: Schema.Struct({ used: Schema.Number, limit: Schema.NullOr(Schema.Number) }),
 	invitation: Schema.optional(Schema.NullOr(Schema.Redacted(Schema.String))),
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
@@ -107,7 +109,7 @@ export const TeamSettings = Html.component({
 							removable: props.removable,
 							invitations: props.invitations,
 							removeNote: "Their projects and tasks stay. Anything assigned to them becomes unassigned.",
-							...(props.inviteRoles.length > 0 ? { invite: { roles: props.inviteRoles, note: "An invitation link works once, for 7 days." } } : {}),
+							...(props.inviteRoles.length > 0 ? { invite: { roles: props.inviteRoles, note: "An invitation link works once, for 7 days.", ...(props.resend === false ? { resend: false } : {}) } } : {}),
 							...(props.invitation === undefined ? {} : { invitation: props.invitation }),
 							...(props.outcome === undefined ? {} : { outcome: props.outcome }),
 						},

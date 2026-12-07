@@ -67,6 +67,8 @@ export const MembersProps = Schema.Struct({
 			roles: Schema.Array(Schema.String),
 			/** a sentence about invitations: "A link works once, for a week." */
 			note: Schema.optional(Schema.String),
+			/** false when an invitation can't be sent again: Resend doesn't show */
+			resend: Schema.optional(Schema.Boolean),
 		}),
 	),
 	/** the link the app made for the last invitation, shown once */

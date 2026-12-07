@@ -2,7 +2,7 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { me as crmMe, stageLabel } from "../../src/templates/crm/domain/Crm.ts"
 import { CrmNative } from "../../src/templates/crm/native/App.ts"
 import { CrmRoute } from "../../src/templates/crm/routes.ts"
@@ -92,6 +92,43 @@ describe("helpdesk on native", () => {
 				yield* play.fire(role("link", { name: /^Reports/u }), "press", press)
 				yield* play.expect(Locator.testId("web-only")).toExist()
 				yield* play.expect(role("link", { name: "Open Reports on the web" })).toExist()
+			}),
+			{ routes: HelpdeskRoute },
+		))
+
+	it("changes an SLA target, writes a macro, and turns a channel off", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Settings/u }), "press", press)
+				yield* play.fire(Locator.testId("sla-urgent-firstReply"), "input", { value: "0.5" })
+				yield* play.fire(Locator.testId("sla-save-urgent"), "press", press)
+				yield* play.expect(Locator.testId("sla-save-urgent")).toBeAbsent()
+
+				yield* play.fire(role("radio", { name: "Macros" }), "press", press)
+				yield* play.fire(Locator.testId("new-macro"), "press", press)
+				yield* play.fire(Locator.testId("macro-name"), "input", { value: "Shipping delay" })
+				yield* play.fire(role("button", { name: "{{ticket.id}}" }), "press", press)
+				yield* play.fire(role("button", { name: "Set Pending" }), "press", press)
+				yield* play.fire(Locator.testId("macro-save"), "press", press)
+				yield* play.expect(Locator.text("Macro saved")).toExist()
+				yield* play.expect(role("button", { name: "Edit Shipping delay" })).toExist()
+				yield* play.fire(role("button", { name: "Edit Shipping delay" }), "press", press)
+				yield* play.fire(Locator.testId("macro-delete"), "press", press)
+				yield* play.fire(Locator.testId("macro-confirm-delete"), "press", press)
+				yield* play.expect(Locator.text("Macro deleted")).toExist()
+				yield* play.expect(role("button", { name: "Edit Shipping delay" })).toBeAbsent()
+
+				yield* play.fire(role("radio", { name: "Team" }), "press", press)
+				yield* play.expect(Locator.testId("revoke-inv1")).toExist()
+				yield* play.expect(Locator.testId("resend-inv1")).toBeAbsent()
+
+				yield* play.fire(role("radio", { name: "Channels" }), "press", press)
+				yield* play.fire(Locator.testId("setting-form"), "change", { checked: false })
+				yield* play.fire(role("radio", { name: "SLAs" }), "press", press)
+				yield* play.fire(role("radio", { name: "Channels" }), "press", press)
+				expect(Locator.all(play.root.container, Locator.testId("setting-form"))[0]?.props.value).toBe(false)
 			}),
 			{ routes: HelpdeskRoute },
 		))

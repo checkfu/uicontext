@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Redacted, Schema } from "effect"
+import { Layer, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
@@ -18,12 +18,13 @@ import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
+import { knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
-import { Helpdesk, HelpdeskLive, SettingsChange } from "../../services/Helpdesk.ts"
+import { HelpdeskLive, type SettingsChange } from "../../services/Helpdesk.ts"
+import { ChangeSettings } from "../../writes.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../Locale.ts"
@@ -60,18 +61,15 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export class ChangeSettings extends Command.Service<ChangeSettings>()("helpdesk/ChangeSettings", {
-	args: { request: Schema.String, change: SettingsChange },
-	success: SettingsPageMessage,
-	mode: "queue",
-	invalidates: () => [HelpdeskTag],
-}) {
-	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ request, change }) =>
-		desk.changeSettings(change).pipe(Effect.match({
+/** A change, answering its request once settled. */
+const changed = (request: string, change: SettingsChange) =>
+	ChangeSettings.make({ change }).pipe(
+		Command.match({
 			onSuccess: () => SettingsPageMessage.SucceededChange({ request }),
 			onFailure: ({ reason }) => SettingsPageMessage.FailedChange({ request, reason }),
-		}))))
-}
+		}),
+		Command.afterRefetch("3 seconds"),
+	)
 
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
@@ -155,7 +153,7 @@ export const SettingsPageNoDeps = Html.component({
 			if ([change.firstReply, change.nextReply, change.resolution].some((n) => !Number.isFinite(n))) {
 				return $.evolve({ outcome: refused(`sla:${priority}`, "Targets are numbers of hours, such as 4 or 0.5.") })
 			}
-			return $.evolve({ outcome: pending(`sla:${priority}`) }).run(ChangeSettings.make({ request: `sla:${priority}`, change }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ outcome: pending(`sla:${priority}`) }).run(changed(`sla:${priority}`, change))
 		},
 		OpenedMacro: ($, { id }) => {
 			const macro = id === null ? undefined : (AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.macros.find((m) => m.id === id) : undefined)
@@ -168,19 +166,19 @@ export const SettingsPageNoDeps = Html.component({
 			const m = $.model.macro
 			if (m === null) return $.model
 			const status = Schema.is(Status)(m.status) ? m.status : null
-			return $.evolve({ outcome: pending("macro") }).run(ChangeSettings.make({ request: "macro", change: { _tag: "SaveMacro", id: m.id, name: m.name, body: m.body, status, tags: m.tags } }).pipe(Command.afterRefetch("3 seconds")))
+			return $.evolve({ outcome: pending("macro") }).run(changed("macro", { _tag: "SaveMacro", id: m.id, name: m.name, body: m.body, status, tags: m.tags }))
 		},
 		RequestedDeleteMacro: ($, { id }) => $.evolve({ deleting: id }),
 		ClosedDelete: ($) => $.evolve({ deleting: null }),
 		ConfirmedDeleteMacro: ($) => {
 			const id = $.model.deleting
-			return id === null ? $.model : $.evolve({ deleting: null }).run(ChangeSettings.make({ request: `delete:${id}`, change: { _tag: "DeleteMacro", id } }).pipe(Command.afterRefetch("3 seconds")))
+			return id === null ? $.model : $.evolve({ deleting: null }).run(changed(`delete:${id}`, { _tag: "DeleteMacro", id }))
 		},
-		RequestedChannel: ($, { id, on }) => $.evolve({ outcome: pending(`channel:${id}`) }).run(ChangeSettings.make({ request: `channel:${id}`, change: { _tag: "SetChannel", id, on } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedInvite: ($, { email, role }) => $.evolve({ outcome: pending("invite") }).run(ChangeSettings.make({ request: "invite", change: { _tag: "Invite", email, role } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRole: ($, { person, role }) => $.evolve({ outcome: pending(person) }).run(ChangeSettings.make({ request: person, change: { _tag: "SetRole", person, role } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRemove: ($, { person }) => $.evolve({ outcome: pending(person) }).run(ChangeSettings.make({ request: person, change: { _tag: "RemoveMember", person } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRevokeInvitation: ($, { invitation }) => $.run(ChangeSettings.make({ request: `revoke:${invitation}`, change: { _tag: "RevokeInvitation", id: invitation } }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedChannel: ($, { id, on }) => $.evolve({ outcome: pending(`channel:${id}`) }).run(changed(`channel:${id}`, { _tag: "SetChannel", id, on })),
+		RequestedInvite: ($, { email, role }) => $.evolve({ outcome: pending("invite") }).run(changed("invite", { _tag: "Invite", email, role })),
+		RequestedRole: ($, { person, role }) => $.evolve({ outcome: pending(person) }).run(changed(person, { _tag: "SetRole", person, role })),
+		RequestedRemove: ($, { person }) => $.evolve({ outcome: pending(person) }).run(changed(person, { _tag: "RemoveMember", person })),
+		RequestedRevokeInvitation: ($, { invitation }) => $.evolve({ outcome: pending(invitation) }).run(changed(invitation, { _tag: "RevokeInvitation", id: invitation })),
 		SucceededChange: ($, { request }) => $.evolve({
 			outcome: accepted(request),
 			macro: (m) => (request === "macro" ? null : m),
@@ -215,6 +213,7 @@ export const SettingsPageNoDeps = Html.component({
 							removable: s.team.filter((t) => t.id !== me.id).map((t) => t.id),
 							invitations: s.invitations,
 							inviteRoles: ["agent", "admin"],
+							resend: false,
 							seats: { used: s.team.length, limit: 10 },
 							invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://fernhill.example/join/support-8Kq2") : null,
 							outcome: model.outcome,
