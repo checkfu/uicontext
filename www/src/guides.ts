@@ -108,7 +108,7 @@ export const intro: Guide = {
 	trail: [],
 	sections: [
 		{ id: "how-it-works", title: "How it works", blocks: [
-			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with a phone view installs that as `<name>-native`." },
+			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with a phone view installs that as `<name>-native`. The CLI skips files you already have, so a piece added later uses your copy of a shared file, even an older one; Updating shows how to refresh them." },
 			{ install: "button" },
 		] },
 		{ id: "fit-together", title: "How the pieces fit", blocks: [
@@ -393,7 +393,7 @@ export const installation: Guide = {
 				{ code: appModule, label: "src/app.ts" },
 				{ words: "`src/entry.ts` starts it:" },
 				{ code: entry, label: "src/entry.ts" },
-				{ words: "Point `index.html` at the entry instead of `main.ts`:" },
+				{ words: "Point `index.html` at the entry instead of `main.ts`, then delete the template's `src/main.ts`, `counter.ts`, `style.css` and `typescript.svg`:" },
 				{ code: html, label: "index.html", lang: "html" },
 			] },
 			{ title: "Run it", blocks: [
@@ -421,6 +421,7 @@ export const installation: Guide = {
 					{ command: "npx shadcn@latest add https://uicontext.com/r/native-setup.json && npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the native setup command" },
 				] },
 				{ title: "Add pieces and run it", blocks: [
+					{ words: "Keep your screens out of a `src/app` folder: Expo Router takes that as its root." },
 					{ command: "npx shadcn@latest add https://uicontext.com/r/button-native.json https://uicontext.com/r/inbox-native.json", label: "Copy the native pieces command" },
 					{ command: "npx expo run:ios", label: "Copy the run command" },
 				] },
