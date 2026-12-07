@@ -1,18 +1,29 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Actor } from "./domain/Actor.ts"
+import {
+	ActivityFilter,
+	type ActivityInboxProps,
+	ActivityInboxLogic,
+	ActivityInboxMessage,
+	type ActivityKind,
+	activityShown,
+	filterLabels,
+	kindsOf,
+	verb,
+} from "./ActivityInbox.core.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { formatNumber } from "./domain/Format.ts"
+import { labels } from "./Locale.ts"
 import { activityInboxLabels } from "./locale/en/activityInbox.ts"
 
 const { t } = labels(activityInboxLabels)
+
+export { ActivityFilter, ActivityInboxEvents, ActivityInboxProps, ActivityItem, ActivityKind, activityShown } from "./ActivityInbox.core.ts"
 
 // Activity Inbox: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says
@@ -21,82 +32,6 @@ const { t } = labels(activityInboxLabels)
 //
 //   ActivityInbox(h, { props: { items, filter: "all", now },
 //     onEmit: { RequestedFilter: ..., RequestedMarkRead: ..., RequestedMarkAllRead: ... } })
-
-export const ActivityKind = Schema.Literals(["mention", "thread", "reaction", "app"])
-export type ActivityKind = typeof ActivityKind.Type
-
-export const ActivityFilter = Schema.Literals(["all", "mentions", "threads", "reactions"])
-export type ActivityFilter = typeof ActivityFilter.Type
-
-export const ActivityItem = Schema.Struct({
-	id: Schema.String,
-	kind: ActivityKind,
-	actor: Actor,
-	/** where it happened: "#design-crit", "Ben Okafor" */
-	context: Schema.String,
-	/** the message, or for a reaction the message reacted to */
-	snippet: Schema.String,
-	/** a reaction's emoji, or several with spaces between: "👀 💯" (the badge shows the first) */
-	emoji: Schema.optional(Schema.String),
-	/** others who did the same: "and 2 others" */
-	others: Schema.optional(Schema.Number),
-	at: Schema.String,
-	unread: Schema.Boolean,
-	/** a printed route to the message */
-	href: Schema.String,
-})
-export type ActivityItem = typeof ActivityItem.Type
-
-export const ActivityInboxProps = Schema.Struct({
-	items: Schema.Array(ActivityItem),
-	filter: ActivityFilter,
-	/** the time now, ISO: "5 minutes ago" */
-	now: Schema.String,
-	agentId: Schema.optional(Schema.String),
-})
-export type ActivityInboxProps = typeof ActivityInboxProps.Type
-
-const ActivityInboxMessage = UiSchema.TaggedEnum({
-	ClickedFilter: { filter: ActivityFilter },
-	ClickedMarkRead: { id: Schema.String },
-	ClickedItem: { id: Schema.String },
-	ClickedMarkAllRead: {},
-})
-
-export const ActivityInboxEvents = UiSchema.TaggedEnum({
-	RequestedFilter: { filter: ActivityFilter },
-	/** mark one item read: its Mark read button, or opening it */
-	RequestedMarkRead: { id: Schema.String },
-	/** mark every item the filter shows read */
-	RequestedMarkAllRead: { ids: Schema.Array(Schema.String) },
-})
-export type ActivityInboxEvents = typeof ActivityInboxEvents.Type
-
-const kindsOf: Record<ActivityFilter, ReadonlyArray<ActivityKind>> = {
-	all: ["mention", "thread", "reaction", "app"],
-	mentions: ["mention"],
-	threads: ["thread"],
-	reactions: ["reaction"],
-}
-const filterLabels: Record<ActivityFilter, string> = { all: "All", mentions: "Mentions", threads: "Threads", reactions: "Reactions" }
-
-/** The items a filter shows, newest first. */
-export const activityShown = (items: ReadonlyArray<ActivityItem>, filter: ActivityFilter) =>
-	[...items.filter((i) => kindsOf[filter].includes(i.kind))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-
-const verb = (item: ActivityItem) => {
-	const who = item.others !== undefined && item.others > 0 ? `${item.actor.name} and ${formatCount(item.others, "other")}` : item.actor.name
-	switch (item.kind) {
-		case "mention":
-			return `${who} mentioned you in ${item.context}`
-		case "thread":
-			return `${who} replied in a thread in ${item.context}`
-		case "reaction":
-			return `${who} reacted ${item.emoji ?? ""} to your message in ${item.context}`
-		case "app":
-			return `${who} in ${item.context}`
-	}
-}
 
 const InboxAgent = Agent.contract({
 	component: "ActivityInbox",
@@ -228,25 +163,8 @@ const styles = stylex.create({
 
 const kindGlyph: Record<ActivityKind, string> = { mention: "@", thread: "💬", reaction: "", app: "⚙️" }
 
-export const ActivityInbox = Html.component({
-	name: "ActivityInbox",
-	props: ActivityInboxProps,
-	model: Schema.Null,
-	message: ActivityInboxMessage,
-	events: ActivityInboxEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => null,
+export const ActivityInbox = Html.component(ActivityInboxLogic).make({
 	subscriptions: ($) => [InboxAgent($)],
-	update: {
-		ClickedFilter: ($, { filter }) => (filter === $.props.filter ? $.model : $.emit(ActivityInboxEvents.RequestedFilter({ filter }))),
-		ClickedMarkRead: ($, { id }) => ($.props.items.some((i) => i.id === id && i.unread) ? $.emit(ActivityInboxEvents.RequestedMarkRead({ id })) : $.model),
-		ClickedItem: ($, { id }) => ($.props.items.some((i) => i.id === id && i.unread) ? $.emit(ActivityInboxEvents.RequestedMarkRead({ id })) : $.model),
-		ClickedMarkAllRead: ($) => {
-			const ids = activityShown($.props.items, $.props.filter).filter((i) => i.unread).map((i) => i.id)
-			return ids.length === 0 ? $.model : $.emit(ActivityInboxEvents.RequestedMarkAllRead({ ids }))
-		},
-	},
 	view: (h) => {
 		const props = h.props
 		const shown = activityShown(props.items, props.filter)

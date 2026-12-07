@@ -3,13 +3,17 @@ import { UiSchema } from "effect/ui"
 import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
+import { ActivityInboxEvents, type ActivityItem } from "../../src/ActivityInbox.core.ts"
 import type { DescriptionListOptions as WebDescriptionListOptions } from "../../src/DescriptionList.ts"
+import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { DescriptionList, type DescriptionListOptions } from "../../src/native/DescriptionList.ts"
 import { SettingList } from "../../src/native/SettingList.ts"
+import { SwipeList } from "../../src/native/SwipeList.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveBarOptions, SettingsSection } from "../../src/native/Settings.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { type SettingItem, SettingListEvents } from "../../src/SettingList.core.ts"
 import type { SettingsSaveBar as WebSettingsSaveBar } from "../../src/Settings.ts"
+import { type SwipeItem, SwipeListEvents } from "../../src/SwipeList.core.ts"
 import { role, styleOf } from "./native.ts"
 
 // Lists and records on a phone: what each says to a screen reader, and that a press asks the app
@@ -142,6 +146,91 @@ describe("native lists and records", () => {
 				yield* play.fire(Locator.tag("modal"), "requestClose", {})
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
 				expect(play.root.emitted).toEqual([])
+			}),
+		))
+
+	const mail: ReadonlyArray<SwipeItem> = [
+		{ id: "m1", title: "Invoice 1042", description: "Due Friday", meta: "9:41", unread: true },
+		{ id: "m2", title: "Standup notes", meta: "2d" },
+	]
+	const archive = { id: "archive", label: "Archive", tone: "danger", removes: true } as const
+	const read = { id: "read", label: "Mark read", tone: "info" } as const
+	const gesture = (dx: number, vx = 0) => ({ x0: 0, y0: 0, moveX: dx, moveY: 0, dx, dy: 0, vx, vy: 0, numberActiveTouches: 1 })
+
+	it("SwipeList: a row follows the finger over its action; far enough, it slides away and the app hears Acted", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SwipeList, { label: "Inbox", items: mail, left: archive, right: read })
+				const row = Locator.testId("swipe-m1")
+				yield* play.fire(row, "panStart", gesture(0))
+				yield* play.fire(row, "pan", gesture(-40))
+				yield* play.expect(Locator.text("Archive")).toExist()
+				yield* play.fire(row, "panEnd", gesture(-40))
+				yield* play.expect(Locator.text("Archive")).toBeAbsent()
+				yield* play.fire(row, "panStart", gesture(0))
+				yield* play.fire(row, "pan", gesture(120))
+				yield* play.expect(Locator.text("Mark read")).toExist()
+				yield* play.fire(row, "panEnd", gesture(120))
+				yield* Effect.sleep(300)
+				expect(play.root.emitted).toEqual([SwipeListEvents.Acted({ id: "m1", action: "read" })])
+			}),
+		))
+
+	it("SwipeList: a screen reader reads the row and runs its actions by name", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SwipeList, { label: "Inbox", items: mail, left: archive, right: read })
+				yield* play.expect(Locator.testId("swipe-m1")).toExist()
+				const row = role("list", { name: "Inbox" })
+				yield* play.expect(row).toExist()
+				yield* play.fire(Locator.testId("swipe-m2"), "accessibilityAction", { actionName: "left" })
+				yield* Effect.sleep(300)
+				expect(play.root.emitted).toEqual([SwipeListEvents.Acted({ id: "m2", action: "archive" })])
+			}),
+		))
+
+	it("SwipeList: names each row for a screen reader, unread first", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SwipeList, { label: "Inbox", items: mail, left: archive })
+				yield* play.expect(role("list", { name: "Inbox" })).toExist()
+				yield* play.expect(Locator.testId("swipe-m1")).toExist()
+				const named = Locator.make("labelled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Unread: Invoice 1042, Due Friday, 9:41" && Array.isArray(n.props?.accessibilityActions) && (n.props.accessibilityActions as ReadonlyArray<{ name: string }>).length === 1))
+				yield* play.expect(named).toExist()
+			}),
+		))
+
+	const ada = { id: "ada", name: "Ada Lovelace", kind: "person" } as const
+	const activity: ReadonlyArray<ActivityItem> = [
+		{ id: "a1", kind: "mention", actor: ada, context: "#design", snippet: "Can you check the spacing?", at: "2026-12-07T09:55:00Z", unread: true, href: "/c/design/1" },
+		{ id: "a2", kind: "reaction", actor: ada, context: "#design", snippet: "Shipped it", emoji: "🎉", others: 2, at: "2026-12-07T08:00:00Z", unread: false, href: "/c/design/2" },
+	]
+	const now = "2026-12-07T10:00:00Z"
+
+	it("ActivityInbox: filters say their unread count; a row says who, where and what; Mark read and Mark all read ask", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ActivityInbox, { items: activity, filter: "all", now })
+				yield* play.expect(role("button", { name: "All, 1 unread" })).toExist()
+				yield* play.expect(role("link", { name: "Unread: Ada Lovelace mentioned you in #design. Can you check the spacing?. 5 minutes ago" })).toExist()
+				yield* play.expect(Locator.text("Ada Lovelace and 2 others reacted 🎉 to your message in #design")).toExist()
+				yield* play.fire(role("button", { name: "Mark read: Ada Lovelace mentioned you in #design" }), "press", press)
+				yield* play.fire(role("button", { name: "Mentions, 1 unread" }), "press", press)
+				yield* play.fire(role("button", { name: "Mark all read" }), "press", press)
+				expect(play.root.emitted).toEqual([
+					ActivityInboxEvents.RequestedMarkRead({ id: "a1" }),
+					ActivityInboxEvents.RequestedFilter({ filter: "mentions" }),
+					ActivityInboxEvents.RequestedMarkAllRead({ ids: ["a1"] }),
+				])
+			}),
+		))
+
+	it("ActivityInbox: a filter with nothing in it says so", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ActivityInbox, { items: activity, filter: "threads", now })
+				yield* play.expect(role("status")).toExist()
+				yield* play.expect(Locator.text("No threads yet.")).toExist()
 			}),
 		))
 })

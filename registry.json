@@ -18819,6 +18819,11 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
+          "path": "src/SwipeList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SwipeList.core.ts"
+        },
+        {
           "path": "src/SwipeList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SwipeList.ts"
@@ -18857,6 +18862,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -25112,6 +25122,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/ActivityInbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
+        },
+        {
           "path": "src/ActivityInbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ActivityInbox.ts"
@@ -25175,6 +25190,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -32380,6 +32400,11 @@
           "target": "~/src/ui/uicontext/components/Activity.ts"
         },
         {
+          "path": "src/ActivityInbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
+        },
+        {
           "path": "src/ActivityInbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ActivityInbox.ts"
@@ -33493,6 +33518,11 @@
           "path": "src/SwatchPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SwatchPicker.ts"
+        },
+        {
+          "path": "src/SwipeList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SwipeList.core.ts"
         },
         {
           "path": "src/SwipeList.ts",
@@ -38266,6 +38296,237 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "swipe-list-core",
+      "type": "registry:item",
+      "title": "Swipe List core",
+      "description": "The swipe list's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SwipeList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SwipeList.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "swipe-list-native",
+      "type": "registry:item",
+      "title": "Swipe List for the native",
+      "description": "The swipe list on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SwipeList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SwipeList.core.ts"
+        },
+        {
+          "path": "src/locale/en/swipeList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/swipeList.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/SwipeList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SwipeList.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "activity-inbox-core",
+      "type": "registry:item",
+      "title": "Activity Inbox core",
+      "description": "The activity inbox's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ActivityInbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "activity-inbox-native",
+      "type": "registry:item",
+      "title": "Activity Inbox for the native",
+      "description": "The activity inbox on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ActivityInbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/activityInbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/activityInbox.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/ActivityInbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ActivityInbox.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -46778,6 +47039,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/ActivityInbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActivityInbox.core.ts"
+        },
+        {
           "path": "src/Anchor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Anchor.ts"
@@ -46841,6 +47107,11 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/safeArea.stylex.ts",
@@ -47026,6 +47297,11 @@
           "path": "src/templates/team-chat/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/services/seed.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",

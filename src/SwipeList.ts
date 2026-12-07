@@ -1,15 +1,17 @@
-import { Command, Mount, UiSchema } from "effect/ui"
+import { Mount } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Swipe } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema } from "effect"
+import { type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage as Message } from "./SwipeList.core.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { swipeListLabels } from "./locale/en/swipeList.ts"
 import { EnterNew } from "./Motion.ts"
 
 const { t } = labels(swipeListLabels)
+
+export { SwipeAction, SwipeItem, SwipeListEvents, SwipeListProps } from "./SwipeList.core.ts"
 
 // SwipeList: rows a phone user swipes to act on, as a mail inbox, notifications or a task list
 // work: swipe left to archive, right to mark read. The action's color and name show under the row as
@@ -20,52 +22,8 @@ const { t } = labels(swipeListLabels)
 //     onEmit: { Acted: ({ id, action }) => Msg.Acted({ id, action }) } })
 //
 // The kit's Swipe follows the finger. An action with `removes` slides the row away and the app drops
-// it; one without (mark read) slides it away and back, as the app updates it.
-
-export const SwipeAction = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	tone: Schema.Literals(["danger", "warning", "success", "info", "neutral"]),
-	/** the app drops the row after it; the row slides away for good */
-	removes: Schema.optional(Schema.Boolean),
-})
-export type SwipeAction = typeof SwipeAction.Type
-
-export const SwipeItem = Schema.Struct({
-	id: Schema.String,
-	title: Schema.String,
-	description: Schema.optional(Schema.String),
-	/** at the row's end: "9:41", "2d" */
-	meta: Schema.optional(Schema.String),
-	/** drawn bolder, with a dot */
-	unread: Schema.optional(Schema.Boolean),
-})
-export type SwipeItem = typeof SwipeItem.Type
-
-export const SwipeListProps = Schema.Struct({
-	label: Schema.String,
-	items: Schema.Array(SwipeItem),
-	/** what a swipe to the left does */
-	left: Schema.optional(SwipeAction),
-	/** what a swipe to the right does */
-	right: Schema.optional(SwipeAction),
-	/** what the list says with no rows */
-	empty: Schema.optional(Schema.String),
-})
-export type SwipeListProps = typeof SwipeListProps.Type
-
-export const SwipeListEvents = UiSchema.TaggedEnum({ Acted: { id: Schema.String, action: Schema.String } })
-
-const Message = UiSchema.TaggedEnum({
-	Swiped: { id: Schema.String, event: Swipe.Event },
-	Exited: { id: Schema.String },
-	Pressed: { id: Schema.String, side: Schema.Literals(["left", "right"]) },
-})
-
-// the slide out takes motion.slow (250ms); the action lands once it has
-const WaitExit = Command.make("SwipeList.WaitExit", { args: { id: Schema.String } }, ({ id }) => Effect.sleep(260).pipe(Effect.as(Message.Exited({ id }))))
-
-const Leaving = Schema.Struct({ id: Schema.String, side: Schema.Literals(["left", "right"]) })
+// it; one without (mark read) slides it away and back, as the app updates it. The rules live in
+// SwipeList.core.ts, shared with the phone's view.
 
 const enter = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 
@@ -164,40 +122,13 @@ const styles = stylex.create({
 	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
-export const SwipeList = Html.component({
-	name: "SwipeList",
-	props: SwipeListProps,
-	model: Schema.Struct({
-		dragging: Schema.NullOr(Schema.String),
-		leaving: Schema.NullOr(Leaving),
-		/** a row that slid away and stays is drawn anew under its next round, so it comes back clean */
-		rounds: Schema.Array(Schema.Struct({ id: Schema.String, n: Schema.Number })),
-	}),
-	message: Message,
-	events: SwipeListEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ dragging: null, leaving: null, rounds: [] }),
-	update: {
-		Swiped: ($, { id, event }) => {
-			if (event._tag === "Started") return $.evolve({ dragging: id })
-			if (event._tag === "Cancelled") return $.evolve({ dragging: null })
-			const side = event.direction === "left" ? "left" : "right"
-			return $.evolve({ dragging: null, leaving: { id, side } }).run(WaitExit.make({ id }))
-		},
-		Exited: ($, { id }) => {
-			const leaving = $.model.leaving
-			if (leaving === null || leaving.id !== id) return $.model
-			const action = leaving.side === "left" ? $.props.left : $.props.right
-			const bumped = (rounds: ReadonlyArray<{ readonly id: string; readonly n: number }>) => [...rounds.filter((r) => r.id !== id), { id, n: (rounds.find((r) => r.id === id)?.n ?? 0) + 1 }]
-			const next = $.evolve({ leaving: null, rounds: (r) => (action?.removes === true ? r : bumped(r)) })
-			return action === undefined ? next : next.emit(SwipeListEvents.Acted({ id, action: action.id }))
-		},
-		Pressed: ($, { id, side }) => {
-			const action = side === "left" ? $.props.left : $.props.right
-			return action === undefined || $.model.leaving !== null ? $.model : $.evolve({ leaving: { id, side } }).run(WaitExit.make({ id }))
-		},
-	},
+// the kit's swipe, in the core's words: a swipe that ends goes the way it went, a cancel settles back
+const swiped = (id: string, event: Swipe.Event) =>
+	event._tag === "Started"
+		? Message.Started({ id })
+		: Message.Released({ id, side: event._tag === "Cancelled" ? null : event.direction === "left" ? "left" : "right" })
+
+export const SwipeList = Html.component(SwipeListLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const directions = [...(props.left === undefined ? [] : ["left" as const]), ...(props.right === undefined ? [] : ["right" as const])]
@@ -213,7 +144,7 @@ export const SwipeList = Html.component({
 				return h.li
 					.key(`${item.id}-${round}`)
 					.attrs(sx(styles.row))
-					.onMount(Swipe.TrackSwipe({ directions: leaving === null ? directions : [], distance: 96 }).pipe(Mount.map((event) => Message.Swiped({ id: item.id, event }))))
+					.onMount(Swipe.TrackSwipe({ directions: leaving === null ? directions : [], distance: 96 }).pipe(Mount.map((event) => swiped(item.id, event))))
 					.children(
 						props.right === undefined ? null : h.div.attrs({ "aria-hidden": "true", ...sx(styles.under, styles.underLeft, styles[props.right.tone], leaving === "right" && styles.full) }).children(props.right.label),
 						props.left === undefined ? null : h.div.attrs({ "aria-hidden": "true", ...sx(styles.under, styles.underRight, styles[props.left.tone], leaving === "left" && styles.full) }).children(props.left.label),

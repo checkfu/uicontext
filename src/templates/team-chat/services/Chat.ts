@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
-import type { ActivityItem } from "../../../ActivityInbox.ts"
+import type { ActivityItem } from "../../../ActivityInbox.core.ts"
 import type { ChannelMessage } from "../../../Channel.ts"
 import type { NotifyLevel } from "../../../ChannelHeader.ts"
 import type { SidebarRow, SidebarSection } from "../../../ChannelSidebar.ts"

@@ -1,7 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "../../../domain/Actor.ts"
-import { ActivityItem } from "../../../ActivityInbox.ts"
+import { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { CallParticipant } from "../../../Call.ts"
 import { ChannelMessage } from "../../../Channel.ts"
 import { NotifyLevel } from "../../../ChannelHeader.ts"

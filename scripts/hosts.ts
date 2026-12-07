@@ -133,6 +133,14 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SettingListProps",
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
 	},
+	"swipe-list": { title: "Swipe List", core: "src/SwipeList.core.ts", views: { native: ["src/native/SwipeList.ts"] }, props: "SwipeListProps" },
+	"activity-inbox": {
+		title: "Activity Inbox",
+		core: "src/ActivityInbox.core.ts",
+		views: { native: ["src/native/ActivityInbox.ts"] },
+		props: "ActivityInboxProps",
+		skips: { native: { agentId: "agents reach the browser's inbox; a phone has no agent transport yet" } },
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",
