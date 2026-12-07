@@ -85,7 +85,8 @@ export const TabBar = <M>(h: Native.H<M>, options: TabBarOptions<M>) => {
 				const icon = Icon(h, item.icon, { size: 22, color: ink })
 				const content = [
 					item.count !== undefined || item.dot === true
-						? CountOverlay(h, { ...(item.count === undefined ? {} : { count: item.count }), ...(item.dot === true ? { dot: true } : {}) }, icon)
+						// centered like a bare icon: the overlay's anchor hugs its icon at the start otherwise
+						? CountOverlay(h, { ...(item.count === undefined ? {} : { count: item.count }), ...(item.dot === true ? { dot: true } : {}) }, icon).style({ alignSelf: "center" })
 						: icon,
 					h.text.style({ ...s.label, ...(current ? s.labelCurrent : {}) }).prop("numberOfLines", 1).children(item.label),
 				]
