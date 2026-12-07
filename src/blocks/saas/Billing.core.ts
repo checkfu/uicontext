@@ -41,7 +41,8 @@ export const BillingModel = /* @__PURE__ */ Schema.Struct({
 })
 export type BillingModel = typeof BillingModel.Type
 
-export const BillingMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
+/** The page's messages, for a host to extend with its own. */
+export const BillingMessageFields = {
 	ClickedChangePlan: {},
 	ClickedCancel: {},
 	ClosedCancel: {},
@@ -51,7 +52,9 @@ export const BillingMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedResume: {},
 	ClickedUpdateCard: {},
 	ClickedEditEmail: {},
-})
+}
+
+export const BillingMessage = /* @__PURE__ */ UiSchema.TaggedEnum(BillingMessageFields)
 
 export const BillingEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedChangePlan: {},

@@ -3,7 +3,7 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
-import { billingCan, BillingEvents, BillingMessage, BillingModel, BillingProps, cancelReasons } from "../blocks/saas/Billing.core.ts"
+import { billingCan, BillingEvents, BillingMessage, BillingMessageFields, BillingModel, BillingProps, cancelReasons } from "../blocks/saas/Billing.core.ts"
 import { formatCount, formatMoney } from "../domain/Format.ts"
 import { pendingOf } from "../domain/Outcome.ts"
 import { localeRead } from "../locale/labels.ts"
@@ -26,7 +26,7 @@ import { themed, themeOf, themeSource } from "./Theme.ts"
 //   Billing(h, { key: "billing", props: { currency: "USD", plan, usage, card, billingEmail, invoices, outcome },
 //     onEmit: { RequestedCancel: () => Msg.Cancel(), RequestedResume: () => Msg.Keep() } })
 
-const NativeMessage = UiSchema.TaggedEnum({ ...BillingMessage.fields, PressedInvoice: { href: Schema.String } })
+const NativeMessage = UiSchema.TaggedEnum({ ...BillingMessageFields, PressedInvoice: { href: Schema.String } })
 
 const statusBadge = { paid: ["Paid", "success"], due: ["Due", "warning"], failed: ["Failed", "danger"], refunded: ["Refunded", "neutral"] } as const
 

@@ -90,8 +90,8 @@ export const BillingScreen = Native.component({
 					h.text.style(s.accountLabel).children("Account"),
 					h.view.style(s.accountPick).children(Picker(h, {
 						key: "account",
-						props: { name: "Account", options: list.map((c) => ({ value: c.id, label: c.name, glyph: { _tag: "Text" as const, text: "" } })), selected: id },
-						onEmit: { RequestedChange: ({ value }) => (value === null ? undefined : BillingMessage.PickedAccount({ id: value })) },
+						props: { name: "Account", options: list.map((c) => ({ value: c.id, label: c.name, glyph: { _tag: "Text" as const, text: "" } })), selected: id, empty: { value: "", label: "Pick an account", glyph: { _tag: "Text", text: "" } } },
+						onEmit: { RequestedChange: ({ value }) => (value === null || value === "" ? undefined : BillingMessage.PickedAccount({ id: value })) },
 					})),
 					h.view.prop("importantForAccessibility", "no-hide-descendants").children(Icon(h, "chevronDown", { size: 16, color: theme.color.muted })),
 				),
