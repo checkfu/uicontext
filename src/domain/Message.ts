@@ -4,7 +4,7 @@ import { Actor } from "./Actor.ts"
 // Message: one entry in a thread or a discussion, by an actor. Thread messages and comments share
 // these fields; each adds its own (a comment's `mine`, a thread message's `actions`).
 
-export const Message = Schema.Struct({
+export const Message = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** who wrote it */
 	actor: Actor,

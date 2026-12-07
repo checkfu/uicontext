@@ -10,7 +10,7 @@ import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 
 export const MailTag = Query.Tag("email/Mail")
 
-export const Address = Schema.Struct({ name: Schema.String, email: Schema.String })
+export const Address = /* @__PURE__ */ Schema.Struct({ name: Schema.String, email: Schema.String })
 export type Address = typeof Address.Type
 
 /** Who is signed in. The sample service writes as this person. */
@@ -18,10 +18,10 @@ export const me: Address = { name: "Chioma Okafor", email: "chioma@tidewater.stu
 export const isMe = (address: Address) => address.email.toLowerCase() === me.email
 
 /** What kind of sender a conversation is from: people land in Important, the rest in Other. */
-export const SenderKind = Schema.Literals(["person", "notification", "newsletter", "receipt"])
+export const SenderKind = /* @__PURE__ */ Schema.Literals(["person", "notification", "newsletter", "receipt"])
 export type SenderKind = typeof SenderKind.Type
 
-export const Attachment = Schema.Struct({
+export const Attachment = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** bytes */
@@ -33,10 +33,10 @@ export const Attachment = Schema.Struct({
 })
 export type Attachment = typeof Attachment.Type
 
-export const InviteResponse = Schema.Literals(["yes", "maybe", "no"])
+export const InviteResponse = /* @__PURE__ */ Schema.Literals(["yes", "maybe", "no"])
 export type InviteResponse = typeof InviteResponse.Type
 
-export const Invite = Schema.Struct({
+export const Invite = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** ISO instants */
 	start: Schema.String,
@@ -49,7 +49,7 @@ export const Invite = Schema.Struct({
 })
 export type Invite = typeof Invite.Type
 
-export const Message = Schema.Struct({
+export const Message = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	from: Address,
 	to: Schema.Array(Address),
@@ -67,9 +67,9 @@ export const Message = Schema.Struct({
 export type Message = typeof Message.Type
 
 /** A mailing list's sender: it can be unsubscribed from. */
-export const MailingList = Schema.Struct({ name: Schema.String, unsubscribed: Schema.Boolean })
+export const MailingList = /* @__PURE__ */ Schema.Struct({ name: Schema.String, unsubscribed: Schema.Boolean })
 
-export const Thread = Schema.Struct({
+export const Thread = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	subject: Schema.String,
 	kind: SenderKind,
@@ -87,7 +87,7 @@ export const Thread = Schema.Struct({
 export type Thread = typeof Thread.Type
 
 /** One conversation's row in a list: what it takes to show it, triage it and reply to it. */
-export const ThreadSummary = Schema.Struct({
+export const ThreadSummary = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	subject: Schema.String,
 	snippet: Schema.String,
@@ -116,15 +116,15 @@ export const ThreadSummary = Schema.Struct({
 })
 export type ThreadSummary = typeof ThreadSummary.Type
 
-export const Label = Schema.Struct({ id: Schema.String, name: Schema.String, color: Schema.String })
+export const Label = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, color: Schema.String })
 export type Label = typeof Label.Type
 
-export const Contact = Schema.Struct({ name: Schema.String, email: Schema.String, /** how often you write to them */ score: Schema.Number })
+export const Contact = /* @__PURE__ */ Schema.Struct({ name: Schema.String, email: Schema.String, /** how often you write to them */ score: Schema.Number })
 export type Contact = typeof Contact.Type
 
 // --- changes ------------------------------------------------------------------------------------
 
-export const ThreadChange = Schema.Union([
+export const ThreadChange = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Archive", {}),
 	Schema.TaggedStruct("MoveToInbox", {}),
 	Schema.TaggedStruct("Trash", {}),
@@ -139,7 +139,7 @@ export const ThreadChange = Schema.Union([
 export type ThreadChange = typeof ThreadChange.Type
 
 /** A change made, kept so it can be undone: its id, what it did and to how many. */
-export const ChangeReceipt = Schema.Struct({ id: Schema.String, change: ThreadChange, count: Schema.Number })
+export const ChangeReceipt = /* @__PURE__ */ Schema.Struct({ id: Schema.String, change: ThreadChange, count: Schema.Number })
 export type ChangeReceipt = typeof ChangeReceipt.Type
 
 /** "1 conversation", "3 conversations" */
@@ -191,7 +191,7 @@ export const leavesBox = (change: ThreadChange, box: string) => {
 
 // --- mailboxes ----------------------------------------------------------------------------------
 
-export const SystemBox = Schema.Literals(["inbox", "starred", "snoozed", "sent", "scheduled", "drafts", "all", "spam", "trash"])
+export const SystemBox = /* @__PURE__ */ Schema.Literals(["inbox", "starred", "snoozed", "sent", "scheduled", "drafts", "all", "spam", "trash"])
 export type SystemBox = typeof SystemBox.Type
 
 export const systemBoxes: ReadonlyArray<{ readonly id: SystemBox; readonly label: string }> = [
@@ -229,7 +229,7 @@ export const sortTime = (t: ThreadSummary, now: string) => (snoozeOver(t, now) &
 
 // --- drafts and sending --------------------------------------------------------------------------
 
-export const Draft = Schema.Struct({
+export const Draft = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the conversation it answers, if any */
 	thread: Schema.NullOr(Schema.String),
@@ -247,15 +247,15 @@ export const Draft = Schema.Struct({
 export type Draft = typeof Draft.Type
 
 /** A message waiting to go: in its undo window, or scheduled for later. */
-export const Outgoing = Schema.Struct({ id: Schema.String, draft: Draft, at: Schema.String })
+export const Outgoing = /* @__PURE__ */ Schema.Struct({ id: Schema.String, draft: Draft, at: Schema.String })
 export type Outgoing = typeof Outgoing.Type
 
 // --- settings -----------------------------------------------------------------------------------
 
-export const Signature = Schema.Struct({ id: Schema.String, name: Schema.String, body: Schema.String })
+export const Signature = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, body: Schema.String })
 export type Signature = typeof Signature.Type
 
-export const FilterAction = Schema.Literals(["skipInbox", "label", "star", "markRead", "trash"])
+export const FilterAction = /* @__PURE__ */ Schema.Literals(["skipInbox", "label", "star", "markRead", "trash"])
 export type FilterAction = typeof FilterAction.Type
 export const filterActions: ReadonlyArray<{ readonly value: FilterAction; readonly label: string }> = [
 	{ value: "skipInbox", label: "Skip the inbox" },
@@ -265,10 +265,10 @@ export const filterActions: ReadonlyArray<{ readonly value: FilterAction; readon
 	{ value: "trash", label: "Delete it" },
 ]
 
-export const Filter = Schema.Struct({ id: Schema.String, query: Schema.String, action: FilterAction, label: Schema.NullOr(Schema.String) })
+export const Filter = /* @__PURE__ */ Schema.Struct({ id: Schema.String, query: Schema.String, action: FilterAction, label: Schema.NullOr(Schema.String) })
 export type Filter = typeof Filter.Type
 
-export const Vacation = Schema.Struct({
+export const Vacation = /* @__PURE__ */ Schema.Struct({
 	on: Schema.Boolean,
 	/** ISO dates */
 	start: Schema.String,
@@ -280,7 +280,7 @@ export const Vacation = Schema.Struct({
 })
 export type Vacation = typeof Vacation.Type
 
-export const Settings = Schema.Struct({
+export const Settings = /* @__PURE__ */ Schema.Struct({
 	signatures: Schema.Array(Signature),
 	/** the signature new messages start with */
 	defaultSignature: Schema.NullOr(Schema.String),

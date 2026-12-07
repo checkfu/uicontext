@@ -91,7 +91,7 @@ export const middleTruncate = (text: string, max: number): string => {
 }
 
 /** An amount with its unit: 3 tasks, 12 credits, or money with an ISO 4217 currency. */
-export const Amount = Schema.Union([
+export const Amount = /* @__PURE__ */ Schema.Union([
 	Schema.Struct({ value: Schema.Number, unit: Schema.String }),
 	Schema.Struct({ value: Schema.Number, currency: Schema.String }),
 ])

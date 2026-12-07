@@ -2,7 +2,7 @@ import { Schema } from "effect"
 
 // A computer an agent works on, with no host: where its screen comes from, its state, and who drives.
 
-export const ComputerSource = Schema.Union([
+export const ComputerSource = /* @__PURE__ */ Schema.Union([
 	/** a live MJPEG stream or the latest frame (a URL, or a blob: or data: URL) */
 	Schema.TaggedStruct("Image", { src: Schema.String }),
 	/** a recording */
@@ -14,7 +14,7 @@ export type ComputerSource = typeof ComputerSource.Type
 
 // The machine's own lifecycle (booting, live, asleep, offline...), not the status of a run: the work it
 // does shows elsewhere with RunStatus, while this says whether there's a screen to watch.
-export const ComputerState = Schema.Literals([
+export const ComputerState = /* @__PURE__ */ Schema.Literals([
 	/** no machine yet */
 	"unassigned",
 	"booting",
@@ -33,7 +33,7 @@ export const ComputerState = Schema.Literals([
 ])
 export type ComputerState = typeof ComputerState.Type
 
-export const ComputerControl = Schema.Literals([
+export const ComputerControl = /* @__PURE__ */ Schema.Literals([
 	/** the agent drives; the person watches */
 	"agent",
 	/** the agent asks the person to take over */

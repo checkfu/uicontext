@@ -5,7 +5,7 @@ import { Schema } from "effect"
  * They're data, so a list of options can carry its marks through a component's props, and an app
  * maps its own values onto them (an issue's status onto a ring, its priority onto bars).
  */
-export const Glyph = Schema.Union([
+export const Glyph = /* @__PURE__ */ Schema.Union([
 	/** progress around a ring: 0 is an empty ring, 1 is full; `mark` stamps a full one */
 	Schema.TaggedStruct("Ring", {
 		color: Schema.String,

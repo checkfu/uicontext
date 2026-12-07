@@ -4,7 +4,7 @@ import { Schema } from "effect"
 // Each host draws the card and the viewer its own way.
 
 /** One bar of a slide's chart. */
-export const DeliverableBar = Schema.Struct({
+export const DeliverableBar = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	value: Schema.Number,
 	/** already formatted, over the bar: "$1.2M" */
@@ -13,7 +13,7 @@ export const DeliverableBar = Schema.Struct({
 	highlight: Schema.optional(Schema.Boolean),
 })
 
-export const DeliverableSlide = Schema.Struct({
+export const DeliverableSlide = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** a small line above the title: the section, "Forecast" */
 	eyebrow: Schema.optional(Schema.String),
@@ -31,12 +31,12 @@ export const DeliverableSlide = Schema.Struct({
 })
 export type DeliverableSlide = typeof DeliverableSlide.Type
 
-export const DeliverableTable = Schema.Struct({
+export const DeliverableTable = /* @__PURE__ */ Schema.Struct({
 	columns: Schema.Array(Schema.String),
 	rows: Schema.Array(Schema.Array(Schema.String)),
 })
 
-export const DocBlock = Schema.Union([
+export const DocBlock = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Heading", { text: Schema.String, level: Schema.Literals([1, 2]) }),
 	Schema.TaggedStruct("Paragraph", { text: Schema.String }),
 	Schema.TaggedStruct("Bullets", { items: Schema.Array(Schema.String) }),
@@ -46,7 +46,7 @@ export const DocBlock = Schema.Union([
 ])
 export type DocBlock = typeof DocBlock.Type
 
-export const DeliverableSheetTab = Schema.Struct({
+export const DeliverableSheetTab = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	columns: Schema.Array(Schema.Struct({
 		label: Schema.String,
@@ -65,7 +65,7 @@ export const DeliverableSheetTab = Schema.Struct({
 export type DeliverableSheetTab = typeof DeliverableSheetTab.Type
 
 /** What a deliverable holds: slides, the pages of a document, or the sheets of a spreadsheet. */
-export const DeliverableContent = Schema.Union([
+export const DeliverableContent = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Slides", { slides: Schema.Array(DeliverableSlide) }),
 	Schema.TaggedStruct("Document", { pages: Schema.Array(Schema.Struct({ blocks: Schema.Array(DocBlock) })) }),
 	Schema.TaggedStruct("Sheet", { sheets: Schema.Array(DeliverableSheetTab) }),

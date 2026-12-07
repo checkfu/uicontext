@@ -10,7 +10,7 @@ import { Glyph } from "./Glyph.ts"
 // The record views and Property.ts also know these by their older names: Item (Record), Property
 // (Field), Value (FieldValue), PropertyKind (FieldKind) and PropertyOption (FieldOption).
 
-export const PropertyKind = Schema.Literals([
+export const PropertyKind = /* @__PURE__ */ Schema.Literals([
 	"text",
 	"number",
 	"date",
@@ -36,14 +36,14 @@ export const fieldKinds: ReadonlyArray<PropertyKind> = PropertyKind.literals
 export const isComputedKind = (kind: PropertyKind) => kind === "rollup" || kind === "formula"
 
 /** What a rollup or formula produces, so it formats, sorts and filters like that kind. */
-export const ResultKind = Schema.Literals(["text", "number", "date", "checkbox"])
+export const ResultKind = /* @__PURE__ */ Schema.Literals(["text", "number", "date", "checkbox"])
 export type ResultKind = typeof ResultKind.Type
 
 /**
  * How a number reads: "1,234.5" (number), "1,235" (integer), "12.5%" (percent, from 0.125),
  * "$1,234.50" (currency, with `currency`). `decimals` fixes the fraction digits.
  */
-export const NumberFormat = Schema.Struct({
+export const NumberFormat = /* @__PURE__ */ Schema.Struct({
 	style: Schema.Literals(["number", "integer", "percent", "currency"]),
 	currency: Schema.optional(Schema.String),
 	decimals: Schema.optional(Schema.Number),
@@ -51,15 +51,15 @@ export const NumberFormat = Schema.Struct({
 export type NumberFormat = typeof NumberFormat.Type
 
 /** How a rollup folds the values it reads through a relation. */
-export const RollupAggregate = Schema.Literals(["count", "sum", "average", "min", "max", "earliest", "latest", "showAll"])
+export const RollupAggregate = /* @__PURE__ */ Schema.Literals(["count", "sum", "average", "min", "max", "earliest", "latest", "showAll"])
 export type RollupAggregate = typeof RollupAggregate.Type
 
 /** A choice's color, as a database shows its pills. Semantic, so every theme and scheme has one. */
-export const OptionTone = Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"])
+export const OptionTone = /* @__PURE__ */ Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"])
 export type OptionTone = typeof OptionTone.Type
 
 /** One choice of a select, multi-select or person field, in the order the app wants them shown. */
-export const PropertyOption = Schema.Struct({
+export const PropertyOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	glyph: Schema.optional(Glyph),
@@ -68,7 +68,7 @@ export const PropertyOption = Schema.Struct({
 })
 export type PropertyOption = typeof PropertyOption.Type
 
-export const Property = Schema.Struct({
+export const Property = /* @__PURE__ */ Schema.Struct({
 	/** the key into each item's `values`: "status" */
 	key: Schema.String,
 	label: Schema.String,
@@ -118,7 +118,7 @@ export type Property = typeof Property.Type
  * boolean; attachment: file URLs (a file's name is its last path segment); relation: linked record
  * ids; rollup and formula: what the app computed, of the field's `result` kind.
  */
-export const Value = Schema.Union([
+export const Value = /* @__PURE__ */ Schema.Union([
 	Schema.Null,
 	Schema.String,
 	Schema.Number,
@@ -128,11 +128,11 @@ export const Value = Schema.Union([
 export type Value = typeof Value.Type
 
 /** Who or what set a value, when it wasn't the person typing: "Autofill", "Field agent, run by Ana". */
-export const Provenance = Schema.Struct({ label: Schema.String, agent: Schema.Boolean })
+export const Provenance = /* @__PURE__ */ Schema.Struct({ label: Schema.String, agent: Schema.Boolean })
 export type Provenance = typeof Provenance.Type
 
 /** What a cell says beyond its value. */
-export const CellState = Schema.Struct({
+export const CellState = /* @__PURE__ */ Schema.Struct({
 	setBy: Schema.optional(Provenance),
 	/** generating: an agent is filling it; outdated: its inputs changed; error: filling it failed */
 	status: Schema.optional(Schema.Literals(["generating", "outdated", "error"])),
@@ -151,7 +151,7 @@ export const CellState = Schema.Struct({
 export type CellState = typeof CellState.Type
 
 /** One record: a row in a list or table, a card on a board, a bar on a timeline. */
-export const Item = Schema.Struct({
+export const Item = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** a real link to the item's page */
@@ -174,12 +174,12 @@ export const Item = Schema.Struct({
 export type Item = typeof Item.Type
 
 /** How a view is ordered: by a field's key, or "title". */
-export const Sort = Schema.Struct({ key: Schema.String, direction: Schema.Literals(["asc", "desc"]) })
+export const Sort = /* @__PURE__ */ Schema.Struct({ key: Schema.String, direction: Schema.Literals(["asc", "desc"]) })
 export type Sort = typeof Sort.Type
 
 // --- filters ---------------------------------------------------------------------------------------
 
-export const FilterOperator = Schema.Literals([
+export const FilterOperator = /* @__PURE__ */ Schema.Literals([
 	"contains",
 	"notContains",
 	"is",
@@ -199,18 +199,18 @@ export const FilterOperator = Schema.Literals([
 export type FilterOperator = typeof FilterOperator.Type
 
 /** One test on a field: `{ key: "status", op: "is", value: ["todo"] }`. */
-export const Condition = Schema.Struct({ key: Schema.String, op: FilterOperator, value: Value })
+export const Condition = /* @__PURE__ */ Schema.Struct({ key: Schema.String, op: FilterOperator, value: Value })
 export type Condition = typeof Condition.Type
 
 /** Conditions that all, or any, must hold. */
 /** Conditions that all, or any, must hold, inside a filter: "(Stage is Won or Stage is Lost)". */
-export const FilterGroup = Schema.Struct({
+export const FilterGroup = /* @__PURE__ */ Schema.Struct({
 	conditions: Schema.Array(Condition),
 	match: Schema.Literals(["all", "any"]),
 })
 export type FilterGroup = typeof FilterGroup.Type
 
-export const Filter = Schema.Struct({
+export const Filter = /* @__PURE__ */ Schema.Struct({
 	conditions: Schema.Array(Condition),
 	match: Schema.Literals(["all", "any"]),
 	/**
@@ -225,11 +225,11 @@ export const emptyFilter: Filter = { conditions: [], match: "all" }
 
 // --- views -------------------------------------------------------------------------------------------
 
-export const ViewLayout = Schema.Literals(["table", "list", "board", "calendar", "gallery", "timeline", "form"])
+export const ViewLayout = /* @__PURE__ */ Schema.Literals(["table", "list", "board", "calendar", "gallery", "timeline", "form"])
 export type ViewLayout = typeof ViewLayout.Type
 
 /** One field as a form asks for it. Fields a form doesn't list aren't asked for. */
-export const FormField = Schema.Struct({
+export const FormField = /* @__PURE__ */ Schema.Struct({
 	key: Schema.String,
 	/** the question, when it should read differently from the field's name */
 	label: Schema.optional(Schema.String),
@@ -247,7 +247,7 @@ export const FormField = Schema.Struct({
 export type FormField = typeof FormField.Type
 
 /** A public form over a collection: each response creates a record. */
-export const FormConfig = Schema.Struct({
+export const FormConfig = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	description: Schema.optional(Schema.String),
 	fields: Schema.Array(FormField),
@@ -267,7 +267,7 @@ export type FormConfig = typeof FormConfig.Type
  * the date field a calendar places records by and a timeline starts bars at, `end` where a
  * timeline's bars end, `cover` a gallery's image field, `form` a form's questions.
  */
-export const View = Schema.Struct({
+export const View = /* @__PURE__ */ Schema.Struct({
 	layout: ViewLayout,
 	filter: Filter,
 	/** applied in order: the first key, then the next among equals */
@@ -292,7 +292,7 @@ export const View = Schema.Struct({
 export type View = typeof View.Type
 
 /** A named view. `shared` views are everyone's; others are the person's own. */
-export const SavedView = Schema.Struct({
+export const SavedView = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	view: View,
@@ -325,7 +325,7 @@ export const viewOf = (view: ViewInput | null | undefined, layout: ViewLayout = 
 	defaultView(layout, view ?? {})
 
 /** A partial view, as record views take it: `{ groupBy: "status" }` is a whole view's worth. */
-export const ViewInput = Schema.Struct({
+export const ViewInput = /* @__PURE__ */ Schema.Struct({
 	layout: Schema.optional(ViewLayout),
 	filter: Schema.optional(Filter),
 	sort: Schema.optional(Schema.Array(Sort)),
@@ -342,7 +342,7 @@ export const ViewInput = Schema.Struct({
 })
 export type ViewInput = typeof ViewInput.Type
 
-const ViewJson = Schema.fromJsonString(View)
+const ViewJson = /* @__PURE__ */ Schema.fromJsonString(View)
 
 /** A view as text, for a URL's search or for storage. Keys come out in one order, so equal views encode alike. */
 export const encodeView = (view: View): string => {
@@ -412,7 +412,7 @@ export const RecordViewEvents = {
 } as const
 
 /** A single key that opens a field's picker on the focused or selected records: `s` for Status. */
-export const FieldShortcut = Schema.Struct({ key: Schema.String, field: Schema.String })
+export const FieldShortcut = /* @__PURE__ */ Schema.Struct({ key: Schema.String, field: Schema.String })
 export type FieldShortcut = typeof FieldShortcut.Type
 
 // The domain's names for the same schemas (each name is both the schema and its type).

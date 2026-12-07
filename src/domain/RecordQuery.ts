@@ -8,11 +8,11 @@ import { type Condition, type Filter, type FilterOperator, isComputedKind, type 
 // use them directly.
 
 /** A change the person asked for, shown until it settles. */
-export const Edit = Schema.Struct({ request: Schema.String, item: Schema.String, key: Schema.String, value: Value })
+export const Edit = /* @__PURE__ */ Schema.Struct({ request: Schema.String, item: Schema.String, key: Schema.String, value: Value })
 export type Edit = typeof Edit.Type
 
 /** A button above the list for the selected items: "Archive", "Mark done". */
-export const ItemAction = Schema.Struct({
+export const ItemAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	tone: Schema.optional(Schema.Literals(["neutral", "accent", "danger"])),

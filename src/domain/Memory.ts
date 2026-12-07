@@ -2,7 +2,7 @@ import { Schema } from "effect"
 
 // What an agent remembers, with no host: each entry, and what a person may do to it.
 
-export const MemoryEntry = Schema.Struct({
+export const MemoryEntry = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	text: Schema.String,
 	/** An opaque application revision for the displayed text. */
@@ -22,10 +22,10 @@ export const MemoryEntry = Schema.Struct({
 })
 export type MemoryEntry = typeof MemoryEntry.Type
 
-export const MemoryAction = Schema.Literals(["correct", "forget", "approve", "reset", "import"])
+export const MemoryAction = /* @__PURE__ */ Schema.Literals(["correct", "forget", "approve", "reset", "import"])
 export type MemoryAction = typeof MemoryAction.Type
 
-export const MemoryResetScope = Schema.Struct({
+export const MemoryResetScope = /* @__PURE__ */ Schema.Struct({
 	/** The authoritative number of remembered entries affected by reset, across pages. */
 	count: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
 	/** What the last confirmation says will be removed, for the person and the agent. */

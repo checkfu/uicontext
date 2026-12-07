@@ -8,10 +8,10 @@ import { ScheduledTask } from "../../../domain/Schedule.ts"
 // each thing it did, asks before anything with outside impact, and hands back deliverables: real
 // files you open in a viewer. A task can be made recurring as a scheduled task.
 
-export const TaskState = Schema.Literals(["planning", "working", "waiting", "done", "stopped"])
+export const TaskState = /* @__PURE__ */ Schema.Literals(["planning", "working", "waiting", "done", "stopped"])
 export type TaskState = typeof TaskState.Type
 
-export const Task = Schema.Struct({
+export const Task = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** ISO 8601: its last activity */
@@ -23,13 +23,13 @@ export const Task = Schema.Struct({
 })
 export type Task = typeof Task.Type
 
-export const AppAccess = Schema.Literals(["always", "ask", "never"])
+export const AppAccess = /* @__PURE__ */ Schema.Literals(["always", "ask", "never"])
 export type AppAccess = typeof AppAccess.Type
 
-export const MarkTone = Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"])
+export const MarkTone = /* @__PURE__ */ Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"])
 
 /** One of your apps the agent can work in: a connector. */
-export const App = Schema.Struct({
+export const App = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	mark: Schema.Struct({ letter: Schema.String, tone: MarkTone }),
@@ -44,20 +44,20 @@ export const App = Schema.Struct({
 })
 export type App = typeof App.Type
 
-export const Plugin = Schema.Struct({
+export const Plugin = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	commands: Schema.Array(Schema.Struct({ name: Schema.String, description: Schema.String, prompt: Schema.String })),
 })
 export type Plugin = typeof Plugin.Type
 
-export const ProgressItem = Schema.Struct({ id: Schema.String, label: Schema.String, status: Schema.Literals(["not-started", "in-progress", "done"]) })
+export const ProgressItem = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, status: Schema.Literals(["not-started", "in-progress", "done"]) })
 export type ProgressItem = typeof ProgressItem.Type
 
-export const ReceiptKind = Schema.Literals(["browser", "computer", "file", "connector", "search", "sheet", "document", "slides", "mail", "think"])
+export const ReceiptKind = /* @__PURE__ */ Schema.Literals(["browser", "computer", "file", "connector", "search", "sheet", "document", "slides", "mail", "think"])
 
 /** One thing the agent did, in the past tense. */
-export const Receipt = Schema.Struct({
+export const Receipt = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: ReceiptKind,
 	text: Schema.String,
@@ -70,7 +70,7 @@ export const Receipt = Schema.Struct({
 export type Receipt = typeof Receipt.Type
 
 /** A page the agent's browser shows, drawn from data. */
-export const Page = Schema.Union([
+export const Page = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Folder", {
 		path: Schema.String,
 		files: Schema.Array(Schema.Struct({ name: Schema.String, modified: Schema.String, by: Schema.String, open: Schema.optional(Schema.Boolean) })),
@@ -93,7 +93,7 @@ export const Page = Schema.Union([
 ])
 export type Page = typeof Page.Type
 
-export const Tab = Schema.Struct({
+export const Tab = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	url: Schema.String,
@@ -103,7 +103,7 @@ export const Tab = Schema.Struct({
 export type Tab = typeof Tab.Type
 
 /** A file the task made. */
-export const Deliverable = Schema.Struct({
+export const Deliverable = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** with its extension: "Halden-Account-Plan.pptx" */
 	name: Schema.String,
@@ -115,7 +115,7 @@ export const Deliverable = Schema.Struct({
 })
 export type Deliverable = typeof Deliverable.Type
 
-export const Entry = Schema.Union([
+export const Entry = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Person", { id: Schema.String, at: Schema.String, text: Schema.String, command: Schema.optional(Schema.String) }),
 	/** the job said back in one sentence; the plan itself is the task's progress */
 	Schema.TaggedStruct("Plan", { id: Schema.String, at: Schema.String, text: Schema.String }),
@@ -140,7 +140,7 @@ export const Entry = Schema.Union([
 export type Entry = typeof Entry.Type
 
 /** Everything live about one task: its conversation, plan, browser, files and context. */
-export const TaskDetail = Schema.Struct({
+export const TaskDetail = /* @__PURE__ */ Schema.Struct({
 	task: Schema.String,
 	entries: Schema.Array(Entry),
 	progress: Schema.Array(ProgressItem),
@@ -158,7 +158,7 @@ export const TaskDetail = Schema.Struct({
 export type TaskDetail = typeof TaskDetail.Type
 
 /** The workspace at a glance: tasks newest first, scheduled tasks, your apps and plugins. */
-export const Overview = Schema.Struct({
+export const Overview = /* @__PURE__ */ Schema.Struct({
 	tasks: Schema.Array(Task),
 	scheduled: Schema.Array(ScheduledTask),
 	apps: Schema.Array(App),
@@ -167,11 +167,11 @@ export const Overview = Schema.Struct({
 export type Overview = typeof Overview.Type
 
 /** How a task takes what you write: Work does it in your apps; Ask only answers. */
-export const WorkMode = Schema.Literals(["work", "ask"])
+export const WorkMode = /* @__PURE__ */ Schema.Literals(["work", "ask"])
 export type WorkMode = typeof WorkMode.Type
 
 /** A file to save: what Download hands the browser. */
-export const Download = Schema.Struct({ name: Schema.String, type: Schema.String, text: Schema.String })
+export const Download = /* @__PURE__ */ Schema.Struct({ name: Schema.String, type: Schema.String, text: Schema.String })
 export type Download = typeof Download.Type
 
 export class TaskNotFound extends Schema.TaggedError<TaskNotFound>()("TaskNotFound", { task: Schema.String }) {}

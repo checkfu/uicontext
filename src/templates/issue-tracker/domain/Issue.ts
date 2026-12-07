@@ -19,7 +19,7 @@ export const Issue = Item
 export type Issue = Item
 
 /** An issue as its page shows it: the description's blocks, the discussion, and what changed. */
-export const IssueDetail = Schema.Struct({
+export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	issue: Item,
 	description: Schema.Array(Block),
 	/** each top-level comment with its replies */
@@ -30,23 +30,23 @@ export const IssueDetail = Schema.Struct({
 export type IssueDetail = typeof IssueDetail.Type
 
 /** A comment to post: a reply in `thread`, or a new thread when it's null. */
-export const NewComment = Schema.Struct({ issue: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String })
+export const NewComment = /* @__PURE__ */ Schema.Struct({ issue: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String })
 export type NewComment = typeof NewComment.Type
 
 /** What a new issue starts with: a title, its fields (`team` picks its key), and a description in Markdown. */
-export const NewIssue = Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) })
+export const NewIssue = /* @__PURE__ */ Schema.Struct({ title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) })
 export type NewIssue = typeof NewIssue.Type
 
 /** One field change on one issue. */
-export const IssueEdit = Schema.Struct({ id: Schema.String, key: Schema.String, value: Value })
+export const IssueEdit = /* @__PURE__ */ Schema.Struct({ id: Schema.String, key: Schema.String, value: Value })
 export type IssueEdit = typeof IssueEdit.Type
 
 /** A saved view to store: a new one (id null) or a change to an existing one. */
-export const ViewDraft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
+export const ViewDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
 export type ViewDraft = typeof ViewDraft.Type
 
 /** What triage decides about an incoming issue. */
-export const TriageDecision = Schema.Union([
+export const TriageDecision = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Accept", {}),
 	Schema.TaggedStruct("Decline", {}),
 	/** a duplicate: closes it as a duplicate of `into` */

@@ -2,18 +2,18 @@ import { Schema } from "effect"
 
 // An agent's face as data, with no host: its shape, its color, and what it is doing.
 
-export const PersonaShape = Schema.Literals(["circle", "blob", "square", "pill", "triangle", "hexagon", "cloud", "drop"])
+export const PersonaShape = /* @__PURE__ */ Schema.Literals(["circle", "blob", "square", "pill", "triangle", "hexagon", "cloud", "drop"])
 export type PersonaShape = typeof PersonaShape.Type
 
-export const PersonaColor = Schema.Literals(["brown", "red", "orange", "amber", "green", "teal", "blue", "purple", "pink", "gray"])
+export const PersonaColor = /* @__PURE__ */ Schema.Literals(["brown", "red", "orange", "amber", "green", "teal", "blue", "purple", "pink", "gray"])
 export type PersonaColor = typeof PersonaColor.Type
 
 /** What an agent looks like: one of eight shapes in one of ten colors. */
-export const Persona = Schema.Struct({ shape: PersonaShape, color: PersonaColor })
+export const Persona = /* @__PURE__ */ Schema.Struct({ shape: PersonaShape, color: PersonaColor })
 export type Persona = typeof Persona.Type
 
 /** What the agent is doing, as its face shows it. */
-export const PersonaState = Schema.Literals(["idle", "thinking", "working", "waiting", "blocked", "done"])
+export const PersonaState = /* @__PURE__ */ Schema.Literals(["idle", "thinking", "working", "waiting", "blocked", "done"])
 export type PersonaState = typeof PersonaState.Type
 
 export const personaShapes: ReadonlyArray<PersonaShape> = PersonaShape.literals

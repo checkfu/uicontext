@@ -6,7 +6,7 @@ import { formatTime } from "../../../domain/Time.ts"
 // (a small tracker: tasks with a status, a priority, an owner and a due date).
 
 /** A channel's canvas: its blocks, and who changed it last. */
-export const CanvasDoc = Schema.Struct({
+export const CanvasDoc = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
 	title: Schema.String,
 	blocks: Schema.Array(Block),
@@ -17,13 +17,13 @@ export const CanvasDoc = Schema.Struct({
 })
 export type CanvasDoc = typeof CanvasDoc.Type
 
-export const ListStatus = Schema.Literals(["todo", "doing", "blocked", "done"])
+export const ListStatus = /* @__PURE__ */ Schema.Literals(["todo", "doing", "blocked", "done"])
 export type ListStatus = typeof ListStatus.Type
 
-export const ListPriority = Schema.Literals(["p0", "p1", "p2"])
+export const ListPriority = /* @__PURE__ */ Schema.Literals(["p0", "p1", "p2"])
 export type ListPriority = typeof ListPriority.Type
 
-export const ListItem = Schema.Struct({
+export const ListItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	status: ListStatus,
@@ -36,7 +36,7 @@ export const ListItem = Schema.Struct({
 export type ListItem = typeof ListItem.Type
 
 /** A channel's list: its items in order. */
-export const ChannelListDoc = Schema.Struct({
+export const ChannelListDoc = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
 	title: Schema.String,
 	items: Schema.Array(ListItem),
@@ -44,7 +44,7 @@ export const ChannelListDoc = Schema.Struct({
 })
 export type ChannelListDoc = typeof ChannelListDoc.Type
 
-export const ListView = Schema.Literals(["table", "board"])
+export const ListView = /* @__PURE__ */ Schema.Literals(["table", "board"])
 export type ListView = typeof ListView.Type
 
 export const statuses: ReadonlyArray<ListStatus> = ListStatus.literals

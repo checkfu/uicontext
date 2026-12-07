@@ -3,10 +3,10 @@ import { Schema } from "effect"
 // A workspace's pages as a tree, with no host: the records, and the moves and trails worked out as
 // plain functions. Each host draws the tree its own way.
 
-export const PageSection = Schema.Literals(["workspace", "private"])
+export const PageSection = /* @__PURE__ */ Schema.Literals(["workspace", "private"])
 export type PageSection = typeof PageSection.Type
 
-export const TreePage = Schema.Struct({
+export const TreePage = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** an emoji */

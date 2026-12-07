@@ -427,8 +427,8 @@ export const accountChoices: Readonly<Record<string, ReadonlyArray<{ readonly va
 	"sheets.sheet": [{ value: "pipeline", label: "Pipeline 2026" }, { value: "events-archive", label: "Event sign-ups (archive)" }, { value: "hires", label: "New hires 2026" }],
 }
 
-export const ConnectionStatus = Schema.Literals(["connected", "expired"])
-export const Connection = Schema.Struct({
+export const ConnectionStatus = /* @__PURE__ */ Schema.Literals(["connected", "expired"])
+export const Connection = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	app: Schema.String,
 	/** "Sales team (sales@northwind.example)" */

@@ -30,7 +30,7 @@ export const people = [
 export const personName = (id: string | null | undefined): string => people.find((p) => p.id === id)?.name ?? "Someone"
 
 /** A time-boxed stretch of work: what's planned into it is its scope, measured in estimate points. */
-export const Cycle = Schema.Struct({
+export const Cycle = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	number: Schema.Number,
 	/** ISO dates, both inclusive */
@@ -51,13 +51,13 @@ export const cycleState = (cycle: Cycle, now: string): CycleState => {
 
 export const cycleName = (cycle: Pick<Cycle, "number">) => `Cycle ${cycle.number}`
 
-export const Health = Schema.Literals(["onTrack", "atRisk", "offTrack"])
+export const Health = /* @__PURE__ */ Schema.Literals(["onTrack", "atRisk", "offTrack"])
 export type Health = typeof Health.Type
 export const healthLabel: Record<Health, string> = { onTrack: "On track", atRisk: "At risk", offTrack: "Off track" }
 export const healthColor: Record<Health, string> = { onTrack: "#22c55e", atRisk: "#eab308", offTrack: "#ef4444" }
 
 /** A dated post on a project: how it's going, in the lead's words. */
-export const ProjectUpdate = Schema.Struct({
+export const ProjectUpdate = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	health: Health,
 	body: Schema.String,
@@ -66,15 +66,15 @@ export const ProjectUpdate = Schema.Struct({
 })
 export type ProjectUpdate = typeof ProjectUpdate.Type
 
-export const Milestone = Schema.Struct({ id: Schema.String, name: Schema.String, target: Schema.String })
+export const Milestone = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, target: Schema.String })
 export type Milestone = typeof Milestone.Type
 
-export const ProjectStatus = Schema.Literals(["planned", "started", "paused", "completed"])
+export const ProjectStatus = /* @__PURE__ */ Schema.Literals(["planned", "started", "paused", "completed"])
 export type ProjectStatus = typeof ProjectStatus.Type
 export const projectStatusLabel: Record<ProjectStatus, string> = { planned: "Planned", started: "In progress", paused: "Paused", completed: "Completed" }
 
 /** A body of work with an outcome and a date, across teams. Its issues carry its id. */
-export const Project = Schema.Struct({
+export const Project = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	summary: Schema.String,
@@ -92,11 +92,11 @@ export const Project = Schema.Struct({
 export type Project = typeof Project.Type
 
 /** What the backend serves about the workspace beside its issues. */
-export const Workspace = Schema.Struct({ cycles: Schema.Array(Cycle), projects: Schema.Array(Project) })
+export const Workspace = /* @__PURE__ */ Schema.Struct({ cycles: Schema.Array(Cycle), projects: Schema.Array(Project) })
 export type Workspace = typeof Workspace.Type
 
 /** A project update to post. */
-export const NewUpdate = Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
+export const NewUpdate = /* @__PURE__ */ Schema.Struct({ project: Schema.String, health: Health, body: Schema.String })
 export type NewUpdate = typeof NewUpdate.Type
 
 export const WorkspaceTag = Query.Tag("issue-tracker/workspace")

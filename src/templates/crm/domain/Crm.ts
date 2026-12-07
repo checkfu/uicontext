@@ -10,7 +10,7 @@ import { IsoDate } from "../../../dates/DateMath.ts"
 // their odds and the team are configuration the app owns; change them here and the board, the
 // table, the reports and the pickers follow.
 
-export const Stage = Schema.Literals(["lead", "qualified", "proposal", "negotiation", "won", "lost"])
+export const Stage = /* @__PURE__ */ Schema.Literals(["lead", "qualified", "proposal", "negotiation", "won", "lost"])
 export type Stage = typeof Stage.Type
 
 /** The stages in pipeline order, with the odds a deal in each one closes. */
@@ -26,7 +26,7 @@ export const stageOf = (value: string) => stages.find((s) => s.value === value)
 export const stageLabel = (value: string) => stageOf(value)?.label ?? value
 export const isOpen = (stage: Stage) => stageOf(stage)?.open === true
 
-export const Source = Schema.Literals(["inbound", "outbound", "referral", "partner", "expansion"])
+export const Source = /* @__PURE__ */ Schema.Literals(["inbound", "outbound", "referral", "partner", "expansion"])
 export type Source = typeof Source.Type
 export const sources: ReadonlyArray<{ readonly value: Source; readonly label: string }> = [
 	{ value: "inbound", label: "Inbound" },
@@ -36,7 +36,7 @@ export const sources: ReadonlyArray<{ readonly value: Source; readonly label: st
 	{ value: "expansion", label: "Expansion" },
 ]
 
-export const Company = Schema.Struct({
+export const Company = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	domain: Schema.String,
@@ -52,7 +52,7 @@ export const Company = Schema.Struct({
 })
 export type Company = typeof Company.Type
 
-export const Person = Schema.Struct({
+export const Person = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	title: Schema.String,
@@ -65,10 +65,10 @@ export const Person = Schema.Struct({
 })
 export type Person = typeof Person.Type
 
-export const NextStep = Schema.Struct({ text: Schema.String, due: Schema.NullOr(IsoDate) })
+export const NextStep = /* @__PURE__ */ Schema.Struct({ text: Schema.String, due: Schema.NullOr(IsoDate) })
 export type NextStep = typeof NextStep.Type
 
-export const Deal = Schema.Struct({
+export const Deal = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	company: Schema.String,
@@ -88,11 +88,11 @@ export const Deal = Schema.Struct({
 })
 export type Deal = typeof Deal.Type
 
-export const TouchKind = Schema.Literals(["email", "call", "meeting", "note", "stage"])
+export const TouchKind = /* @__PURE__ */ Schema.Literals(["email", "call", "meeting", "note", "stage"])
 export type TouchKind = typeof TouchKind.Type
 
 /** One thing that happened with a customer: what the timeline, the inbox and "last touch" read. */
-export const Touch = Schema.Struct({
+export const Touch = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: TouchKind,
 	at: Schema.String,
@@ -113,7 +113,7 @@ export const Touch = Schema.Struct({
 })
 export type Touch = typeof Touch.Type
 
-export const Task = Schema.Struct({
+export const Task = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	due: IsoDate,
@@ -124,7 +124,7 @@ export const Task = Schema.Struct({
 })
 export type Task = typeof Task.Type
 
-export const DealDetail = Schema.Struct({
+export const DealDetail = /* @__PURE__ */ Schema.Struct({
 	deal: Deal,
 	company: Schema.NullOr(Company),
 	contacts: Schema.Array(Person),
@@ -134,7 +134,7 @@ export const DealDetail = Schema.Struct({
 })
 export type DealDetail = typeof DealDetail.Type
 
-export const CompanyDetail = Schema.Struct({
+export const CompanyDetail = /* @__PURE__ */ Schema.Struct({
 	company: Company,
 	people: Schema.Array(Person),
 	deals: Schema.Array(Deal),
@@ -142,7 +142,7 @@ export const CompanyDetail = Schema.Struct({
 })
 export type CompanyDetail = typeof CompanyDetail.Type
 
-export const PersonDetail = Schema.Struct({
+export const PersonDetail = /* @__PURE__ */ Schema.Struct({
 	person: Person,
 	company: Schema.NullOr(Company),
 	deals: Schema.Array(Deal),
@@ -152,7 +152,7 @@ export const PersonDetail = Schema.Struct({
 export type PersonDetail = typeof PersonDetail.Type
 
 /** A deal to create: what the quick-add form asks for. A new company is made by name. */
-export const NewDeal = Schema.Struct({
+export const NewDeal = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	company: Schema.Union([Schema.TaggedStruct("Existing", { id: Schema.String }), Schema.TaggedStruct("New", { name: Schema.String })]),
 	stage: Stage,
@@ -163,7 +163,7 @@ export const NewDeal = Schema.Struct({
 export type NewDeal = typeof NewDeal.Type
 
 /** Something to log on the timeline. */
-export const NewTouch = Schema.Struct({
+export const NewTouch = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literals(["email", "call", "meeting", "note"]),
 	deal: Schema.NullOr(Schema.String),
 	company: Schema.NullOr(Schema.String),
@@ -174,17 +174,17 @@ export const NewTouch = Schema.Struct({
 })
 export type NewTouch = typeof NewTouch.Type
 
-export const NewTask = Schema.Struct({ title: Schema.String, due: IsoDate, deal: Schema.NullOr(Schema.String), person: Schema.NullOr(Schema.String) })
+export const NewTask = /* @__PURE__ */ Schema.Struct({ title: Schema.String, due: IsoDate, deal: Schema.NullOr(Schema.String), person: Schema.NullOr(Schema.String) })
 export type NewTask = typeof NewTask.Type
 
 /** One field change on one record. */
-export const RecordKind = Schema.Literals(["deal", "company", "person"])
+export const RecordKind = /* @__PURE__ */ Schema.Literals(["deal", "company", "person"])
 export type RecordKind = typeof RecordKind.Type
-export const CrmEdit = Schema.Struct({ kind: RecordKind, id: Schema.String, key: Schema.String, value: Value })
+export const CrmEdit = /* @__PURE__ */ Schema.Struct({ kind: RecordKind, id: Schema.String, key: Schema.String, value: Value })
 export type CrmEdit = typeof CrmEdit.Type
 
 /** A person from an import, as mapped: only the name is required. */
-export const ImportRow = Schema.Struct({
+export const ImportRow = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	email: Schema.String,
 	title: Schema.String,
@@ -192,11 +192,11 @@ export const ImportRow = Schema.Struct({
 	company: Schema.String,
 })
 export type ImportRow = typeof ImportRow.Type
-export const ImportResult = Schema.Struct({ created: Schema.Number, companies: Schema.Number, duplicates: Schema.Number })
+export const ImportResult = /* @__PURE__ */ Schema.Struct({ created: Schema.Number, companies: Schema.Number, duplicates: Schema.Number })
 export type ImportResult = typeof ImportResult.Type
 
 /** A saved view to store: a new one (id null) or a change to an existing one. */
-export const ViewDraft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
+export const ViewDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
 export type ViewDraft = typeof ViewDraft.Type
 
 export class CrmNotFound extends Schema.TaggedError<CrmNotFound>()("CrmNotFound", { kind: RecordKind, id: Schema.String }) {}

@@ -5,10 +5,10 @@ import { Schema } from "effect"
 // The field that holds it is always `actor`; an agent acting for a person also carries
 // `onBehalfOf`, another Actor.
 
-export const ActorKind = Schema.Literals(["person", "agent", "routine", "integration", "system"])
+export const ActorKind = /* @__PURE__ */ Schema.Literals(["person", "agent", "routine", "integration", "system"])
 export type ActorKind = typeof ActorKind.Type
 
-export const Actor = Schema.Struct({
+export const Actor = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	kind: ActorKind,
@@ -21,7 +21,7 @@ export type Actor = typeof Actor.Type
 export const isAgentLike = (actor: Pick<Actor, "kind">) => actor.kind !== "person"
 
 /** Someone (a person or an agent account) who belongs to a workspace, with the app's role code. */
-export const Member = Schema.Struct({
+export const Member = /* @__PURE__ */ Schema.Struct({
 	...Actor.fields,
 	email: Schema.optional(Schema.String),
 	/** the app's own role code ("owner", "admin", "member", …) */

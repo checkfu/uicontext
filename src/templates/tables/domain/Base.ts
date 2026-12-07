@@ -9,7 +9,7 @@ import { TITLE } from "../../../domain/RecordQuery.ts"
 // backend enforces (relations kept in step on both sides, rollups and the formula recomputed, one
 // refusal); the sample service runs them, and so should yours.
 
-export const TableName = Schema.Literals(["Companies", "Contacts"])
+export const TableName = /* @__PURE__ */ Schema.Literals(["Companies", "Contacts"])
 export type TableName = typeof TableName.Type
 
 /** A table's URL segment and back. */
@@ -25,11 +25,11 @@ export const listColumns = {
 } as const
 
 /** A record with the records it links to in the other table, for its page. */
-export const RecordDetail = Schema.Struct({ record: Item, links: Schema.Array(Item) })
+export const RecordDetail = /* @__PURE__ */ Schema.Struct({ record: Item, links: Schema.Array(Item) })
 export type RecordDetail = typeof RecordDetail.Type
 
 /** A saved view to store: a new one (id null) or a change to an existing one. */
-export const ViewDraft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
+export const ViewDraft = /* @__PURE__ */ Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.String, view: View })
 export type ViewDraft = typeof ViewDraft.Type
 
 export { Property }

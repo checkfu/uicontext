@@ -3,10 +3,10 @@ import { Schema } from "effect"
 // Work an agent does on its own, on a schedule, with no host: the data, the sentence that says it,
 // and when it runs next. Each host draws the card and the form its own way.
 
-export const ScheduleRepeat = Schema.Literals(["once", "daily", "weekdays", "weekly", "monthly"])
+export const ScheduleRepeat = /* @__PURE__ */ Schema.Literals(["once", "daily", "weekdays", "weekly", "monthly"])
 export type ScheduleRepeat = typeof ScheduleRepeat.Type
 
-export const Schedule = Schema.Struct({
+export const Schedule = /* @__PURE__ */ Schema.Struct({
 	repeat: ScheduleRepeat,
 	/** "HH:MM", 24-hour, in the reader's time zone */
 	time: Schema.String,
@@ -17,7 +17,7 @@ export const Schedule = Schema.Struct({
 })
 export type Schedule = typeof Schedule.Type
 
-export const ScheduledTask = Schema.Struct({
+export const ScheduledTask = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** what the agent does each time, in the person's words */
@@ -29,7 +29,7 @@ export const ScheduledTask = Schema.Struct({
 })
 export type ScheduledTask = typeof ScheduledTask.Type
 
-export const ScheduleDraft = Schema.Struct({ title: Schema.String, instruction: Schema.String, schedule: Schedule })
+export const ScheduleDraft = /* @__PURE__ */ Schema.Struct({ title: Schema.String, instruction: Schema.String, schedule: Schedule })
 export type ScheduleDraft = typeof ScheduleDraft.Type
 
 export const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const

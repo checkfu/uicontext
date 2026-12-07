@@ -12,7 +12,7 @@ import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
 // settings, calls, and the activity aimed at the reader.
 
 /** Someone in the workspace: a person, or an app that posts (a CI bot, the standup bot). */
-export const Person = Schema.Struct({
+export const Person = /* @__PURE__ */ Schema.Struct({
 	...Actor.fields,
 	title: Schema.optional(Schema.String),
 	/** IANA time zone: their local time on their card */
@@ -22,7 +22,7 @@ export const Person = Schema.Struct({
 })
 export type Person = typeof Person.Type
 
-export const Conversation = Schema.Struct({
+export const Conversation = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** a channel's name without "#", or the people's names */
 	name: Schema.String,
@@ -37,7 +37,7 @@ export const Conversation = Schema.Struct({
 export type Conversation = typeof Conversation.Type
 
 /** A call going on in a conversation. */
-export const CallState = Schema.Struct({
+export const CallState = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
 	startedAt: Schema.String,
 	participants: Schema.Array(CallParticipant),
@@ -45,7 +45,7 @@ export const CallState = Schema.Struct({
 export type CallState = typeof CallState.Type
 
 /** What the sidebar, the rail and the switcher show. */
-export const Workspace = Schema.Struct({
+export const Workspace = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	sections: Schema.Array(SidebarSection),
 	unreadsOnly: Schema.Boolean,
@@ -63,7 +63,7 @@ export const Workspace = Schema.Struct({
 export type Workspace = typeof Workspace.Type
 
 /** A conversation as its page shows it: the newest `limit` messages and what the reader last read. */
-export const ConversationDetail = Schema.Struct({
+export const ConversationDetail = /* @__PURE__ */ Schema.Struct({
 	conversation: Conversation,
 	messages: Schema.Array(ChannelMessage),
 	/** older messages than these exist */
@@ -80,22 +80,22 @@ export const ConversationDetail = Schema.Struct({
 })
 export type ConversationDetail = typeof ConversationDetail.Type
 
-export const ThreadDetail = Schema.Struct({ parent: ChannelMessage, replies: Schema.Array(ChannelMessage) })
+export const ThreadDetail = /* @__PURE__ */ Schema.Struct({ parent: ChannelMessage, replies: Schema.Array(ChannelMessage) })
 export type ThreadDetail = typeof ThreadDetail.Type
 
 /** The reader: their status, whether they're away, and until when notifications are paused. */
-export const Me = Schema.Struct({
+export const Me = /* @__PURE__ */ Schema.Struct({
 	person: Person,
 	away: Schema.Boolean,
 	pausedUntil: Schema.NullOr(Schema.String),
 })
 export type Me = typeof Me.Type
 
-export const Activity = Schema.Struct({ items: Schema.Array(ActivityItem) })
+export const Activity = /* @__PURE__ */ Schema.Struct({ items: Schema.Array(ActivityItem) })
 export type Activity = typeof Activity.Type
 
 /** A message the reader wrote to send later. */
-export const ScheduledMessage = Schema.Struct({
+export const ScheduledMessage = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	conversation: Schema.String,
 	/** a thread reply waits under its parent */
@@ -107,7 +107,7 @@ export const ScheduledMessage = Schema.Struct({
 export type ScheduledMessage = typeof ScheduledMessage.Type
 
 /** A message the reader saved for later, and when they asked to be reminded. */
-export const SavedItem = Schema.Struct({
+export const SavedItem = /* @__PURE__ */ Schema.Struct({
 	message: ChannelMessage,
 	conversation: Schema.String,
 	/** "#design-crit", or the person's name */
@@ -120,11 +120,11 @@ export const SavedItem = Schema.Struct({
 export type SavedItem = typeof SavedItem.Type
 
 /** One conversation's unread messages, for the Unreads view. */
-export const UnreadGroup = Schema.Struct({ conversation: Conversation, messages: Schema.Array(ChannelMessage) })
+export const UnreadGroup = /* @__PURE__ */ Schema.Struct({ conversation: Conversation, messages: Schema.Array(ChannelMessage) })
 export type UnreadGroup = typeof UnreadGroup.Type
 
 /** A message an answer or a recap leans on: who said it, where, and a link to it. */
-export const Citation = Schema.Struct({
+export const Citation = /* @__PURE__ */ Schema.Struct({
 	message: Schema.String,
 	author: Schema.String,
 	where: Schema.String,
@@ -146,7 +146,7 @@ export const kitCitation = (c: Citation, index: number): KitCitation => ({
 })
 
 /** An agent's summary of a conversation, a thread, or everything unread: each point cites its messages by index. */
-export const Recap = Schema.Struct({
+export const Recap = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** how much it read: "14 messages" */
 	scope: Schema.String,
@@ -156,18 +156,18 @@ export const Recap = Schema.Struct({
 export type Recap = typeof Recap.Type
 
 /** An answer at the top of search, from the messages it found; `[n]` in the text cites `citations[n - 1]`. */
-export const SearchAnswer = Schema.Struct({ text: Schema.String, citations: Schema.Array(Citation) })
+export const SearchAnswer = /* @__PURE__ */ Schema.Struct({ text: Schema.String, citations: Schema.Array(Citation) })
 export type SearchAnswer = typeof SearchAnswer.Type
 
 /** A channel's canvas and list, when it has them. */
-export const Tools = Schema.Struct({ canvas: Schema.NullOr(CanvasDoc), list: Schema.NullOr(ChannelListDoc) })
+export const Tools = /* @__PURE__ */ Schema.Struct({ canvas: Schema.NullOr(CanvasDoc), list: Schema.NullOr(ChannelListDoc) })
 export type Tools = typeof Tools.Type
 
-export const SearchResults = Schema.Struct({ results: Schema.Array(SearchResult), total: Schema.Number, answer: Schema.NullOr(SearchAnswer) })
+export const SearchResults = /* @__PURE__ */ Schema.Struct({ results: Schema.Array(SearchResult), total: Schema.Number, answer: Schema.NullOr(SearchAnswer) })
 export type SearchResults = typeof SearchResults.Type
 
 /** A post: to a conversation, or to a thread (`parent`), under the id the page chose. */
-export const Post = Schema.Struct({
+export const Post = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
 	id: Schema.String,
 	body: Schema.String,

@@ -4,11 +4,11 @@ import { Option, Schema } from "effect"
 // conditions field holds, with no host, so any screen can read and check them.
 
 /** What kind of value a piece of data, or a field, holds. Shown as a hint, and checked against the field. */
-export const MapperDataType = Schema.Literals(["text", "number", "date", "boolean", "list", "email", "url", "object"])
+export const MapperDataType = /* @__PURE__ */ Schema.Literals(["text", "number", "date", "boolean", "list", "email", "url", "object"])
 export type MapperDataType = typeof MapperDataType.Type
 
 /** A comparison a condition can make: "equals", "is greater than", "exists" (unary takes no right side). */
-export const MapperOperator = Schema.Struct({
+export const MapperOperator = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	unary: Schema.optional(Schema.Boolean),
@@ -59,7 +59,7 @@ export const ruleHolds = (op: string, left: string, right: string): boolean | un
 	}
 }
 
-export const MapperRule = Schema.Struct({ left: Schema.String, op: Schema.String, right: Schema.String })
+export const MapperRule = /* @__PURE__ */ Schema.Struct({ left: Schema.String, op: Schema.String, right: Schema.String })
 export type MapperRule = typeof MapperRule.Type
 
 /**
@@ -67,14 +67,14 @@ export type MapperRule = typeof MapperRule.Type
  * right. `rules` must all hold (`match: "all"`) or one must (`"any"`). Each group in `or` is another
  * set of rules that must all hold, and any one group that does is enough.
  */
-export const MapperConditions = Schema.Struct({
+export const MapperConditions = /* @__PURE__ */ Schema.Struct({
 	match: Schema.Literals(["all", "any"]),
 	rules: Schema.Array(MapperRule),
 	or: Schema.optional(Schema.Array(Schema.Array(MapperRule))),
 })
 export type MapperConditions = typeof MapperConditions.Type
-const ConditionsJson = Schema.fromJsonString(MapperConditions)
-export const decodeConditions = Schema.decodeUnknownOption(ConditionsJson)
+const ConditionsJson = /* @__PURE__ */ Schema.fromJsonString(MapperConditions)
+export const decodeConditions = /* @__PURE__ */ Schema.decodeUnknownOption(ConditionsJson)
 export const blankRule: MapperRule = { left: "", op: "", right: "" }
 /** A conditions field's value, from its text; an empty or unreadable value is one blank rule. */
 export const conditionsOf = (value: string): MapperConditions =>

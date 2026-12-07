@@ -17,7 +17,7 @@ import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 // roles and people below are configuration the app owns.
 
 /** Who vouches for a page and until when: `until` null is verified with no end. */
-export const Verification = Schema.Struct({
+export const Verification = /* @__PURE__ */ Schema.Struct({
 	/** who verified it last */
 	by: Schema.String,
 	at: Schema.String,
@@ -50,7 +50,7 @@ export const verificationLabel = (verification: Verification | undefined, now: s
 }
 
 /** A page with its body. */
-export const Page = Schema.Struct({
+export const Page = /* @__PURE__ */ Schema.Struct({
 	...TreePage.fields,
 	cover: Schema.optional(Schema.String),
 	blocks: Schema.Array(Block),
@@ -68,7 +68,7 @@ export const Page = Schema.Struct({
 export type Page = typeof Page.Type
 
 /** The records an inline database shows, what they are, its title and the view it shows them in. */
-export const Collection = Schema.Struct({
+export const Collection = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** which properties and views it has: "tasks", "roadmap", "accounts" */
 	schema: Schema.optional(Schema.String),
@@ -77,14 +77,14 @@ export const Collection = Schema.Struct({
 })
 export type Collection = typeof Collection.Type
 
-export const TeamspaceAccess = Schema.Literals(["open", "closed", "private"])
+export const TeamspaceAccess = /* @__PURE__ */ Schema.Literals(["open", "closed", "private"])
 export type TeamspaceAccess = typeof TeamspaceAccess.Type
 
-export const TeamspaceRole = Schema.Literals(["owner", "member"])
+export const TeamspaceRole = /* @__PURE__ */ Schema.Literals(["owner", "member"])
 export type TeamspaceRole = typeof TeamspaceRole.Type
 
 /** A teamspace: the top-level page its pages live under, its members and who may join or see it. */
-export const Teamspace = Schema.Struct({
+export const Teamspace = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	icon: Schema.String,
@@ -99,7 +99,7 @@ export const Teamspace = Schema.Struct({
 export type Teamspace = typeof Teamspace.Type
 
 /** What search and the wiki need to know of each page, without its body. */
-export const PageInfo = Schema.Struct({
+export const PageInfo = /* @__PURE__ */ Schema.Struct({
 	author: Schema.String,
 	createdAt: Schema.String,
 	editedAt: Schema.String,
@@ -112,7 +112,7 @@ export const PageInfo = Schema.Struct({
 export type PageInfo = typeof PageInfo.Type
 
 /** The sidebar's tree: every page without its body, the starred ones, and how many are in the trash. */
-export const Workspace = Schema.Struct({
+export const Workspace = /* @__PURE__ */ Schema.Struct({
 	pages: Schema.Array(TreePage),
 	favorites: Schema.Array(Schema.String),
 	trashed: Schema.Number,
@@ -125,11 +125,11 @@ export const Workspace = Schema.Struct({
 export type Workspace = typeof Workspace.Type
 
 /** Who the page is shared with, and what everyone else in the workspace may do. */
-export const Sharing = Schema.Struct({ entries: Schema.Array(ShareEntry), general: Schema.String })
+export const Sharing = /* @__PURE__ */ Schema.Struct({ entries: Schema.Array(ShareEntry), general: Schema.String })
 export type Sharing = typeof Sharing.Type
 
 /** A page that links here, with the words around its link. */
-export const Backlink = Schema.Struct({
+export const Backlink = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	icon: Schema.optional(Schema.String),
@@ -141,7 +141,7 @@ export const Backlink = Schema.Struct({
 export type Backlink = typeof Backlink.Type
 
 /** One page as the editor opens it: the page, the databases in it, its comments and its backlinks. */
-export const PageDetail = Schema.Struct({
+export const PageDetail = /* @__PURE__ */ Schema.Struct({
 	page: Page,
 	collections: Schema.Record(Schema.String, Collection),
 	threads: Schema.Array(CommentThread),
@@ -155,11 +155,11 @@ export const PageDetail = Schema.Struct({
 export type PageDetail = typeof PageDetail.Type
 
 /** A page in the trash, with the subpages it took along. */
-export const TrashEntry = Schema.Struct({ page: Page, children: Schema.Array(Page), deletedAt: Schema.String })
+export const TrashEntry = /* @__PURE__ */ Schema.Struct({ page: Page, children: Schema.Array(Page), deletedAt: Schema.String })
 export type TrashEntry = typeof TrashEntry.Type
 
 /** A change to a page's header or body. `null` clears the icon or the cover. */
-export const PagePatch = Schema.Struct({
+export const PagePatch = /* @__PURE__ */ Schema.Struct({
 	title: Schema.optional(Schema.String),
 	icon: Schema.optional(Schema.NullOr(Schema.String)),
 	cover: Schema.optional(Schema.NullOr(Schema.String)),
@@ -168,7 +168,7 @@ export const PagePatch = Schema.Struct({
 export type PagePatch = typeof PagePatch.Type
 
 /** Where a page goes: under `parent`, or at the top of `section`, before `before`. */
-export const PageMove = Schema.Struct({
+export const PageMove = /* @__PURE__ */ Schema.Struct({
 	page: Schema.String,
 	parent: Schema.NullOr(Schema.String),
 	section: PageSection,
@@ -177,7 +177,7 @@ export const PageMove = Schema.Struct({
 export type PageMove = typeof PageMove.Type
 
 /** A comment to post: on a thread, or a new thread on the quoted range. */
-export const NewComment = Schema.Struct({
+export const NewComment = /* @__PURE__ */ Schema.Struct({
 	page: Schema.String,
 	thread: Schema.NullOr(Schema.String),
 	body: Schema.String,
@@ -186,7 +186,7 @@ export const NewComment = Schema.Struct({
 export type NewComment = typeof NewComment.Type
 
 /** A saved state of a page: its title and blocks as they were at `at`, and who wrote them. */
-export const PageVersion = Schema.Struct({
+export const PageVersion = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	at: Schema.String,
 	author: Schema.String,
@@ -198,7 +198,7 @@ export const PageVersion = Schema.Struct({
 export type PageVersion = typeof PageVersion.Type
 
 /** Who read a page and how often, over the last 28 days. */
-export const PageAnalytics = Schema.Struct({
+export const PageAnalytics = /* @__PURE__ */ Schema.Struct({
 	/** views per day, oldest first, ending today */
 	days: Schema.Array(Schema.Number),
 	viewers: Schema.Array(Schema.Struct({ person: Schema.String, views: Schema.Number, last: Schema.String })),
@@ -206,7 +206,7 @@ export const PageAnalytics = Schema.Struct({
 export type PageAnalytics = typeof PageAnalytics.Type
 
 /** Something in the inbox: a page of yours whose verification runs out, or a mention of you. */
-export const InboxItem = Schema.Struct({
+export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: Schema.Literals(["expiring", "expired", "mention"]),
 	page: Schema.String,

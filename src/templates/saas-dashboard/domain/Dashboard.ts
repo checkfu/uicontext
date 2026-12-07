@@ -12,10 +12,10 @@ export const company = { name: "Tallyhawk", mark: "T" } as const
 
 export const me = { id: "ada", name: "Ada Okafor", email: "ada@tallyhawk.example", title: "Head of Customer Success" } as const
 
-export const Plan = Schema.Literals(["Starter", "Growth", "Enterprise"])
+export const Plan = /* @__PURE__ */ Schema.Literals(["Starter", "Growth", "Enterprise"])
 export type Plan = typeof Plan.Type
 
-export const AccountStatus = Schema.Literals(["active", "trial", "past_due", "cancelling"])
+export const AccountStatus = /* @__PURE__ */ Schema.Literals(["active", "trial", "past_due", "cancelling"])
 export type AccountStatus = typeof AccountStatus.Type
 
 export const statusLabel: Record<AccountStatus, string> = { active: "Active", trial: "Trial", past_due: "Past due", cancelling: "Cancelling" }
@@ -23,7 +23,7 @@ export const statusLabel: Record<AccountStatus, string> = { active: "Active", tr
 /** How each status reads as a badge. */
 export const statusTone = { active: "success", trial: "info", past_due: "danger", cancelling: "warning" } as const satisfies Record<AccountStatus, string>
 
-export const Customer = Schema.Struct({
+export const Customer = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	domain: Schema.String,
@@ -50,7 +50,7 @@ export type Customer = typeof Customer.Type
 /** An account that may leave: poor health, a failed payment, or cancelling. */
 export const atRisk = (c: Customer) => c.health < 50 || c.status === "past_due" || c.status === "cancelling"
 
-export const ActivityKind = Schema.Literals(["signup", "upgrade", "downgrade", "payment", "failed", "ticket", "login", "invite"])
+export const ActivityKind = /* @__PURE__ */ Schema.Literals(["signup", "upgrade", "downgrade", "payment", "failed", "ticket", "login", "invite"])
 export type ActivityKind = typeof ActivityKind.Type
 
 /** The icon beside each kind of event in an account's timeline. */
@@ -58,13 +58,13 @@ export const activityIcon: Record<ActivityKind, "plus" | "chart" | "download" | 
 	signup: "plus", upgrade: "chart", downgrade: "download", payment: "check", failed: "close", ticket: "chat", login: "person", invite: "people",
 }
 
-export const Activity = Schema.Struct({ id: Schema.String, at: Schema.String, kind: ActivityKind, text: Schema.String })
+export const Activity = /* @__PURE__ */ Schema.Struct({ id: Schema.String, at: Schema.String, kind: ActivityKind, text: Schema.String })
 export type Activity = typeof Activity.Type
 
-export const Note = Schema.Struct({ id: Schema.String, at: Schema.String, author: Schema.String, body: Schema.String })
+export const Note = /* @__PURE__ */ Schema.Struct({ id: Schema.String, at: Schema.String, author: Schema.String, body: Schema.String })
 export type Note = typeof Note.Type
 
-export const CustomerDetail = Schema.Struct({
+export const CustomerDetail = /* @__PURE__ */ Schema.Struct({
 	customer: Customer,
 	activity: Schema.Array(Activity),
 	notes: Schema.Array(Note),
@@ -75,13 +75,13 @@ export const CustomerDetail = Schema.Struct({
 export type CustomerDetail = typeof CustomerDetail.Type
 
 /** A failed payment that can be tried again. */
-export const FailedPayment = Schema.Struct({ id: Schema.String, customer: Schema.String, name: Schema.String, amount: Schema.Number, number: Schema.String })
+export const FailedPayment = /* @__PURE__ */ Schema.Struct({ id: Schema.String, customer: Schema.String, name: Schema.String, amount: Schema.Number, number: Schema.String })
 export type FailedPayment = typeof FailedPayment.Type
 
-export const Day = Schema.Struct({ date: Schema.String, mrr: Schema.Number, customers: Schema.Number, newMrr: Schema.Number, churnedMrr: Schema.Number })
+export const Day = /* @__PURE__ */ Schema.Struct({ date: Schema.String, mrr: Schema.Number, customers: Schema.Number, newMrr: Schema.Number, churnedMrr: Schema.Number })
 export type Day = typeof Day.Type
 
-export const Overview = Schema.Struct({
+export const Overview = /* @__PURE__ */ Schema.Struct({
 	days: Schema.Array(Day),
 	/** the period before, day for day */
 	previous: Schema.Array(Day),
@@ -105,7 +105,7 @@ export const retentionTrend = (days: ReadonlyArray<{ readonly mrr: number; reado
 	})
 }
 
-export const Settings = Schema.Struct({
+export const Settings = /* @__PURE__ */ Schema.Struct({
 	profile: Schema.Struct({ id: Schema.String, name: Schema.String, title: Schema.String, email: Schema.String, zone: Schema.String }),
 	/** `event:channel` keys that are on */
 	notify: Schema.Array(Schema.String),
@@ -117,7 +117,7 @@ export type Settings = typeof Settings.Type
 
 export { Notice }
 
-export const OverviewArgs = Schema.Struct({ range: DateRange })
+export const OverviewArgs = /* @__PURE__ */ Schema.Struct({ range: DateRange })
 
 export class DashboardNotFound extends Schema.TaggedError<DashboardNotFound>()("DashboardNotFound", { what: Schema.String }) {}
 export class DashboardRefused extends Schema.TaggedError<DashboardRefused>()("DashboardRefused", { reason: Schema.String }) {}

@@ -3,10 +3,10 @@ import { RunStatus } from "./Run.ts"
 
 // A routine as data, with no host: its state, trigger, results, and the schedule preview.
 
-export const RoutineState = Schema.Literals(["active", "paused", "ended", "proposed", "draft"])
+export const RoutineState = /* @__PURE__ */ Schema.Literals(["active", "paused", "ended", "proposed", "draft"])
 export type RoutineState = typeof RoutineState.Type
 
-export const RoutineTrigger = Schema.Struct({
+export const RoutineTrigger = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literals(["schedule", "event", "webhook", "manual"]),
 	/** in plain words: "Every weekday at 9am", "When an issue enters Triage" */
 	text: Schema.String,
@@ -14,7 +14,7 @@ export const RoutineTrigger = Schema.Struct({
 	parsed: Schema.optional(Schema.String),
 })
 
-export const RoutineResult = Schema.Struct({
+export const RoutineResult = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** ISO 8601 */
 	at: Schema.String,
@@ -26,7 +26,7 @@ export const RoutineResult = Schema.Struct({
 })
 
 /** The app's reading of a schedule the person is typing, for the editor's preview. */
-export const SchedulePreview = Schema.Struct({
+export const SchedulePreview = /* @__PURE__ */ Schema.Struct({
 	/** The exact text from RequestedPreview. */
 	text: Schema.String,
 	/** Echo RequestedPreview.request when requirePreview is enabled. */
@@ -39,5 +39,5 @@ export const SchedulePreview = Schema.Struct({
 })
 export type SchedulePreview = typeof SchedulePreview.Type
 
-export const RoutineAction = Schema.Literals(["pause", "resume", "test", "reschedule", "delete", "approve", "decline"])
+export const RoutineAction = /* @__PURE__ */ Schema.Literals(["pause", "resume", "test", "reschedule", "delete", "approve", "decline"])
 export type RoutineAction = typeof RoutineAction.Type

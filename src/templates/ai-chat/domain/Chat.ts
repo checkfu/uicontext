@@ -12,11 +12,11 @@ import { SharedLink, Citation, MessageAttachment, ToolCall } from "../../../Conv
 
 export { ToolCall }
 
-export const ArtifactKind = Schema.Literals(["document", "page", "chart", "code"])
+export const ArtifactKind = /* @__PURE__ */ Schema.Literals(["document", "page", "chart", "code"])
 export type ArtifactKind = typeof ArtifactKind.Type
 
 /** Something an answer made, with every version, oldest first. */
-export const ChatArtifact = Schema.Struct({
+export const ChatArtifact = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: ArtifactKind,
 	title: Schema.String,
@@ -31,7 +31,7 @@ export const ChatArtifact = Schema.Struct({
 })
 export type ChatArtifact = typeof ChatArtifact.Type
 
-export const ChatNode = Schema.Struct({
+export const ChatNode = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the message it answers or follows; null for a conversation's first */
 	parent: Schema.NullOr(Schema.String),
@@ -54,7 +54,7 @@ export const ChatNode = Schema.Struct({
 })
 export type ChatNode = typeof ChatNode.Type
 
-export const Conversation = Schema.Struct({
+export const Conversation = /* @__PURE__ */ Schema.Struct({
 	...ConversationSummary.fields,
 	model: Schema.String,
 	nodes: Schema.Array(ChatNode),
@@ -67,7 +67,7 @@ export const Conversation = Schema.Struct({
 export type Conversation = typeof Conversation.Type
 
 /** A project: its chats share its files and instructions. */
-export const Project = Schema.Struct({
+export const Project = /* @__PURE__ */ Schema.Struct({
 	...ChatProject.fields,
 	/** a line about what it's for */
 	description: Schema.String,
@@ -78,19 +78,19 @@ export const Project = Schema.Struct({
 export type Project = typeof Project.Type
 
 /** How the next answer is written: research on or off, and how hard a reasoning model thinks. */
-export const AskOptions = Schema.Struct({ research: Schema.Boolean, effort: Effort })
+export const AskOptions = /* @__PURE__ */ Schema.Struct({ research: Schema.Boolean, effort: Effort })
 export type AskOptions = typeof AskOptions.Type
 
-export const ChatList = Schema.Struct({
+export const ChatList = /* @__PURE__ */ Schema.Struct({
 	conversations: Schema.Array(ConversationSummary),
 	projects: Schema.Array(ChatProject),
 })
 export type ChatList = typeof ChatList.Type
 
-export const Theme = Schema.Literals(["system", "light", "dark"])
+export const Theme = /* @__PURE__ */ Schema.Literals(["system", "light", "dark"])
 export type Theme = typeof Theme.Type
 
-export const ChatSettings = Schema.Struct({
+export const ChatSettings = /* @__PURE__ */ Schema.Struct({
 	theme: Theme,
 	defaultModel: Schema.String,
 	/** what the assistant is told about the person and how to answer, sent with every chat */
@@ -100,7 +100,7 @@ export const ChatSettings = Schema.Struct({
 })
 export type ChatSettings = typeof ChatSettings.Type
 
-export const Catalog = Schema.Struct({ models: Schema.Array(ChatModel) })
+export const Catalog = /* @__PURE__ */ Schema.Struct({ models: Schema.Array(ChatModel) })
 
 export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()("ProjectNotFound", { id: Schema.String }) {}
 export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFound", { id: Schema.String }) {}

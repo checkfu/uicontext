@@ -5,7 +5,7 @@ import { Schema } from "effect"
 // A check's status is the code host's own: passed, failed, pending (still running or not yet
 // started; the host doesn't say which) and skipped. It reports a check the host runs, not a run this
 // app performs, so it keeps the host's words rather than RunStatus.
-export const PullRequestCheck = Schema.Struct({
+export const PullRequestCheck = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	status: Schema.Literals(["passed", "failed", "pending", "skipped"]),
 	href: Schema.optional(Schema.String),
@@ -16,7 +16,7 @@ export const PullRequestCheck = Schema.Struct({
 })
 export type PullRequestCheck = typeof PullRequestCheck.Type
 
-export const CheckRun = Schema.Struct({
+export const CheckRun = /* @__PURE__ */ Schema.Struct({
 	...PullRequestCheck.fields,
 	/** milliseconds it ran */
 	duration: Schema.optional(Schema.Number),

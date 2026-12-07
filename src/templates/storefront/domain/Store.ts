@@ -7,17 +7,17 @@ import { Schema } from "effect"
 // read the same catalog through the `Store` service.
 
 /** Whole cents: 4800 is $48.00. */
-export const Cents = Schema.Int.annotate({ description: "An amount in whole cents: 4800 is $48.00." })
+export const Cents = /* @__PURE__ */ Schema.Int.annotate({ description: "An amount in whole cents: 4800 is $48.00." })
 export type Cents = typeof Cents.Type
 
 /** What a product's generated picture draws. Your catalog has photos; the sample draws these. */
-export const Kind = Schema.Literals(["tee", "sweater", "beanie", "cap", "tote", "backpack", "mug", "bottle", "candle", "vase"])
+export const Kind = /* @__PURE__ */ Schema.Literals(["tee", "sweater", "beanie", "cap", "tote", "backpack", "mug", "bottle", "candle", "vase"])
 export type Kind = typeof Kind.Type
 
-export const ProductStatus = Schema.Literals(["active", "draft", "archived"])
+export const ProductStatus = /* @__PURE__ */ Schema.Literals(["active", "draft", "archived"])
 export type ProductStatus = typeof ProductStatus.Type
 
-export const Variant = Schema.Struct({
+export const Variant = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	sku: Schema.String,
 	/** null for a product with no sizes */
@@ -34,10 +34,10 @@ export const Variant = Schema.Struct({
 export type Variant = typeof Variant.Type
 
 /** A picture the merchant uploaded. Without any, the shop draws the product's art. */
-export const Media = Schema.Struct({ id: Schema.String, url: Schema.String, alt: Schema.String })
+export const Media = /* @__PURE__ */ Schema.Struct({ id: Schema.String, url: Schema.String, alt: Schema.String })
 export type Media = typeof Media.Type
 
-export const Product = Schema.Struct({
+export const Product = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the product's address: /products/:handle */
 	handle: Schema.String,
@@ -63,7 +63,7 @@ export const Product = Schema.Struct({
 })
 export type Product = typeof Product.Type
 
-export const Collection = Schema.Struct({
+export const Collection = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	blurb: Schema.String,
@@ -74,7 +74,7 @@ export const Collection = Schema.Struct({
 })
 export type Collection = typeof Collection.Type
 
-export const Review = Schema.Struct({
+export const Review = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	product: Schema.String,
 	author: Schema.String,
@@ -89,7 +89,7 @@ export const Review = Schema.Struct({
 })
 export type Review = typeof Review.Type
 
-export const ProductDetail = Schema.Struct({
+export const ProductDetail = /* @__PURE__ */ Schema.Struct({
 	product: Product,
 	reviews: Schema.Array(Review),
 	/** how many reviews gave 5, 4, 3, 2 and 1 stars */
@@ -100,7 +100,7 @@ export type ProductDetail = typeof ProductDetail.Type
 
 // ——— the cart ———
 
-export const CartLine = Schema.Struct({
+export const CartLine = /* @__PURE__ */ Schema.Struct({
 	variant: Schema.String,
 	product: Schema.String,
 	handle: Schema.String,
@@ -116,11 +116,11 @@ export const CartLine = Schema.Struct({
 })
 export type CartLine = typeof CartLine.Type
 
-export const DiscountKind = Schema.Literals(["percent", "fixed", "shipping"])
+export const DiscountKind = /* @__PURE__ */ Schema.Literals(["percent", "fixed", "shipping"])
 export type DiscountKind = typeof DiscountKind.Type
 
 /** A code on the cart, as the shop read it: what it takes off, and why it no longer applies, if it doesn't. */
-export const Promo = Schema.Struct({
+export const Promo = /* @__PURE__ */ Schema.Struct({
 	code: Schema.String,
 	label: Schema.String,
 	kind: DiscountKind,
@@ -130,7 +130,7 @@ export const Promo = Schema.Struct({
 })
 export type Promo = typeof Promo.Type
 
-export const Cart = Schema.Struct({
+export const Cart = /* @__PURE__ */ Schema.Struct({
 	lines: Schema.Array(CartLine),
 	/** the promo code applied, as the shop read it */
 	promo: Schema.NullOr(Promo),
@@ -138,7 +138,7 @@ export const Cart = Schema.Struct({
 export type Cart = typeof Cart.Type
 
 /** One change to the cart, as the shopper asked for it. The service answers with the cart. */
-export const CartEdit = Schema.Union([
+export const CartEdit = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Add", { variant: Schema.String, quantity: Schema.Int }),
 	Schema.TaggedStruct("Set", { variant: Schema.String, quantity: Schema.Int }),
 	Schema.TaggedStruct("Remove", { variant: Schema.String }),
@@ -149,7 +149,7 @@ export type CartEdit = typeof CartEdit.Type
 
 // ——— addresses, delivery and orders ———
 
-export const Address = Schema.Struct({
+export const Address = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	line1: Schema.String,
 	line2: Schema.String,
@@ -163,10 +163,10 @@ export const Address = Schema.Struct({
 })
 export type Address = typeof Address.Type
 
-export const SavedAddress = Schema.Struct({ id: Schema.String, label: Schema.String, address: Address, isDefault: Schema.Boolean })
+export const SavedAddress = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, address: Address, isDefault: Schema.Boolean })
 export type SavedAddress = typeof SavedAddress.Type
 
-export const DeliveryOption = Schema.Struct({
+export const DeliveryOption = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	price: Cents,
@@ -175,13 +175,13 @@ export const DeliveryOption = Schema.Struct({
 })
 export type DeliveryOption = typeof DeliveryOption.Type
 
-export const Fulfillment = Schema.Literals(["unfulfilled", "fulfilled", "in_transit", "delivered", "canceled"])
+export const Fulfillment = /* @__PURE__ */ Schema.Literals(["unfulfilled", "fulfilled", "in_transit", "delivered", "canceled"])
 export type Fulfillment = typeof Fulfillment.Type
 
-export const Payment = Schema.Literals(["authorized", "paid", "partially_refunded", "refunded", "voided"])
+export const Payment = /* @__PURE__ */ Schema.Literals(["authorized", "paid", "partially_refunded", "refunded", "voided"])
 export type Payment = typeof Payment.Type
 
-export const OrderLine = Schema.Struct({
+export const OrderLine = /* @__PURE__ */ Schema.Struct({
 	variant: Schema.String,
 	product: Schema.String,
 	handle: Schema.String,
@@ -197,9 +197,9 @@ export const OrderLine = Schema.Struct({
 })
 export type OrderLine = typeof OrderLine.Type
 
-export const OrderEventKind = Schema.Literals(["placed", "paid", "fulfilled", "in_transit", "delivered", "refunded", "canceled", "note", "return"])
+export const OrderEventKind = /* @__PURE__ */ Schema.Literals(["placed", "paid", "fulfilled", "in_transit", "delivered", "refunded", "canceled", "note", "return"])
 
-export const OrderEvent = Schema.Struct({
+export const OrderEvent = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	at: Schema.String,
 	kind: OrderEventKind,
@@ -209,7 +209,7 @@ export const OrderEvent = Schema.Struct({
 })
 export type OrderEvent = typeof OrderEvent.Type
 
-export const Order = Schema.Struct({
+export const Order = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what people say: "#1042" */
 	number: Schema.String,
@@ -234,7 +234,7 @@ export const Order = Schema.Struct({
 })
 export type Order = typeof Order.Type
 
-export const ReturnReason = Schema.Literals(["too_small", "too_large", "not_as_pictured", "damaged", "changed_mind"])
+export const ReturnReason = /* @__PURE__ */ Schema.Literals(["too_small", "too_large", "not_as_pictured", "damaged", "changed_mind"])
 export type ReturnReason = typeof ReturnReason.Type
 export const returnReasons: ReadonlyArray<{ readonly value: ReturnReason; readonly label: string }> = [
 	{ value: "too_small", label: "Too small" },
@@ -244,7 +244,7 @@ export const returnReasons: ReadonlyArray<{ readonly value: ReturnReason; readon
 	{ value: "changed_mind", label: "Changed my mind" },
 ]
 
-export const ReturnRequest = Schema.Struct({
+export const ReturnRequest = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	order: Schema.String,
 	number: Schema.String,
@@ -255,7 +255,7 @@ export const ReturnRequest = Schema.Struct({
 })
 export type ReturnRequest = typeof ReturnRequest.Type
 
-export const Customer = Schema.Struct({
+export const Customer = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	email: Schema.String,
@@ -269,7 +269,7 @@ export const Customer = Schema.Struct({
 })
 export type Customer = typeof Customer.Type
 
-export const Discount = Schema.Struct({
+export const Discount = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	code: Schema.String,
 	kind: DiscountKind,
@@ -284,7 +284,7 @@ export const Discount = Schema.Struct({
 })
 export type Discount = typeof Discount.Type
 
-export const NewDiscount = Schema.Struct({
+export const NewDiscount = /* @__PURE__ */ Schema.Struct({
 	code: Schema.String,
 	kind: DiscountKind,
 	value: Schema.Number,
@@ -295,7 +295,7 @@ export const NewDiscount = Schema.Struct({
 export type NewDiscount = typeof NewDiscount.Type
 
 /** What the shopper gave at checkout. The card goes to the payment provider, never here. */
-export const PlaceOrder = Schema.Struct({
+export const PlaceOrder = /* @__PURE__ */ Schema.Struct({
 	email: Schema.String,
 	address: Address,
 	delivery: Schema.String,
@@ -304,7 +304,7 @@ export const PlaceOrder = Schema.Struct({
 export type PlaceOrder = typeof PlaceOrder.Type
 
 /** A refund: units per variant, shipping or not, and whether the units go back on the shelf. */
-export const RefundRequest = Schema.Struct({
+export const RefundRequest = /* @__PURE__ */ Schema.Struct({
 	lines: Schema.Array(Schema.Struct({ variant: Schema.String, quantity: Schema.Int })),
 	shipping: Schema.Boolean,
 	restock: Schema.Boolean,
@@ -312,7 +312,7 @@ export const RefundRequest = Schema.Struct({
 })
 export type RefundRequest = typeof RefundRequest.Type
 
-export const ProductDraft = Schema.Struct({
+export const ProductDraft = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	handle: Schema.String,
 	description: Schema.String,
@@ -328,7 +328,7 @@ export const ProductDraft = Schema.Struct({
 })
 export type ProductDraft = typeof ProductDraft.Type
 
-export const Dashboard = Schema.Struct({
+export const Dashboard = /* @__PURE__ */ Schema.Struct({
 	/** one row a day, oldest first */
 	days: Schema.Array(Schema.Struct({ date: Schema.String, sales: Cents, orders: Schema.Int, sessions: Schema.Int })),
 	top: Schema.Array(Schema.Struct({ product: Schema.String, title: Schema.String, kind: Kind, color: Schema.NullOr(Schema.String), units: Schema.Int, sales: Cents })),

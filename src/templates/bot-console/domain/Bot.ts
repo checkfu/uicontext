@@ -12,7 +12,7 @@ import { Skill } from "../../../domain/Skill.ts"
 // report you can read and follow up on. You message a bot like a person, alone or in a group with
 // other bots, and the primary bot hands work to the others. Memory and skills are what it has learned.
 
-export const Bot = Schema.Struct({
+export const Bot = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	persona: Persona,
@@ -42,7 +42,7 @@ export const Bot = Schema.Struct({
 export type Bot = typeof Bot.Type
 
 /** A number a report leads with. */
-export const Metric = Schema.Struct({
+export const Metric = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	value: Schema.String,
 	/** against the last report: "+8%", "−3" */
@@ -52,7 +52,7 @@ export const Metric = Schema.Struct({
 })
 export type Metric = typeof Metric.Type
 
-export const ReportChart = Schema.Struct({
+export const ReportChart = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	/** how a value reads: "$", "%", "days" */
 	unit: Schema.optional(Schema.String),
@@ -61,7 +61,7 @@ export const ReportChart = Schema.Struct({
 export type ReportChart = typeof ReportChart.Type
 
 /** What a bot hands back after a run or a request: a summary, numbers, a chart, sections and links. */
-export const Report = Schema.Struct({
+export const Report = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	bot: Schema.String,
 	title: Schema.String,
@@ -79,7 +79,7 @@ export const Report = Schema.Struct({
 })
 export type Report = typeof Report.Type
 
-export const Entry = Schema.Union([
+export const Entry = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Person", {
 		id: Schema.String,
 		text: Schema.String,
@@ -125,7 +125,7 @@ export const Entry = Schema.Union([
 export type Entry = typeof Entry.Type
 
 /** The bot's own computer. */
-export const Screen = Schema.Struct({
+export const Screen = /* @__PURE__ */ Schema.Struct({
 	state: ComputerState,
 	control: ComputerControl,
 	url: Schema.optional(Schema.String),
@@ -136,7 +136,7 @@ export const Screen = Schema.Struct({
 export type Screen = typeof Screen.Type
 
 /** A direct conversation with one bot, and its computer. */
-export const Session = Schema.Struct({
+export const Session = /* @__PURE__ */ Schema.Struct({
 	bot: Schema.String,
 	entries: Schema.Array(Entry),
 	screen: Screen,
@@ -145,7 +145,7 @@ export const Session = Schema.Struct({
 export type Session = typeof Session.Type
 
 /** A conversation with several bots and you. */
-export const Group = Schema.Struct({
+export const Group = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	members: Schema.Array(Schema.String),
@@ -155,7 +155,7 @@ export const Group = Schema.Struct({
 })
 export type Group = typeof Group.Type
 
-export const GroupSession = Schema.Struct({
+export const GroupSession = /* @__PURE__ */ Schema.Struct({
 	group: Schema.String,
 	entries: Schema.Array(Entry),
 	/** the bots working on a reply now */
@@ -164,10 +164,10 @@ export const GroupSession = Schema.Struct({
 export type GroupSession = typeof GroupSession.Type
 
 /** One run of a routine, and the report it wrote. */
-export const Run = Schema.Struct({ ...RoutineResult.fields, report: Schema.optional(Schema.String) })
+export const Run = /* @__PURE__ */ Schema.Struct({ ...RoutineResult.fields, report: Schema.optional(Schema.String) })
 export type Run = typeof Run.Type
 
-export const Routine = Schema.Struct({
+export const Routine = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	bot: Schema.String,
 	name: Schema.String,
@@ -180,7 +180,7 @@ export const Routine = Schema.Struct({
 export type Routine = typeof Routine.Type
 
 /** What a sentence describes, ready to become a bot once the person checks it. */
-export const BotDraft = Schema.Struct({
+export const BotDraft = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	persona: Persona,
 	role: Schema.String,

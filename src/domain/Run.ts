@@ -16,7 +16,7 @@ import { Outcome } from "./Outcome.ts"
 // - skipped: not run (a condition was false, a branch wasn't taken)
 // - refused: not allowed to run (a permission, a limit, a policy)
 
-export const RunStatus = Schema.Literals(["queued", "running", "waiting", "succeeded", "failed", "stopped", "skipped", "refused"])
+export const RunStatus = /* @__PURE__ */ Schema.Literals(["queued", "running", "waiting", "succeeded", "failed", "stopped", "skipped", "refused"])
 export type RunStatus = typeof RunStatus.Type
 
 /** Still going: it may change without anyone acting. */
@@ -29,10 +29,10 @@ export const isSettled = (status: RunStatus) => !isLive(status)
 // Runs: one execution and its steps, as run history lists them
 // ---------------------------------------------------------------------------
 
-export const RunAction = Schema.Literals(["replay", "replayFromStart", "replayFromStep", "stop", "delete"])
+export const RunAction = /* @__PURE__ */ Schema.Literals(["replay", "replayFromStart", "replayFromStep", "stop", "delete"])
 export type RunAction = typeof RunAction.Type
 
-export const RunSummary = Schema.Struct({
+export const RunSummary = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what ran: "Morning digest", "New lead → CRM" */
 	title: Schema.String,
@@ -69,7 +69,7 @@ export const RunSummary = Schema.Struct({
 })
 export type RunSummary = typeof RunSummary.Type
 
-export const RunStep = Schema.Struct({
+export const RunStep = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	status: RunStatus,

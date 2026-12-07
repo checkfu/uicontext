@@ -224,7 +224,7 @@ export const hunks = (lines: ReadonlyArray<DiffLine>, context = 3): ReadonlyArra
 	return out
 }
 
-export const Decision = Schema.Literals(["accepted", "rejected"])
+export const Decision = /* @__PURE__ */ Schema.Literals(["accepted", "rejected"])
 export type Decision = typeof Decision.Type
 
 /**
@@ -255,7 +255,7 @@ export const applyDecisions = (
 	return out.join("")
 }
 
-export const DiffSide = Schema.Literals(["before", "after"])
+export const DiffSide = /* @__PURE__ */ Schema.Literals(["before", "after"])
 export type DiffSide = typeof DiffSide.Type
 
 /** Lines added and removed between two texts. */
@@ -273,10 +273,10 @@ export const changeCount = (before: string, after: string) => {
 export const sumChanges = (changes: ReadonlyArray<{ readonly additions: number; readonly deletions: number }>) =>
 	changes.reduce((sum, c) => ({ additions: sum.additions + c.additions, deletions: sum.deletions + c.deletions }), { additions: 0, deletions: 0 })
 
-export const ReviewCommentState = Schema.Literals(["draft", "sent", "addressed", "resolved"])
+export const ReviewCommentState = /* @__PURE__ */ Schema.Literals(["draft", "sent", "addressed", "resolved"])
 export type ReviewCommentState = typeof ReviewCommentState.Type
 
-export const ReviewComment = Schema.Struct({
+export const ReviewComment = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	path: Schema.String,
 	side: DiffSide,

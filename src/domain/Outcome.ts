@@ -9,7 +9,7 @@ import { Schema } from "effect"
 // component allows one request per action at a time (Save, Take over) and its events carry no id,
 // the action's id is the request id: `{ _tag: "Pending", request: "save" }`.
 
-export const Outcome = Schema.Union([
+export const Outcome = /* @__PURE__ */ Schema.Union([
 	/** the app has the request and is working on it */
 	Schema.TaggedStruct("Pending", { request: Schema.String }),
 	/** done: the change comes back through props */

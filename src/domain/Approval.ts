@@ -4,14 +4,14 @@ import { Actor } from "./Actor.ts"
 
 // An approval's question, choices and answer, with no host: each host draws the card its own way.
 
-export const ApprovalField = Schema.Struct({
+export const ApprovalField = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	value: Schema.String,
 	/** "code" for payloads and commands, "long" for message bodies */
 	kind: Schema.optional(Schema.Literals(["text", "code", "long"])),
 })
 
-export const ApprovalChoice = Schema.Struct({
+export const ApprovalChoice = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** how the answer reads once chosen: "Approved", "Denied"; the label when left out */
@@ -24,7 +24,7 @@ export const ApprovalChoice = Schema.Struct({
 })
 export type ApprovalChoice = typeof ApprovalChoice.Type
 
-export const ApprovalState = Schema.Union([
+export const ApprovalState = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Pending", {}),
 	/** `at` is an ISO timestamp, shown in the reader's locale and time zone */
 	Schema.TaggedStruct("Answered", { choice: Schema.String, actor: Actor, at: Schema.String }),

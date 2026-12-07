@@ -10,15 +10,15 @@ import { formatTime } from "../../../domain/Time.ts"
 // swaps `answerQuestion` for a model call over the same `searchWorkspace` results, and keeps the
 // shape: an answer with `[n]` markers and the sources they name.
 
-export const SearchType = Schema.Literals(["page", "wiki", "database"])
+export const SearchType = /* @__PURE__ */ Schema.Literals(["page", "wiki", "database"])
 export type SearchType = typeof SearchType.Type
-export const SearchDate = Schema.Literals(["week", "month", "year"])
+export const SearchDate = /* @__PURE__ */ Schema.Literals(["week", "month", "year"])
 export type SearchDate = typeof SearchDate.Type
-export const SearchSort = Schema.Literals(["best", "edited", "created"])
+export const SearchSort = /* @__PURE__ */ Schema.Literals(["best", "edited", "created"])
 export type SearchSort = typeof SearchSort.Type
 
 /** What narrows a search: match titles only, a teamspace, who made it, what it is, how recent. */
-export const SearchFilters = Schema.Struct({
+export const SearchFilters = /* @__PURE__ */ Schema.Struct({
 	titleOnly: Schema.Boolean,
 	teamspace: Schema.NullOr(Schema.String),
 	author: Schema.NullOr(Schema.String),
@@ -30,7 +30,7 @@ export type SearchFilters = typeof SearchFilters.Type
 export const noFilters: SearchFilters = { titleOnly: false, teamspace: null, author: null, type: null, date: null, sort: "best" }
 
 /** A page that matches, with where it lives and the words that matched. */
-export const SearchHit = Schema.Struct({
+export const SearchHit = /* @__PURE__ */ Schema.Struct({
 	page: Schema.String,
 	title: Schema.String,
 	icon: Schema.optional(Schema.String),
@@ -47,12 +47,12 @@ export const SearchHit = Schema.Struct({
 export type SearchHit = typeof SearchHit.Type
 
 /** Where an answer may look: everything, one teamspace, or one page. */
-export const AskScope = Schema.Struct({ kind: Schema.Literals(["all", "teamspace", "page"]), id: Schema.NullOr(Schema.String) })
+export const AskScope = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literals(["all", "teamspace", "page"]), id: Schema.NullOr(Schema.String) })
 export type AskScope = typeof AskScope.Type
 export const everywhere: AskScope = { kind: "all", id: null }
 
 /** A page an answer cites, at the block it read. `n` is the `[n]` marker in the answer. */
-export const AskSource = Schema.Struct({
+export const AskSource = /* @__PURE__ */ Schema.Struct({
 	n: Schema.Number,
 	page: Schema.String,
 	block: Schema.NullOr(Schema.String),
@@ -65,7 +65,7 @@ export const AskSource = Schema.Struct({
 export type AskSource = typeof AskSource.Type
 
 /** One question and its answer. */
-export const AskTurn = Schema.Struct({
+export const AskTurn = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	question: Schema.String,
 	scope: AskScope,

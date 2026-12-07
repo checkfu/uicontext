@@ -10,21 +10,21 @@ import { formatNumber } from "../../../domain/Format.ts"
 // and dark values; prototype links between frames; comment threads pinned to the canvas; and its
 // saved versions.
 
-export const DesignPage = Schema.Struct({ id: Schema.String, name: Schema.String, shapes: Schema.Array(Shape) })
+export const DesignPage = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, shapes: Schema.Array(Shape) })
 export type DesignPage = typeof DesignPage.Type
 
-export const TokenMode = Schema.Literals(["light", "dark"])
+export const TokenMode = /* @__PURE__ */ Schema.Literals(["light", "dark"])
 export type TokenMode = typeof TokenMode.Type
 
-export const ColorToken = Schema.Struct({ name: Schema.String, light: Schema.String, dark: Schema.String })
+export const ColorToken = /* @__PURE__ */ Schema.Struct({ name: Schema.String, light: Schema.String, dark: Schema.String })
 export type ColorToken = typeof ColorToken.Type
-export const NumberToken = Schema.Struct({ name: Schema.String, value: Schema.Number })
+export const NumberToken = /* @__PURE__ */ Schema.Struct({ name: Schema.String, value: Schema.Number })
 export type NumberToken = typeof NumberToken.Type
-export const TextToken = Schema.Struct({ name: Schema.String, size: Schema.Number, weight: Schema.Number, lineHeight: Schema.Number })
+export const TextToken = /* @__PURE__ */ Schema.Struct({ name: Schema.String, size: Schema.Number, weight: Schema.Number, lineHeight: Schema.Number })
 export type TextToken = typeof TextToken.Type
 
 /** A comment thread pinned to a point on a page. */
-export const PinnedThread = Schema.Struct({
+export const PinnedThread = /* @__PURE__ */ Schema.Struct({
 	...CommentThread.fields,
 	page: Schema.String,
 	x: Schema.Number,
@@ -35,14 +35,14 @@ export const PinnedThread = Schema.Struct({
 export type PinnedThread = typeof PinnedThread.Type
 
 /** What starts a prototype link: a tap on the layer, or a wait on the frame. */
-export const Trigger = Schema.Literals(["tap", "delay"])
+export const Trigger = /* @__PURE__ */ Schema.Literals(["tap", "delay"])
 export type Trigger = typeof Trigger.Type
 /** How the next frame comes in. */
-export const Animation = Schema.Literals(["instant", "dissolve", "slide", "smart"])
+export const Animation = /* @__PURE__ */ Schema.Literals(["instant", "dissolve", "slide", "smart"])
 export type Animation = typeof Animation.Type
 
 /** A prototype link with its interaction: on tap (or after `delay` ms), go to `to` with an animation. */
-export const Interaction = Schema.Struct({
+export const Interaction = /* @__PURE__ */ Schema.Struct({
 	...CanvasWire.fields,
 	trigger: Trigger,
 	/** milliseconds, for "delay" */
@@ -57,13 +57,13 @@ export const interactionLabel = (i: Pick<Interaction, "trigger" | "delay" | "ani
 	`${i.trigger === "delay" ? `After ${formatNumber(i.delay, "en-US")} ms` : "On tap"} → ${animationNames[i.animation]}`
 
 /** Where a frame is in handoff: ready for developers to build, then built. */
-export const DevStatus = Schema.Literals(["ready", "completed"])
+export const DevStatus = /* @__PURE__ */ Schema.Literals(["ready", "completed"])
 export type DevStatus = typeof DevStatus.Type
 
-export const Collaborator = Schema.Struct({ ...Actor.fields, color: Schema.String })
+export const Collaborator = /* @__PURE__ */ Schema.Struct({ ...Actor.fields, color: Schema.String })
 export type Collaborator = typeof Collaborator.Type
 
-export const DesignFile = Schema.Struct({
+export const DesignFile = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	project: Schema.String,

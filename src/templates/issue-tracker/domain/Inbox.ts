@@ -4,10 +4,10 @@ import { Schema } from "effect"
 // What lands in a person's Inbox: something happened on an issue they're part of. Each notification
 // names the issue, who did what, and whether it's read, snoozed or cleared.
 
-export const NotificationKind = Schema.Literals(["assigned", "mentioned", "commented", "status", "due", "triage"])
+export const NotificationKind = /* @__PURE__ */ Schema.Literals(["assigned", "mentioned", "commented", "status", "due", "triage"])
 export type NotificationKind = typeof NotificationKind.Type
 
-export const Notification = Schema.Struct({
+export const Notification = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the issue's key */
 	issue: Schema.String,

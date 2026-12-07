@@ -2,7 +2,7 @@ import { Schema } from "effect"
 
 // Who has which role on an object, with no host: each host draws the sharing view its own way.
 
-export const RoleOption = Schema.Struct({
+export const RoleOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** what it allows, said under the choice */
@@ -10,7 +10,7 @@ export const RoleOption = Schema.Struct({
 })
 export type RoleOption = typeof RoleOption.Type
 
-export const ShareEntry = Schema.Struct({
+export const ShareEntry = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** an email, a member count, "Agent" */

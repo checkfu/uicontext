@@ -5,7 +5,7 @@ import { Schema } from "effect"
 // in the sidebar. Times are ISO strings, sizes are tokens, prices are US dollars per million tokens.
 
 /** What a model can do beyond text in and text out. */
-export const ModelCapability = Schema.Literals(["vision", "reasoning", "fast", "tools", "files"])
+export const ModelCapability = /* @__PURE__ */ Schema.Literals(["vision", "reasoning", "fast", "tools", "files"])
 export type ModelCapability = typeof ModelCapability.Type
 
 /** The words people read for each capability. */
@@ -17,7 +17,7 @@ export const capabilityLabel: Readonly<Record<ModelCapability, string>> = {
 	files: "Files",
 }
 
-export const ChatModel = Schema.Struct({
+export const ChatModel = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what people call it: "Swift 2" */
 	name: Schema.String,
@@ -57,7 +57,7 @@ export const priceText = (model: Pick<ChatModel, "price">): string | undefined =
 	model.price === undefined ? undefined : `${dollars(model.price.input)} in, ${dollars(model.price.output)} out per million tokens`
 
 /** Where a conversation's context window goes, in tokens. */
-export const ContextUsage = Schema.Struct({
+export const ContextUsage = /* @__PURE__ */ Schema.Struct({
 	/** the window's size */
 	limit: Schema.Number,
 	/** instructions, memory and tools the app sends with every turn */
@@ -80,14 +80,14 @@ export const CONTEXT_WARNING = 0.8
 /** A rough count for text before a tokenizer has seen it: about four characters a token. */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4)
 
-export const ChatProject = Schema.Struct({
+export const ChatProject = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 })
 export type ChatProject = typeof ChatProject.Type
 
 /** A file a project's assistant reads in every chat: its name, size in bytes and when it was added (ISO). */
-export const KnowledgeFile = Schema.Struct({
+export const KnowledgeFile = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	size: Schema.Number,
@@ -98,7 +98,7 @@ export const KnowledgeFile = Schema.Struct({
 export type KnowledgeFile = typeof KnowledgeFile.Type
 
 /** A conversation as the sidebar lists it. */
-export const ConversationSummary = Schema.Struct({
+export const ConversationSummary = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Untitled chat" until the app names it */
 	title: Schema.String,
@@ -113,7 +113,7 @@ export const ConversationSummary = Schema.Struct({
 export type ConversationSummary = typeof ConversationSummary.Type
 
 /** How a person rated a reply. */
-export const Rating = Schema.Literals(["good", "bad"])
+export const Rating = /* @__PURE__ */ Schema.Literals(["good", "bad"])
 export type Rating = typeof Rating.Type
 
 /** What a person can say went wrong with a reply, as quick picks. */
@@ -126,7 +126,7 @@ export const feedbackReasons = [
 ] as const
 
 /** How hard a reasoning model thinks before it answers. */
-export const Effort = Schema.Literals(["low", "medium", "high"])
+export const Effort = /* @__PURE__ */ Schema.Literals(["low", "medium", "high"])
 export type Effort = typeof Effort.Type
 
 /** A prompt an empty chat offers to start with: a card or a chip. */

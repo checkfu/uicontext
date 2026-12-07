@@ -10,7 +10,7 @@ import { uploadLabels } from "../locale/en/upload.ts"
 // once `Accepted` and `failed` once `Refused`, with the reason to show.
 
 /** What a picker, drop or paste may take. Every rule is optional. */
-export const UploadAccept = Schema.Struct({
+export const UploadAccept = /* @__PURE__ */ Schema.Struct({
 	/** MIME types ("image/png", "image/*") and extensions (".csv") */
 	types: Schema.optional(Schema.Array(Schema.String)),
 	/** how the types read in a sentence: "PNG, JPG or SVG"; made from `types` when left out */
@@ -27,7 +27,7 @@ export const UploadAccept = Schema.Struct({
 export type UploadAccept = typeof UploadAccept.Type
 
 /** A file the rules turned away, and the sentence that says why. */
-export const UploadRefusal = Schema.Struct({
+export const UploadRefusal = /* @__PURE__ */ Schema.Struct({
 	/** the file's name; for `count`, the first file left out */
 	name: Schema.String,
 	reason: Schema.Literals(["type", "size", "empty", "count"]),
@@ -36,7 +36,7 @@ export const UploadRefusal = Schema.Struct({
 export type UploadRefusal = typeof UploadRefusal.Type
 
 /** One file in an upload: what it is, how far it got, and the app's answer. */
-export const UploadItem = Schema.Struct({
+export const UploadItem = /* @__PURE__ */ Schema.Struct({
 	/** the app's id for it; also the request id of its Outcome */
 	id: Schema.String,
 	name: Schema.String,

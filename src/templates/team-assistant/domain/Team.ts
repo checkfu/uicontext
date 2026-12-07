@@ -13,11 +13,11 @@ export const sasha: Actor = { id: "sasha", name: "Sasha Ivanova", kind: "person"
 export const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 export const members: ReadonlyArray<Actor> = [scout, kofi, sasha, me]
 
-export const ChannelInfo = Schema.Struct({ id: Schema.String, name: Schema.String, topic: Schema.String })
+export const ChannelInfo = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, topic: Schema.String })
 export type ChannelInfo = typeof ChannelInfo.Type
 
 /** An approval Scout asks for, held by the message it sits in. */
-export const ChannelApproval = Schema.Struct({
+export const ChannelApproval = /* @__PURE__ */ Schema.Struct({
 	message: Schema.String,
 	id: Schema.String,
 	title: Schema.String,
@@ -33,7 +33,7 @@ export type ChannelApproval = typeof ChannelApproval.Type
  * A channel as its page shows it. `next` numbers the channel's next message: the page names new
  * messages from it, so a message shows at once under the id the backend will store it with.
  */
-export const ChannelDetail = Schema.Struct({
+export const ChannelDetail = /* @__PURE__ */ Schema.Struct({
 	channel: ChannelInfo,
 	messages: Schema.Array(ChannelMessage),
 	approvals: Schema.Array(ChannelApproval),
@@ -41,10 +41,10 @@ export const ChannelDetail = Schema.Struct({
 })
 export type ChannelDetail = typeof ChannelDetail.Type
 
-export const ThreadDetail = Schema.Struct({ parent: ChannelMessage, replies: Schema.Array(ChannelMessage) })
+export const ThreadDetail = /* @__PURE__ */ Schema.Struct({ parent: ChannelMessage, replies: Schema.Array(ChannelMessage) })
 export type ThreadDetail = typeof ThreadDetail.Type
 
-export const AssistantSettings = Schema.Struct({
+export const AssistantSettings = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	instructions: Schema.String,
 	mentionsOnly: Schema.Boolean,
@@ -52,11 +52,11 @@ export const AssistantSettings = Schema.Struct({
 	privateReplies: Schema.Boolean,
 })
 export type AssistantSettings = typeof AssistantSettings.Type
-export const SettingSwitch = Schema.Literals(["mentionsOnly", "askBeforeChanges", "privateReplies"])
+export const SettingSwitch = /* @__PURE__ */ Schema.Literals(["mentionsOnly", "askBeforeChanges", "privateReplies"])
 export type SettingSwitch = typeof SettingSwitch.Type
 
 /** A post to a channel or a thread, under the id the page chose for it. */
-export const Post = Schema.Struct({ channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String })
+export const Post = /* @__PURE__ */ Schema.Struct({ channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String })
 export type Post = typeof Post.Type
 
 export class ChannelNotFound extends Schema.TaggedError<ChannelNotFound>()("ChannelNotFound", { id: Schema.String }) {}

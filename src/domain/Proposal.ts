@@ -4,7 +4,7 @@ import { Glyph } from "./Glyph.ts"
 // What an assistant proposes, with no host: a value for a field, or a before and after. Each host
 // draws it its own way.
 
-export const SuggestValue = Schema.Struct({
+export const SuggestValue = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	glyph: Schema.optional(Glyph),
@@ -12,10 +12,10 @@ export const SuggestValue = Schema.Struct({
 export type SuggestValue = typeof SuggestValue.Type
 
 /** What a change applies to, shown as a link back to it: "Step 3 · Send email". */
-export const ChangeTarget = Schema.Struct({ id: Schema.String, label: Schema.String })
+export const ChangeTarget = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String })
 
 /** A change the assistant proposes: a before and after, or a value for one field. */
-export const ProposedChange = Schema.Struct({
+export const ProposedChange = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what it does, as a sentence: "Skip test submissions" */
 	title: Schema.String,

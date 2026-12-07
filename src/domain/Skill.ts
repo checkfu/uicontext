@@ -3,7 +3,7 @@ import { Notice } from "./Notice.ts"
 
 // A reusable skill as data, with no host: what it is, where it came from, and what a person may do.
 
-export const Skill = Schema.Struct({
+export const Skill = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	description: Schema.String,
@@ -31,7 +31,7 @@ export const Skill = Schema.Struct({
 })
 export type Skill = typeof Skill.Type
 
-export const SkillAction = Schema.Literals(["create", "edit", "delete", "publish", "sync", "enable", "default", "accept", "import"])
+export const SkillAction = /* @__PURE__ */ Schema.Literals(["create", "edit", "delete", "publish", "sync", "enable", "default", "accept", "import"])
 export type SkillAction = typeof SkillAction.Type
 
 /** Whether a skill matches the search, by its name, description or origin, ignoring case. */

@@ -8,7 +8,7 @@ import { EventColor, ScheduleEvent } from "../../../schedule/Events.ts"
 // hours; each event type is a page people book a host on; a booking is an event on the host's
 // calendar with who booked it, and can be moved or cancelled from its own links.
 
-export const Person = Schema.Struct({
+export const Person = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	email: Schema.String,
@@ -18,7 +18,7 @@ export const Person = Schema.Struct({
 })
 export type Person = typeof Person.Type
 
-export const EventTypeRecord = Schema.Struct({
+export const EventTypeRecord = /* @__PURE__ */ Schema.Struct({
 	...BookingType.fields,
 	/** the last part of its public link: /book/esther/intro */
 	slug: Schema.String,
@@ -29,9 +29,9 @@ export const EventTypeRecord = Schema.Struct({
 })
 export type EventTypeRecord = typeof EventTypeRecord.Type
 
-export const BookingStatus = Schema.Literals(["confirmed", "cancelled"])
+export const BookingStatus = /* @__PURE__ */ Schema.Literals(["confirmed", "cancelled"])
 
-export const Booking = Schema.Struct({
+export const Booking = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	type: Schema.String,
 	host: Schema.String,
@@ -49,7 +49,7 @@ export const Booking = Schema.Struct({
 })
 export type Booking = typeof Booking.Type
 
-export const NewBooking = Schema.Struct({
+export const NewBooking = /* @__PURE__ */ Schema.Struct({
 	type: Schema.String,
 	start: Schema.String,
 	end: Schema.String,
@@ -61,7 +61,7 @@ export type NewBooking = typeof NewBooking.Type
 export class SchedulingRefused extends Schema.TaggedError<SchedulingRefused>()("SchedulingRefused", { reason: Schema.String }) {}
 export class SchedulingNotFound extends Schema.TaggedError<SchedulingNotFound>()("SchedulingNotFound", { kind: Schema.String, id: Schema.String }) {}
 
-export const AvailabilityByPerson = Schema.Record(Schema.String, Availability)
+export const AvailabilityByPerson = /* @__PURE__ */ Schema.Record(Schema.String, Availability)
 
 /** Every query reads through these; every write invalidates them. */
 export const CalendarTag = Query.Tag("scheduling/calendar")

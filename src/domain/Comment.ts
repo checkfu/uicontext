@@ -4,7 +4,7 @@ import { Message } from "./Message.ts"
 
 // Comments and their reactions, with no host: each host draws them its own way.
 
-export const Reaction = Schema.Struct({
+export const Reaction = /* @__PURE__ */ Schema.Struct({
 	emoji: Schema.String,
 	count: Schema.Number,
 	/** the reader reacted with this one */
@@ -15,7 +15,7 @@ export const Reaction = Schema.Struct({
 export type Reaction = typeof Reaction.Type
 
 /** A comment is a Message (its actor, body, ISO time, and for an agent the person it acted for). */
-export const Comment = Schema.Struct({
+export const Comment = /* @__PURE__ */ Schema.Struct({
 	...Message.fields,
 	/** the reader wrote it: they may edit and delete it */
 	mine: Schema.optional(Schema.Boolean),
@@ -26,7 +26,7 @@ export const Comment = Schema.Struct({
 })
 export type Comment = typeof Comment.Type
 
-export const CommentThread = Schema.Struct({
+export const CommentThread = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the text the discussion is about, quoted above it */
 	quote: Schema.optional(Schema.String),
@@ -36,7 +36,7 @@ export const CommentThread = Schema.Struct({
 export type CommentThread = typeof CommentThread.Type
 
 /** A discussion on a range of the text. */
-export const EditorComment = Schema.Struct({
+export const EditorComment = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	range: Range,
 	/** how many comments the thread has, shown on its bubble */

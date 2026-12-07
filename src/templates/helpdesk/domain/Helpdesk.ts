@@ -14,7 +14,7 @@ import { MessageAttachment } from "../../../Conversation.core.ts"
 // configuration the app owns; change them here and the queue, the ticket, the reports and the
 // pickers follow.
 
-export const Status = Schema.Literals(["new", "open", "pending", "hold", "solved"])
+export const Status = /* @__PURE__ */ Schema.Literals(["new", "open", "pending", "hold", "solved"])
 export type Status = typeof Status.Type
 
 export const statuses: ReadonlyArray<{ readonly value: Status; readonly label: string; readonly color: string; readonly progress: number }> = [
@@ -30,7 +30,7 @@ export const isActive = (status: Status) => status === "new" || status === "open
 /** Waiting on the customer or someone else: the SLA clock stops. */
 export const isPaused = (status: Status) => status === "pending" || status === "hold"
 
-export const Priority = Schema.Literals(["low", "normal", "high", "urgent"])
+export const Priority = /* @__PURE__ */ Schema.Literals(["low", "normal", "high", "urgent"])
 export type Priority = typeof Priority.Type
 export const priorities: ReadonlyArray<{ readonly value: Priority; readonly label: string; readonly level: number }> = [
 	{ value: "urgent", label: "Urgent", level: 3 },
@@ -40,16 +40,16 @@ export const priorities: ReadonlyArray<{ readonly value: Priority; readonly labe
 ]
 export const priorityLabel = (value: string) => priorities.find((p) => p.value === value)?.label ?? value
 
-export const ChannelId = Schema.Literals(["email", "chat", "form"])
+export const ChannelId = /* @__PURE__ */ Schema.Literals(["email", "chat", "form"])
 export type ChannelId = typeof ChannelId.Type
 export const channelLabels: Record<ChannelId, string> = { email: "Email", chat: "Chat", form: "Web form" }
 
-export const Plan = Schema.Literals(["free", "starter", "team", "business"])
+export const Plan = /* @__PURE__ */ Schema.Literals(["free", "starter", "team", "business"])
 export type Plan = typeof Plan.Type
 export const planLabels: Record<Plan, string> = { free: "Free", starter: "Starter", team: "Team", business: "Business" }
 
 /** Someone on the support team. */
-export const Agent = Schema.Struct({
+export const Agent = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	email: Schema.String,
@@ -59,7 +59,7 @@ export const Agent = Schema.Struct({
 })
 export type Agent = typeof Agent.Type
 
-export const Group = Schema.Struct({ id: Schema.String, name: Schema.String })
+export const Group = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
 export type Group = typeof Group.Type
 
 /** The team. The sample signs in as Ana; a backend knows who's signed in. */
@@ -80,7 +80,7 @@ export const groups: ReadonlyArray<Group> = [
 export const agentName = (id: string | null) => team.find((t) => t.id === id)?.name ?? "Unassigned"
 export const firstName = (name: string) => name.split(/\s+/u)[0] ?? name
 
-export const Org = Schema.Struct({
+export const Org = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	domain: Schema.String,
@@ -94,7 +94,7 @@ export const Org = Schema.Struct({
 })
 export type Org = typeof Org.Type
 
-export const Customer = Schema.Struct({
+export const Customer = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	email: Schema.String,
@@ -109,7 +109,7 @@ export const Customer = Schema.Struct({
 export type Customer = typeof Customer.Type
 
 /** How far a ticket is from breaking its SLA: the next target it has to meet. */
-export const SlaClock = Schema.Struct({
+export const SlaClock = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literals(["first-reply", "next-reply", "resolution"]),
 	/** an ISO time */
 	due: Schema.String,
@@ -119,7 +119,7 @@ export const SlaClock = Schema.Struct({
 export type SlaClock = typeof SlaClock.Type
 export const slaKindLabels: Record<SlaClock["kind"], string> = { "first-reply": "First reply", "next-reply": "Next reply", resolution: "Resolution" }
 
-export const Satisfaction = Schema.Struct({
+export const Satisfaction = /* @__PURE__ */ Schema.Struct({
 	/** null while the survey waits for an answer */
 	rating: Schema.NullOr(Schema.Literals(["good", "bad"])),
 	comment: Schema.String,
@@ -128,7 +128,7 @@ export const Satisfaction = Schema.Struct({
 })
 export type Satisfaction = typeof Satisfaction.Type
 
-export const Ticket = Schema.Struct({
+export const Ticket = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	subject: Schema.String,
 	status: Status,
@@ -158,11 +158,11 @@ export const Ticket = Schema.Struct({
 })
 export type Ticket = typeof Ticket.Type
 
-export const PostKind = Schema.Literals(["customer", "reply", "note"])
+export const PostKind = /* @__PURE__ */ Schema.Literals(["customer", "reply", "note"])
 export type PostKind = typeof PostKind.Type
 
 /** One message on a ticket: the customer's, a public reply, or an internal note only the team sees. */
-export const Post = Schema.Struct({
+export const Post = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	ticket: Schema.String,
 	kind: PostKind,
@@ -179,7 +179,7 @@ export const Post = Schema.Struct({
 export type Post = typeof Post.Type
 
 /** A reply the assistant drafted from the knowledge base, with the articles it read. */
-export const Suggestion = Schema.Struct({
+export const Suggestion = /* @__PURE__ */ Schema.Struct({
 	body: Schema.String,
 	sources: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
 	reason: Schema.String,
@@ -187,10 +187,10 @@ export const Suggestion = Schema.Struct({
 export type Suggestion = typeof Suggestion.Type
 
 /** A teammate on the ticket right now. */
-export const Viewer = Schema.Struct({ id: Schema.String, name: Schema.String, replying: Schema.Boolean })
+export const Viewer = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, replying: Schema.Boolean })
 export type Viewer = typeof Viewer.Type
 
-export const TicketDetail = Schema.Struct({
+export const TicketDetail = /* @__PURE__ */ Schema.Struct({
 	ticket: Ticket,
 	posts: Schema.Array(Post),
 	requester: Customer,
@@ -206,7 +206,7 @@ export const TicketDetail = Schema.Struct({
 export type TicketDetail = typeof TicketDetail.Type
 
 /** A canned reply. `{{customer.first_name}}` and the other variables fill in where it's used. */
-export const Macro = Schema.Struct({
+export const Macro = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	body: Schema.String,
@@ -241,8 +241,8 @@ export const fillMacro = (body: string, context: { readonly customer: string; re
 /** Variables left in a reply, unfilled: `{{custmer.name}}`. */
 export const unfilled = (body: string) => [...body.matchAll(/\{\{[^}]*\}\}/gu)].map((m) => m[0])
 
-export const ArticleStatus = Schema.Literals(["draft", "published"])
-export const Article = Schema.Struct({
+export const ArticleStatus = /* @__PURE__ */ Schema.Literals(["draft", "published"])
+export const Article = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	section: Schema.String,
@@ -262,10 +262,10 @@ export const articleUrl = (article: Pick<Article, "id" | "title">) =>
 	`https://help.fernhill.example/articles/${article.id}-${article.title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "")}`
 
 /** Targets for one priority, in minutes. */
-export const SlaPolicy = Schema.Struct({ priority: Priority, firstReply: Schema.Number, nextReply: Schema.Number, resolution: Schema.Number })
+export const SlaPolicy = /* @__PURE__ */ Schema.Struct({ priority: Priority, firstReply: Schema.Number, nextReply: Schema.Number, resolution: Schema.Number })
 export type SlaPolicy = typeof SlaPolicy.Type
 
-export const Channel = Schema.Struct({
+export const Channel = /* @__PURE__ */ Schema.Struct({
 	id: ChannelId,
 	label: Schema.String,
 	/** where customers reach it */
@@ -275,7 +275,7 @@ export const Channel = Schema.Struct({
 })
 export type Channel = typeof Channel.Type
 
-export const Settings = Schema.Struct({
+export const Settings = /* @__PURE__ */ Schema.Struct({
 	slas: Schema.Array(SlaPolicy),
 	macros: Schema.Array(Macro),
 	team: Schema.Array(Agent),
@@ -285,7 +285,7 @@ export const Settings = Schema.Struct({
 export type Settings = typeof Settings.Type
 
 /** One ticket reduced to what reports count: when it came in, how fast it was answered and solved, and the rating. */
-export const TicketFact = Schema.Struct({
+export const TicketFact = /* @__PURE__ */ Schema.Struct({
 	createdAt: Schema.String,
 	channel: ChannelId,
 	/** minutes to the first public reply; null while unanswered */
@@ -295,9 +295,9 @@ export const TicketFact = Schema.Struct({
 })
 export type TicketFact = typeof TicketFact.Type
 
-export const CustomerDetail = Schema.Struct({ customer: Customer, org: Schema.NullOr(Org), tickets: Schema.Array(Ticket) })
+export const CustomerDetail = /* @__PURE__ */ Schema.Struct({ customer: Customer, org: Schema.NullOr(Org), tickets: Schema.Array(Ticket) })
 export type CustomerDetail = typeof CustomerDetail.Type
-export const OrgDetail = Schema.Struct({ org: Org, people: Schema.Array(Customer), tickets: Schema.Array(Ticket) })
+export const OrgDetail = /* @__PURE__ */ Schema.Struct({ org: Org, people: Schema.Array(Customer), tickets: Schema.Array(Ticket) })
 export type OrgDetail = typeof OrgDetail.Type
 
 export class HelpdeskNotFound extends Schema.TaggedError<HelpdeskNotFound>()("HelpdeskNotFound", {
@@ -311,7 +311,7 @@ export class HelpdeskRefused extends Schema.TaggedError<HelpdeskRefused>()("Help
 export const HelpdeskTag = Query.Tag("helpdesk/desk")
 
 /** A reply or a note, as the composer sends it. */
-export const NewPost = Schema.Struct({
+export const NewPost = /* @__PURE__ */ Schema.Struct({
 	ticket: Schema.String,
 	kind: Schema.Literals(["reply", "note"]),
 	body: Schema.String,
@@ -323,7 +323,7 @@ export const NewPost = Schema.Struct({
 })
 export type NewPost = typeof NewPost.Type
 
-export const TicketEdit = Schema.Struct({ id: Schema.String, key: Schema.String, value: Value })
+export const TicketEdit = /* @__PURE__ */ Schema.Struct({ id: Schema.String, key: Schema.String, value: Value })
 export type TicketEdit = typeof TicketEdit.Type
 
 // --- the SLA clock --------------------------------------------------------------------------------
@@ -374,7 +374,7 @@ export const slaSentence = (clock: SlaClock, now: string) => {
 
 // --- the queue's views ----------------------------------------------------------------------------
 
-export const QueueView = Schema.Literals(["unassigned", "mine", "open", "breaching", "pending", "solved"])
+export const QueueView = /* @__PURE__ */ Schema.Literals(["unassigned", "mine", "open", "breaching", "pending", "solved"])
 export type QueueView = typeof QueueView.Type
 
 export const queueViews: ReadonlyArray<{ readonly id: QueueView; readonly label: string; readonly empty: string; readonly hint: string }> = [

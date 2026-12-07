@@ -11,7 +11,7 @@ import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 // opened with that pull request's checks.
 
 /** A model an agent can run on, and its price per million tokens in and out. */
-export const ModelInfo = Schema.Struct({ id: Schema.String, name: Schema.String, price: Schema.Struct({ input: Schema.Number, output: Schema.Number }) })
+export const ModelInfo = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, price: Schema.Struct({ input: Schema.Number, output: Schema.Number }) })
 export type ModelInfo = typeof ModelInfo.Type
 
 /**
@@ -36,20 +36,20 @@ export const setModels = (next: ReadonlyArray<ModelInfo>) => {
 }
 
 /** A model's id, as the provider names it: "quill-4", "openrouter/anthropic/claude-sonnet-4.5". */
-export const Model = Schema.String
+export const Model = /* @__PURE__ */ Schema.String
 export type Model = typeof Model.Type
 export const modelName = (id: string) => models.find((m) => m.id === id)?.name ?? id
 
 /** How hard the agent thinks before it acts: more effort, more tokens. */
-export const Effort = Schema.Literals(["low", "medium", "high"])
+export const Effort = /* @__PURE__ */ Schema.Literals(["low", "medium", "high"])
 export type Effort = typeof Effort.Type
 export const effortName: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High" }
 
 /** Code changes files; Ask only reads and answers. */
-export const Mode = Schema.Literals(["code", "ask"])
+export const Mode = /* @__PURE__ */ Schema.Literals(["code", "ask"])
 export type Mode = typeof Mode.Type
 
-export const Repo = Schema.Struct({
+export const Repo = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "fieldwork/web" */
 	name: Schema.String,
@@ -61,17 +61,17 @@ export const Repo = Schema.Struct({
 export type Repo = typeof Repo.Type
 
 /** A file in the workspace's worktree. `before` is the base branch's text; null for a new file. */
-export const WorkspaceFile = Schema.Struct({ path: Schema.String, before: Schema.NullOr(Schema.String), after: Schema.String })
+export const WorkspaceFile = /* @__PURE__ */ Schema.Struct({ path: Schema.String, before: Schema.NullOr(Schema.String), after: Schema.String })
 export type WorkspaceFile = typeof WorkspaceFile.Type
 
-export const TurnItem = Schema.Union([
+export const TurnItem = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Text", { id: Schema.String, body: Schema.String }),
 	Schema.TaggedStruct("Tools", { id: Schema.String, calls: Schema.Array(ToolCall) }),
 ])
 export type TurnItem = typeof TurnItem.Type
 
 /** A file the person attached to a message: a screenshot, a log, a spec. `url` is where it can be opened. */
-export const Attachment = Schema.Struct({
+export const Attachment = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	type: Schema.String,
@@ -82,13 +82,13 @@ export type Attachment = typeof Attachment.Type
 
 /** One ask and what the agent did with it. */
 /** One item of the agent's own plan for a turn (its TodoWrite or update_plan): to do, under way, or done. */
-export const Todo = Schema.Struct({
+export const Todo = /* @__PURE__ */ Schema.Struct({
 	text: Schema.String,
 	status: Schema.Literals(["pending", "active", "done"]),
 })
 export type Todo = typeof Todo.Type
 
-export const Turn = Schema.Struct({
+export const Turn = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what the person wrote; a review lists its comments */
 	prompt: Schema.String,
@@ -112,7 +112,7 @@ export const Turn = Schema.Struct({
 export type Turn = typeof Turn.Type
 
 /** An action the agent won't take until a person answers. */
-export const Gate = Schema.Struct({
+export const Gate = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	command: Schema.String,
@@ -120,7 +120,7 @@ export const Gate = Schema.Struct({
 })
 export type Gate = typeof Gate.Type
 
-export const PullRequest = Schema.Struct({
+export const PullRequest = /* @__PURE__ */ Schema.Struct({
 	number: Schema.Number,
 	title: Schema.String,
 	state: Schema.Literals(["draft", "open", "merged", "closed"]),
@@ -133,18 +133,18 @@ export const PullRequest = Schema.Struct({
 })
 export type PullRequest = typeof PullRequest.Type
 
-export const SetupStep = Schema.Struct({ command: Schema.String, state: Schema.Literals(["queued", "running", "done", "failed"]), duration: Schema.optional(Schema.Number) })
+export const SetupStep = /* @__PURE__ */ Schema.Struct({ command: Schema.String, state: Schema.Literals(["queued", "running", "done", "failed"]), duration: Schema.optional(Schema.Number) })
 export type SetupStep = typeof SetupStep.Type
 
 /** A page the workspace's dev server shows, for the browser pane. */
-export const Preview = Schema.Struct({ url: Schema.String, title: Schema.String, image: Schema.String })
+export const Preview = /* @__PURE__ */ Schema.Struct({ url: Schema.String, title: Schema.String, image: Schema.String })
 export type Preview = typeof Preview.Type
 
 /**
  * Another conversation in the same worktree: a second agent on a side question or a separate part of
  * the task. The workspace's own `turns` and `queued` are its first chat, `MAIN_CHAT`.
  */
-export const Chat = Schema.Struct({
+export const Chat = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** "ask" for a chat that only reads and answers; the tab says so, and its messages go as Ask */
@@ -158,7 +158,7 @@ export type Chat = typeof Chat.Type
 export const MAIN_CHAT = "main"
 
 /** An AI review of the change: its comments land in `comments` as drafts by `AI_REVIEWER`. */
-export const AiReview = Schema.Struct({
+export const AiReview = /* @__PURE__ */ Schema.Struct({
 	state: Schema.Literals(["running", "done", "failed"]),
 	/** what it found, in a sentence or two */
 	summary: Schema.optional(Schema.String),
@@ -168,7 +168,7 @@ export type AiReview = typeof AiReview.Type
 /** The author an AI review's comments carry. */
 export const AI_REVIEWER = "AI review"
 
-export const Workspace = Schema.Struct({
+export const Workspace = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	repo: Schema.String,
 	title: Schema.String,
@@ -206,7 +206,7 @@ export class WorkspaceNotFound extends Schema.TaggedError<WorkspaceNotFound>()("
 /** The runner refused a request: `reason` is the sentence to show. */
 export class WorkspaceRefused extends Schema.TaggedError<WorkspaceRefused>()("WorkspaceRefused", { reason: Schema.String }) {}
 
-export const CommentRef = Schema.Struct({ path: Schema.String, side: DiffSide, line: Schema.Number })
+export const CommentRef = /* @__PURE__ */ Schema.Struct({ path: Schema.String, side: DiffSide, line: Schema.Number })
 
 /** The files the agent changed, against the base. */
 export const changedFiles = (w: Workspace) => w.files.filter((f) => f.before !== f.after)
@@ -267,7 +267,7 @@ export const usageOf = (w: Workspace) => chatsOf(w).flatMap((c) => c.turns).redu
 export const me = { id: "rohan", name: "Rohan Mehta", meta: "Fieldwork" } as const
 
 /** What the agents may spend in a period, for the usage page's meter. */
-export const Budget = Schema.Struct({
+export const Budget = /* @__PURE__ */ Schema.Struct({
 	dollars: Schema.Number,
 	/** "this month", "this week" */
 	period: Schema.String,

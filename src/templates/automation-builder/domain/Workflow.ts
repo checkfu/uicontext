@@ -14,7 +14,7 @@ import { appOf, type Connection, eventOf, operatorLabel } from "./Apps.ts"
 // execution, made of steps with what each was given and returned.
 
 /** What a step's test returned, and whether the step changed since. */
-export const StepTest = Schema.Struct({
+export const StepTest = /* @__PURE__ */ Schema.Struct({
 	status: Schema.Literals(["succeeded", "failed"]),
 	at: Schema.String,
 	/** what it returned, by output path */
@@ -53,7 +53,7 @@ export interface Path {
 	readonly conditions: string
 	readonly steps: ReadonlyArray<Step>
 }
-export const Step: Schema.Codec<Step> = Schema.Struct({
+export const Step: Schema.Codec<Step> = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: FlowStepKind,
 	app: Schema.String,
@@ -66,18 +66,18 @@ export const Step: Schema.Codec<Step> = Schema.Struct({
 	sample: Schema.NullOr(Schema.String),
 	paths: Schema.Array(Schema.suspend((): Schema.Codec<Path> => Path)),
 })
-export const Path: Schema.Codec<Path> = Schema.Struct({
+export const Path: Schema.Codec<Path> = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	conditions: Schema.String,
 	steps: Schema.Array(Schema.suspend((): Schema.Codec<Step> => Step)),
 })
 
-export const WorkflowStatus = Schema.Literals(["draft", "on", "off"])
+export const WorkflowStatus = /* @__PURE__ */ Schema.Literals(["draft", "on", "off"])
 export type WorkflowStatus = typeof WorkflowStatus.Type
 export const statusLabel: Readonly<Record<WorkflowStatus, string>> = { draft: "Draft", on: "On", off: "Off" }
 
-export const Version = Schema.Struct({
+export const Version = /* @__PURE__ */ Schema.Struct({
 	number: Schema.Number,
 	at: Schema.String,
 	by: Schema.String,
@@ -86,7 +86,7 @@ export const Version = Schema.Struct({
 })
 export type Version = typeof Version.Type
 
-export const Workflow = Schema.Struct({
+export const Workflow = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.String,
@@ -108,7 +108,7 @@ export const Workflow = Schema.Struct({
 export type Workflow = typeof Workflow.Type
 
 /** A workflow in the list: what it is, and how its runs went. */
-export const WorkflowSummary = Schema.Struct({
+export const WorkflowSummary = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.String,
@@ -132,11 +132,11 @@ export const WorkflowSummary = Schema.Struct({
 export type WorkflowSummary = typeof WorkflowSummary.Type
 
 /** A folder workflows are filed in. */
-export const Folder = Schema.Struct({ id: Schema.String, name: Schema.String })
+export const Folder = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
 export type Folder = typeof Folder.Type
 
 /** How failed runs are handled across the workspace. */
-export const RunSettings = Schema.Struct({
+export const RunSettings = /* @__PURE__ */ Schema.Struct({
 	/** replay a run once, 5 minutes later, when it failed for a reason that passes: a time-out, a rate limit */
 	autoreplay: Schema.Boolean,
 	/** email the workflow's owner about each failed run, once a day, or not at all */
@@ -147,7 +147,7 @@ export const RunSettings = Schema.Struct({
 export type RunSettings = typeof RunSettings.Type
 
 /** A run in the workspace's history, with the workflow it belongs to. */
-export const HistoryEntry = Schema.Struct({ workflow: Schema.String, run: RunSummary })
+export const HistoryEntry = /* @__PURE__ */ Schema.Struct({ workflow: Schema.String, run: RunSummary })
 
 /**
  * A run that waits for someone: it failed or was refused, it wasn't a test, and nobody has replayed
@@ -158,7 +158,7 @@ export const needsLook = (run: { readonly status: string; readonly test?: boolea
 export type HistoryEntry = typeof HistoryEntry.Type
 
 /** Tasks used this month against the plan's limit, and by workflow. */
-export const TaskUsage = Schema.Struct({
+export const TaskUsage = /* @__PURE__ */ Schema.Struct({
 	used: Schema.Number,
 	limit: Schema.Number,
 	plan: Schema.String,
@@ -167,7 +167,7 @@ export const TaskUsage = Schema.Struct({
 export type TaskUsage = typeof TaskUsage.Type
 
 /** A workflow to start from, in the templates gallery. */
-export const WorkflowTemplate = Schema.Struct({
+export const WorkflowTemplate = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.String,
@@ -181,11 +181,11 @@ export const WorkflowTemplate = Schema.Struct({
 export type WorkflowTemplate = typeof WorkflowTemplate.Type
 
 /** One run with its steps, for the run's detail. */
-export const RunRecord = Schema.Struct({ run: RunSummary, steps: Schema.Array(RunStep) })
+export const RunRecord = /* @__PURE__ */ Schema.Struct({ run: RunSummary, steps: Schema.Array(RunStep) })
 export type RunRecord = typeof RunRecord.Type
 
 /** The assistant beside a workflow: what was said, and the changes it proposes to the steps. */
-export const AssistantState = Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
+export const AssistantState = /* @__PURE__ */ Schema.Struct({ messages: Schema.Array(ConversationMessage), changes: Schema.Array(ProposedChange) })
 export type AssistantState = typeof AssistantState.Type
 
 export class WorkflowNotFound extends Schema.TaggedError<WorkflowNotFound>()("WorkflowNotFound", { id: Schema.String }) {}

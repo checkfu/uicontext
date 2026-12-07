@@ -4,7 +4,7 @@ import { Schema } from "effect"
 // workflow's steps.
 
 /** What a step is: the trigger, an app's action or search, or one of the product's own tools. */
-export const FlowStepKind = Schema.Literals([
+export const FlowStepKind = /* @__PURE__ */ Schema.Literals([
 	"trigger",
 	"action",
 	"search",
