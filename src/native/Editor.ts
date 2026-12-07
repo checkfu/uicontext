@@ -1,3 +1,4 @@
+import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Dismiss } from "@effect/ui-native/kit/Keyboard"
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
@@ -14,6 +15,8 @@ import {
 	isListLike,
 	isTextBlock,
 	mentionRef,
+	moveBlocks,
+	moveBlocksTo,
 	numbering,
 	type Point,
 	plainText,
@@ -25,6 +28,7 @@ import {
 import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
 import {
 	applyBlockType,
+	dropBefore,
 	EditorEvents,
 	EditorProps,
 	fieldMenuItems,
@@ -48,7 +52,7 @@ import { editorLabels } from "../locale/en/editor.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
-import { themed, themeOf, themeSource } from "./Theme.ts"
+import { alpha, themed, themeOf, themeSource } from "./Theme.ts"
 
 export { EditorEvents, EditorProps } from "../Editor.core.ts"
 
@@ -87,6 +91,10 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	/** the block whose field should take focus */
 	target: Schema.NullOr(Schema.String),
 	recent: Schema.Array(Schema.String),
+	/** each row's top and height, for where a carried block lands */
+	boxes: Schema.Record(Schema.String, Schema.Struct({ y: Schema.Number, height: Schema.Number })),
+	/** the block a long press picked up, and how far it has been carried */
+	drag: Schema.NullOr(Schema.Struct({ block: Schema.String, dy: Schema.Number })),
 	seed: Schema.String,
 	minted: Schema.Number,
 })
@@ -109,6 +117,12 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedDone: {},
 	PressedEnd: {},
 	PressedBlock: { block: Schema.String },
+	MeasuredBlock: { block: Schema.String, y: Schema.Number, height: Schema.Number },
+	StartedDrag: { block: Schema.String },
+	Dragged: { dy: Schema.Number },
+	Dropped: {},
+	CancelledDrag: {},
+	PressedMove: { block: Schema.String, delta: Schema.Literals([1, -1]) },
 	PickedItem: { key: Schema.String },
 	PickedMention: { kind: Schema.String, id: Schema.String },
 	TypedQuery: { query: Schema.String },
@@ -202,6 +216,10 @@ const styles = themed((t) => ({
 	itemDescription: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.lg, textAlign: "center" },
 	danger: { ...t.type.body, color: t.color.danger },
+	lifted: { ...t.shadow.raised, zIndex: 10, borderRadius: t.corner.control, backgroundColor: t.color.panel, opacity: 0.96, marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm },
+	carrying: { zIndex: 10 },
+	// over the rows, so showing it moves nothing
+	drop: { position: "absolute", top: -2, start: 0, end: 0, height: 3, borderRadius: 2, backgroundColor: alpha(t.color.accent, 0.6), zIndex: 5 },
 } as const))
 
 export const Editor = Native.component({
@@ -212,7 +230,7 @@ export const Editor = Native.component({
 	events: EditorEvents,
 	reads: { locale: localeSource, theme: themeSource },
 }).make({
-	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], seed: "", minted: 0 }).run(SeedIds.make({})),
+	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], boxes: {}, drag: null, seed: "", minted: 0 }).run(SeedIds.make({})),
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
@@ -353,6 +371,21 @@ export const Editor = Native.component({
 			},
 			ClosedSheet: () => $.evolve({ sheet: null, trigger: null }),
 			Seeded: ({ seed }) => $.evolve({ seed }),
+			MeasuredBlock: ({ block, y, height }) => $.evolve({ boxes: { ...model.boxes, [block]: { y, height } } }),
+			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dy: 0 } })),
+			Dragged: ({ dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dy } })),
+			Dropped: () => {
+				const drag = model.drag
+				if (drag === null) return $.model
+				const before = dropBefore(blocks, model.boxes, drag.block, drag.dy)
+				const next = before === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before)
+				return next === blocks ? $.evolve({ drag: null }) : change(next, focusedId, { drag: null })
+			},
+			CancelledDrag: () => $.evolve({ drag: null }),
+			PressedMove: ({ block, delta }) => {
+				const next = moveBlocks(blocks, [block], delta)
+				return next === blocks ? $.model : change(next, focusedId)
+			},
 		})
 	},
 	view: (h, model) => {
@@ -367,6 +400,41 @@ export const Editor = Native.component({
 		// a document with one empty line asks for its first words
 		const blank = blocks.length === 0 || (blocks.length === 1 && blocks[0]!.type === "paragraph" && blocks[0]!.content.length === 0)
 		const emptyPlaceholder = props.emptyPlaceholder ?? t(h, "editor.writeSomethingOrPress")
+
+		const moves = [{ name: "moveUp", label: t(h, "editor.moveUp") }, { name: "moveDown", label: t(h, "editor.moveDown") }]
+		const moved = (block: string, action: string) =>
+			action === "moveUp" ? EditorMessage.PressedMove({ block, delta: -1 }) : action === "moveDown" ? EditorMessage.PressedMove({ block, delta: 1 }) : undefined
+
+		// while a block is carried: where it would land, unless that leaves it where it is
+		const drag = model.drag
+		const landing = drag === null ? undefined : dropBefore(blocks, model.boxes, drag.block, drag.dy)
+		const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing) === blocks ? undefined : landing
+		const line = h.view.key("drop").style(s.drop).prop("importantForAccessibility", "no").prop("testID", "drop")
+
+		/** A block's row: measured, and carried by a long press and a drag. */
+		const placed = (block: Block) => {
+			const carried = drag?.block === block.id
+			const body = h.view
+				.style(carried && drag !== null ? { ...s.lifted, transform: [{ translateY: drag.dy }, { scale: 1.02 }] } : {})
+				.prop("testID", `drag-${block.id}`)
+				.children(row(block))
+			return h.view
+				.key(block.id)
+				.style(carried ? s.carrying : {})
+				.prop("testID", `row-${block.id}`)
+				.on("layout", ({ layout }) => EditorMessage.MeasuredBlock({ block: block.id, y: layout.y, height: layout.height }))
+				.children(
+					target === block.id && line,
+					// the pan answers once a long press has picked the block up; until then the page scrolls
+					Pan(h, {
+						element: body,
+						props: { threshold: carried ? 0 : 10_000, capture: carried },
+						onMove: (g) => (carried ? EditorMessage.Dragged({ dy: g.dy }) : undefined),
+						onEnd: () => (carried ? EditorMessage.Dropped() : undefined),
+						onCancel: () => (carried ? EditorMessage.CancelledDrag() : undefined),
+					}),
+				)
+		}
 
 		const runs = (block: Block) =>
 			block.content.map((inline, i) => {
@@ -390,8 +458,10 @@ export const Editor = Native.component({
 			if (!own && model.target !== block.id && block.content.length > 0 && block.type !== "code") {
 				const text = h.text.style({ ...s.field, ...s.shown, ...style }).children(...runs(block))
 				return editable
-					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }) })
+					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }), onLongPress: EditorMessage.StartedDrag({ block: block.id }), props: { delayLongPress: 300 } })
 							.style(s.grow)
+							.prop("accessibilityActions", moves)
+							.on("accessibilityAction", ({ actionName }) => moved(block.id, actionName))
 							.prop("accessibilityLabel", plainText(block.content))
 							.prop("accessibilityHint", t(h, "editor.edit"))
 							.prop("testID", `text-${block.id}`)
@@ -424,6 +494,18 @@ export const Editor = Native.component({
 			return model.target === block.id ? input.ref(Target) : input
 		}
 
+		/** A row with no field: a long press picks it up. */
+		const held = (block: Block, label: string, child: Native.ViewElement<EditorMessage, never, Native.ViewEvents, string> | Native.TextElement<EditorMessage, never, Native.TextEvents, string>) =>
+			editable
+				? Pressable(h, { onLongPress: EditorMessage.StartedDrag({ block: block.id }), props: { delayLongPress: 300 } })
+						.style(s.row)
+						.prop("accessibilityLabel", label)
+						.prop("accessibilityActions", moves)
+						.on("accessibilityAction", ({ actionName }) => moved(block.id, actionName))
+						.prop("testID", `text-${block.id}`)
+						.children(child)
+				: h.view.style(s.row).prop("accessibilityLabel", label).children(child)
+
 		const row = (block: Block) => {
 			const pad = { marginStart: indentOf(block) * theme.space.xl }
 			const lead = (text: string) => h.text.style(s.marker).prop("importantForAccessibility", "no").children(text)
@@ -451,11 +533,12 @@ export const Editor = Native.component({
 				case "quote": return h.view.style(s.quote).children(field(block, {}))
 				case "callout": return h.view.style(s.callout).children(field(block, {}))
 				case "code": return field(block, s.code)
-				case "divider": return h.view.style(s.row).prop("accessibilityLabel", t(h, "editor.block.divider")).children(h.view.style(s.divider))
+				case "divider": return held(block, t(h, "editor.block.divider"), h.view.style(s.divider))
 				default: {
 					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined)
 					const caption = plainText(block.content)
-					return h.view.style(s.row).children(h.text.style(s.other).children(caption === "" ? (item?.label ?? block.type) : caption))
+					const label = caption === "" ? (item?.label ?? block.type) : caption
+					return held(block, label, h.text.style(s.other).children(label))
 				}
 			}
 		}
@@ -523,10 +606,10 @@ export const Editor = Native.component({
 			props: { behavior: "padding" },
 			view: (avoiding) =>
 				avoiding.root(h.view.style(s.root)).children(
-					h.scroll.style(s.scroll).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label).children(
-						...blocks.map((block) => h.view.key(block.id).children(row(block))),
+					h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label).children(
+						...blocks.map(placed),
 						blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
-						editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end"),
+						editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && line),
 					),
 					toolbar,
 					Sheet(h, {

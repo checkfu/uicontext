@@ -27,6 +27,7 @@ import {
 	pressEnter,
 	Range,
 	setType,
+	withChildren,
 } from "./Blocks.ts"
 import { EditorComment } from "./domain/Comment.ts"
 import { labels } from "./locale/labels.ts"
@@ -566,3 +567,26 @@ export const insertBlockAfter = (blocks: ReadonlyArray<Block>, after: string | n
 /** The block menu's kinds a plain field can make: not columns or pictures, which need the browser. */
 export const fieldMenuItems = (props: EditorProps, trigger: Trigger, recent: ReadonlyArray<string> = [], from: object = {}) =>
 	menuItems(props, trigger, recent, from).filter((item) => item._tag !== "Type" || (item.item.columns === undefined && item.item.type !== "image"))
+
+/**
+ * Where a block carried `dy` points down (up when negative) lands: before the block whose middle
+ * its own middle is above, or at the end (null); undefined before its row is measured. `boxes`
+ * holds each row's top and height. Blocks nested under it travel with it, so they aren't places to land.
+ */
+export const dropBefore = (
+	blocks: ReadonlyArray<Block>,
+	boxes: Readonly<Record<string, { readonly y: number; readonly height: number }>>,
+	id: string,
+	dy: number,
+): string | null | undefined => {
+	const box = boxes[id]
+	if (box === undefined) return undefined
+	const carried = new Set(withChildren(blocks, [id]))
+	const middle = box.y + box.height / 2 + dy
+	const before = blocks.find((b) => {
+		if (carried.has(b.id)) return false
+		const other = boxes[b.id]
+		return other !== undefined && middle < other.y + other.height / 2
+	})
+	return before?.id ?? null
+}

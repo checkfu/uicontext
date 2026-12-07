@@ -361,7 +361,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 				actions: "the app's selection actions, such as Ask AI, are the browser's for now",
 				held: "a phone's field has no range to hold highlighted",
 				aside: "a phone's field has no range to hold an aside under",
-				handles: "a phone moves and deletes blocks from the toolbar and its sheet",
+				handles: "a phone picks a block up with a long press, and turns or deletes it from the toolbar",
 				blockLink: "copying a link to a block is the browser's block menu",
 				comments: "a phone reads and writes comments in the page's comment sheet",
 				activeComment: "a phone reads and writes comments in the page's comment sheet",

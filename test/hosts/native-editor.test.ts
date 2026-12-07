@@ -145,3 +145,48 @@ describe("native editor", () => {
 			}),
 		))
 })
+
+describe("moving blocks on native", () => {
+	const gesture = (dy: number) => ({ x0: 0, y0: 0, moveX: 0, moveY: dy, dx: 0, dy, vx: 0, vy: 0, numberActiveTouches: 1 })
+	const rows = [
+		{ id: "a", type: "paragraph", content: [{ text: "One" }] },
+		{ id: "b", type: "bulleted", content: [{ text: "Two" }] },
+		{ id: "c", type: "bulleted", indent: 1, content: [{ text: "Two, nested" }] },
+		{ id: "d", type: "divider", content: [] },
+		{ id: "e", type: "paragraph", content: [{ text: "Three" }] },
+	] satisfies ReadonlyArray<Block>
+
+	it("picks a block up with a long press and drops it where it's carried, children and all", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows })
+				// each row is 40 points tall, in order
+				const lay = (order: ReadonlyArray<string>) =>
+					Effect.forEach(order, (id, i) => play.fire(Locator.testId(`row-${id}`), "layout", { layout: { x: 0, y: i * 40, width: 350, height: 40 } }), { discard: true })
+				yield* lay(["a", "b", "c", "d", "e"])
+				yield* play.fire(Locator.testId("text-b"), "longPress", press)
+				// carried past the divider's middle, not yet past the last line's
+				yield* play.fire(Locator.testId("drag-b"), "pan", gesture(100))
+				yield* play.expect(Locator.testId("drop")).toHaveCount(1)
+				yield* play.fire(Locator.testId("drag-b"), "pan", gesture(130))
+				yield* play.fire(Locator.testId("drag-b"), "panEnd", gesture(130))
+				yield* play.expect(Locator.testId("drop")).toBeAbsent()
+				expect(latest(play).map((b) => b.id)).toEqual(["a", "d", "e", "b", "c"])
+				// the divider has no text, and moves too
+				yield* lay(["a", "d", "e", "b", "c"])
+				yield* play.fire(Locator.testId("text-d"), "longPress", press)
+				yield* play.fire(Locator.testId("drag-d"), "pan", gesture(-45))
+				yield* play.fire(Locator.testId("drag-d"), "panEnd", gesture(-45))
+				expect(latest(play).map((b) => b.id)).toEqual(["d", "a", "e", "b", "c"])
+			}),
+		))
+
+	it("moves a block up or down from the screen reader's actions", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: rows })
+				yield* play.fire(Locator.testId("text-e"), "accessibilityAction", { actionName: "moveUp" })
+				expect(latest(play).map((b) => b.id)).toEqual(["a", "b", "c", "e", "d"])
+			}),
+		))
+})
