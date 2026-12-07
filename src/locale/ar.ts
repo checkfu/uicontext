@@ -104,6 +104,7 @@ export const ar: Translation = {
 	"agentPlan.steps": "الخطوات",
 	"agentPlan.stopped": "متوقف",
 	"agentPlan.waitingOnAPerson": "بانتظار شخص",
+	"appFrame.back": "رجوع",
 	"appFrame.breadcrumb": "مسار التنقل",
 	"appFrame.nameNavigation": "تنقل {name}",
 	"appFrame.showNavigation": "عرض التنقل",

@@ -8,6 +8,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
+import type { FrameLink, FrameSection } from "./frame.ts"
 
 const { t } = labels(appFrameLabels)
 
@@ -133,24 +134,7 @@ export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.
 	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
 }).children(h.path.attr("d", iconPaths[name]))
 
-export interface FrameLink {
-	readonly id: string
-	readonly label: string
-	/** a printed route */
-	readonly href: string
-	readonly icon?: FrameIconName | undefined
-	/** a colored dot in place of the icon (a channel, a project) */
-	readonly dot?: string | undefined
-	readonly count?: number | undefined
-}
-
-export interface FrameSection {
-	/** shown above the links; leave it out for the top group */
-	readonly label?: string | undefined
-	readonly items: ReadonlyArray<FrameLink>
-	/** true: the group sits at the foot of the sidebar, above the account */
-	readonly end?: boolean | undefined
-}
+export type { FrameLink, FrameSection }
 
 export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }

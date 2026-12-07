@@ -1,7 +1,12 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
-import { Locator, Scene } from "effect/ui/testing"
-import { Schema } from "effect"
+import { Command, Route, Router, UiSchema } from "effect/ui"
+import * as RouterStack from "effect/ui/RouterStack"
+import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
+import { Effect, Option, Schema, type Scope } from "effect"
+import type { AppFrameOptions as WebAppFrameOptions } from "../../src/AppFrame.ts"
+import { AppFrame, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
 import { describe, expect, it } from "vitest"
 import { PageHeader, type PageHeaderOptions } from "../../src/native/PageHeader.ts"
 import { ScrollArea, type ScrollAreaOptions } from "../../src/native/ScrollArea.ts"
@@ -26,6 +31,12 @@ parity<Covers<TabsOptions<never, string>, Omit<Parameters<typeof WebTabs<never, 
 parity<Covers<PageHeaderOptions<never>, Omit<Parameters<typeof WebPageHeader<never>>[1], "titleStyle" | "focus">>>(true)
 // StyleX is the browser's; text on a phone sits in a text element, so children are views
 parity<Covers<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>, "style">>>(true)
+
+// left out: the rail, the brand slot, stored widths, keyboard shortcuts, the agent and document tabs
+// are a desktop's; `sidebarId` places the browser's drawer button, which the phone's bar always has;
+// the panel opens as a sheet, so it has no ⌘. toggle and always its own header
+parity<Covers<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
+	"agentId" | "rail" | "sidebarHeader" | "withoutSidebar" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	ChangedTab: { tab: Schema.String },
@@ -148,4 +159,139 @@ describe("native navigation and layout", () => {
 		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
 		expect(styleOf(s.get(role("tab", { name: "Open 4" }))).backgroundColor).toBe(dark.color.panel)
 	})
+})
+
+// ---- The frame, over a router's stack -------------------------------------------------------------
+
+const AppRoute = Route.union({
+	Inbox: Route.make("/"),
+	Issues: Route.make("/issues"),
+	Issue: Route.make("/issues/:id", { params: { id: Schema.String } }),
+	You: Route.make("/you"),
+	Settings: Route.make("/settings"),
+})
+type AppRoute = typeof AppRoute.Type
+
+const inbox = { id: "inbox", label: "Inbox", href: "/", icon: "inbox", count: 2 } as const
+const issues = { id: "issues", label: "Issues", href: "/issues", icon: "issues" } as const
+const you = { id: "you", label: "You", href: "/you", icon: "person" } as const
+const sections: ReadonlyArray<FrameSection> = [
+	{ items: [inbox, issues] },
+	{ label: "Workspace", items: [{ id: "settings", label: "Settings", href: "/settings", icon: "settings" }] },
+]
+const titleOf = (route: AppRoute) =>
+	AppRoute.match(route, { Inbox: () => "Inbox", Issues: () => "Issues", Issue: ({ params }) => `ENG-${params.id}`, You: () => "You", Settings: () => "Settings" })
+const linkOf = (route: AppRoute) =>
+	AppRoute.match(route, { Inbox: () => "inbox", Issues: () => "issues", Issue: () => "issues", You: () => "you", Settings: () => "settings" })
+
+// a screen pushes the next with the Router's own Command, as a template's pages do
+const IssueListMessage = UiSchema.TaggedEnum({ Opened: {} })
+const IssueList = Native.component({ name: "IssueList", props: Schema.Struct({}), model: Schema.Null, message: IssueListMessage }).make({
+	init: () => null,
+	update: { Opened: ($) => $.run(Router.push(AppRoute, AppRoute.Issue({ params: { id: "7" } })).pipe(Command.asNoop)) },
+	view: (h) =>
+		Pressable(h, { onPress: IssueListMessage.Opened() }).prop("role", "link").prop("accessibilityLabel", "Open ENG-7").children(h.text.children("ENG-7")),
+})
+
+const AppMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(AppRoute) },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+})
+
+const App = Native.component({
+	name: "App",
+	props: Schema.Struct({ stack: RouterStack.Stack(AppRoute) }),
+	model: Schema.Struct({ stack: RouterStack.Stack(AppRoute), drawer: Schema.Boolean }),
+	message: AppMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: ($) => ({ stack: $.props.stack, drawer: false }),
+	update: {
+		Navigated: ($, { navigation }) => $.set({ stack: RouterStack.follow(AppRoute, $.model.stack, navigation), drawer: false }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		Opened: ($, { href }) => Option.match(AppRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(Router.push(AppRoute, route).pipe(Command.asNoop)) }),
+	},
+	subscriptions: ({ model }) => [RouterStack.subscription(AppRoute, model.stack, (navigation) => AppMessage.Navigated({ navigation }))],
+	view: (h, model) => {
+		const top = model.stack[model.stack.length - 1]!.route
+		const under = model.stack[model.stack.length - 2]?.route
+		return AppFrame(h, {
+			app: { name: "Northstar", mark: "N", href: "/" },
+			sections,
+			tabBar: [inbox, issues, you],
+			current: linkOf(top),
+			title: titleOf(top),
+			account: { name: "Ada Park", meta: "ada@northstar.dev" },
+			navigate: (href) => AppMessage.Opened({ href }),
+			drawer: { open: model.drawer, onOpenChange: (open) => AppMessage.ChangedDrawer({ open }) },
+			back: under === undefined || top._tag !== "Issue" ? undefined : { onPress: AppMessage.PressedBack(), label: titleOf(under) },
+			main: Stack(h, {
+				entries: model.stack,
+				screen: (s, { route }) =>
+					AppRoute.match(route, {
+						Issues: () => IssueList(s, { key: "issues" }),
+						Issue: ({ params }) => s.text.children(`issue ${params.id}`),
+						Inbox: () => s.text.children("inbox screen"),
+						You: () => s.text.children("you screen"),
+						Settings: () => s.text.children("settings screen"),
+					}),
+			}),
+		})
+	},
+})
+
+const stateOf = (node: unknown) => (node as { readonly props?: { readonly accessibilityState?: unknown } }).props?.accessibilityState
+
+const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | Router.Services>) =>
+	effect.pipe(Effect.scoped, Effect.provide(RouterStack.layer({ routes: AppRoute })), Effect.provide(TestHost.layer()), Effect.runPromise)
+
+describe("native app frame", () => {
+	it("draws the first screen with its title, the drawer's button and the tab bar", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, RouterStack.props(AppRoute))
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.expect(Locator.text("inbox screen")).toExist()
+				yield* play.expect(role("button", { name: "Show navigation" })).toExist()
+				yield* play.expect(role("tab", { name: "Inbox, 2 items" })).toExist()
+				expect(stateOf(play.root.get(role("tab", { name: "Inbox, 2 items" })))).toEqual({ selected: true })
+				yield* play.expect(role("main")).toExist()
+			}),
+		))
+
+	it("a tab follows its route; a pushed screen leads with the way back, and Back pops it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, RouterStack.props(AppRoute))
+				yield* play.fire(role("tab", { name: "Issues" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Issues" })).toExist()
+				expect(stateOf(play.root.get(role("tab", { name: "Issues" })))).toEqual({ selected: true })
+				yield* play.fire(role("link", { name: "Open ENG-7" }), "press", tap)
+				yield* play.expect(role("heading", { name: "ENG-7" })).toExist()
+				yield* play.expect(Locator.text("issue 7")).toExist()
+				yield* play.expect(role("button", { name: "Show navigation" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Back to Issues" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Issues" })).toExist()
+				expect(play.root.model()?.stack.length).toBe(2)
+			}),
+		))
+
+	it("the drawer lists the app's links and account, and closes as a link opens its screen", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, RouterStack.props(AppRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Northstar" })).toExist()
+				yield* play.expect(role("heading", { name: "Workspace" })).toExist()
+				yield* play.expect(Locator.text("Ada Park")).toExist()
+				expect(stateOf(play.root.get(role("link", { name: "Inbox, 2" })))).toEqual({ selected: true })
+				yield* play.fire(role("link", { name: "Settings" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Settings" })).toExist()
+				yield* play.expect(Locator.text("settings screen")).toExist()
+				expect(play.root.model()?.drawer).toBe(false)
+			}),
+		))
 })

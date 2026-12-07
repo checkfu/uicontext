@@ -103,6 +103,7 @@ export const ja: Translation = {
 	"agentPlan.steps": "ステップ",
 	"agentPlan.stopped": "停止",
 	"agentPlan.waitingOnAPerson": "人の対応待ち",
+	"appFrame.back": "戻る",
 	"appFrame.breadcrumb": "パンくずリスト",
 	"appFrame.nameNavigation": "{name} のナビゲーション",
 	"appFrame.showNavigation": "ナビゲーションを表示",

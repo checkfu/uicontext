@@ -1,0 +1,285 @@
+import { Link } from "@effect/ui-native/kit/Link"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import { formatNumber } from "../domain/Format.ts"
+import type { FrameLink, FrameSection } from "../frame.ts"
+import { labels } from "../locale/labels.ts"
+import { appFrameLabels } from "../locale/en/appFrame.ts"
+import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
+import { AppShell } from "./AppShell.ts"
+import { Icon, PathIcon } from "./Icon.ts"
+import { TabBar } from "./TabBar.ts"
+import { themed, themeOf } from "./Theme.ts"
+
+const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
+
+// AppFrame on a phone: the frame every app shares, over the same routes as the browser's. The app's
+// links become a drawer from the start edge, its main places a tab bar, and the page the kit's Stack
+// of screens, which NativeRouter fills from the routes.ts the browser uses. A bar on top names the
+// screen and leads with the way back on a pushed screen, or the drawer's button on a first one.
+//
+// The app's root holds the stack, as the browser's holds the route:
+//
+//   const Msg = UiSchema.TaggedEnum({
+//     Navigated: { navigation: RouterStack.Navigation(AppRoute) },
+//     ChangedDrawer: { open: Schema.Boolean },
+//     PressedBack: {},
+//     Opened: { href: Schema.String },
+//   })
+//   export const App = Native.component({ name: "App", props: Schema.Struct({ stack: RouterStack.Stack(AppRoute) }),
+//     model: Schema.Struct({ stack: RouterStack.Stack(AppRoute), drawer: Schema.Boolean }), message: Msg,
+//     reads: { theme: themeSource, locale: localeSource } }).make({
+//     init: ($) => ({ stack: $.props.stack, drawer: false }),
+//     update: {
+//       // a link from the drawer closes it as the screen changes
+//       Navigated: ($, { navigation }) => $.set({ stack: RouterStack.follow(AppRoute, $.model.stack, navigation), drawer: false }),
+//       ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
+//       PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+//       Opened: ($, { href }) => Option.match(AppRoute.parse(href), { onNone: () => $.model,
+//         onSome: (route) => $.run(Router.push(AppRoute, route).pipe(Command.asNoop)) }),
+//     },
+//     subscriptions: ({ model }) => [RouterStack.subscription(AppRoute, model.stack, (navigation) => Msg.Navigated({ navigation }))],
+//     view: (h, model) => {
+//       const top = model.stack[model.stack.length - 1]!.route
+//       return AppFrame(h, {
+//         app: { name: "Northstar", mark: "N", href: "/" },
+//         sections, tabBar: [inbox, issues, you], current: currentLink(top), title: titleOf(top),
+//         navigate: (href) => Msg.Opened({ href }),
+//         drawer: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }) },
+//         back: model.stack.length > 1 ? { onPress: Msg.PressedBack() } : undefined,
+//         main: Stack(h, { entries: model.stack, screen: (s, { route }) => AppRoute.match(route, { ... }) }),
+//       })
+//     },
+//   })
+//
+//   NativeApp.register(NativeApp.mount(App, RouterStack.props(AppRoute)).pipe(
+//     Layer.provide(NativeRouter.layer({ routes: AppRoute, prefixes: ["northstar://"] }))))
+
+export type { FrameLink, FrameSection }
+
+export interface AppFrameOptions<M> {
+	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
+	/** the app's links, in the drawer */
+	readonly sections: ReadonlyArray<FrameSection>
+	/** the id of the link for the current route, in the drawer and the tab bar */
+	readonly current: string | undefined
+	/** who's signed in, at the foot of the drawer */
+	readonly account?: { readonly name: string; readonly meta: string } | undefined
+	/** a control above the drawer's links: a "New issue" button, a search */
+	readonly sidebarTop?: Native.NoTextInput<M, unknown>
+	/** in place of the drawer's links: a list of records. false: no drawer and no button for it */
+	readonly sidebar?: Native.NoTextInput<M, unknown> | false
+	/** the page: the kit's Stack of screens, or one screen */
+	readonly main: Native.NoTextInput<M, unknown>
+	/** the page's accessible name: the screen it shows */
+	readonly mainLabel?: string | undefined
+	/** an end panel, as a sheet from the bottom: an assistant, a record's details */
+	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Native.NoTextInput<M, unknown>; readonly closed: M } | undefined
+	/** the main places, as a tab bar along the bottom: up to five links, each with an icon */
+	readonly tabBar?: ReadonlyArray<FrameLink> | undefined
+	/** a strip over the tab bar: a call you're in, a sync state */
+	readonly status?: Native.NoTextInput<M, unknown>
+	/** the top screen's title, in the bar; leave it out for a screen that draws its own header */
+	readonly title?: string | undefined
+	/** buttons at the end of the bar */
+	readonly actions?: Native.NoTextInput<M, unknown>
+	/** whether the drawer is open, and what asks to change it; the caller keeps it */
+	readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => M } | undefined
+	/**
+	 * what a link in the drawer or the tab bar sends, for the app to follow with the Router: push, or
+	 * replace for a tab. Without it each link follows itself, pushing its route.
+	 */
+	readonly navigate?: ((href: string) => M) | undefined
+	/** on a pushed screen: what the back button sends (the Router's Back), and the screen it goes back to */
+	readonly back?: { readonly onPress: M; readonly label?: string | undefined } | undefined
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+const MENU = "M4 6h16M4 12h16M4 18h16"
+
+const styles = themed((t) => ({
+	bar: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.xs,
+		minHeight: t.density.header,
+		paddingHorizontal: t.space.sm,
+		borderBottomWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		backgroundColor: t.color.panel,
+	},
+	barButton: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: t.space.xxs,
+		minWidth: t.density.control,
+		height: t.density.control,
+		paddingHorizontal: t.space.sm,
+		borderRadius: t.corner.control,
+	},
+	barPressed: { backgroundColor: t.color.hover },
+	backLabel: { ...t.type.control, fontSize: t.font.base, color: t.color.accent, maxWidth: 120 },
+	title: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg, flex: 1, minWidth: 0, paddingHorizontal: t.space.xs },
+	actions: { flexDirection: "row", alignItems: "center", gap: t.space.xs, marginStart: "auto" },
+	// the drawer
+	top: { gap: t.space.sm },
+	section: { gap: t.space.xxs },
+	sectionLabel: { ...t.type.meta, color: t.color.faint, paddingHorizontal: t.space.md, paddingTop: t.space.md, paddingBottom: t.space.xs },
+	link: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.md,
+		minHeight: t.density.row,
+		paddingHorizontal: t.space.md,
+		borderRadius: t.corner.control,
+	},
+	linkCurrent: { backgroundColor: t.color.selected },
+	linkPressed: { backgroundColor: t.color.hover },
+	linkLabel: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
+	linkLabelCurrent: { fontWeight: t.weight.semibold },
+	dot: { width: 8, height: 8, borderRadius: 4, marginHorizontal: 4 },
+	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	account: { flex: 1, flexDirection: "row", alignItems: "center", gap: t.space.md },
+	avatar: {
+		width: 32,
+		height: 32,
+		borderRadius: 16,
+		alignItems: "center",
+		justifyContent: "center",
+		backgroundColor: t.color.selected,
+	},
+	initials: { fontSize: t.font.xs, fontWeight: t.weight.semibold, color: t.color.fg },
+	who: { flex: 1, minWidth: 0 },
+	whoName: { ...t.type.body, fontWeight: t.weight.medium, color: t.color.fg },
+	whoMeta: { ...t.type.meta, color: t.color.faint },
+} as const))
+
+const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
+
+export const AppFrame = <M>(h: Native.H<M>, options: AppFrameOptions<M>) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const { app, current, drawer, account } = options
+	// `sidebar: false` leaves the drawer out, and its button
+	const nav = options.sidebar === false ? undefined : drawer
+	const close = nav === undefined ? undefined : nav.onOpenChange(false)
+
+	// a link in the drawer: the app follows it, or the Router does; the drawer closes as the screen changes
+	const link = (item: FrameLink) => {
+		const here = item.id === current
+		const style = { ...s.link, ...(here ? s.linkCurrent : {}) }
+		const said = item.count === undefined ? item.label : `${item.label}, ${formatNumber(item.count)}`
+		const body = [
+			item.dot !== undefined
+				? h.view.style({ ...s.dot, backgroundColor: item.dot })
+				: item.icon !== undefined && Icon(h, item.icon, { size: 18, color: here ? theme.color.fg : theme.color.muted }),
+			h.text.style({ ...s.linkLabel, ...(here ? s.linkLabelCurrent : {}) }).prop("numberOfLines", 1).children(item.label),
+			item.count !== undefined && h.text.style(s.count).prop("importantForAccessibility", "no").children(formatNumber(item.count)),
+		]
+		if (options.navigate !== undefined) {
+			return Pressable(h, { onPress: options.navigate(item.href), props: { pressedStyle: s.linkPressed } })
+				.key(item.id)
+				.style(style)
+				.prop("role", "link")
+				.prop("accessibilityLabel", said)
+				.prop("accessibilityState", { selected: here })
+				.children(...body)
+		}
+		return Link(h, { href: item.href, ...(close === undefined ? {} : { onPress: close }), props: { pressedStyle: s.linkPressed } })
+			.key(item.id)
+			.style(style)
+			.prop("role", "link")
+			.prop("accessibilityLabel", said)
+			.prop("accessibilityState", { selected: here })
+			.children(...body)
+	}
+	const links =
+		options.sidebar !== undefined && options.sidebar !== false
+			? options.sidebar
+			: options.sections.map((section, index) =>
+					h.view
+						.key(section.label ?? `section-${index}`)
+						.style(s.section)
+						.children(
+							section.label !== undefined && h.text.style(s.sectionLabel).prop("role", "heading").children(section.label),
+							section.items.map(link),
+						),
+				)
+
+	const back = options.back
+	const lead =
+		back !== undefined
+			? Pressable(h, { onPress: back.onPress, props: { pressedStyle: s.barPressed, hitSlop: 4 } })
+					.key("back")
+					.style(s.barButton)
+					.prop("role", "button")
+					.prop("accessibilityLabel", back.label === undefined ? t(h, "appFrame.back") : t(h, "pageHeader.back", { screen: back.label }))
+					.children(
+						Icon(h, "back", { size: 20, color: theme.color.accent }),
+						back.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(back.label),
+					)
+			: nav !== undefined
+				? Pressable(h, { onPress: nav.onOpenChange(true), props: { pressedStyle: s.barPressed, hitSlop: 4 } })
+						.key("menu")
+						.style(s.barButton)
+						.prop("role", "button")
+						.prop("accessibilityLabel", t(h, "appFrame.showNavigation"))
+						.prop("accessibilityState", { expanded: nav.open })
+						.children(PathIcon(h, MENU, { size: 22 }))
+				: null
+	const header =
+		options.title === undefined && lead === null && options.actions === undefined
+			? undefined
+			: h.view.style(s.bar).children(
+					lead,
+					options.title !== undefined && h.text.style(s.title).prop("role", "heading").prop("numberOfLines", 1).children(options.title),
+					options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+				)
+
+	const tabBar = (tabs: ReadonlyArray<FrameLink>) => {
+		const items = tabs.map((tab) => ({
+			id: tab.id,
+			label: tab.label,
+			icon: tab.icon ?? "grid",
+			...(options.navigate === undefined ? { href: tab.href } : {}),
+			...(tab.count === undefined ? {} : { count: tab.count }),
+		}))
+		const navigate = options.navigate
+		return navigate === undefined
+			? TabBar(h, { current, items })
+			: TabBar(h, { current, items, onPress: (id) => navigate(tabs.find((tab) => tab.id === id)!.href) })
+	}
+
+	return AppShell(h, {
+		main: options.main,
+		...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
+		...(header === undefined ? {} : { header }),
+		...(options.status === undefined ? {} : { status: options.status }),
+		...(options.tabBar === undefined || options.tabBar.length === 0 ? {} : { tabs: tabBar(options.tabBar) }),
+		...(nav !== undefined
+			? {
+					navigation: {
+						open: nav.open,
+						onOpenChange: nav.onOpenChange,
+						title: app.name,
+						content: h.view.style(s.top).prop("accessibilityLabel", t(h, "appFrame.nameNavigation", { name: app.name })).children(options.sidebarTop, links),
+						...(account === undefined
+							? {}
+							: {
+									footer: h.view.style(s.account).children(
+										h.view.style(s.avatar).prop("importantForAccessibility", "no-hide-descendants").children(h.text.style(s.initials).children(initials(account.name))),
+										h.view.style(s.who).children(
+											h.text.style(s.whoName).prop("numberOfLines", 1).children(account.name),
+											h.text.style(s.whoMeta).prop("numberOfLines", 1).children(account.meta),
+										),
+									),
+								}),
+					},
+				}
+			: {}),
+		...(options.panel === undefined ? {} : { panel: options.panel }),
+		...(options.testID === undefined ? {} : { testID: options.testID }),
+	})
+}

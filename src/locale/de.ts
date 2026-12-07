@@ -103,6 +103,7 @@ export const de: Translation = {
 	"agentPlan.steps": "Schritte",
 	"agentPlan.stopped": "Gestoppt",
 	"agentPlan.waitingOnAPerson": "Wartet auf eine Person",
+	"appFrame.back": "Zurück",
 	"appFrame.breadcrumb": "Brotkrumennavigation",
 	"appFrame.nameNavigation": "Navigation von {name}",
 	"appFrame.showNavigation": "Navigation anzeigen",
