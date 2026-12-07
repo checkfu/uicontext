@@ -27,7 +27,7 @@ export interface SheetOptions<M> {
 	readonly side?: SheetSide
 	/** the width of a side sheet, as a share of the screen */
 	readonly size?: "sm" | "md" | "lg"
-	/** the sheet's heading and accessible name */
+	/** the sheet's heading and accessible name; empty for content that names itself */
 	readonly title: string
 	/** a sentence under the heading */
 	readonly description?: string
@@ -87,13 +87,13 @@ export const Sheet = <M>(h: Native.H<M>, options: SheetOptions<M>) => {
 	const panel = h.view
 		.style({ ...s.panel, ...(side === "bottom" ? s.panelBottom : { ...s.panelSide, width: widths[options.size ?? "md"] }) })
 		.prop("accessibilityViewIsModal", true)
-		.prop("accessibilityLabel", options.title)
+		.prop("accessibilityLabel", options.title === "" ? undefined : options.title)
 		.children(
 			SafeArea(h).style(side === "bottom" ? s.scrollBottom : s.scrollSide).children(
 				side === "bottom" && h.view.style(s.handle).prop("importantForAccessibility", "no"),
 				h.view.style(s.header).children(
 					h.view.style(s.headings).children(
-						h.text.style(s.title).prop("role", "heading").children(options.title),
+						options.title !== "" && h.text.style(s.title).prop("role", "heading").children(options.title),
 						options.description !== undefined && h.text.style(s.description).children(options.description),
 					),
 					Pressable(h, { ...(close === undefined ? {} : { onPress: close }), props: { pressedStyle: s.closePressed, hitSlop: 4 } })
