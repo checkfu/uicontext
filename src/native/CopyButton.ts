@@ -14,7 +14,7 @@ const { t } = labels(copyButtonLabels)
 const styles = themed((t) => ({
 	root: { alignItems: "flex-start", gap: t.space.xs },
 	failed: { ...t.type.meta, color: t.color.danger },
-}))
+} as const))
 
 export const CopyButton = Native.component(CopyButtonLogic).make({
 	view: (h, { feedback }) => {
