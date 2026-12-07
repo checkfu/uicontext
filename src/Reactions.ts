@@ -1,12 +1,13 @@
 import { Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Stream } from "effect"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { reactionsLabels } from "./locale/en/reactions.ts"
+import type { Reaction } from "./domain/Comment.ts"
 
 const { t } = labels(reactionsLabels)
 
@@ -18,15 +19,7 @@ const { t } = labels(reactionsLabels)
 //   Reactions(h, { reactions: message.reactions, onOpenChange: (emoji, on) => Msg.Reacted({ emoji, on }),
 //     picker: { id: `react-${message.id}`, open, onOpenChange: (open) => Msg.ToggledPicker({ open }) } })
 
-export const Reaction = Schema.Struct({
-	emoji: Schema.String,
-	count: Schema.Number,
-	/** the reader reacted with this one */
-	mine: Schema.Boolean,
-	/** who reacted, for the chip's tooltip: "Ada, Ben and Scout" */
-	names: Schema.optional(Schema.Array(Schema.String)),
-})
-export type Reaction = typeof Reaction.Type
+export { Reaction } from "./domain/Comment.ts"
 
 /** The picker's choices: a short, calm set that covers what a team says with a reaction. */
 export const REACTION_CHOICES = ["👍", "❤️", "🎉", "👀", "✅", "🙏", "😄", "🚀", "🔥", "💯", "🤔", "👎"] as const

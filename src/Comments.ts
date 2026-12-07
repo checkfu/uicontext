@@ -9,13 +9,13 @@ import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
-import { Message } from "./domain/Message.ts"
+import { Comment, CommentThread } from "./domain/Comment.ts"
 import { isSettledOutcome, Outcome, outcomeFor, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { timeText } from "./Activity.ts"
 import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
-import { Reaction, Reactions } from "./Reactions.ts"
+import { Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { commentsLabels } from "./locale/en/comments.ts"
@@ -32,30 +32,13 @@ const { t } = labels(commentsLabels)
 // app refuses. Comments take emoji reactions. A long thread folds its middle replies. An agent's
 // reply that is still streaming has a Stop.
 
-/** A comment is a Message (its actor, body, ISO time, and for an agent the person it acted for). */
-export const Comment = Schema.Struct({
-	...Message.fields,
-	/** the reader wrote it: they may edit and delete it */
-	mine: Schema.optional(Schema.Boolean),
-	/** an agent is still writing it */
-	streaming: Schema.optional(Schema.Boolean),
-	/** emoji reactions, with counts and whether the reader reacted */
-	reactions: Schema.optional(Schema.Array(Reaction)),
-})
-export type Comment = typeof Comment.Type
+export { Comment } from "./domain/Comment.ts"
 
 /** What the reader may do: post and reply, resolve and reopen threads, react. All three when left out. */
 export const CommentsCan = Can(["comment", "resolve", "react"])
 export type CommentsCan = typeof CommentsCan.Type
 
-export const CommentThread = Schema.Struct({
-	id: Schema.String,
-	/** the text the discussion is about, quoted above it */
-	quote: Schema.optional(Schema.String),
-	resolved: Schema.optional(Schema.Boolean),
-	comments: Schema.Array(Comment),
-})
-export type CommentThread = typeof CommentThread.Type
+export { CommentThread } from "./domain/Comment.ts"
 
 export const CommentsProps = Schema.Struct({
 	/** what the comments are on, for screen readers and agents: "Comments on ENG-12" */

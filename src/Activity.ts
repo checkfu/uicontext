@@ -4,11 +4,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { Avatar, Glyph, GlyphView } from "./Glyph.ts"
+import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { Actor } from "./domain/Actor.ts"
+import type { Actor } from "./domain/Actor.ts"
+import { ActivityEntry } from "./domain/Activity.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
@@ -22,33 +23,7 @@ const { t, tParts } = labels(activityLabels)
 // stay fast. Entries can identify who an agent acted for, where a change came from, and its before
 // and after values. Restorable versions have a Restore button and require the agent to name the entry.
 
-/** One side of a change: its words and an optional glyph (a status ring, a person). */
-export const ActivityValue = Schema.Struct({ label: Schema.String, glyph: Schema.optional(Glyph) })
-export type ActivityValue = typeof ActivityValue.Type
-
-export const ActivityEntry = Schema.Struct({
-	id: Schema.String,
-	/** who did it */
-	actor: Actor,
-	/** the person an agent, routine or integration acted for */
-	onBehalfOf: Schema.optional(Actor),
-	/** The source of the change, such as "team chat", "the API", or "MCP". */
-	via: Schema.optional(Schema.String),
-	/** what happened, after the names: "changed the status", "created the issue", "added a comment" */
-	action: Schema.String,
-	/** for a change: the values before and after */
-	from: Schema.optional(Schema.NullOr(ActivityValue)),
-	to: Schema.optional(Schema.NullOr(ActivityValue)),
-	/** a line under the entry: a comment's first words, a run's outcome */
-	detail: Schema.optional(Schema.String),
-	/** an ISO timestamp */
-	at: Schema.String,
-	/** a link to the run, the version or the source */
-	href: Schema.optional(Schema.String),
-	/** this entry can be restored: the button's label ("Restore this version", "Revert") */
-	restore: Schema.optional(Schema.String),
-})
-export type ActivityEntry = typeof ActivityEntry.Type
+export { ActivityEntry, ActivityValue } from "./domain/Activity.ts"
 
 export const ActivityProps = Schema.Struct({
 	/** the feed's accessible name: "Activity" */

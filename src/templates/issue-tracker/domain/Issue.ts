@@ -2,9 +2,9 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { Item, SavedView, Value, View, type FieldShortcut, type Property, type PropertyOption } from "../../../domain/Record.ts"
-import { ActivityEntry } from "../../../Activity.ts"
+import { ActivityEntry } from "../../../domain/Activity.ts"
 import { Block } from "../../../Blocks.ts"
-import { CommentThread } from "../../../Comments.ts"
+import { CommentThread } from "../../../domain/Comment.ts"
 import { cycleName, people, teams, type Workspace } from "./Workspace.ts"
 
 // The task manager's unit of work. An issue is a Record (`Item`): a title, its key (WEB-42) as both

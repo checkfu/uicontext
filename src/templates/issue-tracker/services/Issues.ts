@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
-import type { ActivityEntry, ActivityValue } from "../../../Activity.ts"
+import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
-import type { Comment, CommentThread } from "../../../Comments.ts"
+import type { Comment, CommentThread } from "../../../domain/Comment.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import {
