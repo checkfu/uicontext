@@ -362,7 +362,7 @@ const usd = { style: "currency", currency: "USD", digits: 0 } as const
 const seriesOf = (id: string, label: string, values: ReadonlyArray<number>, extra: { readonly line?: "dashed"; readonly mark?: "line"; readonly axis?: "end" } = {}) => ({
 	id, label, points: months.map((x, i) => ({ x, y: (values[i] ?? 0) * 1000 })), ...extra,
 })
-const plans = [
+const customers = [
 	{ id: "free", label: "Free", value: 1240 },
 	{ id: "pro", label: "Pro", value: 620 },
 	{ id: "team", label: "Team", value: 310 },
@@ -374,7 +374,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 	"area-chart": screen((h) => Chart(h, { type: "area", label: "Revenue by plan", stacked: "stacked", series: [seriesOf("pro", "Pro", costs), seriesOf("team", "Team", revenue.map((v) => v / 2))], format: usd, width: 340, curve: "smooth" })),
 	"bar-chart": screen((h) => Chart(h, { type: "bar", label: "Signups by month", series: [seriesOf("signups", "Signups", revenue)], width: 340, active: "Jun", onSelect: none })),
 	"combo-chart": screen((h) => Chart(h, { type: "combo", label: "Orders and conversion", series: [seriesOf("orders", "Orders", revenue), { ...seriesOf("rate", "Conversion", costs, { mark: "line", axis: "end" }), points: months.map((x, i) => ({ x, y: (costs[i] ?? 0) / 1000 })) }], endFormat: { style: "percent" }, width: 340 })),
-	"donut-chart": screen((h) => PieChart(h, { label: "Customers by plan", data: plans, center: "customers", onSelect: none })),
+	"donut-chart": screen((h) => PieChart(h, { label: "Customers by plan", data: customers, center: "customers", onSelect: none })),
 	sparkline: screen(row(
 		(h) => Sparkline(h, { label: "Signups, last 8 months", values: revenue, area: true }),
 		(h) => Sparkline(h, { label: "Costs, last 8 months", values: costs, extremes: true, color: 2, width: 96 }),
