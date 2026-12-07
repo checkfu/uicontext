@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import { color } from "./tokens.stylex.ts"
 
 /**
- * The Data Grid's colors. Set them with `stylex.createTheme(gridVars, { … })` on an element around the grid.
+ * The Data Grid's and the Tree Table's colors. Set them with `stylex.createTheme(gridVars, { … })` on an element around the table.
  * @styling
  */
 export const gridVars = stylex.defineVars({

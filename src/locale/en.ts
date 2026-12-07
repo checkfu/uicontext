@@ -209,6 +209,7 @@ import { toolbarLabels } from "./en/toolbar.ts"
 import { traceViewLabels } from "./en/traceView.ts"
 import { transcriptPlayerLabels } from "./en/transcriptPlayer.ts"
 import { treeSelectLabels } from "./en/treeSelect.ts"
+import { treeTableLabels } from "./en/treeTable.ts"
 import { treeViewLabels } from "./en/treeView.ts"
 import { treemapLabels } from "./en/treemap.ts"
 import { turnFooterLabels } from "./en/turnFooter.ts"
@@ -440,6 +441,7 @@ export const en = {
 	...traceViewLabels,
 	...transcriptPlayerLabels,
 	...treeSelectLabels,
+	...treeTableLabels,
 	...treeViewLabels,
 	...treemapLabels,
 	...turnFooterLabels,

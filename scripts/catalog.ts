@@ -225,6 +225,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	"Records": {
 		"data-grid": ["Data Grid", "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.", "src/DataGrid.ts"],
+		"tree-table": ["Tree Table", "Rows with children that open in place, in columns that line up at every level, such as accounts, budgets or folders with sizes.", "src/TreeTable.ts", "src/grid.stylex.ts", "src/touch.stylex.ts"],
 		"pivot-table": ["Pivot Table", "Records summed two ways, such as revenue by region and quarter, with totals on both edges and cells tinted by size.", "src/PivotTable.ts"],
 		table: ["Table", "A simple read-only table with a caption, row headers and an empty state.", "src/Table.ts"],
 		"group-header": ["Group Header", "The line over a group of rows with its count, sticky while they scroll, folding the group.", "src/GroupHeader.ts"],
@@ -711,6 +712,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"prompt-template": ["composer", "the text is a message to send now, with no {{variables}} for the app to fill in"],
 	"trace-view": ["run-summary", "people need the run's outcome and cost, not where its time went"],
 	"image-annotator": ["canvas", "people draw and arrange shapes, not leave notes on a fixed picture"],
+	"tree-table": ["tree-view", "the rows have no columns to compare"],
 	"pivot-table": ["data-grid", "people read and edit the records themselves, not their sums"],
 	"date-divider": ["group-header", "rows are grouped by something other than the day"],
 	"show-more": ["pagination", "people jump to a page, not just the next one"],
