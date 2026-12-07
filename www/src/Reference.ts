@@ -26,6 +26,7 @@ const Table = <M>(h: Html.H<M>, caption: string, head: ReadonlyArray<string>, ro
 		),
 	)
 
+// keyed by place too: a union's variants can each name the same field
 const Row = <M>(h: Html.H<M>, key: string) => h.tr.key(key).attrs(sx(table.row))
 
 /** A cell that names its column, so a phone can show each row as a labeled card; one empty drops there. */
@@ -41,8 +42,8 @@ const Type = <M>(h: Html.H<M>, type: string, plain = false) => h.code.attrs(sx(a
 const Flag = <M>(h: Html.H<M>, text: string) => h.span.attrs(sx(api.required)).children(text)
 
 const PropRows = <M>(h: Html.H<M>, rows: ReadonlyArray<ApiRow>, defaults: boolean) =>
-	rows.map((row) =>
-		Row(h, row.name).children(
+	rows.map((row, i) =>
+		Row(h, `${row.name}:${i}`).children(
 			Cell(h, "Name", { style: table.nowrap }).children(Name(h, row.name), row.required ? Flag(h, "required") : null),
 			Cell(h, "Type", { style: table.wide }).children(Type(h, row.type)),
 			defaults ? Cell(h, "Default", { empty: row.default === null, style: table.nowrap }).children(row.default === null ? None(h) : Type(h, row.default, true)) : null,
@@ -61,8 +62,8 @@ const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<
 		]),
 		...(entry.events.length === 0 ? [] : [
 			h.h4.attrs(sx(api.subtitle)).children("Events"),
-			Table(h, `${entry.name} events`, ["Event", "Payload", "Description"], entry.events.map((row) =>
-				Row(h, row.name).children(
+			Table(h, `${entry.name} events`, ["Event", "Payload", "Description"], entry.events.map((row, i) =>
+				Row(h, `${row.name}:${i}`).children(
 					Cell(h, "Event", { style: table.nowrap }).children(Name(h, row.name)),
 					Cell(h, "Payload").children(Type(h, row.type)),
 					Cell(h, "Description", { empty: row.description === "" }).children(row.description === "" ? None(h) : Prose(h, row.description)),
@@ -74,8 +75,8 @@ const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<
 		]),
 		...(entry.agent.length === 0 ? [] : [
 			h.h4.attrs(sx(api.subtitle)).children("Agent actions"),
-			Table(h, `What agents can do with ${entry.name}`, ["Action", "Description"], entry.agent.map((action) =>
-				Row(h, action.name).children(
+			Table(h, `What agents can do with ${entry.name}`, ["Action", "Description"], entry.agent.map((action, i) =>
+				Row(h, `${action.name}:${i}`).children(
 					Cell(h, "Action", { style: [table.nowrap, table.wide] }).children(Name(h, action.name), action.consequential ? Flag(h, "asks first") : null),
 					Cell(h, "Description", { empty: action.description === "" }).children(action.description === "" ? None(h) : Prose(h, action.description)),
 				))),
@@ -91,8 +92,8 @@ const Styling = <M>(h: Html.H<M>, groups: ReadonlyArray<ApiStyleGroup>): View.Co
 			h.div.key(group.name).children(
 				h.h4.children(h.code.children(group.name)),
 				group.description === "" ? null : h.p.children(Prose(h, group.description, false)),
-				Table(h, `${group.name} variables`, ["Variable", "Default", "Description"], group.vars.map((v) =>
-					Row(h, v.name).children(
+				Table(h, `${group.name} variables`, ["Variable", "Default", "Description"], group.vars.map((v, i) =>
+					Row(h, `${v.name}:${i}`).children(
 						Cell(h, "Variable", { style: table.nowrap }).children(Name(h, v.name)),
 						Cell(h, "Default", { style: table.wide }).children(Type(h, v.default, true)),
 						Cell(h, "Description", { empty: v.description === "", style: table.nowrap }).children(v.description === "" ? None(h) : Prose(h, v.description)),

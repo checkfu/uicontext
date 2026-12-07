@@ -6,7 +6,7 @@ import { syntax } from "./site.stylex.ts"
 // card, the name and type on top, then the rest under small labels, so nothing hides behind a
 // sideways scroll.
 
-const PHONE = "@media (max-width: 40rem)"
+const PHONE = "@media (max-width: 639px)"
 
 export const table = stylex.create({
 	scroll: {
