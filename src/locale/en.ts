@@ -111,7 +111,7 @@ import { logViewerLabels } from "./en/logViewer.ts"
 import { membersLabels } from "./en/members.ts"
 import { memoryLabels } from "./en/memory.ts"
 import { messageCardsLabels } from "./en/messageCards.ts"
-import { messagingLabels } from "./en/messaging.ts"
+import { readReceiptsLabels } from "./en/readReceipts.ts"
 import { meterLabels } from "./en/meter.ts"
 import { modePickerLabels } from "./en/modePicker.ts"
 import { modelPickerLabels } from "./en/modelPicker.ts"
@@ -349,7 +349,7 @@ export const en = {
 	...membersLabels,
 	...memoryLabels,
 	...messageCardsLabels,
-	...messagingLabels,
+	...readReceiptsLabels,
 	...meterLabels,
 	...modePickerLabels,
 	...modelPickerLabels,

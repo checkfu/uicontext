@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Receipt, SeenBy, seenNames } from "../src/Messaging.ts"
+import { Receipt, SeenBy, seenNames } from "../src/ReadReceipts.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
 const page = (view: (h: Html.H<never>) => unknown) =>

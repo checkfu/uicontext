@@ -2,14 +2,16 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Bubble, BubbleGroup, DeliveryStatus, Receipt, SeenBy } from "../../../../src/Messaging.ts"
+import { Bubble, BubbleGroup } from "../../../../src/Messaging.ts"
+import { DeliveryStatus, Receipt, SeenBy } from "../../../../src/ReadReceipts.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "Read receipts",
 	description: "Your last message says where it's got to; in a group, faces under the last message each person read. Retry walks it from Sending… to Read.",
-	order: 2,
+	order: 1,
+	uses: "messaging",
 }
 
 const styles = stylex.create({

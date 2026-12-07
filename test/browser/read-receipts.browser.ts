@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Receipts } from "../../www/src/examples/messaging/receipts.ts"
+import { Receipts } from "../../www/src/examples/read-receipts/demo.ts"
 import { TeamChannel } from "../../www/src/examples/channel/demo.ts"
 import { mount, until } from "./harness.ts"
 
