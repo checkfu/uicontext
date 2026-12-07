@@ -282,6 +282,9 @@ export const dayLabel = (at: string, now: string, format: TimeFormat = {}) => {
 	return formatTime(at, format, { weekday: "long", month: "long", day: "numeric" })
 }
 
+/** The time days are labelled from: `now` when given, else the newest message, so a view stays pure. */
+export const channelNow = (now: string | undefined, messages: ReadonlyArray<ChannelMessage>) => now ?? messages.at(-1)?.at ?? "1970-01-01T00:00:00Z"
+
 /** Messages split into days, oldest first, each day's messages grouped by actor. */
 export const channelDays = <T extends ChannelMessage>(messages: ReadonlyArray<T>, now: string, format: TimeFormat = {}) => {
 	const days: Array<{ key: string; label: string; messages: Array<T> }> = []

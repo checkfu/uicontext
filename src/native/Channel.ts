@@ -15,6 +15,7 @@ import {
 	ChannelEvents,
 	ChannelProps,
 	channelDays,
+	channelNow,
 	findMessage,
 	firstUnread,
 	readersAt,
@@ -212,8 +213,8 @@ export const Channel = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const format = { locale: props.locale ?? localeRead(h)?.locale, timeZone: props.timeZone ?? localeRead(h)?.timeZone }
-		const now = props.now ?? new Date().toISOString()
 		const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
+		const now = channelNow(props.now, messages)
 		const unreadAt = firstUnread(messages, props.lastRead, props.me)
 		const unreadId = unreadAt === -1 ? undefined : messages[unreadAt]?.id
 

@@ -36,6 +36,7 @@ import {
 	ChannelProps,
 	ChannelStatus,
 	channelDays,
+	channelNow,
 	findMessage as find,
 	firstUnread,
 	isMine as mine,
@@ -1398,8 +1399,7 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const props = options.props
 	const messages = drawable(props)
-	// without `now`, days are labelled from the newest message, so the view stays pure
-	const now = props.now ?? messages.at(-1)?.at ?? "1970-01-01T00:00:00Z"
+	const now = channelNow(props.now, messages)
 	const scope = domId(`ch-${options.key ?? props.label}`)
 	const unreadId = messages[firstUnread(messages, props.lastRead, props.me)]?.id
 	const unreadCount = unreadId === undefined ? 0 : messages.slice(messages.findIndex((m) => m.id === unreadId)).filter((m) => m.actor.id !== props.me).length
