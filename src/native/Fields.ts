@@ -22,7 +22,7 @@ const styles = themed((t) => ({
 	empty: { color: t.color.faint },
 	failed: { color: t.color.danger },
 	link: { color: t.color.accent },
-	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs, flexShrink: 1, minWidth: 0 },
+	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs, flexShrink: 1, minWidth: 0, maxWidth: "100%" },
 	pill: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.sm, paddingVertical: 2, borderRadius: t.corner.pill, maxWidth: "100%" },
 	pillText: { ...t.type.meta, fontWeight: t.weight.medium, flexShrink: 1 },
 	dot: { width: 8, height: 8, borderRadius: 4 },

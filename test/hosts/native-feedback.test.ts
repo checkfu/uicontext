@@ -165,6 +165,8 @@ const draws = {
 			StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: { value: 0.084, period: "vs October" }, locale: "en-US" }),
 			StatTile(h, { label: "Churn", value: null, loading: true }),
 		),
+	relation: (h: Native.H<Message>) =>
+		h.view.prop("testID", "relation").style({ width: 120 }).children(FieldValue(h, { property: { key: "parent", label: "Parent", kind: "relation", options: [{ value: "w47", label: "WEB-47 Card form loses focus after a validation error" }] }, value: ["w47"] })),
 	dense: (h: Native.H<Message>) =>
 		FieldValue(h, { property: { key: "status", label: "Status", kind: "select", options: [{ value: "doing", label: "In progress", tone: "blue" }] }, value: "doing", iconOnly: true }),
 	fields: (h: Native.H<Message>) =>
@@ -477,6 +479,13 @@ describe("facts and fields", () => {
 		expect(words).toContain("contract.pdf")
 		expect(words).toContain("No owner")
 		expect(s.get(role("img", { name: "4 of 5" }))).toBeDefined()
+	})
+
+	it("keeps a long relation chip inside its cell", () => {
+		const s = start("relation")
+		// the chips' row is no wider than its cell, so a chip's words cut short inside it
+		const row = Locator.elements(s.root).find((n) => n.props?.["flexWrap"] === "wrap")
+		expect(row?.props?.["maxWidth"]).toBe("100%")
 	})
 
 	it("draws a stat with the browser's options: a change against a named period, and a loading tile", () => {
