@@ -1,5 +1,6 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
+import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -7,18 +8,21 @@ import type { IconName } from "../../../icons/paths.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { inBox, type Label, MailTag, me, type SystemBox, systemBoxes } from "../domain/Mail.ts"
+import { GetSettings } from "../queries/GetSettings.ts"
 import { GetThread } from "../queries/GetThread.ts"
 import { ListLabels } from "../queries/ListLabels.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
 import { boxRoute, MailRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
-import { ChangeThreads, MarkRead, SendDraft } from "./commands.ts"
+import { ChangeThreads, MarkRead, SaveSettings, SendDraft } from "./commands.ts"
 import { MailList } from "./screens/MailList.ts"
+import { SettingsScreen } from "./screens/Settings.ts"
 import { ThreadScreen } from "./screens/Thread.ts"
 
 // The mail client on a phone: the app frame over a stack of screens, on the same routes, queries and
@@ -63,14 +67,46 @@ const boxOf = (route: MailRoute): string | null => {
 		case "Box": case "Thread": return route.params.box
 		case "Label": case "LabelThread": return `label:${route.params.label}`
 		case "Search": case "SearchThread": return null
+		case "Settings": case "SettingsTab": return "settings"
 		default: return "inbox"
 	}
 }
 
 const boxName = (box: string | null, labels: ReadonlyArray<Label>) =>
-	box === null ? "Search" : box.startsWith("label:") ? (labels.find((l) => l.id === box.slice(6))?.name ?? "Label") : (systemBoxes.find((b) => b.id === box)?.label ?? "Mail")
+	box === null ? "Search" : box === "settings" ? "Settings" : box.startsWith("label:") ? (labels.find((l) => l.id === box.slice(6))?.name ?? "Label") : (systemBoxes.find((b) => b.id === box)?.label ?? "Mail")
 
 const isList = (route: MailRoute) => route._tag === "Inbox" || route._tag === "Box" || route._tag === "Label" || route._tag === "Search"
+
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: MailRoute, now: string) =>
+	MailRoute.match(route, {
+		Inbox: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now } }),
+		Box: ({ params }) => MailList(s, { key: "list", props: { box: params.box, query: null, now } }),
+		Label: ({ params }) => MailList(s, { key: "list", props: { box: `label:${params.label}`, query: null, now } }),
+		Search: ({ search }) => MailList(s, { key: "list", props: { box: "all", query: search.q ?? "", now } }),
+		Thread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: params.box, id: params.id, query: null, now } }),
+		LabelThread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: `label:${params.label}`, id: params.id, query: null, now } }),
+		SearchThread: ({ params, search }) => ThreadScreen(s, { key: "thread", props: { box: "all", id: params.id, query: search.q ?? "", now } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
+		NotFound: () => NotFound(s, { key: "missing" }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
+
+/** A link to a page that isn't here. */
+const NotFound = Native.component({
+	name: "MailNotFound",
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => EmptyState(h, { title: "This page isn't here", hint: "The link may be old. Your mail is in the drawer." }),
+})
 
 // inside the theme provider, so the frame, the toasts and the screens read the theme it shares
 const EmailShell = Native.component({
@@ -92,10 +128,10 @@ const EmailShell = Native.component({
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		PressedSearch: ($) => $.run(Router.push(MailRoute, MailRoute.Search({ search: { q: "" } })).pipe(Command.asNoop)),
-		// a mailbox from the drawer takes the list's place; over a conversation it pushes
+		// a mailbox from the drawer takes the place of a list or settings; over a conversation it pushes
 		Opened: ($, { href }) => Option.match(MailRoute.parse(href), {
 			onNone: () => $.model,
-			onSome: (route) => $.evolve({ drawer: false }).run((isList(topOf($.model.stack)) ? Router.replace(MailRoute, route) : Router.push(MailRoute, route)).pipe(Command.asNoop)),
+			onSome: (route) => $.evolve({ drawer: false }).run((isList(topOf($.model.stack)) || boxOf(topOf($.model.stack)) === "settings" ? Router.replace(MailRoute, route) : Router.push(MailRoute, route)).pipe(Command.asNoop)),
 		}),
 	},
 	subscriptions: ({ model }) => [
@@ -112,6 +148,7 @@ const EmailShell = Native.component({
 		const sections: ReadonlyArray<FrameSection> = [
 			{ items: systemBoxes.map((b) => ({ id: b.id, label: b.label, href: MailRoute.print(boxRoute(b.id)), icon: boxIcons[b.id], ...(b.id === "inbox" && unread > 0 ? { count: unread } : {}) })) },
 			{ label: "Labels", items: labels.map((l) => ({ id: `label:${l.id}`, label: l.name, href: MailRoute.print(boxRoute(`label:${l.id}`)), dot: l.color })) },
+			{ items: [{ id: "settings", label: "Settings", href: MailRoute.print(MailRoute.Settings()), icon: "settings" }] },
 		]
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("change:") || toast.id.startsWith("send:") ? { label: "Undo", message: EmailNativeMessage.PressedUndo({ toast: toast.id }) } : undefined),
@@ -129,20 +166,7 @@ const EmailShell = Native.component({
 				}),
 				main: Stack(h, {
 					entries: model.stack,
-					screen: (s, { route }) =>
-						MailRoute.match(route, {
-							Inbox: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-							Box: ({ params }) => MailList(s, { key: "list", props: { box: params.box, query: null, now: model.now } }),
-							Label: ({ params }) => MailList(s, { key: "list", props: { box: `label:${params.label}`, query: null, now: model.now } }),
-							Search: ({ search }) => MailList(s, { key: "list", props: { box: "all", query: search.q ?? "", now: model.now } }),
-							Thread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: params.box, id: params.id, query: null, now: model.now } }),
-							LabelThread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: `label:${params.label}`, id: params.id, query: null, now: model.now } }),
-							SearchThread: ({ params, search }) => ThreadScreen(s, { key: "thread", props: { box: "all", id: params.id, query: search.q ?? "", now: model.now } }),
-							// settings stay in the browser for now: a phone opens the inbox
-							Settings: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-							SettingsTab: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-							NotFound: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-						}),
+					screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 				}),
 			}),
 		})
@@ -160,7 +184,7 @@ const EmailNativeNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => EmailShell(h, { props: { stack: h.props.stack } }) }),
 })
 
-const services = Layer.mergeAll(ListThreads.layer, ListLabels.layer, GetThread.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)
+const services = Layer.mergeAll(ListThreads.layer, ListLabels.layer, GetThread.layer, GetSettings.layer, SaveSettings.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const EmailNative = EmailNativeNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(MailLive))))

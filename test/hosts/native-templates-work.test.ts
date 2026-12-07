@@ -75,6 +75,24 @@ describe("email on native", () => {
 			{ routes: MailRoute },
 		))
 
+	it("turns on the vacation reply from Settings and saves it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: "Settings" }), "press", press)
+				yield* play.expect(role("heading", { name: "Vacation reply" })).toExist()
+				yield* play.fire(role("switch", { name: "Reply while away" }), "change", { checked: true })
+				yield* play.expect(role("switch", { name: "Reply while away", checked: true })).toExist()
+				yield* play.fire(role("button", { name: "Save changes" }), "press", press)
+				yield* play.expect(Locator.text("Settings saved")).toExist()
+				// filters are written on the web
+				yield* play.fire(role("radio", { name: "Filters" }), "press", press)
+				yield* play.expect(Locator.text("Open on the web")).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
 	it("writes a new message: asks for an address, then sends it with Undo", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ChangeReceipt, Draft, MailRefused, MailTag, Outgoing, ThreadChange } from "../domain/Mail.ts"
+import { ChangeReceipt, Draft, MailRefused, MailTag, Outgoing, Settings, ThreadChange } from "../domain/Mail.ts"
 import { Mail } from "../services/Mail.ts"
 
 // The writes the phone's screens make, over the same `Mail` service as the browser's. Each answers
@@ -41,4 +41,14 @@ export class SaveDraft extends Command.Service<SaveDraft>()("email/native/SaveDr
 	invalidates: () => [MailTag],
 }) {
 	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ draft }) => Effect.asVoid(mail.saveDraft(draft))))
+}
+
+/** Saves signatures, filters and the vacation reply together. */
+export class SaveSettings extends Command.Service<SaveSettings>()("email/native/SaveSettings", {
+	args: { settings: Settings },
+	success: Settings,
+	error: MailRefused,
+	invalidates: () => [MailTag],
+}) {
+	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ settings }) => mail.saveSettings(settings)))
 }
