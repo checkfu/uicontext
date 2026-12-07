@@ -175,3 +175,21 @@ describe("issue tracker template: under an app's Router", () => {
 		expect(taken).toBe(false)
 	})
 })
+
+describe("issue tracker template: dialogs", () => {
+	it("asks for a title, clears the ask on typing, and opens the shortcuts on ?", async () => {
+		const root = start()
+		await until(() => text(root).includes("WEB-43"), "the issues load")
+		await userEvent.keyboard("c")
+		const title = await found(() => document.querySelector<HTMLInputElement>('input[placeholder="Issue title"]') ?? undefined, "New issue opens")
+		await until(() => document.activeElement === title, "the title has focus")
+		await userEvent.keyboard("{Control>}{Enter}{/Control}")
+		await until(() => (document.body.textContent ?? "").includes("Give the issue a title."), "an empty title is refused")
+		await userEvent.keyboard("x")
+		await until(() => !(document.body.textContent ?? "").includes("Give the issue a title."), "typing clears the ask")
+		await userEvent.keyboard("{Escape}")
+		await until(() => document.querySelector('input[placeholder="Issue title"]') === null, "the dialog closes")
+		await userEvent.keyboard("?")
+		await found(() => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent?.includes("Keyboard shortcuts")), "the shortcuts open")
+	})
+})

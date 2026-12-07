@@ -89,12 +89,15 @@ const IssueTrackerProps = Schema.Struct({
 const IssueTrackerModel = Schema.Struct({
 	route: IssueTrackerRoute,
 	now: Schema.String,
-	/** the new-issue dialog's starting values, and how many have opened (each opening starts fresh); null when closed */
-	creating: Schema.NullOr(Schema.Struct({ opened: Schema.Number, values: Schema.Record(Schema.String, Value) })),
+	/**
+	 * the one dialog open over the page, if any: the new-issue dialog with its starting values and which
+	 * opening it is (each starts fresh), or the shortcuts
+	 */
+	overlay: Schema.NullOr(UiSchema.TaggedEnum({ Creating: { opened: Schema.Number, values: Schema.Record(Schema.String, Value) }, Shortcuts: {} })),
+	/** how many new-issue dialogs have opened */
 	opened: Schema.Number,
 	/** the issue just created, highlighted for a moment */
 	fresh: Schema.NullOr(Schema.String),
-	shortcuts: Schema.Boolean,
 	/** the list the open issue came from, in its order: the issue page steps through it */
 	origin: Schema.NullOr(Origin),
 })
@@ -109,7 +112,7 @@ const IssueTrackerAgent = Agent.contract({
 	label: () => "Issue tracker",
 	snapshot: {
 		schema: Schema.Struct({ page: Schema.String, path: Schema.String, creating: Schema.Boolean }),
-		from: (model: IssueTrackerModel) => ({ page: model.route._tag, path: IssueTrackerRoute.print(model.route), creating: model.creating !== null }),
+		from: (model: IssueTrackerModel) => ({ page: model.route._tag, path: IssueTrackerRoute.print(model.route), creating: model.overlay?._tag === "Creating" }),
 	},
 	actions: {
 		RequestedOpenIssue: { description: "Open an issue's page by its key, such as WEB-42" },
@@ -192,9 +195,9 @@ export const IssueTrackerNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		inbox: { query: ListNotifications, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, creating: null, fresh: null, shortcuts: false }),
+	restore: (model) => ({ ...model, overlay: null, fresh: null }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, creating: null, opened: 0, fresh: null, shortcuts: false, origin: null }),
+	init: ($) => ({ route: $.props.route ?? IssueTrackerRoute.Issues(), now: sampleNow, overlay: null, opened: 0, fresh: null, origin: null }),
 	subscriptions: ($) => [
 		Router.subscription(IssueTrackerRoute, $.model.route, (route) => IssueTrackerMessage.ChangedRoute({ route })),
 		clock((now) => IssueTrackerMessage.Ticked({ now })),
@@ -230,7 +233,7 @@ export const IssueTrackerNoDeps = Html.component({
 			return $.run(push(view === first ? IssueTrackerRoute.Issues() : IssueTrackerRoute.View({ params: { view } })))
 		},
 		RequestedCreate: ($, { values }) => $.evolve({
-			creating: { opened: $.model.opened + 1, values: { ...newIssueDefaults($.model.route), ...values } },
+			overlay: { _tag: "Creating", opened: $.model.opened + 1, values: { ...newIssueDefaults($.model.route), ...values } },
 			opened: (n) => n + 1,
 		}),
 		RequestedCreateIssue: ($, { title, ...values }) =>
@@ -238,13 +241,13 @@ export const IssueTrackerNoDeps = Html.component({
 				onSuccess: ({ id }) => IssueTrackerMessage.SucceededCreateIssue({ id }),
 				onFailure: ({ reason }) => IssueTrackerMessage.FailedCreateIssue({ reason }),
 			}))),
-		RequestedCloseNewIssue: ($) => $.evolve({ creating: null }),
-		CreatedNewIssue: ($, { id, more }) => $.evolve({ fresh: id, creating: (c) => (more ? c : null) }),
+		RequestedCloseNewIssue: ($) => $.evolve({ overlay: null }),
+		CreatedNewIssue: ($, { id, more }) => $.evolve({ fresh: id, overlay: (o) => (more ? o : null) }),
 		SucceededCreateIssue: ($, { id }) => $.evolve({ fresh: id }),
 		FailedCreateIssue: ($) => $.model,
 		FadedFresh: ($) => $.evolve({ fresh: null }),
-		RequestedShortcuts: ($) => $.evolve({ shortcuts: true }),
-		ClosedShortcuts: ($) => $.evolve({ shortcuts: false }),
+		RequestedShortcuts: ($) => $.evolve({ overlay: { _tag: "Shortcuts" } }),
+		ClosedShortcuts: ($) => $.evolve({ overlay: null }),
 		PressedGoKeys: ($, { to }) => {
 			const target = goKeys.find(([key]) => key === to)?.[2]
 			return target === undefined ? $.model : $.run(push(target))
@@ -356,15 +359,15 @@ export const IssueTrackerNoDeps = Html.component({
 						sections: [top, screens, viewLinks, teamLinks],
 						main: page,
 					}),
-				model.creating !== null && NewIssueDialog(h, {
-					key: `new:${model.creating.opened}`,
-					props: { initialValues: model.creating.values },
+				model.overlay?._tag === "Creating" && NewIssueDialog(h, {
+					key: `new:${model.overlay.opened}`,
+					props: { initialValues: model.overlay.values },
 					onEmit: {
 						RequestedCreate: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),
 					},
 				}),
-				Dialog(h, { open: model.shortcuts, title: "Keyboard shortcuts", size: "lg", onOpenChange: () => IssueTrackerMessage.ClosedShortcuts(), children: [
+				Dialog(h, { open: model.overlay?._tag === "Shortcuts", title: "Keyboard shortcuts", size: "lg", onOpenChange: () => IssueTrackerMessage.ClosedShortcuts(), children: [
 					DialogBody(h, [h.div.attrs(sx(styles.sheet)).children(...sheet.map(([group, rows]) =>
 						h.section.key(group).attrs({ "aria-label": group, ...sx(styles.sheetGroup) }).children(
 							h.h3.attrs(sx(styles.sheetHeading)).children(group),

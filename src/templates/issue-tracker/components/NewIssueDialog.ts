@@ -78,8 +78,8 @@ const NewIssueDialogModel = Schema.Struct({
 	description: Schema.String,
 	values: Schema.Record(Schema.String, Value),
 	createMore: Schema.Boolean,
-	creating: Schema.Boolean,
-	error: Schema.NullOr(Schema.String),
+	/** where the form stands: being edited, sent and waiting, or refused with why */
+	status: UiSchema.TaggedEnum({ Editing: {}, Sending: {}, Refused: { reason: Schema.String } }),
 })
 
 export const NewIssueDialogNoDeps = Html.component({
@@ -95,9 +95,9 @@ export const NewIssueDialogNoDeps = Html.component({
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: false,
 }).make({
-	init: ($) => ({ title: "", description: "", values: $.props.initialValues, createMore: false, creating: false, error: null }),
+	init: ($) => ({ title: "", description: "", values: $.props.initialValues, createMore: false, status: { _tag: "Editing" as const } }),
 	update: {
-		UpdatedTitle: ($, { title }) => $.evolve({ title, error: null }),
+		UpdatedTitle: ($, { title }) => $.evolve({ title, status: (s) => (s._tag === "Refused" ? { _tag: "Editing" as const } : s) }),
 		UpdatedDescription: ($, { text }) => $.evolve({ description: text }),
 		PickedChipValue: ($, { key, value }) => $.evolve({ values: (v) => ({ ...v, [key]: value === NONE ? null : value }) }),
 		ToggledLabel: ($, { value, checked }) => $.evolve({ values: (v) => {
@@ -106,24 +106,24 @@ export const NewIssueDialogNoDeps = Html.component({
 		} }),
 		ToggledCreateMore: ($, { on }) => $.evolve({ createMore: on }),
 		SubmittedIssue: ($) => {
-			if ($.model.creating) return $.model
-			if ($.model.title.trim() === "") return $.evolve({ error: "Give the issue a title." })
-			return $.evolve({ creating: true }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }).pipe(Command.afterRefetch("3 seconds")))
+			if ($.model.status._tag === "Sending") return $.model
+			if ($.model.title.trim() === "") return $.evolve({ status: { _tag: "Refused", reason: "Give the issue a title." } })
+			return $.evolve({ status: { _tag: "Sending" } }).run(CreateDraftIssue.make({ title: $.model.title, values: $.model.values, description: $.model.description }).pipe(Command.afterRefetch("3 seconds")))
 		},
 		SucceededCreateDraftIssue: ($, { id }) => {
-			const posted = $.evolve({ creating: false, title: "", description: "" })
+			const posted = $.evolve({ status: { _tag: "Editing" }, title: "", description: "" })
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
 				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
 			return $.model.createMore ? posted.run(HtmlCommand.focus(Title, silent)) : posted
 		},
-		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ creating: false, error: reason }),
+		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ status: { _tag: "Refused", reason } }),
 		ClickedCancel: ($) => $.emit(NewIssueDialogEvents.RequestedClose()),
 	},
 	view: (h, model) => {
 		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), AsyncResult.getOrElse(h.queries.issues, () => []))
 		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
 			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
-						FormField(h, { id: "new-issue-title", label: "Title", ...(model.error === null ? {} : { error: model.error }) }, (attrs) =>
+						FormField(h, { id: "new-issue-title", label: "Title", ...(model.status._tag === "Refused" ? { error: model.status.reason } : {}) }, (attrs) =>
 							Input(h).ref(Title).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
 								.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
 						FormField(h, { id: "new-issue-description", label: "Description", description: "Optional. Markdown works." }, (attrs) =>
