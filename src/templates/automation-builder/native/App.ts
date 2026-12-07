@@ -4,7 +4,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -40,6 +40,9 @@ const BuilderMessage = UiSchema.TaggedEnum({
 	PressedBack: {},
 	Opened: { href: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: WorkflowRoute) => route._tag === "Workflow" || route._tag === "Runs" || route._tag === "Run"
 
 const BuilderModel = Schema.Struct({
 	stack: RouterStack.Stack(WorkflowRoute),
@@ -105,7 +108,7 @@ const BuilderShell = Native.component({
 	view: (h, model) => {
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => route._tag === "Workflow" || route._tag === "Runs" || route._tag === "Run",
+			isRecord,
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a workflow or a run from the list." }),
 		})
@@ -163,6 +166,7 @@ const BuilderNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListRuns.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, TestWorkflow.layer, ReplayRun.layer,
 )

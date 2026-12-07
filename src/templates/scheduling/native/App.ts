@@ -5,7 +5,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -43,6 +43,9 @@ const SchedulingMessage = UiSchema.TaggedEnum({
 	/** a toast's Undo: `moved:<key>` */
 	PressedUndo: { toast: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: SchedulingRoute) => route._tag === "Book" || route._tag === "Reschedule" || route._tag === "Cancel"
 
 const SchedulingModel = Schema.Struct({
 	stack: RouterStack.Stack(SchedulingRoute),
@@ -134,7 +137,7 @@ const SchedulingShell = Native.component({
 	view: (h, model) => {
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => route._tag === "Book" || route._tag === "Reschedule" || route._tag === "Cancel",
+			isRecord,
 			lists: (route) => route._tag === "EventTypes" || route._tag === "Bookings",
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick one from the list." }),
@@ -173,6 +176,7 @@ const SchedulingNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	ListEvents.layer, ListEventTypes.layer, ListPeople.layer, ListAvailability.layer, ListBookings.layer,
 	BookTime.layer, RescheduleBooking.layer, CancelBooking.layer, MoveEvent.layer, UndoMove.layer, ScheduleMeeting.layer,
 )

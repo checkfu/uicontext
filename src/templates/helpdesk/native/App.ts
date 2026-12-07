@@ -3,7 +3,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -41,6 +41,9 @@ const HelpdeskMessage = UiSchema.TaggedEnum({
 	PressedBack: {},
 	Opened: { href: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: HelpdeskRoute) => !isPlace(route)
 
 const HelpdeskModel = Schema.Struct({ stack: RouterStack.Stack(HelpdeskRoute), now: Schema.String, drawer: Schema.Boolean })
 
@@ -126,7 +129,7 @@ const HelpdeskShell = Native.component({
 	view: (h, model) => {
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => !isPlace(route),
+			isRecord,
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "No ticket open", hint: "Pick one from the list." }),
 		})
@@ -179,7 +182,7 @@ const HelpdeskNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, EditTicket.layer, PostToTicket.layer)
+const services = Layer.mergeAll(splitPush(isRecord), ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, EditTicket.layer, PostToTicket.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const HelpdeskNative = HelpdeskNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(HelpdeskLive))))

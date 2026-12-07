@@ -8,7 +8,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { topOf } from "../../../layout/stack.ts"
@@ -54,6 +54,9 @@ class UndoToast extends Command.Service<UndoToast>()("email/native/UndoToast", {
 		return Effect.ignore(kind === "send" ? mail.cancelSend(id) : mail.undo(id))
 	}))
 }
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: MailRoute) => route._tag === "Thread" || route._tag === "LabelThread" || route._tag === "SearchThread"
 
 const EmailNativeModel = Schema.Struct({ stack: RouterStack.Stack(MailRoute), now: Schema.String, drawer: Schema.Boolean })
 
@@ -141,7 +144,7 @@ const EmailShell = Native.component({
 	view: (h, model) => {
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => route._tag === "Thread" || route._tag === "LabelThread" || route._tag === "SearchThread",
+			isRecord,
 			lists: isList,
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "No conversation open", hint: "Pick one from the list." }),
@@ -190,7 +193,7 @@ const EmailNativeNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => EmailShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(ListThreads.layer, ListLabels.layer, GetThread.layer, GetSettings.layer, SaveSettings.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)
+const services = Layer.mergeAll(splitPush(isRecord), ListThreads.layer, ListLabels.layer, GetThread.layer, GetSettings.layer, SaveSettings.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const EmailNative = EmailNativeNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(MailLive))))

@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { layoutOf, layoutSource, type ServicesOf, sidebarShows, stackPanes } from "../../../native/Layout.ts"
+import { layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { themeSource } from "../../../native/Theme.ts"
 import { topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -190,6 +190,7 @@ const TeamChatNativeNoDeps = Native.component({
 export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
+			splitPush(isRecord),
 			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
 			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, ChangeMessage.layer,
 			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,

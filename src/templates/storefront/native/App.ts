@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -49,6 +49,9 @@ const StorefrontMessage = UiSchema.TaggedEnum({
 	PressedUndo: { variant: Schema.String, quantity: Schema.Number, index: Schema.Number },
 	Restored: {},
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: StoreRoute) => route._tag === "AccountOrder"
 
 const StorefrontModel = Schema.Struct({
 	stack: RouterStack.Stack(StoreRoute),
@@ -147,7 +150,7 @@ const StorefrontShell = Native.component({
 		// a product keeps the whole width; an order opens beside the account
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => route._tag === "AccountOrder",
+			isRecord,
 			lists: (route) => route._tag === "Account",
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "No order open", hint: "Pick one from your orders." }),
@@ -218,6 +221,7 @@ const StorefrontNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	ListCatalog.layer, ListCollections.layer, GetProduct.layer, GetCart.layer, ListAddresses.layer, ListMyOrders.layer, GetMyOrder.layer, ListReturns.layer,
 	EditCart.layer, PlaceOrderCommand.layer, SaveAddress.layer, DeleteAddress.layer, RequestReturn.layer,
 )

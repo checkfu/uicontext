@@ -7,7 +7,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -45,6 +45,9 @@ const BotsMessage = UiSchema.TaggedEnum({
 	/** the toast's Open, on a new bot */
 	PressedOpenBot: { bot: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: BotsRoute) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills"
 
 const BotsModel = Schema.Struct({
 	stack: RouterStack.Stack(BotsRoute),
@@ -124,7 +127,7 @@ const BotsShell = Native.component({
 		const now = model.now
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills",
+			isRecord,
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, now),
 			empty: EmptyState(h, { title: "No bot open", hint: "Pick a bot or a report from the list." }),
 		})
@@ -192,6 +195,7 @@ const BotsNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	WatchBots.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
 	MessageBot.layer, StopReply.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, CreateBot.layer,
 )

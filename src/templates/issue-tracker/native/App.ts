@@ -7,7 +7,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -49,6 +49,9 @@ const TrackerMessage = UiSchema.TaggedEnum({
 	/** the toast's Open, on a new issue */
 	PressedOpenIssue: { id: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: IssueTrackerRoute) => !isPlace(route)
 
 const TrackerModel = Schema.Struct({
 	stack: RouterStack.Stack(IssueTrackerRoute),
@@ -169,7 +172,7 @@ const TrackerShell = Native.component({
 	view: (h, model) => {
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => !isPlace(route),
+			isRecord,
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "No issue open", hint: "Pick one from the list." }),
 		})
@@ -232,6 +235,7 @@ const TrackerNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer,
 )

@@ -2,8 +2,8 @@ import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import { Stack, type StackOptions } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
-import { UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Router, UiSchema } from "effect/ui"
+import { Effect, Schema } from "effect"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
 export { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, sidebarShows, SizeClass, splits, splitStack }
@@ -106,3 +106,18 @@ export const stackPanes = <M, A, R, E = never>(h: Native.H<M>, options: {
 		detail: !split ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: options.screen }),
 	}
 }
+
+/**
+ * Pushes as usual, except that a record opened over a record on a split screen replaces it: the
+ * detail pane changes and Back still leads to the list. Add it to the app's services.
+ */
+export const splitPush = (isRecord: (route: never) => boolean) =>
+	Router.Push.toLayer(
+		Effect.map(Router.Router, (router) => ({ route }: { readonly route: { readonly _tag: string } }) =>
+			Effect.flatMap(Dimensions.get, ({ window }) =>
+				splits(layoutFor(window.width, window.height)) && isRecord(route as never) && isRecord(router.location().route as never)
+					? router.replace(route)
+					: router.push(route),
+			),
+		),
+	)

@@ -1,10 +1,10 @@
 import * as Native from "@effect/ui-native/Native"
 import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
-import { type Route, RouterStack } from "effect/ui"
+import { type Route, Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { AiChatNative } from "../../src/templates/ai-chat/native/App.ts"
@@ -146,9 +146,10 @@ describe("team chat at each size", () => {
 			})))
 })
 
-const company = await Effect.gen(function* () {
+const [company, other] = await Effect.gen(function* () {
 	const crm = yield* Crm
-	return [...(yield* crm.companies)].sort((a, b) => a.name.localeCompare(b.name))[0]!
+	const [first, second] = [...(yield* crm.companies)].sort((a, b) => a.name.localeCompare(b.name))
+	return [first!, second!] as const
 }).pipe(Effect.provide(Crm.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0)))), Effect.runPromise)
 
 describe("crm at each size", () => {
@@ -174,6 +175,20 @@ describe("crm at each size", () => {
 				yield* play.expect(role("heading", { name: "Company" })).toExist()
 				yield* play.expect(role("heading", { name: "Companies" })).toExist()
 				yield* play.expect(role("button", { name: "Back" })).toBeAbsent()
+			})))
+
+	it("on a tablet, a second company takes the first one's place", () =>
+		at("tablet", CrmNative, CrmRoute, (play) =>
+			Effect.gen(function* () {
+				const router = yield* Router.Router
+				yield* play.fire(role("link", { name: "Companies" }), "press", tap)
+				yield* play.fire(row, "press", tap)
+				yield* play.expect(role("heading", { name: "Company" })).toExist()
+				const opened = router.location().index
+				yield* play.fire(Locator.testId(`record-${other.id}`), "press", tap)
+				yield* play.expect(role("heading", { name: "Company" })).toExist()
+				expect(router.location().url).toContain(other.id)
+				expect(router.location().index).toBe(opened)
 			})))
 
 	it("on a tablet, the pipeline keeps the width: a deal goes over it", () =>

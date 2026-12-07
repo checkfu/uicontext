@@ -7,7 +7,7 @@ import { AppFrame, type FrameLink, type FrameSection } from "../../../native/App
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -51,6 +51,9 @@ const DocMessage = UiSchema.TaggedEnum({
 	PressedNewPage: {},
 	CreatedPage: { id: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: DocWorkspaceRoute) => route._tag === "Page"
 
 const DocModel = Schema.Struct({
 	stack: RouterStack.Stack(DocWorkspaceRoute),
@@ -158,7 +161,7 @@ const DocShell = Native.component({
 		// a page reads best at full width; one opened from the inbox sits beside it
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => route._tag === "Page",
+			isRecord,
 			lists: (route) => route._tag === "Inbox",
 			screen: (s, { route }): Native.NoTextInput<never, Screens> => screen(s, route, { now: model.now, home, ask: model.ask }),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a mention to read the page." }),
@@ -237,6 +240,7 @@ const DocNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	GetWorkspace.layer, GetPage.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
 	ViewPage.layer, EditPage.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,

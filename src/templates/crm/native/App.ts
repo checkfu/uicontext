@@ -6,7 +6,7 @@ import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, sidebarShows, stackPanes } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, sidebarShows, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -52,6 +52,9 @@ const CrmMessage = UiSchema.TaggedEnum({
 	/** the toast's Open, on a new deal */
 	PressedOpenDeal: { id: Schema.String },
 })
+
+/** The routes that open in the detail pane on a split screen. */
+const isRecord = (route: CrmRoute) => !isPlace(route)
 
 const CrmModel = Schema.Struct({
 	stack: RouterStack.Stack(CrmRoute),
@@ -164,7 +167,7 @@ const CrmShell = Native.component({
 		const width = layout.width - (sidebarShows(layout) ? themeOf(h).density.sidebar : 0)
 		const panes = stackPanes(h, {
 			entries: model.stack,
-			isRecord: (route) => !isPlace(route),
+			isRecord,
 			lists,
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now, width),
 			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a record from the list." }),
@@ -227,6 +230,7 @@ const CrmNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
+	splitPush(isRecord),
 	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer, ListEmails.layer, ListTasks.layer,
 	GetDeal.layer, GetCompany.layer, GetPerson.layer,
 	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer,
