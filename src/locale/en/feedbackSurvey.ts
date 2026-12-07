@@ -1,0 +1,15 @@
+export const feedbackSurveyLabels = {
+	"feedbackSurvey.close": "Close",
+	"feedbackSurvey.feedback": "Feedback",
+	"feedbackSurvey.notLikely": "Not likely",
+	"feedbackSurvey.recommend": "How likely are you to recommend us to a friend or colleague?",
+	"feedbackSurvey.satisfied": "How satisfied are you?",
+	"feedbackSurvey.scoreWord": "{score}, {word}",
+	"feedbackSurvey.send": "Send",
+	"feedbackSurvey.sending": "Sending…",
+	"feedbackSurvey.thanks": "Thanks for telling us.",
+	"feedbackSurvey.veryLikely": "Very likely",
+	"feedbackSurvey.verySatisfied": "Very satisfied",
+	"feedbackSurvey.veryUnsatisfied": "Very unsatisfied",
+	"feedbackSurvey.why": "What’s the main reason for your score?",
+} as const

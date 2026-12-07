@@ -711,6 +711,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
+        },
+        {
           "path": "src/locale/en/fieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
@@ -1878,6 +1883,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",
@@ -3054,6 +3064,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
+        },
+        {
           "path": "src/locale/en/fieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
@@ -4226,6 +4241,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",
@@ -5405,6 +5425,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",
@@ -9257,6 +9282,82 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "feedback-survey",
+      "type": "registry:item",
+      "title": "Feedback Survey",
+      "description": "The one question a product asks in the app, 0 to 10 or 1 to 5, then why, then thanks.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FeedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FeedbackSurvey.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -30262,6 +30363,11 @@
           "target": "~/src/ui/uicontext/components/FactGrid.ts"
         },
         {
+          "path": "src/FeedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FeedbackSurvey.ts"
+        },
+        {
           "path": "src/FieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldEditor.ts"
@@ -31960,6 +32066,11 @@
           "path": "src/locale/en/facetFilters.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/feedbackSurvey.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/feedbackSurvey.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",

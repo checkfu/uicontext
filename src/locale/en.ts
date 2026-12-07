@@ -75,6 +75,7 @@ import { envEditorLabels } from "./en/envEditor.ts"
 import { evalCompareLabels } from "./en/evalCompare.ts"
 import { eventDetailsLabels } from "./en/eventDetails.ts"
 import { facetFiltersLabels } from "./en/facetFilters.ts"
+import { feedbackSurveyLabels } from "./en/feedbackSurvey.ts"
 import { fieldEditorLabels } from "./en/fieldEditor.ts"
 import { fileBrowserLabels } from "./en/fileBrowser.ts"
 import { fileFieldLabels } from "./en/fileField.ts"
@@ -305,6 +306,7 @@ export const en = {
 	...evalCompareLabels,
 	...eventDetailsLabels,
 	...facetFiltersLabels,
+	...feedbackSurveyLabels,
 	...fieldEditorLabels,
 	...fileBrowserLabels,
 	...fileFieldLabels,
