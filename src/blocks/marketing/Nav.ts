@@ -8,7 +8,7 @@ import { motionStyles } from "../../Motion.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
-import { Icon, isIconName, PathIcon, arrowRightIcon, chevronDownIcon, menuIcon } from "../saas/Icons.ts"
+import { PathIcon, arrowRightIcon, chevronDownIcon, menuIcon } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
 import { only } from "../../Emit.ts"
@@ -29,7 +29,8 @@ export const NavPanelLink = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	href: Schema.String,
 	description: Schema.optional(Schema.String),
-	icon: Schema.optional(Schema.String),
+	/** a drawing from the blocks' set: `boltIcon` */
+	icon: Schema.optional(Schema.Array(Schema.String)),
 })
 export type NavPanelLink = typeof NavPanelLink.Type
 
@@ -236,7 +237,6 @@ const styles = stylex.create({
 	sheetAction: { inlineSize: "100%", textDecoration: "none" },
 })
 
-const iconOf = (name: string | undefined) => (name !== undefined && isIconName(name) ? name : undefined)
 
 export const SiteNav = /* @__PURE__ */ Html.component({
 	name: "SiteNav",
@@ -291,10 +291,10 @@ export const SiteNav = /* @__PURE__ */ Html.component({
 											openGroup !== undefined && h.div.attrs(sx(styles.panel, openGroup.feature === undefined && styles.panelPlain)).children(
 												h.ul.attrs({ "aria-label": openGroup.label, ...sx(styles.panelLinks) }).children(
 													openGroup.links.map((item) => {
-														const icon = iconOf(item.icon)
+														const icon = item.icon
 														return h.li.key(item.href).children(
 															menu.link({ element: h.a.attrs({ href: item.href, ...sx(styles.panelLink) }), active: item.href === props.current, closeOnClick: true }).children(
-																icon !== undefined && h.span.attrs(sx(styles.panelIcon)).children(Icon(h, icon, 16)),
+																icon !== undefined && h.span.attrs(sx(styles.panelIcon)).children(PathIcon(h, icon, 16)),
 																h.span.attrs(sx(styles.panelLabel)).children(item.label),
 																item.description !== undefined && h.span.attrs(sx(styles.panelText)).children(item.description),
 															),
@@ -358,10 +358,10 @@ export const SiteNav = /* @__PURE__ */ Html.component({
 
 type Msg = typeof SiteNavMessage.Type
 
-const SheetLink = (h: Html.H<Msg>, link: { readonly label: string; readonly href: string; readonly icon?: string | undefined }, current: string | undefined) => {
-	const icon = iconOf(link.icon)
+const SheetLink = (h: Html.H<Msg>, link: { readonly label: string; readonly href: string; readonly icon?: ReadonlyArray<string> | undefined }, current: string | undefined) => {
+	const icon = link.icon
 	return h.a
 		.attrs({ href: link.href, "aria-current": link.href === current ? "page" : undefined, ...sx(styles.sheetLink) })
 		.on("click", SiteNavMessage.ClosedSheet())
-		.children(icon !== undefined && h.span.attrs(sx(styles.sheetIcon)).children(Icon(h, icon, 18)), link.label)
+		.children(icon !== undefined && h.span.attrs(sx(styles.sheetIcon)).children(PathIcon(h, icon, 18)), link.label)
 }

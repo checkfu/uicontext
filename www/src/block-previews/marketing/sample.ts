@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { NavItem } from "../../../../src/blocks/marketing/Nav.ts"
 import type { Logo, Stat, Testimonial } from "../../../../src/blocks/marketing/Proof.ts"
 import type { Brand } from "../../../../src/blocks/Brand.ts"
+import { boltIcon, chartIcon, chatIcon, clockIcon, compassIcon, fileIcon, listIcon, plugIcon, shieldIcon, sparkleIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 // The made-up product the marketing previews sell: Tidewater, where product teams track issues, run
 // automations, read their numbers and hand routine work to an agent. Its screens are the app blocks.
@@ -19,12 +20,12 @@ export const navItems: ReadonlyArray<NavItem> = [
 		value: "product",
 		label: "Product",
 		links: [
-			{ label: "Issues", href: "#issues", icon: "list", description: "Triage, assign and ship from one list." },
-			{ label: "Automations", href: "#automations", icon: "bolt", description: "Rules that run when work changes." },
-			{ label: "Reports", href: "#reports", icon: "chart", description: "Cycle time, load and revenue in one place." },
-			{ label: "Agent", href: "#agent", icon: "sparkle", description: "Hand off triage and follow-ups." },
-			{ label: "Integrations", href: "#integrations", icon: "plug", description: "Git, chat, email and webhooks." },
-			{ label: "Security", href: "#security", icon: "shield", description: "Single sign-on, audit log, data residency." },
+			{ label: "Issues", href: "#issues", icon: listIcon, description: "Triage, assign and ship from one list." },
+			{ label: "Automations", href: "#automations", icon: boltIcon, description: "Rules that run when work changes." },
+			{ label: "Reports", href: "#reports", icon: chartIcon, description: "Cycle time, load and revenue in one place." },
+			{ label: "Agent", href: "#agent", icon: sparkleIcon, description: "Hand off triage and follow-ups." },
+			{ label: "Integrations", href: "#integrations", icon: plugIcon, description: "Git, chat, email and webhooks." },
+			{ label: "Security", href: "#security", icon: shieldIcon, description: "Single sign-on, audit log, data residency." },
 		],
 		feature: {
 			title: "What shipped in November",
@@ -37,10 +38,10 @@ export const navItems: ReadonlyArray<NavItem> = [
 		value: "resources",
 		label: "Resources",
 		links: [
-			{ label: "Docs", href: "#docs", icon: "file", description: "Set up, import, and use the API." },
-			{ label: "Guides", href: "#guides", icon: "compass", description: "How teams run their week here." },
-			{ label: "Blog", href: "#blog", icon: "chat", description: "Notes from the people who build it." },
-			{ label: "Status", href: "#status", icon: "clock", description: "Uptime and incidents." },
+			{ label: "Docs", href: "#docs", icon: fileIcon, description: "Set up, import, and use the API." },
+			{ label: "Guides", href: "#guides", icon: compassIcon, description: "How teams run their week here." },
+			{ label: "Blog", href: "#blog", icon: chatIcon, description: "Notes from the people who build it." },
+			{ label: "Status", href: "#status", icon: clockIcon, description: "Uptime and incidents." },
 		],
 	},
 	{ _tag: "Link", label: "Customers", href: "#customers" },

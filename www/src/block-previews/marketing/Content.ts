@@ -9,6 +9,7 @@ import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outc
 import { AutomationRunsPreview } from "../AutomationRuns.ts"
 import { Settle } from "../saas/sample.ts"
 import { still, worstCase } from "./sample.ts"
+import { buildingIcon, chatIcon, mailIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 export const ChangelogPreview = still("ChangelogPreview", (h) =>
 	Changelog(h, {
@@ -114,9 +115,9 @@ export const ContactPreview = Html.component({ name: "ContactPreview", model: Sc
 				lede: "Questions about plans, a demo for your team, or help moving your work over. A person reads every message.",
 				topics: ["A demo for my team", "Plans and pricing", "Moving from another tool", "Security review", "Something else"],
 				channels: [
-					{ icon: "mail", label: "Sales", value: "sales@tidewater.example", href: "mailto:sales@tidewater.example", detail: "Replies within a business day" },
-					{ icon: "chat", label: "Support", value: "help@tidewater.example", href: "mailto:help@tidewater.example", detail: "For customers, around the clock" },
-					{ icon: "building", label: "Office", value: "Rua das Flores 28, 1200-195 Lisbon" },
+					{ icon: mailIcon, label: "Sales", value: "sales@tidewater.example", href: "mailto:sales@tidewater.example", detail: "Replies within a business day" },
+					{ icon: chatIcon, label: "Support", value: "help@tidewater.example", href: "mailto:help@tidewater.example", detail: "For customers, around the clock" },
+					{ icon: buildingIcon, label: "Office", value: "Rua das Flores 28, 1200-195 Lisbon" },
 				],
 				reply: "within one business day",
 				outcome,

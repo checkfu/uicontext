@@ -8,7 +8,7 @@ import { FormField, Input, Select, Textarea } from "../../FormControls.ts"
 import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
-import { Icon, isIconName, PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
+import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { Section, SectionHeader } from "./Section.ts"
 import { localeOf, localeSource } from "../../Locale.ts"
 
@@ -18,8 +18,8 @@ import { localeOf, localeSource } from "../../Locale.ts"
 // thanks the person by name and says when to expect a reply, refused keeps everything to retry.
 
 export const ContactChannel = /* @__PURE__ */ Schema.Struct({
-	/** an icon's name from the blocks' set: "mail", "chat" */
-	icon: Schema.String,
+	/** a drawing from the blocks' set: `mailIcon`, `chatIcon` */
+	icon: Schema.Array(Schema.String),
 	label: Schema.String,
 	/** "sales@tidewater.example" */
 	value: Schema.String,
@@ -209,7 +209,7 @@ export const ContactForm = /* @__PURE__ */ Html.component({
 					h.ul.attrs({ "aria-label": "Other ways to reach us", ...sx(styles.channels) }).children(
 						props.channels.map((channel) =>
 							h.li.key(channel.label).attrs(sx(styles.channel)).children(
-								h.span.attrs(sx(styles.channelIcon)).children(isIconName(channel.icon) && Icon(h, channel.icon, 18)),
+								h.span.attrs(sx(styles.channelIcon)).children(PathIcon(h, channel.icon, 18)),
 								h.span.attrs(sx(styles.channelLabel)).children(channel.label),
 								channel.href === undefined ? h.span.attrs(sx(styles.channelValue)).children(channel.value) : h.a.attrs({ href: channel.href, ...sx(styles.channelValue) }).children(channel.value),
 								channel.detail !== undefined && h.span.attrs(sx(styles.channelDetail)).children(channel.detail),
