@@ -1,35 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-	backspaceAtStart,
-	columnRuns,
-	insertColumns,
-	moveBlocksTo,
-	settleColumns,
-	unstackColumns,
-	type Block,
-	blockShortcut,
-	deleteAtEnd,
-	deleteRange,
-	fromHtml,
-	fromMarkdown,
-	headingsOf,
-	fromText,
-	type HtmlNodeLike,
-	hiddenBlocks,
-	indentBlocks,
-	inlineShortcut,
-	insertMention,
-	numbering,
-	pressEnter,
-	rangeHasMark,
-	replaceRange,
-	revision,
-	safeHref,
-	setLink,
-	textIn,
-	toggleMark,
-	toMarkdown,
-} from "../src/Blocks.ts"
+import { parseInline, backspaceAtStart, type Block, blockShortcut, columnRuns, deleteAtEnd, deleteRange, fromHtml, fromMarkdown, fromText, headingsOf, hiddenBlocks, type HtmlNodeLike, indentBlocks, inlineShortcut, insertColumns, insertMention, linkMentions, mentionRef, moveBlocksTo, numbering, toggleMark, toMarkdown, rangeHasMark, replaceRange, pressEnter, revision, safeHref, setLink, settleColumns, unstackColumns, textIn } from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0
@@ -429,5 +399,18 @@ describe("columns", () => {
 		const before = [c("b", "B", 0), c("d", "D", 1), p("z", "Z")]
 		const pasted = [c("b", "B", 0), p("x", "X"), c("d", "D", 1), p("y", "Y"), p("z", "Z")]
 		expect(layout(settleColumns(before, pasted))).toEqual(["b@0", "x@0", "d@1", "y", "z"])
+	})
+})
+
+describe("linkMentions", () => {
+	const ada = mentionRef("person", "ada", "Ada Lovelace")
+	const page = mentionRef("page", "p1", "Launch plan", "/p/p1", "🚀")
+	it("turns @Label back into its mention, in text and in a link to the page", () => {
+		const content = linkMentions(parseInline("Ask **@Ada Lovelace** about [@Launch plan](/p/p1), not @Adam."), [ada, page])
+		expect(content.filter((i) => i.mention !== undefined).map((i) => i.mention!.id)).toEqual(["ada", "p1"])
+		expect(content.map((i) => i.text).join("")).toBe("Ask Ada Lovelace about Launch plan, not @Adam.")
+	})
+	it("leaves code as typed", () => {
+		expect(linkMentions(parseInline("`@Ada Lovelace`"), [ada])[0]!.mention).toBeUndefined()
 	})
 })

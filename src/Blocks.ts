@@ -414,6 +414,35 @@ export const insertText = (
 	}
 }
 
+/**
+ * Turns "@Label" back into the mention it names, after Markdown flattened it to text: a run that
+ * reads "@Label", or a link "[@Label](href)" to a ref's page. Code stays as typed.
+ */
+export const linkMentions = (content: ReadonlyArray<Inline>, refs: ReadonlyArray<MentionRef>): ReadonlyArray<Inline> => {
+	if (refs.length === 0) return content
+	const byLength = [...refs].sort((a, b) => b.label.length - a.label.length)
+	const escaped = byLength.map((r) => r.label.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"))
+	const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])@(${escaped.join("|")})(?![\\p{L}\\p{N}_])`, "gu")
+	return content.flatMap((inline): ReadonlyArray<Inline> => {
+		if (inline.mention !== undefined || inline.marks?.includes("code") === true) return [inline]
+		if (inline.href !== undefined) {
+			const ref = refs.find((r) => r.href === inline.href && inline.text === `@${r.label}`)
+			return ref === undefined ? [inline] : [{ text: ref.label, mention: ref }]
+		}
+		const out: Array<Inline> = []
+		let from = 0
+		for (const match of inline.text.matchAll(pattern)) {
+			const ref = byLength.find((r) => r.label === match[1])!
+			if (match.index > from) out.push({ ...inline, text: inline.text.slice(from, match.index) })
+			out.push({ text: ref.label, mention: ref })
+			from = match.index + match[0].length
+		}
+		if (from === 0) return [inline]
+		if (from < inline.text.length) out.push({ ...inline, text: inline.text.slice(from) })
+		return out
+	})
+}
+
 /** Inserts one mention, replacing a range (the `@query` that found it). */
 export const insertMention = (blocks: ReadonlyArray<Block>, range: Range, mention: MentionRef): Edit => {
 	const cleared = deleteRange(blocks, range)

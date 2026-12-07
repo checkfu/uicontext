@@ -339,6 +339,8 @@ const styles = stylex.create({
 		// unavailable reads as the same button, faded: never a dead gray
 		opacity: { default: 1, ":disabled": 0.3 },
 	},
+	// Send as words ("Save"), for a composer that edits
+	sendWords: { height: density.control, paddingInline: space.lg, borderRadius: corner.pill, opacity: { default: 1, ":disabled": 0.3 } },
 	stopIcon: { display: "block", width: 10, height: 10, borderRadius: `calc(${corner.tag} - 4px)`, backgroundColor: "currentColor" },
 	// Send and its schedule menu read as one control
 	split: { display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 },
@@ -860,14 +862,14 @@ export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message:
 						: h.span.key("split").attrs(sx(styles.split)).children(h.button.key("send")
 							.attrs({
 								type: "submit",
-								"aria-label": h.props.busy === true ? t(h, "composer.queue") : t(h, "composer.send"),
-								title: h.props.busy === true ? t(h, "composer.queue") : t(h, "composer.send"),
+								"aria-label": h.props.submitLabel ?? (h.props.busy === true ? t(h, "composer.queue") : t(h, "composer.send")),
+								title: h.props.submitLabel ?? (h.props.busy === true ? t(h, "composer.queue") : t(h, "composer.send")),
 								"aria-disabled": sending ? "true" : undefined,
-								...sx(...buttonStyle({ tone: "primary", style: styles.send })),
+								...sx(...buttonStyle({ tone: "primary", style: h.props.submitLabel === undefined ? styles.send : styles.sendWords })),
 							})
 							.disabled(blocked || !hasContent(model))
 							.children(
-								h.svg
+								h.props.submitLabel !== undefined ? h.props.submitLabel : h.svg
 									.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })
 									.children(
 										h.path.attrs({

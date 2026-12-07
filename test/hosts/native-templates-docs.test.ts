@@ -181,9 +181,18 @@ describe("doc workspace on a phone", () => {
 				const pto = Locator.testId("page-p-pto")
 				yield* play.fire(Locator.testId("page-edit").pipe(Locator.inside(pto)), "press", press)
 				yield* play.fire(role("button", { name: /^Edit: Rest is part of the job/u }), "press", press)
-				yield* play.fire(Locator.testId("page-draft").pipe(Locator.inside(pto)), "input", { value: "Rest is part of the job. Plan it early." })
-				yield* play.fire(Locator.testId("page-draft-save").pipe(Locator.inside(pto)), "press", press)
-				yield* play.expect(Locator.text("Rest is part of the job. Plan it early.")).toExist()
+				// the line keeps its marks: select "early", tap Bold; then @ names a teammate
+				const field = Locator.testId("composer-field").pipe(Locator.inside(pto))
+				const line = "Rest is part of the job. Plan it early, ask @Ana"
+				yield* play.fire(field, "input", { value: line })
+				yield* play.fire(field, "selectionChange", { selection: { start: line.length, end: line.length } })
+				yield* play.fire(role("button", { name: /^Ana Ruiz/u }), "press", press)
+				yield* play.fire(field, "selectionChange", { selection: { start: 33, end: 38 } })
+				yield* play.fire(role("button", { name: "Show formatting" }).pipe(Locator.inside(pto)), "press", press)
+				yield* play.fire(role("button", { name: "Bold" }).pipe(Locator.inside(pto)), "press", press)
+				yield* play.fire(role("button", { name: "Save" }).pipe(Locator.inside(pto)), "press", press)
+				yield* play.expect(Locator.text("early")).toExist()
+				yield* play.expect(Locator.text("@Ana Ruiz")).toExist()
 				yield* play.fire(Locator.testId("page-done").pipe(Locator.inside(pto)), "press", press)
 
 				yield* play.fire(role("button", { name: "Star" }).pipe(Locator.inside(pto)), "press", press)

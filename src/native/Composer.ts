@@ -140,7 +140,7 @@ export const Composer = Native.component(ComposerLogic).make({
 		}
 
 		const modes = props.modes ?? []
-		const sendLabel = queue ? t(h, "composer.queue") : t(h, "composer.send")
+		const sendLabel = props.submitLabel ?? (queue ? t(h, "composer.queue") : t(h, "composer.send"))
 
 		return h.view.style(s.root).children(
 			ahead !== null &&
@@ -264,12 +264,11 @@ export const Composer = Native.component(ComposerLogic).make({
 							}).key("send")
 						: Button(h, {
 								label: sendLabel,
-								iconOnly: true,
 								size: "sm",
 								tone: "primary",
 								disabled: !canSubmit(model, props),
 								onPress: ComposerMessage.SubmittedDraft(),
-								icon: Icon(h, "send", { size: 16, color: theme.color.accentFg }),
+								...(props.submitLabel === undefined ? { iconOnly: true, icon: Icon(h, "send", { size: 16, color: theme.color.accentFg }) } : {}),
 								testID: "composer-send",
 							}).key("send"),
 				),

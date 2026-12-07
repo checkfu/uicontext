@@ -3,11 +3,13 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type Block, parseInline, plainText, toMarkdown } from "../../../../Blocks.ts"
+import { type Block, linkMentions, type MentionRef, mentionRef, parseInline, plainText, toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { ancestorsOf, sectionOf } from "../../../../domain/PageTree.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Comments } from "../../../../native/Comments.ts"
+import { Composer } from "../../../../native/Composer.ts"
+import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
@@ -41,6 +43,8 @@ const PageMessage = UiSchema.TaggedEnum({
 	PressedAddText: {},
 	ChangedDraft: { text: Schema.String },
 	PressedSaveDraft: {},
+	/** the composer's Save: the text with its marks and mentions */
+	SavedText: { text: Schema.String },
 	PressedDeleteBlock: {},
 	ClosedDraft: {},
 	PressedComments: {},
@@ -81,6 +85,27 @@ const DAY = 86_400_000
 const back = Router.Back.make().pipe(Command.asNoop)
 
 /** A block's text as the field edits it: Markdown marks, no block prefix. */
+/** Who and what "@" can name in a page's text: the people, and every page already mentioned in it. */
+const mentionRefsOf = (blocks: ReadonlyArray<Block>): ReadonlyArray<MentionRef> => [
+	...people.map((p) => mentionRef("person", p.id, p.name)),
+	...blocks.flatMap((b) => b.content.flatMap((i) => (i.mention === undefined || i.mention.kind === "person" ? [] : [i.mention]))),
+]
+
+/** What saving a draft changes: the title, a new paragraph at the end, or one block's text; null for nothing. */
+const patchOf = (blocks: ReadonlyArray<Block>, draft: { readonly target: string; readonly text: string }, newId: string) => {
+	const inline = (text: string) => linkMentions(parseInline(text), mentionRefsOf(blocks))
+	if (draft.target === "title") return { title: draft.text.trim() }
+	if (draft.target === "new") {
+		if (draft.text.trim() === "") return null
+		const block: Block = { id: newId, type: "paragraph", content: inline(draft.text) }
+		return { blocks: [...blocks, block] }
+	}
+	return {
+		blocks: blocks.map((b) =>
+			b.id !== draft.target ? b : { ...b, content: b.type === "code" ? [{ text: draft.text }] : inline(draft.text.replace(/\n+/gu, " ")) }),
+	}
+}
+
 const blockText = (block: Block) =>
 	block.type === "code" ? plainText(block.content) : toMarkdown([{ ...block, type: "paragraph", indent: 0 }])
 
@@ -142,19 +167,16 @@ export const PageScreen = Native.component({
 		ChangedDraft: ($, { text }) => $.evolve({ draft: (d) => (d === null ? null : { ...d, text }) }),
 		ClosedDraft: ($) => $.evolve({ draft: null }),
 		PressedSaveDraft: ($) => {
-			const draft = $.model.draft
 			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
-			if (draft === null || page === undefined) return $.model
+			const patch = $.model.draft === null || page === undefined ? null : patchOf(page.blocks, $.model.draft, `${$.props.id}-m${$.props.now.replace(/\D/gu, "")}-${$.model.seq}`)
 			const closed = $.evolve({ draft: null, seq: (n) => n + 1 })
-			if (draft.target === "title") return closed.run(EditPage.make({ id: $.props.id, patch: { title: draft.text.trim() } }))
-			if (draft.target === "new") {
-				if (draft.text.trim() === "") return closed
-				const block: Block = { id: `${$.props.id}-m${$.props.now.replace(/\D/gu, "")}-${$.model.seq}`, type: "paragraph", content: parseInline(draft.text) }
-				return closed.run(EditPage.make({ id: $.props.id, patch: { blocks: [...page.blocks, block] } }))
-			}
-			const blocks = page.blocks.map((b) =>
-				b.id !== draft.target ? b : { ...b, content: b.type === "code" ? [{ text: draft.text }] : parseInline(draft.text.replace(/\n+/gu, " ")) })
-			return closed.run(EditPage.make({ id: $.props.id, patch: { blocks } }))
+			return patch === null ? closed : closed.run(EditPage.make({ id: $.props.id, patch }))
+		},
+		SavedText: ($, { text }) => {
+			const page = AsyncResult.getOrElse($.queries.detail, () => null)?.page
+			const patch = $.model.draft === null || page === undefined ? null : patchOf(page.blocks, { ...$.model.draft, text }, `${$.props.id}-m${$.props.now.replace(/\D/gu, "")}-${$.model.seq}`)
+			const closed = $.evolve({ draft: null, seq: (n) => n + 1 })
+			return patch === null ? closed : closed.run(EditPage.make({ id: $.props.id, patch }))
 		},
 		PressedDeleteBlock: ($) => {
 			const draft = $.model.draft
@@ -211,6 +233,8 @@ export const PageScreen = Native.component({
 		const open = threads.filter((t) => t.resolved !== true)
 		const state = verificationState(page.verification, now)
 		const draftBlock = model.draft === null ? undefined : page.blocks.find((b) => b.id === model.draft?.target)
+		// a title and code are plain text; everything else is written with marks and mentions
+		const plainDraft = model.draft?.target === "title" || draftBlock?.type === "code"
 
 		const pageRow = (key: string, target: string, icon: string | undefined, title: string, excerpt?: string) =>
 			Pressable(h, { onPress: PageMessage.PressedOpen({ page: target }), props: { pressedStyle: s.linkPressed } })
@@ -282,20 +306,35 @@ export const PageScreen = Native.component({
 				title: model.draft?.target === "title" ? "Title" : model.draft?.target === "new" ? "Add text" : "Edit text",
 				onOpenChange: (o) => (o ? undefined : PageMessage.ClosedDraft()),
 				children: [
-					TextField(h, {
-						key: "draft",
-						label: model.draft?.target === "title" ? "Title" : "Text",
-						value: model.draft?.text ?? "",
-						onChange: (text) => PageMessage.ChangedDraft({ text }),
-						multiline: model.draft?.target !== "title",
-						...(model.draft?.target === "title" ? {} : { description: "**bold**, _italic_ and `code` work here." }),
-						testID: "page-draft",
-					}),
+					plainDraft
+						? TextField(h, {
+							key: "draft",
+							label: model.draft?.target === "title" ? "Title" : "Code",
+							value: model.draft?.text ?? "",
+							onChange: (text) => PageMessage.ChangedDraft({ text }),
+							multiline: model.draft?.target !== "title",
+							testID: "page-draft",
+						})
+						// text keeps its marks and mentions: the format bar marks the selection, and @ names a teammate
+						: Composer(h, {
+							key: `draft:${model.draft?.target ?? ""}`,
+							props: {
+								label: "Text",
+								placeholder: "Write something…",
+								initialDraft: model.draft?.text ?? "",
+								formatting: true,
+								mentionables: people.filter((p) => p.id !== me.id),
+								submitLabel: "Save",
+							},
+							onEmit: only({ RequestedSend: ({ text }) => PageMessage.SavedText({ text }) }),
+						}),
 				],
-				footer: [
-					draftBlock !== undefined && Button(h, { label: "Delete block", tone: "danger", emphasis: "ghost", onPress: PageMessage.PressedDeleteBlock() }),
-					Button(h, { label: "Save", tone: "primary", onPress: PageMessage.PressedSaveDraft(), testID: "page-draft-save" }),
-				],
+				footer: plainDraft
+					? [
+						draftBlock !== undefined && Button(h, { label: "Delete block", tone: "danger", emphasis: "ghost", onPress: PageMessage.PressedDeleteBlock() }),
+						Button(h, { label: "Save", tone: "primary", onPress: PageMessage.PressedSaveDraft(), testID: "page-draft-save" }),
+					]
+					: draftBlock !== undefined ? [Button(h, { label: "Delete block", tone: "danger", emphasis: "ghost", onPress: PageMessage.PressedDeleteBlock() })] : [],
 			}),
 			Sheet(h, {
 				key: "comments",

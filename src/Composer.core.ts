@@ -378,6 +378,8 @@ export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	 * support reply), so Enter starts a new line; Enter by default
 	 */
 	send: Schema.optional(Schema.Literals(["enter", "mod+enter"])),
+	/** what the send button says, as words in place of the arrow: "Save" where the composer edits a text */
+	submitLabel: Schema.optional(Schema.String),
 	/**
 	 * The app's answer to the latest send (`Sent.request`). Pass null on the first mount to keep the
 	 * draft until the app accepts it; a refusal keeps the draft and shows the reason.
