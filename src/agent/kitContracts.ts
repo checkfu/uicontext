@@ -37,6 +37,7 @@ export interface KitContracts {
 	readonly DataGrid: "ActivatedRow" | "ClickedAction" | "ClickedAddColumn" | "ClickedCellAction" | "ClickedColumnAction" | "ClickedCreate" | "ClickedHideColumn" | "ClickedPeek" | "ClickedSort" | "ClosedPeek" | "CommittedEdit" | "RequestedSelection"
 	readonly DatePicker: "TypedDate"
 	readonly DateRangePicker: "PickedRange"
+	readonly Delegation: "ClickedDelegate" | "ClickedStop"
 	readonly DeliverableViewer: "ClickedDownload" | "PickedPage" | "PickedSheet" | "PickedZoom"
 	readonly Detail: "ClickedAction" | "ClickedBannerAction" | "ClickedStep" | "CommittedEdit"
 	readonly Diff: "ClickedAccept" | "ClickedAcceptAll" | "ClickedReject" | "ClickedRejectAll"
