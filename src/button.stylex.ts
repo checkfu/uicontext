@@ -18,13 +18,14 @@ export const buttonTone = stylex.defineVars({
 /**
  * The main button of a form or a page (tone "primary"). The accent by default; an app whose color means
  * status or identity sets ink instead (`inkPrimary` in Button.ts) on its root, and every main button follows.
+ * Unset, each button reads the theme's color where it is drawn, so a theme set below the page's root reaches it.
  * @styling
  */
 export const buttonPrimary = stylex.defineVars({
-	/** the fill */
-	tone: color.accent,
-	/** the text on the fill */
-	onTone: color.accentFg,
-	/** the text of a ghost or soft primary button */
-	toneText: color.accent,
+	/** the fill; `color.accent` by default */
+	tone: "initial",
+	/** the text on the fill; `color.accentFg` by default */
+	onTone: "initial",
+	/** the text of a ghost or soft primary button; `color.accent` by default */
+	toneText: "initial",
 })

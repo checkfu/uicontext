@@ -311,8 +311,6 @@ const CalendarAgent = Agent.contract({
 	},
 })
 
-const line = { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: calendarVars.line } as const
-
 // A calendar narrower than this shows dots on its days and lists the month's records under the grid,
 // since a day is too narrow for a title.
 const NARROW = "@container calendar (max-width: 520px)"
@@ -399,14 +397,16 @@ const styles = stylex.create({
 		paddingInline: { default: space.sm, [NARROW]: space.xxs },
 	},
 	day: {
-		...line,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: stylex.firstThatWorks(calendarVars.line, color.line),
 		position: "relative",
 		height: { default: calendarVars.dayHeight, [NARROW]: 52 },
 		padding: space.xs,
 		// on a touch screen the day's button runs edge to edge, so a finger gets the whole width
 		paddingInline: { default: space.xs, [COARSE]: 0 },
 		verticalAlign: "top",
-		backgroundColor: calendarVars.dayBackground,
+		backgroundColor: stylex.firstThatWorks(calendarVars.dayBackground, color.panel),
 		overflow: "hidden",
 		transitionProperty: "background-color, box-shadow",
 		transitionDuration: motion.fast,

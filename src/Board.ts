@@ -21,7 +21,7 @@ import { sx } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
-import { boardVars } from "./board.stylex.ts"
+import { boardCard, boardVars } from "./board.stylex.ts"
 import { slot } from "./Slot.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
@@ -634,7 +634,7 @@ const styles = stylex.create({
 		scrollSnapAlign: "start",
 		minHeight: 0,
 		borderRadius: corner.card,
-		backgroundColor: boardVars.columnBackground,
+		backgroundColor: stylex.firstThatWorks(boardVars.columnBackground, color.raised),
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		transitionProperty: "background-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -770,7 +770,8 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		backgroundColor: boardVars.cardBackground,
+		[boardCard.background]: stylex.firstThatWorks(boardVars.cardBackground, color.overlay),
+		backgroundColor: boardCard.background,
 		boxShadow: elevation.card,
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -789,7 +790,7 @@ const styles = stylex.create({
 	cardPending: { opacity: 0.75 },
 	cardRefused: { borderColor: { default: color.danger, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } } },
 	cardLocked: { cursor: "not-allowed" },
-	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${boardVars.cardBackground})` },
+	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${boardCard.background})` },
 	// clears the peek button, which grows to a 40px target on touch; left out when it would be empty
 	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: { default: 24, "@media (pointer: coarse)": 40 } },
 	check: {

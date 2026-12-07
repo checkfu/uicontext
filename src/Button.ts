@@ -101,10 +101,13 @@ const successTone = stylex.createTheme(buttonTone, {
 })
 const infoTone = stylex.createTheme(buttonTone, { tone: color.info, onTone: color.accentFg, toneText: color.info })
 
-const primaryTone = stylex.createTheme(buttonTone, {
-	tone: buttonPrimary.tone,
-	onTone: buttonPrimary.onTone,
-	toneText: buttonPrimary.toneText,
+// the app's primary tone if it set one, or the accent where the button is drawn
+const primary = stylex.create({
+	tone: {
+		[buttonTone.tone]: stylex.firstThatWorks(buttonPrimary.tone, color.accent),
+		[buttonTone.onTone]: stylex.firstThatWorks(buttonPrimary.onTone, color.accentFg),
+		[buttonTone.toneText]: stylex.firstThatWorks(buttonPrimary.toneText, color.accent),
+	},
 })
 
 const tones = {
@@ -114,7 +117,7 @@ const tones = {
 	warning: warningTone,
 	success: successTone,
 	info: infoTone,
-	primary: primaryTone,
+	primary: primary.tone,
 }
 
 /**

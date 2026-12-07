@@ -483,9 +483,12 @@ const narrowQuery = `@container shell (max-width: ${NARROW - 1}px)`
 const mediumQuery = `@container shell (min-width: ${NARROW}px) and (max-width: ${MEDIUM - 1}px)`
 const overlayQuery = `@container shell (max-width: ${MEDIUM - 1}px)`
 
-// the widths and the collapsed sidebar, from the Model; an undefined width keeps the theme's
+// the theme's width, worked out on the frame so a theme set on the frame or around it applies
+const themedSidebar = `calc(${density.sidebar} + 4px)`
+
+// the widths and the collapsed sidebar, from the Model
 const layout = stylex.create({
-	frame: (sidebar: string | undefined, panel: string, sidebarDisplay: string, toggleDisplay: string) => ({
+	frame: (sidebar: string, panel: string, sidebarDisplay: string, toggleDisplay: string) => ({
 		[shellVars.sidebar]: sidebar,
 		[shellVars.panel]: panel,
 		[shellVars.sidebarDisplay]: sidebarDisplay,
@@ -1085,7 +1088,7 @@ export const AppShellComponent = Html.component({
 		return h.div
 			.attrs({ id: frameId(props), "data-shell-frame": "true", ...sx(styles.frame, model.heard && layout.frame(
 				// until someone sets a width, the theme's density says how wide the sidebar is
-				props.sidebarWidth === undefined && model.sidebar === THEMED_SIDEBAR ? undefined : `${model.sidebar}px`,
+				props.sidebarWidth === undefined && model.sidebar === THEMED_SIDEBAR ? themedSidebar : `${model.sidebar}px`,
 				`${model.panel}px`,
 				model.collapsed ? "none" : "flex",
 				model.collapsed ? "flex" : "none",

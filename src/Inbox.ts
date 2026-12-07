@@ -213,11 +213,11 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	rowCompact: { minHeight: `calc(${density.row} + 4px)` },
-	rowCurrent: { backgroundColor: { default: inboxVars.current, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": inboxVars.current } } },
+	rowCurrent: { backgroundColor: { default: stylex.firstThatWorks(inboxVars.current, color.selected), ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": stylex.firstThatWorks(inboxVars.current, color.selected) } } },
 	// "needs you" is carried by the chip; the row itself stays calm
 	rowNeeds: {},
 	rowClosed: { opacity: 0.55 },
-	unread: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: inboxVars.unread },
+	unread: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: stylex.firstThatWorks(inboxVars.unread, color.accent) },
 	who: { display: "grid", placeItems: "center", color: color.agent },
 	link: {
 		display: "flex",

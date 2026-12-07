@@ -28,7 +28,7 @@ import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
-import { gridVars } from "./grid.stylex.ts"
+import { gridEdge, gridVars } from "./grid.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
@@ -1022,16 +1022,16 @@ const styles = stylex.create({
 		textAlign: "start",
 		fontWeight: 500,
 		fontSize: font.sm,
-		color: gridVars.headerText,
+		color: stylex.firstThatWorks(gridVars.headerText, color.muted),
 		whiteSpace: "nowrap",
 		overflow: "hidden",
-		backgroundColor: gridVars.headerBackground,
+		backgroundColor: stylex.firstThatWorks(gridVars.headerBackground, color.panel),
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
-		borderBottomColor: gridVars.line,
+		borderBottomColor: stylex.firstThatWorks(gridVars.line, color.line),
 		borderInlineEndWidth: stroke.hairline,
 		borderInlineEndStyle: "solid",
-		borderInlineEndColor: gridVars.line,
+		borderInlineEndColor: stylex.firstThatWorks(gridVars.line, color.line),
 		userSelect: "none",
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -1092,8 +1092,9 @@ const styles = stylex.create({
 		position: "sticky",
 		insetInlineStart: tableLead.width,
 		zIndex: 1,
+		[gridEdge.line]: stylex.firstThatWorks(gridVars.line, color.line),
 		// fixed shape: a line and a soft shadow, so what scrolls beneath reads as beneath
-		boxShadow: `1px 0 0 ${gridVars.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
+		boxShadow: `1px 0 0 ${gridEdge.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
 	},
 	frozenTitleOpenable: { insetInlineStart: tableLead.openable },
 	thFrozen: { zIndex: 3 },
@@ -1168,7 +1169,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
-		borderBottomColor: gridVars.line,
+		borderBottomColor: stylex.firstThatWorks(gridVars.line, color.line),
 		cursor: "default",
 		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
@@ -1227,10 +1228,10 @@ const styles = stylex.create({
 		backgroundColor: "inherit",
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
-		borderBottomColor: gridVars.line,
+		borderBottomColor: stylex.firstThatWorks(gridVars.line, color.line),
 		borderInlineEndWidth: stroke.hairline,
 		borderInlineEndStyle: "solid",
-		borderInlineEndColor: gridVars.line,
+		borderInlineEndColor: stylex.firstThatWorks(gridVars.line, color.line),
 		cursor: "default",
 		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,

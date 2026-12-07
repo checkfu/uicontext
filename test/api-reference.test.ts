@@ -51,7 +51,7 @@ describe("API reference", () => {
 
 	it("lists the var groups a caller can theme, from what the item installs", () => {
 		// only the item's own groups: Button's are on Button's page, not on every page that installs it
-		expect(api["board"]?.styling).toEqual([{ name: "boardVars", description: expect.stringContaining("createTheme") as string, vars: [expect.objectContaining({ name: "columnWidth", default: "300px" }), expect.objectContaining({ name: "columnBackground" }), expect.objectContaining({ name: "cardBackground" })] }])
+		expect(api["board"]?.styling).toEqual([{ name: "boardVars", description: expect.stringContaining("createTheme") as string, vars: [expect.objectContaining({ name: "columnWidth", default: "300px" }), expect.objectContaining({ name: "columnBackground", default: "color.raised" }), expect.objectContaining({ name: "cardBackground" })] }])
 		expect(api["button"]?.styling.map((group) => group.name)).toEqual(["buttonTone", "buttonPrimary"])
 		expect(api["chart-foundations"]?.styling.map((group) => group.name)).toEqual(["chart", "series"])
 		expect(api["line-chart"]?.styling).toEqual([])

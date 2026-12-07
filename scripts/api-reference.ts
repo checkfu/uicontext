@@ -572,6 +572,10 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	return entries.filter((e) => e.props.length + e.events.length + e.agent.length > 0)
 }
 
+// a var left unset ("initial") falls back to a token where it's drawn; its comment names which
+const varOf = (name: string, value: string, description: string) =>
+	({ name, default: value === "initial" ? (defaultOf(description) ?? value) : value, description })
+
 /** The `@styling` var groups a `.stylex.ts` file exports: the piece's documented styling surface. */
 const stylingOf = (file: string): ReadonlyArray<ApiStyleGroup> => {
 	const source = readFileSync(file, "utf8")
@@ -584,7 +588,7 @@ const stylingOf = (file: string): ReadonlyArray<ApiStyleGroup> => {
 		if (!tagged || declarator?.id.type !== "Identifier" || init?.type !== "CallExpression" || init.arguments[0]?.type !== "ObjectExpression") return []
 		const vars = init.arguments[0].properties.flatMap((property) =>
 			property.type === "ObjectProperty" && property.key.type === "Identifier"
-				? [{ name: property.key.name, default: source.slice(property.value.start!, property.value.end!).replace(/^["'`]|["'`]$/gu, ""), description: commentOf(property) }]
+				? [varOf(property.key.name, source.slice(property.value.start!, property.value.end!).replace(/^["'`]|["'`]$/gu, ""), commentOf(property))]
 				: [])
 		return [{ name: declarator.id.name, description: commentOf(statement).replace(/\s*@styling\b/u, ""), vars }]
 	})
