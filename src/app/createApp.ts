@@ -46,7 +46,7 @@ import { Toaster } from "../Toast.ts"
 // than `run` does.
 
 /** An app's route union: the Router's routes, and the Schema they are (a `Route.union`). */
-export type AppRoutes = Router.Routes & Schema.Top
+export type AppRoutes = Router.Routes & Schema.Top & { readonly DecodingServices: never; readonly EncodingServices: never }
 
 /** The root's messages for a route union: the route changed, the browser went offline or came back. */
 const appMessage = <Routes extends AppRoutes>(routes: Routes) =>
