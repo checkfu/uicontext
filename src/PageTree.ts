@@ -253,9 +253,9 @@ interface Row {
 	readonly parentKey: string | null
 }
 
-const defaultTitles: Record<SectionId, string> = { favorites: "Favorites", workspace: "Workspace", private: "Private" }
-/** A section's heading: the app's name for it, or the default. */
-const sectionTitle = (props: PageTreeProps, section: SectionId) => props.sectionLabels?.[section] ?? defaultTitles[section]
+const defaultTitles = { favorites: "pageTree.favorites", workspace: "pageTree.workspace", private: "pageTree.private" } as const
+/** A section's heading: the app's name for it, or the default in the reader's language. */
+const sectionTitle = (props: PageTreeProps, section: SectionId, from: object) => props.sectionLabels?.[section] ?? t(from, defaultTitles[section])
 
 /** The rows of a section, in order: the open pages' subpages after them. */
 const rowsOf = (props: PageTreeProps, section: SectionId, open: ReadonlySet<string>): ReadonlyArray<Row> => {
@@ -645,19 +645,19 @@ export const pageMenuEntries = (
 	const top = parentOf(page) === null
 	const section = sectionOf(props.pages, page.id, byId)
 	const out: Array<MenuEntry> = [
-		{ _tag: "Item", value: favorite ? "unfavorite" : "favorite", label: favorite ? "Remove from favorites" : "Add to favorites" },
+		{ _tag: "Item", value: favorite ? "unfavorite" : "favorite", label: t(from, favorite ? "pageTree.removeFromFavorites" : "pageTree.addToFavorites") },
 		{ _tag: "Separator" },
 	]
 	if (may(props, "create")) out.push({ _tag: "Item", value: "duplicate", label: t(from, "pageTree.duplicate") })
 	if (may(props, "rename")) out.push({ _tag: "Item", value: "rename", label: t(from, "pageTree.rename"), shortcut: "f2" })
 	if (may(props, "move")) {
 		const entries: Array<Extract<MenuEntry, { readonly _tag: "Submenu" }>["entries"][number]> = [
-			{ _tag: "Item", value: "move:@workspace", label: sectionTitle(props, "workspace"), disabled: top && section === "workspace" },
-			{ _tag: "Item", value: "move:@private", label: sectionTitle(props, "private"), disabled: top && section === "private" },
+			{ _tag: "Item", value: "move:@workspace", label: sectionTitle(props, "workspace", from), disabled: top && section === "workspace" },
+			{ _tag: "Item", value: "move:@private", label: sectionTitle(props, "private", from), disabled: top && section === "private" },
 		]
 		if (tops.length > 0) entries.push({ _tag: "Separator" }, { _tag: "Label", label: t(from, "pageTree.insideAPage") })
 		for (const p of tops.slice(0, 12)) {
-			entries.push({ _tag: "Item", value: `move:${p.id}`, label: `${p.icon ?? "📄"} ${p.title || "Untitled"}`, disabled: parentOf(page) === p.id })
+			entries.push({ _tag: "Item", value: `move:${p.id}`, label: `${p.icon ?? "📄"} ${p.title || t(from, "pageTree.untitled")}`, disabled: parentOf(page) === p.id })
 		}
 		out.push({ _tag: "Submenu", value: "move", label: t(from, "pageTree.moveTo"), entries })
 	}
@@ -693,9 +693,9 @@ export const PageTree = Html.component({
 			// already there (the toast's Undo, say): an undo still leaves the stack
 			if (same) return $.evolve({ drop: null, dragging: null, ...(undoing ? { undo: ($.model.undo ?? []).slice(0, -1) } : {}) })
 			const into = move.parent === null ? null : `${move.section}:${[...ancestorsOf(props.pages, move.parent).toReversed(), move.parent].join("/")}`
-			const name = (id: string | null) => (id === null ? undefined : props.pages.find((p) => p.id === id)?.title || "Untitled")
-			const where = move.parent === null ? `${sectionTitle(props, move.section)}` : `“${name(move.parent)}”`
-			const said = `${undoing ? "Moved back" : "Moved"} “${name(move.page)}” to ${where}.`
+			const name = (id: string | null) => (id === null ? undefined : props.pages.find((p) => p.id === id)?.title || t($, "pageTree.untitled"))
+			const where = move.parent === null ? sectionTitle(props, move.section, $) : t($, "pageTree.quoted", { title: name(move.parent) ?? "" })
+			const said = t($, undoing ? "pageTree.movedBack" : "pageTree.moved", { page: t($, "pageTree.quoted", { title: name(move.page) ?? "" }), where })
 			const undo = undoing ? ($.model.undo ?? []).slice(0, -1) : [...($.model.undo ?? []), reverseMove(props.pages, move.page)].slice(-30)
 			const step = $.evolve({
 				drop: null,
@@ -906,7 +906,7 @@ export const PageTree = Html.component({
 			const movable = row.section !== "favorites" && may(props, "move")
 			const drop = model.drop?.key === row.key ? model.drop.place : null
 			const children = rows.get(row.key) ?? []
-			const label = page.title === "" ? "Untitled" : page.title
+			const label = page.title === "" ? t(h, "pageTree.untitled") : page.title
 			const menuId = `page-menu-${row.key}`
 			const base = h.div
 				.ref(Row.at(row.key))
@@ -1039,7 +1039,7 @@ export const PageTree = Html.component({
 					.attrs({ type: "button", id: titleId, "aria-expanded": `${!closed}`, "aria-controls": closed || rows.length === 0 ? undefined : treeId, ...sx(styles.title) })
 					.on("click", PageTreeMessage.ClickedSection({ section }))
 					.children(
-						h.span.children(sectionTitle(props, section)),
+						h.span.children(sectionTitle(props, section, h)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.caret, closed && styles.caretClosed) }).children("›"),
 					)
 				return h.div
@@ -1057,7 +1057,7 @@ export const PageTree = Html.component({
 							section !== "favorites" &&
 								may(props, "create") &&
 								h.button
-									.attrs({ type: "button", "aria-label": t(h, "pageTree.newPageInSectiontitle", { sectionTitle: sectionTitle(props, section) }), title: t(h, "pageTree.newPage"), ...sx(styles.add, styles.sectionAdd) })
+									.attrs({ type: "button", "aria-label": t(h, "pageTree.newPageInSectiontitle", { sectionTitle: sectionTitle(props, section, h) }), title: t(h, "pageTree.newPage"), ...sx(styles.add, styles.sectionAdd) })
 									.on("click", PageTreeMessage.ClickedSectionAdd({ section }))
 									.children(Plus(h)),
 						),
