@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Chip } from "../../../../native/Chip.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { layoutOf, layoutSource, sidebarShows } from "../../../../native/Layout.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { count, inCollection, inStock, money, priceRange } from "../../domain/Shop.ts"
@@ -17,7 +18,8 @@ import { Price, Tile } from "./Bits.ts"
 
 // The shop on a phone: the collections as chips along the top, and the chosen one's products below,
 // in stock first, then the most reviewed. A row opens its product over the list. Past fifty
-// products the list only draws the rows near the screen.
+// products the list only draws the rows near the screen. A tablet shows them as a grid of cards,
+// as the browser does.
 
 const ShopMessage = UiSchema.TaggedEnum({
 	PickedCollection: { id: Schema.String },
@@ -25,6 +27,8 @@ const ShopMessage = UiSchema.TaggedEnum({
 })
 
 const ROW = 80
+/** A grid card's narrowest width, in points. */
+const CARD = 200
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -40,6 +44,9 @@ const styles = themed((t) => ({
 	meta: { ...t.type.meta, color: t.color.muted },
 	soldOut: { ...t.type.meta, color: t.color.danger },
 	loading: { padding: t.space.xl, gap: t.space.lg },
+	grid: { flexDirection: "row", flexWrap: "wrap", gap: t.space.lg, paddingHorizontal: t.space.xl },
+	card: { gap: t.space.xs, borderRadius: t.corner.card, paddingBottom: t.space.sm },
+	cardPressed: { opacity: 0.7 },
 } as const))
 
 /** In stock first, then the most reviewed: the browser's Featured. */
@@ -53,7 +60,7 @@ export const Shop = Native.component({
 	props: Schema.Struct({ collection: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: ShopMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
 		catalog: { query: ListCatalog, args: () => ({}) },
 		collections: { query: ListCollections, args: () => ({}) },
@@ -94,10 +101,38 @@ export const Shop = Native.component({
 				)
 		}
 
+		// a tablet: as many columns of at least CARD points as the page holds, each the same width; on
+		// a short screen (a phone held sideways) narrower, so a card's square fits the height
+		const layout = layoutOf(h)
+		const wide = layout.size !== "compact"
+		const page = layout.width - (sidebarShows(layout) ? theme.density.sidebar : 0) - theme.space.xl * 2
+		const narrowest = Math.min(CARD, layout.height * 0.4)
+		const columns = Math.max(2, Math.floor((page + theme.space.lg) / (narrowest + theme.space.lg)))
+		const cardWidth = (page - theme.space.lg * (columns - 1)) / columns
+
+		const card = (product: Product) => {
+			const price = priceRange(product)
+			const stocked = inStock(product)
+			const said = [product.title, `${price.max > price.min ? "from " : ""}${money(price.min)}`, stocked ? undefined : "Sold out"].filter(Boolean).join(", ")
+			return Pressable(h, { onPress: ShopMessage.PressedProduct({ handle: product.handle }), props: { pressedStyle: s.cardPressed } })
+				.key(product.id)
+				.style({ ...s.card, width: cardWidth })
+				.prop("role", "button")
+				.prop("accessibilityLabel", said)
+				.prop("testID", `product-row-${product.handle}`)
+				.children(
+					Tile(h, theme, { kind: product.kind, color: product.colors[0] ?? null }, "fill"),
+					h.text.style(s.title).prop("numberOfLines", 2).children(product.title),
+					Price(h, theme, price),
+					!stocked && h.text.style(s.soldOut).children("Sold out"),
+				)
+		}
+
 		const list = () => {
 			if (loading) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
 			if (products.length === 0) return EmptyState(h, { title: "Nothing here yet", hint: "Products in this collection show here." })
 			const blurb = collection === undefined ? null : h.text.key("blurb").style(s.blurb).children(`${collection.blurb} ${count(products.length, "product")}.`)
+			if (wide) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, h.view.key("grid").style(s.grid).children(...products.map(card)))
 			if (products.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", collection?.title ?? "Products").children(blurb, ...products.map(row))
 			return VirtualList(h, {
 				props: { keys: products.map((p) => p.id), itemSize: ROW },
