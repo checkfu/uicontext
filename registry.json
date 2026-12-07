@@ -55307,11 +55307,6 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/blocks.ts"
         },
         {
-          "path": "src/templates/doc-workspace/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/commands.ts"
-        },
-        {
           "path": "src/templates/doc-workspace/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/main.ts"

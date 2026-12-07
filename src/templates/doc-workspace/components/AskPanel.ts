@@ -11,7 +11,7 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { AskScope, type AskTurn, everywhere, teamspaceOf } from "../domain/Brain.ts"
-import { ChatTag, company } from "../domain/Doc.ts"
+import { company } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { askHref, pageHref } from "../routes.ts"
@@ -20,7 +20,7 @@ import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
-import { ClearChat } from "../writes.ts"
+import { AskQuestion, ClearChat } from "../writes.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -46,17 +46,6 @@ export const AskPanelEvents = UiSchema.TaggedEnum({
 	/** the panel's close button */
 	RequestedClose: {},
 })
-
-/** Asks the service, which reads the pages in scope and answers with citations. */
-export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/AskQuestion", {
-	args: { question: Schema.String, scope: AskScope, again: Schema.optional(Schema.String) },
-	success: AskPanelMessage,
-	mode: "queue",
-	invalidates: () => [ChatTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) =>
-		Effect.map(docs.ask(input), (turn) => AskPanelMessage.SucceededAskQuestion({ turn: turn.id }))))
-}
 
 const CopyAnswer = Command.make("doc-workspace/CopyAnswer", { args: { turn: Schema.String, text: Schema.String } }, ({ turn, text }) =>
 	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(AskPanelMessage.CompletedCopyAnswer({ turn }))))
@@ -182,9 +171,11 @@ const styles = stylex.create({
 
 const Spark = <M>(h: Html.H<M>) => h.span.attrs(sx(styles.spark)).children(FrameIcon(h, "spark", 16))
 
+const answered = Command.map((turn: string) => AskPanelMessage.SucceededAskQuestion({ turn }))
+
 const ask = ($: { readonly model: AskPanelModel }, question: string, scope: AskScope, again: string | null = null) => ({
 	model: { ...$.model, draft: again === null ? "" : $.model.draft, pending: { question, again }, copied: null },
-	command: AskQuestion.make({ question, scope, ...(again === null ? {} : { again }) }),
+	command: AskQuestion.make({ question, scope, ...(again === null ? {} : { again }) }).pipe(answered),
 })
 
 export const AskPanelNoDeps = Html.component({
@@ -204,7 +195,7 @@ export const AskPanelNoDeps = Html.component({
 		const question = $.props.initialQuestion?.trim() ?? ""
 		const start: AskPanelModel = { draft: "", scope: everywhere, pending: null, copied: null }
 		if (question === "") return $.set(start).run(HtmlCommand.focus(Composer, silent))
-		return $.set({ ...start, pending: { question, again: null } }).run(AskQuestion.make({ question, scope: everywhere }))
+		return $.set({ ...start, pending: { question, again: null } }).run(AskQuestion.make({ question, scope: everywhere }).pipe(answered))
 	},
 	subscriptions: ($) => [AskAgent($)],
 	update: {

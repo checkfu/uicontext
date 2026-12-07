@@ -9,14 +9,14 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
-import { PageMove, pageLink, PagesTag, TrashTag, TreeTag } from "../domain/Doc.ts"
+import { PageMove, pageLink, PagesTag, TreeTag } from "../domain/Doc.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
-import { FavoritePage } from "../writes.ts"
+import { CreatePage, FavoritePage, TrashPage } from "../writes.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
@@ -36,15 +36,6 @@ export const PagesSidebarMessage = UiSchema.TaggedEnum({
 	SucceededCreatePage: { id: Schema.String },
 	SucceededTrashPage: { page: Schema.String, next: Schema.NullOr(Schema.String) },
 })
-
-export class CreatePage extends Command.Service<CreatePage>()("doc-workspace/CreatePage", {
-	args: { parent: Schema.NullOr(Schema.String), section: PageSection },
-	success: PagesSidebarMessage,
-	invalidates: () => [TreeTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => (place) =>
-		Effect.map(docs.createPage(place), ({ id }) => PagesSidebarMessage.SucceededCreatePage({ id }))))
-}
 
 export class RenamePage extends Command.Service<RenamePage>()("doc-workspace/RenamePage", {
 	args: { page: Schema.String, title: Schema.String },
@@ -68,18 +59,6 @@ export class DuplicatePage extends Command.Service<DuplicatePage>()("doc-workspa
 	invalidates: () => [TreeTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => Effect.ignore(docs.duplicatePage(page))))
-}
-
-export class TrashPage extends Command.Service<TrashPage>()("doc-workspace/TrashPage", {
-	args: { page: Schema.String },
-	success: PagesSidebarMessage,
-	invalidates: () => [TreeTag, TrashTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) =>
-		docs.trashPage(page).pipe(Effect.match({
-			onSuccess: (next) => PagesSidebarMessage.SucceededTrashPage({ page, next }),
-			onFailure: () => PagesSidebarMessage.SucceededTrashPage({ page, next: null }),
-		}))))
 }
 
 /** Copies a page's link. Nothing to report. */
@@ -122,13 +101,13 @@ export const PagesSidebarNoDeps = Html.component({
 	update: {
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		RequestedOpenPage: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
-		RequestedCreatePage: ($, place) => $.run(CreatePage.make(place).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedCreatePage: ($, place) => $.run(CreatePage.make(place).pipe(Command.map((id) => PagesSidebarMessage.SucceededCreatePage({ id })), Command.afterRefetch("3 seconds"))),
 		SucceededCreatePage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))),
 		RequestedRenamePage: ($, change) => $.run(RenamePage.make(change)),
 		RequestedMovePage: ($, move) => $.run(MovePage.make(move)),
 		RequestedFavoritePage: ($, change) => $.run(FavoritePage.make(change)),
 		RequestedDuplicatePage: ($, { page }) => $.run(DuplicatePage.make({ page })),
-		RequestedTrashPage: ($, { page }) => $.run(TrashPage.make({ page }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedTrashPage: ($, { page }) => $.run(TrashPage.make({ page }).pipe(Command.map((next) => PagesSidebarMessage.SucceededTrashPage({ page, next })), Command.afterRefetch("3 seconds"))),
 		SucceededTrashPage: ($, { page, next }) => {
 			const current = $.props.current
 			const pages = AsyncResult.getOrElse($.queries.workspace, () => ({ pages: [] })).pages

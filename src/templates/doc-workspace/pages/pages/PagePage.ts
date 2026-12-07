@@ -12,7 +12,7 @@ import { Block, Embed, insertDatabase, plainText, Range } from "../../../../Bloc
 import { Board } from "../../../../Board.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
-import { Comments, type CommentThread } from "../../../../Comments.ts"
+import { Comments } from "../../../../Comments.ts"
 import { Editor, type MentionOption } from "../../../../Editor.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { InlineDatabase } from "../../../../InlineDatabase.ts"
@@ -56,14 +56,14 @@ import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
-import { DuplicatePage, PagesSidebarMessage, TrashPage } from "../../components/PagesSidebar.ts"
+import { DuplicatePage } from "../../components/PagesSidebar.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ViewPage } from "../../writes.ts"
+import { DeleteComment, EditComment, EditPage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -127,51 +127,10 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ChangedGeneralAccess: { value: Schema.String },
 })
 
-const patchDetail = (detail: PageDetail, patch: PagePatch): PageDetail => {
-	const { icon: _icon, cover: _cover, ...rest } = detail.page
-	const icon = patch.icon === undefined ? detail.page.icon : patch.icon
-	const cover = patch.cover === undefined ? detail.page.cover : patch.cover
-	return {
-		...detail,
-		page: {
-			...rest,
-			...(patch.title === undefined ? {} : { title: patch.title }),
-			...(patch.blocks === undefined ? {} : { blocks: patch.blocks }),
-			...(icon == null ? {} : { icon }),
-			...(cover == null ? {} : { cover }),
-		},
-	}
-}
 const patchCollection = (id: string, change: (c: Collection) => Collection) => (detail: PageDetail): PageDetail => {
 	const found = detail.collections[id]
 	return found === undefined ? detail : { ...detail, collections: { ...detail.collections, [id]: change(found) } }
 }
-const patchThreads = (change: (thread: CommentThread) => CommentThread) => (detail: PageDetail): PageDetail =>
-	({ ...detail, threads: detail.threads.map(change) })
-
-/** Saves a change to the page's header or body. Queued, so every keystroke lands in order. */
-export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPage", {
-	args: { id: Schema.String, patch: PagePatch },
-	mode: "queue",
-	// other pages' "Linked from" read this page's links, and search reads its words
-	invalidates: () => [PagesTag],
-	optimistic: ({ id, patch }) => [
-		GetPage.patch({ id }, (detail) => patchDetail(detail, patch)),
-		...(patch.title === undefined && patch.icon === undefined ? [] : [GetWorkspace.patchAll((w) => ({
-			...w,
-			pages: w.pages.map((p): TreePage => {
-				if (p.id !== id) return p
-				const { icon: _, ...rest } = p
-				const icon = patch.icon === undefined ? p.icon : patch.icon
-				return { ...rest, ...(patch.title === undefined ? {} : { title: patch.title }), ...(icon == null ? {} : { icon }) }
-			}),
-		}))]),
-	],
-}) {
-	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
-}
-
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */
 const SavePageOnLeave = SaveOnLeave(
 	"DocPage.SavePageOnLeave",
@@ -322,43 +281,6 @@ export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/Edi
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, item, key, value }) => docs.editRecord(collection, item, key, value)))
 }
 
-export class PostComment extends Command.Service<PostComment>()("doc-workspace/PostComment", {
-	args: { request: Schema.String, comment: NewComment },
-	success: PagePageMessage,
-	mode: "queue",
-	invalidates: () => [PagesTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ request, comment }) =>
-		Effect.map(docs.postComment(comment), (thread) => PagePageMessage.SucceededPostComment({ request, thread, opened: comment.thread === null }))))
-}
-
-export class EditComment extends Command.Service<EditComment>()("doc-workspace/EditComment", {
-	args: { page: Schema.String, comment: Schema.String, body: Schema.String },
-	mode: "queue",
-	optimistic: ({ page, comment, body }) => [GetPage.patch({ id: page }, patchThreads((t) => ({ ...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body } : c)) })))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ comment, body }) => docs.editComment(comment, body)))
-}
-
-export class DeleteComment extends Command.Service<DeleteComment>()("doc-workspace/DeleteComment", {
-	args: { page: Schema.String, comment: Schema.String },
-	mode: "queue",
-	optimistic: ({ page, comment }) => [GetPage.patch({ id: page }, patchThreads((t) => ({ ...t, comments: t.comments.filter((c) => c.id !== comment) })))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ comment }) => docs.deleteComment(comment)))
-}
-
-export class ResolveThread extends Command.Service<ResolveThread>()("doc-workspace/ResolveThread", {
-	args: { page: Schema.String, thread: Schema.String, resolved: Schema.Boolean },
-	mode: "queue",
-	optimistic: ({ page, thread, resolved }) => [GetPage.patch({ id: page }, (detail) => ({
-		...patchThreads((t) => (t.id === thread ? { ...t, resolved } : t))(detail),
-		anchors: detail.anchors.map((a) => (a.id === thread ? { ...a, resolved } : a)),
-	}))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ thread, resolved }) => docs.resolveThread(thread, resolved)))
-}
-
 export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspace/ChangeSharing", {
 	args: {
 		page: Schema.String,
@@ -378,27 +300,6 @@ export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspa
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ role, remove, general }) => docs.changeSharing({
 		...(role === undefined ? {} : { role }), ...(remove === undefined ? {} : { remove }), ...(general === undefined ? {} : { general }),
 	})))
-}
-
-/** Verifies the page until a time, with no end (null), or removes its verification (`remove`). */
-export class VerifyPage extends Command.Service<VerifyPage>()("doc-workspace/VerifyPage", {
-	args: { page: Schema.String, until: Schema.NullOr(Schema.String), remove: Schema.Boolean, at: Schema.String },
-	mode: "queue",
-	invalidates: () => [PagesTag, TreeTag],
-	optimistic: ({ page, until, remove, at }) => [
-		GetPage.patch({ id: page }, (detail) => {
-			const { verification: _, ...rest } = detail.page
-			return { ...detail, page: remove ? rest : { ...rest, owner: detail.page.owner ?? me.id, verification: { by: me.id, at, until } } }
-		}),
-		GetWorkspace.patchAll((w) => {
-			const info = w.info[page]
-			if (info === undefined) return w
-			const { verification: _, ...rest } = info
-			return { ...w, info: { ...w.info, [page]: remove ? rest : { ...rest, owner: info.owner ?? me.id, verification: { by: me.id, at, until } } } }
-		}),
-	],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, until, remove }) => Effect.ignore(docs.verifyPage(page, remove ? undefined : until))))
 }
 
 export class SetOwner extends Command.Service<SetOwner>()("doc-workspace/SetOwner", {
@@ -650,7 +551,7 @@ export const PagePageNoDeps = Html.component({
 			// the sidebar's tree had the only way to duplicate or trash a page; a host frame draws no tree
 			if (value === "duplicate") return $.run(DuplicatePage.make({ page: $.props.id }))
 			if (value === "trash") return $.run(TrashPage.make({ page: $.props.id }).pipe(
-				Command.map((message) => PagePageMessage.TrashedPage({ next: PagesSidebarMessage.is("SucceededTrashPage")(message) ? message.next : null })),
+				Command.map((next) => PagePageMessage.TrashedPage({ next })),
 			))
 			return $.model
 		},
@@ -669,9 +570,11 @@ export const PagePageNoDeps = Html.component({
 		ShowedAllComments: ($) => $.evolve({ active: null, draft: null }),
 		PostedComment: ($, { request, thread, body }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(PostComment.make({
-				request,
 				comment: { page: $.props.id, thread, body, anchor: thread === null ? $.model.draft : null },
-			}).pipe(Command.afterRefetch("3 seconds"))),
+			}).pipe(
+				Command.map((posted) => PagePageMessage.SucceededPostComment({ request, thread: posted, opened: thread === null })),
+				Command.afterRefetch("3 seconds"),
+			)),
 		SucceededPostComment: ($, { request, thread, opened }) => {
 			const settled = $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] })
 			return opened ? settled.evolve({ draft: null, active: thread }) : settled

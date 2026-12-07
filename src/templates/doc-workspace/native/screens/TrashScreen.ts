@@ -10,9 +10,10 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { RestorePage } from "../commands.ts"
+
 import { listStyles, PageRow } from "../rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { RestorePage } from "../../writes.ts"
 
 // The trash: pages moved there, newest first, each with Restore. Restoring says so in a toast with
 // Open. Deleting for good stays in the browser.

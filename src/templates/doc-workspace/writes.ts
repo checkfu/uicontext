@@ -1,11 +1,19 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
-import { ChatTag, TreeTag } from "./domain/Doc.ts"
+import { Effect, Schema } from "effect"
+import { ChatTag, me, NewComment, type PageDetail, PagePatch, PagesTag, TrashTag, TreeTag } from "./domain/Doc.ts"
 import { GetChat } from "./queries/GetChat.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { Docs } from "./services/Docs.ts"
+import type { CommentThread } from "../../domain/Comment.ts"
+import { PageSection, type TreePage } from "../../domain/PageTree.ts"
+import { formatTime } from "../../domain/Time.ts"
+import { sampleClock } from "../shared/clock.ts"
+import { AskScope } from "./domain/Brain.ts"
+import { GetPage } from "./queries/GetPage.ts"
+import { ListTrash } from "./queries/ListTrash.ts"
 
-// Writes the browser's pages and the phone's screens both make, so both hosts run the same one.
+// The writes both hosts make, over the `Docs` service. One that answers does so with the service's
+// own result; a page or a screen maps it to its message with `Command.map` or `Command.match`.
 
 /** Counts the view and puts the page first among recent pages. */
 export class ViewPage extends Command.Service<ViewPage>()("doc-workspace/ViewPage", {
@@ -30,4 +38,155 @@ export class ClearChat extends Command.Service<ClearChat>()("doc-workspace/Clear
 	optimistic: () => [GetChat.patch({}, () => [])],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.clearChat))
+}
+
+const patchDetail = (detail: PageDetail, patch: PagePatch): PageDetail => {
+	const { icon: _icon, cover: _cover, ...rest } = detail.page
+	const icon = patch.icon === undefined ? detail.page.icon : patch.icon
+	const cover = patch.cover === undefined ? detail.page.cover : patch.cover
+	return {
+		...detail,
+		page: {
+			...rest,
+			...(patch.title === undefined ? {} : { title: patch.title }),
+			...(patch.blocks === undefined ? {} : { blocks: patch.blocks }),
+			...(icon == null ? {} : { icon }),
+			...(cover == null ? {} : { cover }),
+		},
+	}
+}
+const patchThreads = (change: (thread: CommentThread) => CommentThread) => (detail: PageDetail): PageDetail =>
+	({ ...detail, threads: detail.threads.map(change) })
+
+/** Saves a change to the page's header or body. Queued, so every keystroke lands in order. */
+export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPage", {
+	args: { id: Schema.String, patch: PagePatch },
+	mode: "queue",
+	// other pages' "Linked from" read this page's links, and search reads its words
+	invalidates: () => [PagesTag],
+	optimistic: ({ id, patch }) => [
+		GetPage.patch({ id }, (detail) => patchDetail(detail, patch)),
+		...(patch.title === undefined && patch.icon === undefined ? [] : [GetWorkspace.patchAll((w) => ({
+			...w,
+			pages: w.pages.map((p): TreePage => {
+				if (p.id !== id) return p
+				const { icon: _, ...rest } = p
+				const icon = patch.icon === undefined ? p.icon : patch.icon
+				return { ...rest, ...(patch.title === undefined ? {} : { title: patch.title }), ...(icon == null ? {} : { icon }) }
+			}),
+		}))]),
+	],
+}) {
+	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
+}
+
+/** Verifies the page until a time, with no end (null), or removes its verification (`remove`). */
+export class VerifyPage extends Command.Service<VerifyPage>()("doc-workspace/VerifyPage", {
+	args: { page: Schema.String, until: Schema.NullOr(Schema.String), remove: Schema.Boolean, at: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag, TreeTag],
+	optimistic: ({ page, until, remove, at }) => [
+		GetPage.patch({ id: page }, (detail) => {
+			const { verification: _, ...rest } = detail.page
+			return { ...detail, page: remove ? rest : { ...rest, owner: detail.page.owner ?? me.id, verification: { by: me.id, at, until } } }
+		}),
+		GetWorkspace.patchAll((w) => {
+			const info = w.info[page]
+			if (info === undefined) return w
+			const { verification: _, ...rest } = info
+			return { ...w, info: { ...w.info, [page]: remove ? rest : { ...rest, owner: info.owner ?? me.id, verification: { by: me.id, at, until } } } }
+		}),
+	],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, until, remove }) => Effect.ignore(docs.verifyPage(page, remove ? undefined : until))))
+}
+
+export class EditComment extends Command.Service<EditComment>()("doc-workspace/EditComment", {
+	args: { page: Schema.String, comment: Schema.String, body: Schema.String },
+	mode: "queue",
+	optimistic: ({ page, comment, body }) => [GetPage.patch({ id: page }, patchThreads((t) => ({ ...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body } : c)) })))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ comment, body }) => docs.editComment(comment, body)))
+}
+
+export class DeleteComment extends Command.Service<DeleteComment>()("doc-workspace/DeleteComment", {
+	args: { page: Schema.String, comment: Schema.String },
+	mode: "queue",
+	optimistic: ({ page, comment }) => [GetPage.patch({ id: page }, patchThreads((t) => ({ ...t, comments: t.comments.filter((c) => c.id !== comment) })))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ comment }) => docs.deleteComment(comment)))
+}
+
+export class ResolveThread extends Command.Service<ResolveThread>()("doc-workspace/ResolveThread", {
+	args: { page: Schema.String, thread: Schema.String, resolved: Schema.Boolean },
+	mode: "queue",
+	optimistic: ({ page, thread, resolved }) => [GetPage.patch({ id: page }, (detail) => ({
+		...patchThreads((t) => (t.id === thread ? { ...t, resolved } : t))(detail),
+		anchors: detail.anchors.map((a) => (a.id === thread ? { ...a, resolved } : a)),
+	}))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ thread, resolved }) => docs.resolveThread(thread, resolved)))
+}
+
+/** Makes an empty page at the top of a section or inside another; answers its id. */
+export class CreatePage extends Command.Service<CreatePage>()("doc-workspace/CreatePage", {
+	args: { parent: Schema.NullOr(Schema.String), section: PageSection },
+	success: Schema.String,
+	invalidates: () => [TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => (place) => Effect.map(docs.createPage(place), (page) => page.id)))
+}
+
+/** Moves a page and its subpages to the trash; answers the page to show instead. */
+export class TrashPage extends Command.Service<TrashPage>()("doc-workspace/TrashPage", {
+	args: { page: Schema.String },
+	success: Schema.NullOr(Schema.String),
+	invalidates: () => [TreeTag, TrashTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.trashPage(page).pipe(Effect.orElseSucceed(() => null))))
+}
+
+/** Brings a page back from the trash; answers its id. */
+export class RestorePage extends Command.Service<RestorePage>()("doc-workspace/RestorePage", {
+	args: { page: Schema.String },
+	success: Schema.String,
+	invalidates: () => [TrashTag, TreeTag],
+	optimistic: ({ page }) => [ListTrash.patchAll((trash) => trash.filter((t) => t.page.id !== page))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.restorePage(page).pipe(Effect.orElseSucceed(() => page))))
+}
+
+/** Posts a comment on a thread, or a new one on the page; answers the thread. */
+export class PostComment extends Command.Service<PostComment>()("doc-workspace/PostComment", {
+	args: { comment: NewComment },
+	success: Schema.String,
+	mode: "queue",
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ comment }) => docs.postComment(comment)))
+}
+
+/** Asks the workspace; answers the new turn's id. */
+export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/AskQuestion", {
+	args: { question: Schema.String, scope: AskScope, again: Schema.optional(Schema.String) },
+	success: Schema.String,
+	mode: "queue",
+	invalidates: () => [ChatTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => Effect.map(docs.ask(input), (turn) => turn.id)))
+}
+
+/** Today's note, made the first time; answers its id. */
+export class OpenDailyNote extends Command.Service<OpenDailyNote>()("doc-workspace/OpenDailyNote", {
+	args: { section: PageSection },
+	success: Schema.String,
+	invalidates: () => [TreeTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ section }) => Effect.gen(function* () {
+		const date = new Date(yield* sampleClock)
+		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+		const title = formatTime(date, { locale: "en" }, { weekday: "long", month: "long", day: "numeric" })
+		return yield* docs.dailyNote({ day, title, section })
+	})))
 }

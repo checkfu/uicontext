@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -16,10 +16,10 @@ import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
-import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { RestorePage } from "../../writes.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -31,18 +31,6 @@ export const TrashPageMessage = UiSchema.TaggedEnum({
 	SucceededRestorePage: { page: Schema.String },
 	ClickedRetry: {},
 })
-
-export class RestorePage extends Command.Service<RestorePage>()("doc-workspace/RestorePage", {
-	args: { page: Schema.String },
-	success: TrashPageMessage,
-	invalidates: () => [TrashTag, TreeTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) =>
-		docs.restorePage(page).pipe(Effect.match({
-			onSuccess: (restored) => TrashPageMessage.SucceededRestorePage({ page: restored }),
-			onFailure: () => TrashPageMessage.SucceededRestorePage({ page }),
-		}))))
-}
 
 export class DeletePageForever extends Command.Service<DeletePageForever>()("doc-workspace/DeletePageForever", {
 	args: { page: Schema.String },
@@ -87,7 +75,7 @@ export const TrashPageNoDeps = Html.component({
 	init: () => ({}),
 	subscriptions: ($) => [TrashAgent($)],
 	update: {
-		RequestedRestore: ($, { page }) => $.run(RestorePage.make({ page }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedRestore: ($, { page }) => $.run(RestorePage.make({ page }).pipe(Command.map((restored) => TrashPageMessage.SucceededRestorePage({ page: restored })), Command.afterRefetch("3 seconds"))),
 		SucceededRestorePage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id: page } })).pipe(Command.asNoop)),
 		RequestedDeleteForever: ($, { page }) => $.run(DeletePageForever.make({ page })),
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),

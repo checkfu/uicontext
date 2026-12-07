@@ -19,7 +19,7 @@ import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { pageTreeLabels } from "../../locale/en/pageTree.ts"
 import { AskPanel } from "./components/AskPanel.ts"
-import { CreatePage, PagesSidebar, PagesSidebarMessage } from "./components/PagesSidebar.ts"
+import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
 import { company, homePage, me } from "./domain/Doc.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
@@ -33,6 +33,7 @@ import { DocWorkspaceRoute, homeHref, inboxHref, pageHref, SIDEBAR, todayHref, t
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { labels, localeSource } from "../../Locale.ts"
+import { CreatePage } from "./writes.ts"
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
 // Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
@@ -203,7 +204,7 @@ export const DocWorkspaceNoDeps = Html.component({
 		RequestedAskQuestion: ($, { question }) => $.evolve({ askOpen: $.model.route._tag !== "Ask", ask: { question, n: $.model.ask.n + 1 } }),
 		RequestedCloseAsk: ($) => $.evolve({ askOpen: false }),
 		ClickedNewPage: ($, place) => $.run(CreatePage.make(place).pipe(
-			Command.map((message) => DocWorkspaceMessage.CreatedPage({ id: PagesSidebarMessage.is("SucceededCreatePage")(message) ? message.id : null })),
+			Command.map((id) => DocWorkspaceMessage.CreatedPage({ id })),
 		)),
 		CreatedPage: ($, { id }) => (id === null ? $.model : $.run(push(DocWorkspaceRoute.Page({ params: { id } })))),
 	},

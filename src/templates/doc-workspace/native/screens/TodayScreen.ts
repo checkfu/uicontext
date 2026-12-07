@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { OpenDailyNote } from "../commands.ts"
+import { OpenDailyNote } from "../../writes.ts"
 
 // `/today`: asks for today's note, made the first time, and replaces itself with it, so Back skips
 // this stop.
