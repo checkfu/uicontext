@@ -1322,6 +1322,7 @@ export const FilePageNoDeps = Html.component({
 						threads: m.draftPin !== null ? [] : activeThread !== undefined ? [activeThread] : pageThreads.filter((t) => t.resolved !== true),
 						me: { id: file.me.id, name: file.me.name, kind: file.me.kind },
 						mentionables: file.collaborators.map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+						can: ["comment", "resolve"],
 						newThread: m.draftPin !== null,
 						empty: "No open comments. Press C and click the canvas to add one.",
 						outcomes: m.outcomes,

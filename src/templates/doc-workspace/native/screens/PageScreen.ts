@@ -305,7 +305,7 @@ export const PageScreen = Native.component({
 				children: [
 					Comments(h, {
 						key: `comments:${id}`,
-						props: { label: `Comments on ${page.title || "Untitled"}`, threads, me, mentionables: people, now, outcomes: model.outcomes, empty: "No comments yet." },
+						props: { label: `Comments on ${page.title || "Untitled"}`, threads, me, mentionables: people, can: ["comment", "resolve"], now, outcomes: model.outcomes, empty: "No comments yet." },
 						onEmit: {
 							RequestedPost: ({ request, thread, body }) => PageMessage.RequestedPost({ request, thread, body }),
 							RequestedEdit: ({ request, comment, body }) => PageMessage.RequestedEditComment({ request, comment, body }),

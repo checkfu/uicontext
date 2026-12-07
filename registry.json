@@ -60866,6 +60866,31 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/Channel.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Channel.core.ts"
+        },
+        {
+          "path": "src/Comments.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Comments.core.ts"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -60884,6 +60909,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -60911,9 +60941,24 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -60946,19 +60991,29 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/descriptionList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
         },
         {
-          "path": "src/locale/en/formControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
-        },
-        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -60986,9 +61041,19 @@
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
         },
         {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Comments.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -61016,6 +61081,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Reactions.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -61029,11 +61099,6 @@
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
-        },
-        {
-          "path": "src/native/TextField.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",

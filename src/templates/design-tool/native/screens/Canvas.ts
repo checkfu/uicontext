@@ -3,26 +3,28 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Option, Schema } from "effect"
+import { CommentsEvents } from "../../../../Comments.core.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { AsyncResult } from "effect/reactivity"
 import { Camera, fitBounds, stepZoom, toScreen, zoomAt, zoomLabel } from "../../../../canvas/Camera.ts"
 import type { Box } from "../../../../canvas/Geometry.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { Button } from "../../../../native/Button.ts"
+import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Drawing, Icon, Shape } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
-import { TextField } from "../../../../native/TextField.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { since } from "../../../shared/clock.ts"
 import { type DesignFile, layerFacts, layerKind, PinnedThread, resolveTokens } from "../../domain/Design.ts"
 import { GetFile } from "../../queries/GetFile.ts"
 import { SaveThread } from "../commands.ts"
 
 // A page of the file on a phone: a viewer, not an editor. Drag to pan, zoom with the buttons, tap a
 // layer to select it. Inspect reads its properties, Layers lists the page's layers, and Comments
-// reads the threads on the layer and adds one. The design itself changes only in the browser.
+// holds the layer's threads: reply, start one, edit, delete or resolve, and @ a collaborator. The
+// design itself changes only in the browser.
 
 const Sheets = Schema.Literals(["none", "layers", "inspect", "comments"])
 
@@ -37,10 +39,10 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	Picked: { id: Schema.String, camera: Camera },
 	Opened: { sheet: Sheets },
 	ClosedSheet: {},
-	Drafted: { text: Schema.String },
-	Sent: { thread: PinnedThread },
-	Saved: {},
-	Failed: { reason: Schema.String },
+	/** a thread the comments changed: a post, an edit, a delete or a resolve */
+	Saving: { request: Schema.String, thread: PinnedThread },
+	Saved: { request: Schema.String },
+	Failed: { request: Schema.String, reason: Schema.String },
 })
 
 const CanvasProps = Schema.Struct({ file: Schema.String, page: Schema.String, node: Schema.NullOr(Schema.String), now: Schema.String })
@@ -53,10 +55,7 @@ const CanvasModel = Schema.Struct({
 	size: Schema.Struct({ w: Schema.Number, h: Schema.Number }),
 	selected: Schema.NullOr(Schema.String),
 	sheet: Sheets,
-	draft: Schema.String,
-	sending: Schema.Boolean,
-	error: Schema.NullOr(Schema.String),
-	sent: Schema.Number,
+	outcomes: Schema.Array(Outcome),
 })
 
 // before the canvas is measured, and off a device
@@ -87,14 +86,6 @@ const styles = themed((t) => ({
 	rowKind: { ...t.type.meta, color: t.color.faint },
 	section: { gap: t.space.sm, paddingBottom: t.space.lg },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
-	thread: { gap: t.space.sm, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	about: { ...t.type.meta, color: t.color.faint },
-	comment: { gap: t.space.xxs },
-	who: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg },
-	when: { ...t.type.meta, fontWeight: t.weight.regular, color: t.color.faint },
-	body: { ...t.type.body, color: t.color.fg },
-	empty: { ...t.type.body, color: t.color.muted, paddingVertical: t.space.md },
-	error: { ...t.type.body, color: t.color.danger },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
@@ -243,7 +234,7 @@ export const CanvasScreen = Native.component({
 	reads: { theme: themeSource },
 	queries: { file: { query: GetFile, args: ({ props }) => ({ id: props.file }) } },
 }).make({
-	init: ($) => ({ camera: null, start: null, size: fallback, selected: $.props.node, sheet: "none", draft: "", sending: false, error: null, sent: 0 }),
+	init: ($) => ({ camera: null, start: null, size: fallback, selected: $.props.node, sheet: "none", outcomes: [] }),
 	update: {
 		Resized: ($, { w, h }) => (w > 0 && h > 0 && (w !== $.model.size.w || h !== $.model.size.h) ? $.evolve({ size: { w, h } }) : $.model),
 		StartedPan: ($, { camera }) => $.evolve({ start: camera, camera }),
@@ -252,18 +243,17 @@ export const CanvasScreen = Native.component({
 		Moved: ($, { camera }) => $.evolve({ camera }),
 		Selected: ($, { id }) => $.evolve({ selected: id }),
 		Picked: ($, { id, camera }) => $.evolve({ selected: id, camera, sheet: "none" }),
-		Opened: ($, { sheet }) => $.evolve({ sheet, error: null }),
+		Opened: ($, { sheet }) => $.evolve({ sheet }),
 		ClosedSheet: ($) => $.evolve({ sheet: "none" }),
-		Drafted: ($, { text }) => $.evolve({ draft: text, error: null }),
-		Sent: ($, { thread }) =>
-			$.evolve({ sending: true, error: null, sent: (n) => n + 1 }).run(
+		Saving: ($, { request, thread }) =>
+			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(
 				SaveThread.make({ file: $.props.file, thread }).pipe(Command.match({
-					onSuccess: () => CanvasMessage.Saved(),
-					onFailure: (e) => CanvasMessage.Failed({ reason: e._tag === "FileNotFound" ? "This file no longer exists." : "Couldn't send. Check your connection and try again." }),
+					onSuccess: () => CanvasMessage.Saved({ request }),
+					onFailure: (e) => CanvasMessage.Failed({ request, reason: e._tag === "FileNotFound" ? "This file no longer exists." : "Couldn't save. Check your connection and try again." }),
 				})),
 			),
-		Saved: ($) => $.evolve({ sending: false, draft: "" }),
-		Failed: ($, { reason }) => $.evolve({ sending: false, error: reason }),
+		Saved: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
+		Failed: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 	},
 	view: (h, model) => {
 		const t = themeOf(h)
@@ -378,28 +368,39 @@ export const CanvasScreen = Native.component({
 		})
 
 		// the selected layer's threads, or the page's when nothing is selected
-		const about = selected === undefined ? threads : threads.filter((th) => th.shape === selected.id)
-		const nameOf = (id: string | null) => (id === null ? page.name : (index.byId.get(id)?.name ?? page.name))
-		const draft = model.draft.trim()
-		const reply = about[0]
+		const about = (selected === undefined ? threads : threads.filter((th) => th.shape === selected.id)).filter((th) => th.comments.length > 0)
 		const me = { id: file.me.id, name: file.me.name, kind: file.me.kind }
-		const comment = { id: `c-${Date.parse(h.props.now)}-${model.sent}`, actor: me, body: draft, at: h.props.now, mine: true }
 		const box = selected === undefined ? null : boundsOf(index, selected)
-		const nextThread: PinnedThread = reply !== undefined
-			? { ...reply, comments: [...reply.comments, comment] }
-			: { id: `t-${Date.parse(h.props.now)}-${model.sent}`, page: page.id, x: box === null ? pageBox.x + pageBox.w / 2 : box.x + box.w, y: box === null ? pageBox.y : box.y, shape: selected?.id ?? null, comments: [comment] }
-		const commentsSheet = [
-			...(about.length === 0 ? [h.text.key("none").style(s.empty).children(selected === undefined ? "No comments on this page." : "No comments on this layer.")] : about.map((thread) =>
-				h.view.key(thread.id).style(s.thread).children(
-					h.text.style(s.about).children(nameOf(thread.shape)),
-					...thread.comments.map((c) =>
-						h.view.key(c.id).style(s.comment).children(
-							h.text.style(s.who).children(c.actor.name, h.text.style(s.when).children(`  ${since(c.at, h.props.now)}`)),
-							h.text.style(s.body).prop("selectable", true).children(c.body),
-						)),
-				))),
-			model.error === null ? null : h.text.key("error").style(s.error).prop("accessibilityLiveRegion", "polite").children(model.error),
-		]
+		const holding = (comment: string) => file.threads.find((t) => t.comments.some((c) => c.id === comment))
+		const saving = (request: string, thread: PinnedThread | undefined) => (thread === undefined ? undefined : CanvasMessage.Saving({ request, thread }))
+		// each change the comments ask for becomes the thread to save
+		const commented = (event: CommentsEvents) => {
+			switch (event._tag) {
+				case "RequestedPost": {
+					const comment = { id: `c-${event.request}`, actor: me, body: event.body, at: h.props.now, mine: true }
+					if (event.thread === null) {
+						// a new thread pins to the selected layer's corner, or the top of the page
+						return saving(event.request, { id: `t-${event.request}`, page: page.id, x: box === null ? pageBox.x + pageBox.w / 2 : box.x + box.w, y: box === null ? pageBox.y : box.y, shape: selected?.id ?? null, comments: [comment] })
+					}
+					const thread = file.threads.find((t) => t.id === event.thread)
+					return saving(event.request, thread === undefined ? undefined : { ...thread, comments: [...thread.comments, comment] })
+				}
+				case "RequestedEdit": {
+					const thread = holding(event.comment)
+					return saving(event.request, thread === undefined ? undefined : { ...thread, comments: thread.comments.map((c) => (c.id === event.comment ? { ...c, body: event.body, edited: true } : c)) })
+				}
+				case "RequestedDelete": {
+					const thread = holding(event.comment)
+					return saving(event.request, thread === undefined ? undefined : { ...thread, comments: thread.comments.filter((c) => c.id !== event.comment) })
+				}
+				case "RequestedResolve": {
+					const thread = file.threads.find((t) => t.id === event.thread)
+					return saving(`resolve:${event.thread}`, thread === undefined ? undefined : { ...thread, resolved: event.resolved })
+				}
+				default:
+					return undefined
+			}
+		}
 
 		return h.view.style(s.screen).children(
 			canvas,
@@ -427,11 +428,23 @@ export const CanvasScreen = Native.component({
 				title: "Comments",
 				description: selected === undefined ? page.name : selected.name,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
-				children: h.scroll.children(...commentsSheet),
-				footer: [
-					TextField(h, { key: "comment", label: reply === undefined ? "Comment" : "Reply", value: model.draft, placeholder: reply === undefined ? "Add a comment" : "Reply", multiline: true, onChange: (text) => CanvasMessage.Drafted({ text }), testID: "comment-field" }),
-					Button(h, { label: "Send", tone: "primary", busy: model.sending, disabled: draft === "", onPress: CanvasMessage.Sent({ thread: nextThread }), testID: "send-comment" }),
-				],
+				children: h.scroll.keyboardShouldPersistTaps("handled").children(
+					Comments(h, {
+						key: `comments:${selected?.id ?? page.id}`,
+						props: {
+							label: `Comments on ${selected?.name ?? page.name}`,
+							threads: about,
+							me,
+							mentionables: file.collaborators.filter((c) => c.id !== me.id).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+							// reactions aren't kept on a design's threads
+							can: ["comment", "resolve"],
+							outcomes: model.outcomes,
+							now: h.props.now,
+							empty: selected === undefined ? "No comments on this page." : "No comments on this layer.",
+						},
+						onEmit: commented,
+					}),
+				),
 			}),
 		)
 	},

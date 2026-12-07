@@ -87,7 +87,7 @@ describe("design tool on a phone", () => {
 			{ routes: DesignRoute },
 		))
 
-	it("reads a layer's comments and replies", () =>
+	it("reads a layer's comments and replies, mentioning a collaborator", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
@@ -96,9 +96,11 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("button", { name: "Comment by Tom Okafor: Copy approved ✓" }), "press", press)
 				yield* play.fire(role("button", { name: /^Comments \d/u }), "press", press)
 				yield* play.expect(Locator.text("Copy approved ✓")).toExist()
-				yield* play.fire(Locator.testId("comment-field"), "input", { value: "Shipping this copy." })
-				yield* play.fire(Locator.testId("send-comment"), "press", press)
-				yield* play.expect(Locator.text("Shipping this copy.")).toExist()
+				yield* play.fire(Locator.testId("comment-box-t-copy"), "input", { value: "@Pri" })
+				yield* play.fire(role("button", { name: "Priya Iyer" }), "press", press)
+				yield* play.fire(Locator.testId("comment-box-t-copy"), "input", { value: "@Priya Iyer shipping this copy." })
+				yield* play.fire(Locator.testId("post-t-copy"), "press", press)
+				yield* play.expect(Locator.text("@Priya Iyer shipping this copy.")).toExist()
 			}),
 			{ routes: DesignRoute },
 		))
