@@ -11,6 +11,17 @@ import { StatusBadge, type StatusBadgeOptions } from "../../src/native/StatusBad
 import { mix, themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { SeparatorOptions as WebSeparatorOptions } from "../../src/Separator.ts"
 import type { StatusBadge as WebStatusBadge } from "../../src/StatusBadge.ts"
+import type { SkeletonGroupOptions as WebSkeletonGroupOptions, SkeletonListOptions as WebSkeletonListOptions, SkeletonOptions as WebSkeletonOptions } from "../../src/Skeleton.ts"
+import type { ProgressOptions as WebProgressOptions } from "../../src/Progress.ts"
+import type { MeterBreakdownOptions as WebMeterBreakdownOptions, MeterOptions as WebMeterOptions } from "../../src/Meter.ts"
+import type { CalloutOptions as WebCalloutOptions } from "../../src/Callout.ts"
+import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States.ts"
+import { Button } from "../../src/native/Button.ts"
+import { Callout, type CalloutOptions } from "../../src/native/Callout.ts"
+import { EmptyState, type EmptyStateOptions } from "../../src/native/EmptyState.ts"
+import { Meter, MeterBreakdown, type MeterBreakdownOptions, type MeterOptions } from "../../src/native/Meter.ts"
+import { Progress, type ProgressOptions } from "../../src/native/Progress.ts"
+import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type SkeletonListOptions, type SkeletonOptions } from "../../src/native/Skeleton.ts"
 import { role, styleOf } from "./native.ts"
 
 // Feedback and display pieces on a phone: what each says to a screen reader and that it draws in the
@@ -26,6 +37,15 @@ parity<Covers<BadgeOptions, Omit<WebBadgeOptions, "style">>>(true)
 parity<Covers<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
 parity<Covers<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
 parity<Covers<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
+// a skeleton's size is StyleX on the web; native takes `width` and `height`
+parity<Covers<SkeletonOptions, Omit<WebSkeletonOptions, "style">>>(true)
+parity<Covers<SkeletonGroupOptions, Omit<WebSkeletonGroupOptions, "style">>>(true)
+parity<Covers<SkeletonListOptions, Omit<WebSkeletonListOptions, "style">>>(true)
+parity<Covers<ProgressOptions, Omit<WebProgressOptions, "style">>>(true)
+parity<Covers<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
+parity<Covers<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
+parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
+parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 
@@ -38,6 +58,19 @@ const draws = {
 	count: (h: Native.H<never>) => CountBadge(h, { count: 120, noun: "notification", testID: "count" }),
 	zero: (h: Native.H<never>) => CountBadge(h, { count: 0, testID: "count" }),
 	dot: (h: Native.H<never>) => CountOverlay(h, { dot: true, label: "New activity", testID: "count" }, h.text.children("Bell")),
+	skeleton: (h: Native.H<never>) =>
+		SkeletonGroup(h, { label: "Loading issues", testID: "group" }).children(Skeleton(h, { shape: "circle" }), Skeleton(h, { text: "base", lines: 3, testID: "lines" })),
+	skeletonList: (h: Native.H<never>) => SkeletonList(h, { label: "Loading members", shape: "rows", count: 4, testID: "group" }),
+	progress: (h: Native.H<never>) => Progress(h, { label: "Uploading", value: 62, tone: "success", testID: "bar" }),
+	unknown: (h: Native.H<never>) => Progress(h, { label: "Uploading", value: null, testID: "bar" }),
+	meter: (h: Native.H<never>) => Meter(h, { label: "Disk", value: 480, max: 500, valueText: "480 of 500 GB", advice: "Delete old recordings.", testID: "meter" }),
+	battery: (h: Native.H<never>) => Meter(h, { label: "Battery", value: 50, low: true, testID: "meter" }),
+	breakdown: (h: Native.H<never>) =>
+		MeterBreakdown(h, { label: "Storage", max: 50, unit: "GB", parts: [{ label: "Videos", value: 22 }, { label: "Photos", value: 8.5 }], testID: "meter" }),
+	callout: (h: Native.H<never>) => Callout(h, { tone: "danger", title: "Payment failed", href: "/billing", linkLabel: "Update payment", testID: "callout" }, "The card was declined."),
+	note: (h: Native.H<never>) => Callout(h, {}, "Only admins can change this."),
+	empty: (h: Native.H<never>) =>
+		EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", headingLevel: 2, actions: Button(h, { label: "Connect an app" }) }),
 } as const
 
 const Harness = Native.component({
@@ -91,5 +124,61 @@ describe("native feedback pieces", () => {
 		const dot = Scene.start(Harness, { draw: "dot" })
 		expect(styleOf(dot.get(Locator.testId("count"))).accessibilityLabel).toBe("New activity")
 		expect(styleOf(dot.get(Locator.testId("count"))).position).toBe("absolute")
+	})
+
+	it("Skeleton: one busy stop named by what's loading; its shapes are hidden and the last line stops short", () => {
+		const s = Scene.start(Harness, { draw: "skeleton" })
+		const group = styleOf(s.get(Locator.testId("group")))
+		expect(group.accessibilityLabel).toBe("Loading issues")
+		expect(group.accessibilityState).toEqual({ busy: true })
+		const lines = s.get(Locator.testId("lines"))
+		expect(styleOf(lines).importantForAccessibility).toBe("no-hide-descendants")
+		expect(lines.children?.length).toBe(3)
+		expect(styleOf(lines.children!.at(-1) as never).width).toBe("62%")
+		const list = Scene.start(Harness, { draw: "skeletonList" })
+		expect(list.get(Locator.testId("group")).children?.length).toBe(4)
+	})
+
+	it("Progress: a progress bar that reads its label and value, filled to the value; unknown has no value", () => {
+		const s = Scene.start(Harness, { draw: "progress" })
+		const bar = styleOf(s.get(role("progressbar", { name: "Uploading" })))
+		expect(bar.accessibilityValue).toEqual({ min: 0, max: 100, now: 62, text: "62%" })
+		s.expect(Locator.text("62%")).toExist()
+		const unknown = Scene.start(Harness, { draw: "unknown" })
+		expect(styleOf(unknown.get(role("progressbar"))).accessibilityValue).toEqual({})
+		expect(styleOf(unknown.get(role("progressbar"))).accessibilityState).toEqual({ busy: true })
+		unknown.expect(Locator.text("62%")).toBeAbsent()
+	})
+
+	it("Meter: turns red near full and says so; with low, warns as it falls", () => {
+		const s = Scene.start(Harness, { draw: "meter" })
+		const meter = styleOf(s.get(role("meter", { name: "Disk" })))
+		expect(meter.accessibilityValue).toEqual({ min: 0, max: 500, now: 480, text: "480 of 500 GB, almost full" })
+		s.expect(Locator.text("Almost full. Delete old recordings.")).toExist()
+		const battery = Scene.start(Harness, { draw: "battery" })
+		expect(styleOf(battery.get(role("meter"))).accessibilityValue).toMatchObject({ text: "50%" })
+		const parts = Scene.start(Harness, { draw: "breakdown" })
+		const split = styleOf(parts.get(role("meter", { name: "Storage" })))
+		expect(split.accessibilityValue).toMatchObject({ text: "30.5 of 50 GB" })
+		expect(split.accessibilityHint).toBe("Videos 22 GB, Photos 8.5 GB, Free 19.5 GB")
+	})
+
+	it("Callout: a danger callout is an alert with a link; a neutral one is a quiet status", () => {
+		const s = Scene.start(Harness, { draw: "callout" })
+		const alert = s.get(role("alert"))
+		expect(styleOf(alert).accessibilityLiveRegion).toBe("assertive")
+		expect(styleOf(alert).borderColor).toBe(mix(light.color.danger, light.color.line, 0.35))
+		s.expect(Locator.text("Payment failed")).toExist().expect(Locator.text("The card was declined.")).toExist()
+		s.expect(role("link", { name: "Update payment" })).toExist()
+		const note = Scene.start(Harness, { draw: "note" })
+		note.expect(role("status")).toExist().expect(role("alert")).toBeAbsent()
+	})
+
+	it("EmptyState: a heading, why, and the one thing to do; the icon is not read", () => {
+		const s = Scene.start(Harness, { draw: "empty" })
+		s.expect(role("heading", { name: "No connectors yet" })).toExist()
+		s.expect(Locator.text("Connected apps show here.")).toExist()
+		s.expect(role("button", { name: "Connect an app" })).toExist()
+		expect(styleOf(s.get(Locator.text("∅"))).importantForAccessibility).toBe("no")
 	})
 })

@@ -1,0 +1,60 @@
+import type * as Native from "@effect/ui-native/Native"
+import type { View } from "effect/ui"
+import { themed, themeOf } from "./Theme.ts"
+
+// Empty State on a phone: what a screen shows when there's nothing here yet: what isn't here, why,
+// and the one thing to do about it.
+//
+//   EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", actions: Button(h, { label: "Connect an app", onPress: Msg.Connect() }) })
+
+export interface EmptyStateOptions<C> {
+	/** what isn't here, plainly: "No connectors yet" */
+	readonly title: string
+	/** why, or what will appear here: "Connected apps show here. Agents use only the ones you connect." */
+	readonly hint?: string
+	/** one character or symbol, decorative */
+	readonly icon?: string
+	/** the one thing to do about it: usually a single Button */
+	readonly actions?: C
+	/** the title's heading level, when the empty state stands for a whole screen or section; plain text by default */
+	readonly headingLevel?: 2 | 3
+	/** `compact` inside a list or a panel; `comfortable`, for a screen or section, by default */
+	readonly density?: "comfortable" | "compact"
+	/** @deprecated Use `headingLevel`. */
+	readonly heading?: "h2" | "h3" | "p"
+	/** @deprecated Use `density`. */
+	readonly variant?: "page" | "compact"
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+const styles = themed((t) => ({
+	root: { alignItems: "center", justifyContent: "center", gap: t.space.sm, paddingVertical: t.space.xxl, paddingHorizontal: t.space.xl },
+	compact: { flexGrow: 1, gap: t.space.xs, paddingHorizontal: t.space.xxl },
+	icon: { fontSize: t.font.xl, lineHeight: t.font.xl, color: t.color.faint },
+	title: { ...t.type.section, fontSize: t.font.lg, color: t.color.fg, textAlign: "center" },
+	compactTitle: { ...t.type.cardTitle, fontSize: t.font.base },
+	hint: { ...t.type.body, maxWidth: t.density.prose / 2, color: t.color.muted, textAlign: "center" },
+	compactHint: { fontSize: t.font.sm },
+	actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: t.space.md, marginTop: t.space.sm },
+} as const))
+
+/** A purposeful empty state: what isn't here, why, and what to do. */
+export const EmptyState = <M, C extends View.Children<M> = never>(h: Native.H<M>, options: EmptyStateOptions<C>) => {
+	const s = styles(themeOf(h))
+	const heading = options.headingLevel !== undefined || options.heading === "h2" || options.heading === "h3"
+	const compact = (options.density ?? (options.variant === "compact" ? "compact" : "comfortable")) === "compact"
+	return h.view
+		.style({ ...s.root, ...(compact ? s.compact : {}) })
+		.prop("testID", options.testID)
+		.children(
+			options.icon !== undefined &&
+				h.text.style(s.icon).prop("importantForAccessibility", "no").prop("accessibilityElementsHidden", true).children(options.icon),
+			h.text
+				.style({ ...s.title, ...(compact ? s.compactTitle : {}) })
+				.prop("role", heading ? "heading" : undefined)
+				.children(options.title),
+			options.hint !== undefined && h.text.style({ ...s.hint, ...(compact ? s.compactHint : {}) }).children(options.hint),
+			options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+		)
+}

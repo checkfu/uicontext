@@ -74,6 +74,11 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "TagInputProps",
 		skips: { native: { name: "a phone has no form to submit the tags in" } },
 	},
+	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
+	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
+	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
+	alert: { title: "Alert", views: { native: ["src/native/Callout.ts"] } },
+	"empty-state": { title: "Empty State", views: { native: ["src/native/EmptyState.ts"] } },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
