@@ -150,4 +150,4 @@ const wait = stylex.create({
 })
 
 /** A part of the page still loading, or failed to: `h.p.attrs(waitAttrs()).children("Loading…")`. */
-export const waitAttrs = (code = false) => ({ role: "status", "data-preview-wait": "", ...sx(wait.root, code && wait.code) })
+export const waitAttrs = (code = false) => ({ role: "status" as const, "data-preview-wait": "", ...sx(wait.root, code && wait.code) })

@@ -7,6 +7,7 @@ import { highlight, highlightShell } from "./Highlight.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { color } from "../../src/tokens.stylex.ts"
+import { pill } from "./controls.ts"
 
 // A code block for the docs: highlighted, numbered when it's a whole file, a copy button in its
 // corner, and folded behind "Expand" when it's long.
@@ -69,11 +70,11 @@ export const CodeBlock = Html.component({
 			CodeLines(h, { lines, lang, numbers: numbered, label, style: [styles.code, folded && styles.folded] }),
 			folded
 				? h.div.attrs({ "data-copy-skip": "", ...sx(styles.fold) }).children(
-					h.button.attrs({ type: "button", class: "pill-button", "aria-label": `Expand ${label}` }).on("click", Message.ClickedExpand()).children("Expand"),
+					h.button.attrs({ type: "button", "aria-label": `Expand ${label}`, ...sx(pill.root) }).on("click", Message.ClickedExpand()).children("Expand"),
 				)
 				: long
 				? h.div.attrs({ "data-copy-skip": "", ...sx(styles.unfold) }).children(
-					h.button.attrs({ type: "button", class: "pill-button", "aria-label": `Collapse ${label}` }).on("click", Message.ClickedCollapse()).children("Collapse"),
+					h.button.attrs({ type: "button", "aria-label": `Collapse ${label}`, ...sx(pill.root) }).on("click", Message.ClickedCollapse()).children("Collapse"),
 				)
 				: null,
 		)

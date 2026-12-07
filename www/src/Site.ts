@@ -23,6 +23,7 @@ import { only } from "../../src/Emit.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
 import { waitAttrs } from "./stage.ts"
+import { pill } from "./controls.ts"
 import { whenAppearance } from "./appearance.ts"
 import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
 
@@ -568,9 +569,9 @@ const SiteNoDeps = Html.component({
 				h.p.attr("class", "not-found-code").children("404"),
 				h.h1.children("Page not found"),
 				h.p.children("The page you’re looking for moved or never existed."),
-				h.div.attr("class", "inline-links").children(
-					h.a.attrs({ href: componentIndex, class: "pill-link pill-link--primary" }).children("Browse components"),
-					h.a.attrs({ href: "/", class: "pill-link" }).children("Home"),
+				h.div.attrs(sx(pill.row)).children(
+					h.a.attrs({ href: componentIndex, ...sx(pill.root, pill.primary) }).children("Browse components"),
+					h.a.attrs({ href: "/", ...sx(pill.root) }).children("Home"),
 				),
 			)
 		}

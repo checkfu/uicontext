@@ -1,4 +1,6 @@
 import type { Html } from "effect/ui/html"
+import { sx } from "../../src/Sx.ts"
+import type { Style } from "../../src/Sx.ts"
 
 const paths = {
 	arrow: "M5 12h14m-6-6 6 6-6 6",
@@ -30,9 +32,10 @@ const paths = {
 	sparkle: "M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8",
 } as const
 
-export const Icon = <M>(h: Html.H<M>, name: keyof typeof paths, size = 16) =>
+export const Icon = <M>(h: Html.H<M>, name: keyof typeof paths, size = 16, style?: Style) =>
 	h.svg.attrs({
 		viewBox: "0 0 24 24", width: String(size), height: String(size), fill: "none",
 		stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round",
 		"stroke-linejoin": "round", "aria-hidden": "true",
+		...(style === undefined ? {} : sx(style)),
 	}).children(h.path.attr("d", paths[name]))

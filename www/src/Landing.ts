@@ -12,6 +12,9 @@ import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { nestAppHeadings } from "./landing/headings.ts"
 import { AppIcon } from "./landing/icons.ts"
 import { templateRoot } from "./templateRoots.ts"
+import { sx } from "../../src/Sx.ts"
+import { pill } from "./controls.ts"
+import { withClass } from "./prose.ts"
 
 // The home page is the apps. A short hero, then one app live in a window with a tab per flagship,
 // then every app as a live card. The server renders all of them, so the page reads complete at first
@@ -172,7 +175,7 @@ export const Landing = Html.component({
 						h.code.attr("translate", "no").children(h.span.attr("class", "hero-install-prompt").children("$"), install),
 						CopyIcon(h, { key: "hero", props: { value: install, label: "Copy the install command" } }),
 					),
-					h.a.attrs({ href: "/docs", class: "pill-link pill-link--primary" }).children("Get started", Icon(h, "arrow", 15)),
+					h.a.attrs({ href: "/docs", ...withClass(sx(pill.root, pill.primary), "pill-link") }).children("Get started", Icon(h, "arrow", 15)),
 				),
 			),
 			h.section.attrs({ class: "stage", "aria-label": "Live apps" }).children(

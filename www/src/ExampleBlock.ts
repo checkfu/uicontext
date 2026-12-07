@@ -13,6 +13,7 @@ import { DataToggle, Directed, DirectionToggle, PreviewDirection } from "./Theme
 import { sx } from "../../src/Sx.ts"
 import { codeTab, example as frame, stage, waitAttrs } from "./stage.ts"
 import { stageMarker } from "./site.stylex.ts"
+import { lineTabs } from "./controls.ts"
 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
 // any of the registry's themes, and the example's source with the sample data it imports. The
@@ -75,7 +76,7 @@ export const ExampleBlock = Html.component({
 		return h.div.attrs({ "data-example-name": name, ...sx(frame.root) }).children(
 			// the page's top example sits under the page title; the others under their own
 			h.div.attrs(sx(frame.bar, !tools && frame.barBelowTitle)).children(
-				h.div.attrs({ class: "line-tabs", role: "tablist", "aria-label": `${example.title} example` }).onMount(TrackIndicator({})).children(
+				h.div.attrs({ role: "tablist", "aria-label": `${example.title} example`, ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(
 					// the page's top example also shows the piece's native view, when the build drew it
 					Tab.literals.filter((option) => option !== "phone" || (tools && hasPhone(slug))).map((option) =>
 						h.button.key(option).attrs({
@@ -85,6 +86,7 @@ export const ExampleBlock = Html.component({
 							"aria-selected": `${option === tab}`,
 							"aria-controls": panelId(option),
 							tabindex: option === tab ? "0" : "-1",
+							...sx(lineTabs.tab),
 						}).on("click", Message.ClickedTab({ tab: option })).children(tabLabels[option]),
 					),
 				),

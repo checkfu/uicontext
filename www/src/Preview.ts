@@ -13,6 +13,7 @@ import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.t
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
 import { example as frame, stage, waitAttrs } from "./stage.ts"
 import { stageMarker } from "./site.stylex.ts"
+import { lineTabs } from "./controls.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PickedDirection: { direction: PreviewDirection },
@@ -126,13 +127,13 @@ export const Preview = Html.component({
 		const onPhone = phoned && phone
 		const stageAttrs = sx(stage.root, stage.top, section && stage.section, stageMarker)
 		const tab = (option: boolean, label: string) =>
-			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}` }).on("click", Message.PickedPhone({ phone: option })).children(label)
+			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}`, ...sx(lineTabs.tab) }).on("click", Message.PickedPhone({ phone: option })).children(label)
 		return h.div.attrs(sx(frame.root)).children(
 			h.div.attrs(sx(frame.bar)).children(
 				phoned
-					? h.div.attrs({ class: "line-tabs", role: "group", "aria-label": "Show on", "data-copy-skip": "" }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Phone"))
-					: h.div.attrs({ class: "line-tabs", "data-indicator": "ready", "data-copy-skip": "" }).children(
-						h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
+					? h.div.attrs({ role: "group", "aria-label": "Show on", "data-copy-skip": "", ...sx(lineTabs.row) }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Phone"))
+					: h.div.attrs({ "data-copy-skip": "", ...sx(lineTabs.row) }).children(
+						h.span.attrs({ "aria-current": "true", ...sx(lineTabs.tab, lineTabs.current) }).children("Preview"),
 					),
 				h.div.attrs(sx(frame.tools)).children(
 					DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),

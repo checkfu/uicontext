@@ -135,159 +135,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); border: 0; }
 
-/* ---- Buttons and links --------------------------------------------------------------------------- */
-
-.inline-links { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
-.pill-link, .site-action, .pill-button {
-	min-height: 2.25rem;
-	display: inline-flex;
-	gap: .45rem;
-	align-items: center;
-	justify-content: center;
-	padding-inline: 1rem;
-	border: 1px solid var(--line);
-	border-radius: 999px;
-	background: var(--surface);
-	color: var(--ink);
-	font: 500 .875rem/1 var(--sans);
-	text-decoration: none;
-	white-space: nowrap;
-	cursor: pointer;
-	transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), scale var(--fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) { .pill-link:hover, .site-action:hover, .pill-button:hover { background: var(--hover); border-color: var(--strong-line); } }
-.pill-link--primary, .site-action--primary { background: var(--ink); border-color: var(--ink); color: var(--page); }
-@media (hover: hover) and (pointer: fine) { .pill-link--primary:hover, .site-action--primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); border-color: transparent; } }
-.pill-link--lg { min-height: 2.75rem; padding-inline: 1.375rem; font-size: .9375rem; }
-.site-action--secondary { background: var(--surface); }
-.pill-link:active, .site-action:active, .pill-button:active, .icon-button:active,
-.copy-icon:active, .seg-tabs > button:active, .line-tabs > button:active { scale: var(--press); }
-
-.icon-button {
-	display: inline-grid;
-	place-items: center;
-	width: 2rem;
-	height: 2rem;
-	border: 1px solid var(--line);
-	border-radius: .5rem;
-	background: var(--surface);
-	color: var(--text);
-	text-decoration: none;
-	transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), scale var(--fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) { a.icon-button:hover { background: var(--hover); color: var(--ink); border-color: var(--strong-line); } }
-.icon-button[aria-disabled="true"] { color: var(--faint); opacity: .55; }
-
-/* The copy button: an icon that turns into a check. */
-.copy-icon {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: .4rem;
-	min-width: 2rem;
-	height: 2rem;
-	padding: 0;
-	border: 0;
-	border-radius: .5rem;
-	background: transparent;
-	color: var(--muted);
-	font: 500 .8125rem/1 var(--sans);
-	cursor: pointer;
-	transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), scale var(--fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) { .copy-icon:hover { background: var(--hover); color: var(--ink); } }
-.copy-icon--text { height: 2rem; padding-inline: .625rem; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
-@media (hover: hover) and (pointer: fine) { .copy-icon--text:hover { border-color: var(--strong-line); } }
-.copy-icon-glyphs { position: relative; display: grid; width: 15px; height: 15px; }
-.copy-icon-glyphs > svg { grid-area: 1 / 1; transition: opacity 160ms var(--ease-out), scale 200ms var(--ease-out); }
-.copy-icon-glyphs > svg:last-child { opacity: 0; scale: .6; stroke-width: 2.2; }
-.copy-icon[data-state="copied"] { color: var(--ink); }
-.copy-icon[data-state="copied"] .copy-icon-glyphs > svg:first-child { opacity: 0; scale: .6; }
-.copy-icon[data-state="copied"] .copy-icon-glyphs > svg:last-child { opacity: 1; scale: 1; }
-
-/* ---- Tabs: an underline row and a segmented control, both with a sliding indicator --------------- */
-
-.line-tabs { position: relative; display: flex; align-items: stretch; gap: 1.25rem; }
-.line-tabs > button, .line-tab {
-	position: relative;
-	padding: .625rem 0;
-	border: 0;
-	background: none;
-	color: var(--muted);
-	font: 500 .875rem/1.25rem var(--sans);
-	cursor: pointer;
-	transition: color var(--fast) var(--ease), scale var(--fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) { .line-tabs > button:hover { color: var(--ink); } }
-.line-tabs > [aria-selected="true"], .line-tabs > [aria-pressed="true"], .line-tab[aria-current] { color: var(--ink); }
-.line-tab[aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px 0; height: 2px; border-radius: 2px; background: var(--ink); }
-.line-tabs::after {
-	content: "";
-	position: absolute;
-	left: 0;
-	bottom: -1px;
-	height: 2px;
-	width: var(--indicator-width, 0);
-	translate: var(--indicator-x, 0) 0;
-	border-radius: 2px;
-	background: var(--ink);
-	opacity: 0;
-}
-.line-tabs[data-indicator]::after { opacity: 1; }
-.line-tabs[data-indicator="ready"]::after { transition: translate var(--move) var(--ease-in-out), width var(--move) var(--ease-in-out); }
-
-.seg-tabs {
-	position: relative;
-	isolation: isolate;
-	display: inline-flex;
-	align-items: center;
-	gap: .125rem;
-	max-width: 100%;
-	padding: .1875rem;
-	border: 1px solid var(--line);
-	border-radius: .625rem;
-	background: var(--raised);
-}
-.seg-tabs > button {
-	position: relative;
-	padding: .3125rem .75rem;
-	border: 0;
-	border-radius: .4375rem;
-	background: none;
-	color: var(--muted);
-	font: 500 .8125rem/1.125rem var(--sans);
-	white-space: nowrap;
-	cursor: pointer;
-	transition: color var(--fast) var(--ease), scale var(--fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) { .seg-tabs > button:hover { color: var(--ink); } }
-.seg-tabs > [aria-pressed="true"], .seg-tabs > [aria-selected="true"] { color: var(--ink); }
-.seg-tabs::before {
-	content: "";
-	position: absolute;
-	z-index: -1;
-	top: .1875rem;
-	bottom: .1875rem;
-	left: 0;
-	width: var(--indicator-width, 0);
-	translate: var(--indicator-x, 0) 0;
-	border-radius: .4375rem;
-	background: var(--surface);
-	box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .06);
-	opacity: 0;
-}
-.seg-tabs[data-indicator]::before { opacity: 1; }
-.seg-tabs[data-indicator="ready"]::before { transition: translate var(--move) var(--ease-in-out), width var(--move) var(--ease-in-out); }
-/* without the measured indicator (before hydration), the pressed tab draws its own */
-.seg-tabs:not([data-indicator]) > [aria-pressed="true"], .seg-tabs:not([data-indicator]) > [aria-selected="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.seg-tabs--plain { padding: 0; border: 0; background: none; }
-.seg-tabs--plain::before { top: 0; bottom: 0; background: var(--hover); box-shadow: none; }
-:root[data-appearance="dark"] .seg-tabs--plain::before { background: rgb(255 255 255 / .08); }
-.seg-tabs--plain > button { padding: .3125rem .625rem; font-family: var(--mono); font-size: .8125rem; font-weight: 400; }
-.seg-tabs--scroll { overflow-x: auto; scrollbar-width: none; }
-.seg-tabs--scroll::-webkit-scrollbar { display: none; }
-
 /* ---- Doc pages --------------------------------------------------------------------------------- */
 
 .doc-heading { display: grid; gap: .75rem; }
@@ -299,8 +146,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 /* a block's or template's actions sit just after its title, its install command at the far end */
 .block-detail-heading .doc-title-row, .blocks-intro .doc-title-row { justify-content: start; }
 /* without anchor positioning, the menu opens at the top end of the window rather than its middle */
-/* a copy button with words is a full touch target */
-@media (pointer: coarse) { .copy-icon--text { height: 2.75rem; } }
 /* Site rules stop at the doc chrome: direct children or site classes only, never descendant element
    selectors, so nothing here reaches into a component preview (unlayered site CSS beats StyleX). */
 .token-pill { padding: .125rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 500; line-height: 1.5; }
@@ -399,7 +244,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .stage-title strong { flex-shrink: 0; color: var(--ink); font-weight: 600; }
 .stage-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .stage-actions { display: flex; flex-shrink: 0; align-items: center; gap: .25rem; }
-.stage-action, .stage-actions .copy-icon--text {
+.stage-action {
 	display: inline-flex; align-items: center; gap: .375rem; height: 2rem; padding-inline: .625rem; border: 1px solid transparent; border-radius: .5rem;
 	background: transparent; color: var(--text); font: 500 .8125rem/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer;
 	user-select: none; -webkit-user-select: none; touch-action: manipulation;
@@ -407,7 +252,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 .stage-action:active { scale: var(--press); }
 .stage-action--primary { border-color: var(--line); background: var(--surface); color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .stage-action:hover, .stage-actions .copy-icon--text:hover { background: var(--hover); color: var(--ink); } }
+@media (hover: hover) and (pointer: fine) { .stage-action:hover { background: var(--hover); color: var(--ink); } }
 .stage-count { min-width: 1.25rem; padding: .125rem .3125rem; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: .6875rem; font-variant-numeric: tabular-nums; text-align: center; }
 /* the line about the app gives way on a narrow window */
 @container (max-width: 44rem) { .stage-title span { display: none; } }
@@ -462,7 +307,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 /* a fingertip gets 44px targets */
 @media (pointer: coarse) {
-	.stage-tab, .stage-action, .stage-actions .copy-icon--text { height: 2.75rem; }
+	.stage-tab, .stage-action { height: 2.75rem; }
 	.hero-actions .pill-link { min-height: 2.75rem; }
 	.hero-install .copy-icon { min-width: 2.75rem; height: 2.75rem; }
 }

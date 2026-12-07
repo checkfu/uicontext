@@ -7,6 +7,8 @@ import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 import { whenAppearance } from "./appearance.ts"
 import { sx } from "../../src/Sx.ts"
+import { pill } from "./controls.ts"
+import { withClass } from "./prose.ts"
 
 export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof typeof blocks>)
 export type BlockSlug = typeof BlockSlug.Type
@@ -67,9 +69,10 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 				h.div.attr("class", "doc-title-row").children(h.h1.children("Blocks"), PageActions(h, blocksHref)),
 				h.p.children("Start a product from a complete app, or drop a single screen into yours."),
 			),
-			h.div.attr("class", "inline-links").children(
-				h.a.attrs({ class: "site-action site-action--secondary", href: "/docs/installation" }).children("Setup guide", Icon(h, "arrow", 15)),
-				h.a.attrs({ class: "site-action blocks-screen-jump", href: "#individual-screens" }).children("Individual screens", Icon(h, "arrow", 15)),
+			h.div.attrs(sx(pill.row)).children(
+				h.a.attrs({ href: "/docs/installation", ...sx(pill.root) }).children("Setup guide", Icon(h, "arrow", 15)),
+				// the class: shown on a phone only
+				h.a.attrs({ href: "#individual-screens", ...withClass(sx(pill.root), "blocks-screen-jump") }).children("Individual screens", Icon(h, "arrow", 15)),
 			),
 		),
 		group("starters", "App templates", starters, true, "Whole apps with routes, sample data and agent tools. Swap in your backend and delete what you don’t need."),
