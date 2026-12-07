@@ -130,6 +130,7 @@ import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
 import { PublicLink } from "../../src/native/PublicLink.ts"
+import { Share } from "../../src/native/Share.ts"
 
 // What each piece's Phone preview shows: a small screen that draws it, as the browser's preview does.
 // scripts/phones.ts mounts it on TestHost in Node, inside a ThemeProvider, and draws the tree.
@@ -1071,6 +1072,23 @@ export const demos: Readonly<Record<string, Demo>> = {
 		PersonaAvatar(h, { persona: { shape: "circle", color: "pink" }, size: "sm" }),
 		PersonaAvatar(h, { persona: { shape: "blob", color: "brown" }, size: "xs" }),
 	)),
+	sharing: padded((h) => Share(h, {
+		props: {
+			objectName: "Q3 plan",
+			roles: [{ value: "view", label: "Can view" }, { value: "comment", label: "Can comment" }, { value: "edit", label: "Can edit" }, { value: "full", label: "Full access" }],
+			entries: [
+				{ id: "ana", name: "Ana Ruiz", detail: "ana@acme.app", kind: "person", role: "full", lockedReason: "Owner", you: true },
+				{ id: "kofi", name: "Kofi Mensah", detail: "kofi@acme.app", kind: "person", role: "edit" },
+				{ id: "design", name: "Design team", detail: "8 people", kind: "group", role: "comment", source: "From Product" },
+			],
+			candidates: [{ id: "mei", name: "Mei Tanaka", detail: "mei@acme.app", kind: "person" }],
+			inviteEmails: true,
+			defaultRole: "edit",
+			general: { value: "restricted", options: [{ value: "restricted", label: "Only people with access" }, { value: "workspace", label: "Everyone at Acme", description: "Anyone in the workspace can find and open it." }], role: "view" },
+			link: "https://acme.app/p/q3-plan",
+			can: ["manage"],
+		},
+	})),
 	"public-link": padded((h) => PublicLink(h, {
 		props: { id: "weekly-sales", url: "https://example.com/p/weekly-sales-7f3k", title: "Weekly sales", can: ["share"] },
 	})),

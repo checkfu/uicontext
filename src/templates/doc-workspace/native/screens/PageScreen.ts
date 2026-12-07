@@ -13,19 +13,21 @@ import { only } from "../../../../Emit.ts"
 import { Editor } from "../../../../native/Editor.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
+import { Share } from "../../../../native/Share.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
-import { me, nameOf, people, verificationLabel, verificationState } from "../../domain/Doc.ts"
+import { teamspaceOf } from "../../domain/Brain.ts"
+import { generalAccess, me, nameOf, pageLink, people, roles, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
-import { AddRecord, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -53,6 +55,10 @@ const PageMessage = UiSchema.TaggedEnum({
 	ClosedDraft: {},
 	PressedComments: {},
 	PressedMore: {},
+	PressedShare: {},
+	RequestedShareRole: { id: Schema.String, role: Schema.String },
+	RequestedShareRemove: { id: Schema.String },
+	RequestedShareGeneral: { value: Schema.String },
 	ClosedSheet: {},
 	RequestedPost: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
@@ -80,7 +86,7 @@ const PageModel = Schema.Struct({
 	editing: Schema.Boolean,
 	open: Schema.Array(Schema.String),
 	draft: Schema.NullOr(Draft),
-	sheet: Schema.NullOr(Schema.Literals(["comments", "more"])),
+	sheet: Schema.NullOr(Schema.Literals(["comments", "more", "share"])),
 	outcomes: Schema.Array(Outcome),
 	seq: Schema.Number,
 })
@@ -160,6 +166,10 @@ export const PageScreen = Native.component({
 		EditedBlocks: ($, { blocks }) => $.run(EditPage.make({ id: $.props.id, patch: { blocks } })),
 		PressedComments: ($) => $.evolve({ sheet: "comments" }),
 		PressedMore: ($) => $.evolve({ sheet: "more" }),
+		PressedShare: ($) => $.evolve({ sheet: "share" }),
+		RequestedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
+		RequestedShareRemove: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),
+		RequestedShareGeneral: ($, { value }) => $.run(ChangeSharing.make({ page: $.props.id, general: value })),
 		ClosedSheet: ($) => $.evolve({ sheet: null }),
 		RequestedPost: ($, { request, thread, body }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(
@@ -193,7 +203,7 @@ export const PageScreen = Native.component({
 				QueryView(h, result, { label: "Loading the page", fill: true, retry: PageMessage.PressedRetry(), copy: { PageNotFound: { sentence: "This page is gone.", nextStep: "It may be in the trash." } }, ready: () => null }),
 			)
 		}
-		const { page, collections, threads, linkedFrom, editedAt } = result.value
+		const { page, collections, threads, linkedFrom, editedAt, sharing } = result.value
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const tree = workspace?.pages ?? []
 		const byId = new Map(tree.map((p) => [p.id, p]))
@@ -260,6 +270,7 @@ export const PageScreen = Native.component({
 						Button(h, { label: favorite ? "Starred" : "Star", size: "sm", emphasis: favorite ? "soft" : "outline", icon: Icon(h, "star", { size: 14, color: favorite ? theme.color.warning : theme.color.muted }), onPress: PageMessage.PressedFavorite({ favorite: !favorite }) }),
 						Button(h, { label: open.length > 0 ? `Comments ${open.length}` : "Comments", size: "sm", icon: Icon(h, "chat", 14), onPress: PageMessage.PressedComments(), testID: "page-comments" }),
 						editButton,
+						Button(h, { label: "Share", size: "sm", icon: Icon(h, "people", 14), onPress: PageMessage.PressedShare(), testID: "page-share" }),
 						Button(h, { label: "More", size: "sm", iconOnly: true, emphasis: "ghost", icon: Icon(h, "more", 16), onPress: PageMessage.PressedMore() }),
 					),
 				),
@@ -319,6 +330,25 @@ export const PageScreen = Native.component({
 						},
 					}),
 				],
+			}),
+			Share(h, {
+				key: `share:${id}`,
+				props: {
+					objectName: page.title || "Untitled",
+					roles,
+					entries: sharing.entries,
+					can: ["manage"],
+					layout: "dialog",
+					open: model.sheet === "share",
+					link: pageLink(page.id),
+					general: generalAccess(sharing.general, workspace === null ? undefined : teamspaceOf({ tree: workspace.pages, teamspaces: workspace.teamspaces }, page.id)?.name),
+				},
+				onEmit: only({
+					RequestedRole: ({ id, role }) => PageMessage.RequestedShareRole({ id, role }),
+					RequestedRemove: ({ id }) => PageMessage.RequestedShareRemove({ id }),
+					RequestedGeneral: ({ value }) => PageMessage.RequestedShareGeneral({ value }),
+					RequestedClose: () => PageMessage.ClosedSheet(),
+				}),
 			}),
 			Sheet(h, {
 				key: "more",

@@ -421,3 +421,13 @@ export const accessOptions: ReadonlyArray<{ readonly value: TeamspaceAccess; rea
 	{ value: "closed", label: "Closed", description: "Anyone can see it; members add people" },
 	{ value: "private", label: "Private", description: "Only members know it exists" },
 ]
+
+/** A page's general access as the share sheet offers it: only the people invited, or the whole company. */
+export const generalAccess = (value: string, teamspace: string | undefined) => ({
+	value,
+	role: "comment",
+	options: [
+		{ value: "restricted", label: "Only people invited", description: "Only the people above can open it" },
+		{ value: "workspace", label: `Everyone at ${company}`, description: teamspace === undefined ? "Anyone in the workspace can comment" : `Anyone in the workspace can comment; ${teamspace} members follow the teamspace’s role` },
+	],
+})

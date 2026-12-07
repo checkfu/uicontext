@@ -24,7 +24,7 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, inboxHref, pageHref, pageRoute, teamspaceHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AddRecord, AskQuestion, ClearChat, CreatePage, EditCollection, EditRecord, DeleteComment, EditComment, EditPage, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
+import { AddRecord, AskQuestion, ChangeSharing, ClearChat, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
@@ -247,7 +247,7 @@ const services = Layer.mergeAll(
 	GetWorkspace.layer, GetPage.layer, GetDatabase.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
 	ViewPage.layer, EditPage.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
-	EditCollection.layer, AddRecord.layer, EditRecord.layer,
+	EditCollection.layer, AddRecord.layer, EditRecord.layer, ChangeSharing.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

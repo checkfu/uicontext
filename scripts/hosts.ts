@@ -320,6 +320,21 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			agentId: "agents reach the browser's memory; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship",
 		} },
 	},
+	sharing: {
+		title: "Sharing",
+		core: "src/Share.core.ts",
+		views: { native: ["src/native/Share.ts"] },
+		props: "ShareProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's sharing; a phone has no WebMCP",
+				maxRole: "the core's roleProblem reads it, and the phone offers only the roles it allows",
+				keepOne: "the core's removeProblem and changeProblem read it",
+				candidates: "the core's suggestionsFor reads it",
+				can: "the core's canManage reads it",
+			},
+		},
+	},
 	"public-link": { title: "Public Link", core: "src/PublicLink.core.ts", views: { native: ["src/native/PublicLink.ts"] }, props: "PublicLinkProps" },
 	question: { title: "Question", core: "src/Ask.core.ts", views: { native: ["src/native/Ask.ts"] }, props: "AskProps" },
 	delegation: { title: "Delegation", core: "src/Delegation.core.ts", views: { native: ["src/native/Delegation.ts"] }, props: "DelegationProps" },

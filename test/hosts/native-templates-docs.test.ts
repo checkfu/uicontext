@@ -275,6 +275,25 @@ describe("doc workspace on a phone", () => {
 			{ routes: DocWorkspaceRoute },
 		))
 
+	it("shares a page from a sheet, and asks before opening it to everyone", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/p-spec")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.fire(Locator.testId("page-share"), "press", press)
+				yield* play.expect(Locator.text("People with access")).toExist()
+				// narrowing needs no confirm
+				yield* play.fire(Locator.testId("share-general-restricted"), "press", press)
+				yield* play.expect(Locator.testId("share-roles-general")).toBeAbsent()
+				yield* play.fire(Locator.testId("share-general-workspace"), "press", press)
+				yield* play.expect(Locator.text("Share more widely")).toExist()
+				yield* play.fire(Locator.testId("share-widen"), "press", press)
+				// wider access offers its role
+				yield* play.expect(Locator.testId("share-roles-general")).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("switches a page's database to another view, opens it on its own screen, and filters it there", () =>
 		run(
 			Effect.gen(function* () {

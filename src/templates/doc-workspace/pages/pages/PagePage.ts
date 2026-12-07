@@ -34,13 +34,13 @@ import { WikiIndex } from "../../components/WikiIndex.ts"
 import { pathOf, teamspaceOf } from "../../domain/Brain.ts"
 import {
 	accessOptions,
-	company,
 	homePage,
 	me,
 	nameOf,
 	NewComment,
 	type PageDetail,
 	pageFields,
+	generalAccess,
 	pageLink,
 	PagePatch,
 	PagesTag,
@@ -60,7 +60,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { AddRecord, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, ChangeSharing, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -241,26 +241,6 @@ export class AddDatabase extends Command.Service<AddDatabase>()("doc-workspace/A
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, block }) => Effect.ignore(docs.addDatabase(page, block))))
 }
 
-export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspace/ChangeSharing", {
-	args: {
-		page: Schema.String,
-		role: Schema.optional(Schema.Struct({ id: Schema.String, role: Schema.String })),
-		remove: Schema.optional(Schema.String),
-		general: Schema.optional(Schema.String),
-	},
-	mode: "queue",
-	optimistic: ({ role, remove, general }) => [GetPage.patchAll((detail) => ({
-		...detail,
-		sharing: {
-			general: general ?? detail.sharing.general,
-			entries: detail.sharing.entries.filter((e) => e.id !== remove).map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
-		},
-	}))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ role, remove, general }) => docs.changeSharing({
-		...(role === undefined ? {} : { role }), ...(remove === undefined ? {} : { remove }), ...(general === undefined ? {} : { general }),
-	})))
-}
 
 export class SetOwner extends Command.Service<SetOwner>()("doc-workspace/SetOwner", {
 	args: { page: Schema.String, owner: Schema.String },
@@ -812,14 +792,7 @@ export const PagePageNoDeps = Html.component({
 					layout: "dialog",
 					open: model.sharing,
 					link: pageLink(page.id),
-					general: {
-						value: sharing.general,
-						role: "comment",
-						options: [
-							{ value: "restricted", label: "Only people invited", description: "Only the people above can open it" },
-							{ value: "workspace", label: `Everyone at ${company}`, description: inTeamspace === undefined ? "Anyone in the workspace can comment" : `Anyone in the workspace can comment; ${inTeamspace.name} members follow the teamspace’s role` },
-						],
-					},
+					general: generalAccess(sharing.general, inTeamspace?.name),
 				},
 				onEmit: only({
 					RequestedRole: ({ id, role }) => PagePageMessage.ChangedShareRole({ id, role }),

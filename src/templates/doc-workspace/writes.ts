@@ -234,3 +234,25 @@ export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/Edi
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, item, key, value }) => docs.editRecord(collection, item, key, value)))
 }
+
+/** Changes who has a page: a role, a removal, or general access. */
+export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspace/ChangeSharing", {
+	args: {
+		page: Schema.String,
+		role: Schema.optional(Schema.Struct({ id: Schema.String, role: Schema.String })),
+		remove: Schema.optional(Schema.String),
+		general: Schema.optional(Schema.String),
+	},
+	mode: "queue",
+	optimistic: ({ role, remove, general }) => [GetPage.patchAll((detail) => ({
+		...detail,
+		sharing: {
+			general: general ?? detail.sharing.general,
+			entries: detail.sharing.entries.filter((e) => e.id !== remove).map((e) => (role !== undefined && e.id === role.id ? { ...e, role: role.role } : e)),
+		},
+	}))],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ role, remove, general }) => docs.changeSharing({
+		...(role === undefined ? {} : { role }), ...(remove === undefined ? {} : { remove }), ...(general === undefined ? {} : { general }),
+	})))
+}
