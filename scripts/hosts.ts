@@ -268,6 +268,20 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "SearchProps",
 		skips: { native: { agentId: "agents reach the browser's search; a phone has no agent transport yet" } },
 	},
+	"view-toolbar": {
+		title: "View Toolbar",
+		core: "src/ViewToolbar.core.ts",
+		views: { native: ["src/native/ViewToolbar.ts"] },
+		props: "ViewToolbarProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's toolbar; a phone has no agent transport yet",
+				outcome: "a phone saves to the shown view; Save as new is the browser's for now",
+				can: "editing fields and sharing views are the browser's for now",
+				display: "a phone always gathers the layout, grouping, order and fields in one sheet",
+			},
+		},
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",

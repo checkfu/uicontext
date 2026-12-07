@@ -12,7 +12,6 @@ import {
 	FilterGroup,
 	FilterOperator,
 	Property,
-	type PropertyKind,
 	SavedView,
 	sameView,
 	Value,
@@ -21,7 +20,7 @@ import {
 	ViewLayout,
 	viewOf,
 } from "./domain/Record.ts"
-import { allows, Can } from "./domain/Permission.ts"
+import { allows } from "./domain/Permission.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
@@ -30,10 +29,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import {
 	choicesOf,
-	formatDate,
-	formatNumber,
 	kindGlyph,
-	optionOf,
 	ratingMax,
 	valueKind,
 } from "./Property.ts"
@@ -43,8 +39,44 @@ import { only } from "./Emit.ts"
 import { Rating } from "./Rating.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { filterLabels } from "./locale/en/filter.ts"
+import {
+	activeViewOf,
+	describeCondition,
+	describeFilter,
+	groupable,
+	groupingLayouts,
+	layoutGlyph,
+	layoutNames,
+	newCondition,
+	offeredLayouts,
+	operatorLabel,
+	operatorsFor,
+	sortable,
+	TITLE_FIELD,
+	toolbarUnsaved,
+	toolbarView,
+	valueText,
+	ViewToolbarEvents,
+	ViewToolbarProps,
+} from "./ViewToolbar.core.ts"
 
 const { t } = labels(filterLabels)
+
+export {
+	describeCondition,
+	describeFilter,
+	groupable,
+	layoutGlyph,
+	newCondition,
+	operatorLabel,
+	operatorsFor,
+	sortable,
+	toolbarUnsaved,
+	toolbarView,
+	ViewToolbarAction,
+	ViewToolbarEvents,
+	ViewToolbarProps,
+} from "./ViewToolbar.core.ts"
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
 const formatCount = (from: object, count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
@@ -71,105 +103,7 @@ export { Condition, emptyFilter, Filter, FilterGroup, FilterOperator, SavedView 
 // testing records against a filter lives in the domain, with no host
 export { allConditions, filterItems, incomplete, isEmptyFilter, matches }
 
-// --- operators and matching ----------------------------------------------------------------------
-
-const operators: Record<PropertyKind, ReadonlyArray<FilterOperator>> = {
-	text: ["contains", "notContains", "is", "isNot", "isEmpty", "isNotEmpty"],
-	url: ["contains", "notContains", "is", "isNot", "isEmpty", "isNotEmpty"],
-	number: ["is", "isNot", "gt", "lt", "gte", "lte", "isEmpty", "isNotEmpty"],
-	date: ["is", "before", "after", "isEmpty", "isNotEmpty"],
-	select: ["is", "isNot", "isEmpty", "isNotEmpty"],
-	person: ["is", "isNot", "isEmpty", "isNotEmpty"],
-	multiSelect: ["hasAny", "hasAll", "hasNone", "isEmpty", "isNotEmpty"],
-	checkbox: ["is"],
-	email: ["contains", "notContains", "is", "isNot", "isEmpty", "isNotEmpty"],
-	phone: ["contains", "notContains", "is", "isNot", "isEmpty", "isNotEmpty"],
-	rating: ["gte", "lte", "is", "isNot", "gt", "lt", "isEmpty", "isNotEmpty"],
-	attachment: ["isNotEmpty", "isEmpty", "contains", "notContains"],
-	relation: ["hasAny", "hasAll", "hasNone", "isEmpty", "isNotEmpty"],
-	// computed fields filter as their result kind
-	rollup: [],
-	formula: [],
-}
-
-/** The operators that make sense for a property's kind, the first being the default. */
-export const operatorsFor = (property: Property): ReadonlyArray<FilterOperator> => operators[valueKind(property)]
-
-const opLabels: Record<FilterOperator, string> = {
-	contains: "contains",
-	notContains: "doesn't contain",
-	is: "is",
-	isNot: "is not",
-	gt: ">",
-	lt: "<",
-	gte: "≥",
-	lte: "≤",
-	before: "is before",
-	after: "is after",
-	hasAny: "has any of",
-	hasAll: "has all of",
-	hasNone: "has none of",
-	isEmpty: "is empty",
-	isNotEmpty: "is not empty",
-}
-
-export const operatorLabel = (property: Property, op: FilterOperator) =>
-	(valueKind(property) === "select" || valueKind(property) === "person") && op === "is"
-		? "is any of"
-		: (valueKind(property) === "select" || valueKind(property) === "person") && op === "isNot"
-			? "is none of"
-			: opLabels[op]
-
-/** A new condition on a property, with its default operator and an empty value. */
-export const newCondition = (property: Property): Condition => ({
-	key: property.key,
-	op: operatorsFor(property)[0]!,
-	value:
-		valueKind(property) === "checkbox"
-			? true
-			: ["select", "person", "multiSelect", "relation"].includes(valueKind(property))
-				? []
-				: null,
-})
-
-const valueText = (property: Property, value: Value, locale: string | undefined): string => {
-	if (Array.isArray(value)) {
-		const labels = value.map((v) => optionOf(property, v)?.label ?? v)
-		return labels.length > 2 ? `${labels.length} choices` : labels.join(", ")
-	}
-	const kind = valueKind(property)
-	if (kind === "checkbox") return value === true ? "checked" : "unchecked"
-	if (kind === "date" && typeof value === "string") return formatDate(value, locale)
-	if (kind === "number" && typeof value === "number") return formatNumber(property, value, locale)
-	if (kind === "rating" && typeof value === "number") return `${value} ★`
-	return value === null ? "" : `“${String(value)}”`
-}
-
-/** A condition in words: "Status is any of Todo, In Progress". */
-export const describeCondition = (property: Property, condition: Condition, locale?: string) =>
-	[
-		property.label,
-		operatorLabel(property, condition.op),
-		takesValue(condition.op) && valueText(property, condition.value, locale),
-	]
-		.filter((part) => part !== false && part !== "")
-		.join(" ")
-
-/** A filter in words, one line per condition and one per group: "any of: Stage is any of Won; Amount ≥ 50000". */
-export const describeFilter = (properties: ReadonlyArray<Property>, filter: Filter, locale?: string): ReadonlyArray<string> => {
-	const words = (conditions: ReadonlyArray<Condition>) =>
-		conditions.flatMap((c) => {
-			const property = properties.find((p) => p.key === c.key)
-			return property === undefined ? [] : [describeCondition(property, c, locale)]
-		})
-	return [
-		...words(filter.conditions),
-		...(filter.groups ?? []).flatMap((g) => {
-			const inner = words(g.conditions)
-			return inner.length === 0 ? [] : [`${g.match === "any" ? "any" : "all"} of: ${inner.join("; ")}`]
-		}),
-	]
-}
+// --- operators and matching: in ViewToolbar.core.ts, with no host -----------------------------------
 
 const sameFilter = (a: Filter, b: Filter) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -1091,83 +1025,6 @@ export const FilterBar = Html.component({
 //     layouts: ["table", "board", "calendar"], count: { shown: 12, total: 48 }, can: ["editFields"] },
 //     onEmit: { RequestedView: ({ view }) => ..., RequestedSelectView: ({ view }) => ..., ... } })
 
-const layoutNames: Record<ViewLayout, string> = {
-	table: "Table",
-	list: "List",
-	board: "Board",
-	calendar: "Calendar",
-	gallery: "Gallery",
-	timeline: "Timeline",
-	form: "Form",
-}
-
-/** A short mark for each layout, as the layout switcher shows it. */
-export const layoutGlyph: Record<ViewLayout, string> = {
-	table: "▦",
-	list: "☰",
-	board: "▥",
-	calendar: "▣",
-	gallery: "◫",
-	timeline: "≡",
-	form: "✎",
-}
-
-/** Layouts that group their records: a list's sections, a board's columns, a grid's group rows. */
-const groupingLayouts: ReadonlyArray<ViewLayout> = ["table", "list", "board"]
-
-/** Fields a view can group by: one choice per record. */
-export const groupable = (field: Property) => ["select", "person", "checkbox", "relation"].includes(valueKind(field))
-
-/** Fields a view can sort by: all but files. */
-export const sortable = (field: Property) => valueKind(field) !== "attachment"
-
-const TITLE_FIELD: Property = { key: "title", label: "Title", kind: "text" }
-
-export const ViewToolbarAction = Schema.Literals(["editFields", "shareViews"])
-export type ViewToolbarAction = typeof ViewToolbarAction.Type
-
-export const ViewToolbarProps = Schema.Struct({
-	/** what the view shows, for accessible names: "Deals" */
-	label: Schema.String,
-	/** this toolbar's id for agents, unique on the page; `view:<label>` by default */
-	agentId: Schema.optional(Schema.String),
-	/** the fields the view can filter, sort, group and show */
-	fields: Schema.Array(Property),
-	/** the view as shown now; every change comes back as `RequestedView` */
-	view: ViewInput,
-	/** the saved views the switcher lists */
-	views: Schema.optional(Schema.Array(SavedView)),
-	/** the saved view being shown, by id; null when the view is unsaved */
-	active: Schema.optional(Schema.NullOr(Schema.String)),
-	/** the layouts the switcher offers, in order; every layout by default */
-	layouts: Schema.optional(Schema.Array(ViewLayout)),
-	/** how many records pass the filter, of how many; leave it out while they load, so it never reads "0" */
-	count: Schema.optional(Schema.Struct({
-		shown: Schema.Number,
-		total: Schema.Number,
-		/** what it counts, in the app's word: { one: "deal", other: "deals" }; records by default */
-		noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
-	})),
-	/** why saved views can't be changed here: "Views are locked" */
-	locked: Schema.optional(Schema.String),
-	/** Pass null before saving, then return the outcome for each new view request. */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-	/** the locale numbers and dates are formatted in; the browser's by default */
-	locale: Schema.optional(Schema.String),
-	/**
-	 * "editFields" offers New field and Edit field in the Fields menu; "shareViews" offers sharing a
-	 * saved view with everyone, and making a shared one private again
-	 */
-	can: Schema.optional(Can(["editFields", "shareViews"])),
-	/**
-	 * one Display button in place of the layout switch and the Sort, Group and Fields menus: a panel
-	 * with the layouts, grouping and sub-grouping, ordering, and the fields as toggles. The filter row
-	 * keeps to filters.
-	 */
-	display: Schema.optional(Schema.Boolean),
-})
-export type ViewToolbarProps = typeof ViewToolbarProps.Type
-
 export const ViewToolbarModel = Schema.Struct({
 	/** the Save as new popover is open */
 	naming: Schema.Boolean,
@@ -1238,45 +1095,6 @@ export const ViewToolbarMessage = UiSchema.TaggedEnum({
 	ClickedShareView: { view: Schema.String, shared: Schema.Boolean },
 })
 export type ViewToolbarMessage = typeof ViewToolbarMessage.Type
-
-export const ViewToolbarEvents = UiSchema.TaggedEnum({
-	/** the person changed the view (layout, filter, sort, grouping, fields); pass it back as `view` */
-	RequestedView: { view: View },
-	/** show this saved view */
-	RequestedSelectView: { view: Schema.String },
-	/** save `config` to the view (null: a new view named `label`) */
-	RequestedSaveView: {
-		view: Schema.NullOr(Schema.String),
-		label: Schema.String,
-		config: View,
-		/** Present for a new view when the app supplies `outcome`. */
-		request: Schema.optional(Schema.String),
-	},
-	/** delete this saved view */
-	RequestedDeleteView: { view: Schema.String },
-	/** give this saved view a new name; pass the renamed view back in `views` */
-	RequestedRenameView: { view: Schema.String, label: Schema.String },
-	/** share this saved view with everyone (true), or make it the person's own again (false) */
-	RequestedShareView: { view: Schema.String, shared: Schema.Boolean },
-	/** open the field editor on this field, or on a new one (null) */
-	RequestedEditField: { key: Schema.NullOr(Schema.String) },
-})
-export type ViewToolbarEvents = typeof ViewToolbarEvents.Type
-
-const offeredLayouts = (props: ViewToolbarProps): ReadonlyArray<ViewLayout> =>
-	props.layouts !== undefined && props.layouts.length > 0 ? props.layouts : ViewLayout.literals
-
-const activeViewOf = (props: ViewToolbarProps) => (props.views ?? []).find((v) => v.id === props.active)
-
-/** The whole view the toolbar shows: `view`, filled in, in the active view's layout when it names none. */
-export const toolbarView = (props: ViewToolbarProps): View =>
-	viewOf(props.view, activeViewOf(props)?.view.layout ?? offeredLayouts(props)[0] ?? "table")
-
-/** Whether the shown view differs from the active saved view: its unsaved changes. */
-export const toolbarUnsaved = (props: ViewToolbarProps): boolean => {
-	const active = activeViewOf(props)
-	return active !== undefined && !sameView(active.view, toolbarView(props))
-}
 
 const fieldIn = (props: ViewToolbarProps, key: string) =>
 	key === TITLE_FIELD.key ? TITLE_FIELD : props.fields.find((f) => f.key === key)

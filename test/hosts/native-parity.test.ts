@@ -76,7 +76,9 @@ describe("native parity", () => {
 				// a record's detail lists its fields, and says which can change, through its core's rules
 				fields: /\b(?:panelOf|propertyOf|lockedReason|layoutOf)\(props\b/u,
 				// a record list lays out its rows from the view and the columns
-				view: /\b(?:layoutOf|rowsOf|chipFields)\(props\b/u,
+				view: /\b(?:layoutOf|rowsOf|chipFields|toolbarView)\(props\b/u,
+				// a view toolbar reads its view and layouts through the core
+				layouts: /\bofferedLayouts\(props\b/u,
 				// a search lists recent searches before anything is typed
 				recent: /\brecentOf\(props\b/u,
 				// a calendar record's marks come from its core

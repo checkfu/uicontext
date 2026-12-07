@@ -1,0 +1,344 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { type Condition, FilterOperator, type Property, type Value, type View, ViewLayout } from "../domain/Record.ts"
+import { choicesOf, isEmptyFilter, takesValue, valueKind } from "../domain/RecordQuery.ts"
+import { labels, localeRead } from "../locale/labels.ts"
+import { localeSource } from "../locale/key.ts"
+import { filterLabels } from "../locale/en/filter.ts"
+import { themeSource } from "../theme/key.ts"
+import {
+	activeViewOf,
+	describeCondition,
+	groupable,
+	groupingLayouts,
+	layoutNames,
+	newCondition,
+	offeredLayouts,
+	operatorLabel,
+	operatorsFor,
+	sortable,
+	TITLE_FIELD,
+	toolbarUnsaved,
+	toolbarView,
+	ViewToolbarEvents,
+	ViewToolbarProps,
+} from "../ViewToolbar.core.ts"
+import { Button } from "./Button.ts"
+import { Chip } from "./Chip.ts"
+import { Icon } from "./Icon.ts"
+import { SegmentedControl } from "./SegmentedControl.ts"
+import { Sheet } from "./Sheet.ts"
+import { Switch } from "./Switch.ts"
+import { themed, themeOf } from "./Theme.ts"
+
+export { ViewToolbarEvents, ViewToolbarProps } from "../ViewToolbar.core.ts"
+
+const { t } = labels(filterLabels)
+
+// View Toolbar on a phone: the bar over a record view, as the browser's (../ViewToolbar.core.ts).
+// Saved views sit in a row of chips, with Reset and Save when the shown view has changed. Below,
+// Display opens a sheet with the layout, grouping, order and the fields shown; each condition of
+// the filter is a chip that opens its editor, and "+ Filter" adds one. Every change is
+// `RequestedView` with the whole next View, so the app passes it back as `view`.
+//
+//   ViewToolbar(h, { props: { label: "Deals", fields, view: model.view, views, active: model.active, count },
+//     onEmit: { RequestedView: ({ view }) => ..., RequestedSelectView: ({ view }) => ..., RequestedSaveView: ..., ... } })
+
+const Sheets = Schema.Literals(["display", "filter"])
+
+const ViewToolbarMessage = UiSchema.TaggedEnum({
+	PressedView: { view: Schema.String },
+	PressedSave: {},
+	PressedReset: {},
+	Opened: { sheet: Sheets, condition: Schema.optional(Schema.Number) },
+	Closed: {},
+	PickedLayout: { layout: ViewLayout },
+	PickedGroup: { key: Schema.NullOr(Schema.String) },
+	PickedSort: { key: Schema.NullOr(Schema.String) },
+	PickedDirection: { direction: Schema.Literals(["asc", "desc"]) },
+	ToggledField: { key: Schema.String, shown: Schema.Boolean },
+	/** a field picked for a new condition */
+	PickedFilterField: { key: Schema.String },
+	RemovedCondition: { index: Schema.Number },
+	PickedOperator: { op: FilterOperator },
+	ToggledChoice: { value: Schema.String },
+	TypedValue: { text: Schema.String },
+	ToggledChecked: { on: Schema.Boolean },
+})
+
+const ViewToolbarModel = Schema.Struct({
+	sheet: Schema.NullOr(Sheets),
+	/** the condition the filter sheet edits; null while it offers fields for a new one */
+	condition: Schema.NullOr(Schema.Number),
+})
+
+const styles = themed((t) => ({
+	root: { gap: t.space.xs, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	row: { flexGrow: 0 },
+	rowContent: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.lg },
+	count: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"], paddingStart: t.space.sm },
+	section: { gap: t.space.xs, paddingBottom: t.space.md },
+	heading: { ...t.type.meta, fontWeight: t.weight.semibold, color: t.color.muted, paddingTop: t.space.sm },
+	option: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.xs, borderRadius: t.corner.control, borderCurve: "continuous" },
+	pressed: { backgroundColor: t.color.hover },
+	optionLabel: { ...t.type.body, fontSize: t.font.lg, flex: 1, color: t.color.fg },
+	wrap: { flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
+	input: {
+		...t.type.body,
+		fontSize: t.font.lg,
+		lineHeight: undefined,
+		minHeight: t.density.control,
+		paddingHorizontal: t.space.md,
+		borderWidth: t.stroke.control,
+		borderColor: t.color.controlLine,
+		borderRadius: t.corner.control,
+		borderCurve: "continuous",
+		color: t.color.fg,
+		backgroundColor: t.color.panel,
+	},
+	note: { ...t.type.body, color: t.color.muted },
+} as const))
+
+const fieldOf = (fields: ReadonlyArray<Property>, key: string) => (key === TITLE_FIELD.key ? TITLE_FIELD : fields.find((f) => f.key === key))
+
+/** What a typed value means for the field: a number for numbers and ratings, else the text. */
+const typed = (field: Property, text: string): Value => {
+	if (text.trim() === "") return null
+	const kind = valueKind(field)
+	if (kind === "number" || kind === "rating") {
+		const n = Number(text)
+		return Number.isFinite(n) ? n : text
+	}
+	return text
+}
+
+export const ViewToolbar = Native.component({
+	name: "ViewToolbar",
+	props: ViewToolbarProps,
+	model: ViewToolbarModel,
+	message: ViewToolbarMessage,
+	events: ViewToolbarEvents,
+	reads: { locale: localeSource, theme: themeSource },
+}).make({
+	init: () => ({ sheet: null, condition: null }),
+	update: ($, message) => {
+		const props = $.props
+		const model = $.model
+		const view = toolbarView(props)
+		const active = activeViewOf(props)
+		const change = (next: View) => $.emit(ViewToolbarEvents.RequestedView({ view: next }))
+		const conditions = view.filter.conditions
+		const editing = model.condition === null ? undefined : conditions[model.condition]
+		const field = editing === undefined ? undefined : fieldOf(props.fields, editing.key)
+		const setCondition = (next: Condition) =>
+			model.condition === null ? $.model : change({ ...view, filter: { ...view.filter, conditions: conditions.map((c, i) => (i === model.condition ? next : c)) } })
+
+		return ViewToolbarMessage.match(message, {
+			PressedView: ({ view: id }) =>
+				id === props.active || !(props.views ?? []).some((v) => v.id === id) ? $.model : $.emit(ViewToolbarEvents.RequestedSelectView({ view: id })),
+			PressedSave: () =>
+				active === undefined || props.locked !== undefined ? $.model : $.emit(ViewToolbarEvents.RequestedSaveView({ view: active.id, label: active.label, config: view })),
+			PressedReset: () => (active === undefined ? $.model : change(active.view)),
+			Opened: ({ sheet, condition }) => $.evolve({ sheet, condition: condition !== undefined && conditions[condition] !== undefined ? condition : null }),
+			Closed: () => $.evolve({ sheet: null, condition: null }),
+			PickedLayout: ({ layout }) => (offeredLayouts(props).includes(layout) && layout !== view.layout ? change({ ...view, layout }) : $.model),
+			PickedGroup: ({ key }) => {
+				if (key === null) return change({ ...view, groupBy: null })
+				const f = props.fields.find((x) => x.key === key)
+				return f === undefined || !groupable(f) ? $.model : change({ ...view, groupBy: key })
+			},
+			PickedSort: ({ key }) => {
+				if (key === null) return change({ ...view, sort: [] })
+				const f = fieldOf(props.fields, key)
+				return f === undefined || !sortable(f) ? $.model : change({ ...view, sort: [{ key, direction: view.sort[0]?.direction ?? "asc" }] })
+			},
+			PickedDirection: ({ direction }) => {
+				const primary = view.sort[0]
+				return primary === undefined ? $.model : change({ ...view, sort: [{ ...primary, direction }, ...view.sort.slice(1)] })
+			},
+			ToggledField: ({ key, shown }) =>
+				props.fields.every((f) => f.key !== key) ? $.model : change({ ...view, hidden: shown ? view.hidden.filter((k) => k !== key) : [...view.hidden.filter((k) => k !== key), key] }),
+			PickedFilterField: ({ key }) => {
+				const f = props.fields.find((x) => x.key === key)
+				if (f === undefined || operatorsFor(f).length === 0) return $.model
+				return $.evolve({ condition: conditions.length }).emit(ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: [...conditions, newCondition(f)] } } }))
+			},
+			RemovedCondition: ({ index }) =>
+				conditions[index] === undefined
+					? $.model
+					: $.evolve({ sheet: model.condition === index ? null : model.sheet, condition: model.condition === index ? null : model.condition }).emit(
+							ViewToolbarEvents.RequestedView({ view: { ...view, filter: { ...view.filter, conditions: conditions.filter((_, i) => i !== index) } } }),
+						),
+			PickedOperator: ({ op }) => (editing === undefined || field === undefined || !operatorsFor(field).includes(op) ? $.model : setCondition({ ...editing, op })),
+			ToggledChoice: ({ value }) => {
+				if (editing === undefined) return $.model
+				const now = Array.isArray(editing.value) ? editing.value : []
+				return setCondition({ ...editing, value: now.includes(value) ? now.filter((v) => v !== value) : [...now, value] })
+			},
+			TypedValue: ({ text }) => (editing === undefined || field === undefined ? $.model : setCondition({ ...editing, value: typed(field, text) })),
+			ToggledChecked: ({ on }) => (editing === undefined ? $.model : setCondition({ ...editing, value: on })),
+		})
+	},
+	view: (h, model) => {
+		const props = h.props
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const locale = props.locale ?? localeRead(h)?.locale
+		const view = toolbarView(props)
+		const views = props.views ?? []
+		const unsaved = toolbarUnsaved(props)
+		const conditions = view.filter.conditions
+		const hscroll = (label: string) => h.scroll.horizontal().style(s.row).contentContainerStyle(s.rowContent).keyboardShouldPersistTaps("handled").prop("role", "toolbar").prop("accessibilityLabel", label)
+
+		const option = (key: string, label: string, checked: boolean, onPress: typeof ViewToolbarMessage.Type) =>
+			Pressable(h, { onPress, props: { pressedStyle: s.pressed } })
+				.key(key)
+				.style(s.option)
+				.prop("role", "radio")
+				.prop("accessibilityLabel", label)
+				.prop("accessibilityState", { checked })
+				.children(h.text.style(s.optionLabel).prop("numberOfLines", 1).children(label), checked && Icon(h, "check", { size: 18, color: theme.color.accent }))
+
+		const viewRow =
+			views.length > 0 &&
+			hscroll(t(h, "filter.labelViews", { label: props.label })).children(
+				views.map((v) => Chip(h, { label: v.id === props.active && unsaved ? `${v.label} •` : v.label, selected: v.id === props.active, onPress: ViewToolbarMessage.PressedView({ view: v.id }) }).key(v.id)),
+				unsaved && Button(h, { label: t(h, "filter.reset"), size: "sm", emphasis: "ghost", onPress: ViewToolbarMessage.PressedReset() }),
+				unsaved && Button(h, { label: t(h, "filter.save"), size: "sm", emphasis: "outline", ...(props.locked === undefined ? { onPress: ViewToolbarMessage.PressedSave() } : { disabled: true }) }),
+			)
+
+		const shown = props.count
+		const filtered = !isEmptyFilter(view.filter)
+		const countText = (() => {
+			if (shown === undefined) return null
+			const n = new Intl.NumberFormat(locale)
+			const words = shown.noun ?? { one: t(h, "filter.record"), other: t(h, "filter.records") }
+			const noun = new Intl.PluralRules(locale).select(shown.total) === "one" ? words.one : words.other
+			return filtered ? `${n.format(shown.shown)} of ${n.format(shown.total)} ${noun}` : `${n.format(shown.total)} ${noun}`
+		})()
+
+		const filterRow = hscroll(t(h, "filter.labelFilter", { label: props.label })).children(
+			Chip(h, { label: t(h, "filter.display"), icon: Icon(h, "filter", { size: 14, color: theme.color.muted }), onPress: ViewToolbarMessage.Opened({ sheet: "display" }) }).key("display"),
+			conditions.map((c, index) => {
+				const f = fieldOf(props.fields, c.key)
+				if (f === undefined) return null
+				const said = describeCondition(f, c, locale)
+				// a condition's chip opens its editor, where Remove sits too
+				return Chip(h, { label: said, onPress: ViewToolbarMessage.Opened({ sheet: "filter", condition: index }) }).key(`${index}:${c.key}`)
+			}),
+			Chip(h, { label: t(h, "filter.filter2"), onPress: ViewToolbarMessage.Opened({ sheet: "filter" }) }).key("add"),
+			countText !== null && h.text.style(s.count).prop("accessibilityLiveRegion", "polite").children(countText),
+		)
+
+		// --- the Display sheet: layout, grouping, order and fields
+		const layouts = offeredLayouts(props)
+		const groupFields = props.fields.filter(groupable)
+		const sortFields = [TITLE_FIELD, ...props.fields.filter(sortable)]
+		const primary = view.sort[0]
+		const display = h.view.children(
+			layouts.length > 1 &&
+				h.view.style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.layout")),
+					SegmentedControl(h, {
+						label: t(h, "filter.layout"),
+						value: view.layout,
+						options: layouts.map((l) => ({ value: l, label: layoutNames[l] })),
+						fullWidth: true,
+						onChange: (value) => ViewToolbarMessage.PickedLayout({ layout: layouts.find((l) => l === value) ?? view.layout }),
+					}),
+				),
+			groupingLayouts.includes(view.layout) &&
+				groupFields.length > 0 &&
+				h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.groupBy")).children(
+					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.groupBy")),
+					option("none", t(h, "filter.noGrouping"), view.groupBy === null, ViewToolbarMessage.PickedGroup({ key: null })),
+					groupFields.map((f) => option(f.key, f.label, view.groupBy === f.key, ViewToolbarMessage.PickedGroup({ key: f.key }))),
+				),
+			h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.orderBy")).children(
+				h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.orderBy")),
+				option("manual", t(h, "filter.manual"), primary === undefined, ViewToolbarMessage.PickedSort({ key: null })),
+				sortFields.map((f) => option(f.key, f.label, primary?.key === f.key, ViewToolbarMessage.PickedSort({ key: f.key }))),
+				primary !== undefined &&
+					SegmentedControl(h, {
+						label: t(h, "filter.order"),
+						value: primary.direction,
+						options: [
+							{ value: "asc", label: t(h, "filter.ascending") },
+							{ value: "desc", label: t(h, "filter.descending") },
+						],
+						fullWidth: true,
+						onChange: (value) => ViewToolbarMessage.PickedDirection({ direction: value === "desc" ? "desc" : "asc" }),
+					}),
+			),
+			props.fields.length > 0 &&
+				h.view.style(s.section).children(
+					h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.fields")),
+					props.fields.map((f) =>
+						Switch(h, { key: f.key, label: f.label, checked: !view.hidden.includes(f.key), onToggle: (on) => ViewToolbarMessage.ToggledField({ key: f.key, shown: on }) }),
+					),
+				),
+		)
+
+		// --- the filter sheet: fields to add a condition on, or one condition's editor
+		const editing = model.condition === null ? undefined : conditions[model.condition]
+		const field = editing === undefined ? undefined : fieldOf(props.fields, editing.key)
+		const editor = () => {
+			if (editing === undefined || field === undefined) return null
+			const kind = valueKind(field)
+			const ops = operatorsFor(field)
+			const choices = ["select", "person", "multiSelect", "relation"].includes(kind) ? choicesOf(field) : []
+			const picked = Array.isArray(editing.value) ? editing.value : []
+			return h.view.children(
+				ops.length > 1 &&
+					h.view.style(s.section).children(
+						h.text.style(s.heading).prop("role", "heading").children(t(h, "filter.operator")),
+						h.view.style(s.wrap).children(ops.map((op) => Chip(h, { label: operatorLabel(field, op), selected: op === editing.op, onPress: ViewToolbarMessage.PickedOperator({ op }) }).key(op))),
+					),
+				takesValue(editing.op) &&
+					h.view.style(s.section).children(
+						kind === "checkbox"
+							? Switch(h, { label: t(h, "filter.checked"), checked: editing.value === true, onToggle: (on) => ViewToolbarMessage.ToggledChecked({ on }) })
+							: choices.length > 0
+								? h.view.style(s.wrap).prop("accessibilityLabel", t(h, "filter.labelValue", { label: field.label })).children(
+										choices.map((c) => Chip(h, { label: c.label, selected: picked.includes(c.value), onPress: ViewToolbarMessage.ToggledChoice({ value: c.value }) }).key(c.value)),
+									)
+								: h.input
+										.style(s.input)
+										.value(editing.value === null || Array.isArray(editing.value) ? "" : String(editing.value))
+										.placeholder(kind === "date" ? "YYYY-MM-DD" : field.label)
+										.prop("placeholderTextColor", theme.color.faint)
+										.prop("selectionColor", theme.color.accent)
+										.prop("autoCapitalize", "none")
+										.prop("keyboardType", kind === "number" || kind === "rating" ? "decimal-pad" : "default")
+										.prop("accessibilityLabel", t(h, "filter.labelValue", { label: field.label }))
+										.on("input", ({ value }) => ViewToolbarMessage.TypedValue({ text: value })),
+					),
+			)
+		}
+		const filterable = props.fields.filter((f) => operatorsFor(f).length > 0)
+		const filterSheet =
+			editing !== undefined
+				? editor()
+				: h.view.style(s.section).prop("role", "radiogroup").prop("accessibilityLabel", t(h, "filter.filterBy")).children(
+						filterable.map((f) => option(f.key, f.label, false, ViewToolbarMessage.PickedFilterField({ key: f.key }))),
+					)
+
+		return h.view.style(s.root).children(
+			viewRow,
+			filterRow,
+			Sheet(h, {
+				key: "sheet",
+				open: model.sheet !== null,
+				title: model.sheet === "display" ? t(h, "filter.displayOptions") : field !== undefined ? field.label : t(h, "filter.filterBy"),
+				onOpenChange: (open) => (open ? undefined : ViewToolbarMessage.Closed()),
+				children: model.sheet === "display" ? display : filterSheet,
+				...(editing === undefined || model.condition === null
+					? {}
+					: { footer: Button(h, { label: t(h, "filter.remove"), emphasis: "ghost", tone: "danger", onPress: ViewToolbarMessage.RemovedCondition({ index: model.condition }) }) }),
+			}),
+		)
+	},
+})
+

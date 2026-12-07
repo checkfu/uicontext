@@ -10,6 +10,8 @@ import { Detail } from "../../src/native/Detail.ts"
 import { RecordList } from "../../src/native/RecordList.ts"
 import { Search } from "../../src/native/Search.ts"
 import { Timeline } from "../../src/native/Timeline.ts"
+import { ViewToolbar } from "../../src/native/ViewToolbar.ts"
+import { ViewToolbarEvents } from "../../src/ViewToolbar.core.ts"
 import { SearchEvents } from "../../src/Search.core.ts"
 import { TimelineEvents } from "../../src/Timeline.core.ts"
 import { RecordListEvents } from "../../src/RecordList.core.ts"
@@ -479,6 +481,37 @@ describe("native lists and records", () => {
 				const empty = yield* Play.make(Search, { query: "", results: [], status: "idle", recent: ["roadmap"] })
 				yield* empty.fire(role("button", { name: "roadmap" }), "press", press)
 				expect(empty.root.emitted).toEqual([SearchEvents.RequestedSearch({ query: "roadmap", sources: [] })])
+			}),
+		))
+
+	it("ViewToolbar: a saved view switches; a filter is added and edited in a sheet; Display groups and sorts; Save keeps the change", () =>
+		run(
+			Effect.gen(function* () {
+				const view = { layout: "list" as const, filter: { match: "all" as const, conditions: [] }, sort: [], groupBy: null, hidden: [] }
+				const props = {
+					label: "Issues",
+					fields,
+					view: { layout: "list" as const, filter: { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo"] }] } },
+					views: [
+						{ id: "all", label: "All", view },
+						{ id: "mine", label: "Mine", view },
+					],
+					active: "all",
+					count: { shown: 2, total: 3 },
+				}
+				const play = yield* Play.make(ViewToolbar, props)
+				yield* play.expect(Locator.text("2 of 3 records")).toExist()
+				yield* play.fire(role("button", { name: "Mine" }), "press", press)
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.fire(role("button", { name: "Status is any of Todo" }), "press", press)
+				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.fire(role("button", { name: "Display" }), "press", press)
+				yield* play.fire(role("radio", { name: "Status" }).pipe(Locator.inside(role("radiogroup", { name: "Group by" }))), "press", press)
+				const [select, save, edit, group] = play.root.emitted
+				expect(select).toEqual(ViewToolbarEvents.RequestedSelectView({ view: "mine" }))
+				expect(save?._tag === "RequestedSaveView" && save.view).toBe("all")
+				expect(edit?._tag === "RequestedView" && edit.view.filter.conditions[0]?.value).toEqual(["todo", "done"])
+				expect(group?._tag === "RequestedView" && group.view.groupBy).toBe("status")
 			}),
 		))
 })
