@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ActivityFilter, ActivityInbox, ActivityItem } from "../../../../src/ActivityInbox.ts"
+import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { activity } from "../_shared/chat-activity.ts"
@@ -31,11 +32,11 @@ export const MyActivity = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(ActivityInbox(h, {
 			props: { items: model.items, filter: model.filter, now },
-			onEmit: {
+			onEmit: only({
 				RequestedFilter: ({ filter }) => Message.PickedFilter({ filter }),
 				RequestedMarkRead: ({ id }) => Message.ReadItems({ ids: [id] }),
 				RequestedMarkAllRead: ({ ids }) => Message.ReadItems({ ids }),
-			},
+			}),
 		})),
 })
 

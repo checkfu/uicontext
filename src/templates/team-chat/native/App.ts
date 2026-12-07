@@ -58,6 +58,9 @@ const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
 const notYet = (s: Native.H<never>) =>
 	s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "On the web for now", hint: "Open the team chat in a browser for this.", headingLevel: 2 }))
 
+/** What the screens need, together: each branch of the stack's match needs only its own. */
+type Screens = GetWorkspace | GetConversation | GetThread | GetMe | GetActivity | PostMessage | AskAgent | MarkActivityRead | Router.Services
+
 const TeamChatNativeNoDeps = Native.component({
 	name: "TeamChatNative",
 	props: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute) }),
@@ -125,7 +128,7 @@ const TeamChatNativeNoDeps = Native.component({
 			back: pushed && under !== undefined ? { onPress: TeamChatNativeMessage.PressedBack(), label: titleOf(under) } : undefined,
 			main: Stack(h, {
 				entries: model.stack,
-				screen: (s, { route }) =>
+				screen: (s, { route }): Native.NoTextInput<never, Screens> =>
 					TeamChatRoute.match(route, {
 						Home: () => ConversationsScreen(s, { key: "home", props: { only: "all" } }),
 						Dms: () => ConversationsScreen(s, { key: "dms", props: { only: "dms" } }),
