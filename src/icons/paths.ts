@@ -9,6 +9,7 @@ export const iconPaths = {
 	people: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2m15-18.87a4 4 0 0 1 0 7.75M23 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
 	check: "m5 12 4 4L19 6",
 	plus: "M12 5v14M5 12h14",
+	minus: "M5 12h14",
 	pulse: "M3 12h4l3-7 4 14 3-7h4",
 	flow: "M9 3h6v6H9zm-6 12h6v6H3zm12 0h6v6h-6zM12 9v3M6 15v-3h12v3",
 	grid: "M3 4h18v16H3zm0 5h18m-18 5h18M10 4v16",

@@ -10,7 +10,7 @@ import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidde
 import { Button } from "../../../../native/Button.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Drawing, Icon, PathIcon, Shape } from "../../../../native/Icon.ts"
+import { Drawing, Icon, Shape } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
@@ -334,7 +334,7 @@ export const CanvasScreen = Native.component({
 			)
 
 		const bar = h.view.style(s.bar).children(
-			Button(h, { label: "Zoom out", iconOnly: true, emphasis: "ghost", icon: PathIcon(h, "M5 12h14", 18), onPress: CanvasMessage.Moved({ camera: zoomAt(camera, center, stepZoom(camera.zoom, -1)) }) }),
+			Button(h, { label: "Zoom out", iconOnly: true, emphasis: "ghost", icon: Icon(h, "minus", 18), onPress: CanvasMessage.Moved({ camera: zoomAt(camera, center, stepZoom(camera.zoom, -1)) }) }),
 			h.text.style(s.zoom).prop("testID", "zoom").children(zoomLabel(camera.zoom)),
 			Button(h, { label: "Zoom in", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 18), onPress: CanvasMessage.Moved({ camera: zoomAt(camera, center, stepZoom(camera.zoom, 1)) }) }),
 			Button(h, { label: "Fit", emphasis: "ghost", size: "sm", onPress: CanvasMessage.Moved({ camera: fitted }) }),

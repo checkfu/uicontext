@@ -305,7 +305,7 @@ export const BoardScreen = Native.component({
 		const open = threads.filter((t) => t.resolved !== true)
 		const onSelected = selected === undefined ? open : threads.filter((t) => t.shape === selected.id)
 		const bar = h.view.style(s.bar).children(
-			Button(h, { label: "Zoom out", iconOnly: true, emphasis: "ghost", icon: h.text.children("−"), onPress: BoardMessage.PressedZoom({ direction: -1 }) }),
+			Button(h, { label: "Zoom out", iconOnly: true, emphasis: "ghost", icon: Icon(h, "minus"), onPress: BoardMessage.PressedZoom({ direction: -1 }) }),
 			h.text.style(s.zoom).children(camera === null ? "" : zoomLabel(camera.zoom)),
 			Button(h, { label: "Zoom in", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus"), onPress: BoardMessage.PressedZoom({ direction: 1 }) }),
 			Button(h, { label: "Fit", emphasis: "ghost", onPress: BoardMessage.PressedFit() }),
