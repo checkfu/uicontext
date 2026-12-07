@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { labelCell } from "./Truncated.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
@@ -97,6 +98,5 @@ export const badgeStyle = (options: BadgeOptions = {}): ReadonlyArray<Style> => 
 
 /** A badge: a `<span>` the caller fills with `.children(...)`. */
 export const Badge = <M>(h: Html.H<M>, options: BadgeOptions = {}) =>
-	h.span
-		.attrs(sx(...badgeStyle(options)))
+	labelCell(h, h.span.attrs(sx(...badgeStyle(options))))
 		.children(options.dot === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }))

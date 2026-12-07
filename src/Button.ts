@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
+import { labelCell } from "./Truncated.ts"
 import { buttonPrimary, buttonTone } from "./button.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { Emphasis, Size, Tone } from "./variants.ts"
@@ -29,6 +30,8 @@ const styles = stylex.create({
 		fontWeight: 500,
 		lineHeight: 1,
 		whiteSpace: "nowrap",
+		// never wider than its space: a label too long for it ends in "…" (labelCell)
+		maxInlineSize: "100%",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		letterSpacing: "-0.005em",
@@ -157,7 +160,7 @@ export const buttonStyle = (options: ButtonOptions = {}): ReadonlyArray<Style> =
 }
 
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
-	h.button.attrs({ type: options.type ?? "button", ...sx(...buttonStyle(options)) })
+	labelCell(h, h.button.attrs({ type: options.type ?? "button", ...sx(...buttonStyle(options)) }))
 
 /**
  * A native link with a button's look, for going somewhere rather than doing something; it opens in
@@ -166,12 +169,12 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
  *   ButtonLink(h, "/settings", { emphasis: "ghost" }).children("Settings")
  */
 export const ButtonLink = <M>(h: Html.H<M>, href: string, options: Omit<ButtonOptions, "type"> = {}) =>
-	h.a.attrs({ href, ...sx(...buttonStyle(options)) })
+	labelCell(h, h.a.attrs({ href, ...sx(...buttonStyle(options)) }))
 
 const labelStyles = stylex.create({
 	// both labels share one cell, so the button is as wide as the wider of the two
-	stack: { display: "inline-grid" },
-	label: { gridRow: "1", gridColumn: "1", textAlign: "center" },
+	stack: { display: "inline-grid", gridTemplateColumns: "minmax(0, max-content)", minInlineSize: 0 },
+	label: { gridRow: "1", gridColumn: "1", textAlign: "center", overflow: "hidden", textOverflow: "ellipsis" },
 	hidden: { visibility: "hidden" },
 })
 
