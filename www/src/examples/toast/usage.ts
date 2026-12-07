@@ -6,7 +6,8 @@ import { showToast, Toaster, ToastProvider } from "../../../../src/Toast.ts"
 
 const Message = UiSchema.TaggedEnum({ ClickedSave: {} })
 
-// Any component inside the Toaster can send a toast to the provider from its update.
+// A component inside the Toaster sends a toast from its update. One that draws the Toaster in its
+// own view is outside it, and can't.
 const SaveButton = Html.component({ name: "SaveButton", model: Schema.Struct({}), message: Message }).make({
 	init: () => ({}),
 	update: {
@@ -15,5 +16,6 @@ const SaveButton = Html.component({ name: "SaveButton", model: Schema.Struct({})
 	view: (h) => Button(h).on("click", Message.ClickedSave()).children("Save"),
 })
 
-// Put one Toaster around your app's content.
+// Put one Toaster around your app's content. With createApp, in its shell:
+// shell: (h, { page }) => Toaster(h, { children: [page] })
 export const App = <M>(h: Html.H<M>) => Toaster(h, { children: [SaveButton(h, {})] })

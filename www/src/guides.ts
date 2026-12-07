@@ -95,7 +95,8 @@ const Shell = Html.component({
   view: (h, model) =>
     LocaleProvider(h, {
       props: languages[model.language],
-      view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction }).children(...),
+      // pieces drawn in Shell's own view read the provider above Shell, so they go in a child
+      view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction }).children(Workspace(h, { key: "workspace" })),
     }),
 })`
 
