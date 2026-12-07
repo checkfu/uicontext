@@ -9592,6 +9592,11 @@
           "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
+          "path": "src/AvatarGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AvatarGroup.core.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -9650,6 +9655,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -9688,6 +9698,11 @@
           "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
+          "path": "src/AvatarGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AvatarGroup.core.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -9746,6 +9761,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -36926,6 +36946,11 @@
           "target": "~/src/ui/uicontext/components/Avatar.ts"
         },
         {
+          "path": "src/AvatarGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AvatarGroup.core.ts"
+        },
+        {
           "path": "src/Badge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Badge.ts"
@@ -40422,6 +40447,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -40608,6 +40638,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
@@ -40621,6 +40656,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/inbox.ts",
@@ -40892,6 +40932,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -41247,6 +41292,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
@@ -41564,6 +41614,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/board.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -41697,6 +41752,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
@@ -41725,6 +41785,11 @@
           "path": "src/locale/en/calendar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/calendar.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -41911,6 +41976,11 @@
           "path": "src/locale/en/conversation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -42590,6 +42660,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -42684,9 +42764,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -42875,6 +42965,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43134,6 +43229,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -43142,6 +43242,11 @@
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43201,9 +43306,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/numberInput.ts",
@@ -43305,6 +43420,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -43391,6 +43511,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -43487,6 +43612,154 @@
       ]
     },
     {
+      "name": "avatar-group-core",
+      "type": "registry:item",
+      "title": "Avatar Group core",
+      "description": "The avatar group's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AvatarGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AvatarGroup.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "avatar-group-native",
+      "type": "registry:item",
+      "title": "Avatar Group for the native",
+      "description": "The avatar group on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AvatarGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AvatarGroup.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/layout/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/avatar.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/AvatarGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AvatarGroup.ts"
+        },
+        {
+          "path": "src/native/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Direction.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Layout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "chip-native",
       "type": "registry:item",
       "title": "Chip for the native",
@@ -43502,6 +43775,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -43510,6 +43788,11 @@
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43611,6 +43894,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -43671,6 +43959,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/meter.ts",
@@ -43738,6 +44031,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -43746,6 +44044,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -43830,9 +44133,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/locale/en/callout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43924,9 +44237,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Rejection.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/queryView.ts",
@@ -43999,6 +44322,16 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/dialog.ts",
@@ -44104,6 +44437,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -44112,6 +44450,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -44206,6 +44549,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -44214,6 +44562,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -44308,9 +44661,19 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -44375,9 +44738,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -44570,6 +44943,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/picker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
@@ -44708,6 +45086,11 @@
           "target": "~/src/ui/uicontext/components/Gallery.core.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
@@ -44726,6 +45109,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/gallery.ts",
@@ -44780,9 +45168,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/descriptionList.ts",
@@ -44850,6 +45248,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -44965,6 +45368,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -44978,6 +45386,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -45111,6 +45524,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/swipeList.ts",
@@ -45249,6 +45667,11 @@
           "path": "src/locale/en/activityInbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/activityInbox.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -45419,6 +45842,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -45530,6 +45958,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/treeView.ts",
@@ -45747,6 +46180,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -45844,9 +46282,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -45972,6 +46420,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
@@ -46010,6 +46463,11 @@
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/detail.ts",
@@ -46190,6 +46648,11 @@
           "target": "~/src/ui/uicontext/components/layout/key.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/nav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/nav.ts"
@@ -46356,6 +46819,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/recordList.ts",
@@ -46539,6 +47007,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/timeline.ts",
@@ -46759,6 +47232,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/search.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/search.ts"
@@ -46947,6 +47425,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/filter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/filter.ts"
@@ -47085,9 +47568,19 @@
           "target": "~/src/ui/uicontext/components/Lightbox.core.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/lightbox.ts",
@@ -47193,6 +47686,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47201,6 +47699,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/datePicker.ts",
@@ -47336,6 +47839,11 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47344,6 +47852,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/segmentField.ts",
@@ -47470,9 +47983,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -47582,6 +48105,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47590,6 +48118,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -47672,6 +48205,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47680,6 +48218,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -47762,6 +48305,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47770,6 +48318,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -47852,6 +48405,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47860,6 +48418,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -47942,6 +48505,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -47950,6 +48518,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -48042,6 +48615,11 @@
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
@@ -48050,6 +48628,11 @@
           "path": "src/locale/en/chart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/frame.ts",
@@ -48187,6 +48770,11 @@
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -48438,9 +49026,19 @@
           "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -59406,6 +60004,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -60727,6 +61330,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -61107,6 +61715,11 @@
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/detail.ts",
@@ -61494,6 +62107,11 @@
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/detail.ts",
@@ -62777,6 +63395,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -63117,6 +63740,11 @@
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -64203,6 +64831,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
@@ -64610,6 +65243,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
@@ -64995,6 +65633,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -65959,6 +66602,11 @@
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",

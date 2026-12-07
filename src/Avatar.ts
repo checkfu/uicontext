@@ -1,9 +1,7 @@
-import { UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Avatar as KitAvatar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { formatNumber, initials } from "./domain/Format.ts"
 import { AgentMark } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
@@ -11,8 +9,9 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { countLabel, labels } from "./Locale.ts"
 import { avatarLabels } from "./locale/en/avatar.ts"
+import { AvatarGroupLogic, AvatarGroupMessage, type AvatarPerson, type AvatarPresence, type AvatarSize, groupFold, LISTED, moreText, presenceWords } from "./AvatarGroup.core.ts"
 
 const { t } = labels(avatarLabels)
 
@@ -26,28 +25,7 @@ const { t } = labels(avatarLabels)
 // The initials come from `initials` in domain/Format.ts: whole graphemes, first and last names,
 // suffixes skipped, so "Christopher Montgomery III" is CM and "王秀英" is 王.
 
-export const AvatarSize = /* @__PURE__ */ Schema.Literals(["xs", "sm", "md", "lg", "xl"])
-export type AvatarSize = typeof AvatarSize.Type
-
-export const AvatarPresence = /* @__PURE__ */ Schema.Literals(["active", "away", "dnd", "offline"])
-export type AvatarPresence = typeof AvatarPresence.Type
-
-/** Who an avatar shows. */
-export const AvatarPerson = /* @__PURE__ */ Schema.Struct({
-	/** A stable id. It picks the color, so one person keeps theirs everywhere. */
-	id: Schema.String,
-	/** The full name: the initials come from it, and it names the avatar. */
-	name: Schema.String,
-	/** A picture's URL, shown in place of the initials once it loads. */
-	image: Schema.optional(Schema.String),
-	/** Whether they're here: a dot on the avatar's corner, and a word in its name. */
-	presence: Schema.optional(AvatarPresence),
-	/** An agent: a rounded square with the agent mark. */
-	agent: Schema.optional(Schema.Boolean),
-})
-export type AvatarPerson = typeof AvatarPerson.Type
-
-const presenceWords: Record<AvatarPresence, string> = { active: "online", away: "away", dnd: "do not disturb", offline: "offline" }
+export { AvatarPerson, AvatarPresence, AvatarSize } from "./AvatarGroup.core.ts"
 
 const styles = stylex.create({
 	face: { position: "relative", display: "inline-flex", flexShrink: 0, verticalAlign: "middle" },
@@ -227,47 +205,16 @@ const groupStyles = stylex.create({
 const overlap = { xs: groupStyles.overlapXs, sm: groupStyles.overlapSm, md: groupStyles.overlapMd, lg: groupStyles.overlapLg, xl: groupStyles.overlapXl } as const
 const box = { xs: groupStyles.boxXs, sm: groupStyles.boxSm, md: groupStyles.boxMd, lg: groupStyles.boxLg, xl: groupStyles.boxXl } as const
 
-// the list stays light with a thousand members: the first ones, then a count of the rest
-const LISTED = 50
-
 const withoutPresence = ({ presence: _, ...person }: AvatarPerson): AvatarPerson => person
-
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
-/** "+3", "+1,284" reads "+1.3K" so the chip stays a chip. */
-const moreText = (n: number) => `+${n >= 10000 ? compact.format(n) : formatNumber(n)}`
-
-const AvatarGroupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ToggledMore: { open: Schema.Boolean } })
 
 /**
  * Faces in an overlapping row, the first `max` of them, and a "+N" that opens the full list. The
  * group owns only whether that list is open.
  */
-export const AvatarGroup = /* @__PURE__ */ Html.component({
-	name: "AvatarGroup",
-	props: Schema.Struct({
-		/** Who's in it, in the order they show. */
-		people: Schema.Array(AvatarPerson),
-		/** What the group is: "Reviewers", "In this doc". It names the group and heads the list. */
-		label: Schema.String,
-		/** How many tiles show, the "+N" counted as one; 4 by default. */
-		max: Schema.optional(Schema.Number),
-		/** each face's size; "sm" by default */
-		size: Schema.optional(AvatarSize),
-		/** The "+N" only counts, with no list to open: for a crowded row where the list lives elsewhere. */
-		static: Schema.optional(Schema.Boolean),
-	}),
-	model: Schema.Struct({ open: Schema.Boolean }),
-	message: AvatarGroupMessage,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ open: false }),
-	update: { ToggledMore: ($, { open }) => $.evolve({ open }) },
+export const AvatarGroup = /* @__PURE__ */ Html.component(AvatarGroupLogic).make({
 	view: (h, { open }) => {
 		const { people, label, size = "sm", static: noList } = h.props
-		const max = Math.max(1, Math.floor(h.props.max ?? 4))
-		const folded = people.length > max
-		const shown = folded ? people.slice(0, max - 1) : people
-		const hidden = people.length - shown.length
+		const { folded, shown, hidden } = groupFold(people, h.props.max)
 		const popover = h.id("more")
 		const named = `${label}: ${countLabel(h, people.length, "person")}`
 		return h.div.attrs({ role: "group", "aria-label": named, ...sx(groupStyles.group) }).children(

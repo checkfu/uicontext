@@ -171,6 +171,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		skips: { native: { name: "a phone has no form to submit the tags in" } },
 	},
 	avatar: { title: "Avatar", views: { native: ["src/native/Avatar.ts"] } },
+	"avatar-group": { title: "Avatar Group", core: "src/AvatarGroup.core.ts", views: { native: ["src/native/AvatarGroup.ts"] }, props: "AvatarGroupProps" },
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },

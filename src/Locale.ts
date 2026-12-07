@@ -3,11 +3,10 @@ import { directionOf } from "./direction/key.ts"
 import { ReadingDirectionProvider } from "./Direction.ts"
 import type { View } from "effect/ui"
 import { Schema } from "effect"
-import { formatNumber } from "./domain/Format.ts"
-import { countLabels } from "./locale/en/count.ts"
 import { localeLabels } from "./locale/en/locale.ts"
 import { LocaleKey, localeSource, LocaleValue } from "./locale/key.ts"
 import { labels, localeRead, markProvided } from "./locale/labels.ts"
+export { countLabel, type CountNoun } from "./locale/labels.ts"
 
 // One locale for the app: its language and formats, its reading direction, and the words pieces say
 // to screen readers. Wrap the app, or one region, in `LocaleProvider`; each piece reads the nearest one.
@@ -76,9 +75,6 @@ export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: {
 
 const { t } = labels(localeLabels)
 
-/** The nouns `countLabel(h, n, noun)` knows: each has `count.<noun>.one` and `count.<noun>.other`. */
-export type CountNoun = keyof typeof countLabels extends infer K ? K extends `count.${infer N}.other` ? N : never : never
-
 /**
  * A name with the notes that apply to it, for an accessible label: `withNotes(h, "Ada", [muted && t(h,
  * "call.muted")])` is "Ada, muted". Each note is a whole word or phrase; the translation says how one joins.
@@ -90,30 +86,6 @@ export const withNotes = (from: object, label: string, notes: ReadonlyArray<stri
 interface Fallback {
 	(from: object, own: string): string
 	(from: object, own: string | undefined): string | undefined
-}
-
-const pluralRules = new Map<string, Intl.PluralRules>()
-const pluralOf = (locale: string | undefined, n: number): Intl.LDMLPluralRule => {
-	let rules = pluralRules.get(locale ?? "")
-	if (rules === undefined) {
-		rules = new Intl.PluralRules(locale)
-		pluralRules.set(locale ?? "", rules)
-	}
-	return rules.select(n)
-}
-
-/**
- * A count with its noun in the reader's language and plural form: `countLabel(h, 5, "item")` is "5 items",
- * or "5 Einträge" under German labels. A translation gives `count.<noun>.<form>` for each form its
- * language has ("one", "few", "many", "other"); a form it lacks falls back to its "other".
- */
-export const countLabel = (from: object, n: number, noun: CountNoun, own?: string): string => {
-	const shared = localeRead(from)
-	const locale = own ?? shared?.locale
-	const labels = shared?.labels ?? {}
-	const text = labels[`count.${noun}.${pluralOf(locale, n)}`] ?? labels[`count.${noun}.other`]
-		?? countLabels[`count.${noun}.${n === 1 ? "one" : "other"}` as keyof typeof countLabels]
-	return text.replaceAll("{n}", formatNumber(n, locale))
 }
 
 /** The language formats follow: the piece's own `locale` prop, else the provider's, else the reader's browser's. */

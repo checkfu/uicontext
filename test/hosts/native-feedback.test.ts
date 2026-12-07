@@ -30,6 +30,7 @@ import { Progress, ProgressCircle, type ProgressCircleOptions, type ProgressOpti
 import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type SkeletonListOptions, type SkeletonOptions } from "../../src/native/Skeleton.ts"
 import type { LoadMoreOptions as WebLoadMoreOptions, QueryViewOptions as WebQueryViewOptions } from "../../src/QueryView.ts"
 import { LoadMore, type LoadMoreOptions, QueryView, type QueryViewOptions } from "../../src/native/QueryView.ts"
+import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { role, run, styleOf } from "./native.ts"
 
 // Feedback and display pieces on a phone: what each says to a screen reader and that it draws in the
@@ -316,5 +317,40 @@ describe("query view", () => {
 			yield* ready.expect(Locator.text("Globex pilot")).toExist()
 			yield* ready.fire(role("button", { name: "Load more" }), "press", { x: 0, y: 0 })
 			yield* ready.expect(Locator.text("retried 0, more 1")).toExist()
+		})))
+})
+
+// ---- Avatar group ---------------------------------------------------------------------------------
+
+describe("avatar group", () => {
+	const people = ["Ada Lovelace", "Grace Hopper", "Alan Turing", "Katherine Johnson", "Edsger Dijkstra", "Barbara Liskov"].map((name, i) => ({
+		id: `p${i}`,
+		name,
+		...(i === 0 ? { presence: "active" as const } : {}),
+	}))
+
+	it("shows the first faces and a +N that opens everyone in a sheet", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(AvatarGroup, { label: "In this doc", people })
+			yield* play.expect(Locator.make("group", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "In this doc: 6 people"))).toExist()
+			// three faces and the +3, four tiles
+			yield* play.expect(Locator.text("+3")).toExist()
+			yield* play.expect(Locator.text("Barbara Liskov")).toBeAbsent()
+			yield* play.fire(role("button", { name: "+3, show all 6 people" }), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("Barbara Liskov")).toExist()
+			yield* play.expect(Locator.text("online")).toExist()
+		})))
+
+	it("a static +N only counts", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(AvatarGroup, { label: "Reviewers", people, max: 2, static: true })
+			yield* play.expect(Locator.text("+5")).toExist()
+			yield* play.expect(role("button", { name: "+5, show all 6 people" })).toBeAbsent()
+		})))
+
+	it("everyone fits: no +N", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(AvatarGroup, { label: "Pair", people: people.slice(0, 2) })
+			yield* play.expect(Locator.text("+1")).toBeAbsent()
 		})))
 })

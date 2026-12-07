@@ -30,6 +30,7 @@ import { Calendar } from "../../src/native/Calendar.ts"
 import { Comments } from "../../src/native/Comments.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
+import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { ChatScreen, ConversationView } from "../../src/native/Conversation.ts"
 import { QueryView } from "../../src/native/QueryView.ts"
 import { Prose } from "../../src/native/Prose.ts"
@@ -528,6 +529,21 @@ export const demos: Readonly<Record<string, Demo>> = {
 	// the failure a list shows in place of its rows, with a way to try again
 	"query-view": screen((h) =>
 		h.view.style({ height: 360 }).children(QueryView(h, AsyncResult.failure(Cause.fail({ _tag: "Offline" })), { label: "Loading deals", fill: true, retry: noop, copy: { Offline: { sentence: "You're offline.", nextStep: "Deals load when you're back online.", action: "Try again" } }, ready: () => null })),
+	"avatar-group": screen((h) =>
+		AvatarGroup(h, {
+			props: {
+				label: "In this doc",
+				people: [
+					{ id: "ada", name: "Ada Lovelace", presence: "active" },
+					{ id: "grace", name: "Grace Hopper" },
+					{ id: "alan", name: "Alan Turing", presence: "away" },
+					{ id: "katherine", name: "Katherine Johnson" },
+					{ id: "edsger", name: "Edsger Dijkstra" },
+					{ id: "barbara", name: "Barbara Liskov" },
+				],
+				size: "md",
+			},
+		}),
 	),
 	"empty-state": screen((h) => EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", actions: Button(h, { label: "Connect an app", onPress: noop }) })),
 	dialog: screen(

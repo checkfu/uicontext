@@ -1,3 +1,5 @@
+import { formatNumber } from "../domain/Format.ts"
+import { countLabels } from "./en/count.ts"
 import type { LocaleValue } from "./key.ts"
 
 // A piece's labels in the reader's language, on any host: the browser's pieces and the native ones
@@ -76,3 +78,29 @@ export const labels = <D extends English>(english: D) => ({
 	},
 })
 
+/** The nouns `countLabel(h, n, noun)` knows: each has `count.<noun>.one` and `count.<noun>.other`. */
+export type CountNoun = keyof typeof countLabels extends infer K ? K extends `count.${infer N}.other` ? N : never : never
+
+const pluralRules = new Map<string, Intl.PluralRules>()
+const pluralOf = (locale: string | undefined, n: number): Intl.LDMLPluralRule => {
+	let rules = pluralRules.get(locale ?? "")
+	if (rules === undefined) {
+		rules = new Intl.PluralRules(locale)
+		pluralRules.set(locale ?? "", rules)
+	}
+	return rules.select(n)
+}
+
+/**
+ * A count with its noun in the reader's language and plural form: `countLabel(h, 5, "item")` is "5 items",
+ * or "5 Einträge" under German labels. A translation gives `count.<noun>.<form>` for each form its
+ * language has ("one", "few", "many", "other"); a form it lacks falls back to its "other".
+ */
+export const countLabel = (from: object, n: number, noun: CountNoun, own?: string): string => {
+	const shared = localeRead(from)
+	const locale = own ?? shared?.locale
+	const labels = shared?.labels ?? {}
+	const text = labels[`count.${noun}.${pluralOf(locale, n)}`] ?? labels[`count.${noun}.other`]
+		?? countLabels[`count.${noun}.${n === 1 ? "one" : "other"}` as keyof typeof countLabels]
+	return text.replaceAll("{n}", formatNumber(n, locale))
+}

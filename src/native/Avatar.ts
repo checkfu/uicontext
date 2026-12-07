@@ -74,6 +74,9 @@ const SIZES = {
 	xl: { box: 64, font: 24, dot: 14, mark: 40 },
 } as const
 
+/** An avatar's width and height at a size, in points. */
+export const avatarBox = (size: AvatarSize): number => SIZES[size].box
+
 const styles = themed((t) => ({
 	// sized to the tile, so the presence dot sits on its corner and a row can center it
 	face: { flexShrink: 0 },
