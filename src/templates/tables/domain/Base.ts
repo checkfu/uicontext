@@ -18,6 +18,12 @@ export const tableOf = (slug: string): TableName | undefined => TableName.litera
 
 export const noun = { Companies: ["company", "companies"], Contacts: ["contact", "contacts"] } as const
 
+/** The fields a list row shows after its title, in the browser and on a phone. */
+export const listColumns = {
+	Companies: [{ key: "stage" }, { key: "industry" }, { key: "health" }, { key: "owner", iconOnly: true }],
+	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", iconOnly: true }],
+} as const
+
 /** A record with the records it links to in the other table, for its page. */
 export const RecordDetail = Schema.Struct({ record: Item, links: Schema.Array(Item) })
 export type RecordDetail = typeof RecordDetail.Type

@@ -25,7 +25,7 @@ import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, corner, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
-import { FieldsTag, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../../domain/Base.ts"
+import { FieldsTag, listColumns, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -159,10 +159,6 @@ const styles = stylex.create({
 	label: { display: { default: "inline", [stacked]: "none" } },
 })
 
-const listColumns = {
-	Companies: [{ key: "stage" }, { key: "industry" }, { key: "health" }, { key: "owner", iconOnly: true }],
-	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", iconOnly: true }],
-} as const
 const cards = {
 	Companies: [{ key: "arr" }, { key: "health" }, { key: "industry" }, { key: "renewal" }, { key: "owner", iconOnly: true }],
 	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", iconOnly: true }],

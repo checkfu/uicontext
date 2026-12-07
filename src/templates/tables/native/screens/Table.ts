@@ -7,7 +7,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { noun, TableName } from "../../domain/Base.ts"
+import { listColumns, noun, TableName } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
@@ -70,6 +70,8 @@ export const TableScreen = Native.component({
 						records: AsyncResult.getOrElse(h.queries.records, () => []),
 						fields: AsyncResult.getOrElse(h.queries.fields, () => []),
 						...(saved === undefined ? {} : { view: saved.view }),
+						// a few fields per row, as the browser's list shows: a grid view's every column doesn't fit a phone
+						columns: listColumns[table],
 						selectable: false,
 						loading,
 						empty: { title: `No ${noun[table][1]} here`, hint: `${table} that match this view show here.` },

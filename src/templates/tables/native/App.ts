@@ -116,7 +116,8 @@ const TablesShell = Native.component({
 		return AppFrame(h, {
 			app: { name: "Fieldnotes", mark: "F", href: link(TablesRoute.Home()) },
 			sections,
-			tabBar: tables.items,
+			// a tab's badge asks for attention; a table's size doesn't, so it stays in the sidebar
+			tabBar: tables.items.map(({ count: _, ...tab }) => tab),
 			current,
 			title: top._tag === "Record" ? capital(noun[table][0]) : table,
 			account: { name: crmMe.name, meta: "Customer CRM" },
