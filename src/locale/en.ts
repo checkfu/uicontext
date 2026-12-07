@@ -208,6 +208,7 @@ import { toolCallGroupLabels } from "./en/toolCallGroup.ts"
 import { toolbarLabels } from "./en/toolbar.ts"
 import { traceViewLabels } from "./en/traceView.ts"
 import { transcriptPlayerLabels } from "./en/transcriptPlayer.ts"
+import { transferListLabels } from "./en/transferList.ts"
 import { treeSelectLabels } from "./en/treeSelect.ts"
 import { treeViewLabels } from "./en/treeView.ts"
 import { treemapLabels } from "./en/treemap.ts"
@@ -440,6 +441,7 @@ export const en = {
 	...toolbarLabels,
 	...traceViewLabels,
 	...transcriptPlayerLabels,
+	...transferListLabels,
 	...treeSelectLabels,
 	...treeViewLabels,
 	...treemapLabels,
