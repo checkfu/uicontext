@@ -68,7 +68,7 @@ export const Records = Native.component({
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
-		const loading = AsyncResult.isInitial(kind === "deal" ? h.queries.deals : kind === "company" ? h.queries.companies : h.queries.people)
+		const loading = kind === "deal" ? AsyncResult.isInitial(h.queries.deals) : kind === "company" ? AsyncResult.isInitial(h.queries.companies) : AsyncResult.isInitial(h.queries.people)
 
 		const list = () =>
 			h.view.style(s.list).children(
