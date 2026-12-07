@@ -65,7 +65,7 @@ import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 
 // `style` is StyleX's; the browser's badge takes its words as children, the native one as `label`
-parity<Accepts<BadgeOptions, Omit<WebBadgeOptions, "style">>>(true)
+parity<Accepts<Omit<BadgeOptions, "label">, Omit<WebBadgeOptions, "style">>>(true)
 parity<Accepts<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
 parity<Accepts<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
 parity<Accepts<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
@@ -84,11 +84,11 @@ parity<Accepts<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Accepts<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
 parity<Accepts<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
 // each state draws content of its own host: a phone's holds no bare text
-parity<Accepts<QueryViewOptions<ReadonlyArray<string>, unknown, never>, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
+parity<Accepts<Omit<QueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
 // a phone's fact is words, where the browser's may be any content; a phone sets the columns, not a tile's width in px
-parity<Accepts<FactGridOptions, Omit<WebFactGridOptions<never>, "style" | "facts" | "minWidth">>>(true)
+parity<Accepts<Omit<FactGridOptions, "facts">, Omit<WebFactGridOptions<never>, "style" | "facts" | "minWidth">>>(true)
 // a row's icon and extra cells are a phone's own content, and a row has no link of its own on a phone
-parity<Accepts<BarListOptions<never>, Omit<WebBarListOptions<never>, "style" | "items">>>(true)
+parity<Accepts<Omit<BarListOptions<never>, "items">, Omit<WebBarListOptions<never>, "style" | "items">>>(true)
 parity<Accepts<ColorDotOptions, Omit<WebColorDotOptions, "style">>>(true)
 // `controls` is the browser's aria-controls
 parity<Accepts<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)

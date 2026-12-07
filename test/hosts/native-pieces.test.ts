@@ -24,14 +24,15 @@ import { role, styleOf, type Accepts, parity } from "./native.ts"
 // or this list says why it can't.
 
 
-// `type` and `style` are a form's and StyleX's
-parity<Accepts<ButtonOptions<never>, Omit<WebButtonOptions, "type" | "style">>>(true)
+// `type` and `style` are a form's and StyleX's; the browser's button takes its words as children, the native one as `label`
+parity<Accepts<Omit<ButtonOptions<never>, "label">, Omit<WebButtonOptions, "type" | "style">>>(true)
 // a form submits `name`, `value` and `required`; `field` and `style` are the browser's FormField and StyleX; `size` waits for a small native switch
 parity<Accepts<SwitchOptions<never>, Omit<WebSwitchOptions<never>, "name" | "value" | "required" | "field" | "style" | "size">>>(true)
-// a phone has no `<label for>`, ids or layouts beside the control; the label names the input instead
-parity<Accepts<TextFieldOptions<never>, Omit<WebFieldOptions, "id" | "layout" | "group" | "labelStyle" | "style" | "status" | "reserveError">>>(true)
+// a phone has no `<label for>`, ids or layouts beside the control; the label names the input instead,
+// and the field is its own input, where the browser's wraps one that holds the value
+parity<Accepts<Omit<TextFieldOptions<never>, "value" | "onChange">, Omit<WebFieldOptions, "id" | "layout" | "group" | "labelStyle" | "style" | "status" | "reserveError">>>(true)
 // a phone opens its own sheet from a press, needs no direction for a swipe, and has no keyboard map or StyleX
-parity<Accepts<SheetOptions<never>, Omit<WebSheetOptions<never, [], []>, "trigger" | "direction" | "onKeyDown" | "style" | "children" | "footer">>>(true)
+parity<Accepts<Omit<SheetOptions<never>, "children">, Omit<WebSheetOptions<never, [], []>, "trigger" | "direction" | "onKeyDown" | "style" | "children" | "footer">>>(true)
 
 // ---- A screen that holds every pilot piece ---------------------------------------------------------
 

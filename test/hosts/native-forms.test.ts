@@ -36,8 +36,8 @@ import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 // that the browser's options reach them. The browser's own tests cover the same pieces there.
 
 
-// `style` is StyleX's
-parity<Accepts<ToggleOptions<never>, Omit<WebToggleOptions, "style">>>(true)
+// `style` is StyleX's; the browser's toggle takes its words as children, the native one as `label`
+parity<Accepts<Omit<ToggleOptions<never>, "label">, Omit<WebToggleOptions, "style">>>(true)
 parity<Accepts<ToggleGroupOptions<never>, Omit<WebToggleGroupOptions<never>, "style">>>(true)
 // a form submits `name`; `field` and `style` are the browser's FormField and StyleX
 parity<Accepts<SegmentedControlOptions<never>, Omit<WebSegmentedControlOptions<never>, "name" | "field" | "style">>>(true)

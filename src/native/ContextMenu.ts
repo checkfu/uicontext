@@ -1,10 +1,14 @@
 import { Pressable, type PressableElement } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { type ContextMenuState, eventOf, type MenuEntry, type MenuEvents, type MenuSubmenu } from "../Menu.core.ts"
+import { commandMenuLabels } from "../locale/en/commandMenu.ts"
+import { labels } from "../locale/labels.ts"
 import { Icon } from "./Icon.ts"
 import { menuRows } from "./Menu.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
+
+const back = labels(commandMenuLabels).t
 
 export { contextMenuClosed, ContextMenuState } from "../Menu.core.ts"
 
@@ -35,8 +39,8 @@ export interface ContextMenuOptions<M, R = never> {
 	readonly onSelect: (event: typeof MenuEvents.Type, target: string | null) => M | undefined
 	/** A long press does nothing. */
 	readonly disabled?: boolean
-	/** the sheet's heading: what the actions are for, such as the row's name */
-	readonly title: string
+	/** the sheet's heading: what the actions are for, such as the row's name; none by default */
+	readonly title?: string | undefined
 	/**
 	 * Draws the screen. `area(element, id)` makes an element open this menu on a long press, and the
 	 * id comes back as `state.target`; leave the id out for a single area.
@@ -72,15 +76,15 @@ export const ContextMenu = <M, R = never>(h: Native.H<M>, options: ContextMenuOp
 	const sheet = Sheet(h, {
 		key: options.key ?? "context-menu",
 		open: state.open,
-		title: submenu?.label ?? options.title,
+		title: submenu?.label ?? options.title ?? "",
 		onOpenChange: (open) => (open ? undefined : options.onStateChange({ ...state, open: false, submenu: null })),
 		children: [
 			submenu !== undefined &&
 				Pressable(h, { onPress: options.onStateChange({ ...state, submenu: null }), props: { pressedStyle: s.pressed } })
 					.style(s.row)
 					.prop("role", "button")
-					.prop("accessibilityLabel", options.title)
-					.children(Icon(h, "back", { size: 16, color: t.color.muted }), h.text.style(s.back).children(options.title)),
+					.prop("accessibilityLabel", options.title ?? back(h, "commandMenu.back"))
+					.children(Icon(h, "back", { size: 16, color: t.color.muted }), h.text.style(s.back).children(options.title ?? back(h, "commandMenu.back"))),
 			menuRows(h, submenu?._tag === "Submenu" ? submenu.entries : options.entries, {
 				pick,
 				openSubmenu: (value) => options.onStateChange({ ...state, submenu: value }),
