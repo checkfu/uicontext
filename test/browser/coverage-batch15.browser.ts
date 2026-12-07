@@ -8,7 +8,7 @@ import { FileBrowser } from "../../src/FileBrowser.ts"
 import { TeamDrive } from "../../www/src/examples/file-browser/demo.ts"
 import { WeeklyReport } from "../../www/src/examples/recurrence-editor/demo.ts"
 import { CreateCustomer } from "../../www/src/examples/request-builder/demo.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, spokenName, until } from "./harness.ts"
 
 // Request builder, file browser and recurrence editor by real input, asserting what the page shows.
 
@@ -17,7 +17,7 @@ afterEach(async () => {
 	for (const m of mounted.splice(0)) await m.dispose()
 })
 
-const button = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === text)!
+const button = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => spokenName(b) === text || b.textContent?.trim() === text)!
 
 it("keeps params and the URL in step, and sends with Ctrl+Enter", async () => {
 	const m = mount(CreateCustomer, {}, { width: 1000 })
