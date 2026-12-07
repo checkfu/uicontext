@@ -158,7 +158,7 @@ describe("native lists and records", () => {
 
 	const mail: ReadonlyArray<SwipeItem> = [
 		{ id: "m1", title: "Invoice 1042", description: "Due Friday", meta: "9:41", unread: true },
-		{ id: "m2", title: "Standup notes", meta: "2d" },
+		{ id: "m2", title: "Standup notes", meta: "2d", href: "/mail/m2", glyph: { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false } },
 	]
 	const archive = { id: "archive", label: "Archive", tone: "danger", removes: true } as const
 	const read = { id: "read", label: "Mark read", tone: "info" } as const
@@ -204,6 +204,8 @@ describe("native lists and records", () => {
 				yield* play.expect(Locator.testId("swipe-m1")).toExist()
 				const named = Locator.make("labelled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Unread: Invoice 1042, Due Friday, 9:41" && Array.isArray(n.props?.accessibilityActions) && (n.props.accessibilityActions as ReadonlyArray<{ name: string }>).length === 1))
 				yield* play.expect(named).toExist()
+				// a row with `href` is a link
+				yield* play.expect(role("link", { name: "Standup notes, 2d" })).toExist()
 			}),
 		))
 

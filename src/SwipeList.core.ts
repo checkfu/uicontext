@@ -1,5 +1,6 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
+import { Glyph } from "./domain/Glyph.ts"
 import { localeSource } from "./locale/key.ts"
 import { themeSource } from "./theme/key.ts"
 
@@ -25,6 +26,10 @@ export const SwipeItem = Schema.Struct({
 	meta: Schema.optional(Schema.String),
 	/** drawn bolder, with a dot */
 	unread: Schema.optional(Schema.Boolean),
+	/** a mark before the text: who it's from, its status */
+	glyph: Schema.optional(Glyph),
+	/** where a tap on the row goes: a path the app's routes parse */
+	href: Schema.optional(Schema.String),
 })
 export type SwipeItem = typeof SwipeItem.Type
 

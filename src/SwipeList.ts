@@ -2,6 +2,7 @@ import { Mount } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Swipe } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
+import { GlyphView } from "./Glyph.ts"
 import { type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage as Message } from "./SwipeList.core.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -83,11 +84,21 @@ const styles = stylex.create({
 	goneRight: { translate: "100% 0" },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: "transparent" },
 	dotOn: { backgroundColor: color.info },
+	withGlyph: { gridTemplateColumns: "10px auto minmax(0, 1fr) auto" },
+	glyph: { display: "inline-flex" },
 	text: { display: "grid", gap: 2, minInlineSize: 0 },
+	// the whole row opens the link; the action buttons sit above it
+	link: {
+		color: "inherit",
+		textDecoration: "none",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		"::after": { content: "''", position: "absolute", inset: 0 },
+	},
 	title: { fontSize: font.base, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleUnread: { fontWeight: 600 },
 	description: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	end: { display: "flex", alignItems: "center", gap: space.xs },
+	end: { position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs },
 	meta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	actions: {
 		display: "flex",
@@ -137,6 +148,7 @@ export const SwipeList = Html.component(SwipeListLogic).make({
 			action === undefined
 				? null
 				: h.button.attrs({ type: "button", "aria-label": `${action.label}: ${item.title}`, ...sx(styles.action) }).on("click", Message.Pressed({ id: item.id, side })).children(action.label)
+		const titleOf = (item: SwipeItem) => (item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children(t(h, "swipeList.unread")), item.title] : item.title)
 		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.list) }).onMount(EnterNew({ key: "" })).children(
 			props.items.map((item) => {
 				const round = model.rounds.find((r) => r.id === item.id)?.n ?? 0
@@ -149,11 +161,14 @@ export const SwipeList = Html.component(SwipeListLogic).make({
 						props.right === undefined ? null : h.div.attrs({ "aria-hidden": "true", ...sx(styles.under, styles.underLeft, styles[props.right.tone], leaving === "right" && styles.full) }).children(props.right.label),
 						props.left === undefined ? null : h.div.attrs({ "aria-hidden": "true", ...sx(styles.under, styles.underRight, styles[props.left.tone], leaving === "left" && styles.full) }).children(props.left.label),
 						h.div
-							.attrs(sx(styles.front, model.dragging === item.id && styles.dragging, leaving === "left" && styles.goneLeft, leaving === "right" && styles.goneRight))
+							.attrs(sx(styles.front, item.glyph !== undefined && styles.withGlyph, model.dragging === item.id && styles.dragging, leaving === "left" && styles.goneLeft, leaving === "right" && styles.goneRight))
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, item.unread && styles.dotOn) }),
+								item.glyph !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.glyph) }).children(GlyphView(h, item.glyph, 28)),
 								h.div.attrs(sx(styles.text)).children(
-									h.span.attrs({ dir: "auto", ...sx(styles.title, item.unread && styles.titleUnread) }).children(item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children(t(h, "swipeList.unread")), item.title] : item.title),
+									item.href === undefined
+										? h.span.attrs({ dir: "auto", ...sx(styles.title, item.unread && styles.titleUnread) }).children(titleOf(item))
+										: h.a.attrs({ href: item.href, dir: "auto", ...sx(styles.title, styles.link, item.unread && styles.titleUnread) }).children(titleOf(item)),
 									item.description === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.description) }).children(item.description),
 								),
 								h.div.attrs(sx(styles.end)).children(

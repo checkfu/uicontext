@@ -1,10 +1,12 @@
 import * as Animation from "@effect/ui-native/kit/Animation"
+import { Link } from "@effect/ui-native/kit/Link"
 import { Pan } from "@effect/ui-native/kit/Pan"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { swipeListLabels } from "../locale/en/swipeList.ts"
 import { actionOn, SWIPE_DISTANCE, type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage, type SwipeSide } from "../SwipeList.core.ts"
+import { GlyphView } from "./Glyph.ts"
 import { type Theme, themed, themeOf } from "./Theme.ts"
 
 export { SwipeAction, SwipeItem, SwipeListEvents, SwipeListProps } from "../SwipeList.core.ts"
@@ -13,7 +15,8 @@ const { t } = labels(swipeListLabels)
 
 // Swipe List on a phone: rows you swipe to act on, as a mail inbox or a task list: left to archive,
 // right to mark read. The row follows the finger over its action's color and name; let go far or
-// fast enough and it slides away, and the app hears `Acted` once it has. A screen reader offers the
+// fast enough and it slides away, and the app hears `Acted` once it has. A row with `href` opens
+// it on a tap, through the app's router. A screen reader offers the
 // same actions on each row. Past 50 rows the list draws only what's on screen, and scrolls itself.
 //
 //   SwipeList(h, { props: { label: "Inbox", items, left: archive, right: markRead }, onEmit: { Acted: ({ id, action }) => Msg.Acted({ id, action }) } })
@@ -63,6 +66,8 @@ export const SwipeList = Native.component(SwipeListLogic).make({
 			// the action the row uncovers: a swipe left shows the left action at the end
 			const shown = dx < 0 ? props.left : dx > 0 ? props.right : undefined
 			const pan = Pan(h, {
+				// a row with `href` is a link: a tap goes there through the app's router
+				...(item.href === undefined ? {} : { element: Link(h, { href: item.href }).prop("role", "link") }),
 				props: { axis: "x", threshold: 8 },
 				...(sides.length === 0 || leaving !== null
 					? {}
@@ -82,6 +87,7 @@ export const SwipeList = Native.component(SwipeListLogic).make({
 			const front = Animation.style(pan, { transform: [{ translateX: dx }] }, held ? Animation.immediate : leaving !== null ? slide : Animation.spring({ overshootClamping: true }))
 				.children(
 					h.view.style({ ...s.dot, ...(item.unread === true ? s.dotOn : {}) }),
+					item.glyph !== undefined && h.view.prop("importantForAccessibility", "no-hide-descendants").children(GlyphView(h, item.glyph, 32)),
 					h.view.style(s.text).children(
 						h.text.style({ ...s.title, ...(item.unread === true ? s.titleUnread : {}) }).prop("numberOfLines", 1).children(item.title),
 						item.description !== undefined && h.text.style(s.description).prop("numberOfLines", 1).children(item.description),
