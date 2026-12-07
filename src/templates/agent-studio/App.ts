@@ -1,7 +1,7 @@
-import { Command, Component, Router, UiSchema } from "effect/ui"
+import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { buttonStyle } from "../../Button.ts"
@@ -17,7 +17,7 @@ import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
 import { followLinks, inMemory } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
-import { currentCall, diffSize, me, statusOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
+import { currentCall, diffSize, me, statusOf, watchedOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { UsagePage } from "./pages/usage/UsagePage.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
@@ -31,6 +31,7 @@ import { CommandMenu } from "../../CommandMenu.ts"
 import { only } from "../../Emit.ts"
 import { commandOf, studioCommands } from "./components/StudioCommands.ts"
 import { localeSource } from "../../Locale.ts"
+import { attentionCount, type Notice, noticesBetween, NotificationPermission, notificationPermission, RequestNotifications, showNotices, titleWithCount } from "../../Notifications.ts"
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
@@ -44,6 +45,10 @@ export const AgentStudioMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: StudioRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
+	/** an agent started waiting on the person, finished or failed */
+	NoticedAttention: { notices: Schema.Array(Schema.Struct({ id: Schema.String, kind: Schema.Literals(["waiting", "done", "failed"]), title: Schema.String, body: Schema.String })) },
+	ClickedNotifications: {},
+	ChangedNotifications: { permission: NotificationPermission },
 	PressedNewKey: {},
 	ClickedNew: {},
 	RequestedNewList: { group: Schema.String },
@@ -147,8 +152,21 @@ const AgentStudioModel = Schema.Struct({
 	notice: Schema.NullOr(Schema.String),
 	/** what's typed in the command menu, for the chat search under it */
 	query: Schema.String,
+	/** whether the browser may show notifications */
+	notifications: NotificationPermission,
 })
 type AgentStudioModel = typeof AgentStudioModel.Type
+
+/** Every workspace's change that needs the person: one snapshot against the last, as the list moves. */
+const attention = Subscription.make("agent-studio/attention", Stream.unwrap(Effect.gen(function* () {
+	return (yield* Workspaces).list
+})).pipe(
+	Stream.map((all) => all.filter((w) => !w.archived).map(watchedOf)),
+	Stream.mapAccum(() => null as ReadonlyArray<ReturnType<typeof watchedOf>> | null, (before, after) => {
+		const notices = before === null ? [] : noticesBetween(before, after)
+		return [after, notices.length === 0 ? [] : [AgentStudioMessage.NoticedAttention({ notices: [...notices] })]] as const
+	}),
+))
 
 const FollowLinks = followLinks("AgentStudio/FollowLinks", StudioRoute, (href) => AgentStudioMessage.FollowedLink({ href }))
 /** In a bigger app: only the links the studio's routes name; the rest are the app Router's. */
@@ -225,6 +243,7 @@ const styles = stylex.create({
 		outlineOffset: -2,
 	},
 	footCurrent: { color: color.fg, backgroundColor: color.selected },
+	footButton: { inlineSize: "100%", borderWidth: 0, fontFamily: "inherit", textAlign: "start", cursor: "pointer" },
 	footValue: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.sm },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xs, fontWeight: weight.semibold },
@@ -300,10 +319,19 @@ export const AgentStudioNoDeps = Html.component({
 	message: AgentStudioMessage,
 	reads: { locale: localeSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
-	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null, query: "" }),
+	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null, query: "", notifications: notificationPermission() }),
 }).make({
-	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null, query: "" }),
+	init: ($) => ({ route: $.props.route ?? StudioRoute.Home(), now: sampleNow, newOpen: false, newRepo: null, newCount: 0, collapsed: {}, archived: null, notice: null, query: "", notifications: notificationPermission() }),
+	// the tab says how many agents want the person: "(2) Fix the invoices table"
+	head: ($) => {
+		const workspaces = AsyncResult.getOrElse($.queries.workspaces, () => [])
+		const current = currentOf($.model.route)
+		const open = current === undefined ? undefined : workspaces.find((w) => w.id === current)
+		const count = attentionCount(workspaces.filter((w) => !w.archived && w.id !== current).map(watchedOf))
+		return [Head.title(titleWithCount(open?.title ?? $.props.brand ?? "Agent studio", count))]
+	},
 	subscriptions: ($) => [
+		attention,
 		Router.subscription(StudioRoute, $.model.route, (route) => AgentStudioMessage.ChangedRoute({ route })),
 		clock((now) => AgentStudioMessage.Ticked({ now })),
 		AgentStudioAgent($),
@@ -317,6 +345,14 @@ export const AgentStudioNoDeps = Html.component({
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
 		FollowedLink: ($, { href }) => Option.match(StudioRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		Ticked: ($, { now }) => $.evolve({ now }),
+		// the open workspace says it on screen; the others ring while the tab is in the background
+		NoticedAttention: ($, { notices }) => {
+			const current = currentOf($.model.route)
+			const out: ReadonlyArray<Notice> = notices.filter((n) => n.id !== current)
+			return out.length === 0 ? $.model : $.run(...showNotices(out))
+		},
+		ClickedNotifications: ($) => $.run(RequestNotifications.make({}).pipe(Command.map((permission) => AgentStudioMessage.ChangedNotifications({ permission })))),
+		ChangedNotifications: ($, { permission }) => $.evolve({ notifications: permission }),
 		PressedNewKey: ($) => $.evolve({ newOpen: true, newRepo: null, newCount: (n) => n + 1 }),
 		ClickedNew: ($) => $.evolve({ newOpen: true, newRepo: null, newCount: (n) => n + 1 }),
 		RequestedNewList: ($, { group }) => $.evolve({ newOpen: true, newRepo: group, newCount: (n) => n + 1 }),
@@ -420,6 +456,8 @@ export const AgentStudioNoDeps = Html.component({
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
 						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
+					model.notifications === "default" && h.button.attrs({ type: "button", title: "Get a notification when an agent needs you or finishes", ...sx(styles.footLink, styles.footButton) })
+						.on("click", AgentStudioMessage.ClickedNotifications()).children(FrameIcon(h, "bell", 15), "Turn on notifications"),
 					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(FrameIcon(h, "settings", 15), "Settings"),
 					h.div.attrs(sx(styles.who)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),

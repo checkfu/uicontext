@@ -2,6 +2,7 @@ import { Effect, Schema, SubscriptionRef } from "effect"
 import { CheckRun, checksSummary } from "../../../domain/Checks.ts"
 import { Checkpoint } from "../../../domain/Checkpoint.ts"
 import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
+import type { Watched, WatchedState } from "../../../domain/Attention.ts"
 import { PlanState } from "../../../domain/Plan.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
@@ -290,6 +291,17 @@ export const statusOf = (w: Workspace): WorkspaceStatus => {
 	}
 	if (w.turns.at(-1)?.state === "stopped") return "stopped"
 	return "idle"
+}
+
+/** A workspace as attention sees it: working, waiting on the person, failed, or settled. A stop is the person's own, so it's idle. */
+export const watchedOf = (w: Workspace): Watched => {
+	const status = statusOf(w)
+	const state: WatchedState = status === "setup" || status === "running" ? "working"
+		: status === "waiting" ? "waiting"
+			: status === "failed" ? "failed"
+				: status === "stopped" ? "idle" : "done"
+	const waitingOn = w.gate?.title ?? (planWaiting(w) ? "Approve the plan" : undefined)
+	return { id: w.id, title: w.title, state, unread: w.unread && !w.archived, ...(waitingOn === undefined ? {} : { waitingOn }) }
 }
 
 /** The tool call running right now, if any. */

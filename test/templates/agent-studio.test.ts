@@ -4,7 +4,7 @@ import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
-import { harnessOf, turnFiles } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { harnessOf, turnFiles, watchedOf } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
@@ -12,6 +12,7 @@ import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { searchChats } from "../../src/templates/agent-studio/domain/Search.ts"
 import { commandOf, studioCommands } from "../../src/templates/agent-studio/components/StudioCommands.ts"
+import { noticesBetween } from "../../src/domain/Attention.ts"
 import { foldText, matchesAll, queryWords, snippetAround } from "../../src/domain/TextSearch.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
@@ -151,6 +152,19 @@ describe("agent studio: sample Workspaces service", () => {
 			const done = (yield* until(started.id, idle))!
 			const fork = yield* ws.forkWorkspace!({ id: started.id, checkpoint: done.checkpoint! })
 			expect(fork.harness).toBe("terminal")
+		})))
+
+	it("tells the person when an agent waits on them, and again when it finishes", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const waiting = (yield* until("audit-export", () => true))!
+			expect(watchedOf(waiting)).toMatchObject({ state: "waiting", waitingOn: "Run a database migration" })
+			yield* ws.answerGate({ id: "audit-export", approve: true })
+			const done = (yield* until("audit-export", idle))!
+			expect(noticesBetween([{ ...watchedOf(waiting), state: "working" }], [watchedOf(done)]).map((n) => n.kind)).toEqual(["done"])
+			// a stop is the person's own: nothing to tell
+			const stopped = { ...done, turns: [...done.turns.slice(0, -1), { ...done.turns.at(-1)!, state: "stopped" as const }] }
+			expect(watchedOf(stopped).state).toBe("idle")
 		})))
 
 	it("fixes a failing check, and the checks pass", () =>
