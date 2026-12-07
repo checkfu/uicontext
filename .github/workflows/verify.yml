@@ -365,7 +365,9 @@ jobs:
             fi
             sleep $((attempt * 5))
           done
-          exit 1
+          # main requires Typecheck and Checks, which a direct push lacks: the next pull request
+          # regenerates the registry instead.
+          echo "main refused the push; the next pull request regenerates the registry."
 
   deploy:
     name: Deploy website
