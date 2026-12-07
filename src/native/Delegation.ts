@@ -141,7 +141,7 @@ export const Delegation = Native.component(DelegationLogic).make({
 					...session.steps.map(step),
 				),
 			!live && session?.answer !== undefined &&
-				h.text.style(failed ? s.alert : s.answer).prop("role", failed ? "alert" : "text").prop("selectable", true).children(session.answer),
+				h.text.style(failed ? s.alert : s.answer).prop("role", failed ? "alert" : undefined).prop("selectable", true).children(session.answer),
 			refused !== null && h.text.style(s.alert).prop("role", "alert").children(refused),
 			refused !== null && model.sent?.kind === "prompt" &&
 				Button(h, { label: t(h, "delegation.editAgain"), size: "sm", emphasis: "ghost", onPress: DelegationMessage.ClickedEditAgain() }),
