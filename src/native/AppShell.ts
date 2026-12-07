@@ -78,9 +78,10 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	const layout = layoutOf(h)
 	const navigation = options.navigation
 	const panel = options.panel
-	const beside = navigation !== undefined && sidebarShows(layout)
+	// the navigation as a column beside the page, or undefined for a drawer
+	const beside = navigation !== undefined && sidebarShows(layout) ? navigation : undefined
 	const detail = options.detail
-	const page = (style: object) => h.view.style(style).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
+	const page = (style: Native.ViewStyle) => h.view.style(style).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
 	const second = detail !== undefined && h.view.key("detail").style(s.detail).prop("accessibilityLabel", options.detailLabel).children(detail)
 	const hinge = layout.hinge
 	// one screen: the bar over the page and its detail; spanned: the page, its bar and tabs on the
@@ -95,24 +96,24 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 					options.header,
 					detail === undefined ? page(s.main) : h.view.style(s.row).children(page(s.list), second),
 					options.status,
-					!beside && options.tabs,
+					beside === undefined && options.tabs,
 				)
 	return SafeArea(h)
 		.style(s.root)
 		.prop("testID", options.testID)
 		.children(
-			beside
+			beside !== undefined
 				? h.view.style(s.row).children(
 						h.view.key("sidebar").style(s.sidebar).prop("role", "navigation").children(
-							h.text.style(s.sidebarTitle).prop("role", "heading").prop("numberOfLines", 1).children(navigation.title),
-							h.scroll.style(s.column).contentContainerStyle(s.sidebarBody).children(navigation.content),
-							navigation.footer !== undefined && h.view.style(s.sidebarFooter).children(navigation.footer),
+							h.text.style(s.sidebarTitle).prop("role", "heading").prop("numberOfLines", 1).children(beside.title),
+							h.scroll.style(s.column).contentContainerStyle(s.sidebarBody).children(beside.content),
+							beside.footer !== undefined && h.view.style(s.sidebarFooter).children(beside.footer),
 						),
 						content,
 					)
 				: content,
 			navigation !== undefined &&
-				!beside &&
+				beside === undefined &&
 				Sheet(h, {
 					key: "navigation",
 					open: navigation.open,

@@ -69,7 +69,7 @@ const App = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { props: { hinge: h.props.hinge }, view: () => Shell(h, { props: { sheet: h.props.sheet } }) }) }),
 })
 
-const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean } = {}) =>
+const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play<unknown, unknown, unknown, unknown>) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean } = {}) =>
 	Effect.gen(function* () {
 		const device = yield* TestDevice.TestDevice
 		device.resize(size)
