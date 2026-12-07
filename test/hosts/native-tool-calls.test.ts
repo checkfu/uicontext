@@ -12,8 +12,8 @@ const press = { x: 0, y: 0 }
 const done: ToolCallGroupProps = {
 	id: "t1",
 	calls: [
-		{ id: "a", kind: "read", target: "src/webhooks/send.ts", status: "done", duration: 300 },
-		{ id: "b", kind: "edit", target: "src/webhooks/send.ts", status: "done", additions: 12, deletions: 4 },
+		{ id: "a", kind: "read", target: "src/webhooks/send.ts", status: "succeeded", duration: 300 },
+		{ id: "b", kind: "edit", target: "src/webhooks/send.ts", status: "succeeded", additions: 12, deletions: 4 },
 		{ id: "c", kind: "run", target: "bun test webhooks", status: "failed", duration: 2400, output: "1 failed: retries three times" },
 	],
 }

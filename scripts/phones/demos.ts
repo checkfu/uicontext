@@ -758,7 +758,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 			entries,
 			onStateChange: s.set("menu"),
 			onSelect: none,
-			view: (area) => [area(h.view, "website").style({ padding: 12 }).children(h.text.children("Website"))],
+			view: (area) => [area(h.view.style({ padding: 12 }).children(h.text.children("Website")), "website")],
 		})),
 	popover: screen(
 		(h, s) => Button(h, { label: "Share", onPress: s.to("open", true) }),
@@ -1004,8 +1004,8 @@ export const demos: Readonly<Record<string, Demo>> = {
 		key: "turn-3", elapsed: 134_000, at: "2026-12-07T09:41:00.000Z", timeZone: "UTC", model: "Large", tokens: 48_200, cost: 0.86,
 		files: [
 			{ path: "src/webhooks/send.ts", additions: 24, deletions: 9 },
-			{ path: "src/webhooks/retry.ts", additions: 61, deletions: 0, status: "added" },
-			{ path: "test/webhooks/send.test.ts", additions: 18, deletions: 2, unseen: true },
+			{ path: "src/webhooks/retry.ts", additions: 61, deletions: 0 },
+			{ path: "test/webhooks/send.test.ts", additions: 18, deletions: 2 },
 			{ path: "src/config/defaults.ts", additions: 2, deletions: 1 },
 			{ path: "README.md", additions: 4, deletions: 0 },
 		],
@@ -1028,9 +1028,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 		props: {
 			id: "turn-3",
 			calls: [
-				{ id: "a", kind: "read", target: "src/webhooks/send.ts", status: "done", duration: 300 },
-				{ id: "b", kind: "search", target: "DeliveryFailed", status: "done", duration: 900 },
-				{ id: "c", kind: "edit", target: "src/webhooks/send.ts", status: "done", additions: 12, deletions: 4, duration: 1200 },
+				{ id: "a", kind: "read", target: "src/webhooks/send.ts", status: "succeeded", duration: 300 },
+				{ id: "b", kind: "search", target: "DeliveryFailed", status: "succeeded", duration: 900 },
+				{ id: "c", kind: "edit", target: "src/webhooks/send.ts", status: "succeeded", additions: 12, deletions: 4, duration: 1200 },
 				{ id: "d", kind: "run", target: "bun test webhooks", status: "running" },
 			],
 		},

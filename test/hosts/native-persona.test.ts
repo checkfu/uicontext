@@ -13,7 +13,7 @@ import { type Accepts, parity, styleOf } from "./native.ts"
 
 parity<Accepts<PersonaAvatarOptions, Omit<WebPersonaAvatarOptions, "style">>>(true)
 
-const Faces = Native.component({ name: "Faces", props: Schema.Struct({}), model: Schema.Struct({}), reads: { theme: themeSource } }).make({
+const Faces = Native.component({ name: "Faces", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never, reads: { theme: themeSource } }).make({
 	init: () => ({}),
 	view: (h) => h.view.children(
 		PersonaAvatar(h, { persona: { shape: "drop", color: "teal" }, state: "waiting", label: "Wren, waiting", testID: "wren" }),

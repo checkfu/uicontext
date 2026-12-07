@@ -74,7 +74,8 @@ export const TeamPanelNoDeps = Html.component({
 		const { bot } = h.props
 		const taught = taughtByOthers(AsyncResult.getOrElse(h.queries.memory, () => []))
 		const change = (c: typeof TeamChange.Type) => TeamPanelMessage.RequestedChange({ change: c })
-		return QueryView(h, h.queries.team, {
+		// the panel lays out its own parts; the wrapper only holds whichever state shows
+		return h.div.children(QueryView(h, h.queries.team, {
 			label: `Loading ${bot.name}’s team`,
 			loading: () => SkeletonList(h, { label: `Loading ${bot.name}’s team`, shape: "rows", count: 3 }),
 			copy: { Unreachable: "Couldn’t load the team." },
@@ -114,7 +115,7 @@ export const TeamPanelNoDeps = Html.component({
 					}),
 				)
 			},
-		})
+		}))
 	},
 })
 

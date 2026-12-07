@@ -177,10 +177,8 @@ export const PagesPageNoDeps = Html.component({
 					? EmptyState(h, { headingLevel: 2, title: "This page is gone", hint: "It was removed, or the link is mistyped.", actions: [h.a.attrs({ href: pagesHref() }).children("See all pages")] })
 					: open !== undefined
 						? detail(open)
-						: h.props.page === null && [
-							h.p.attrs(sx(styles.lead)).children("Pages your bots build and keep up to date. Only you see one until you share it by link."),
-							list(),
-						],
+						: h.props.page === null && h.p.attrs(sx(styles.lead)).children("Pages your bots build and keep up to date. Only you see one until you share it by link."),
+				!missing && open === undefined && h.props.page === null && list(),
 			)),
 			ConfirmDialog(h, {
 				key: "remove-page",
