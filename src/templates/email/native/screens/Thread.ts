@@ -6,13 +6,12 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { PageHeader } from "../../../../native/PageHeader.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { replyDraft, ReplyMode } from "../../components/drafts.ts"
 import { bytes, fullTime } from "../../components/format.ts"
-import { ChangeReceipt, displayName, Draft, type Message, Outgoing, snippetOf, systemBoxes, type Thread, ThreadChange } from "../../domain/Mail.ts"
+import { ChangeReceipt, displayName, Draft, type Message, Outgoing, snippetOf, type Thread, ThreadChange } from "../../domain/Mail.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { ChangeThreads, MarkRead } from "../commands.ts"
 import { Compose } from "./Compose.ts"
@@ -22,7 +21,6 @@ import { Compose } from "./Compose.ts"
 // to the list with Undo in a toast.
 
 const ThreadMessage = UiSchema.TaggedEnum({
-	PressedBack: {},
 	PressedMessage: { id: Schema.String },
 	PressedChange: { change: ThreadChange, title: Schema.String, leaves: Schema.Boolean },
 	SucceededChange: { receipt: ChangeReceipt, title: Schema.String, leaves: Schema.Boolean },
@@ -50,8 +48,6 @@ const ThreadModel = Schema.Struct({
 
 const back = Router.Back.make().pipe(Command.asNoop)
 
-const backLabel = (box: string, query: string | null) =>
-	query !== null ? "Search" : box.startsWith("label:") ? "Label" : systemBoxes.find((b) => b.id === box)?.label ?? "Mail"
 
 /** The newest message, and every unread one, starts open. */
 const openByDefault = (thread: Thread, m: Message, index: number) => index === thread.messages.length - 1 || m.unread
@@ -59,6 +55,7 @@ const openByDefault = (thread: Thread, m: Message, index: number) => index === t
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
+	subject: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, paddingTop: t.space.lg, paddingBottom: t.space.xs },
 	content: { paddingHorizontal: t.space.lg, paddingBottom: t.space.xl, gap: t.space.md },
 	card: { backgroundColor: t.color.panel, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, padding: t.space.lg, gap: t.space.sm },
 	cardPressed: { backgroundColor: t.color.hover },
@@ -86,7 +83,6 @@ export const ThreadScreen = Native.component({
 }).make({
 	init: ($) => $.set({ toggled: [], replying: null, seq: 0, busy: false }).run(MarkRead.make({ id: $.props.id })),
 	update: {
-		PressedBack: ($) => $.run(back),
 		PressedMessage: ($, { id }) => $.evolve({ toggled: (t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]) }),
 		PressedChange: ($, { change, title, leaves }) =>
 			$.model.busy ? $.model : $.evolve({ busy: leaves }).run(
@@ -115,17 +111,15 @@ export const ThreadScreen = Native.component({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const { box, query, now } = h.props
+		const { now } = h.props
 		const result = h.queries.thread
-		const header = (title: string) => PageHeader(h, { title, density: "compact", back: { label: backLabel(box, query), onPress: ThreadMessage.PressedBack() } })
 
 		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(header(""), h.view.style(s.loading).children(Skeleton(h, { lines: 3 }), Skeleton(h, { shape: "rect", height: 120 })))
+			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 3 }), Skeleton(h, { shape: "rect", height: 120 })))
 		}
 		if (!AsyncResult.isSuccess(result)) {
 			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "MailNotFound")
 			return h.view.style(s.screen).children(
-				header(""),
 				EmptyState(h, missing ? { title: "This conversation is gone", hint: "It may have been deleted." } : { title: "Couldn't load this conversation", hint: "Check your connection and go back." }),
 			)
 		}
@@ -159,8 +153,10 @@ export const ThreadScreen = Native.component({
 				on ? { selected: true } : undefined)
 
 		return h.view.style(s.screen).children(
-			header(thread.subject),
-			h.scroll.style(s.list).contentContainerStyle(s.content).children(thread.messages.map(message)),
+			h.scroll.style(s.list).contentContainerStyle(s.content).children(
+				h.text.style(s.subject).prop("role", "heading").children(thread.subject),
+				...thread.messages.map(message),
+			),
 			h.view.style(s.bar).children(
 				h.view.style(s.tools).children(
 					inInbox

@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -21,7 +22,7 @@ import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
 
 // A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
-// row opens its issue over the list.
+// row opens its issue over the list. Only the rows on screen are drawn.
 
 const IssueListMessage = UiSchema.TaggedEnum({
 	PickedView: { view: Schema.String },
@@ -36,11 +37,15 @@ const IssueListProps = Schema.Struct({
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 
+// sizes before a row is measured: a heading, and a row
+const GROUP = 36
+const ROW = 64
+
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	list: { flex: 1 },
 	content: { paddingBottom: t.space.xxl },
-	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
+	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	groupCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -100,7 +105,6 @@ export const IssueList = Native.component({
 			const priorityGlyph = priority === undefined ? undefined : optionOf(priority, String(issue.values["priority"] ?? ""))?.glyph
 			const assignee = people.find((p) => p.id === issue.values["assignee"])
 			return Pressable(h, { onPress: IssueListMessage.PressedIssue({ id: issue.id }), props: { pressedStyle: s.rowPressed } })
-				.key(issue.id)
 				.style(s.row)
 				.prop("role", "button")
 				.prop("accessibilityLabel", spoken(issue, fields))
@@ -122,16 +126,33 @@ export const IssueList = Native.component({
 			if (issues.length === 0) return EmptyState(h, { title: "No issues here", hint: "Issues that match this view show here." })
 			const by = fields.find((f) => f.key === (saved.view.groupBy ?? "status"))
 			const groups: ReadonlyArray<Group> = by === undefined ? [{ value: "all", label: "Issues", items: issues }] : groupItems(issues, by, {})
-			return h.scroll.style(s.list).contentContainerStyle(s.content).children(
-				groups.flatMap((g) => [
-					h.view.key(`g-${g.value}`).style(s.group).prop("accessible", true).prop("role", "heading").prop("accessibilityLabel", `${g.label}, ${g.items.length}`).children(
-						g.glyph !== undefined && GlyphView(h, g.glyph, 14),
-						h.text.style(s.groupLabel).children(g.label),
-						h.text.style(s.groupCount).children(String(g.items.length)),
+			// the headings and rows in one list, each heading pinned while its rows pass under it
+			const entries = groups.flatMap((g) => [{ key: `g-${g.value}`, group: g } as const, ...g.items.map((issue) => ({ key: issue.id, issue }) as const)])
+			return VirtualList(h, {
+				key: `${saved.id}:${JSON.stringify(scope)}`,
+				props: {
+					keys: entries.map((e) => e.key),
+					itemSize: ROW,
+					sizes: entries.map((e) => ("group" in e ? GROUP : ROW)),
+					sticky: entries.flatMap((e, i) => ("group" in e ? [i] : [])),
+					initialCount: 20,
+				},
+				view: (vl) =>
+					vl.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
+						vl.items.map((index) => {
+							const entry = entries[index]!
+							if (!("group" in entry)) return vl.item({ element: h.view.key(entry.key), index }).children(row(entry.issue))
+							const g = entry.group
+							return vl.item({ element: h.view.key(entry.key), index }).children(
+								h.view.style(s.group).prop("accessible", true).prop("role", "heading").prop("accessibilityLabel", `${g.label}, ${g.items.length}`).children(
+									g.glyph !== undefined && GlyphView(h, g.glyph, 14),
+									h.text.style(s.groupLabel).children(g.label),
+									h.text.style(s.groupCount).children(String(g.items.length)),
+								),
+							)
+						}),
 					),
-					...g.items.map(row),
-				]),
-			)
+			})
 		}
 
 		return h.view.style(s.screen).children(

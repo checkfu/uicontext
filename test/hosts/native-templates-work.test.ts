@@ -13,6 +13,10 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
+import { scopeIssues, viewOrder } from "../../src/templates/issue-tracker/components/scope.ts"
+import { issueFieldsFor, statusOptions } from "../../src/templates/issue-tracker/domain/Issue.ts"
+import { MINE } from "../../src/templates/issue-tracker/routes.ts"
+import { groupItems } from "../../src/domain/RecordQuery.ts"
 import { role } from "./native.ts"
 
 // The work templates on a phone, driven as a person would: the screens over the browser's routes,
@@ -54,6 +58,23 @@ describe("email on native", () => {
 			{ routes: MailRoute },
 		))
 
+	it("switches mailbox from the drawer, and Search swaps in its own list", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Sent/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Sent" })).toExist()
+				yield* play.fire(role("button", { name: "Search" }), "press", press)
+				yield* play.fire(Locator.testId("mail-search"), "input", { value: "zzzz-nothing" })
+				yield* play.fire(Locator.testId("mail-search"), "submit", {})
+				yield* play.expect(Locator.text("Nothing found")).toExist()
+				yield* play.fire(role("button", { name: "Back to Sent" }), "press", press)
+				yield* play.expect(role("heading", { name: "Sent" })).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
 	it("writes a new message: asks for an address, then sends it with Undo", () =>
 		run(
 			Effect.gen(function* () {
@@ -73,10 +94,16 @@ describe("email on native", () => {
 		))
 })
 
-/** An issue waiting to be started, as the sample service starts. */
-const todo = await Effect.gen(function* () {
+/** The first issue the first view shows, as the sample service starts: the list draws only what's on screen. */
+const firstIssue = await Effect.gen(function* () {
 	const issues = yield* Issues
-	return (yield* issues.list).find((i) => i.values["status"] === "todo")!
+	const all = yield* issues.list
+	const fields = issueFieldsFor(yield* issues.workspace, all)
+	const view = (yield* issues.views).find((v) => !v.id.startsWith(MINE))!.view
+	const shown = viewOrder(scopeIssues(all, { _tag: "All" }), view, fields)
+	const status = fields.find((f) => f.key === "status")!
+	const first = groupItems(shown, fields.find((f) => f.key === (view.groupBy ?? "status")) ?? status, {})[0]!.items[0]!
+	return { ...first, status: statusOptions.find((o) => o.value === first.values["status"])!.label }
 }).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("issue tracker on native", () => {
@@ -84,15 +111,16 @@ describe("issue tracker on native", () => {
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
-				yield* play.fire(Locator.testId(`issue-row-${todo.id}`), "press", press)
-				yield* play.expect(role("heading", { name: todo.id })).toExist()
-				yield* play.expect(role("button", { name: "Status: Todo" })).toExist()
+				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
+				yield* play.expect(role("heading", { name: firstIssue.id })).toExist()
+				yield* play.expect(role("button", { name: `Status: ${firstIssue.status}` })).toExist()
 				yield* play.fire(Locator.testId("detail-status"), "press", press)
 				yield* play.fire(role("radio", { name: "In Progress" }), "press", press)
 				yield* play.expect(role("button", { name: "Status: In Progress" })).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
-				yield* play.expect(Locator.testId(`issue-row-${todo.id}`)).toExist()
-				yield* play.expect(role("button", { name: new RegExp(`^${todo.id} .*\\. In Progress\\.`, "u") })).toExist()
+				// it moved to In Progress, further down the list than the screen draws
+				yield* play.expect(role("heading", { name: "Issues" })).toExist()
+				yield* play.expect(Locator.testId("detail-status")).toBeAbsent()
 			}),
 			{ routes: IssueTrackerRoute },
 		))
