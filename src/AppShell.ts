@@ -75,7 +75,7 @@ export const AppShellProps = Schema.Struct({
 	label: Schema.optional(Schema.String),
 	/** whether the end panel shows; the app owns it and hears RequestedClosePanel and RequestedTogglePanel */
 	panelOpen: Schema.optional(Schema.Boolean),
-	/** the panel's accessible name: "Agent" */
+	/** the panel's name: "Agent"; read out, and shown as the sheet's title on a phone */
 	panelLabel: Schema.optional(Schema.String),
 	/**
 	 * false: no built-in header row with its close button, for a panel that draws its own header (and
@@ -406,14 +406,20 @@ const CloseOnLink = Mount.makeStream("AppShell.CloseOnLink", {}, (node: HTMLElem
 )
 
 /**
- * A panel that opens over the page (a sheet, an overlay) takes focus, so the keyboard is where the
- * eyes are; and on a phone it closes the sidebar's drawer, which would cover it.
+ * A panel that opens takes focus, so the keyboard is where the eyes are; one beside the page only
+ * when someone opened it, not when the page loads with it open. Focus already inside (a composer's
+ * `autoFocus`) stays. Over the page on a phone, it closes the sidebar's drawer, which would cover it.
  */
-const FocusOverlay = Mount.make("AppShell.FocusOverlay", {}, (node: HTMLElement) =>
+const FocusPanel = Mount.make("AppShell.FocusPanel", {}, (node: HTMLElement) =>
 	Effect.sync(() => {
-		if (getComputedStyle(node).position === "relative") return
-		const drawer = node.closest("[data-shell-frame]")?.querySelector<HTMLElement>("[data-shell-region=sidebar][popover]")
-		if (drawer?.matches(":popover-open") === true) drawer.hidePopover()
+		const beside = getComputedStyle(node).position === "relative"
+		if (!beside) {
+			const drawer = node.closest("[data-shell-frame]")?.querySelector<HTMLElement>("[data-shell-region=sidebar][popover]")
+			if (drawer?.matches(":popover-open") === true) drawer.hidePopover()
+		}
+		const active = node.ownerDocument.activeElement
+		if (beside && (active === null || active === node.ownerDocument.body)) return
+		if (active !== null && node.contains(active)) return
 		node.focus({ preventScroll: true })
 	}).pipe(Effect.as(Component.noop)))
 
@@ -714,8 +720,8 @@ const styles = stylex.create({
 		flexDirection: "column",
 		flexShrink: 0,
 		width: { default: shellVars.panel, [mediumQuery]: `min(${shellVars.panel}, calc(100% - 48px))`, [narrowQuery]: "auto" },
-		maxHeight: { default: "none", [narrowQuery]: "88%" },
-		minHeight: { default: 0, [narrowQuery]: "40%" },
+		// a set height on a phone, so a chat inside can keep its composer at the bottom
+		height: { default: "auto", [narrowQuery]: "88%" },
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
 		marginInlineEnd: { default: space.md, [narrowQuery]: 0 },
 		borderRadius: { default: `calc(${corner.modal} + 4px)`, [narrowQuery]: `calc(${corner.modal} + 4px) calc(${corner.modal} + 4px) 0 0` },
@@ -756,9 +762,24 @@ const styles = stylex.create({
 	},
 	panelHeader: {
 		display: "flex",
+		alignItems: "center",
 		justifyContent: "flex-end",
+		gap: space.sm,
 		paddingInline: space.md,
 		paddingTop: space.md,
+	},
+	// the sheet's name, shown on a phone where nothing else says what slid up
+	panelTitle: {
+		display: { default: "none", [narrowQuery]: "block" },
+		flexGrow: 1,
+		minWidth: 0,
+		margin: 0,
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap",
+		color: color.fg,
+		fontSize: font.base,
+		fontWeight: 600,
 	},
 	panelBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	status: {
@@ -1106,12 +1127,13 @@ export const AppShellComponent = Html.component({
 							.key("panel")
 							.attrs({ id: panelId, "aria-label": panelLabel, tabindex: "-1", "data-shell-region": "panel", ...sx(styles.panel, filled.status && styles.panelAboveStatus) })
 							.on("keydown", ({ key }) => (key === "Escape" && model.overlay ? ShellMessage.PressedPanelEscape() : undefined), { preventDefault: true })
-							.onMount(FocusOverlay({}))
+							.onMount(FocusPanel({}))
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.grabber) }),
 								resizer("panel", model.panel, panelLabel.toLowerCase(), panelId),
 								props.panelHeader !== false &&
 									h.div.attrs(sx(styles.panelHeader)).children(
+										h.h2.attrs(sx(styles.panelTitle)).children(panelLabel),
 										h.button
 											.attrs({ type: "button", "aria-label": t(h, "appShell.closePanellabel", { panelLabel: panelLabel.toLowerCase() }), ...sx(styles.toggle) })
 											.on("click", ShellMessage.ClickedClosePanel())

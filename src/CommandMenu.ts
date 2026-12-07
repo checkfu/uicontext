@@ -1,4 +1,4 @@
-import { Component, Mount } from "effect/ui"
+import { Command, Component, Mount } from "effect/ui"
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
@@ -80,6 +80,26 @@ const Highlighted = <M>(h: Html.H<M>, label: string, ranges: ReadonlyArray<reado
 const Input = Html.ref("CommandMenu.input", "input")
 const Option = Html.ref("CommandMenu.option", "div")
 const silent = () => Component.noop
+
+/**
+ * After a command runs and the menu closes, focus that fell to the page itself goes to the main
+ * heading, so the keyboard starts on the page the command opened. Focus the app moved stays.
+ */
+const FocusPageHeading = Command.make("CommandMenu.FocusPageHeading", {}, () =>
+	Effect.sync(() => {
+		let frames = 0
+		const attempt = () => {
+			const active = document.activeElement
+			if (active !== null && active !== document.body) return
+			// the innermost main: an app's own, inside a page that is a main itself
+			const heading = [...document.querySelectorAll("main, [role=main]")].reverse().map((main) => main.querySelector<HTMLElement>("h1")).find((h1) => h1 !== null) ?? null
+			if (heading === null) return void (++frames < 10 && requestAnimationFrame(attempt))
+			if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1")
+			heading.focus({ preventScroll: true })
+		}
+		// two frames: the dialog hands focus back, then the new page draws
+		requestAnimationFrame(() => requestAnimationFrame(attempt))
+	}).pipe(Effect.as(Component.noop)))
 
 // --- agents ------------------------------------------------------------------------------------------
 
@@ -362,12 +382,14 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 		PressedKey: ($, { key }) => {
 			const active = $.model.active
 			const listed = shownCommands($.props.commands, $.model.page, $.model.query, $.props.recent)
+			if (key === "Enter" && !$.model.open) return $.run(FocusPageHeading.make())
 			return MOVE_KEYS.has(key) && active !== null && listed.some((s) => s.command.id === active && s.command.disabled === undefined)
 				? $.run(HtmlCommand.scrollIntoView(Option.at(active), silent, { block: "nearest" }))
 				: $.model
 		},
 		// a command with children opened its page: the field keeps focus for the next query
-		ClickedCommand: ($, { id }) => ($.model.page.at(-1) === id ? $.run(HtmlCommand.focus(Input, silent)) : $.model),
+		ClickedCommand: ($, { id }) =>
+			$.model.page.at(-1) === id ? $.run(HtmlCommand.focus(Input, silent)) : !$.model.open ? $.run(FocusPageHeading.make()) : $.model,
 	},
 	view: (h, model) => {
 		const props = h.props
