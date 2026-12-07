@@ -13,6 +13,7 @@ import { canvasColor } from "./canvas.stylex.ts"
 import { defaultInk, defaultSticky, inkOn, parseHex, toCss } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, inkPath, intersects, type Point, round, union } from "./Geometry.ts"
 import { cornersOnScreen, handlePoints, marqueeCandidates } from "./Hit.ts"
+import { spacingZones } from "./Spacing.ts"
 import { dropGuide, guideOnScreen, markLabel, RULER, rulerMarks, rulerStep } from "./Rulers.ts"
 import { boundsOf, connectorEnds, connectorVia, type HandleName, handles, indexScene, isConnector, isLocked, type SceneIndex, selectionBounds, type Shape, topmost } from "./Scene.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
@@ -937,6 +938,12 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 		const guides = gesture._tag === "Moving" ? gesture.guides : resizing?.guides ?? []
 		const gaps = gesture._tag === "Moving" ? gesture.gaps : []
 		const guiding = gesture._tag === "Guiding" ? gesture : null
+		// an auto-layout frame on its own shows its gaps and paddings to drag
+		const spacingFrame = (() => {
+			if (mode !== "design" || !edit || selection.length !== 1 || (gesture._tag !== "Idle" && gesture._tag !== "Spacing")) return undefined
+			const f = live.byId.get(selection[0]!)
+			return f?.layout !== undefined && !isLocked(index, f) ? f : undefined
+		})()
 		const shownGuides = guiding === null ? props.guides ?? [] : dropGuide(props.guides ?? [], guiding, guiding.off)
 		const selScreen = selBox === null ? null : boxToScreen(camera, turned ? (() => {
 			const c = cornersOnScreen(camera, selBox, selRotation).map((p) => toWorld(camera, p))
@@ -997,6 +1004,24 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 						h.circle.attrs({ cx: String(a.x), cy: String(a.y), r: "4", fill: "currentColor" }),
 						h.path.attrs({ d: path.d, fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
 						h.path.attrs({ d: arrowHead(path.last, b, 9), fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+					)
+				})),
+				spacingFrame !== undefined && h.g.key("spacing").attrs(sx(overlayTone.guide)).children(spacingZones(live, spacingFrame).map((z, i) => {
+					const b = boxToScreen(camera, z.box)
+					const active = gesture._tag === "Spacing" && gesture.handle === z.handle
+					// a zone too thin to aim at still gets a bar to grab
+					const bar = z.handle === "gap" ? (spacingFrame.layout?.direction === "column" ? "h" : "v") : z.handle === "pad-top" || z.handle === "pad-bottom" ? "h" : "v"
+					const cx = b.x + b.w / 2, cy = b.y + b.h / 2
+					return h.g.key(`${z.handle}-${i}`).children(
+						(active || b.w * b.h > 0) && h.rect.attrs({ x: String(round(b.x, 1)), y: String(round(b.y, 1)), width: String(round(Math.max(0, b.w), 1)), height: String(round(Math.max(0, b.h), 1)), fill: "currentColor", opacity: active ? "0.2" : "0.08" }),
+						h.rect.attrs({
+							x: String(round(bar === "v" ? cx - 1.5 : cx - 8, 1)), y: String(round(bar === "v" ? cy - 8 : cy - 1.5, 1)), width: bar === "v" ? "3" : "16", height: bar === "v" ? "16" : "3", rx: "1.5", fill: "currentColor",
+							"data-handle": z.handle, ...sx(styles.handle, bar === "v" ? handleStyles.e : handleStyles.n),
+						}),
+						h.rect.attrs({
+							x: String(round(bar === "v" ? cx - 6 : cx - 12, 1)), y: String(round(bar === "v" ? cy - 12 : cy - 6, 1)), width: bar === "v" ? "12" : "24", height: bar === "v" ? "24" : "12", fill: "transparent",
+							"data-handle": z.handle, ...sx(styles.handle, bar === "v" ? handleStyles.e : handleStyles.n),
+						}),
 					)
 				})),
 				gesture._tag === "Linking" && h.g.key("linking").attrs(sx(overlayTone.selection)).children((() => {
@@ -1099,6 +1124,12 @@ export const CanvasViewport = /* @__PURE__ */ Html.component(CanvasViewportLogic
 					const b = selBox!
 					const label = gesture._tag === "Rotating" ? `${formatAngle(gesture.angle)}°` : `${formatSize(b.w)} × ${formatSize(b.h)}`
 					return h.div.key("pill").attrs({ ...sx(styles.pill, (selectionShape?.kind === "component" || selectionShape?.kind === "instance") && styles.pillComponent, dyn.at(`translate(${round(selScreen.x + selScreen.w / 2, 1)}px, ${round(selScreen.y + selScreen.h + 8, 1)}px)`)) }).children(label)
+				})(),
+				gesture._tag === "Spacing" && (() => {
+					const zone = spacingFrame === undefined ? undefined : spacingZones(live, spacingFrame).find((z) => z.handle === gesture.handle)
+					if (zone === undefined) return null
+					const mid = boxToScreen(camera, zone.box)
+					return h.div.key("spacing-value").attrs(sx(styles.pill, styles.pillGuide, styles.pillCenter, dyn.at(`translate(${round(mid.x + mid.w / 2, 1)}px, ${round(mid.y + mid.h / 2, 1)}px)`))).children(formatSize(gesture.value))
 				})(),
 				gaps.map((g, i) => {
 					const mid = toScreen(camera, g.axis === "x" ? { x: (g.from + g.to) / 2, y: g.at } : { x: g.at, y: (g.from + g.to) / 2 })

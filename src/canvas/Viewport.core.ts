@@ -9,11 +9,12 @@ import { defaultInk, defaultSticky, isLight } from "./Color.ts"
 import { type Box, box, boxFromPoints, center, containsPoint, intersects, type Point, rotatePoint, round, thinPoints, union } from "./Geometry.ts"
 import { isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import {
-	ancestorsOf, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, FillStyle,
+	ancestorsOf, applyChanges, ArrowHead, boundsOf, CanvasWire, type CanvasChange, CanvasChange as CanvasChangeSchema, CanvasCommand, create, Dash, descendantsOf, FillStyle,
 	HandleName, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
 import { stickyHeight } from "./Sketch.ts"
+import { isSpacingHandle, spacingChange, spacingDelta, spacingValue } from "./Spacing.ts"
 import { dropGuide, guideAt, overRuler, RulerGuide, rulerAt, worldAt } from "./Rulers.ts"
 import { type Gap, type Guide, snapEdges, snapMove } from "./Snap.ts"
 
@@ -159,6 +160,8 @@ export const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Linking", { from: Schema.String, current: P, to: Schema.NullOr(Schema.String) }),
 	Schema.TaggedStruct("Lasering", { points: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])) }),
 	/** a ruler guide on the move: `index` -1 for a new one; `off` once it's back over its ruler */
+	/** an auto-layout frame's gap or padding on the drag */
+	Schema.TaggedStruct("Spacing", { id: Schema.String, handle: Schema.Literals(["gap", "pad-top", "pad-right", "pad-bottom", "pad-left"]), start: P, from: Schema.Number, value: Schema.Number }),
 	Schema.TaggedStruct("Guiding", { axis: Schema.Literals(["x", "y"]), index: Schema.Number, at: Schema.Number, off: Schema.Boolean }),
 ])
 export type Gesture = typeof Gesture.Type
@@ -496,6 +499,11 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 			}
 			// the select tool
 			if (message.handle !== null && message.handle !== "") {
+				const frame = props.selection.length === 1 ? index.byId.get(props.selection[0]!) : undefined
+				if (isSpacingHandle(message.handle) && edit && frame?.layout !== undefined) {
+					const from = spacingValue(frame, message.handle)
+					return out({ ...pre, gesture: { _tag: "Spacing", id: frame.id, handle: message.handle, start: p, from, value: from } })
+				}
 				if (message.handle === "link" && mode === "prototype" && props.selection.length === 1) {
 					return out({ ...pre, gesture: { _tag: "Linking", from: props.selection[0]!, current: p, to: null } })
 				}
@@ -654,6 +662,13 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 				}
 				case "Lasering":
 					return { model: { ...base, gesture: { ...g, points: [...g.points, [p.x, p.y]].slice(-60) as Array<[number, number]> } }, events: presence }
+				case "Spacing": {
+					const frame = index.byId.get(g.id)
+					if (frame === undefined) return { model: base, events: presence }
+					const value = Math.max(0, Math.round(g.from + spacingDelta(frame, g.handle, p.x - g.start.x, p.y - g.start.y)))
+					// Shift steps by 8
+					return { model: { ...base, gesture: { ...g, value: message.shift ? Math.round(value / 8) * 8 : value } }, events: presence }
+				}
 				case "Guiding": {
 					const screen = { x: message.x, y: message.y }
 					return { model: { ...base, gesture: { ...g, at: worldAt(m.camera, g.axis, screen[g.axis]), off: props.rulers === true && overRuler(g.axis, screen) } }, events: presence }
@@ -670,6 +685,10 @@ export const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, m
 					return none
 				case "Panning":
 					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
+				case "Spacing": {
+					const frame = index.byId.get(g.id)
+					return { model: done, events: frame === undefined || g.value === g.from ? [] : [change([spacingChange(frame, g.handle, g.value)])] }
+				}
 				case "Guiding": {
 					// a press on a ruler that never leaves it adds nothing
 					if (g.off && g.index < 0) return { model: done, events: [] }
@@ -918,6 +937,14 @@ export const previewOf = (props: CanvasViewportProps, index: SceneIndex, g: Gest
 	if (g._tag === "Moving" && g.started && !g.duplicate) apply([moveChanges(props.shapes, g.ids, g.dx, g.dy)])
 	if (g._tag === "Resizing") apply([resizeChanges(props.shapes, g.ids, g.from, { ...g.to, w: Math.max(1, g.to.w), h: Math.max(1, g.to.h) })])
 	if (g._tag === "Rotating") apply([patch([{ id: g.id, patch: { rotation: g.angle } }])])
+	if (g._tag === "Spacing") {
+		// the frame lays its children out again as the value changes
+		const frame = index.byId.get(g.id)
+		if (frame !== undefined) {
+			const before = new Map(props.shapes.map((s) => [s.id, s]))
+			for (const s of applyChanges(props.shapes, [spacingChange(frame, g.handle, g.value)])) if (before.get(s.id) !== s) out.set(s.id, s)
+		}
+	}
 	return out
 }
 

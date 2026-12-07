@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { dropGuide, guideAt, markLabel, rulerAt, rulerMarks, rulerStep } from "../src/canvas/Rulers.ts"
-import type { Shape } from "../src/canvas/Scene.ts"
+import { indexScene, type Shape } from "../src/canvas/Scene.ts"
 import { snapEdges, snapMove } from "../src/canvas/Snap.ts"
-import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, reduce } from "../src/canvas/Viewport.core.ts"
+import { CanvasViewportMessage, type CanvasViewportModel, type CanvasViewportProps, idle, previewOf, reduce } from "../src/canvas/Viewport.core.ts"
 
 describe("rulers", () => {
 	it("marks round numbers far enough apart to read, at any zoom", () => {
@@ -79,5 +79,33 @@ describe("the minimap", () => {
 		}
 		const camera = reduce(props, model, CanvasViewportMessage.PressedMinimap({ x: 0.5, y: 0.5 })).model.camera
 		expect({ x: camera.x + 200, y: camera.y + 150 }).toEqual({ x: 500, y: 500 })
+	})
+})
+
+describe("dragging an auto-layout frame's spacing", () => {
+	const shapes: ReadonlyArray<Shape> = [
+		{ id: "row", kind: "frame", name: "Row", parent: null, x: 0, y: 0, w: 300, h: 100, layout: { direction: "row", gap: 10, padding: [8, 8, 8, 8], alignX: "start", alignY: "start" } },
+		{ id: "a", kind: "rect", name: "A", parent: "row", x: 8, y: 8, w: 50, h: 50 },
+		{ id: "b", kind: "rect", name: "B", parent: "row", x: 68, y: 8, w: 50, h: 50 },
+	]
+	const props: CanvasViewportProps = { label: "Page", shapes, selection: ["row"], tool: "select" }
+	const model: CanvasViewportModel = {
+		camera: { x: 0, y: 0, zoom: 1 }, size: { w: 800, h: 600 }, gesture: idle, hover: null, pointer: null, space: false, alt: false, scope: null,
+		editing: null, draft: "", revealed: null, pendingReveal: null, trail: [], nonce: "n", counter: 0,
+	}
+	const keys = { shift: false, alt: false, mod: false }
+
+	it("widens the gap as it's dragged, lays the children out live, and asks for the change on release", () => {
+		const a = reduce(props, model, CanvasViewportMessage.PressedPointer({ x: 63, y: 30, button: 0, clicks: 1, target: "row", handle: "gap", label: false, ...keys }))
+		const b = reduce(props, a.model, CanvasViewportMessage.MovedPointer({ x: 75, y: 30, target: null, pressed: true, ...keys }))
+		expect(previewOf(props, indexScene(shapes), b.model.gesture).get("b")?.x).toBe(80)
+		const c = reduce(props, b.model, CanvasViewportMessage.ReleasedPointer({ x: 75, y: 30, target: null, ...keys }))
+		expect(c.events).toEqual([{ _tag: "RequestedChange", changes: [{ _tag: "Patch", patches: [{ id: "row", patch: { layout: { ...shapes[0]!.layout!, gap: 22 } } }] }] }])
+	})
+
+	it("grows a padding into the frame", () => {
+		const a = reduce(props, model, CanvasViewportMessage.PressedPointer({ x: 150, y: 96, button: 0, clicks: 1, target: "row", handle: "pad-bottom", label: false, ...keys }))
+		const b = reduce(props, a.model, CanvasViewportMessage.MovedPointer({ x: 150, y: 90, target: null, pressed: true, ...keys }))
+		expect(b.model.gesture).toMatchObject({ _tag: "Spacing", value: 14 })
 	})
 })
