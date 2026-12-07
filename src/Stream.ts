@@ -327,10 +327,8 @@ export const Thinking = <M>(h: Html.H<M>, label = "Thinking…") =>
 	h.span.attrs({ role: "status", ...sx(styles.thinking) }).children(label)
 
 /** How long an agent thought, for the disclosure's label: "Thought for 12s", "Thought for 1m 5s". */
-export const thoughtFor = (seconds: number) => {
-	const s = Math.max(1, Math.round(seconds))
-	return s < 60 ? `Thought for ${s}s` : `Thought for ${Math.floor(s / 60)}m${s % 60 === 0 ? "" : ` ${s % 60}s`}`
-}
+export { thoughtFor } from "./Conversation.core.ts"
+import { thoughtFor } from "./Conversation.core.ts"
 
 export interface ReasoningOptions {
 	/** still thinking: the shimmering label instead of the disclosure */

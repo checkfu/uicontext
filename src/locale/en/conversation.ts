@@ -13,6 +13,8 @@ export const conversationLabels = {
 	"conversation.forName": "for {name}",
 	"conversation.labelOrPickA": "{label}, or pick a model",
 	"conversation.messages": "Messages",
+	"conversation.nextVersion": "Next version",
+	"conversation.previousVersion": "Previous version",
 	"conversation.reasons": "Reasons",
 	"conversation.save": "Save",
 	"conversation.sendFeedback": "Send feedback",

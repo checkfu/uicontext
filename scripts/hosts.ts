@@ -109,6 +109,18 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	conversation: {
+		title: "Conversation",
+		core: "src/Conversation.core.ts",
+		views: { native: ["src/native/Conversation.ts"] },
+		props: "ConversationViewProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's conversation; a phone has no agent transport yet",
+				runnable: "a phone shows code as text, with nothing to run it in",
+			},
+		},
+	},
 	comments: {
 		title: "Comments",
 		core: "src/Comments.core.ts",

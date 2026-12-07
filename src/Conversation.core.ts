@@ -247,3 +247,9 @@ export const ConversationViewEvents = UiSchema.TaggedEnum({
 export const messageOf = (props: ConversationViewProps, id: string) => props.messages.find((m) => m.id === id)
 export const actionOf = (props: ConversationViewProps, message: string, action: string) =>
 	messageOf(props, message)?.actions?.find((a) => a.id === action)
+
+/** "Thought for 12s", "Thought for 2m 5s": how long an agent reasoned. */
+export const thoughtFor = (seconds: number) => {
+	const s = Math.max(1, Math.round(seconds))
+	return s < 60 ? `Thought for ${s}s` : `Thought for ${Math.floor(s / 60)}m${s % 60 === 0 ? "" : ` ${s % 60}s`}`
+}

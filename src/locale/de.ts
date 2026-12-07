@@ -749,6 +749,8 @@ export const de: Translation = {
 	"conversation.forName": "für {name}",
 	"conversation.labelOrPickA": "{label} oder ein Modell auswählen",
 	"conversation.messages": "Nachrichten",
+	"conversation.nextVersion": "Nächste Version",
+	"conversation.previousVersion": "Vorherige Version",
 	"conversation.reasons": "Gründe",
 	"conversation.save": "Speichern",
 	"conversation.sendFeedback": "Feedback senden",

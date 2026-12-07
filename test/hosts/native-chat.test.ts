@@ -7,6 +7,8 @@ import { CommentsEvents, type CommentsProps } from "../../src/Comments.core.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
 import { MembersEvents, type MembersProps } from "../../src/Members.core.ts"
 import { Comments } from "../../src/native/Comments.ts"
+import { ConversationViewEvents, type ConversationViewProps } from "../../src/Conversation.core.ts"
+import { ConversationView } from "../../src/native/Conversation.ts"
 import { Bubble, BubbleGroup, ThreadEvent, type ThreadEventOptions, TimeDivider } from "../../src/native/Messaging.ts"
 import { Receipt, type ReceiptOptions, SeenBy, type SeenByOptions } from "../../src/native/ReadReceipts.ts"
 import type { ThreadEventOptions as WebThreadEventOptions } from "../../src/Messaging.ts"
@@ -286,6 +288,82 @@ describe("messaging and read receipts on native", () => {
 				yield* play.expect(Locator.text("Not sent")).toExist()
 				yield* play.fire(role("button", { name: "Retry" }), "press", press)
 				expect(play.root.model()?.retried).toBe(1)
+			}),
+		))
+})
+
+const helper: Actor = { id: "helper", name: "Helper", kind: "agent" }
+
+const chat: ConversationViewProps = {
+	me: "ada",
+	locale: "en-US",
+	timeZone: "UTC",
+	actionsBelow: true,
+	messages: [
+		{ id: "q1", actor: ada, body: "Summarize the launch notes", at: "2026-12-04T10:00:00Z", actions: [{ id: "edit", label: "Edit" }, { id: "copy", label: "Copy" }] },
+		{
+			id: "a1",
+			actor: helper,
+			body: "Three things changed.",
+			at: "2026-12-04T10:00:05Z",
+			reasoning: { seconds: 12 },
+			steps: [{ id: "s1", title: "Read launch-notes.md", status: "succeeded" }],
+			citations: [{ id: "c1", label: "1", title: "Launch notes" }, { id: "c2", label: "2", title: "Changelog" }],
+			artifacts: [{ id: "doc", kind: "document", title: "Launch summary" }],
+			branch: { index: 2, count: 2 },
+			actions: [
+				{ id: "copy", label: "Copy" },
+				{ id: "retry", label: "Retry", choices: [{ id: "fast", label: "Fast model" }] },
+				{ id: "good", label: "Good" },
+				{ id: "bad", label: "Bad" },
+			],
+		},
+	],
+}
+
+describe("conversation on native", () => {
+	it("shows a reply's reasoning, steps, sources and artifacts, and asks for each", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ConversationView, chat)
+				yield* play.expect(Locator.text("Thought for 12s")).toExist()
+				yield* play.expect(Locator.text("✓ Read launch-notes.md")).toExist()
+				yield* play.fire(role("button", { name: "2 sources" }), "press", press)
+				yield* play.fire(role("button", { name: "Launch summary" }), "press", press)
+				yield* play.fire(role("button", { name: "Previous version" }), "press", press)
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedAction").map((e) => [e.action, e.choice])).toEqual([
+					["sources", undefined],
+					["open-artifact", "doc"],
+					["previous-branch", undefined],
+				])
+			}),
+		))
+
+	it("retries with another model from the sheet, and asks what went wrong after a thumbs down", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ConversationView, chat)
+				yield* play.fire(Locator.testId("action-a1-retry"), "press", press)
+				yield* play.fire(role("menuitem", { name: "Fast model" }), "press", press)
+				expect(play.root.emitted).toContainEqual(ConversationViewEvents.RequestedAction({ message: "a1", action: "retry", choice: "fast" }))
+				yield* play.fire(Locator.testId("action-a1-bad"), "press", press)
+				yield* play.expect(Locator.text("What went wrong?")).toExist()
+				yield* play.fire(role("button", { name: "Too long" }), "press", press)
+				yield* play.fire(role("button", { name: "Send feedback" }), "press", press)
+				expect(play.root.emitted).toContainEqual(ConversationViewEvents.RequestedAction({ message: "a1", action: "feedback", reasons: ["long"] }))
+				yield* play.expect(Locator.text("What went wrong?")).toBeAbsent()
+			}),
+		))
+
+	it("edits the reader's own message in place from a long press", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ConversationView, chat)
+				yield* play.fire(Locator.testId("hold-q1"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Edit" }), "press", press)
+				yield* play.fire(Locator.testId("conversation-edit"), "input", { value: "Summarize the launch notes in one line" })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				expect(play.root.emitted).toContainEqual(ConversationViewEvents.RequestedAction({ message: "q1", action: "edit", body: "Summarize the launch notes in one line" }))
 			}),
 		))
 })

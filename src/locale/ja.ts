@@ -749,6 +749,8 @@ export const ja: Translation = {
 	"conversation.forName": "{name}宛て",
 	"conversation.labelOrPickA": "{label}、またはモデルを選択",
 	"conversation.messages": "メッセージ",
+	"conversation.nextVersion": "次のバージョン",
+	"conversation.previousVersion": "前のバージョン",
 	"conversation.reasons": "理由",
 	"conversation.save": "保存",
 	"conversation.sendFeedback": "フィードバックを送信",

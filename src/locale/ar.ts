@@ -750,6 +750,8 @@ export const ar: Translation = {
 	"conversation.forName": "لـ {name}",
 	"conversation.labelOrPickA": "{label}، أو اختر نموذجًا",
 	"conversation.messages": "الرسائل",
+	"conversation.nextVersion": "الإصدار التالي",
+	"conversation.previousVersion": "الإصدار السابق",
 	"conversation.reasons": "الأسباب",
 	"conversation.save": "حفظ",
 	"conversation.sendFeedback": "إرسال الملاحظات",
