@@ -15,7 +15,6 @@ export const tint = stylex.defineVars({
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -39,8 +38,6 @@ export const tint = stylex.defineVars({
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })

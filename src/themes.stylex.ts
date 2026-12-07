@@ -180,7 +180,6 @@ export const midnightTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -204,10 +203,8 @@ export const midnightTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const midnightScheme = scheme.dark
 /** Every group Midnight sets. */
@@ -379,7 +376,6 @@ export const inkTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -403,10 +399,8 @@ export const inkTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const inkScheme = scheme.dark
 /** Every group Ink sets. */
@@ -578,7 +572,6 @@ export const slateTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -602,10 +595,8 @@ export const slateTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const slateScheme = scheme.light
 /** Every group Slate sets. */
@@ -777,7 +768,6 @@ export const paperTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -801,10 +791,8 @@ export const paperTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const paperScheme = scheme.light
 /** Every group Paper sets. */
@@ -976,7 +964,6 @@ export const parchmentTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -1000,10 +987,8 @@ export const parchmentTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const parchmentScheme = scheme.light
 /** Every group Parchment sets. */
@@ -1175,7 +1160,6 @@ export const carbonTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -1199,10 +1183,8 @@ export const carbonTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const carbonScheme = scheme.dark
 /** Every group Carbon sets. */
@@ -1374,7 +1356,6 @@ export const glassTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -1398,10 +1379,8 @@ export const glassTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const glassScheme = scheme.system
 /** Every group Glass sets. */
@@ -1573,7 +1552,6 @@ export const sunburstTint = stylex.createTheme(tint, {
 	accentSoft: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
 	accentStrong: `color-mix(in srgb, ${color.accent} 22%, transparent)`,
 	accentEdge: `color-mix(in srgb, ${color.accent} 40%, transparent)`,
-	focusRingWash: `color-mix(in srgb, ${color.focusRing} 8%, transparent)`,
 	focusRingSoft: `color-mix(in srgb, ${color.focusRing} 14%, transparent)`,
 	focusRingStrong: `color-mix(in srgb, ${color.focusRing} 22%, transparent)`,
 	focusRingEdge: `color-mix(in srgb, ${color.focusRing} 40%, transparent)`,
@@ -1597,10 +1575,8 @@ export const sunburstTint = stylex.createTheme(tint, {
 	successSoft: `color-mix(in srgb, ${color.success} 14%, transparent)`,
 	successStrong: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 	successEdge: `color-mix(in srgb, ${color.success} 40%, transparent)`,
-	agentWash: `color-mix(in srgb, ${color.agent} 8%, transparent)`,
 	agentSoft: `color-mix(in srgb, ${color.agent} 14%, transparent)`,
 	agentStrong: `color-mix(in srgb, ${color.agent} 22%, transparent)`,
-	agentEdge: `color-mix(in srgb, ${color.agent} 40%, transparent)`,
 })
 export const sunburstScheme = scheme.light
 /** Every group Sunburst sets. */

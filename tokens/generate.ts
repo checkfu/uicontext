@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import {
-	type Pair, primitive, reducedMotion, type RoleGroups, roles, roleValues, semantic, themeAliases, tintLevels, tintRoles, themeMeta, themeNames, themes,
+	type Pair, primitive, reducedMotion, type RoleGroups, roles, roleValues, semantic, themeAliases, tints, themeMeta, themeNames, themes,
 	touchRoles, touchTarget, type TypeRole, typeRoles, type Typography,
 } from "./source.ts"
 
@@ -132,9 +132,6 @@ writeFileSync(join(root, "src/tokens.stylex.ts"), tokensFile)
 
 // ---- Tints: color roles over transparent, as variables that read the role's ----------------------------
 
-const tints = Object.fromEntries(
-	tintRoles.flatMap((role) => Object.entries(tintLevels).map(([level, percent]) => [`${role}${capital(level)}`, { role, percent }] as const)),
-)
 const tintSource = ({ role, percent }: { readonly role: string; readonly percent: number }) =>
 	`\`color-mix(in srgb, \${color.${role}} ${percent}%, transparent)\``
 const tintBody = Object.entries(tints).map(([k, v]) => `\t${k}: ${tintSource(v)},`).join("\n")

@@ -1,5 +1,5 @@
 import type { ThemeValues } from "../../../src/themeValues.ts"
-import { type Pair, roleValues, semantic, tintLevels, tintRoles, touchRoles, touchTarget, typeRoles } from "../../../tokens/source.ts"
+import { type Pair, roleValues, semantic, tints, touchRoles, touchTarget, typeRoles } from "../../../tokens/source.ts"
 import { chartDefaults, cssValues, flatTypography, roleGroupNames, type Tokens } from "./derive.ts"
 import { fonts, type ThemeSpec } from "./spec.ts"
 
@@ -84,7 +84,7 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 		...(tinted
 			? [
 				"export const themeTint = stylex.createTheme(tint, {",
-				...tintRoles.flatMap((role) => Object.entries(tintLevels).map(([level, percent]) => `\t${role}${capital(level)}: \`color-mix(in srgb, \${color.${role}} ${percent}%, transparent)\`,`)),
+				...Object.entries(tints).map(([name, { role, percent }]) => `\t${name}: \`color-mix(in srgb, \${color.${role}} ${percent}%, transparent)\`,`),
 				"})",
 				"",
 			]

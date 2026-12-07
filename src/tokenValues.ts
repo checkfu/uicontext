@@ -48,7 +48,6 @@ export const tintValues = {
 	accentSoft: { role: "accent", percent: 14 },
 	accentStrong: { role: "accent", percent: 22 },
 	accentEdge: { role: "accent", percent: 40 },
-	focusRingWash: { role: "focusRing", percent: 8 },
 	focusRingSoft: { role: "focusRing", percent: 14 },
 	focusRingStrong: { role: "focusRing", percent: 22 },
 	focusRingEdge: { role: "focusRing", percent: 40 },
@@ -72,8 +71,6 @@ export const tintValues = {
 	successSoft: { role: "success", percent: 14 },
 	successStrong: { role: "success", percent: 22 },
 	successEdge: { role: "success", percent: 40 },
-	agentWash: { role: "agent", percent: 8 },
 	agentSoft: { role: "agent", percent: 14 },
 	agentStrong: { role: "agent", percent: 22 },
-	agentEdge: { role: "agent", percent: 40 },
 } as const

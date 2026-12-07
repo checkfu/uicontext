@@ -11,7 +11,7 @@ const files = execFileSync("git", ["ls-files", "src/*.ts", "www/src/*.ts"], { en
 
 describe("tints", () => {
 	it("use a tint token, not a hand mix of a color role", () => {
-		const mix = new RegExp(`color-mix\\(in srgb, \\$\\{color\\.(?:${tintRoles.join("|")})\\} (?:[4-9]|[1-3]\\d|4[0-5])%, (?:transparent|\\$\\{color\\.line\\})\\)`)
+		const mix = new RegExp(`color-mix\\(in srgb, \\$\\{color\\.(?:${Object.keys(tintRoles).join("|")})\\} (?:[4-9]|[1-3]\\d|4[0-5])%, (?:transparent|\\$\\{color\\.line\\})\\)`)
 		const found = files.flatMap((file) =>
 			readFileSync(file, "utf8").split("\n").flatMap((line, i) => (mix.test(line) ? [`${file}:${i + 1}`] : [])))
 		expect(found).toEqual([])

@@ -138,8 +138,26 @@ export const semantic = {
 // Tints: a color role washed over whatever is behind it, at four strengths: a row or badge wash, a
 // soft fill, a strong fill (a selected chip, a focus halo) and an edge for borders. Each is the
 // role mixed with transparent, so it follows the role in every theme and scheme.
-export const tintRoles = ["fg", "accent", "focusRing", "danger", "warning", "caution", "info", "success", "agent"] as const
 export const tintLevels = { wash: 8, soft: 14, strong: 22, edge: 40 } as const
+type TintLevel = keyof typeof tintLevels
+const everyLevel: ReadonlyArray<TintLevel> = ["wash", "soft", "strong", "edge"]
+/** Each role's tints: every strength, but where a role only rings (focus) or marks (an agent). */
+export const tintRoles: Readonly<Record<string, ReadonlyArray<TintLevel>>> = {
+	fg: everyLevel,
+	accent: everyLevel,
+	focusRing: ["soft", "strong", "edge"],
+	danger: everyLevel,
+	warning: everyLevel,
+	caution: everyLevel,
+	info: everyLevel,
+	success: everyLevel,
+	agent: ["soft", "strong"],
+}
+/** Every tint by name, `dangerWash`: its role and how much of it. */
+export const tints: Readonly<Record<string, { readonly role: string; readonly percent: number }>> = Object.fromEntries(
+	Object.entries(tintRoles).flatMap(([role, levels]) =>
+		levels.map((level) => [`${role}${level[0]!.toUpperCase()}${level.slice(1)}`, { role, percent: tintLevels[level] }] as const)),
+)
 
 /** Motion values for people who ask for reduced motion: no travel, no growth. */
 export const reducedMotion = { move: "0ms", press: "1", pop: "1", shift: "0px" } as const
