@@ -35,6 +35,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
+import { calculate, calculationLabels, calculationOf, calculationsFor } from "./domain/Calculation.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -172,6 +173,11 @@ export const DataGridProps = /* @__PURE__ */ Schema.Struct({
 	density: Schema.optional(Schema.Literals(["compact", "comfortable"])),
 	/** a row's height in pixels, for a height neither density gives; wins over `density` */
 	rowHeight: Schema.optional(Schema.Number),
+	/**
+	 * a row under the records where each column adds up: a count, a sum, the earliest date. The
+	 * person picks one per column; the pick comes back as `RequestedView`, in the view's `calculations`
+	 */
+	calculate: Schema.optional(Schema.Boolean),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
@@ -209,6 +215,8 @@ export const DataGridModel = /* @__PURE__ */ Schema.Struct({
 	armed: Schema.Boolean,
 	/** the column whose menu is open */
 	columnMenu: Schema.NullOr(Schema.String),
+	/** the column whose calculation menu is open */
+	calcMenu: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the groups folded away, by value */
 	collapsed: Schema.Array(Schema.String),
 	/** the row shown in Peek */
@@ -264,6 +272,8 @@ export const DataGridMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedResize: { key: Schema.String, x: Schema.Number },
 	ClickedAddColumn: {},
 	ToggledColumnMenu: { key: Schema.String, open: Schema.Boolean },
+	ToggledCalcMenu: { key: Schema.String, open: Schema.Boolean },
+	PickedCalculation: { key: Schema.String, calculation: Schema.NullOr(Schema.String) },
 	ClickedColumnAction: { key: Schema.String, action: Schema.String },
 	ClickedHideColumn: { key: Schema.String },
 	ClickedFreezeColumn: { key: Schema.String },
@@ -1111,6 +1121,48 @@ const styles = stylex.create({
 		touchAction: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 	},
+	calcCell: {
+		position: "sticky",
+		bottom: 0,
+		zIndex: 2,
+		boxSizing: "border-box",
+		height: 32,
+		maxWidth: 0,
+		paddingInline: space.xs,
+		whiteSpace: "nowrap",
+		overflow: "hidden",
+		backgroundColor: stylex.firstThatWorks(gridVars.headerBackground, color.panel),
+		borderTopWidth: stroke.hairline,
+		borderTopStyle: "solid",
+		borderTopColor: stylex.firstThatWorks(gridVars.line, color.line),
+	},
+	calcFrozen: { zIndex: 3 },
+	calcButton: {
+		display: "flex",
+		justifyContent: "flex-end",
+		width: "100%",
+		height: 26,
+		paddingInline: space.sm,
+		borderWidth: 0,
+		borderRadius: corner.tag,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontVariantNumeric: "tabular-nums",
+		alignItems: "center",
+		overflow: "hidden",
+		textOverflow: "ellipsis",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	// "Calculate" shows only when the pointer is over the row, or the button has focus; a touch screen always shows it
+	calcEmpty: {
+		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": 0, ":focus-visible": 1 },
+		":hover": { opacity: 1 },
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+	},
 	headerMenu: {
 		flexShrink: 0,
 		// a touch screen has no hover to show it, so there it's an unseen 28px target with 44px around it
@@ -1538,6 +1590,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		selecting: false,
 		targets: [],
 		dragging: null,
+		calcMenu: null,
 	}),
 }).make({
 	init: () => ({
@@ -1557,6 +1610,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 		resizing: null,
 		armed: false,
 		columnMenu: null,
+		calcMenu: null,
 		collapsed: [],
 		peek: null,
 		range: null,
@@ -2263,6 +2317,16 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 				props.addColumn === undefined || props.readOnly !== undefined
 					? $.model
 					: $.emit(DataGridEvents.RequestedAddColumn()),
+			ToggledCalcMenu: ({ key, open }) =>
+				open ? $.evolve({ calcMenu: key }) : model.calcMenu === key ? $.evolve({ calcMenu: null }) : $.model,
+			PickedCalculation: ({ key, calculation }) => {
+				const property = propertyOf(props, key)
+				if (props.calculate !== true || property === undefined) return $.model
+				const { [key]: _, ...rest } = layout.view.calculations ?? {}
+				const fits = calculation !== null && calculationsFor(property).some((c) => c === calculation)
+				if (calculation !== null && !fits) return $.model
+				return requestView({ calculations: calculation === null ? rest : { ...rest, [key]: calculation } }).evolve({ calcMenu: null })
+			},
 			ToggledColumnMenu: ({ key, open }) =>
 				open ? $.evolve({ columnMenu: key }) : model.columnMenu === key ? $.evolve({ columnMenu: null }) : $.model,
 			ClickedColumnAction: ({ key, action }) =>
@@ -2644,6 +2708,59 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 								.children("+"),
 					),
 		)
+
+		// under the records, what each column adds up to over the rows the filter lets through
+		const counted = props.calculate === true ? filterItems(props.records, layout.view.filter, props.fields) : []
+		const calcRow = props.calculate === true && props.loading !== true &&
+			h.tfoot.children(h.tr.attrs({ role: "row", "aria-label": t(h, "table.calculations") }).children(
+				h.td.key(":lead").attrs({ role: "gridcell", ...sx(styles.calcCell, styles.lead, styles.frozenLead, styles.calcFrozen) }),
+				...layout.columns.map((column, i) => {
+					const picked = calculationOf(layout.view.calculations, column.property)
+					const result = picked === undefined ? null : calculate(picked, column.property, counted, localeOf(h, props.locale))
+					const menuId = h.id("calc-menu", column.key)
+					const words = picked === undefined ? t(h, "table.calculate") : `${calculationLabels[picked].short} ${result ?? "–"}`
+					return h.td
+						.key(column.key)
+						.attrs({
+							role: "gridcell",
+							...sx(
+								styles.calcCell,
+								i === 0 && styles.frozenTitle,
+								i === 0 && styles.calcFrozen,
+								i > 0 && column.left !== undefined && styles.frozenField,
+								i > 0 && column.left !== undefined && styles.stickAt(column.left),
+								i > 0 && column.left !== undefined && styles.calcFrozen,
+							),
+						})
+						.children(
+							props.readOnly === undefined
+								? PopoverTrigger(h, { target: menuId, style: picked === undefined ? [styles.calcButton, styles.calcEmpty] : styles.calcButton })
+									.attrs({
+										"aria-label": picked === undefined ? t(h, "table.calculateLabel", { label: column.property.label }) : `${column.property.label}: ${words}`,
+										"aria-haspopup": "dialog",
+										"aria-expanded": `${model.calcMenu === column.key}`,
+									})
+									.on("keydown", () => undefined)
+									.children(words)
+								: picked !== undefined && h.span.attrs(sx(styles.calcButton)).children(words),
+							props.readOnly === undefined && Popover(h, {
+								id: menuId,
+								open: model.calcMenu === column.key,
+								onOpenChange: (open) => DataGridMessage.ToggledCalcMenu({ key: column.key, open }),
+								placement: "top-start",
+								label: t(h, "table.calculateLabel", { label: column.property.label }),
+								children: [null, ...calculationsFor(column.property)].map((c, index) =>
+									h.button
+										.key(c ?? ":none")
+										.attrs({ type: "button", autofocus: (c ?? undefined) === picked || (index === 0 && picked === undefined) ? "" : undefined, "aria-pressed": (c ?? undefined) === picked ? "true" : "false", ...sx(styles.menuAction) })
+										.on("click", DataGridMessage.PickedCalculation({ key: column.key, calculation: c }))
+										.children(c === null ? t(h, "table.noCalculation") : calculationLabels[c].menu),
+								),
+							}).on("keydown", () => undefined),
+						)
+				}),
+				props.addColumn !== undefined && h.td.key(":add").attrs({ role: "gridcell", ...sx(styles.calcCell) }),
+			))
 
 		const colgroup = h.colgroup.children(
 			...widths.map((width, i) => h.col.key(String(i)).attrs(sx(styles.width(i === 0 ? leadOf(props) : i === 1 ? titleWidth(width) : `${width}px`)))),
@@ -3041,6 +3158,7 @@ export const DataGrid = /* @__PURE__ */ Html.component({
 													return entry._tag === "Group" ? groupView(entry, element) : rowView(entry.item, element)
 												}),
 											),
+											calcRow,
 										),
 									// the caller's own empty state, when it passes `slots.empty`, replaces this one
 									layout.order.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),

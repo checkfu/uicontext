@@ -5,6 +5,7 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
+import { calculate, calculationsFor } from "../src/domain/Calculation.ts"
 import { viewOf } from "../src/domain/Record.ts"
 import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 import { DataGrid, DataGridEvents, DataGridMessage, type DataGridProps } from "../src/DataGrid.ts"
@@ -930,5 +931,41 @@ describe("Table ranges, fill, undo and columns", () => {
 		const comfortable = await renderHtml(DataGrid, props({ density: "comfortable" }))
 		expect(comfortable).not.toBe(compact)
 		expect(await renderHtml(DataGrid, props({ density: "comfortable", rowHeight: 32 }))).toBe(compact)
+	})
+})
+
+describe("DataGrid's calculations", () => {
+	it("saves a column's calculation in the view, takes it off with None, and refuses one that doesn't fit", () => {
+		const s = Story.start(DataGrid, props({ calculate: true }))
+		s.send(DataGridMessage.ToggledCalcMenu({ key: "budget", open: true }))
+		expect(s.model.calcMenu).toBe("budget")
+		s.send(DataGridMessage.PickedCalculation({ key: "budget", calculation: "sum" }))
+		s.emitted(DataGridEvents.RequestedView({ view: { ...viewOf(undefined), calculations: { budget: "sum" } } }))
+		expect(s.model.calcMenu).toBeNull()
+		s.send(DataGridMessage.PickedCalculation({ key: "status", calculation: "sum" }))
+		expect(s.current.emitted).toEqual([])
+		const summed = props({ calculate: true, view: { calculations: { budget: "sum", status: "count_values" } } })
+		const t = Story.start(DataGrid, summed)
+		t.send(DataGridMessage.PickedCalculation({ key: "budget", calculation: null }))
+		t.emitted(DataGridEvents.RequestedView({ view: { ...viewOf(undefined), calculations: { status: "count_values" } } }))
+	})
+
+	it("adds up each kind of field", () => {
+		const budget = properties[1]!
+		const shipped = properties[4]!
+		const status = properties[0]!
+		expect(calculationsFor(budget)).toContain("median")
+		expect(calculationsFor(shipped)).toEqual(["count_all", "checked", "unchecked", "percent_checked"])
+		expect(calculate("sum", budget, items, "en-US")).toBe("1,000")
+		expect(calculate("median", budget, items, "en-US")).toBe("250")
+		expect(calculate("range", budget, items, "en-US")).toBe("300")
+		expect(calculate("count_unique", status, items, "en-US")).toBe("3")
+		expect(calculate("percent_checked", shipped, items, "en-US")).toBe("0%")
+		expect(calculate("count_empty", properties[3]!, items, "en-US")).toBe("4")
+		expect(calculate("sum", budget, [], "en-US")).toBeNull()
+		const due = { key: "due", label: "Due", kind: "date" as const }
+		const dated = [{ id: "a", title: "A", values: { due: "2026-12-09" } }, { id: "b", title: "B", values: { due: "2026-12-04" } }]
+		expect(calculate("earliest", due, dated, "en-US")).toBe(calculate("latest", due, [dated[1]!], "en-US"))
+		expect(calculate("date_range", due, dated, "en-US")).toContain("–")
 	})
 })

@@ -1,5 +1,8 @@
 export const tableLabels = {
 	"table.changedByChanged": "Changed by {changed}",
+	"table.calculate": "Calculate",
+	"table.calculateLabel": "Calculate {label}",
+	"table.calculations": "Calculations",
 	"table.clear": "Clear",
 	"table.columnMenuShiftF": "Column menu (Shift+F10)",
 	"table.couldnTCompute": "couldn't compute",
@@ -22,6 +25,7 @@ export const tableLabels = {
 	"table.labelForFormatcount": "{label} for {formatCount}",
 	"table.labelSelectedRows": "{label}: selected rows",
 	"table.noLabel": "No {label}",
+	"table.noCalculation": "None",
 	"table.noMatches": "No matches",
 	"table.noRows": "No rows",
 	"table.open": "Open",

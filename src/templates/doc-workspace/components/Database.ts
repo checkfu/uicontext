@@ -100,7 +100,7 @@ export const Database = Html.component({
 			RequestedView: ({ view }: { readonly view: View }) => DatabaseMessage.ChangedView({ view }),
 		})
 		// rows in a page take the room they need; on its own screen the grid scrolls inside the window
-		const tall = (rows: number) => (full === true ? "70svh" : `${Math.max(3, rows + 1) * ROW + 46}px`)
+		const tall = (rows: number) => (full === true ? "70svh" : `${Math.max(3, rows + 2) * ROW + 46}px`)
 
 		const records_ = () => {
 			switch (view.layout) {
@@ -131,7 +131,7 @@ export const Database = Html.component({
 				default:
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
 						key,
-						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: true }, selectable: false, resizable: true, rowHeight: ROW, create: schema.create, locale },
+						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: true }, selectable: false, resizable: true, rowHeight: ROW, create: schema.create, calculate: true, locale },
 						onEmit: edit,
 					}))
 			}

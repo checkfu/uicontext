@@ -288,6 +288,8 @@ export const View = /* @__PURE__ */ Schema.Struct({
 	end: Schema.optional(Schema.String),
 	cover: Schema.optional(Schema.String),
 	form: Schema.optional(FormConfig),
+	/** what each field's column adds up to under the rows, by field key: "sum", "count_empty" (see domain/Calculation.ts) */
+	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 })
 export type View = typeof View.Type
 
@@ -317,6 +319,7 @@ export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {})
 	if (parts.end !== undefined) view.end = parts.end
 	if (parts.cover !== undefined) view.cover = parts.cover
 	if (parts.form !== undefined) view.form = parts.form
+	if (parts.calculations !== undefined) view.calculations = parts.calculations
 	return view
 }
 
@@ -339,6 +342,7 @@ export const ViewInput = /* @__PURE__ */ Schema.Struct({
 	end: Schema.optional(Schema.String),
 	cover: Schema.optional(Schema.String),
 	form: Schema.optional(FormConfig),
+	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 })
 export type ViewInput = typeof ViewInput.Type
 

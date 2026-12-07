@@ -3,6 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { calculate, calculationLabels, calculationOf } from "../../../../domain/Calculation.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value, View } from "../../../../domain/Record.ts"
 import { filterItems } from "../../../../domain/RecordQuery.ts"
@@ -23,7 +24,7 @@ import { AddRecord, EditCollection, EditRecord } from "../../writes.ts"
 // A database on a screen of its own, from a page's Open: its views as chips, Display and filters to
 // change the one shown (saved on the database for everyone), and the records as that view lays them
 // out. A table reads as a list on a phone; a board scrolls sideways; a calendar lists the picked
-// day's records under the month.
+// day's records under the month. What the view adds up (a sum, the earliest date) reads above them.
 
 const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -43,6 +44,8 @@ const styles = themed((t) => ({
 	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
 	place: { ...t.type.body, color: t.color.accent },
 	records: { flex: 1, minHeight: 0 },
+	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
+	calc: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
 } as const))
 
 export const DatabaseScreen = Native.component({
@@ -94,6 +97,13 @@ export const DatabaseScreen = Native.component({
 						RequestedCreate: () => DatabaseMessage.PressedNew(),
 					})
 					const key = `${saved.id}:${view.layout}`
+					// what the view adds up, as the browser's grid shows under its columns
+					const counted = filterItems(records, view.filter, fields)
+					const summary = [{ key: "title", label: schema.title, kind: "text" as const }, ...fields].flatMap((field) => {
+						const picked = calculationOf(view.calculations, field)
+						const result = picked === undefined ? null : calculate(picked, field, counted)
+						return picked === undefined || result === null ? [] : [{ key: field.key, words: `${field.label} · ${calculationLabels[picked].short} ${result}` }]
+					})
 					const laidOut = () => {
 						switch (view.layout) {
 							case "board":
@@ -132,6 +142,9 @@ export const DatabaseScreen = Native.component({
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),
 							}),
 						}),
+						summary.length > 0 && h.view.style(s.summary).prop("accessibilityLabel", "Calculations").children(
+							...summary.map(({ key, words }) => h.text.key(key).style(s.calc).children(words)),
+						),
 						h.view.style(s.records).children(laidOut()),
 					)
 				},

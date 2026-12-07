@@ -338,7 +338,7 @@ const tasks: DatabaseSchema = {
 	view: { order: ["status", "owner", "due"], widths: { status: 130, owner: 150, due: 110 } },
 	groupBy: "status", card: ["owner", "due"], title: "Task", create: "New task", blank: { status: "todo" },
 	views: (mine) => [
-		{ id: "all", label: "All tasks", view: defaultView("table") },
+		{ id: "all", label: "All tasks", view: defaultView("table", { calculations: { status: "count_values", due: "date_range" } }) },
 		{ id: "mine", label: "My tasks", view: defaultView("list", { filter: owned(mine), sort: [{ key: "due", direction: "asc" }], groupBy: "status" }) },
 		{ id: "board", label: "Board", view: defaultView("board", { groupBy: "status" }) },
 		{ id: "calendar", label: "Calendar", view: defaultView("calendar", { start: "due" }) },
@@ -363,7 +363,7 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 		view: { order: ["stage", "owner", "seats", "arr", "renews"], widths: { stage: 130, owner: 150, seats: 80, arr: 110, renews: 110 } },
 		groupBy: "stage", card: ["owner", "arr"], title: "Account", create: "New account", blank: { stage: "trial" },
 		views: (mine) => [
-			{ id: "all", label: "All accounts", view: defaultView("table", { sort: [{ key: "arr", direction: "desc" }] }) },
+			{ id: "all", label: "All accounts", view: defaultView("table", { sort: [{ key: "arr", direction: "desc" }], calculations: { arr: "sum", seats: "average", renews: "earliest" } }) },
 			{ id: "mine", label: "My accounts", view: defaultView("table", { filter: owned(mine) }) },
 			{ id: "board", label: "Pipeline", view: defaultView("board", { groupBy: "stage" }) },
 			{ id: "renewals", label: "Renewals", view: defaultView("calendar", { start: "renews" }) },
