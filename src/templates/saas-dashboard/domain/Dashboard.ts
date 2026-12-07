@@ -20,6 +20,9 @@ export type AccountStatus = typeof AccountStatus.Type
 
 export const statusLabel: Record<AccountStatus, string> = { active: "Active", trial: "Trial", past_due: "Past due", cancelling: "Cancelling" }
 
+/** How each status reads as a badge. */
+export const statusTone = { active: "success", trial: "info", past_due: "danger", cancelling: "warning" } as const satisfies Record<AccountStatus, string>
+
 export const Customer = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
@@ -49,6 +52,11 @@ export const atRisk = (c: Customer) => c.health < 50 || c.status === "past_due" 
 
 export const ActivityKind = Schema.Literals(["signup", "upgrade", "downgrade", "payment", "failed", "ticket", "login", "invite"])
 export type ActivityKind = typeof ActivityKind.Type
+
+/** The icon beside each kind of event in an account's timeline. */
+export const activityIcon: Record<ActivityKind, "plus" | "chart" | "download" | "check" | "close" | "chat" | "person" | "people"> = {
+	signup: "plus", upgrade: "chart", downgrade: "download", payment: "check", failed: "close", ticket: "chat", login: "person", invite: "people",
+}
 
 export const Activity = Schema.Struct({ id: Schema.String, at: Schema.String, kind: ActivityKind, text: Schema.String })
 export type Activity = typeof Activity.Type
@@ -86,6 +94,16 @@ export const Overview = Schema.Struct({
 	failed: Schema.Array(FailedPayment),
 })
 export type Overview = typeof Overview.Type
+
+/** Revenue kept from the period's first day, day by day: what's there less most of what was added. */
+export const retentionTrend = (days: ReadonlyArray<{ readonly mrr: number; readonly newMrr: number }>) => {
+	const start = days[0]?.mrr ?? 0
+	let added = 0
+	return days.map((day) => {
+		added += day.newMrr
+		return start === 0 ? null : (day.mrr - added * 0.6) / start
+	})
+}
 
 export const Settings = Schema.Struct({
 	profile: Schema.Struct({ id: Schema.String, name: Schema.String, title: Schema.String, email: Schema.String, zone: Schema.String }),

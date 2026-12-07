@@ -1,0 +1,181 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import type { ChartFormat } from "../../../../charts/Data.ts"
+import { formatValue } from "../../../../charts/Format.ts"
+import { DateRange } from "../../../../dates/DateMath.ts"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { Button } from "../../../../native/Button.ts"
+import { Chart } from "../../../../native/Chart.ts"
+import { Sparkline } from "../../../../native/Sparkline.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { count, money, perMonth } from "../../components/format.ts"
+import { type Customer, retentionTrend } from "../../domain/Dashboard.ts"
+import { GetOverview } from "../../queries/GetOverview.ts"
+import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { DashboardRoute } from "../../routes.ts"
+import { RetryPayments } from "../commands.ts"
+
+// The overview on a phone: four numbers against the period before, each with its trend; revenue by
+// day, where pressing a day reads it; new and lost revenue; payments that failed, with Retry; and the
+// largest accounts, each opening its own screen.
+
+const OverviewMessage = UiSchema.TaggedEnum({
+	ReadMrr: { x: Schema.Union([Schema.String, Schema.Number]) },
+	ReadFlow: { x: Schema.Union([Schema.String, Schema.Number]) },
+	PressedCustomer: { id: Schema.String },
+	PressedRetry: {},
+	Retried: { recovered: Schema.Number, failed: Schema.Array(Schema.String) },
+})
+
+const X = Schema.NullOr(Schema.Union([Schema.String, Schema.Number]))
+
+const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
+	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
+	stat: { flexBasis: "45%", flexGrow: 1, gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	statLabel: { ...t.type.meta, color: t.color.muted },
+	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
+	statFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.sm },
+	up: { ...t.type.meta, color: t.color.success, fontVariant: ["tabular-nums"] },
+	down: { ...t.type.meta, color: t.color.danger, fontVariant: ["tabular-nums"] },
+	card: { gap: t.space.md, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	cardTitle: { ...t.type.control, fontWeight: t.weight.semibold, color: t.color.fg },
+	failed: { gap: t.space.sm, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.danger, backgroundColor: t.color.panel },
+	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	rowPressed: { opacity: 0.6 },
+	rowName: { ...t.type.body, flex: 1, color: t.color.fg },
+	rowValue: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
+} as const))
+
+/** The change from the period before, in words a screen reader says the same way: "+4.2%". */
+const signed = (value: number, format: ChartFormat) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatValue(Math.abs(value), format)}`
+
+export const Overview = Native.component({
+	name: "Overview",
+	props: Schema.Struct({ range: DateRange, now: Schema.String, width: Schema.Number }),
+	model: Schema.Struct({ mrr: X, flow: X, retrying: Schema.Boolean }),
+	message: OverviewMessage,
+	reads: { theme: themeSource },
+	queries: {
+		overview: { query: GetOverview, args: ({ props }) => ({ range: props.range }) },
+		customers: { query: ListCustomers, args: () => ({}) },
+	},
+}).make({
+	init: () => ({ mrr: null, flow: null, retrying: false }),
+	update: {
+		ReadMrr: ($, { x }) => $.evolve({ mrr: x }),
+		ReadFlow: ($, { x }) => $.evolve({ flow: x }),
+		PressedCustomer: ($, { id }) => $.run(Router.push(DashboardRoute, DashboardRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
+		PressedRetry: ($) => {
+			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
+			const ids = $.queries.overview.value.failed.map((f) => f.id)
+			return ids.length === 0 ? $.model : $.evolve({ retrying: true }).run(RetryPayments.make({ ids }).pipe(Command.match({
+				onSuccess: (r) => OverviewMessage.Retried({ recovered: r.recovered.length, failed: r.failed.map((f) => f.reason) }),
+				onFailure: () => OverviewMessage.Retried({ recovered: 0, failed: [] }),
+			})))
+		},
+		Retried: ($, { recovered, failed }) =>
+			$.evolve({ retrying: false }).send(ToastProvider, showToast({
+				id: `retried:${recovered}:${failed.length}`,
+				title: recovered === 0 ? "No payments went through" : `Recovered ${count(recovered, "payment")}`,
+				variant: failed.length === 0 ? "success" : recovered === 0 ? "danger" : "neutral",
+				...(failed.length === 0 ? {} : { description: failed.join(" ") }),
+			})),
+	},
+	view: (h, model) => {
+		const s = styles(themeOf(h))
+		const data = AsyncResult.isSuccess(h.queries.overview) ? h.queries.overview.value : undefined
+		const customers = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
+		const width = h.props.width - 2 * 16 - 2 * 12
+		const status = data === undefined ? "loading" as const : "ready" as const
+
+		const stat = (label: string, value: string, change: string | undefined, good: boolean, trend: ReadonlyArray<number | null>) =>
+			h.view.key(label).style(s.stat).prop("accessible", true).prop("accessibilityLabel", `${label}: ${value}${change === undefined ? "" : `, ${change} vs previous period`}`).children(
+				h.text.style(s.statLabel).prop("numberOfLines", 1).children(label),
+				h.text.style(s.statValue).prop("numberOfLines", 1).prop("adjustsFontSizeToFit", true).children(value),
+				h.view.style(s.statFoot).children(
+					change === undefined ? h.view : h.text.style(good ? s.up : s.down).children(change),
+					Sparkline(h, { label, values: trend, width: 56, height: 20 }),
+				),
+			)
+		const stats = () => {
+			if (data === undefined) return [0, 1, 2, 3].map((i) => h.view.key(`s${i}`).style(s.stat).children(Skeleton(h, { shape: "rect", height: 56 })))
+			const last = data.days.at(-1)
+			const before = data.previous.at(-1)
+			const mrrChange = last === undefined || before === undefined || before.mrr === 0 ? undefined : (last.mrr - before.mrr) / before.mrr
+			const accounts = last === undefined || before === undefined ? undefined : last.customers - before.customers
+			const churn = data.churn - data.churnBefore
+			const nrr = data.retention - data.retentionBefore
+			return [
+				stat("Monthly recurring revenue", money(last?.mrr ?? 0), mrrChange === undefined ? undefined : signed(mrrChange, { style: "percent", digits: 1 }), (mrrChange ?? 0) >= 0, data.days.map((d) => d.mrr)),
+				stat("Paying accounts", String(last?.customers ?? 0), accounts === undefined ? undefined : signed(accounts, { style: "number" }), (accounts ?? 0) >= 0, data.days.map((d) => d.customers)),
+				stat("Revenue churn", formatValue(data.churn, { style: "percent", digits: 1 }), signed(churn, { style: "percent", digits: 1 }), churn <= 0, data.days.map((d) => d.churnedMrr)),
+				stat("Net retention", formatValue(data.retention, { style: "percent", digits: 0 }), signed(nrr, { style: "percent", digits: 0 }), nrr >= 0, retentionTrend(data.days)),
+			]
+		}
+
+		const failed = data?.failed ?? []
+		const largest = [...customers].sort((a, b) => b.mrr - a.mrr).slice(0, 5)
+		return h.view.style(s.screen).children(
+			h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(
+				h.view.style(s.stats).prop("accessibilityLabel", "Key numbers").children(...stats()),
+				h.view.style(s.card).children(
+					h.text.style(s.cardTitle).prop("role", "heading").children("Monthly recurring revenue"),
+					Chart(h, {
+						type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, zero: false, status, width, height: 200,
+						series: data === undefined ? [] : [
+							{ id: "mrr", label: "This period", points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
+							{ id: "before", label: "Period before", color: "quiet", line: "dashed", points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d.mrr })) },
+						],
+						active: model.mrr,
+						onSelect: (x) => OverviewMessage.ReadMrr({ x }),
+						testID: "mrr-chart",
+					}),
+				),
+				h.view.style(s.card).children(
+					h.text.style(s.cardTitle).prop("role", "heading").children("New and lost revenue"),
+					Chart(h, {
+						type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, width, height: 180,
+						series: data === undefined ? [] : [
+							{ id: "new", label: "New", color: 3, points: data.days.map((d) => ({ x: d.date, y: d.newMrr })) },
+							{ id: "lost", label: "Lost", color: 5, points: data.days.map((d) => ({ x: d.date, y: d.churnedMrr })) },
+						],
+						active: model.flow,
+						onSelect: (x) => OverviewMessage.ReadFlow({ x }),
+					}),
+				),
+				failed.length === 0
+					? null
+					: h.view.style(s.failed).prop("accessibilityLiveRegion", "polite").children(
+						h.text.style(s.cardTitle).prop("role", "heading").children(`${count(failed.length, "payment")} failed · ${money(failed.reduce((sum, f) => sum + f.amount, 0))} a month at stake`),
+						h.text.style(s.hint).children(`${failed.map((f) => f.name).join(", ")}. Cards are retried on their own in 3 days, or now.`),
+						Button(h, { label: failed.length === 1 ? "Retry payment" : "Retry all", tone: "primary", size: "sm", busy: model.retrying, busyLabel: "Retrying…", onPress: OverviewMessage.PressedRetry() }),
+					),
+				h.view.style(s.card).children(
+					h.text.style(s.cardTitle).prop("role", "heading").children("Largest accounts"),
+					...largest.map((c) =>
+						Pressable(h, { onPress: OverviewMessage.PressedCustomer({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+							.key(c.id)
+							.style(s.row)
+							.prop("role", "button")
+							.prop("accessibilityLabel", `${c.name}, ${perMonth(c.mrr)}, health ${c.health}`)
+							.prop("testID", `largest-${c.id}`)
+							.children(
+								Avatar(h, { id: c.id, name: c.name, size: "xs", decorative: true }),
+								h.text.style(s.rowName).prop("numberOfLines", 1).children(c.name),
+								h.text.style(s.rowValue).children(c.status === "trial" ? "Trial" : money(c.mrr)),
+							)),
+				),
+			),
+		)
+	},
+})

@@ -21,7 +21,7 @@ import { color, corner, font, motion, space, stroke } from "../../../tokens.styl
 import { since } from "../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
-import { atRisk, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
+import { atRisk, type Customer, CustomersTag, retentionTrend, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
@@ -33,16 +33,6 @@ import { localeOf, localeSource } from "../../../Locale.ts"
 // period before, revenue by day, new and lost revenue, three accounts worth a look, payments that
 // failed with a way to retry them, and the largest accounts. Picking an account anywhere here opens
 // it in the side panel.
-
-/** Revenue kept from the period's first day, day by day: what's there less most of what was added. */
-const retentionTrend = (days: ReadonlyArray<{ readonly mrr: number; readonly newMrr: number }>) => {
-	const start = days[0]?.mrr ?? 0
-	let added = 0
-	return days.map((day) => {
-		added += day.newMrr
-		return start === 0 ? null : (day.mrr - added * 0.6) / start
-	})
-}
 
 export const OverviewPageEvents = UiSchema.TaggedEnum({
 	/** show this account in the side panel */

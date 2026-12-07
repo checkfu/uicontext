@@ -17,7 +17,7 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { type Activity, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
+import { type Activity, activityIcon as kindIcon, CustomersTag, statusLabel, statusTone } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
 import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { customerHref } from "../routes.ts"
@@ -67,9 +67,6 @@ const CustomerCardAgent = Agent.contract({
 	},
 })
 
-const kindIcon: Record<Activity["kind"], "plus" | "chart" | "download" | "check" | "close" | "chat" | "person" | "people"> = {
-	signup: "plus", upgrade: "chart", downgrade: "download", payment: "check", failed: "close", ticket: "chat", login: "person", invite: "people",
-}
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.xl, alignContent: "start", minWidth: 0, padding: space.xl },
@@ -102,7 +99,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 })
 
-const statusTone = { active: "success", trial: "info", past_due: "danger", cancelling: "warning" } as const
 
 export const CustomerCardNoDeps = Html.component({
 	name: "CustomerCard",

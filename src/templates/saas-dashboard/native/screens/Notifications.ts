@@ -1,0 +1,109 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { Button } from "../../../../native/Button.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { alpha, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { since } from "../../../shared/clock.ts"
+import type { Notice } from "../../domain/Dashboard.ts"
+import { ListNotices } from "../../queries/ListNotices.ts"
+import { DashboardRoute } from "../../routes.ts"
+import { MarkRead } from "../commands.ts"
+
+// What happened, newest first, on a phone: all, unread or mentions. Opening one marks it read and
+// follows its link; Mark all read clears the count.
+
+const Filter = Schema.Literals(["all", "unread", "mentions"])
+
+const NotificationsMessage = UiSchema.TaggedEnum({
+	PickedFilter: { filter: Schema.String },
+	PressedNotice: { id: Schema.String, href: Schema.String },
+	PressedMarkAll: {},
+})
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md },
+	content: { paddingBottom: t.space.xxl },
+	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minHeight: t.density.control, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	unread: { backgroundColor: alpha(t.color.accent, 0.05) },
+	rowPressed: { backgroundColor: t.color.hover },
+	text: { flex: 1, minWidth: 0, gap: 2 },
+	what: { ...t.type.body, color: t.color.fg },
+	excerpt: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
+	time: { ...t.type.meta, color: t.color.faint },
+	dot: { width: 8, height: 8, marginTop: 6, borderRadius: 4 },
+	loading: { padding: t.space.xl, gap: t.space.lg },
+} as const))
+
+export const Notifications = Native.component({
+	name: "Notifications",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({ filter: Filter }),
+	message: NotificationsMessage,
+	reads: { theme: themeSource },
+	queries: { notices: { query: ListNotices, args: () => ({}) } },
+}).make({
+	init: () => ({ filter: "all" }),
+	update: {
+		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
+		PressedNotice: ($, { id, href }) => {
+			const read = $.run(MarkRead.make({ ids: [id], read: true }).pipe(Command.asNoop))
+			return Option.match(DashboardRoute.parse(href), {
+				onNone: () => read,
+				onSome: (route) => read.run(Router.push(DashboardRoute, route).pipe(Command.asNoop)),
+			})
+		},
+		PressedMarkAll: ($) => {
+			const unread = AsyncResult.getOrElse($.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).map((n) => n.id)
+			return unread.length === 0 ? $.model : $.run(MarkRead.make({ ids: unread, read: true }).pipe(Command.asNoop))
+		},
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const result = h.queries.notices
+		const all = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Notice>)
+		const unread = all.filter((n) => !n.read).length
+		const shown = all.filter((n) => model.filter === "all" || (model.filter === "unread" ? !n.read : n.mention === true))
+		const row = (n: Notice) =>
+			Pressable(h, { onPress: NotificationsMessage.PressedNotice({ id: n.id, href: n.href }), props: { pressedStyle: s.rowPressed } })
+				.key(n.id)
+				.style({ ...s.row, ...(n.read ? {} : s.unread) })
+				.prop("role", "button")
+				.prop("accessibilityLabel", `${n.read ? "" : "Unread. "}${n.actor.name} ${n.action} ${n.target}. ${since(n.at, h.props.now)}`)
+				.prop("testID", `notice-${n.id}`)
+				.children(
+					h.view.style({ ...s.dot, backgroundColor: n.read ? "transparent" : theme.color.accent }),
+					Avatar(h, { id: n.actor.id, name: n.actor.name, size: "sm", decorative: true }),
+					h.view.style(s.text).children(
+						h.text.style(s.what).children(`${n.actor.name} ${n.action} ${n.target}`),
+						n.excerpt === undefined ? null : h.text.style(s.excerpt).prop("numberOfLines", 2).children(n.excerpt),
+						h.text.style(s.time).children(since(n.at, h.props.now)),
+					),
+				)
+		const list = () => {
+			if (!AsyncResult.isSuccess(result)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
+			if (shown.length === 0) return EmptyState(h, { title: model.filter === "unread" ? "All caught up" : "Nothing here yet", hint: "Payments, risks and mentions show here." })
+			return h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(...shown.map(row))
+		}
+		return h.view.style(s.screen).children(
+			h.view.style(s.head).children(
+				SegmentedControl(h, {
+					label: "Show",
+					size: "sm",
+					value: model.filter,
+					options: [{ value: "all", label: "All" }, { value: "unread", label: "Unread", ...(unread === 0 ? {} : { count: unread }) }, { value: "mentions", label: "Mentions" }],
+					onChange: (filter) => NotificationsMessage.PickedFilter({ filter }),
+				}),
+				Button(h, { label: "Mark all read", size: "sm", emphasis: "ghost", disabled: unread === 0, onPress: NotificationsMessage.PressedMarkAll() }),
+			),
+			list(),
+		)
+	},
+})

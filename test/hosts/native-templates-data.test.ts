@@ -4,6 +4,7 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
+import { addDays } from "../../src/dates/DateMath.ts"
 import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
 import { AnalyticsRoute } from "../../src/templates/analytics/routes.ts"
 import { Analytics } from "../../src/templates/analytics/services/Analytics.ts"
@@ -15,6 +16,11 @@ import { layerFacts } from "../../src/templates/design-tool/domain/Design.ts"
 import { DesignToolNative } from "../../src/templates/design-tool/native/App.ts"
 import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
 import { seedFile } from "../../src/templates/design-tool/services/seed.ts"
+import { localDate, money } from "../../src/templates/saas-dashboard/components/format.ts"
+import { DashboardNative } from "../../src/templates/saas-dashboard/native/App.ts"
+import { DashboardRoute } from "../../src/templates/saas-dashboard/routes.ts"
+import { Dashboard } from "../../src/templates/saas-dashboard/services/Dashboard.ts"
+import { sampleNow } from "../../src/templates/shared/clock.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
@@ -283,5 +289,65 @@ describe("automation builder on a phone", () => {
 				yield* play.expect(Locator.testId(`run-row-${failed.run.id}`)).toBeAbsent()
 			}),
 			{ routes: WorkflowRoute },
+		))
+})
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
+
+/** The sample company as the overview first reads it: its largest account and a day mid-period. */
+const sample = await Effect.gen(function* () {
+	const dashboard = yield* Dashboard
+	const today = localDate(sampleNow)
+	const overview = yield* dashboard.overview({ start: addDays(today, -29), end: today })
+	const customers = yield* dashboard.customers
+	return { largest: [...customers].sort((a, b) => b.mrr - a.mrr)[0]!, day: overview.days[10]! }
+}).pipe(Effect.provide(Dashboard.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("saas dashboard on a phone", () => {
+	it("reads a day on the revenue chart, opens the largest account, and comes back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				const day = role("button", { name: new RegExp(`^[^:]+: This period ${escape(money(sample.day.mrr))},`, "u") })
+				yield* play.expect(day).toExist()
+				yield* play.expect(Locator.text(money(sample.day.mrr))).toBeAbsent()
+				yield* play.fire(day, "press", press)
+				yield* play.expect(Locator.text(money(sample.day.mrr))).toExist()
+				yield* play.fire(Locator.testId(`largest-${sample.largest.id}`), "press", press)
+				yield* play.expect(role("heading", { name: sample.largest.name })).toExist()
+				yield* play.expect(role("heading", { name: "Billing" })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(Locator.testId(`largest-${sample.largest.id}`)).toExist()
+			}),
+			{ routes: DashboardRoute },
+		))
+
+	it("finds an account by name and saves a note on it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
+				yield* play.fire(Locator.testId("customer-search"), "input", { value: sample.largest.name.slice(0, 5) })
+				yield* play.fire(Locator.testId(`customer-row-${sample.largest.id}`), "press", press)
+				yield* play.fire(role("button", { name: "Save note" }), "press", press)
+				yield* play.expect(Locator.text("Write a note first.")).toExist()
+				yield* play.fire(Locator.testId("note-field"), "input", { value: "Wants a usage review in January." })
+				yield* play.fire(role("button", { name: "Save note" }), "press", press)
+				yield* play.expect(Locator.text("Wants a usage review in January.")).toExist()
+			}),
+			{ routes: DashboardRoute },
+		))
+
+	it("Mark all read clears the unread ones", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				yield* play.fire(role("tab", { name: /^Notifications/u }), "press", press)
+				const unread = role("button", { name: /^Unread\. /u })
+				yield* play.expect(unread).toExist()
+				yield* play.fire(role("button", { name: "Mark all read" }), "press", press)
+				yield* play.expect(unread).toBeAbsent()
+			}),
+			{ routes: DashboardRoute },
 		))
 })
