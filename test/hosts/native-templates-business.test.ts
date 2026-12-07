@@ -13,6 +13,9 @@ import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk } from "../../src/templates/helpdesk/services/Helpdesk.ts"
 import { sampleNow } from "../../src/templates/shared/clock.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { TablesNative } from "../../src/templates/tables/native/App.ts"
+import { TablesRoute } from "../../src/templates/tables/routes.ts"
+import { Base } from "../../src/templates/tables/services/Base.ts"
 import { role } from "./native.ts"
 
 // The business templates on a phone, driven as a person would: the screens over the browser's
@@ -95,5 +98,36 @@ describe("crm on native", () => {
 				yield* play.expect(role("link", { name: `${company.name}, ${company.industry}` })).toExist()
 			}),
 			{ routes: CrmRoute },
+		))
+})
+
+/** The first company and contact, and an owner the company doesn't have, as the sample base starts. */
+const base = await Effect.gen(function* () {
+	const base = yield* Base
+	const company = (yield* base.records("Companies"))[0]!
+	const contact = (yield* base.records("Contacts"))[0]!
+	const owner = (yield* base.fields("Companies")).find((f) => f.key === "owner")!.options!.find((o) => o.value !== company.values["owner"])!
+	return { company, contact, owner }
+}).pipe(Effect.provide(Base.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("tables on native", () => {
+	it("opens a table and a record, changes its owner, and adds a record", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toExist()
+				yield* play.fire(role("tab", { name: /^Contacts/u }), "press", press)
+				yield* play.expect(Locator.testId(`record-${base.contact.id}`)).toExist()
+				yield* play.fire(role("tab", { name: /^Companies/u }), "press", press)
+				yield* play.fire(Locator.testId(`record-${base.company.id}`), "press", press)
+				yield* play.expect(role("button", { name: `Title: ${base.company.title}. Edit` })).toExist()
+				yield* play.fire(Locator.testId("detail-owner"), "press", press)
+				yield* play.fire(role("radio", { name: base.owner.label }), "press", press)
+				yield* play.expect(role("button", { name: `Owner: ${base.owner.label}` })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(Locator.testId("new-record"), "press", press)
+				yield* play.expect(role("button", { name: "Title: New company. Edit" })).toExist()
+			}),
+			{ routes: TablesRoute },
 		))
 })

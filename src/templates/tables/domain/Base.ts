@@ -2,7 +2,7 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { type FieldShortcut, Item, Property, type Value, View } from "../../../domain/Record.ts"
-import { TITLE } from "../../../Property.ts"
+import { TITLE } from "../../../domain/RecordQuery.ts"
 
 // The database's nouns: a base of tables, each with records, fields and saved views. This sample base
 // is a small CRM: companies and the people at them, linked both ways. The rules below are the ones a

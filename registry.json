@@ -23359,9 +23359,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -32849,6 +32859,11 @@
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -34782,6 +34797,11 @@
           "path": "src/domain/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -42306,9 +42326,19 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -47063,9 +47093,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -47286,6 +47326,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -47321,9 +47366,19 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -47331,9 +47386,24 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -51819,6 +51889,333 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "tables-native",
+      "type": "registry:item",
+      "title": "Database for the native",
+      "description": "The database template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/Detail.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Detail.core.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/RecordList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/agentPlan.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/agentPlan.ts"
+        },
+        {
+          "path": "src/locale/en/appFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/comments.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
+        },
+        {
+          "path": "src/locale/en/detail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/detail.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/pageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/recordList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordList.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AppFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
+        },
+        {
+          "path": "src/native/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CountBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/Detail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Detail.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/RecordList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RecordList.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/TabBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/Tabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Tabs.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/tables/domain/Base.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/domain/Base.ts"
+        },
+        {
+          "path": "src/templates/tables/native/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/native/App.ts"
+        },
+        {
+          "path": "src/templates/tables/native/commands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/native/commands.ts"
+        },
+        {
+          "path": "src/templates/tables/native/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/native/main.ts"
+        },
+        {
+          "path": "src/templates/tables/native/screens/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/native/screens/Record.ts"
+        },
+        {
+          "path": "src/templates/tables/native/screens/Table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/native/screens/Table.ts"
+        },
+        {
+          "path": "src/templates/tables/queries/GetRecord.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/GetRecord.ts"
+        },
+        {
+          "path": "src/templates/tables/queries/ListFields.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/ListFields.ts"
+        },
+        {
+          "path": "src/templates/tables/queries/ListRecords.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/ListRecords.ts"
+        },
+        {
+          "path": "src/templates/tables/queries/ListViews.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/queries/ListViews.ts"
+        },
+        {
+          "path": "src/templates/tables/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/routes.ts"
+        },
+        {
+          "path": "src/templates/tables/services/Base.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/services/Base.ts"
+        },
+        {
+          "path": "src/templates/tables/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/tables/services/seed.ts"
         },
         {
           "path": "src/theme/key.ts",

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Can } from "./domain/Permission.ts"
 import { buttonStyle } from "./Button.ts"
-import { Glyph, GlyphView } from "./Glyph.ts"
+import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
@@ -13,6 +13,7 @@ import { AiMark } from "./Attribution.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { suggestLabels } from "./locale/en/suggest.ts"
 import { shimmer } from "./Motion.ts"
+import { SuggestValue } from "./domain/Proposal.ts"
 
 const { t } = labels(suggestLabels)
 
@@ -44,12 +45,7 @@ export const SuggestStatus = Schema.Literals([
 ])
 export type SuggestStatus = typeof SuggestStatus.Type
 
-export const SuggestValue = Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	glyph: Schema.optional(Glyph),
-})
-export type SuggestValue = typeof SuggestValue.Type
+export { SuggestValue } from "./domain/Proposal.ts"
 
 export const SuggestProps = Schema.Struct({
 	/** this suggestion's id for agents, unique on the page; `suggestion:<id>` when left out */

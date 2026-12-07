@@ -15,11 +15,12 @@ import { ConversationViewport } from "../ConversationViewport.ts"
 import { Diff, diffWords } from "../Diff.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { Thinking } from "../Stream.ts"
-import { Suggest, SuggestValue } from "../Suggest.ts"
+import { Suggest } from "../Suggest.ts"
 import { Conversation, ConversationMessage } from "../Conversation.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { localeSource } from "../Locale.ts"
+import { ProposedChange } from "../domain/Proposal.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -35,23 +36,9 @@ import { localeSource } from "../Locale.ts"
 export const AssistantMode = Schema.Literals(["ask", "build"])
 export type AssistantMode = typeof AssistantMode.Type
 
-/** What a change applies to, shown as a link back to it: "Step 3 · Send email". */
-export const ChangeTarget = Schema.Struct({ id: Schema.String, label: Schema.String })
+export { ChangeTarget } from "../domain/Proposal.ts"
 
-/** A change the assistant proposes: a before and after, or a value for one field. */
-export const ProposedChange = Schema.Struct({
-	id: Schema.String,
-	/** what it does, as a sentence: "Skip test submissions" */
-	title: Schema.String,
-	target: ChangeTarget,
-	/** proposed: waiting for a person; accepted: applied (Undo takes it back); undone: taken back; dismissed: turned down */
-	status: Schema.Literals(["proposed", "accepted", "undone", "dismissed"]),
-	change: Schema.Union([
-		Schema.TaggedStruct("Diff", { before: Schema.String, after: Schema.String, kind: Schema.optional(Schema.Literals(["code", "text"])) }),
-		Schema.TaggedStruct("Suggestion", { field: Schema.String, value: SuggestValue, reason: Schema.optional(Schema.String) }),
-	]),
-})
-export type ProposedChange = typeof ProposedChange.Type
+export { ProposedChange } from "../domain/Proposal.ts"
 
 export const AssistantPanelProps = Schema.Struct({
 	agentId: Schema.optional(Schema.String),

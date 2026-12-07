@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Ref, Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
-import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
-import { ConversationMessage } from "../../../Conversation.ts"
+import { ProposedChange } from "../../../domain/Proposal.ts"
+import { ConversationMessage } from "../../../Conversation.core.ts"
 import { read, roundTrip, type SampleTime, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	applyEdit, asValue, compute, crmAssistant, crmMe, type Data, fieldsWithLinks, linkCompanies, linksOf, noun, RecordNotFound, RecordRefused,
