@@ -17,6 +17,9 @@ import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
 import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
+import { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
+
+export { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
 
 // The billing page: the plan and what it costs, usage against the plan's limits, the card on file,
 // and every invoice with its PDF. Cancelling asks why (optional) and says what happens before it
@@ -25,45 +28,8 @@ import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 // A plan change happens in the app's own dialog (Pricing, signed in); pass its answer as the
 // `plan` outcome and the page says it's changing, then that it changed, or why it didn't.
 
-export const BillingPlan = Schema.Struct({
-	name: Schema.String,
-	/** what the period costs in total */
-	amount: Schema.Number,
-	period: Schema.Literals(["monthly", "yearly"]),
-	seats: Schema.Number,
-	/** the next renewal, formatted by the app: "January 14, 2027" */
-	renews: Schema.String,
-	/** set when the plan ends at the period's end instead of renewing */
-	cancelsOn: Schema.optional(Schema.String),
-	status: Schema.Literals(["active", "trialing", "past_due"]),
-})
-export type BillingPlan = typeof BillingPlan.Type
 
-export const BillingUsage = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	used: Schema.Number,
-	limit: Schema.NullOr(Schema.Number),
-	unit: Schema.String,
-	period: Schema.optional(Schema.String),
-	resets: Schema.optional(Schema.String),
-	atLimit: Schema.optional(Schema.String),
-})
 
-export const Invoice = Schema.Struct({
-	id: Schema.String,
-	/** "INV-2026-0142" */
-	number: Schema.String,
-	/** formatted by the app: "Dec 14, 2026" */
-	date: Schema.String,
-	/** "Pro plan, 12 seats, yearly" */
-	description: Schema.String,
-	amount: Schema.Number,
-	status: Schema.Literals(["paid", "due", "failed", "refunded"]),
-	/** the PDF */
-	href: Schema.String,
-})
-export type Invoice = typeof Invoice.Type
 
 export const BillingProps = Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */

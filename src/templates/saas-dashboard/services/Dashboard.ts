@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import type { Invoice } from "../../../blocks/saas/Billing.ts"
+import type { Invoice } from "../../../domain/Saas.ts"
 import { sampleClock, timeZone } from "../../shared/clock.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {

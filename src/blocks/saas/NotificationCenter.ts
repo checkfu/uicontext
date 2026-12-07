@@ -11,27 +11,15 @@ import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
+import { Notice } from "../../domain/Saas.ts"
+
+export { Notice } from "../../domain/Saas.ts"
 
 // The notification center: a bell in the header with the unread count, opening a panel of what
 // happened, newest first, grouped by day. Tabs narrow it to unread or mentions. Opening one follows
 // its link and marks it read; each row's dot marks it read or unread without opening it, and Mark
 // all read clears the count. An empty tab says so and why. Times read "5m", "3h", then the time of day.
 
-export const Notice = Schema.Struct({
-	id: Schema.String,
-	actor: Schema.Struct({ id: Schema.String, name: Schema.String }),
-	/** what they did, after their name: "commented on" */
-	action: Schema.String,
-	/** what they did it to: "Spring campaign brief" */
-	target: Schema.String,
-	/** a quote from a comment or mention */
-	excerpt: Schema.optional(Schema.String),
-	at: Schema.String,
-	read: Schema.Boolean,
-	mention: Schema.optional(Schema.Boolean),
-	href: Schema.String,
-})
-export type Notice = typeof Notice.Type
 
 export const NotificationCenterProps = Schema.Struct({
 	notices: Schema.Array(Notice),

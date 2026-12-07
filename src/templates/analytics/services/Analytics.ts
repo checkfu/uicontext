@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import type { ApiAccess } from "../../../blocks/saas/ApiKeys.ts"
+import type { ApiAccess } from "../../../domain/Saas.ts"
 import { sampleClock, sampleNow, timeZone } from "../../shared/clock.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {

@@ -1,9 +1,8 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { ApiKey } from "../../../blocks/saas/ApiKeys.ts"
-import { BillingPlan, Invoice } from "../../../blocks/saas/Billing.ts"
+import { ApiKey, BillingPlan, Invoice } from "../../../domain/Saas.ts"
 import { DateRange } from "../../../dates/DateMath.ts"
-import { Member, PendingInvitation } from "../../../Members.ts"
+import { Member, PendingInvitation } from "../../../Members.core.ts"
 
 // The analytics app's nouns. Every report is asked for with a period and a segment (filters on a
 // few dimensions, such as Country is Germany and Device is Mobile), and answers with the period's

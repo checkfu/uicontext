@@ -16,30 +16,16 @@ import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
+import { ApiAccess, ApiKey } from "../../domain/Saas.ts"
+
+export { ApiAccess, ApiKey } from "../../domain/Saas.ts"
 
 // API keys: every key by name, with the start of the key to recognize it, what it may do, and when
 // it was last used. Creating one asks for a name, access and an expiry, then shows the whole key
 // once, with Copy: it's never shown again. Revoking asks first and names the key, since anything
 // using it stops at once. The app makes and revokes keys; the page never holds a key it didn't show.
 
-export const ApiAccess = Schema.Literals(["read", "write", "admin"])
-export type ApiAccess = typeof ApiAccess.Type
 
-export const ApiKey = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	/** the key's first characters: "tw_live_3f9a" */
-	prefix: Schema.String,
-	access: ApiAccess,
-	/** formatted by the app: "Created Mar 3 by Ada" */
-	created: Schema.String,
-	/** "Used 2 hours ago", or "Never used" */
-	lastUsed: Schema.String,
-	/** "Expires in 12 days", "Expired Nov 2" */
-	expires: Schema.optional(Schema.String),
-	expired: Schema.optional(Schema.Boolean),
-})
-export type ApiKey = typeof ApiKey.Type
 
 export const ApiKeysProps = Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
