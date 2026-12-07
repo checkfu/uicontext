@@ -5,7 +5,7 @@ import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, typography } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { dialogLabels } from "./locale/en/dialog.ts"
@@ -95,7 +95,7 @@ const styles = stylex.create({
 	md: { width: { default: "min(100%, 560px)", "@media (max-width: 639px)": "100%" } },
 	lg: { width: { default: "min(100%, 800px)", "@media (max-width: 639px)": "100%" } },
 	header: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xxl, paddingTop: space.xxl },
-	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere", color: color.fg },
+	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontFamily: typography.sectionFamily, fontWeight: typography.sectionWeight, letterSpacing: typography.sectionTracking, overflowWrap: "anywhere", color: color.fg },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
 	body: { paddingInline: space.xxl, paddingBlock: space.xl },
 	instant: { transitionProperty: "none" },

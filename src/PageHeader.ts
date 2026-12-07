@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, space, weight } from "./tokens.stylex.ts"
+import { color, font, space, typography } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { pageHeaderLabels } from "./locale/en/pageHeader.ts"
 
@@ -19,8 +19,9 @@ const styles = stylex.create({
 		margin: 0,
 		fontSize: "clamp(1.25rem, 4vw, 1.5rem)",
 		lineHeight: 1.2,
-		letterSpacing: "-0.02em",
-		fontWeight: weight.semibold,
+		fontFamily: typography.pageTitleFamily,
+		fontWeight: typography.pageTitleWeight,
+		letterSpacing: typography.pageTitleTracking,
 		overflowWrap: "anywhere",
 		textWrap: "balance",
 	},
@@ -28,7 +29,7 @@ const styles = stylex.create({
 	// an admin screen or a panel: a smaller title and tighter gaps, so the content starts sooner
 	compactHeader: { gap: space.sm },
 	compactRow: { gap: space.lg },
-	compactTitle: { fontSize: font.lg, letterSpacing: "-0.01em" },
+	compactTitle: { fontSize: font.lg, letterSpacing: typography.sectionTracking },
 	compactDescription: { fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
