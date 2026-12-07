@@ -1,0 +1,166 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import type { Item } from "../../../../domain/Record.ts"
+import { Button } from "../../../../native/Button.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { GlyphView } from "../../../../native/Glyph.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { TextField } from "../../../../native/TextField.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { teamOf } from "../../domain/Workspace.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
+import { IssueTrackerRoute } from "../../routes.ts"
+import { TriageIssue } from "../commands.ts"
+
+// The triage queue on a phone: incoming issues, newest first, each with where it came from and its
+// three answers. Accept moves it to the team's Todo, Duplicate closes it into another issue picked
+// from a sheet, and Decline closes it. A decided issue leaves the queue at once; a refusal puts it
+// back with the reason in a toast. A tap on the title opens the issue.
+
+const TriageModel = Schema.Struct({
+	/** decided here and waiting on the service: hidden from the queue */
+	handled: Schema.Array(Schema.String),
+	/** the issue being merged, and the search for what it duplicates */
+	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String })),
+})
+
+const TriageMessage = UiSchema.TaggedEnum({
+	PressedIssue: { id: Schema.String },
+	Decided: { id: Schema.String, decision: TriageDecision },
+	PressedDuplicate: { id: Schema.String },
+	TypedMerge: { query: Schema.String },
+	ClosedMerge: {},
+	Succeeded: { text: Schema.String },
+	Failed: { id: Schema.String, reason: Schema.String },
+})
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	list: { flex: 1 },
+	content: { paddingBottom: t.space.xxl },
+	count: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.sm },
+	card: { gap: t.space.sm, padding: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	pressed: { opacity: 0.7 },
+	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	source: { ...t.type.meta, color: t.color.muted },
+	actions: { flexDirection: "row", gap: t.space.sm, paddingTop: t.space.xs },
+	target: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm },
+	targets: { gap: t.space.xxs },
+	loading: { padding: t.space.xl, gap: t.space.lg },
+} as const))
+
+/** The queue: issues waiting in triage that weren't just decided, newest first. */
+const queueOf = (issues: ReadonlyArray<Item>, handled: ReadonlyArray<string>) =>
+	issues
+		.filter((i) => i.values["status"] === "triage" && !handled.includes(i.id))
+		.sort((a, b) => String(b.values["created"] ?? "").localeCompare(String(a.values["created"] ?? "")))
+
+/** The issues an incoming one can duplicate, best match first: its own team's first. */
+const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query: string) => {
+	const needle = query.trim().toLowerCase()
+	return issues
+		.filter((i) => i.id !== from?.id && i.values["status"] !== "triage" && i.values["status"] !== "canceled")
+		.filter((i) => needle === "" || `${i.id} ${i.title}`.toLowerCase().includes(needle))
+		.sort((a, b) => Number(b.values["team"] === from?.values["team"]) - Number(a.values["team"] === from?.values["team"]))
+		.slice(0, 12)
+}
+
+const said = (id: string, decision: TriageDecision) =>
+	decision._tag === "Accept" ? `Accepted ${id}` : decision._tag === "Decline" ? `Declined ${id}` : `Merged ${id} into ${decision.into}`
+
+export const TriageScreen = Native.component({
+	name: "TrackerTriage",
+	model: TriageModel,
+	message: TriageMessage,
+	reads: { theme: themeSource },
+	queries: { issues: { query: ListIssues, args: () => ({}) } },
+}).make({
+	init: () => ({ handled: [], merge: null }),
+	update: {
+		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
+		Decided: ($, { id, decision }) =>
+			$.evolve({ handled: (h) => [...h, id], merge: null }).run(
+				TriageIssue.make({ id, decision }).pipe(Command.match({
+					onSuccess: () => TriageMessage.Succeeded({ text: said(id, decision) }),
+					onFailure: (e) => TriageMessage.Failed({ id, reason: e._tag === "IssueRefused" ? e.reason : `${id} is gone.` }),
+				})),
+			),
+		PressedDuplicate: ($, { id }) => $.evolve({ merge: { id, query: "" } }),
+		TypedMerge: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
+		ClosedMerge: ($) => $.evolve({ merge: null }),
+		Succeeded: ($, { text }) => $.send(ToastProvider, showToast({ id: `triaged:${text}`, title: text, variant: "success" })),
+		Failed: ($, { id, reason }) =>
+			$.evolve({ handled: (h) => h.filter((x) => x !== id) })
+				.send(ToastProvider, showToast({ id: `triage-failed:${id}`, title: `${id} wasn't triaged`, description: reason, variant: "danger" })),
+	},
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = styles(theme)
+		if (AsyncResult.isInitial(h.queries.issues)) {
+			return h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 96 }))))
+		}
+		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const queue = queueOf(issues, model.handled)
+		if (queue.length === 0) return EmptyState(h, { title: "Triage is clear", hint: "New issues from outside the team land here." })
+
+		const card = (issue: Item) => {
+			const team = teamOf(String(issue.values["team"] ?? ""))
+			const glyph = statusGlyph(issue.values["status"] as never)
+			return h.view.key(issue.id).style(s.card).prop("testID", `triage-${issue.id}`).children(
+				Pressable(h, { onPress: TriageMessage.PressedIssue({ id: issue.id }), props: { pressedStyle: s.pressed } })
+					.prop("role", "button")
+					.prop("accessibilityLabel", `${issue.id} ${issue.title}`)
+					.children(
+						h.view.style(s.head).children(
+							glyph !== undefined && GlyphView(h, glyph, 14),
+							h.text.style(s.key).children(issue.id),
+						),
+						h.text.style(s.title).prop("numberOfLines", 3).children(issue.title),
+					),
+				h.text.style(s.source).prop("numberOfLines", 1).children(`From ${String(issue.values["source"] ?? "someone")}${team === undefined ? "" : ` · ${team.name}`}`),
+				h.view.style(s.actions).children(
+					Button(h, { label: "Accept", size: "sm", tone: "primary", onPress: TriageMessage.Decided({ id: issue.id, decision: { _tag: "Accept" } }), testID: `triage-accept-${issue.id}` }),
+					Button(h, { label: "Duplicate", size: "sm", emphasis: "outline", onPress: TriageMessage.PressedDuplicate({ id: issue.id }) }),
+					Button(h, { label: "Decline", size: "sm", emphasis: "ghost", tone: "danger", onPress: TriageMessage.Decided({ id: issue.id, decision: { _tag: "Decline" } }) }),
+				),
+			)
+		}
+
+		const merging = model.merge === null ? undefined : issues.find((i) => i.id === model.merge!.id)
+		return h.view.style(s.screen).children(
+			h.scroll.style(s.list).contentContainerStyle(s.content).children(
+				h.text.style(s.count).prop("role", "status").children(queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`),
+				...queue.map(card),
+			),
+			model.merge !== null && merging !== undefined && h.view.children(Sheet(h, {
+				open: true,
+				title: `${merging.id} duplicates`,
+				onOpenChange: (open) => (open ? undefined : TriageMessage.ClosedMerge()),
+				children: [
+					TextField(h, { key: "search", label: "Find the issue", value: model.merge.query, placeholder: "Key or title", autoCapitalize: "none", onChange: (query) => TriageMessage.TypedMerge({ query }) }),
+					h.view.key("targets").style(s.targets).children(
+						mergeTargets(issues, merging, model.merge.query).map((target) =>
+							Pressable(h, { onPress: TriageMessage.Decided({ id: merging.id, decision: { _tag: "Merge", into: target.id } }), props: { pressedStyle: s.pressed } })
+								.key(target.id)
+								.style(s.target)
+								.prop("role", "button")
+								.prop("accessibilityLabel", `${target.id} ${target.title}`)
+								.children(
+									h.text.style(s.key).children(target.id),
+									h.text.style({ ...s.title, flex: 1 }).prop("numberOfLines", 1).children(target.title),
+								),
+						),
+					),
+				],
+			})),
+		)
+	},
+})

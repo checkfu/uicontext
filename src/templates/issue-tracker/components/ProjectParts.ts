@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
-import { type Health, healthLabel } from "../domain/Workspace.ts"
-import { formatTime } from "../../../domain/Time.ts"
+import { type Health, healthLabel, shortDate } from "../domain/Workspace.ts"
+
+export { shortDate }
 
 // Small pieces the project screens share: a health badge and a short date.
 
@@ -24,9 +25,3 @@ export const HealthBadge = <M>(h: Html.H<M>, health: Health) =>
 		healthLabel[health],
 	)
 
-/** "Jan 29", or "Jan 29, 2027" in another year than `now`'s. */
-export const shortDate = (iso: string, now?: string, locale = "en-US") => {
-	const date = new Date(`${iso.slice(0, 10)}T12:00:00.000Z`)
-	const sameYear = now === undefined || now.slice(0, 4) === iso.slice(0, 4)
-	return formatTime(date, { locale }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
-}

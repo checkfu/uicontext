@@ -124,6 +124,16 @@ const firstIssue = await Effect.gen(function* () {
 	return { ...first, status: statusOptions.find((o) => o.value === first.values["status"])!.label }
 }).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
+/** The newest issue waiting in triage, and the first cycle, as the sample service starts. */
+const triaged = await Effect.gen(function* () {
+	const issues = yield* Issues
+	const queue = (yield* issues.list).filter((i) => i.values["status"] === "triage")
+		.sort((a, b) => String(b.values["created"] ?? "").localeCompare(String(a.values["created"] ?? "")))
+	const cycle = (yield* issues.workspace).cycles[0]!
+	const note = (yield* issues.notifications).find((n) => !n.read && n.snoozedUntil === undefined)!
+	return { issue: queue[0]!, cycle, note }
+}).pipe(Effect.provide(Issues.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
 describe("issue tracker on native", () => {
 	it("opens an issue from the list, moves it to In Progress, and goes back", () =>
 		run(
@@ -157,6 +167,37 @@ describe("issue tracker on native", () => {
 				yield* play.fire(role("button", { name: "Open" }), "press", press)
 				yield* play.expect(role("button", { name: /Offline banner on checkout/u })).toExist()
 				yield* play.expect(role("button", { name: "Assignee: Kwame Asare" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("accepts an issue in triage, then opens a cycle", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Triage/u }), "press", press)
+				yield* play.expect(Locator.testId(`triage-${triaged.issue.id}`)).toExist()
+				yield* play.fire(Locator.testId(`triage-accept-${triaged.issue.id}`), "press", press)
+				yield* play.expect(Locator.text(`Accepted ${triaged.issue.id}`)).toExist()
+				yield* play.expect(Locator.testId(`triage-${triaged.issue.id}`)).toBeAbsent()
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: "Cycles" }), "press", press)
+				yield* play.fire(Locator.testId(`cycle-${triaged.cycle.id}`), "press", press)
+				yield* play.expect(role("heading", { name: `Cycle ${triaged.cycle.number}` })).toExist()
+				yield* play.expect(role("progressbar", { name: "Points done" })).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
+	it("opens an issue from the Inbox tab", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("tab", { name: /^Inbox/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.fire(Locator.testId(`inbox-row-${triaged.note.id}`), "press", press)
+				yield* play.expect(role("heading", { name: triaged.note.issue })).toExist()
 			}),
 			{ routes: IssueTrackerRoute },
 		))

@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Item } from "../../../domain/Record.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // The workspace around the issues: the teams that own them, the people who work them, the cycles
 // they're planned into and the projects they add up to. Cycles and projects are data the backend
@@ -193,3 +194,28 @@ export const projectProgress = (project: string, issues: ReadonlyArray<Item>, mi
 
 /** The project's health: its latest update's, or none before the first. */
 export const latestUpdate = (project: Project): ProjectUpdate | undefined => project.updates.at(-1)
+
+// --- dates in words --------------------------------------------------------------------------------
+
+/** "Nov 23 → Dec 6" */
+export const cycleDates = (cycle: Cycle, locale = "en-US") => {
+	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
+	return `${day(cycle.start)} → ${day(cycle.end)}`
+}
+
+/** Weekdays left in a current cycle, "Upcoming" or "Completed" otherwise. */
+export const cycleWhen = (cycle: Cycle, now: string) => {
+	const state = cycleState(cycle, now)
+	if (state === "current") {
+		const left = weekdaysLeft(cycle, now)
+		return left === 1 ? "1 weekday left" : `${left} weekdays left`
+	}
+	return state === "upcoming" ? "Upcoming" : "Completed"
+}
+
+/** "Jan 29", or "Jan 29, 2027" in another year than `now`'s. */
+export const shortDate = (iso: string, now?: string, locale = "en-US") => {
+	const date = new Date(`${iso.slice(0, 10)}T12:00:00.000Z`)
+	const sameYear = now === undefined || now.slice(0, 4) === iso.slice(0, 4)
+	return formatTime(date, { locale }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
+}

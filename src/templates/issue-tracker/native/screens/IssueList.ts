@@ -1,12 +1,10 @@
-import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import type { Item, Property } from "../../../../domain/Record.ts"
-import { type Group, groupItems, optionOf } from "../../../../domain/RecordQuery.ts"
-import { Avatar } from "../../../../native/Avatar.ts"
+import type { Item } from "../../../../domain/Record.ts"
+import { type Group, groupItems } from "../../../../domain/RecordQuery.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
@@ -14,11 +12,12 @@ import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { scopeIssues, viewOrder } from "../../components/scope.ts"
 import { issueFieldsFor } from "../../domain/Issue.ts"
-import { people, type Workspace } from "../../domain/Workspace.ts"
+import type { Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../../routes.ts"
+import { IssueRow } from "./rows.ts"
 
 // A list of issues on a phone: the scope's saved views as tabs, each view's issues in its groups
 // (by status, most often), every row with its status ring, key, title, priority and assignee. A
@@ -48,24 +47,8 @@ const styles = themed((t) => ({
 	group: { flexDirection: "row", alignItems: "center", gap: t.space.sm, height: GROUP, paddingHorizontal: t.space.xl, paddingTop: t.space.md, backgroundColor: t.color.app },
 	groupLabel: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	groupCount: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	rowPressed: { backgroundColor: t.color.hover },
-	text: { flex: 1, minWidth: 0, gap: 2 },
-	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
-
-/** The row's words for a screen reader: its key and title, then its status, priority and assignee. */
-const spoken = (issue: Item, fields: ReadonlyArray<Property>) => {
-	const label = (key: string) => {
-		const field = fields.find((f) => f.key === key)
-		const value = issue.values[key]
-		return field === undefined || typeof value !== "string" ? undefined : optionOf(field, value)?.label
-	}
-	const assignee = people.find((p) => p.id === issue.values["assignee"])?.name
-	return [`${issue.id} ${issue.title}`, label("status"), label("priority"), assignee ?? "Unassigned"].filter((x) => x !== undefined).join(". ")
-}
 
 export const IssueList = Native.component({
 	name: "IssueList",
@@ -98,27 +81,7 @@ export const IssueList = Native.component({
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
 		const loading = AsyncResult.isInitial(h.queries.issues) || saved === undefined
 
-		const row = (issue: Item) => {
-			const status = fields.find((f) => f.key === "status")
-			const priority = fields.find((f) => f.key === "priority")
-			const statusGlyph = status === undefined ? undefined : optionOf(status, String(issue.values["status"] ?? ""))?.glyph
-			const priorityGlyph = priority === undefined ? undefined : optionOf(priority, String(issue.values["priority"] ?? ""))?.glyph
-			const assignee = people.find((p) => p.id === issue.values["assignee"])
-			return Pressable(h, { onPress: IssueListMessage.PressedIssue({ id: issue.id }), props: { pressedStyle: s.rowPressed } })
-				.style(s.row)
-				.prop("role", "button")
-				.prop("accessibilityLabel", spoken(issue, fields))
-				.prop("testID", `issue-row-${issue.id}`)
-				.children(
-					statusGlyph !== undefined && GlyphView(h, statusGlyph, 16),
-					h.view.style(s.text).children(
-						h.text.style(s.key).children(issue.id),
-						h.text.style(s.title).prop("numberOfLines", 2).children(issue.title),
-					),
-					priorityGlyph !== undefined && GlyphView(h, priorityGlyph, 16),
-					assignee !== undefined && Avatar(h, { id: assignee.id, name: assignee.name, size: "xs", decorative: true }),
-				)
-		}
+		const row = (issue: Item) => IssueRow(h, { issue, fields, onPress: IssueListMessage.PressedIssue({ id: issue.id }) })
 
 		const list = () => {
 			if (loading || saved === undefined) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))

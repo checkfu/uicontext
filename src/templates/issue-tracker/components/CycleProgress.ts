@@ -5,9 +5,10 @@ import type { Item } from "../../../domain/Record.ts"
 import { GlyphView } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { burnUp, type Cycle, cycleState, cycleTotals, weekdaysLeft } from "../domain/Workspace.ts"
-import { formatTime } from "../../../domain/Time.ts"
+import { burnUp, type Cycle, cycleDates, cycleTotals, cycleWhen } from "../domain/Workspace.ts"
 import { localeOf } from "../../../Locale.ts"
+
+export { cycleDates, cycleWhen }
 
 // A cycle's progress, as the cycles list and the cycle page show it: how full it is against the
 // team's capacity, and the kit's burn chart: scope, done and left, the forecast, and the burn-up day
@@ -20,12 +21,6 @@ const styles = stylex.create({
 
 const percent = (part: number, whole: number) => (whole === 0 ? "0%" : `${Math.round((part / whole) * 100)}%`)
 
-/** "Nov 23 → Dec 6" */
-export const cycleDates = (cycle: Cycle, locale = "en-US") => {
-	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
-	return `${day(cycle.start)} → ${day(cycle.end)}`
-}
-
 /** "62% of capacity", with its ring: red past the team's capacity. */
 export const CapacityMeter = <M>(h: Html.H<M>, cycle: Cycle, issues: ReadonlyArray<Item>) => {
 	const totals = cycleTotals(cycle, issues)
@@ -36,16 +31,6 @@ export const CapacityMeter = <M>(h: Html.H<M>, cycle: Cycle, issues: ReadonlyArr
 		h.span.attrs(sx(styles.capacityValue)).children(percent(totals.scope, cycle.capacity)),
 		"of capacity",
 	)
-}
-
-/** Weekdays left in a current cycle, "Starts in 4 days" for an upcoming one, "Ended" otherwise. */
-export const cycleWhen = (cycle: Cycle, now: string) => {
-	const state = cycleState(cycle, now)
-	if (state === "current") {
-		const left = weekdaysLeft(cycle, now)
-		return left === 1 ? "1 weekday left" : `${left} weekdays left`
-	}
-	return state === "upcoming" ? "Upcoming" : "Completed"
 }
 
 /** The cycle's burn-up: scope, done and left, the forecast in words, and the chart. */

@@ -13,7 +13,7 @@ import { FocusInside } from "../../../shared/focus.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { InboxTag, type Notification } from "../../domain/Inbox.ts"
+import { InboxTag, type Notification, snoozeChoices } from "../../domain/Inbox.ts"
 import { statusGlyph } from "../../domain/Issue.ts"
 import { personName, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -26,6 +26,8 @@ import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+
+export { snoozeChoices }
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
@@ -72,25 +74,6 @@ const styles = stylex.create({
 })
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
-const HOUR = 3_600_000
-
-/** When a row can sleep until, from now: an hour, tomorrow morning, next Monday morning. */
-export const snoozeChoices = (now: string) => {
-	const at = new Date(now)
-	const morning = (days: number) => {
-		const d = new Date(at)
-		d.setDate(d.getDate() + days)
-		d.setHours(9, 0, 0, 0)
-		return d.toISOString()
-	}
-	const untilMonday = ((8 - at.getDay()) % 7) || 7
-	return [
-		{ label: "An hour from now", until: new Date(at.getTime() + HOUR).toISOString() },
-		{ label: "Tomorrow", until: morning(1) },
-		{ label: "Next week", until: morning(untilMonday) },
-	]
-}
-
 export const InboxPageNoDeps = Html.component({
 	name: "InboxPage",
 	props: Schema.Struct({ now: Schema.String }),
