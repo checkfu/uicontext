@@ -21,7 +21,7 @@ describe("review summary", () => {
 	})
 
 	it("shows the average, a bar per star, and the reviews", async () => {
-		const html = await ssr(page((h) => ReviewSummary(h, { reviews, stars: null, onFilter: () => undefined as never, locale: "en-US" })), {})
+		const html = await ssr(page((h) => ReviewSummary(h, { reviews, stars: null, onStarsChange: () => undefined as never, locale: "en-US" })), {})
 		const text = textOf(html)
 		expect(html).toContain('aria-label="4.0 out of 5 stars"')
 		expect(text).toContain("Based on 3 reviews")
@@ -34,11 +34,11 @@ describe("review summary", () => {
 	})
 
 	it("filters to a star, counts what's left, and says when there are none", async () => {
-		const html = await ssr(page((h) => ReviewSummary(h, { reviews, stars: 5, shown: 1, onFilter: () => undefined as never, onMore: "more" as never, locale: "en-US" })), {})
+		const html = await ssr(page((h) => ReviewSummary(h, { reviews, stars: 5, shown: 1, onStarsChange: () => undefined as never, onMore: "more" as never, locale: "en-US" })), {})
 		expect(html).toContain('aria-pressed="true"')
 		expect(textOf(html)).toContain("2 reviews with 5 stars")
 		expect(textOf(html)).toContain("Show more reviews (1 left)")
 		expect(textOf(html)).not.toContain("Hood blows back.")
-		expect(textOf(await ssr(page((h) => ReviewSummary(h, { reviews: [], stars: null, onFilter: () => undefined as never })), {}))).toContain("No reviews yet.")
+		expect(textOf(await ssr(page((h) => ReviewSummary(h, { reviews: [], stars: null, onStarsChange: () => undefined as never })), {}))).toContain("No reviews yet.")
 	})
 })

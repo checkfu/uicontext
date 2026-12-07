@@ -37,9 +37,9 @@ export const ReviewSummaryWorstCase = Html.component({
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.stack)).children(
-			ReviewSummary(h, { reviews, stars: model.stars, shown: model.shown, onFilter: (stars) => Message.FilteredReviews({ which: "long", stars }), onMore: Message.ClickedMoreReviews(), id: "worst-reviews" }),
+			ReviewSummary(h, { reviews, stars: model.stars, shown: model.shown, onStarsChange: (stars) => Message.FilteredReviews({ which: "long", stars }), onMore: Message.ClickedMoreReviews(), id: "worst-reviews" }),
 			h.div.attrs({ dir: "rtl", lang: "ar" }).children(
-				ReviewSummary(h, { reviews: arabic, stars: model.arStars, onFilter: (stars) => Message.FilteredReviews({ which: "ar", stars }), id: "worst-reviews-ar", locale: "ar-EG" }),
+				ReviewSummary(h, { reviews: arabic, stars: model.arStars, onStarsChange: (stars) => Message.FilteredReviews({ which: "ar", stars }), id: "worst-reviews-ar", locale: "ar-EG" }),
 			),
 		),
 })

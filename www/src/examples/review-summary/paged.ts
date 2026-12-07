@@ -47,7 +47,7 @@ export const AppReviews = Html.component({
 				reviews: model.reviews,
 				counts,
 				stars: model.stars,
-				onFilter: (stars) => Message.FilteredReviews({ stars }),
+				onStarsChange: (stars) => Message.FilteredReviews({ stars }),
 				onMore: Message.ClickedMoreReviews(),
 				loadingMore: model.loading,
 				id: "app-reviews",

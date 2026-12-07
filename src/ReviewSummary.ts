@@ -17,7 +17,7 @@ const { t } = labels(reviewSummaryLabels)
 // how many are shown, so they can live in the URL or come from the server a page at a time:
 //
 //   ReviewSummary(h, { reviews, stars: model.stars, shown: model.shown,
-//     onFilter: (stars) => Msg.FilteredReviews({ stars }), onMore: Msg.ClickedMoreReviews() })
+//     onStarsChange: (stars) => Msg.FilteredReviews({ stars }), onMore: Msg.ClickedMoreReviews() })
 //
 // `counts` gives the totals when `reviews` is only the page the server sent. `ReviewItem` draws one
 // review on its own, and `reviewCounts` and `averageOf` do the arithmetic.
@@ -174,7 +174,7 @@ export interface ReviewSummaryOptions<M> {
 	/** The stars the list is filtered to, or null for every review. The caller keeps it. */
 	readonly stars: number | null
 	/** A bar was pressed: the stars to filter to, or null to show every review again. */
-	readonly onFilter: (stars: number | null) => M
+	readonly onStarsChange: (stars: number | null) => M
 	/** How many of the filtered reviews show; all of them by default. */
 	readonly shown?: number
 	/** Show more was pressed. Without it there's no Show more. */
@@ -228,7 +228,7 @@ export const ReviewSummary = <M>(h: Html.H<M>, options: ReviewSummaryOptions<M>)
 							...sx(styles.bar, on && styles.barOn),
 						})
 						.disabled(n === 0 && !on)
-						.on("click", options.onFilter(on ? null : stars))
+						.on("click", options.onStarsChange(on ? null : stars))
 						.children(
 							// named by its text, not a label, so what's read starts with what's seen
 							h.span.attrs({ "aria-hidden": "true" }).children(starText),
@@ -248,7 +248,7 @@ export const ReviewSummary = <M>(h: Html.H<M>, options: ReviewSummaryOptions<M>)
 					? null
 					: [
 						h.span.key("note").children(t(h, "reviewSummary.filtered", { count: countLabel(h, matching, "review", locale), stars: countLabel(h, options.stars, "star", locale) })),
-						Button(h, { size: "sm", emphasis: "ghost" }).key("all").on("click", options.onFilter(null)).children(t(h, "reviewSummary.showAll")),
+						Button(h, { size: "sm", emphasis: "ghost" }).key("all").on("click", options.onStarsChange(null)).children(t(h, "reviewSummary.showAll")),
 					],
 			),
 			h.ul.attrs({ id: `${base}-list`, "aria-label": t(h, "reviewSummary.reviews"), ...sx(styles.list) }).children(

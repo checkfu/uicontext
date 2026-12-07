@@ -43,7 +43,7 @@ export const JacketReviews = Html.component({
 				reviews,
 				stars: model.stars,
 				shown: model.shown,
-				onFilter: (stars) => Message.FilteredReviews({ stars }),
+				onStarsChange: (stars) => Message.FilteredReviews({ stars }),
 				onMore: Message.ClickedMoreReviews(),
 				locale: "en-US",
 			}),
