@@ -110,8 +110,9 @@ export const AppShellProps = Schema.Struct({
 	/**
 	 * Which optional regions the app filled. `AppShell` sets it from the slots it's given; a scene of
 	 * `AppShellComponent` passes it. `sidebar` false (neither `sidebar` nor `sidebarHeader` given): no
-	 * sidebar, no button for it, and ⌘B passes to whatever the page holds, such as a mounted app that
-	 * draws its own.
+	 * sidebar, no button for it, and ⌘B passes to whatever the page holds. Such a shell is mounted in
+	 * a host's frame: the page is a named region, not a second main landmark, and ⌘., ⌘/ and F6 work
+	 * only while focus is inside it, so the host keeps them.
 	 */
 	filled: Schema.optional(Schema.Struct({ rail: Schema.Boolean, tabs: Schema.Boolean, status: Schema.Boolean, sidebar: Schema.optional(Schema.Boolean) })),
 })
@@ -270,7 +271,7 @@ const focusRegion = (root: HTMLElement, back: boolean) => {
  * F6 and Shift+F6, heard on the document and answered at once, so presses in quick succession each
  * move one region: focus moves before the next key arrives.
  */
-const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElement) =>
+const RegionKeys = Mount.makeStream("AppShell.RegionKeys", { args: { embedded: Schema.Boolean } }, (node: HTMLElement, args) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -278,9 +279,10 @@ const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElemen
 					if (event.key !== "F6" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
 					const root = node.closest<HTMLElement>("[data-shell-frame]")
 					if (root === null) return
-					// every frame on the page hears F6: only the one focus is in moves it, or the first one
+					// every frame on the page hears F6: only the one focus is in moves it, or the first one;
+					// a frame inside a host's frame answers only when focus is in it
 					const active = document.activeElement
-					const owner = active?.closest("[data-shell-frame]") ?? document.querySelector("[data-shell-frame]")
+					const owner = active?.closest("[data-shell-frame]") ?? (args.embedded ? null : document.querySelector("[data-shell-frame]"))
 					if (owner !== root) return
 					event.preventDefault()
 					focusRegion(root, event.shiftKey)
@@ -881,6 +883,13 @@ export const shortcutOf = (press: {
 	return undefined
 }
 
+/** The message for a shortcut the shell answers itself; F6 moves focus on its own, and ⌘B needs a sidebar. */
+const pressedShortcut = (press: Parameters<typeof shortcutOf>[0], sidebar = true) => {
+	const shortcut = shortcutOf(press)
+	if (shortcut === "sidebar" && !sidebar) return undefined
+	return shortcut === undefined || shortcut === "next-region" || shortcut === "previous-region" ? undefined : ShellMessage.PressedShortcut({ shortcut })
+}
+
 const frameId = (props: AppShellProps) => `shell-frame-${(props.agentId ?? props.label ?? "shell").replaceAll(/\s+/gu, "-")}`
 
 const toggledSidebar = ($: { readonly model: ShellModel; readonly props: AppShellProps }, collapsed: boolean) =>
@@ -913,12 +922,8 @@ export const AppShellComponent = Html.component({
 		ShellAgent($),
 		HtmlSubscription.onDocument(
 			"keydown",
-			(press) => {
-				if (press.defaultPrevented) return undefined
-				const shortcut = shortcutOf(press)
-				if (shortcut === "sidebar" && $.props.filled?.sidebar === false) return undefined
-				return shortcut === undefined || shortcut === "next-region" || shortcut === "previous-region" ? undefined : ShellMessage.PressedShortcut({ shortcut })
-			},
+			// a shell inside a host's frame hears its keys on its own element, so the host keeps them
+			(press) => (press.defaultPrevented || $.props.filled?.sidebar === false ? undefined : pressedShortcut(press)),
 			{ preventDefault: true },
 		),
 	],
@@ -1014,6 +1019,7 @@ export const AppShellComponent = Html.component({
 		const props = h.props
 		const filled = props.filled ?? { rail: false, tabs: false, status: false }
 		const hasSidebar = filled.sidebar !== false
+		const page = [h.slots.banner, h.div.attrs(sx(styles.mainBody)).children(h.slots.main)]
 		const label = props.label ?? "Sidebar"
 		const sidebarId = props.sidebarId ?? h.id("sidebar")
 		const shown = model.narrow ? model.drawer : !model.collapsed
@@ -1093,6 +1099,7 @@ export const AppShellComponent = Html.component({
 				model.collapsed ? "none" : "flex",
 				model.collapsed ? "flex" : "none",
 			)) })
+			.on("keydown", (press) => (hasSidebar ? undefined : pressedShortcut(press, false)), { preventDefault: true })
 			.onMount(Frame({ storageKey: props.storageKey }))
 			.children(
 				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
@@ -1124,14 +1131,19 @@ export const AppShellComponent = Html.component({
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
-					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).onMount(RegionKeys({}).pipe(Mount.map(() => Component.noop))).children(
+					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).onMount(RegionKeys({ embedded: !hasSidebar }).pipe(Mount.map(() => Component.noop))).children(
 						filled.tabs &&
 							h.section
 								.attrs({ "aria-label": props.tabsLabel ?? t(h, "appShell.tabs"), "data-shell-region": "tabs", ...sx(styles.tabs) })
 								.children(props.headerToggle === true || !hasSidebar ? null : tabsToggle, h.div.attrs(sx(styles.tabsBody)).children(h.slots.tabs)),
-						h.main
-							.attrs({ "aria-label": props.mainLabel, "data-shell-region": "main", ...sx(styles.main) })
-							.children(h.slots.banner, h.div.attrs(sx(styles.mainBody)).children(h.slots.main)),
+						hasSidebar
+							? h.main
+								.attrs({ "aria-label": props.mainLabel, "data-shell-region": "main", ...sx(styles.main) })
+								.children(...page)
+							// inside a host's frame the host has the main landmark, so the page is a named region
+							: h.div
+								.attrs({ role: "region", "aria-label": props.mainLabel ?? t(h, "appShell.page"), "data-shell-region": "main", ...sx(styles.main) })
+								.children(...page),
 					),
 					panelOpen && h.div.key("backdrop").attrs({ "aria-hidden": "true", ...sx(styles.backdrop) }).on("click", ShellMessage.ClickedPanelBackdrop()),
 					panelOpen &&

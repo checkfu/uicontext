@@ -52,6 +52,9 @@ describe("AppFrame with sidebar: false", () => {
 		expect(html).not.toMatch(/aria-label="(Hide|Show) [^"]*"/u)
 		expect(html).toMatch(/<nav[^>]*aria-label="Places"/u)
 		expect(html).toContain("the page")
+		// the host draws the main landmark, so the page is a named region
+		expect(html).not.toMatch(/<main[\s>]/u)
+		expect(html).toMatch(/<div[^>]*role="region"[^>]*aria-label="Page"|<div[^>]*aria-label="Page"[^>]*role="region"/u)
 	})
 
 	it("ignores a request to toggle a sidebar it doesn't draw", () =>

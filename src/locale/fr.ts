@@ -111,6 +111,7 @@ export const fr: Translation = {
 	"appShell.keyboardShortcuts2": "Raccourcis clavier",
 	"appShell.moveToTheNextRegion": "Aller à la zone suivante",
 	"appShell.moveToThePreviousRegion": "Aller à la zone précédente",
+	"appShell.page": "Page",
 	"appShell.resizeName": "Redimensionner {name}",
 	"appShell.showKeyboardShortcuts": "Afficher les raccourcis clavier",
 	"appShell.showLabel": "Afficher {label}",

@@ -111,6 +111,7 @@ export const ja: Translation = {
 	"appShell.keyboardShortcuts2": "キーボードショートカット",
 	"appShell.moveToTheNextRegion": "次の領域へ移動",
 	"appShell.moveToThePreviousRegion": "前の領域へ移動",
+	"appShell.page": "ページ",
 	"appShell.resizeName": "{name} のサイズを変更",
 	"appShell.showKeyboardShortcuts": "キーボードショートカットを表示",
 	"appShell.showLabel": "{label}を表示",

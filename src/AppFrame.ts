@@ -28,7 +28,8 @@ const { t } = labels(appFrameLabels)
 //
 // A section with `end: true` sits at the foot of the sidebar, above the account. `sidebar: false`
 // leaves the sidebar out for a page that draws its own navigation, such as an app mounted inside
-// another app's frame: no brand, links, account or sidebar button, and ⌘B passes to the page.
+// another app's frame: no brand, links, account or sidebar button. The page is a region, not a main
+// landmark, ⌘B passes to it, and ⌘., ⌘/ and F6 answer only while focus is inside the frame.
 
 const narrow = "@container (max-width: 640px)"
 

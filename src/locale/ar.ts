@@ -112,6 +112,7 @@ export const ar: Translation = {
 	"appShell.keyboardShortcuts2": "اختصارات لوحة المفاتيح",
 	"appShell.moveToTheNextRegion": "الانتقال إلى المنطقة التالية",
 	"appShell.moveToThePreviousRegion": "الانتقال إلى المنطقة السابقة",
+	"appShell.page": "الصفحة",
 	"appShell.resizeName": "تغيير حجم {name}",
 	"appShell.showKeyboardShortcuts": "عرض اختصارات لوحة المفاتيح",
 	"appShell.showLabel": "عرض {label}",

@@ -4,6 +4,7 @@ export const appShellLabels = {
 	"appShell.keyboardShortcuts2": "Keyboard shortcuts",
 	"appShell.moveToTheNextRegion": "Move to the next region",
 	"appShell.moveToThePreviousRegion": "Move to the previous region",
+	"appShell.page": "Page",
 	"appShell.resizeName": "Resize {name}",
 	"appShell.showKeyboardShortcuts": "Show keyboard shortcuts",
 	"appShell.showLabel": "Show {label}",

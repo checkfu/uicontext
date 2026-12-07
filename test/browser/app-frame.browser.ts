@@ -188,3 +188,65 @@ describe("the app frame in the browser", () => {
 		await until(() => heard(mounted.root).endsWith("close-panel"), "Escape asks to close it")
 	})
 })
+
+// An app mounted in a host's frame: its shell draws no sidebar, so it leaves the main landmark and
+// the frame's shortcuts to the host, and answers them only while focus is inside it.
+const Embedded = Html.component({
+	name: "Embedded",
+	props: Schema.Struct({}),
+	model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+	message: Message,
+}).make({
+	init: () => ({ heard: [] }),
+	update: {
+		Heard: ($, { event }) => $.evolve({ heard: (h) => [...h, event] }),
+		ToggledPanel: ($) => $.evolve({ heard: (h) => [...h, "host-panel"] }),
+		ClosedPanel: ($) => $.model,
+		MovedTab: ($) => $.model,
+	},
+	view: (h, model) =>
+		h.div.attrs({ style: "height: 100%" }).children(
+			AppShell(h, {
+				props: { label: "Host", agentId: "host-shell", panelOpen: false, mainLabel: "Host page" },
+				onEmit: { RequestedTogglePanel: () => Message.ToggledPanel() },
+				slots: {
+					sidebar: h.a.attrs({ href: "#host", "aria-current": "true" }).children("Host link"),
+					main: AppShell(h, {
+						props: { label: "Inner", agentId: "inner-shell", panelOpen: false },
+						onEmit: { RequestedTogglePanel: () => Message.Heard({ event: "inner-panel" }) },
+						slots: { main: h.button.attrs({ type: "button" }).children("Inner action") },
+					}),
+				},
+			}),
+			h.output.children(model.heard.join(" ")),
+		),
+})
+
+describe("an app frame inside a host's frame", () => {
+	it("leaves the main landmark and the shortcuts to the host, and answers them when focus is inside", async () => {
+		const mounted = mount(Embedded, {}, { width: 1200, height: 600 })
+		dispose = mounted.dispose
+		const inner = await find<HTMLButtonElement>(mounted.root, "button:not([aria-label])")
+		expect(mounted.root.querySelectorAll("main").length).toBe(1)
+		expect(mounted.root.querySelector('div[role="region"][aria-label="Page"]')?.contains(inner)).toBe(true)
+
+		// focus in the host: the host answers Ctrl+. and Ctrl+/, and F6 moves through the host's regions
+		mounted.root.querySelector<HTMLElement>('a[href="#host"]')!.focus()
+		await userEvent.keyboard("{Control>}.{/Control}")
+		await until(() => heard(mounted.root) === "host-panel", "the host hears the panel toggle")
+		await userEvent.keyboard("{Control>}/{/Control}")
+		await until(() => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].filter((d) => d.checkVisibility()).length === 1, "one list of shortcuts shows")
+		await userEvent.keyboard("{Escape}")
+		mounted.root.querySelector<HTMLElement>('a[href="#host"]')!.focus()
+		await userEvent.keyboard("{F6}")
+		expect(document.querySelector("main")?.contains(document.activeElement)).toBe(true)
+
+		// focus inside the mounted app: it answers, and the host doesn't (its F6 would go to its sidebar)
+		inner.focus()
+		await userEvent.keyboard("{Control>}.{/Control}")
+		await until(() => heard(mounted.root) === "host-panel inner-panel", "the mounted app hears the panel toggle")
+		await userEvent.keyboard("{F6}")
+		expect(document.activeElement?.closest("[data-shell-frame]")?.id).toBe("shell-frame-inner-shell")
+	})
+})
+
