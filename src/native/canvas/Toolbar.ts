@@ -4,10 +4,10 @@ import { type ToolbarGroup, toolIconPaths } from "../../canvas/tools.ts"
 import type { CanvasMode, CanvasTool } from "../../canvas/Viewport.core.ts"
 import { labels } from "../../locale/labels.ts"
 import { toolbarLabels } from "../../locale/en/toolbar.ts"
-import { a11yState } from "../AccessibilityState.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { themed, themeOf } from "../Theme.ts"
+import { a11yState } from "../AccessibilityState.ts"
 
 const { t } = labels(toolbarLabels)
 
