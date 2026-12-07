@@ -17,7 +17,7 @@ export { ActivityFilter, ActivityInboxEvents, ActivityInboxProps, ActivityItem }
 const { t } = labels(activityInboxLabels)
 
 // Activity Inbox on a phone: mentions, thread replies and reactions aimed at the reader. Filters
-// sit in a row that scrolls sideways, each with its unread count; a row says who, where and what,
+// wrap onto a second line when they don't fit, each with its unread count; a row says who, where and what,
 // and a tap opens the message at its `href` through the app's router and marks it read. The same
 // rules and events as the browser's (../ActivityInbox.core.ts). Past 50 rows the list draws only
 // what's on screen.
@@ -26,9 +26,9 @@ const { t } = labels(activityInboxLabels)
 
 const styles = themed((t) => ({
 	root: { flex: 1, minHeight: 0 },
-	bar: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	filters: { flexGrow: 1, flexShrink: 1 },
-	filtersContent: { gap: t.space.xs, paddingHorizontal: t.space.lg },
+	bar: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.md, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	// the chips wrap rather than scroll, so none is cut at the edge
+	filters: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: t.space.xs },
 	filter: {
 		flexDirection: "row",
 		alignItems: "center",
@@ -47,7 +47,7 @@ const styles = themed((t) => ({
 	filterTextOn: { color: t.color.panel },
 	filterCount: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	filterCountOn: { color: t.color.panel },
-	markAll: { paddingEnd: t.space.sm },
+	markAll: { flexShrink: 0 },
 	list: { flex: 1 },
 	open: { flex: 1, flexDirection: "row", alignItems: "flex-start", gap: t.space.md, minWidth: 0 },
 	item: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md, paddingVertical: t.space.md, paddingHorizontal: t.space.lg, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
@@ -145,11 +145,8 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 
 		return h.view.style(s.root).prop("accessibilityLabel", t(h, "activityInbox.activity")).children(
 			h.view.style(s.bar).children(
-				h.scroll
-					.horizontal()
+				h.view
 					.style(s.filters)
-					.contentContainerStyle(s.filtersContent)
-					.prop("showsHorizontalScrollIndicator", false)
 					.prop("role", "group")
 					.prop("accessibilityLabel", t(h, "activityInbox.show"))
 					.children(ActivityFilter.literals.map(filter)),

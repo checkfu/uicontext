@@ -165,6 +165,8 @@ const TeamChatNativeNoDeps = Native.component({
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
+			// your profile and status need the whole width
+			lists: (route) => route._tag !== "You",
 			screen: (s, entry): Native.NoTextInput<never, Screens> => screen(s, entry),
 			empty: EmptyState(h, { title: "No conversation open", hint: "Pick one from the list." }),
 		})
