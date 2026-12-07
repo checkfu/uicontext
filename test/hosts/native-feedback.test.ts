@@ -500,6 +500,9 @@ describe("citations and streaming text", () => {
 		failed.expect(role("button", { name: "Stop" })).toBeAbsent()
 		failed.fire(role("button", { name: "Retry" }), "press", { x: 0, y: 0 })
 		failed.expect(Locator.text("Removed 0, toggled 1")).toExist()
+	})
+})
+
 describe("bar list, stepper and color dot", () => {
 	it("BarList: largest first, each row its label, value and share, and a press selects it", () => {
 		const s = start("bars")

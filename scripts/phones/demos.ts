@@ -352,6 +352,8 @@ const kinds: ReadonlyArray<readonly [Property, Value | undefined]> = [
 const sources = [
 	{ id: "c1", label: "1", title: "Q3 forecast", source: "Drive", snippet: "Revenue: $4.1M, up 12% on Q2." },
 	{ id: "c2", label: "2", title: "Annual plans launch", href: "https://acme.app/blog/annual", snippet: "Annual plans now make up a third of new revenue." },
+]
+
 const setup = [
 	{ id: "account", title: "Create your account" },
 	{ id: "import", title: "Import contacts", description: "3 rows have no email." },
