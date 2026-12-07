@@ -6,7 +6,7 @@ import { buttonStyle } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { liveRegion, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { transferListLabels } from "./locale/en/transferList.ts"
 
@@ -115,7 +115,7 @@ const styles = stylex.create({
 		borderBlockEndColor: color.line,
 	},
 	all: { position: "relative", display: "inline-grid", placeItems: "center", inlineSize: { default: 28, "@media (pointer: coarse)": 44 }, blockSize: { default: 28, "@media (pointer: coarse)": 44 }, cursor: "pointer", flexShrink: 0 },
-	title: { margin: 0, flexGrow: 1, minInlineSize: 0, fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, flexGrow: 1, minInlineSize: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	search: { padding: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	list: { margin: 0, padding: space.xs, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, outline: "none" },

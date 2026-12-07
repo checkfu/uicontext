@@ -10,7 +10,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { treeTableLabels } from "./locale/en/treeTable.ts"
 
@@ -274,7 +274,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		paddingBlock: 0,
 		textAlign: "start",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontSize: font.sm,
 		color: stylex.firstThatWorks(gridVars.headerText, color.muted),
 		whiteSpace: "nowrap",
@@ -321,7 +321,7 @@ const styles = stylex.create({
 	pinnedHead: { zIndex: 3, backgroundColor: stylex.firstThatWorks(gridVars.headerBackground, color.panel) },
 	treeInner: { display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0 },
 	name: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	parentName: { fontWeight: 500 },
+	parentName: { fontWeight: weight.medium },
 	chevron: {
 		position: "relative",
 		display: "inline-grid",

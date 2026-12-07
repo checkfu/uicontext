@@ -12,7 +12,7 @@ import { FileName, KindTile } from "../../../FileList.ts"
 import { formatKeys } from "../../../Kbd.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { ReceiveFiles } from "../../../upload/Receive.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { SaveOnLeave } from "../../shared/leave.ts"
@@ -178,7 +178,7 @@ const styles = stylex.create({
 	bar: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, height: `calc(${density.header} - 12px)`, paddingInlineStart: space.lg, paddingInlineEnd: space.xs,
 		backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	minimized: { width: { default: 280, [narrow]: "100%" }, height: "auto", borderRadius: { default: `${corner.card} ${corner.card} 0 0`, [narrow]: 0 } },
-	title: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600,
+	title: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.semibold,
 		textAlign: "start", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	form: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
@@ -187,7 +187,7 @@ const styles = stylex.create({
 	toggles: { display: "flex", gap: space.xxs, paddingTop: space.xs, flexShrink: 0 },
 	toggle: { height: density.control, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	subject: { flexGrow: 1, minWidth: 0, height: 40, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontWeight: 500, outline: "none" },
+	subject: { flexGrow: 1, minWidth: 0, height: 40, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontWeight: weight.medium, outline: "none" },
 	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBlock: space.md, paddingInline: space.lg, display: "grid", alignContent: "start", gap: space.md },
 	quoteToggle: { justifySelf: "start", display: "inline-grid", placeItems: "center", width: 32, height: 20, padding: 0, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, cursor: "pointer",
@@ -210,7 +210,7 @@ const styles = stylex.create({
 	status: { flexGrow: 1, minWidth: 0, textAlign: "end", fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingInline: space.sm },
 	fileInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 	drop: { position: "absolute", inset: space.md, zIndex: 3, display: "grid", placeItems: "center", borderRadius: corner.control, pointerEvents: "none",
-		borderWidth: 2, borderStyle: "dashed", borderColor: color.focusRing, backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`, color: color.fg, fontWeight: 600 },
+		borderWidth: 2, borderStyle: "dashed", borderColor: color.focusRing, backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`, color: color.fg, fontWeight: weight.semibold },
 	scheduleHint: { margin: 0, color: color.muted, fontSize: font.sm },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

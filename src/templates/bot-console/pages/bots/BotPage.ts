@@ -16,7 +16,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, entryDomId } from "../../components/Conversation.ts"
@@ -155,7 +155,7 @@ const styles = stylex.create({
 	who: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0, padding: 0, paddingInlineEnd: space.sm, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0 },
-	name: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// the live caption under the name: its role, or what it's doing right now
 	caption: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	captionLive: { color: color.info },
@@ -177,14 +177,14 @@ const styles = stylex.create({
 	about: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, paddingBlock: space.xs, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
 		borderRadius: corner.control, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	aboutText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	aboutTitle: { color: color.fg, fontWeight: 500 },
+	aboutTitle: { color: color.fg, fontWeight: weight.medium },
 	paused: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	pausedText: { flexGrow: 1, minWidth: "12rem" },
 	resume: { minHeight: { default: 32, "@media (pointer: coarse)": density.control }, paddingInline: space.lg, borderWidth: 0, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	hello: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: space.md, height: "100%", padding: space.xl, textAlign: "center" },
-	helloTitle: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg },
+	helloTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, color: color.fg },
 	helloHint: { margin: 0, maxWidth: "36ch", color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	screen: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, [phone]: space.md } },
 	screenBar: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
@@ -195,7 +195,7 @@ const styles = stylex.create({
 		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.panel },
 	panelHead: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: 56, paddingInline: space.sm,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	panelTitle: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: 600, textAlign: "center" },
+	panelTitle: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: weight.semibold, textAlign: "center" },
 	panelBody: { display: "flex", flexDirection: "column", gap: space.xl, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg },
 	none: { margin: 0, paddingInline: space.sm, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 	sheet: { maxHeight: "88dvh" },

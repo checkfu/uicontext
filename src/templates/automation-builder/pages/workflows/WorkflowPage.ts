@@ -21,7 +21,7 @@ import type { StepPickerApp } from "../../../../StepPicker.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
@@ -250,7 +250,7 @@ const styles = stylex.create({
 	versions: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	version: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "start", gap: space.sm, paddingBlock: space.lg,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	versionHead: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 600 },
+	versionHead: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: weight.semibold },
 	versionMeta: { fontSize: font.sm, color: color.muted },
 	versionNote: { margin: 0, marginTop: space.xs, fontSize: font.sm },
 	draftRow: { padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },

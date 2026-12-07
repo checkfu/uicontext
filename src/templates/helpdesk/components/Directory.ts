@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Table } from "../../../Table.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 
 // The customers and organizations lists: the kit's table, whose first cell links to the record, on a
 // page with a search. On a phone the table keeps its first column and the one that matters most,
@@ -13,15 +13,15 @@ const narrow = "@container (max-width: 640px)"
 export const directory = stylex.create({
 	body: { width: "100%", maxWidth: 1120, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, display: "grid", gap: space.lg },
 	head: { display: "flex", alignItems: "end", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm },
 	search: { width: { default: "16rem", [narrow]: "100%" } },
 	card: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
-	link: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, color: color.fg, fontWeight: 500, textDecoration: "none",
+	link: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, color: color.fg, fontWeight: weight.medium, textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	linkText: { display: "grid", minWidth: 0 },
 	ellipsis: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "28ch" },
-	quiet: { color: color.muted, fontWeight: 400, fontSize: font.xs },
+	quiet: { color: color.muted, fontWeight: weight.regular, fontSize: font.xs },
 	empty: { padding: space.xl },
 })
 

@@ -10,7 +10,7 @@ import { BarList } from "../../../../BarList.ts"
 import { FactGrid } from "../../../../FactGrid.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { chatsOf, models, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListModels } from "../../queries/ListModels.ts"
@@ -31,10 +31,10 @@ const UsagePageMessage = UiSchema.TaggedEnum({ ClickedSort: { by: Schema.Literal
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg } },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	label: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, fontFamily: font.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
+	label: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, fontFamily: font.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
 	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.control} + 4px)`, backgroundColor: color.panel, overflow: "hidden" },
 	row: {
 		display: "grid",

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, density } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, density, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { conversationViewportLabels } from "./locale/en/conversationViewport.ts"
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		boxShadow: elevation.raised,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },

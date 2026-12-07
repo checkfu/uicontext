@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { workspaceRailLabels } from "./locale/en/workspaceRail.ts"
@@ -136,7 +136,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: 10,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -168,7 +168,7 @@ const styles = stylex.create({
 		color: color.fg,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		fontSize: font.sm,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -190,7 +190,7 @@ const styles = stylex.create({
 		color: color.panel,
 		boxShadow: `0 0 0 2px ${color.raised}`,
 		fontSize: 10,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		lineHeight: "18px",
 		textAlign: "center",
 		fontVariantNumeric: "tabular-nums",
@@ -230,7 +230,7 @@ const styles = stylex.create({
 		minBlockSize: 48,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
@@ -239,7 +239,7 @@ const styles = stylex.create({
 		transitionProperty: "transform",
 		transitionDuration: motion.fast,
 	},
-	tabCurrent: { color: color.fg, fontWeight: 600 },
+	tabCurrent: { color: color.fg, fontWeight: weight.semibold },
 	tabIcon: { position: "relative", display: "grid", placeItems: "center" },
 })
 

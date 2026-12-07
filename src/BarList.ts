@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
 // BarList: ranked rows, each with a bar behind it as long as its share of the largest: top pages,
@@ -58,9 +58,9 @@ const styles = stylex.create({
 	},
 	label: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// a minus sign stays before its number in a right-to-left page
-	value: { flexShrink: 0, fontVariantNumeric: "tabular-nums", fontWeight: 500, unicodeBidi: "plaintext" },
+	value: { flexShrink: 0, fontVariantNumeric: "tabular-nums", fontWeight: weight.medium, unicodeBidi: "plaintext" },
 	share: { flexShrink: 0, unicodeBidi: "plaintext", inlineSize: "3.2em", textAlign: "end", fontVariantNumeric: "tabular-nums", color: color.muted },
-	head: { display: "flex", justifyContent: "space-between", gap: space.md, paddingInline: space.sm, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	head: { display: "flex", justifyContent: "space-between", gap: space.md, paddingInline: space.sm, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	headLabel: { flexGrow: 1 },
 	// value and extra columns line up row to row once there's more than one number
 	column: { flexShrink: 0, inlineSize: "4.25rem", textAlign: "end", fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },

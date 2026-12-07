@@ -24,7 +24,7 @@ import { EmptyState } from "../../../../States.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
 import { chatType } from "../../components/typography.ts"
@@ -313,7 +313,7 @@ const styles = stylex.create({
 		minHeight: density.header,
 		paddingInline: { default: space.xl, [narrow]: space.md },
 	},
-	trail: { display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 500 },
+	trail: { display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.medium },
 	crumb: { flexShrink: 1, minWidth: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	crumbSep: { flexShrink: 0, color: color.faint },
 	title: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -330,7 +330,7 @@ const styles = stylex.create({
 		gap: space.md,
 		margin: 0,
 		fontSize: { default: 40, [narrow]: 30 },
-		fontWeight: 400,
+		fontWeight: weight.regular,
 		letterSpacing: "-0.02em",
 		lineHeight: 1.15,
 		textAlign: "center",
@@ -389,7 +389,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 	},
 	sourcesHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	sourcesTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 600 },
+	sourcesTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	sourcesBody: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm },
 	close: {
 		display: "grid",

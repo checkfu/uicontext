@@ -8,7 +8,7 @@ import { Slider } from "./Slider.ts"
 import { liveRegion, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { facetFiltersLabels } from "./locale/en/facetFilters.ts"
 
@@ -170,7 +170,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	facet: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xs, paddingBlockEnd: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
-	heading: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	toggle: {
 		display: "flex",
 		alignItems: "center",
@@ -191,7 +191,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toggleText: { minInlineSize: 0, overflowWrap: "anywhere" },
-	on: { color: color.muted, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	on: { color: color.muted, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	chevron: {
 		flexShrink: 0,
 		inlineSize: 12,
@@ -218,7 +218,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "underline",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

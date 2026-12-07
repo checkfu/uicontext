@@ -20,7 +20,7 @@ import {
 } from "./domain/Record.ts"
 import { Input, Select, Textarea } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -628,7 +628,7 @@ const styles = stylex.create({
 		margin: 0,
 		fontSize: { default: font.xxl, "@container (max-width: 600px)": "22px" },
 		lineHeight: 1.2,
-		fontWeight: 650,
+		fontWeight: `calc(${weight.semibold} + 50)`,
 		letterSpacing: "-0.02em",
 		textWrap: "balance",
 	},
@@ -644,7 +644,7 @@ const styles = stylex.create({
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,
 	},
-	label: { fontWeight: 550, fontSize: font.base, lineHeight: 1.4, color: color.fg },
+	label: { fontWeight: `calc(${weight.medium} + 50)`, fontSize: font.base, lineHeight: 1.4, color: color.fg },
 	help: { margin: 0, marginBlockStart: -2, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	error: {
 		display: "flex",
@@ -769,7 +769,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ':is([aria-checked="true"])': color.panel },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transitionProperty: "border-color, background-color, color",
 		transitionDuration: motion.fast,
@@ -902,10 +902,10 @@ const styles = stylex.create({
 	boxRound: { borderRadius: corner.pill },
 	textarea: { minBlockSize: 112 },
 	noMatch: { margin: 0, padding: space.lg, color: color.muted, fontSize: font.sm },
-	count: { color: color.faint, fontSize: font.xs, fontWeight: 400, marginInlineStart: space.sm, fontVariantNumeric: "tabular-nums" },
+	count: { color: color.faint, fontSize: font.xs, fontWeight: weight.regular, marginInlineStart: space.sm, fontVariantNumeric: "tabular-nums" },
 	checkRow: { display: "flex", alignItems: "flex-start", gap: space.md },
 	checkText: { display: "grid", gap: space.xxs, paddingBlockStart: 1 },
-	checkLabel: { fontSize: font.base, fontWeight: 500, lineHeight: 1.4, cursor: "pointer" },
+	checkLabel: { fontSize: font.base, fontWeight: weight.medium, lineHeight: 1.4, cursor: "pointer" },
 	// banners
 	alert: {
 		display: "grid",
@@ -926,7 +926,7 @@ const styles = stylex.create({
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,
 	},
-	alertTitle: { margin: 0, fontWeight: 600, color: color.danger, fontSize: font.base },
+	alertTitle: { margin: 0, fontWeight: weight.semibold, color: color.danger, fontSize: font.base },
 	alertText: { margin: 0, color: color.fg },
 	alertList: { margin: 0, paddingInlineStart: space.xl, display: "grid", gap: space.xxs },
 	alertLink: {
@@ -962,7 +962,7 @@ const styles = stylex.create({
 		minBlockSize: 42,
 		paddingInline: 22,
 		fontSize: font.base,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		flexGrow: { default: 0, "@container (max-width: 600px)": 1 },
 	},
 	spinner: {
@@ -1004,7 +1004,7 @@ const styles = stylex.create({
 	},
 	badgeClosed: { backgroundColor: color.raised, color: color.muted },
 	badgeIcon: { inlineSize: 26, blockSize: 26 },
-	panelTitle: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em" },
+	panelTitle: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	panelText: { margin: 0, maxInlineSize: 440, color: color.muted, fontSize: "15px", lineHeight: 1.6, textWrap: "pretty" },
 })
 

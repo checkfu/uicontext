@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { inlineEditLabels } from "./locale/en/inlineEdit.ts"
 
@@ -77,8 +77,8 @@ const styles = stylex.create({
 	},
 	words: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	empty: { color: color.faint },
-	body: { fontSize: font.base, fontWeight: 400 },
-	title: { fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
+	body: { fontSize: font.base, fontWeight: weight.regular },
+	title: { fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	input: {
 		boxSizing: "border-box",
 		inlineSize: "100%",

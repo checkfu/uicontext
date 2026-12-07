@@ -21,7 +21,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
@@ -408,7 +408,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
+	barCount: { fontWeight: weight.medium, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0 },
 	viewport: {
@@ -459,7 +459,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		backgroundColor: color.panel,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -474,7 +474,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 	},
 	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
-	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	count: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
 		marginInlineStart: "auto",
 		opacity: {
@@ -600,7 +600,7 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		overflowWrap: "anywhere",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		// the link reaches the cell's edges for a finger, without making the line any taller

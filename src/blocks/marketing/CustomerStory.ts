@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { type Action, Actions, Section, sectionStyles } from "./Section.ts"
 import { type as marketingType } from "./marketing.stylex.ts"
 
@@ -48,7 +48,7 @@ export interface CustomerStoryOptions<M> {
 
 const styles = stylex.create({
 	head: { display: "grid", gap: space.xl, maxInlineSize: "48rem" },
-	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.brand },
+	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.brand },
 	back: { justifySelf: "start", fontSize: font.sm, color: color.muted, textUnderlineOffset: 3 },
 	results: {
 		display: "grid",
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		margin: 0,
 	},
 	result: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.xl, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.lineStrong },
-	resultValue: { order: -1, margin: 0, fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3rem)", lineHeight: 1, fontWeight: 650, letterSpacing: "-0.035em", fontVariantNumeric: "tabular-nums" },
+	resultValue: { order: -1, margin: 0, fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3rem)", lineHeight: 1, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.035em", fontVariantNumeric: "tabular-nums" },
 	resultLabel: { margin: 0, fontSize: font.base, lineHeight: 1.5, color: color.muted, maxInlineSize: "30ch" },
 	body: {
 		display: "grid",
@@ -79,16 +79,16 @@ const styles = stylex.create({
 	},
 	fact: { display: "grid", gap: space.xxs, alignContent: "start", minInlineSize: 0 },
 	factLabel: { margin: 0, fontSize: font.sm, color: color.muted },
-	factValue: { margin: 0, fontSize: font.base, fontWeight: 550, overflowWrap: "anywhere" },
+	factValue: { margin: 0, fontSize: font.base, fontWeight: `calc(${weight.medium} + 50)`, overflowWrap: "anywhere" },
 	story: { display: "grid", gap: space.xxl, minInlineSize: 0, fontSize: marketingType.prose, lineHeight: 1.75 },
 	part: { display: "grid", gap: space.lg },
-	partTitle: { margin: 0, fontSize: "1.375em", lineHeight: 1.3, fontWeight: 650, letterSpacing: "-0.02em" },
+	partTitle: { margin: 0, fontSize: "1.375em", lineHeight: 1.3, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
 	p: { margin: 0, textWrap: "pretty" },
 	quote: { display: "grid", gap: space.xl, margin: 0, paddingInlineStart: space.xxl, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.brand },
-	quoteText: { margin: 0, fontSize: "clamp(1.25rem, 1.05rem + 0.9cqi, 1.625rem)", lineHeight: 1.4, fontWeight: 550, letterSpacing: "-0.015em", textWrap: "balance" },
+	quoteText: { margin: 0, fontSize: "clamp(1.25rem, 1.05rem + 0.9cqi, 1.625rem)", lineHeight: 1.4, fontWeight: `calc(${weight.medium} + 50)`, letterSpacing: "-0.015em", textWrap: "balance" },
 	person: { display: "flex", alignItems: "center", gap: space.lg, margin: 0, fontSize: font.base },
 	personText: { display: "grid" },
-	name: { fontWeight: 600, fontStyle: "normal" },
+	name: { fontWeight: weight.semibold, fontStyle: "normal" },
 	role: { fontSize: font.sm, color: color.muted },
 })
 

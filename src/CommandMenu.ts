@@ -7,7 +7,7 @@ import { Dialog } from "./Dialog.ts"
 import { GlyphView } from "./Glyph.ts"
 import { KeyHint } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	activeIn,
 	commandPath,
@@ -232,7 +232,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
@@ -245,7 +245,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		cursor: "pointer",
@@ -271,7 +271,7 @@ const styles = stylex.create({
 		paddingBottom: space.xs,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	option: {
 		display: "flex",
@@ -306,11 +306,11 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	more: { color: color.faint },
 	// the letters the query matched, in the label's own color but heavier
-	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: 600 },
+	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: weight.semibold },
 	progress: {
 		height: 2,
 		marginInline: `calc(-1 * ${space.lg})`,

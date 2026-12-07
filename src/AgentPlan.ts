@@ -6,7 +6,7 @@ import { CopyButton } from "./CopyButton.ts"
 import type { RunStatus } from "./domain/Run.ts"
 import { Ring } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { agentPlanLabels } from "./locale/en/agentPlan.ts"
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		paddingTop: space.xs,
 		paddingBottom: space.md,
 	},
-	label: { fontSize: font.xs, fontWeight: 500, color: color.muted },
+	label: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	// what's outside the disclosure: the error and its Retry, or an approval the step waits on
 	aside: {
 		display: "flex",
@@ -160,7 +160,7 @@ const styles = stylex.create({
 	planList: { gap: 0 },
 	planItem: { minHeight: `calc(${density.control} + 8px)`, gap: space.lg, fontSize: font.base },
 	planDone: { color: color.faint, transitionProperty: "color", transitionDuration: motion.slow, transitionTimingFunction: motion.ease },
-	planNow: { color: color.fg, fontWeight: 600 },
+	planNow: { color: color.fg, fontWeight: weight.semibold },
 	planLater: { color: color.muted },
 })
 

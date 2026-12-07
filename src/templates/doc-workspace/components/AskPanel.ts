@@ -8,7 +8,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { type Citation, CitedProse } from "../../../Cite.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { AskScope, type AskTurn, everywhere, teamspaceOf } from "../domain/Brain.ts"
 import { company } from "../domain/Doc.ts"
@@ -103,13 +103,13 @@ const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.xs, minHeight: 48, paddingInline: space.lg, flexShrink: 0,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	headTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 600, display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
+	headTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: weight.semibold, display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	spark: { color: color.agent, display: "inline-flex" },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	thread: { display: "flex", flexDirection: "column", gap: space.xxl, padding: space.xl, marginInline: "auto", width: "100%", boxSizing: "border-box" },
 	threadPage: { maxWidth: 760, paddingTop: space.xxl },
 	empty: { display: "grid", gap: space.lg, paddingBlock: space.xl },
-	hello: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
+	hello: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	helloHint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	suggestions: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {
@@ -129,7 +129,7 @@ const styles = stylex.create({
 	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.agent,
 		animationName: { default: stylex.keyframes({ "0%": { opacity: 0.3 }, "50%": { opacity: 1 }, "100%": { opacity: 0.3 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.2s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
-	sourcesHead: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	sourcesHead: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	sources: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	source: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: space.md, rowGap: space.xxs, alignItems: "baseline",
@@ -140,7 +140,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sourceIcon: { flexShrink: 0 },
-	sourceTitle: { minWidth: 0, fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	sourceTitle: { minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	sourceN: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	sourceMeta: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.45,
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },

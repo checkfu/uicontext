@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Address, Contact, parseAddresses, validEmail } from "../domain/Mail.ts"
 import { MailIcon } from "./parts.ts"
 import { localeSource } from "../../../Locale.ts"
@@ -60,9 +60,9 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.control} - 2px)`, cursor: "pointer", transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	optionOn: { backgroundColor: color.hover },
 	optionText: { display: "grid", minWidth: 0, lineHeight: 1.3 },
-	optionName: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	optionName: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionEmail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: 700 },
+	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: weight.bold },
 	gone: { display: "none" },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

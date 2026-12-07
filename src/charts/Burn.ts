@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 import { formatTime } from "../domain/Time.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
 import type { ChartSeries } from "./Data.ts"
@@ -154,13 +154,13 @@ const styles = stylex.create({
 	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7.5rem, 1fr))", gap: space.md, margin: 0 },
 	stat: { display: "grid", gap: space.xxs, margin: 0, minInlineSize: 0 },
 	statLabel: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	statValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	statNote: { color: color.muted, fontSize: font.sm, fontWeight: 400 },
+	statValue: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	statNote: { color: color.muted, fontSize: font.sm, fontWeight: weight.regular },
 	swatch: { inlineSize: 8, blockSize: 8, borderRadius: corner.tag, flexShrink: 0 },
 	scope: { backgroundColor: chart.quiet },
 	completed: { backgroundColor: chart.s1 },
 	verdict: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.fg },
-	tag: { flexShrink: 0, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 600, lineHeight: 1.7 },
+	tag: { flexShrink: 0, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: 1.7 },
 	good: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
 	bad: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)` },
 	plain: { color: color.muted, backgroundColor: color.hover },

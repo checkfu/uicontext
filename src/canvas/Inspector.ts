@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
@@ -34,7 +34,7 @@ const styles = stylex.create({
 		minWidth: 0,
 	},
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: 24 },
-	title: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.fg },
 	actions: { display: "flex", alignItems: "center", gap: space.xxs },
 	grid2: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.sm },
 	grid3: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: space.sm },
@@ -113,7 +113,7 @@ const styles = stylex.create({
 	padBottom: { gridColumn: "2", gridRow: "3" },
 	padLeft: { gridColumn: "1", gridRow: "2" },
 	sizing: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", alignItems: "center", gap: space.sm },
-	axis: { color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	axis: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	paints: { display: "grid", gap: space.xs },
 	paint: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 72px auto auto", alignItems: "center", gap: space.xs },
 	paintHidden: { opacity: 0.5 },

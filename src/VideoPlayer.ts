@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { videoPlayerLabels } from "./locale/en/videoPlayer.ts"
 
@@ -400,9 +400,9 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	chapterNow: { backgroundColor: color.hover, fontWeight: 600 },
+	chapterNow: { backgroundColor: color.hover, fontWeight: weight.semibold },
 	chapterTime: { minInlineSize: "4ch", color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", direction: "ltr", unicodeBidi: "isolate" },
-	heading: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 })
 
 const icon = <M>(h: Html.H<M>, d: ReadonlyArray<string>, fill = false) =>

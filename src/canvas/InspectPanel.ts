@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../CopyButton.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../tokens.stylex.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import type { Paint, Shape } from "./Scene.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -82,7 +82,7 @@ export const codeOf = (shape: Shape, format: CodeFormat, main?: Shape): string =
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.lg, padding: space.lg, minWidth: 0, fontSize: font.xs, color: color.fg },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	specs: { display: "grid", gridTemplateColumns: "88px minmax(0, 1fr)", columnGap: space.md, rowGap: space.sm, margin: 0 },
 	term: { margin: 0, color: color.faint },
 	value: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },

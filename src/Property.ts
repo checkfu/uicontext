@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
 // describe their rows, columns and fields with these, so an app maps its own domain onto plain
@@ -109,7 +109,7 @@ const styles = stylex.create({
 		// ink, so it shows on a hovered or selected row too
 		backgroundColor: `color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 		whiteSpace: "nowrap",
 	},
@@ -170,7 +170,7 @@ const styles = stylex.create({
 		// ink, so it shows on a hovered or selected row too
 		backgroundColor: `color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 		whiteSpace: "nowrap",
 		overflow: "hidden",
@@ -185,7 +185,7 @@ const styles = stylex.create({
 	blue: { backgroundColor: color.info },
 	indigo: { backgroundColor: color.done },
 	purple: { backgroundColor: color.agent },
-	failed: { color: color.danger, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.02em", fontVariantNumeric: "tabular-nums" },
+	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.02em", fontVariantNumeric: "tabular-nums" },
 	computed: { color: color.muted },
 	stars: { display: "inline-flex", alignItems: "center", gap: 1, fontSize: font.sm, lineHeight: 1, letterSpacing: 0 },
 	star: { color: color.lineStrong },
@@ -199,7 +199,7 @@ const styles = stylex.create({
 		backgroundColor: color.hover,
 		color: color.muted,
 		fontSize: 9,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.04em",
 	},
 	more: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },

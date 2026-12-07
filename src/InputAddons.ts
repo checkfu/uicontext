@@ -5,7 +5,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // InputAddons: an input with things inside its frame, at its start or end: a search icon, a
 // currency, a domain, a ⌘K hint, a Copy or Show button, a unit picker. The frame and its focus ring
@@ -120,7 +120,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		transitionProperty: "transform, background-color",

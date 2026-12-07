@@ -9,7 +9,7 @@ import { Avatar } from "../../Glyph.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveState, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { TimeZonePicker } from "../../TimeZonePicker.ts"
-import { color, corner, font, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -117,7 +117,7 @@ const styles = stylex.create({
 	pair: { display: "grid", gap: space.xl, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 600px)": "repeat(2, minmax(0, 1fr))" } },
 	emailRow: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
 	emailText: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
-	emailMain: { fontWeight: 500, overflowWrap: "anywhere" },
+	emailMain: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	emailSub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	emailForm: { display: "grid", gap: space.lg, paddingBlock: space.lg },
 	emailActions: { display: "flex", gap: space.sm, justifyContent: "flex-end" },

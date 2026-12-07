@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import { NumberField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { given, labels, localeOf, localeSource } from "./Locale.ts"
 import { numberInputLabels } from "./locale/en/numberInput.ts"
@@ -21,7 +21,7 @@ const { t } = labels(numberInputLabels)
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	label: { justifySelf: "start", fontSize: font.sm, fontWeight: 500, color: color.fg, userSelect: "none" },
+	label: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.medium, color: color.fg, userSelect: "none" },
 	// a label you can drag says so with its cursor
 	scrub: { cursor: { default: "ew-resize", ":is([data-disabled], [data-readonly])": "default" }, touchAction: "none" },
 	group: {

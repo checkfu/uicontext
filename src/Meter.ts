@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import { Meter as KitMeter } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, font, space } from "./tokens.stylex.ts"
+import { choice, color, corner, font, space, weight } from "./tokens.stylex.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { meterLabels } from "./locale/en/meter.ts"
 
@@ -24,7 +24,7 @@ const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minInlineSize: 0, fontSize: font.sm },
-	label: { fontWeight: 500, color: color.fg, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	label: { fontWeight: weight.medium, color: color.fg, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	value: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	track: { position: "relative", display: "flex", blockSize: 8, overflow: "hidden", borderRadius: corner.pill, backgroundColor: color.selected },

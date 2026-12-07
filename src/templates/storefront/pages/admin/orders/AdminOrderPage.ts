@@ -14,7 +14,7 @@ import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Stepper } from "../../../../../Stepper.ts"
 import { sx } from "../../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
-import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
@@ -129,7 +129,7 @@ const styles = stylex.create({
 	lines: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	line: { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr) auto", gap: space.md, alignItems: "center", paddingBlock: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },
 	lineInfo: { display: "grid", minInlineSize: 0 },
-	lineTitle: { fontWeight: 500, overflowWrap: "anywhere" },
+	lineTitle: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	lineMeta: { color: color.muted, fontSize: font.xs },
 	lineTotal: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	refunded: { color: color.danger, fontSize: font.xs },
@@ -140,7 +140,7 @@ const styles = stylex.create({
 	sums: { display: "grid", gap: space.sm, margin: 0, fontSize: font.sm },
 	sumRow: { display: "flex", justifyContent: "space-between", gap: space.md, color: color.muted },
 	sumValue: { margin: 0, color: color.fg, fontVariantNumeric: "tabular-nums" },
-	sumTotal: { fontWeight: 600, color: color.fg, paddingBlockStart: space.sm, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
+	sumTotal: { fontWeight: weight.semibold, color: color.fg, paddingBlockStart: space.sm, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	timeline: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	event: { position: "relative", display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", gap: space.md, paddingBlockEnd: space.lg },
 	dot: { inlineSize: 9, blockSize: 9, borderRadius: corner.pill, backgroundColor: color.lineStrong, marginBlockStart: 5, marginInlineStart: 3, boxShadow: `0 0 0 3px ${color.panel}` },
@@ -150,10 +150,10 @@ const styles = stylex.create({
 	noteForm: { display: "grid", gap: space.sm },
 	noteFoot: { display: "flex", justifyContent: "flex-end" },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" },
-	strong: { color: color.fg, fontWeight: 500 },
+	strong: { color: color.fg, fontWeight: weight.medium },
 	dialogBody: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlock: space.lg },
 	refundRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 5.5rem", alignItems: "center", gap: space.md, fontSize: font.sm },
-	preview: { display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBlockStart: space.md, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	preview: { display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBlockStart: space.md, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	loading: { display: "grid", gap: space.sm },
 })

@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { eventOf, itemsOf, type MenuEntry, type MenuEvents, menuPopupStyle, menuRows } from "./Menu.ts"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
 // Menubar: File, Edit, View along the top of an editor, a design tool or a desktop-style app. Each
@@ -67,7 +67,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "default",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

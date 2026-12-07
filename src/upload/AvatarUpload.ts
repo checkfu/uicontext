@@ -9,7 +9,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
 import { uploadWords } from "./parts.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
@@ -127,7 +127,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		backgroundColor: color.raised,
 		color: color.muted,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
 		outlineWidth: 2,
 		outlineStyle: "solid",

@@ -7,7 +7,7 @@ import { Glyph, GlyphView } from "./Glyph.ts"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -28,7 +28,7 @@ const { t } = labels(multiSelectLabels)
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	label: { justifySelf: "start", fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	chips: {
 		boxSizing: "border-box",
 		display: "flex",

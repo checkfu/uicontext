@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { statesLabels } from "./locale/en/states.ts"
 
@@ -37,7 +37,7 @@ const styles = stylex.create({
 	emptyCompactTitle: { fontSize: font.base },
 	emptyCompactHint: { fontSize: font.sm },
 	emptyIcon: { fontSize: font.xl, color: color.faint, lineHeight: 1 },
-	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	emptyHint: { margin: 0, maxWidth: "48ch", fontSize: font.base, lineHeight: 1.5, color: color.muted },
 	emptyActions: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: space.md, marginTop: space.sm },
 	banner: {
@@ -69,7 +69,7 @@ const styles = stylex.create({
 	markInfo: { backgroundColor: color.info },
 	markNeutral: { backgroundColor: color.muted },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: "14rem", minWidth: 0 },
-	sentence: { margin: 0, fontWeight: 500 },
+	sentence: { margin: 0, fontWeight: weight.medium },
 	nextStep: { margin: 0, color: color.muted },
 	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, marginInlineStart: "auto" },
 	link: { textDecoration: "none" },

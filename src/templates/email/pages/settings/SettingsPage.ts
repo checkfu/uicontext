@@ -16,7 +16,7 @@ import { sx, liveRegion } from "../../../../Sx.ts"
 import { Switch } from "../../../../Switch.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { localDay } from "../../components/format.ts"
 import { count, Filter, FilterAction, filterActions, inBox, matches, parseSearch, Settings, type Signature } from "../../domain/Mail.ts"
@@ -66,7 +66,7 @@ type SettingsPageMessage = typeof SettingsPageMessage.Type
 const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
-	tab: { display: "inline-flex", alignItems: "center", height: `calc(${density.control} + 4px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: 500,
+	tab: { display: "inline-flex", alignItems: "center", height: `calc(${density.control} + 4px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: weight.medium,
 		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	tabOn: { color: color.fg, borderBottomColor: color.fg },

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
 // Rating: stars to give a score, and stars that show one. A review form, a support chat's "How did
@@ -18,7 +18,7 @@ const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) 
 
 const styles = stylex.create({
 	group: { display: "inline-flex", alignItems: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
-	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 500, color: color.fg, float: "inline-start", inlineSize: "100%" },
+	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, float: "inline-start", inlineSize: "100%" },
 	stars: { display: "inline-flex", alignItems: "center" },
 	star: {
 		position: "relative",
@@ -65,7 +65,7 @@ const styles = stylex.create({
 	empty: { color: color.lineStrong },
 	full: { color: color.caution },
 	part: { position: "absolute", display: "flex", insetBlock: 0, insetInlineStart: 0, overflow: "hidden", color: color.caution },
-	score: { color: color.fg, fontWeight: 600 },
+	score: { color: color.fg, fontWeight: weight.semibold },
 })
 
 const STAR = "M12 2.8l2.75 5.8 6.35.75-4.7 4.35 1.25 6.3L12 16.85 6.35 20l1.25-6.3L2.9 9.35l6.35-.75z"

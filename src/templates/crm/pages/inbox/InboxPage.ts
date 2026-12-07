@@ -14,7 +14,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { clockTime, day, localDate } from "../../components/format.ts"
@@ -67,7 +67,7 @@ const styles = stylex.create({
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowText: { display: "grid", gap: 2, minWidth: 0 },
 	rowTop: { display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0 },
-	from: { flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	from: { flexGrow: 1, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	time: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	subject: { fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	preview: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -75,7 +75,7 @@ const styles = stylex.create({
 	letter: { display: "grid", gap: space.lg, width: "100%", maxWidth: 760, boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xxl, [narrow]: space.lg } },
 	back: { display: { default: "none", [narrow]: "inline-flex" }, alignItems: "center", gap: space.xs, color: color.muted, textDecoration: "none", fontSize: font.sm,
 		minHeight: 40, alignSelf: "start" },
-	heading: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere" },
+	heading: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere" },
 	meta: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	metaText: { display: "grid", minWidth: 0, fontSize: font.sm },
 	metaSub: { color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },

@@ -16,7 +16,7 @@ import { type RailPlace, RailIconView, WorkspaceRail } from "../../WorkspaceRail
 import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
 import { touchArea } from "../../touch.stylex.ts"
-import { color, corner, font, motion, space, stroke, density } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { followLinks } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
@@ -146,7 +146,7 @@ const styles = stylex.create({
 	// the frame is the container Home measures: the list on a phone, the last conversation otherwise
 	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0, color: color.fg, backgroundColor: color.app },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexGrow: 1 },
-	workspaceName: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	workspaceName: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: `calc(${weight.semibold} + 50)`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	side: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0 },
 	jump: {
 		display: "flex",
@@ -175,7 +175,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color", transitionDuration: motion.fast,
 	},
-	placeOn: { backgroundColor: color.selected, fontWeight: 600 },
+	placeOn: { backgroundColor: color.selected, fontWeight: weight.semibold },
 	placeIcon: { flexShrink: 0, color: color.muted },
 	placeLabel: { flexGrow: 1, minWidth: 0 },
 	placeCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
@@ -190,7 +190,7 @@ const styles = stylex.create({
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
-	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },
 	// Home on a phone is the list; on a wider frame it's the last conversation

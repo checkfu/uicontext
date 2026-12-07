@@ -8,7 +8,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { CapacityMeter, cycleDates, cycleWhen, CycleProgress } from "../../components/CycleProgress.ts"
@@ -39,15 +39,15 @@ const styles = stylex.create({
 	cardCurrent: { borderColor: color.controlLine },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, rowGap: space.sm },
 	name: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: corner.tag,
+		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: weight.semibold, textDecoration: "none", borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	dates: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	tag: { display: "inline-flex", alignItems: "center", height: 22, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	end: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, marginInlineStart: "auto", color: color.muted, fontSize: font.sm },
-	figure: { color: color.fg, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	figure: { color: color.fg, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	loading: { padding: space.xl },
 })
 

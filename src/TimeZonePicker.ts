@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
@@ -27,7 +27,7 @@ const { t } = labels(timeZonePickerLabels)
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, justifySelf: "start" },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, justifySelf: "start" },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	trigger: {
 		boxSizing: "border-box",
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		"::placeholder": { color: color.faint },
 	},
 	list: { overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
-	groupLabel: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xxs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	groupLabel: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xxs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	item: {
 		display: "grid",
 		gridTemplateColumns: "minmax(0, 1fr) auto",
@@ -107,7 +107,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 		cursor: "default",
 	},
-	city: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: 500 },
+	city: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: weight.medium },
 	name: { gridColumn: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.xs, color: color.muted },
 	itemOffset: { gridColumn: "2", gridRowStart: "1", gridRowEnd: "span 2", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	empty: { paddingBlock: { default: space.lg, ":empty": 0 }, paddingInline: space.lg, fontSize: font.sm, color: color.muted },

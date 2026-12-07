@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { FactGrid } from "../../../FactGrid.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { isActive, type Ticket } from "../domain/Helpdesk.ts"
 import { percent } from "./format.ts"
 import { TicketRows } from "./Tickets.ts"
@@ -15,11 +15,11 @@ export const profile = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, display: "grid", gap: space.xl },
 	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
 	headText: { display: "grid", gap: space.xxs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	section: { display: "grid", gap: space.sm },
-	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	card: { padding: space.sm, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	notes: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, maxWidth: "65ch" },
 })

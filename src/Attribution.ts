@@ -5,7 +5,7 @@ import { Actor, ActorKind } from "./domain/Actor.ts"
 import { formatTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { attributionLabels } from "./locale/en/attribution.ts"
 
@@ -72,7 +72,7 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		color: color.muted,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 	},
 	nameLink: {
@@ -101,7 +101,7 @@ const styles = stylex.create({
 		height: 16,
 		borderRadius: corner.tag,
 		fontSize: 9,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.agent,
 		backgroundColor: color.selected,
 	},
@@ -115,7 +115,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1,
 		color: color.muted,
 		backgroundColor: color.panel,

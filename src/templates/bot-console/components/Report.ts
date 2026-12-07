@@ -5,7 +5,7 @@ import { formatTime } from "../../../domain/Time.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Metric, type Report, type ReportChart, timeZone } from "../domain/Bot.ts"
 import { reportHref } from "../routes.ts"
@@ -28,14 +28,14 @@ const styles = stylex.create({
 	cardHead: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },
 	cardIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.control, backgroundColor: color.selected, color: color.muted },
 	cardTitles: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flexGrow: 1 },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.35, overflowWrap: "anywhere" },
 	cardMeta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	summary: { margin: 0, color: color.fg, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
 	metrics: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(96px, 1fr))", gap: space.md, margin: 0 },
 	metric: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	metricLabel: { margin: 0, color: color.muted, fontSize: font.xs },
-	metricValue: { margin: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
-	change: { fontSize: font.xs, fontWeight: 500 },
+	metricValue: { margin: 0, display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
+	change: { fontSize: font.xs, fontWeight: weight.medium },
 	good: { color: color.success },
 	bad: { color: color.danger },
 	neutral: { color: color.muted },
@@ -44,7 +44,7 @@ const styles = stylex.create({
 	action: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: density.control, paddingInline: space.lg,
 		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
-		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textDecoration: "none", cursor: "pointer",
+		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	tiles: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: space.md, margin: 0 },
 	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
-	sectionTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	sectionTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	prose: { fontSize: 15 },
 	links: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	link: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.info, fontSize: font.sm, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflowWrap: "anywhere",

@@ -5,7 +5,7 @@ import { formatMoney } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { isDark } from "./SwatchPicker.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { ProductVariant, VariantSet } from "./VariantEditor.ts"
 import { currencyOf, labels, localeOf } from "./Locale.ts"
@@ -75,7 +75,7 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.lg, minInlineSize: 0 },
 	group: { borderWidth: 0, margin: 0, padding: 0, minInlineSize: 0, display: "grid", gap: space.sm },
 	legend: { padding: 0, marginBlockEnd: space.sm, display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "baseline", fontSize: font.sm, color: color.muted },
-	legendValue: { color: color.fg, fontWeight: 500 },
+	legendValue: { color: color.fg, fontWeight: weight.medium },
 	fixed: { margin: 0, display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm, color: color.muted },
 	options: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	input: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
@@ -119,7 +119,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		fontVariantNumeric: "tabular-nums",
 		outlineWidth: 2,
@@ -137,9 +137,9 @@ const styles = stylex.create({
 	buttonOutOn: { color: color.panel, backgroundColor: color.muted, borderStyle: "solid", borderColor: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } } },
 	select: { maxInlineSize: "20rem", minBlockSize: density.control },
 	summary: { margin: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.muted },
-	price: { fontSize: font.lg, fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums" },
-	stockLow: { color: color.warning, fontWeight: 500 },
-	stockOut: { color: color.danger, fontWeight: 500 },
+	price: { fontSize: font.lg, fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	stockLow: { color: color.warning, fontWeight: weight.medium },
+	stockOut: { color: color.danger, fontWeight: weight.medium },
 	note: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 

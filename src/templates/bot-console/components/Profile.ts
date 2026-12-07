@@ -6,7 +6,7 @@ import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
 import { ComputerPreview } from "../../../Computer.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
@@ -23,10 +23,10 @@ const coarse = "@media (pointer: coarse)"
 
 const styles = stylex.create({
 	top: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, textAlign: "center", paddingTop: space.md },
-	name: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	role: { margin: 0, color: color.muted, fontSize: font.sm },
 	badges: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.xs },
-	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minHeight: 22, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, minHeight: 22, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	active: { color: color.success },
 	paused: { color: color.warning },
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor" },
@@ -34,7 +34,7 @@ const styles = stylex.create({
 	button: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: density.control, paddingInline: space.lg,
 		borderRadius: corner.pill, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
-		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", textDecoration: "none",
+		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -45,7 +45,7 @@ const styles = stylex.create({
 	dangerSolid: { borderColor: color.danger, backgroundColor: { default: color.danger, [fine]: { default: color.danger, ":hover": color.danger } }, color: "white" },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: 28 },
-	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
 	rows: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
@@ -54,11 +54,11 @@ const styles = stylex.create({
 	rowIcon: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 20, color: color.success },
 	rowIconOff: { color: color.faint },
 	rowText: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flexGrow: 1 },
-	rowName: { fontSize: font.sm, fontWeight: 500, overflowWrap: "anywhere" },
+	rowName: { fontSize: font.sm, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	rowMeta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	chips: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: `calc(${density.control} - 6px)`, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontSize: font.xs, color: color.fg },
-	asks: { color: color.warning, fontWeight: 500 },
+	asks: { color: color.warning, fontWeight: weight.medium },
 	iconButton: { display: "grid", placeItems: "center", flexShrink: 0, width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -309,7 +309,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -337,7 +337,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -346,7 +346,7 @@ const styles = stylex.create({
 	chipOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderColor: color.fg, color: color.accentFg },
 	appHead: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, flexShrink: 0 },
 	appHeadText: { display: "flex", flexDirection: "column", minWidth: 0 },
-	appHeadName: { fontWeight: 600, fontSize: font.base },
+	appHeadName: { fontWeight: weight.semibold, fontSize: font.base },
 	appHeadHint: { fontSize: font.sm, color: color.muted },
 	list: {
 		display: "flex",
@@ -364,7 +364,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		paddingBottom: space.xxs,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.faint,
 	},
 	option: {
@@ -382,7 +382,7 @@ const styles = stylex.create({
 	optionActive: { backgroundColor: color.hover, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	optionDisabled: { cursor: "not-allowed", opacity: 0.6 },
 	optionText: { display: "flex", flexDirection: "column", minWidth: 0 },
-	optionName: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	optionName: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionHint: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionReason: { fontSize: font.sm, color: color.danger },
 	meta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
@@ -399,7 +399,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	empty: { display: "flex", flexDirection: "column", gap: space.xs, paddingBlock: space.xl, paddingInline: space.sm, textAlign: "center" },
-	emptyTitle: { margin: 0, fontWeight: 500 },
+	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	sr: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

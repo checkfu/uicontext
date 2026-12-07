@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // the table's end fades while more columns lie past it, and stops fading once scrolled there
 const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
@@ -44,8 +44,8 @@ const styles = stylex.create({
 		borderBlockEndColor: color.line,
 		fontSize: font.sm,
 	},
-	heading: { paddingBlock: space.md, color: color.muted, fontSize: font.sm, fontWeight: 500 },
-	rowHeading: { fontWeight: 500, color: color.fg },
+	heading: { paddingBlock: space.md, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
+	rowHeading: { fontWeight: weight.medium, color: color.fg },
 	// a number stays on one line
 	numeric: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	empty: { textAlign: "center", color: color.muted, paddingBlock: space.xxl },

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Section, SectionHeader } from "./Section.ts"
 
 // What others say and how much: customers' logos, their words, and the numbers that back them.
@@ -53,9 +53,9 @@ const styles = stylex.create({
 	logoBlock: { display: "grid", gap: space.xl },
 	logo: { display: "flex", alignItems: "center", justifyContent: "center", color: color.muted, minBlockSize: 32 },
 	logoImage: { display: "block", blockSize: 28, inlineSize: "auto", maxInlineSize: 140, objectFit: "contain", opacity: 0.8 },
-	wordmark: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: 17, fontWeight: 650, letterSpacing: "-0.02em", whiteSpace: "nowrap" },
-	wordmarkSerif: { fontFamily: "ui-serif, Georgia, serif", fontWeight: 600, letterSpacing: "-0.01em" },
-	wordmarkWide: { textTransform: "uppercase", letterSpacing: "0.08em", fontSize: 14, fontWeight: 700 },
+	wordmark: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: 17, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", whiteSpace: "nowrap" },
+	wordmarkSerif: { fontFamily: "ui-serif, Georgia, serif", fontWeight: weight.semibold, letterSpacing: "-0.01em" },
+	wordmarkWide: { textTransform: "uppercase", letterSpacing: "0.08em", fontSize: 14, fontWeight: weight.bold },
 	mark: { flexShrink: 0, fill: "currentColor" },
 	logoGrid: {
 		display: "grid",
@@ -94,14 +94,14 @@ const styles = stylex.create({
 	quoteText: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.fg, textWrap: "pretty" },
 	person: { display: "flex", alignItems: "center", gap: space.lg, minInlineSize: 0, margin: 0 },
 	personText: { display: "grid", minInlineSize: 0 },
-	name: { fontSize: font.base, fontWeight: 600, fontStyle: "normal", overflowWrap: "anywhere" },
+	name: { fontSize: font.base, fontWeight: weight.semibold, fontStyle: "normal", overflowWrap: "anywhere" },
 	role: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	big: { display: "grid", gap: space.xxl, justifyItems: "center", textAlign: "center", maxInlineSize: "52rem", marginBlock: 0, marginInline: "auto" },
 	bigText: {
 		margin: 0,
 		fontSize: "clamp(1.375rem, 1.05rem + 1.5cqi, 2.125rem)",
 		lineHeight: 1.3,
-		fontWeight: 550,
+		fontWeight: `calc(${weight.medium} + 50)`,
 		letterSpacing: "-0.02em",
 		textWrap: "balance",
 	},
@@ -129,12 +129,12 @@ const styles = stylex.create({
 		margin: 0,
 		fontSize: "clamp(2rem, 1.5rem + 2.2cqi, 3.25rem)",
 		lineHeight: 1,
-		fontWeight: 650,
+		fontWeight: `calc(${weight.semibold} + 50)`,
 		letterSpacing: "-0.035em",
 		fontVariantNumeric: "tabular-nums",
 		overflowWrap: "anywhere",
 	},
-	statLabel: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	statLabel: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	statDetail: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, maxInlineSize: "28ch" },
 })
 

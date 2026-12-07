@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // ActionToolbar: a row of buttons that act on what's in front of you: an editor's formatting, a
 // table's actions on the selected rows, a file preview's zoom and download. Buttons sit in groups
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	separator: { flexShrink: 0, alignSelf: "stretch", inlineSize: stroke.hairline, marginBlock: space.xs, marginInline: space.xs, backgroundColor: color.line },
 	separatorVertical: { inlineSize: "auto", blockSize: stroke.hairline, marginBlock: space.xs, marginInline: space.xs },
 	spacer: { flexGrow: 1 },
-	text: { flexShrink: 0, paddingInline: space.md, fontSize: font.sm, fontWeight: 500, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	text: { flexShrink: 0, paddingInline: space.md, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	button: { flexShrink: 0, gap: space.sm },
 	pressed: { backgroundColor: color.selected, color: color.fg },
 	danger: { color: { default: color.danger, ":disabled": null } },

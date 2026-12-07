@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { Backlink } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -11,7 +11,7 @@ import { formatNumber } from "../../../domain/Format.ts"
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, marginTop: space.xxl, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	link: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.sm, alignItems: "baseline",
@@ -22,7 +22,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	icon: { flexShrink: 0, width: "1.25em", textAlign: "center" },
-	title: { minWidth: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { minWidth: 0, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	excerpt: { gridColumn: "2", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
 })
 

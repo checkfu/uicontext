@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import { Separator as KitSeparator } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, space, stroke } from "./tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Separator: a thin line between things: sections of a settings page, groups in a sidebar, links in
 // a footer row. With words it says how the two sides relate: "or" between Continue with email and
@@ -28,7 +28,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		letterSpacing: "0.02em",
 		"::before": { content: "''", flexGrow: 1, blockSize: stroke.hairline, backgroundColor: color.line },
 		"::after": { content: "''", flexGrow: 1, blockSize: stroke.hairline, backgroundColor: color.line },

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, typography } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, typography, weight } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { Brand, brandLetter } from "../Brand.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -44,7 +44,7 @@ export const sectionStyles = stylex.create({
 	},
 	header: { display: "grid", gap: space.lg, justifyItems: "start", maxInlineSize: "44rem" },
 	headerCenter: { justifyItems: "center", textAlign: "center", marginInline: "auto" },
-	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.brand, letterSpacing: "0.01em" },
+	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.brand, letterSpacing: "0.01em" },
 	// headlines take the theme's display face and weight, so a design language carries its own voice
 	title: {
 		margin: 0,
@@ -72,7 +72,7 @@ export const sectionStyles = stylex.create({
 		color: color.muted,
 		textWrap: "pretty",
 	},
-	heading: { margin: 0, fontSize: type.heading, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.015em", textWrap: "balance" },
+	heading: { margin: 0, fontSize: type.heading, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
 	body: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, textWrap: "pretty" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.lg, alignItems: "center" },
 	actionsCenter: { justifyContent: "center" },
@@ -93,7 +93,7 @@ export const sectionStyles = stylex.create({
 		gap: space.xs,
 		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		fontSize: font.base,
-		fontWeight: 550,
+		fontWeight: `calc(${weight.medium} + 50)`,
 		color: color.brand,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 4,
@@ -118,7 +118,7 @@ export const sectionStyles = stylex.create({
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.lg,
-		fontWeight: 650,
+		fontWeight: `calc(${weight.semibold} + 50)`,
 		letterSpacing: "-0.02em",
 		whiteSpace: "nowrap",
 	},
@@ -132,7 +132,7 @@ export const sectionStyles = stylex.create({
 		backgroundColor: color.fg,
 		color: color.panel,
 		fontSize: font.base,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		letterSpacing: 0,
 	},
 })

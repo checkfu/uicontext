@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Actor } from "./domain/Actor.ts"
 import { ActivityEntry, type ActivityValue } from "./domain/Activity.ts"
@@ -258,9 +258,9 @@ const styles = stylex.create({
 		color: color.muted,
 		lineHeight: 1.5,
 	},
-	name: { color: color.fg, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	name: { color: color.fg, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	agentName: { color: color.agent },
-	value: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: 500 },
+	value: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: weight.medium },
 	// a box of its own, so it can turn around in right-to-left text
 	arrow: { display: "inline-block", color: color.faint },
 	time: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
@@ -306,7 +306,7 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		color: color.faint,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.02em",
 		textTransform: "uppercase",
 	},

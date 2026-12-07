@@ -18,7 +18,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
@@ -84,8 +84,8 @@ export class EditProjectIssue extends Command.Service<EditProjectIssue>()("issue
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
-	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: 700, fontSize: font.base },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em", lineHeight: 1.2 },
+	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: weight.bold, fontSize: font.base },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", lineHeight: 1.2 },
 	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, maxWidth: "70ch" },
 	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
 	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	updateBody: { margin: 0, fontSize: font.base, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	pendingUpdate: { opacity: 0.6 },
 	older: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
@@ -120,7 +120,7 @@ const styles = stylex.create({
 	milestoneBar: { gridColumn: { default: "auto", [narrow]: "1 / -1" } },
 	issues: { display: "flex", flexDirection: "column", height: 520, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, overflow: "hidden" },
 	section: { display: "grid", gap: space.md },
-	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	loading: { padding: space.xl },
 })
 

@@ -9,7 +9,7 @@ import { zoneCity } from "../../../../dates/DateMath.ts"
 import { EmptyState } from "../../../../States.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { type Booking, me, timeZone } from "../../domain/Scheduling.ts"
@@ -27,7 +27,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignContent: "start" },
-	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden" },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr) auto", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md,
@@ -35,10 +35,10 @@ const styles = stylex.create({
 		borderBlockStartWidth: { default: 1, ":first-child": 0 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
 	when: { display: "grid", fontSize: font.sm, fontVariantNumeric: "tabular-nums", gridColumn: { default: "auto", [narrow]: "1 / -1" } },
-	whenDay: { fontWeight: 600 },
+	whenDay: { fontWeight: weight.semibold },
 	whenTime: { color: color.muted },
 	who: { display: "grid", gap: 2, minWidth: 0 },
-	name: { fontSize: font.sm, fontWeight: 600, overflowWrap: "anywhere" },
+	name: { fontSize: font.sm, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	meta: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	notes: { fontSize: font.xs, color: color.muted, fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// on a phone the two buttons take a line of their own, so the email beside them keeps its width

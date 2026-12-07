@@ -25,7 +25,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { DataGrid } from "../../../../DataGrid.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
@@ -364,7 +364,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control }, minWidth: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
 		borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -380,7 +380,7 @@ const styles = stylex.create({
 		display: { default: "none", [wide]: "block" }, gridColumn: "3", position: "sticky", top: space.xxl, alignSelf: "start",
 		maxWidth: 220, paddingTop: space.xxl, paddingInlineEnd: space.xl,
 	},
-	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
 		display: "block", paddingBlock: space.xxs, borderRadius: `calc(${corner.control} - 2px)`, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
@@ -399,7 +399,7 @@ const styles = stylex.create({
 		boxShadow: { default: "none", "@container (max-width: 760px)": elevation.menu },
 	},
 	panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	panelTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	panelTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	quote: {
 		margin: 0, paddingInlineStart: space.md, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.caution,
 		color: color.muted, fontSize: font.sm, lineHeight: 1.5,

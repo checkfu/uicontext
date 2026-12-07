@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "../saas/Icons.ts"
 import { type Action, Actions, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -75,9 +75,9 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	table: { inlineSize: "100%", minInlineSize: 520, borderCollapse: "collapse", fontSize: font.base, textAlign: "start" },
-	th: { paddingBlock: space.lg, paddingInline: space.xl, fontSize: font.sm, fontWeight: 600, color: color.muted, textAlign: "start", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	th: { paddingBlock: space.lg, paddingInline: space.xl, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textAlign: "start", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	td: { paddingBlock: space.lg, paddingInline: space.xl, color: color.muted, textAlign: "start", verticalAlign: "top", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
-	first: { color: color.fg, fontWeight: 550 },
+	first: { color: color.fg, fontWeight: `calc(${weight.medium} + 50)` },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	block: { display: "grid", gap: space.xl },
 	report: {
@@ -92,7 +92,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	reportCopy: { display: "grid", gap: space.lg, alignContent: "start" },
-	email: { justifySelf: "start", fontSize: font.lg, fontWeight: 600, color: color.brand, textUnderlineOffset: 4, overflowWrap: "anywhere" },
+	email: { justifySelf: "start", fontSize: font.lg, fontWeight: weight.semibold, color: color.brand, textUnderlineOffset: 4, overflowWrap: "anywhere" },
 	promises: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none", alignContent: "start" },
 	promise: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.md, fontSize: font.base, lineHeight: 1.5 },
 	check: { display: "inline-flex", color: color.success, marginBlockStart: 2 },

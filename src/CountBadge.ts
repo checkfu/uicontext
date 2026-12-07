@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion } from "./tokens.stylex.ts"
+import { color, corner, font, motion, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
 // CountBadge: how many are waiting: "3" beside Inbox in a sidebar, "99+" on a bell, or a plain dot
@@ -30,7 +30,7 @@ const styles = stylex.create({
 		paddingInline: 5,
 		borderRadius: corner.pill,
 		fontSize: 11,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		lineHeight: 1,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",

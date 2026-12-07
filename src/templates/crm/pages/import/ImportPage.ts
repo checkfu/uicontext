@@ -10,7 +10,7 @@ import { Callout } from "../../../../Callout.ts"
 import { Select } from "../../../../FormControls.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { parseCsv } from "../../components/csv.ts"
@@ -115,15 +115,15 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, width: "100%", maxWidth: 860, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.lg }, alignContent: "start" },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm, maxWidth: "65ch" },
 	panel: { display: "grid", gap: space.lg },
 	row: { display: "flex", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
 	end: { justifyContent: "flex-end" },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
-	th: { textAlign: "start", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+	th: { textAlign: "start", fontWeight: weight.medium, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, verticalAlign: "middle", overflowWrap: "anywhere" },
-	header: { fontWeight: 500 },
+	header: { fontWeight: weight.medium },
 	sample: { color: color.muted, maxWidth: "16rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	select: { minWidth: "10rem" },
 	scroll: { overflowX: "auto", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
@@ -132,8 +132,8 @@ const styles = stylex.create({
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	file: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	counts: { display: "flex", gap: space.lg, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
-	strong: { color: color.fg, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-	big: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	strong: { color: color.fg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
+	big: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 })
 
 const ImportPageModel = Schema.Struct({

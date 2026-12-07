@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 
 export interface RouteNavItem {
 	readonly id: string
@@ -47,7 +47,7 @@ const styles = stylex.create({
 	},
 	link: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: density.control, paddingInline: space.md, whiteSpace: "nowrap",
-		borderRadius: corner.control, fontSize: font.sm, fontWeight: 500, textDecoration: "none",
+		borderRadius: corner.control, fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: 2,

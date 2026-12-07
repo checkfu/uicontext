@@ -9,7 +9,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
-import { color, corner, font, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { usageLabels } from "./locale/en/usage.ts"
 
@@ -73,8 +73,8 @@ export const usageText = (usage: UsageNumbers): string => {
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "baseline", gap: space.md, flexWrap: "wrap" },
-	label: { margin: 0, fontWeight: 500, flexGrow: 1, letterSpacing: "-0.01em" },
-	scope: { color: color.muted, fontWeight: 400 },
+	label: { margin: 0, fontWeight: weight.medium, flexGrow: 1, letterSpacing: "-0.01em" },
+	scope: { color: color.muted, fontWeight: weight.regular },
 	figures: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	meter: {
 		appearance: "none",
@@ -101,7 +101,7 @@ const styles = stylex.create({
 	near: { color: color.warning, "::-moz-meter-bar": { backgroundColor: color.warning } },
 	full: { color: color.danger, "::-moz-meter-bar": { backgroundColor: color.danger } },
 	foot: { display: "flex", flexWrap: "wrap", gap: space.md, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	status: { fontWeight: 500 },
+	status: { fontWeight: weight.medium },
 	statusNear: { color: color.warning },
 	statusAt: { color: color.danger },
 	consequence: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },

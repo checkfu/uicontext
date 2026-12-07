@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Slider } from "../Slider.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -128,9 +128,9 @@ const HistogramMessage = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	summary: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	strong: { color: color.fg, fontWeight: 600 },
+	strong: { color: color.fg, fontWeight: weight.semibold },
 	// numbers run left to right on every page, as on the other charts
 	body: { display: "grid", gap: space.xs, direction: "ltr" },
 	plot: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.sm },

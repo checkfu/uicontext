@@ -9,7 +9,7 @@ import { field } from "./FormControls.ts"
 import { ConfirmDialog, DialogBody } from "./Dialog.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -47,7 +47,7 @@ const avatarStyles = stylex.create({
 		justifyContent: "center",
 		overflow: "hidden",
 		borderRadius: corner.control,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
 		lineHeight: 1,
 		userSelect: "none",
@@ -218,7 +218,7 @@ const cardStyles = stylex.create({
 	title: {
 		margin: 0,
 		fontSize: font.base,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		minWidth: 0,
 		overflowWrap: "anywhere",
@@ -755,7 +755,7 @@ const styles = stylex.create({
 	},
 	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, flexWrap: "wrap" },
 	headText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	h2: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
+	h2: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere" },
 	versionNote: { margin: 0, fontSize: font.sm, color: color.faint },
 	headActions: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: space.sm, alignItems: "center" },
 	publishReason: { fontSize: font.xs, color: color.muted },
@@ -787,7 +787,7 @@ const styles = stylex.create({
 		width: "100%",
 		padding: 0,
 		fontSize: font.base,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		color: color.fg,
 	},
@@ -803,7 +803,7 @@ const styles = stylex.create({
 		maxHeight: 480,
 	},
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	labelText: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	labelText: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	insert: { height: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.md, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, width: "auto", borderRadius: corner.control },
 	count: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	select: { maxWidth: 360 },
@@ -827,8 +827,8 @@ const styles = stylex.create({
 	optionDisabled: { cursor: "not-allowed", opacity: 0.6, backgroundColor: "transparent" },
 	control: { width: 16, height: 16, marginTop: 1, marginInline: 0, accentColor: color.accent },
 	optionText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	optionLabel: { fontWeight: 500, color: color.fg },
-	optionNote: { marginInlineStart: space.sm, fontSize: font.xs, fontWeight: 400, color: color.faint },
+	optionLabel: { fontWeight: weight.medium, color: color.fg },
+	optionNote: { marginInlineStart: space.sm, fontSize: font.xs, fontWeight: weight.regular, color: color.faint },
 	optionDescription: { fontSize: font.sm, color: color.muted, lineHeight: 1.4 },
 	optionReason: { fontSize: font.sm, color: color.faint },
 	sources: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
@@ -845,7 +845,7 @@ const styles = stylex.create({
 	sourceText: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	sourceLink: {
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "underline",
 		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textUnderlineOffset: 3,
@@ -868,7 +868,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	footerText: { flexGrow: 1, margin: 0, fontSize: font.sm, color: color.muted },
-	dirtyText: { color: color.fg, fontWeight: 500 },
+	dirtyText: { color: color.fg, fontWeight: weight.medium },
 })
 
 const versionWords = {

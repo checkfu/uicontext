@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { longDate } from "./Content.ts"
 import { Section, SectionHeader, sectionStyles } from "./Section.ts"
@@ -78,7 +78,7 @@ const styles = stylex.create({
 	iconOk: { backgroundColor: color.success },
 	iconBad: { backgroundColor: color.warning },
 	bannerText: { display: "grid", gap: space.xxs, minInlineSize: 0 },
-	bannerTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	bannerTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	bannerMeta: { margin: 0, fontSize: font.sm, color: color.muted },
 	list: {
 		display: "grid",
@@ -95,10 +95,10 @@ const styles = stylex.create({
 	row: { display: "grid", gap: space.lg, padding: { default: space.xl, "@container (min-width: 768px)": space.xxl } },
 	rowRule: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	rowHead: { display: "flex", alignItems: "baseline", gap: space.lg, flexWrap: "wrap", justifyContent: "space-between" },
-	name: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	name: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	description: { margin: 0, fontSize: font.sm, color: color.muted },
 	nameBlock: { display: "grid", gap: space.xxs, minInlineSize: 0 },
-	now: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, fontWeight: 550, whiteSpace: "nowrap" },
+	now: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, fontWeight: `calc(${weight.medium} + 50)`, whiteSpace: "nowrap" },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: "50%", flexShrink: 0 },
 	operational: { backgroundColor: color.success },
 	degraded: { backgroundColor: color.warning },
@@ -123,7 +123,7 @@ const styles = stylex.create({
 	scale: { display: "flex", justifyContent: "space-between", gap: space.lg, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	scaleWide: { display: { default: "none", "@container (min-width: 560px)": "inline" } },
 	scaleNarrow: { display: { default: "inline", "@container (min-width: 560px)": "none" } },
-	uptime: { fontWeight: 550, color: color.fg },
+	uptime: { fontWeight: `calc(${weight.medium} + 50)`, color: color.fg },
 	incidents: { display: "grid", gap: space.xxl, margin: 0, padding: 0, listStyle: "none" },
 	incident: {
 		display: "grid",
@@ -136,7 +136,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	incidentHead: { display: "grid", gap: space.xs },
-	incidentTitle: { margin: 0, fontSize: font.lg, fontWeight: 600, lineHeight: 1.35, textWrap: "balance" },
+	incidentTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, lineHeight: 1.35, textWrap: "balance" },
 	incidentMeta: { margin: 0, fontSize: font.sm, color: color.muted },
 	updates: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	update: {
@@ -146,10 +146,10 @@ const styles = stylex.create({
 		fontSize: font.base,
 		lineHeight: 1.6,
 	},
-	stage: { display: "flex", gap: space.sm, alignItems: "baseline", fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-	time: { fontWeight: 400, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
+	stage: { display: "flex", gap: space.sm, alignItems: "baseline", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
+	time: { fontWeight: weight.regular, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	updateText: { margin: 0, color: color.muted, textWrap: "pretty" },
-	postmortem: { justifySelf: "start", fontSize: font.sm, fontWeight: 550, color: color.brand, textUnderlineOffset: 3 },
+	postmortem: { justifySelf: "start", fontSize: font.sm, fontWeight: `calc(${weight.medium} + 50)`, color: color.brand, textUnderlineOffset: 3 },
 	group: { display: "grid", gap: space.xl, minInlineSize: 0 },
 	column: { display: "grid", gap: { default: 40, "@container (min-width: 768px)": 56 }, maxInlineSize: "56rem", inlineSize: "100%", marginInline: "auto" },
 })

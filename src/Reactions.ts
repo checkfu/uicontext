@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { reactionsLabels } from "./locale/en/reactions.ts"
 import type { Reaction } from "./domain/Comment.ts"
@@ -44,7 +44,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		transitionProperty: "background-color, border-color, color, transform",

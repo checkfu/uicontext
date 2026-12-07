@@ -19,7 +19,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { ThreadPane } from "../../../../ThreadPane.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
@@ -370,21 +370,21 @@ const styles = stylex.create({
 	},
 	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: corner.control, backgroundColor: color.success, color: "white" },
 	liveText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1, fontSize: font.sm },
-	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 650 },
-	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: 700, letterSpacing: "0.04em" },
+	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: `calc(${weight.semibold} + 50)` },
+	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: weight.bold, letterSpacing: "0.04em" },
 	liveWho: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// messages waiting to send from here: one line over the composer
 	waiting: {
 		display: "flex", alignItems: "center", gap: space.sm, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs,
 		fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums",
 	},
-	waitingLink: { color: color.accent, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	waitingLink: { color: color.accent, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
 	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
-		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
+		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

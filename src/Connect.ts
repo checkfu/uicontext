@@ -7,7 +7,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -277,14 +277,14 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontSize: font.base,
 		overflow: "hidden",
 	},
 	iconImage: { width: 20, height: 20, objectFit: "contain" },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
-	name: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	detail: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -308,7 +308,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: "20px",
 	},
 	fieldset: {

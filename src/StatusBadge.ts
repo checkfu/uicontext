@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
 // A status as a hairline pill with a colored dot, and text only screen readers hear.
@@ -17,7 +17,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		lineHeight: 1,
 		fontVariantNumeric: "tabular-nums",

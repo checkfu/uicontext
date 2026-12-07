@@ -7,7 +7,7 @@ import { slotOf } from "./charts/Frame.ts"
 import { series } from "./charts/chart.stylex.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { timeTrackerLabels } from "./locale/en/timeTracker.ts"
 
@@ -140,8 +140,8 @@ const styles = stylex.create({
 	},
 	what: { flexGrow: 1, flexBasis: "12rem", minInlineSize: 0 },
 	project: { inlineSize: "auto", maxInlineSize: "12rem" },
-	elapsed: { minInlineSize: "7ch", fontVariantNumeric: "tabular-nums", fontWeight: 600, fontSize: font.base, textAlign: "end", direction: "ltr", unicodeBidi: "isolate" },
-	idleTime: { color: color.muted, fontWeight: 400 },
+	elapsed: { minInlineSize: "7ch", fontVariantNumeric: "tabular-nums", fontWeight: weight.semibold, fontSize: font.base, textAlign: "end", direction: "ltr", unicodeBidi: "isolate" },
+	idleTime: { color: color.muted, fontWeight: weight.regular },
 	button: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -154,7 +154,7 @@ const styles = stylex.create({
 		color: color.accentFg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -178,7 +178,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	day: { display: "grid", gap: space.xxs },
-	dayHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingBlockEnd: space.xs, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	dayHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingBlockEnd: space.xs, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	dayTotal: { fontVariantNumeric: "tabular-nums", color: color.fg },
 	list: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
 	entry: {
@@ -211,7 +211,7 @@ const styles = stylex.create({
 	tag: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, color: color.muted, whiteSpace: "nowrap" },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, backgroundColor: series.color, flexShrink: 0 },
 	range: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: null, "@container (max-width: 28rem)": "none" } },
-	dur: { fontVariantNumeric: "tabular-nums", fontWeight: 500, minInlineSize: "7ch", textAlign: "end", direction: "ltr", unicodeBidi: "isolate" },
+	dur: { fontVariantNumeric: "tabular-nums", fontWeight: weight.medium, minInlineSize: "7ch", textAlign: "end", direction: "ltr", unicodeBidi: "isolate" },
 	actions: { display: "flex" },
 	wrap: { containerType: "inline-size", display: "grid", gap: space.lg, minInlineSize: 0, fontSize: font.sm, color: color.fg },
 	empty: { margin: 0, color: color.muted, fontSize: font.sm },

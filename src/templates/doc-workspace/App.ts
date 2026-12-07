@@ -7,7 +7,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, PageBar, type FrameLink, type FrameSection } from "../../AppFrame.ts"
 import { Button } from "../../Button.ts"
@@ -114,7 +114,7 @@ const styles = stylex.create({
 		paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, boxSizing: "border-box",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textAlign: "start", textDecoration: "none", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
@@ -122,8 +122,8 @@ const styles = stylex.create({
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
 	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: corner.pill, textAlign: "center",
-		color: color.faint, fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
-	mention: { color: color.accentFg, backgroundColor: color.danger, fontWeight: 600 },
+		color: color.faint, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
+	mention: { color: color.accentFg, backgroundColor: color.danger, fontWeight: weight.semibold },
 	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 	state: { display: "grid", placeItems: "center", flexGrow: 1, minHeight: 0, padding: space.xl },
 	// the host frame's buttons keep only their icons on a phone, so the tabs keep their room

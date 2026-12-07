@@ -23,7 +23,7 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { choice, color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { choice, color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -155,22 +155,22 @@ const styles = stylex.create({
 	column: { width: "100%", maxWidth: 820, minWidth: 0, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.lg,
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, overflowWrap: "anywhere" },
 	head: { display: "grid", gap: space.sm },
-	subject: { margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere", textWrap: "pretty" },
+	subject: { margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: 1.25, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere", textWrap: "pretty" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, color: color.muted, fontSize: font.sm },
-	metaLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
+	metaLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: weight.medium, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	dot: { color: color.faint },
 	banner: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, borderRadius: `calc(${corner.card} - 4px)`,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, fontSize: font.sm },
 	bannerText: { flexGrow: 1, minWidth: 0 },
 	viewers: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	typing: { color: choice.orange, fontWeight: 500 },
+	typing: { color: choice.orange, fontWeight: weight.medium },
 	pulse: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: choice.orange, flexShrink: 0,
 		animationName: { default: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.35 }, "100%": { opacity: 1 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.4s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
 	csat: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	csatGood: { borderColor: `color-mix(in srgb, ${choice.green} 40%, ${color.line})` },
 	csatBad: { borderColor: `color-mix(in srgb, ${choice.red} 40%, ${color.line})` },
-	csatHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: 600 },
+	csatHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	csatText: { margin: 0, color: color.muted, fontSize: font.sm },
 	quote: { margin: 0, fontSize: font.base, lineHeight: 1.5 },
 	suggestion: { display: "grid", gap: space.md },
@@ -187,7 +187,7 @@ const styles = stylex.create({
 	replyInner: { width: "100%", maxWidth: 820, marginInline: "auto", display: "grid", gap: space.sm },
 	replyBar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
 	replyHint: { color: color.muted, fontSize: font.xs, marginInlineStart: "auto", minWidth: 0, overflowWrap: "anywhere", textAlign: "end" },
-	noteHint: { color: choice.yellow, fontWeight: 500 },
+	noteHint: { color: choice.yellow, fontWeight: weight.medium },
 	after: { width: "auto", minWidth: 0, maxWidth: "11rem" },
 	afterLabel: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },

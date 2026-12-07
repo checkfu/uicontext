@@ -9,7 +9,7 @@ import { FormField, Select } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TimeZonePicker } from "../TimeZonePicker.ts"
-import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../tokens.stylex.ts"
 import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesProblem } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -71,7 +71,7 @@ export const AvailabilityEditorEvents = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	root: { display: "grid", gap: space.xxl, containerType: "inline-size", minWidth: 0 },
 	section: { display: "grid", gap: space.md, minWidth: 0 },
-	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "65ch" },
 	days: { margin: 0, padding: 0, listStyle: "none", display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.control} + 4px)`, overflow: "hidden" },
 	day: {
@@ -79,7 +79,7 @@ const styles = stylex.create({
 		gap: space.md, paddingBlock: space.md, paddingInline: space.lg, backgroundColor: color.panel,
 		borderBlockStartWidth: { default: 1, ":first-child": 0 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 	},
-	dayName: { display: "flex", alignItems: "center", minBlockSize: 32, fontSize: font.sm, fontWeight: 500 },
+	dayName: { display: "flex", alignItems: "center", minBlockSize: 32, fontSize: font.sm, fontWeight: weight.medium },
 	ranges: { display: "grid", gap: space.sm, gridColumn: { default: "auto", "@container (max-width: 520px)": "1 / -1" }, gridRow: { default: "auto", "@container (max-width: 520px)": "2" }, minWidth: 0 },
 	range: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	time: { inlineSize: "7.5rem", minBlockSize: { default: 32, "@media (pointer: coarse)": density.control } },
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md, paddingBlock: space.sm, paddingInline: space.md,
 		borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm,
 	},
-	overrideDay: { fontWeight: 500 },
+	overrideDay: { fontWeight: weight.medium },
 	overrideHours: { color: color.muted },
 	adding: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong },
 	row: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },

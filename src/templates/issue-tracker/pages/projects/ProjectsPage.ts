@@ -11,7 +11,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Timeline } from "../../../../Timeline.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
@@ -42,7 +42,7 @@ const narrow = "@container (max-width: 720px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1180, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, boxSizing: "border-box", display: "grid", gap: space.lg },
 	table: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", gap: space.lg, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	head: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", gap: space.lg, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", [narrow]: "minmax(0, 1fr) auto" },
 		alignItems: "center", gap: { default: space.lg, [narrow]: space.sm }, paddingInline: space.md, paddingBlock: space.md,
@@ -52,7 +52,7 @@ const styles = stylex.create({
 	},
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
 	nameLink: {
-		display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.fg, fontWeight: 600, fontSize: font.sm, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
+		display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.fg, fontWeight: weight.semibold, fontSize: font.sm, textDecoration: "none", borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	nameText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

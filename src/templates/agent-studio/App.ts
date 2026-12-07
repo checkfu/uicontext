@@ -12,7 +12,7 @@ import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
 import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, density, elevation, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -179,7 +179,7 @@ const styles = stylex.create({
 	},
 	sideHidden: { display: { default: "flex", [phone]: "none" } },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingInline: space.lg },
-	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: 600, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: weight.semibold, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.tag, backgroundColor: color.fg, color: color.panel },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
 	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm },
@@ -193,7 +193,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
@@ -201,8 +201,8 @@ const styles = stylex.create({
 	footCurrent: { color: color.fg, backgroundColor: color.selected },
 	footValue: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.sm },
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xs, fontWeight: 600 },
-	whoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontWeight: 500 },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xs, fontWeight: weight.semibold },
+	whoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontWeight: weight.medium },
 	main: {
 		display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, overflow: "hidden", backgroundColor: color.panel,
 		marginBlock: { default: space.md, [phone]: 0 }, marginInlineEnd: { default: space.md, [phone]: 0 },

@@ -5,7 +5,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newGroupHref, newHref } from "../../routes.ts"
@@ -23,7 +23,7 @@ const styles = stylex.create({
 	root: { containerName: "directory", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: space.lg, margin: 0, padding: { default: space.xxl, [phone]: space.lg }, listStyle: "none" },
 	card: {
@@ -37,10 +37,10 @@ const styles = stylex.create({
 	pausedCard: { opacity: 0.7 },
 	top: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
-	name: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.lg, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.lg, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	role: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	star: { display: "inline-flex", flexShrink: 0, color: color.warning },
-	state: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500 },
+	state: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium },
 	stateDot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor", flexShrink: 0 },
 	working: { color: color.info },
 	waiting: { color: color.warning },
@@ -52,7 +52,7 @@ const styles = stylex.create({
 	unread: { position: "absolute", top: space.lg, insetInlineEnd: space.lg, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	add: { alignItems: "center", justifyContent: "center", textAlign: "center", borderStyle: "dashed", color: color.muted, minHeight: 180 },
 	addIcon: { display: "grid", placeItems: "center", width: `calc(${density.control} + 8px)`, height: `calc(${density.control} + 8px)`, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg },
-	addTitle: { color: color.fg, fontWeight: 600, fontSize: font.base },
+	addTitle: { color: color.fg, fontWeight: weight.semibold, fontSize: font.base },
 	addHint: { fontSize: font.sm, lineHeight: 1.45, maxWidth: "26ch" },
 })
 

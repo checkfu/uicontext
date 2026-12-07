@@ -8,7 +8,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
 import { errorOf, FocusById, isPending, outcomeOf } from "./form.ts"
@@ -36,10 +36,10 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 	},
-	stepCurrent: { color: color.fg, fontWeight: 500 },
+	stepCurrent: { color: color.fg, fontWeight: weight.medium },
 	stepNumberCurrent: { backgroundColor: color.fg, borderColor: color.fg, color: color.panel },
 	stepNumberDone: { backgroundColor: color.raised, color: color.success },
 	stepRule: { flexGrow: 1, minWidth: 16, height: 1, backgroundColor: color.line },
@@ -97,7 +97,7 @@ const styles = stylex.create({
 	},
 	codeActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	field: { display: "grid", gap: space.sm },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, textAlign: "center" },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, textAlign: "center" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, textAlign: "center" },
 	saved: { display: "grid", gap: space.sm },
 	options: { display: "flex", justifyContent: "center" },

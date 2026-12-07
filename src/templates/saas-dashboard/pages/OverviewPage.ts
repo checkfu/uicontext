@@ -17,7 +17,7 @@ import { EmptyState } from "../../../States.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
@@ -85,11 +85,11 @@ const styles = stylex.create({
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	kicker: { margin: 0, fontSize: font.xs, fontWeight: 500, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	kicker: { margin: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
 	feature: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	featureText: { display: "grid", gap: 2, minWidth: 0 },
-	featureName: { margin: 0, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	featureName: { margin: 0, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	featureFact: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	up: { color: color.success },
 	down: { color: color.danger },
@@ -101,13 +101,13 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.danger} 12%, transparent)` },
 	calloutIconCalm: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
 	calloutText: { display: "grid", gap: space.xs, flexGrow: 1, minWidth: 0 },
-	calloutTitle: { margin: 0, fontWeight: 600 },
+	calloutTitle: { margin: 0, fontWeight: weight.semibold },
 	calloutHint: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	// a narrow card keeps the account and its numbers whole, and lets the plan and last seen go
 	optional: { display: { default: "table-cell", "@container (max-width: 620px)": "none" } },
 	tableWrap: { overflowX: "auto", marginInline: { default: `calc(-1 * ${space.xl})`, [narrow]: `calc(-1 * ${space.lg})` } },
 	table: { width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	th: { textAlign: "start", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.xl,
+	th: { textAlign: "start", fontWeight: weight.medium, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.xl,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	end: { textAlign: "end" },
 	sort: { display: "inline-flex", alignItems: "center", gap: space.xs, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit",
@@ -118,7 +118,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	rowCurrent: { backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } } },
 	nameButton: { display: "flex", alignItems: "center", gap: space.md, maxWidth: 280, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg,
-		fontFamily: "inherit", fontSize: "inherit", fontWeight: 500, textAlign: "start", cursor: "pointer", borderRadius: `calc(${corner.control} - 2px)`,
+		fontFamily: "inherit", fontSize: "inherit", fontWeight: weight.medium, textAlign: "start", cursor: "pointer", borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, "::after": { content: "''", position: "absolute", inset: 0 } },
 	nameCell: { position: "relative" },
 	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },

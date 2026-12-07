@@ -9,7 +9,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { font, space } from "../../../../tokens.stylex.ts"
+import { font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { appOf, apps, type Connection } from "../../domain/Apps.ts"
 import { ConnectionsTag, WorkflowsTag } from "../../domain/Workflow.ts"
@@ -56,7 +56,7 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1040, marginInline: "auto", display: "grid", gap: space.xxl, padding: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	intro: { display: "grid", gap: space.xs },
 	section: { display: "grid", gap: space.md },
-	h2: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	h2: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 })
 
 const ConnectionsPageModel = Schema.Struct({ busy: Schema.NullOr(Schema.String), notice: Schema.NullOr(Schema.String) })

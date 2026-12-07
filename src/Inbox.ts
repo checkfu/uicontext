@@ -9,7 +9,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { inboxVars } from "./inbox.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { formatTime } from "./domain/Time.ts"
 import { formatNumber } from "./domain/Format.ts"
@@ -190,7 +190,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
@@ -235,7 +235,7 @@ const styles = stylex.create({
 	linkCompact: { gap: 0, paddingBlock: space.xs },
 	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	titleUnread: { fontWeight: 600 },
+	titleUnread: { fontWeight: weight.semibold },
 	prefix: { flexShrink: 0, color: color.faint, fontSize: font.sm },
 	summary: {
 		overflow: "hidden",
@@ -255,7 +255,7 @@ const styles = stylex.create({
 		backgroundColor: color.fg,
 		color: color.panel,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	side: {
 		position: "relative",

@@ -9,7 +9,7 @@ import { ActorKind, Member } from "./domain/Actor.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
-import { color, corner, font, space, density } from "./tokens.stylex.ts"
+import { color, corner, font, space, density, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { sessionLabels } from "./locale/en/session.ts"
 
@@ -447,7 +447,7 @@ const styles = stylex.create({
 	screen: { display: "flex", height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: color.app },
 	form: { display: "flex", width: 320, maxWidth: "calc(100% - 32px)", flexDirection: "column", gap: space.xl },
 	intro: { display: "flex", flexDirection: "column", gap: space.xs },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	lede: { margin: 0, fontSize: font.base, color: color.muted, lineHeight: 1.5 },
 	full: { width: "100%" },
 	passwordRow: { position: "relative", display: "flex" },

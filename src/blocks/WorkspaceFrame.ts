@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../tokens.stylex.ts"
 
 export const workspace = stylex.create({
 	frame: { backgroundColor: color.panel, color: color.fg, minWidth: 0, containerType: "inline-size" },
@@ -11,8 +11,8 @@ export const workspace = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	trail: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	mark: { display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: corner.tag, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xs, fontWeight: 600 },
-	title: { margin: 0, fontSize: font.xl, letterSpacing: "-0.01em", fontWeight: 600, lineHeight: 1.2 },
+	mark: { display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: corner.tag, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xs, fontWeight: weight.semibold },
+	title: { margin: 0, fontSize: font.xl, letterSpacing: "-0.01em", fontWeight: weight.semibold, lineHeight: 1.2 },
 	columns: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 650px)": "minmax(0, 1fr)" },
@@ -27,7 +27,7 @@ export const workspace = stylex.create({
 		borderBlockStartStyle: "solid", borderBlockStartColor: color.line,
 		backgroundColor: color.app,
 	},
-	subtitle: { margin: 0, fontSize: font.sm, fontWeight: 600, letterSpacing: "-0.01em" },
+	subtitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55 },
 })
 

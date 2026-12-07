@@ -6,7 +6,7 @@ import { Effect, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toastVars } from "./toast.stylex.ts"
-import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { toastLabels } from "./locale/en/toast.ts"
@@ -124,7 +124,7 @@ const styles = stylex.create({
 	success: { color: color.success },
 	danger: { color: color.danger },
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 500, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, overflowWrap: "anywhere" },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, marginBlock: -2 },
 	close: { color: color.muted },

@@ -10,7 +10,7 @@ import { Composer } from "../../../Composer.ts"
 import { ModePicker } from "../../../ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space, typography } from "../../../tokens.stylex.ts"
+import { color, font, space, typography, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
@@ -80,7 +80,7 @@ const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	// on a phone, a header: the sidebar's button, the page's name and Scheduled; a wide pane shows none of it
 	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
-	headName: { display: { default: "none", "@container (max-width: 640px)": "block" }, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	headName: { display: { default: "none", "@container (max-width: 640px)": "block" }, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	headAction: { display: { default: "none", "@container (max-width: 640px)": "inline-flex" } },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	center: { display: "flex", flexDirection: "column", gap: space.xxl, boxSizing: "border-box", width: "100%", maxWidth: 760, marginInline: "auto",
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		margin: 0, fontFamily: typography.displayFamily, fontSize: { default: typography.displaySize, "@container (max-width: 640px)": typography.pageTitleSize },
 		fontWeight: typography.displayWeight, letterSpacing: typography.displayTracking, lineHeight: 1.2, textWrap: "balance",
 	},
-	label: { margin: 0, marginBottom: space.md, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	label: { margin: 0, marginBottom: space.md, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	tools: { display: "flex", alignItems: "center", gap: space.xxs },
 })
 

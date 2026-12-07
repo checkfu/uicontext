@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // ThumbnailTile: a file, a photo or a design as a small card: its picture, or its type when there's
 // no picture, then its name and a quieter line ("2.4 MB · PDF"). A long name keeps its end, so
@@ -66,13 +66,13 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.04em",
 		color: color.muted,
 		textTransform: "uppercase",
 	},
 	text: { display: "grid", gap: 2, minInlineSize: 0, paddingInline: space.xs },
-	name: { display: "flex", minInlineSize: 0, fontSize: font.sm, fontWeight: 500, whiteSpace: "nowrap" },
+	name: { display: "flex", minInlineSize: 0, fontSize: font.sm, fontWeight: weight.medium, whiteSpace: "nowrap" },
 	head: { overflow: "hidden", textOverflow: "ellipsis", minInlineSize: 0 },
 	tail: { flexShrink: 0 },
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },

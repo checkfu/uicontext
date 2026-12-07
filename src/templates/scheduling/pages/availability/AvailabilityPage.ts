@@ -9,7 +9,7 @@ import { Availability, computeSlots, slotsByDay } from "../../../../schedule/Ava
 import { AvailabilityEditor } from "../../../../schedule/AvailabilityEditor.ts"
 import { expandEvents, millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -69,11 +69,11 @@ const styles = stylex.create({
 	status: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
 	preview: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, position: { default: "sticky", [narrow]: "static" }, insetBlockStart: 0 },
-	heading: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 	days: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.sm },
 	day: { display: "grid", gap: 2, fontSize: font.sm },
-	dayName: { fontWeight: 500 },
+	dayName: { fontWeight: weight.medium },
 	times: { color: color.muted, fontVariantNumeric: "tabular-nums", fontSize: font.xs },
 })
 

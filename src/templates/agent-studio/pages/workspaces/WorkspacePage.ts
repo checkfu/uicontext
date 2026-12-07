@@ -20,7 +20,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -312,15 +312,15 @@ const styles = stylex.create({
 	renameForm: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	renameField: {
 		flexGrow: 1, minWidth: 0, blockSize: "1.75rem", paddingBlock: 0, paddingInline: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control,
-		backgroundColor: color.app, color: color.fg, fontFamily: "inherit", fontWeight: 600, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
+		backgroundColor: color.app, color: color.fg, fontFamily: "inherit", fontWeight: weight.semibold, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	titleBox: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: font.mono },
 	hideSmall: { display: { default: "inline", "@container (max-width: 560px)": "none" } },
-	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
 	paneLinks: { display: { default: "none", [narrowQuery]: "flex" }, gap: space.xs, flexShrink: 0, overflowX: "auto", order: { default: 0, "@container (max-width: 480px)": 3 }, inlineSize: { default: "auto", "@container (max-width: 480px)": "100%" }, marginInlineStart: { default: 0, "@container (max-width: 480px)": `calc(-1 * ${space.md})` } },
 	paneLink: {
@@ -333,7 +333,7 @@ const styles = stylex.create({
 		color: color.muted,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -385,7 +385,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, color",
@@ -401,8 +401,8 @@ const styles = stylex.create({
 	tree: { minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm, borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, display: { default: "block", "@container (max-width: 640px)": "none" } },
 	editor: { minWidth: 0, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", padding: space.md },
 	pr: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	prTitle: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: 600 },
-	prNumber: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	prTitle: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: weight.semibold },
+	prNumber: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	loading: { padding: space.xl },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	blocked: { opacity: 0.55, cursor: "not-allowed" },
@@ -413,12 +413,12 @@ const styles = stylex.create({
 	chatTabOn: { color: color.fg, backgroundColor: color.selected },
 	chatPick: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minBlockSize: `calc(${density.control} - 4px)`, paddingInline: space.md, borderWidth: 0, borderStyle: "none", borderRadius: corner.control,
-		backgroundColor: "transparent", color: "inherit", font: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap",
+		backgroundColor: "transparent", color: "inherit", font: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	chatClose: { marginInlineStart: `calc(-1 * ${space.xs})`, marginInlineEnd: space.xxs },
 	chatDot: { inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.info },
-	chatAsk: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 600, backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
+	chatAsk: { paddingInline: space.xs, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
 	uploads: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, fontSize: font.xs, color: color.muted },
 	prBody: { fontSize: font.sm, color: color.fg, minWidth: 0 },
 	prForm: { display: "flex", flexDirection: "column", gap: space.sm },
@@ -427,7 +427,7 @@ const styles = stylex.create({
 		backgroundColor: color.app, color: color.fg, font: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	prTitleField: { fontWeight: 600, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
+	prTitleField: { fontWeight: weight.semibold, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	prBodyField: { minBlockSize: 160, resize: "vertical", fontFamily: font.mono, lineHeight: 1.5 },
 	prFormActions: { display: "flex", gap: space.xs, justifyContent: "flex-end" },
 	review: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", fontSize: font.sm, color: color.muted },

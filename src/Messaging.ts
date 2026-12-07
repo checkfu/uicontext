@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { splitMentions } from "./Mention.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 
 // Messaging: the pieces of a one-to-one conversation with an agent, as a messaging app draws it.
@@ -46,14 +46,14 @@ const styles = stylex.create({
 	ink: { backgroundColor: color.fg, color: color.panel },
 	tint: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, ${color.panel})`, color: color.fg },
 	theirs: { backgroundColor: color.selected, color: color.fg },
-	mention: { fontWeight: 600, color: color.info },
+	mention: { fontWeight: weight.semibold, color: color.info },
 	mentionInk: { color: "inherit", textDecorationLine: "underline", textDecorationThickness: 1, textUnderlineOffset: 3 },
 	event: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: space.sm, rowGap: 2,
 		marginBlock: space.sm, paddingInline: space.xl, color: color.faint, fontSize: font.sm, textAlign: "center",
 		animationName: fade, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},
-	subject: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, fontWeight: 500,
+	subject: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, fontWeight: weight.medium,
 		textDecoration: "none", borderRadius: corner.tag, overflowWrap: "anywhere" },
 	subjectLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
 		// a finger gets 44px around it
@@ -61,7 +61,7 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	icon: { flexShrink: 0 },
-	divider: { display: "block", marginBlock: space.lg, color: color.faint, fontSize: font.xs, fontWeight: 500, textAlign: "center", fontVariantNumeric: "tabular-nums" },
+	divider: { display: "block", marginBlock: space.lg, color: color.faint, fontSize: font.xs, fontWeight: weight.medium, textAlign: "center", fontVariantNumeric: "tabular-nums" },
 })
 
 const icons = {

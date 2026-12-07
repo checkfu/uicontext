@@ -6,7 +6,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { Tip } from "./Tip.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Can } from "./domain/Permission.ts"
 import { formatTime } from "./domain/Time.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
@@ -293,7 +293,7 @@ const styles = stylex.create({
 		paddingTop: space.md,
 		paddingBottom: space.xs,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 	},
 	preset: {
@@ -373,7 +373,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		boxShadow: elevation.control,
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,

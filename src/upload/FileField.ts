@@ -7,7 +7,7 @@ import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -121,7 +121,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		pointerEvents: "none",
 	},
@@ -137,7 +137,7 @@ const styles = stylex.create({
 	},
 	chosen: { display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, pointerEvents: "none", paddingInlineStart: space.xxs },
 	text: { display: "grid", gap: 1, flexGrow: 1, minWidth: 0 },
-	name: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	meta: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	failed: { color: color.danger },
 	// the remove and retry buttons sit over the input, so a press on them isn't a press on the field
@@ -163,7 +163,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 	},
-	retryText: { width: "auto", paddingInline: space.sm, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, color: color.fg },
+	retryText: { width: "auto", paddingInline: space.sm, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, color: color.fg },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "flex",

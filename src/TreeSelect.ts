@@ -6,7 +6,7 @@ import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { Input } from "./FormControls.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { treeSelectLabels } from "./locale/en/treeSelect.ts"
 
@@ -115,7 +115,7 @@ const silent = () => Component.noop
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	trigger: {
 		display: "flex",
 		alignItems: "center",
@@ -191,7 +191,7 @@ const styles = stylex.create({
 	boxOn: { borderColor: color.accent, backgroundColor: color.accent },
 	tick: { flexShrink: 0, color: color.accent },
 	text: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	match: { fontWeight: 600 },
+	match: { fontWeight: weight.semibold },
 	detail: { flexShrink: 0, fontSize: font.xs, color: color.muted },
 	empty: { margin: 0, paddingBlock: space.lg, fontSize: font.sm, color: color.muted, textAlign: "center" },
 	foot: { display: "flex", alignItems: "center", gap: space.sm, paddingBlockStart: space.xs, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
@@ -207,7 +207,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },

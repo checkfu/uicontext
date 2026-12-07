@@ -8,7 +8,7 @@ import { Avatar } from "../../Glyph.ts"
 import { Popover, PopoverTrigger } from "../../Popover.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
 import { Notice } from "../../domain/Saas.ts"
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		backgroundColor: color.danger,
 		color: "#ffffff",
 		fontSize: 11,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		boxShadow: `0 0 0 2px ${color.panel}`,
 		pointerEvents: "none",
@@ -118,7 +118,7 @@ const styles = stylex.create({
 	},
 	head: { display: "grid", gap: space.md, padding: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	headTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	body: { overflowY: "auto", overscrollBehavior: "contain", flexGrow: 1 },
 	day: {
 		position: "sticky",
@@ -128,7 +128,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.lg,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.muted,
 		backgroundColor: color.overlay,
 	},
@@ -149,8 +149,8 @@ const styles = stylex.create({
 	},
 	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	sentence: { overflowWrap: "anywhere" },
-	name: { fontWeight: 600 },
-	target: { fontWeight: 500 },
+	name: { fontWeight: weight.semibold },
+	target: { fontWeight: weight.medium },
 	excerpt: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" },
 	time: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	side: { position: "relative", zIndex: 1, display: "grid", justifyItems: "end", gap: space.sm },
@@ -170,7 +170,7 @@ const styles = stylex.create({
 	dotUnread: { backgroundColor: color.info, borderColor: color.info },
 	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 48, paddingInline: space.xl, textAlign: "center" },
 	emptyIcon: { display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted },
-	emptyTitle: { margin: 0, fontWeight: 500, fontSize: font.base },
+	emptyTitle: { margin: 0, fontWeight: weight.medium, fontSize: font.base },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "32ch" },
 	foot: { display: "flex", justifyContent: "center", padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

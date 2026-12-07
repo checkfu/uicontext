@@ -6,7 +6,7 @@ import { Can } from "./domain/Permission.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
@@ -360,7 +360,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: 40, "@media (max-width: 640px)": 32 },
-		fontWeight: 650,
+		fontWeight: `calc(${weight.semibold} + 50)`,
 		lineHeight: 1.2,
 		letterSpacing: "-0.025em",
 		resize: "none",
@@ -400,7 +400,7 @@ const styles = stylex.create({
 		insetInlineEnd: { default: null, "@media (max-width: 480px)": space.sm },
 		marginTop: { default: null, "@media (max-width: 480px)": 0 },
 	},
-	pickerHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: space.sm, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	pickerHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: space.sm, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	pickerActions: { display: "flex", gap: space.xxs },
 	filter: {
 		boxSizing: "border-box",

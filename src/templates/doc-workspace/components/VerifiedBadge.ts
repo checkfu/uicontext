@@ -7,7 +7,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { Menu } from "../../../Menu.ts"
 import { Popover } from "../../../Popover.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { me, nameOf, people, REMIND_WITHIN, Verification, verificationLabel, verificationState, type VerificationState } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -76,7 +76,7 @@ const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginBlock: space.md },
 	badge: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.md,
-		borderWidth: 0, borderRadius: corner.pill, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		borderWidth: 0, borderRadius: corner.pill, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
@@ -85,7 +85,7 @@ const styles = stylex.create({
 	none: { color: color.muted, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
 	seal: { flexShrink: 0 },
 	menu: { display: "grid", gap: space.xxs, minWidth: 240, padding: space.xs },
-	menuTitle: { margin: 0, paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	menuTitle: { margin: 0, paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	option: {
 		display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: space.md, alignItems: "center", width: "100%",
 		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,

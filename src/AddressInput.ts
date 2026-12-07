@@ -6,7 +6,7 @@ import { Autocomplete } from "./Autocomplete.ts"
 import { Input, Select } from "./FormControls.ts"
 import { flagOf } from "./PhoneInput.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { addressInputLabels } from "./locale/en/addressInput.ts"
 
@@ -162,7 +162,7 @@ const AddressInputMessage = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0, containerType: "inline-size" },
-	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(6, minmax(0, 1fr))", "@container (max-width: 420px)": "minmax(0, 1fr)" },
@@ -171,8 +171,8 @@ const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, gridColumn: { default: "span 6", "@container (max-width: 420px)": "auto" } },
 	half: { gridColumn: { default: "span 3", "@container (max-width: 420px)": "auto" } },
 	third: { gridColumn: { default: "span 2", "@container (max-width: 420px)": "auto" } },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
-	optional: { fontWeight: 400, color: color.muted },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
+	optional: { fontWeight: weight.regular, color: color.muted },
 	error: { margin: 0, fontSize: font.xs, color: color.danger },
 	preview: {
 		display: "grid",
@@ -188,7 +188,7 @@ const styles = stylex.create({
 		color: color.fg,
 	},
 	printed: { fontStyle: "normal", lineHeight: 1.45 },
-	previewHead: { fontSize: font.xs, fontWeight: 500, color: color.muted },
+	previewHead: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 })
 
 const countryNames = new Map<string, Intl.DisplayNames>()

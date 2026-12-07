@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { Fulfillment, Payment } from "../domain/Store.ts"
 import { href, StoreRoute } from "../routes.ts"
 import { shopper } from "../services/seed.ts"
@@ -15,16 +15,16 @@ import { formatTime } from "../../../domain/Time.ts"
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.lg, "@container (min-width: 600px)": 40 }, paddingBlockStart: space.xxl, display: "grid", gap: space.xxl },
 	head: { display: "grid", gap: space.lg },
-	hello: { margin: 0, fontSize: 30, fontWeight: 650, letterSpacing: "-0.03em" },
+	hello: { margin: 0, fontSize: 30, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em" },
 	email: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	tabs: { display: "flex", gap: space.xs, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, overflowX: "auto", scrollbarWidth: "none" },
 	tab: {
 		position: "relative", display: "inline-flex", alignItems: "center", blockSize: `calc(${density.control} + 12px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none",
-		fontSize: font.sm, fontWeight: 500, whiteSpace: "nowrap", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: `calc(${corner.control} - 2px)`,
+		fontSize: font.sm, fontWeight: weight.medium, whiteSpace: "nowrap", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: `calc(${corner.control} - 2px)`,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	tabOn: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },
-	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 600, whiteSpace: "nowrap" },
+	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, whiteSpace: "nowrap" },
 	neutral: { backgroundColor: color.selected, color: color.fg },
 	info: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, ${color.panel})`, color: color.info },
 	success: { backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },

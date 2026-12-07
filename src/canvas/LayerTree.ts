@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
 import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
@@ -285,7 +285,7 @@ const styles = stylex.create({
 	spacer: { flexShrink: 0, width: 16 },
 	icon: { flexShrink: 0, color: color.muted },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	frameName: { fontWeight: 600 },
+	frameName: { fontWeight: weight.semibold },
 	input: {
 		flexGrow: 1,
 		minWidth: 0,

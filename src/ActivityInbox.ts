@@ -16,7 +16,7 @@ import {
 import { relativeTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { labels } from "./Locale.ts"
 import { activityInboxLabels } from "./locale/en/activityInbox.ts"
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
@@ -95,7 +95,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -140,7 +140,7 @@ const styles = stylex.create({
 	},
 	linkFocus: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	what: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
-	whatUnread: { color: color.fg, fontWeight: 600 },
+	whatUnread: { color: color.fg, fontWeight: weight.semibold },
 	snippet: { fontSize: font.sm, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
 	side: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "end", gap: space.xs },
 	time: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },

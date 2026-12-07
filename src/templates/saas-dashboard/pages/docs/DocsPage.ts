@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Kbd } from "../../../../Kbd.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 
 // `/docs`: short help for the team, each article folded until it's opened. Replace them with links
@@ -36,7 +36,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	intro: { display: "grid", gap: space.xs, marginBlockEnd: space.md },
 	article: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
-	summary: { display: "flex", alignItems: "center", minHeight: 48, paddingInline: space.xl, fontWeight: 600, cursor: "pointer", borderRadius: corner.card,
+	summary: { display: "flex", alignItems: "center", minHeight: 48, paddingInline: space.xl, fontWeight: weight.semibold, cursor: "pointer", borderRadius: corner.card,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	text: { display: "grid", gap: space.md, paddingInline: space.xl, paddingBlockEnd: space.xl, color: color.muted, fontSize: font.sm, lineHeight: 1.6 },
 	para: { margin: 0 },

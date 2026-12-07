@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { formatNumber, initials } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -261,7 +261,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "flex-start", gap: space.md },
 	icon: { flexShrink: 0, marginTop: 2 },
 	headText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	link: {
 		color: "inherit",
 	// a finger gets 44px around it
@@ -272,7 +272,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,
 	},
-	number: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	number: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	sub: { margin: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	branch: {
 		paddingInline: space.sm,
@@ -286,8 +286,8 @@ const styles = stylex.create({
 	},
 	facts: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	fact: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	add: { color: color.success, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
-	del: { color: color.danger, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	add: { color: color.success, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
+	del: { color: color.danger, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	checks: { fontSize: font.sm },
 	summary: {
 		display: "inline-flex",
@@ -356,7 +356,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 	},
 	reviewerName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	merge: {
@@ -370,7 +370,7 @@ const styles = stylex.create({
 	},
 	mergeReady: { boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.success} 45%, transparent)` },
 	mergeHead: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
-	mergeTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600 },
+	mergeTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold },
 	blockers: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	blocker: { display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.muted },
 	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: corner.pill, transform: "translateY(-1px)" },

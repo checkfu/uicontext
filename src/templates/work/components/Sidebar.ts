@@ -4,7 +4,7 @@ import { Avatar } from "../../../Avatar.ts"
 import { formatAge } from "../../../domain/Time.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import type { Overview, Task } from "../domain/Work.ts"
 import { homeHref, scheduledHref, taskHref } from "../routes.ts"
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, textAlign: "start", textDecoration: "none", cursor: "pointer",
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -33,16 +33,16 @@ const styles = stylex.create({
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	section: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
-	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
-	task: { fontWeight: 400 },
+	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
+	task: { fontWeight: weight.regular },
 	age: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	unread: { flexShrink: 0, width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info },
-	unreadText: { fontWeight: 600, color: color.fg },
+	unreadText: { fontWeight: weight.semibold, color: color.fg },
 	scroll: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginInline: `calc(-1 * ${space.md})`, paddingInline: space.md },
 	empty: { margin: 0, paddingInline: space.md, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 	footer: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.md, paddingBlock: space.sm, color: color.muted, fontSize: font.sm },
 	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
-	whoName: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	whoName: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 

@@ -26,7 +26,7 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	choicesOf,
 	kindGlyph,
@@ -351,7 +351,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transitionProperty: "background-color, color, box-shadow",
 		transitionDuration: motion.fast,
@@ -416,7 +416,7 @@ const styles = stylex.create({
 	},
 	count: { marginInlineStart: "auto", color: color.faint, fontVariantNumeric: "tabular-nums" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 240 },
-	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, letterSpacing: "-0.01em" },
+	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	field: {
 		boxSizing: "border-box",
 		width: "100%",
@@ -1316,7 +1316,7 @@ const bar = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		transitionProperty: "background-color, color, border-color, box-shadow",
@@ -1371,7 +1371,7 @@ const bar = stylex.create({
 	},
 	locked: { color: color.faint, fontSize: font.xs, whiteSpace: "nowrap" },
 	panel: { display: "flex", flexDirection: "column", gap: space.md, padding: space.md, minWidth: 260 },
-	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, letterSpacing: "-0.01em" },
+	panelTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	panelHint: { margin: 0, color: color.muted, fontSize: font.xs, lineHeight: 1.45 },
 	input: {
 		boxSizing: "border-box",
@@ -1400,7 +1400,7 @@ const bar = stylex.create({
 	confirm: { flexWrap: "wrap" },
 	// a delete confirmation takes its own line under the tabs
 	topWrap: { flexWrap: "wrap" },
-	confirmText: { color: color.fg, fontWeight: 500, whiteSpace: "nowrap" },
+	confirmText: { color: color.fg, fontWeight: weight.medium, whiteSpace: "nowrap" },
 	sortPopover: { maxWidth: "calc(100vw - 16px)" },
 	displayPanel: { width: 340, maxWidth: "100%", boxSizing: "border-box", gap: space.lg },
 	layoutTiles: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(84px, 1fr))", gap: space.sm },
@@ -1408,7 +1408,7 @@ const bar = stylex.create({
 		display: "flex", flexDirection: "column", alignItems: "center", gap: space.xs, paddingBlock: space.md, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
@@ -1422,7 +1422,7 @@ const bar = stylex.create({
 	displayChips: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	displayChip: {
 		height: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control,
-		backgroundColor: "transparent", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
+		backgroundColor: "transparent", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},

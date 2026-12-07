@@ -10,7 +10,7 @@ import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
 import { AppCardView, AttachmentCards, LinkCard } from "./MessageCards.ts"
@@ -163,7 +163,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		pointerEvents: "none",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.muted,
 		"::before": { content: "''", position: "absolute", insetInline: 0, insetBlockStart: "50%", blockSize: 1, backgroundColor: color.line },
 		"::after": {
@@ -182,7 +182,7 @@ const styles = stylex.create({
 		position: "relative",
 		fontSize: font.xs,
 		lineHeight: "16px",
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
 		paddingInline: space.md,
 		paddingBlock: 3,
@@ -226,10 +226,10 @@ const styles = stylex.create({
 	pending: { color: color.muted },
 	failedRow: { backgroundColor: `color-mix(in srgb, ${color.danger} 5%, transparent)` },
 	deleted: { margin: 0, fontSize: font.sm, fontStyle: "italic", color: color.faint },
-	marker: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	marker: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	savedMarker: { color: color.success },
 	delivery: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.faint },
-	notSent: { color: color.danger, fontWeight: 500 },
+	notSent: { color: color.danger, fontWeight: weight.medium },
 	inlineButton: {
 		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
@@ -240,7 +240,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		textDecoration: "underline",
 		textUnderlineOffset: 2,
 		cursor: "pointer",
@@ -263,7 +263,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: corner.tag,
 	},
-	fromThreadLabel: { flexShrink: 0, color: color.info, fontWeight: 500 },
+	fromThreadLabel: { flexShrink: 0, color: color.info, fontWeight: weight.medium },
 	fromThreadSnippet: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	extras: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, marginBlockStart: space.xxs },
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
@@ -289,7 +289,7 @@ const styles = stylex.create({
 	},
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	head: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, minWidth: 0, lineHeight: "20px" },
-	name: { fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	name: { fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	nameButton: {
 		padding: 0,
 		borderWidth: 0,
@@ -311,13 +311,13 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.02em",
 		textTransform: "uppercase",
 	},
 	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	prose: { fontSize: 15, lineHeight: 1.6 },
-	only: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: 500, color: color.info },
+	only: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: weight.medium, color: color.info },
 	dismiss: {
 		marginInlineStart: "auto",
 		padding: 0,
@@ -326,7 +326,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -394,7 +394,7 @@ const styles = stylex.create({
 	},
 	faces: { display: "flex" },
 	face: { marginInlineStart: { default: -4, ":first-child": 0 }, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}` },
-	replyCount: { fontWeight: 600, color: color.info, fontVariantNumeric: "tabular-nums" },
+	replyCount: { fontWeight: weight.semibold, color: color.info, fontVariantNumeric: "tabular-nums" },
 	replyMeta: { color: color.faint },
 	// the floating bar on a hovered or focused row
 	tools: {
@@ -430,7 +430,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -452,7 +452,7 @@ const styles = stylex.create({
 		marginBlock: space.sm,
 		paddingInline: space.xl,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.danger,
 		"::before": { content: "''", flexGrow: 1, height: 1, backgroundColor: `color-mix(in srgb, ${color.danger} 55%, transparent)` },
 	},
@@ -492,7 +492,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -510,7 +510,7 @@ const styles = stylex.create({
 		marginBlock: space.md,
 		paddingInline: space.xl,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.faint,
 		"::after": { content: "''", flexGrow: 1, height: 1, backgroundColor: color.line },
 	},
@@ -1378,7 +1378,7 @@ const menuStyles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 	},
-	cancel: { justifyContent: "center", fontWeight: 600, borderBottomWidth: 0 },
+	cancel: { justifyContent: "center", fontWeight: weight.semibold, borderBottomWidth: 0 },
 })
 
 export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, ChannelEvents, NoInfer<M>> {

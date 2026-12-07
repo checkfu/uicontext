@@ -8,7 +8,7 @@ import * as Agent from "./agent/Agent.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
@@ -380,7 +380,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		transitionProperty: "color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -428,7 +428,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	current: { color: color.fg, fontWeight: weight.medium, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	// dimmed by a quieter ink, not opacity, so the name still reads at 4.5:1
 	muted: { color: color.faint },
 	dropping: { backgroundColor: color.selected, outline: `1px dashed ${color.accent}` },
@@ -469,10 +469,10 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.faint,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: "18px",
 	},
-	count: { flexShrink: 0, minWidth: 16, textAlign: "end", color: color.faint, fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	count: { flexShrink: 0, minWidth: 16, textAlign: "end", color: color.faint, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	sr: {
 		position: "absolute",
 		width: 1,

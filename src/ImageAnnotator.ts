@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { imageAnnotatorLabels } from "./locale/en/imageAnnotator.ts"
@@ -151,7 +151,7 @@ const styles = stylex.create({
 		boxShadow: elevation.raised,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		transform: "translate(-50%, -100%) rotate(-45deg)",
@@ -215,7 +215,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -227,7 +227,7 @@ const styles = stylex.create({
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 	side: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	sideHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
-	sideTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	sideTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	link: {
 		position: "relative",
 		padding: 0,
@@ -236,7 +236,7 @@ const styles = stylex.create({
 		color: color.accent,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -268,7 +268,7 @@ const styles = stylex.create({
 		color: color.accentFg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -278,7 +278,7 @@ const styles = stylex.create({
 	numberResolved: { backgroundColor: color.muted },
 	noteBody: { display: "grid", gap: 2, minInlineSize: 0 },
 	noteMeta: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.xs, fontSize: font.xs, color: color.muted },
-	noteAuthor: { color: color.fg, fontWeight: 600 },
+	noteAuthor: { color: color.fg, fontWeight: weight.semibold },
 	noteText: { margin: 0, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
 	noteActions: { display: "flex", gap: space.md, marginBlockStart: 2 },
 	empty: { margin: 0, padding: space.md, fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.control },

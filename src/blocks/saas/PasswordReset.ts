@@ -6,7 +6,7 @@ import { Button, buttonStyle } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, font, space } from "../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { clock, emailProblem, errorOf, isPending, outcomeOf, refusal, WaitOneSecond } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -24,7 +24,7 @@ import { localeSource } from "../../Locale.ts"
 const styles = stylex.create({
 	actions: { display: "flex", flexDirection: "column", gap: space.md, alignItems: "center" },
 	field: { display: "grid", gap: space.sm },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	wait: { fontVariantNumeric: "tabular-nums" },
 	back: { display: "inline-flex", alignItems: "center", gap: space.xs },

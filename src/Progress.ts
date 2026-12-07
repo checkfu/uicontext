@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import { Progress as KitProgress } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 
 // Progress: how far a task has got, as a bar or a ring. The kit's `Progress` gives the role, the
 // value and the label wiring; these draw it. Pass `value: null` while the amount is unknown, and the
@@ -29,7 +29,7 @@ const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, inlineSize: "100%" },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.lg, minInlineSize: 0 },
-	label: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	value: { flexShrink: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	track: {
 		position: "relative",
@@ -99,14 +99,14 @@ const styles = stylex.create({
 	ringValue: {
 		position: "absolute",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		letterSpacing: "-0.01em",
 		color: color.fg,
 	},
 	ringValueLg: { fontSize: font.sm },
 	ringText: { display: "grid", minInlineSize: 0, fontSize: font.sm },
-	ringLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 },
+	ringLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
 	ringDetail: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 

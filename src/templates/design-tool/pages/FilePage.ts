@@ -23,7 +23,7 @@ import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
 import { detach, instanceShapes, reinstance, toComponent, variantsOf, variantWith } from "../components/instances.ts"
@@ -398,7 +398,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	file: { display: "grid", minWidth: 0, lineHeight: 1.2 },
-	fileName: { fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	fileName: { fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
 	faces: { display: "flex", alignItems: "center" },
@@ -418,7 +418,7 @@ const styles = stylex.create({
 	leftOverlay: { position: "absolute", insetBlock: 0, insetInlineStart: 0, width: 260, zIndex: 3, boxShadow: elevation.menu },
 	tabs: { paddingInline: space.md, paddingBlock: space.sm },
 	pages: { display: "grid", gap: space.xxs, paddingInline: space.xs, paddingBottom: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	sectionLabel: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 600, color: color.faint },
+	sectionLabel: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint },
 	pageLink: {
 		display: "flex",
 		alignItems: "center",
@@ -432,7 +432,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	pageOn: { backgroundColor: color.selected, fontWeight: 600 },
+	pageOn: { backgroundColor: color.selected, fontWeight: weight.semibold },
 	tree: { flexGrow: 1, minHeight: 0, display: "flex", flexDirection: "column" },
 	assets: { display: "grid", gap: space.md, padding: space.md, overflowY: "auto", overscrollBehavior: "contain", fontSize: font.xs },
 	assetButton: {
@@ -475,7 +475,7 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		boxShadow: elevation.menu,
 		zIndex: 2,
 	},
@@ -507,7 +507,7 @@ const styles = stylex.create({
 	rightHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	empty: { margin: 0, padding: space.lg, color: color.faint, fontSize: font.xs, lineHeight: 1.5 },
 	group: { display: "grid", gap: space.sm, padding: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.xs },
-	groupTitle: { margin: 0, fontSize: font.xs, fontWeight: 600 },
+	groupTitle: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold },
 	select: {
 		width: "100%",
 		height: `calc(${density.control} - 4px)`,
@@ -522,7 +522,7 @@ const styles = stylex.create({
 	},
 	nameInput: { height: `calc(${density.control} - 4px)`, paddingInline: space.sm, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.focusRing, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	player: { position: "absolute", inset: 0, zIndex: 5, display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", backgroundColor: color.panel },
-	playerBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm, fontWeight: 600 },
+	playerBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm, fontWeight: weight.semibold },
 	hint: { color: color.faint, fontSize: font.xs },
 	panelHint: { margin: 0, paddingInline: space.md, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, lineHeight: 1.5 },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInlineEnd: space.xs },
@@ -565,7 +565,7 @@ const styles = stylex.create({
 	number: { fontVariantNumeric: "tabular-nums" },
 	assetRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	dockTop: { bottom: "auto", top: space.md },
-	playerTitle: { fontSize: font.sm, fontWeight: 600 },
+	playerTitle: { fontSize: font.sm, fontWeight: weight.semibold },
 	playerStage: { position: "relative", minHeight: 0, display: "grid" },
 })
 
@@ -1487,7 +1487,7 @@ const agentStyles = stylex.create({
 		borderBottomColor: color.line,
 		fontSize: font.xs,
 	},
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontWeight: 600, color: canvasColor.agent },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontWeight: weight.semibold, color: canvasColor.agent },
 	statusText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted, fontVariantNumeric: "tabular-nums" },
 	spinner: {
 		width: 10,

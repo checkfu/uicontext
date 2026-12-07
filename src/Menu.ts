@@ -6,7 +6,7 @@ import { mirrorInRtl } from "./Direction.ts"
 import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, icon, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, space, stroke, weight } from "./tokens.stylex.ts"
 import { type FlatEntry, type MenuEntry, MenuLogic, MenuMessage, type MenuSubmenu, radioValue } from "./Menu.core.ts"
 
 export { eventOf, MenuAction, MenuCheckbox, MenuEntry, MenuEvents, MenuLabel, MenuLogic, MenuMessage, MenuProps, MenuRadio, MenuSeparator, MenuSubmenu } from "./Menu.core.ts"
@@ -95,7 +95,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		backgroundColor: color.line,
 	},
-	label: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	label: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	entry: {
 		boxSizing: "border-box",
 		display: "flex",

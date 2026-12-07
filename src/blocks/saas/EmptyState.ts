@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -62,10 +62,10 @@ const styles = stylex.create({
 	iconTile: { position: "relative", display: "grid", placeItems: "center", width: 64, height: 64, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
 	doneTile: { borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`, color: color.success, borderColor: "transparent" },
 	text: { display: "grid", gap: space.xs, maxWidth: "44ch" },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	hint: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, overflowWrap: "anywhere" },
 	suggestion: { margin: 0, fontSize: font.sm, color: color.muted },
-	suggestionLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", fontWeight: 500, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" },
+	suggestionLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", fontWeight: weight.medium, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center", marginTop: space.xs },
 })
 

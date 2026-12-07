@@ -8,7 +8,7 @@ import { only } from "./Emit.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { variantEditorLabels } from "./locale/en/variantEditor.ts"
 
@@ -130,13 +130,13 @@ const suggestedNames = ["Size", "Color", "Material", "Style"]
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.lg, minInlineSize: 0 },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	options: { display: "grid", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	fixed: { gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))", alignItems: "start" },
 	option: { display: "grid", gridTemplateColumns: { default: "10rem minmax(0, 1fr) auto", "@container (max-width: 520px)": "minmax(0, 1fr) auto" }, gap: space.md, alignItems: "end" },
 	optionValues: { gridColumn: { default: "auto", "@container (max-width: 520px)": "1 / -1" }, gridRow: { default: "auto", "@container (max-width: 520px)": "2" } },
 	wrap: { containerType: "inline-size", display: "grid", gap: space.lg },
-	fieldLabel: { display: "grid", gap: space.sm, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	fieldLabel: { display: "grid", gap: space.sm, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	button: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -152,7 +152,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -165,17 +165,17 @@ const styles = stylex.create({
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minBlockSize: density.control },
 	summary: { flexGrow: 1, margin: 0, fontSize: font.xs, color: color.muted, unicodeBidi: "plaintext" },
 	bulk: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.accent} 8%, transparent)` },
-	bulkCount: { fontSize: font.sm, fontWeight: 600, color: color.fg, marginInlineEnd: space.sm },
+	bulkCount: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, marginInlineEnd: space.sm },
 	bulkInput: { inlineSize: "6rem" },
 	scroll: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	table: { inlineSize: "100%", minInlineSize: "38rem", borderCollapse: "collapse", fontSize: font.sm },
-	th: { paddingBlock: space.sm, paddingInline: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, backgroundColor: color.app, fontSize: font.xs, fontWeight: 500, color: color.muted, textAlign: "start", whiteSpace: "nowrap" },
+	th: { paddingBlock: space.sm, paddingInline: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, backgroundColor: color.app, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, textAlign: "start", whiteSpace: "nowrap" },
 	thNum: { textAlign: "end" },
 	check: { inlineSize: "2.5rem", paddingInlineStart: space.md },
 	groupRow: { backgroundColor: color.app },
-	group: { paddingBlock: space.xs, paddingInline: space.md, fontSize: font.xs, fontWeight: 600, color: color.muted, textAlign: "start" },
+	group: { paddingBlock: space.xs, paddingInline: space.md, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textAlign: "start" },
 	td: { paddingBlock: space.xs, paddingInline: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, verticalAlign: "middle" },
-	name: { fontWeight: 500, color: color.fg, whiteSpace: "nowrap", textAlign: "start" },
+	name: { fontWeight: weight.medium, color: color.fg, whiteSpace: "nowrap", textAlign: "start" },
 	off: { color: color.muted, textDecorationLine: "line-through" },
 	numCell: { inlineSize: "6.5rem", minInlineSize: "5rem", textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	skuCell: { inlineSize: "100%", minInlineSize: "8rem" },

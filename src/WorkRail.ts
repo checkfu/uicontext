@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { SiteTone } from "./Browser.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import type { ChecklistItem } from "./AgentPlan.ts"
@@ -78,12 +78,12 @@ const styles = stylex.create({
 	card: { borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, overflow: "clip" },
 	summary: {
 		display: "flex", alignItems: "center", gap: space.sm, minHeight: { default: 40, [coarse]: 48 }, paddingInline: space.lg, listStyle: "none", cursor: "pointer",
-		fontSize: font.sm, fontWeight: 600, color: color.fg,
+		fontSize: font.sm, fontWeight: weight.semibold, color: color.fg,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		"::-webkit-details-marker": { display: "none" },
 	},
-	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	count: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
 	chevron: { display: "grid", color: color.faint, transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut },
 	chevronOpen: { transform: "rotate(180deg)" },
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	markLater: { boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
 	spinner: { animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1s", animationTimingFunction: "linear", animationIterationCount: "infinite" },
 	stepDone: { color: color.faint, textDecorationLine: "line-through", textDecorationColor: color.faint },
-	stepNow: { color: color.fg, fontWeight: 500 },
+	stepNow: { color: color.fg, fontWeight: weight.medium },
 	stepLater: { color: color.muted },
 	output: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, paddingBlock: space.sm,
@@ -113,14 +113,14 @@ const styles = stylex.create({
 	tile: { width: 30, height: 30, fontSize: 8 },
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	making: { color: color.agent },
-	label: { margin: 0, marginTop: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	label: { margin: 0, marginTop: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	row: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: `calc(${density.row} - 8px)`, fontSize: font.sm },
-	appMark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, borderRadius: corner.tag, color: color.panel, fontSize: 10, fontWeight: 700 },
+	appMark: { display: "grid", placeItems: "center", flexShrink: 0, width: 18, height: 18, borderRadius: corner.tag, color: color.panel, fontSize: 10, fontWeight: weight.bold },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	access: { flexShrink: 0, color: color.faint, fontSize: font.xs },
 	folder: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 28, color: color.fg, fontSize: font.sm },
 	folderIcon: { display: "grid", flexShrink: 0, color: color.faint },
-	file: { fontSize: font.sm, fontWeight: 400, color: color.muted },
+	file: { fontSize: font.sm, fontWeight: weight.regular, color: color.muted },
 	contents: { display: "contents" },
 	empty: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 })

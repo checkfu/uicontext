@@ -8,7 +8,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
-import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { CheckRun, type ChecksState, checksSummary } from "./domain/Checks.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -114,7 +114,7 @@ const styles = stylex.create({
 	counts: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs, margin: 0, padding: 0 },
 	count: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.control, backgroundColor: color.raised },
 	countLabel: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap" },
-	countValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: color.fg },
+	countValue: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", color: color.fg },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "flex",
@@ -129,16 +129,16 @@ const styles = stylex.create({
 	},
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 16 },
 	text: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
-	name: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	nameLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
-	required: { marginInlineStart: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 400 },
+	required: { marginInlineStart: space.sm, color: color.faint, fontSize: font.xs, fontWeight: weight.regular },
 	description: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	descriptionFailed: { color: color.danger },
 	meta: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	toggles: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.xs },
 	toggle: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: space.lg },
 	toggleText: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0 },
-	toggleName: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	toggleName: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	toggleHint: { fontSize: font.xs, color: color.muted },
 	refusal: { margin: 0, fontSize: font.xs, color: color.danger },
 	ok: { color: color.success },
@@ -164,7 +164,7 @@ export const CheckMark = <M>(h: Html.H<M>, status: CheckRun["status"]) =>
 		: Mark(h, marks[status], status === "passed" ? styles.ok : status === "failed" ? styles.bad : styles.quiet)
 
 const badgeStyles = stylex.create({
-	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, whiteSpace: "nowrap", fontSize: font.xs, fontWeight: 500, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	badge: { display: "inline-flex", alignItems: "center", gap: space.xs, whiteSpace: "nowrap", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 
 /** The whole run as a chip: its mark and "2 failed", "3 running" or "All 6 passed". */

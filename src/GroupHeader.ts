@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
 // GroupHeader: the line above a group of rows: "Overdue 3", "Today", "Done 12". It can stick to the
@@ -24,7 +24,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingInline: space.sm,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.muted,
 		letterSpacing: "0.01em",
 	},
@@ -61,7 +61,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg },
-	count: { fontWeight: 500, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	count: { fontWeight: weight.medium, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	danger: { color: color.danger },
 	accent: { color: color.accent },
 	chevron: {

@@ -8,7 +8,7 @@ import { calendarVars } from "./calendar.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	Edit,
 	formatValue,
@@ -225,7 +225,7 @@ const styles = stylex.create({
 	},
 	rootCompact: { padding: { default: space.md, [NARROW]: space.sm }, gap: space.sm, [calendarVars.dayHeight]: "84px" },
 	head: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
-	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
+	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg },
 	navGroup: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	nav: {
 		display: "inline-flex",
@@ -243,7 +243,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1,
 		textDecoration: "none",
 		cursor: { default: "pointer", ":disabled": "default" },
@@ -287,7 +287,7 @@ const styles = stylex.create({
 	weekday: {
 		paddingBlock: space.sm,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		textAlign: "start",
 		paddingInline: { default: space.sm, [NARROW]: space.xxs },
@@ -355,19 +355,19 @@ const styles = stylex.create({
 		paddingInline: 0,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		color: color.muted,
 	},
 	outsideNumber: { color: color.faint, fontVariantNumeric: "tabular-nums" },
-	today: { backgroundColor: color.fg, color: color.accentFg, fontWeight: 600 },
+	today: { backgroundColor: color.fg, color: color.accentFg, fontWeight: weight.semibold },
 	chips: { display: { default: "flex", [NARROW]: "none" }, flexDirection: "column", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	// on a narrow calendar a day shows a dot per record (up to three); the agenda below names them
 	dots: { display: { default: "none", [NARROW]: "flex" }, flexWrap: "wrap", gap: 3, paddingInline: space.xxs },
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.accent },
 	agenda: { display: { default: "none", [NARROW]: "grid" }, gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	agendaDay: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xs },
-	agendaDate: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	agendaDate: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	agendaToday: { color: color.fg },
 	agendaList: { display: "flex" },
 	agendaChip: { height: `calc(${density.control} + 8px)`, lineHeight: "40px", paddingInline: space.md, fontSize: font.sm },
@@ -416,7 +416,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

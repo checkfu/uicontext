@@ -10,7 +10,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
@@ -388,7 +388,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "start",
 		whiteSpace: "nowrap",
 	},
@@ -402,7 +402,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		textAlign: "start",
 		display: { default: "table-cell", [narrow]: "block" },
 	},
@@ -441,8 +441,8 @@ const styles = stylex.create({
 	when: { color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", fontSize: { default: font.sm, [narrow]: font.xs } },
 	who: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: { default: 120, [narrow]: 0 } },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
-	name: { fontWeight: 500, overflowWrap: "anywhere" },
-	agentName: { color: color.agent, fontWeight: 500, overflowWrap: "anywhere" },
+	name: { fontWeight: weight.medium, overflowWrap: "anywhere" },
+	agentName: { color: color.agent, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	sub: { color: color.faint, fontSize: font.xs },
 	what: { minWidth: { default: 160, [narrow]: 0 }, overflowWrap: "anywhere" },
 	link: {

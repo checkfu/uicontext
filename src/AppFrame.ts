@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
@@ -65,24 +65,24 @@ export const frame = stylex.create({
 	// the sidebar's button and the trail, at the start of a page's header row on a phone
 	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(9rem, 50%)", flexShrink: 1 },
 	trailHide: { display: { default: "flex", [compact]: "none" } },
-	trailCurrent: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	trailCurrent: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
 	trailSep: { color: color.faint },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexShrink: 1, minWidth: 0 },
 	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
 		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [compact]: space.lg } },
-	title: { fontSize: font.xl, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.01em", margin: 0 },
+	title: { fontSize: font.xl, lineHeight: 1.2, fontWeight: weight.semibold, letterSpacing: "-0.01em", margin: 0 },
 	hint: { color: color.muted, fontSize: font.sm, margin: 0, lineHeight: 1.55 },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
 	tools: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md,
 		paddingBlock: space.sm, paddingInline: { default: space.xl, [compact]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 20, borderRadius: corner.pill, paddingInline: space.md,
-		fontSize: font.xs, fontWeight: 500, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.selected },
+		fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.selected },
 	// a segmented toggle: the chosen option is a lifted chip on a quiet track
 	segmented: { display: "inline-flex", alignItems: "center", gap: space.xxs, padding: 3, borderRadius: corner.control, backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	segment: { display: "inline-flex", alignItems: "center", gap: space.sm, height: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
-		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transitionProperty: "background-color, color, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1 },
 	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}` },
@@ -96,22 +96,22 @@ export const frame = stylex.create({
 
 const side = stylex.create({
 	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.xs,
-		fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: corner.control,
+		fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", color: color.fg, textDecoration: "none", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	brandName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag,
-		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: 600, boxShadow: elevation.card },
+		color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs, fontWeight: weight.semibold, boxShadow: elevation.card },
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
 	top: { display: "flex", flexDirection: "column", gap: space.xxs },
 	section: { display: "flex", flexDirection: "column", gap: space.xxs },
 	// the links fill the sidebar's height, so a group pinned to its end sits above the account
 	fill: { flexGrow: 1 },
 	end: { marginTop: "auto" },
-	label: { color: color.faint, fontSize: font.xs, fontWeight: 500, paddingInline: space.md, paddingBlock: space.xs },
+	label: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, paddingInline: space.md, borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		fontSize: font.sm, fontWeight: 500, textDecoration: "none",
+		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none",
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
@@ -122,9 +122,9 @@ const side = stylex.create({
 	footer: { display: "flex", alignItems: "center", gap: space.md, marginTop: "auto", paddingInline: space.md, paddingBlock: space.sm,
 		color: color.muted, fontSize: font.sm },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill,
-		backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
+		backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: weight.semibold },
 	who: { display: "grid", minWidth: 0, lineHeight: 1.3 },
-	whoName: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	whoName: { color: color.fg, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 

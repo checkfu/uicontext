@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { type Effort, effortName, type Mode, type ModelInfo, models } from "../domain/Workspace.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textOverflow: "ellipsis",
 		fieldSizing: "content",
 		cursor: "pointer",
@@ -31,7 +31,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
 	},
-	strong: { color: color.fg, fontWeight: 600 },
+	strong: { color: color.fg, fontWeight: weight.semibold },
 	mono: { fontFamily: font.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	caret: { position: "absolute", insetInlineEnd: 6, pointerEvents: "none", color: color.faint },
 	modes: { display: "inline-flex", alignItems: "center", gap: 2, padding: 2, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
@@ -44,7 +44,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

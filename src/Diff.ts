@@ -8,7 +8,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, hunks, words, DiffSide } from "./domain/Diff.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
@@ -110,12 +110,12 @@ const styles = stylex.create({
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 	},
 	plus: { color: color.success },
 	minus: { color: color.danger },
-	stale: { color: color.danger, fontSize: font.xs, fontWeight: 500 },
+	stale: { color: color.danger, fontSize: font.xs, fontWeight: weight.medium },
 	spacer: { flexGrow: 1 },
 	actions: { display: "inline-flex", gap: space.xs, marginInlineStart: "auto" },
 	body: { overflowX: "auto" },
@@ -177,7 +177,7 @@ const styles = stylex.create({
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 	},
-	decided: { fontFamily: font.sans, fontWeight: 500 },
+	decided: { fontFamily: font.sans, fontWeight: weight.medium },
 	accepted: { color: color.success },
 	rejected: { color: color.muted },
 	// quieter ink, not opacity, so dimmed lines still read at 4.5:1
@@ -203,7 +203,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: "inherit",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "color, background-color",
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: font.sans,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		verticalAlign: "top",
@@ -1178,7 +1178,7 @@ const fileStyles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	barTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	treeToggle: { display: { default: "none", [treeNarrow]: "inline-flex" } },
 	tree: {
 		position: { default: "sticky", [treeNarrow]: "static" },
@@ -1232,7 +1232,7 @@ const fileStyles = stylex.create({
 	},
 	fileOn: { backgroundColor: color.selected },
 	fileName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	status: { flexShrink: 0, width: 12, fontWeight: 600, textAlign: "center" },
+	status: { flexShrink: 0, width: 12, fontWeight: weight.semibold, textAlign: "center" },
 	statusAdded: { color: color.success },
 	statusRemoved: { color: color.danger },
 	statusModified: { color: color.warning },
@@ -1268,7 +1268,7 @@ const fileStyles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

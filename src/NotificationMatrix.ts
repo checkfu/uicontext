@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { Checkbox } from "./Checkbox.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { notificationMatrixLabels } from "./locale/en/notificationMatrix.ts"
 
@@ -91,7 +91,7 @@ const boxKey = (event: string, channel: string) => `${event}|${channel}`
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	note: { margin: 0, fontSize: font.xs, color: color.muted },
 	scroll: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	// every channel keeps its width, so its boxes stay a full tap wide; a narrow screen scrolls
@@ -103,7 +103,7 @@ const styles = stylex.create({
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,
 		backgroundColor: color.app,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 		textAlign: "center",
 		verticalAlign: "bottom",
@@ -112,10 +112,10 @@ const styles = stylex.create({
 	corner: { textAlign: "start", inlineSize: "10rem" },
 	channel: { display: "grid", justifyItems: "center", gap: space.xs },
 	unavailable: { color: color.muted },
-	reason: { maxInlineSize: "9rem", fontSize: font.xs, fontWeight: 400, color: color.muted, lineHeight: 1.35 },
+	reason: { maxInlineSize: "9rem", fontSize: font.xs, fontWeight: weight.regular, color: color.muted, lineHeight: 1.35 },
 	groupRow: { backgroundColor: color.app },
-	group: { paddingBlock: space.sm, paddingInline: space.md, fontSize: font.xs, fontWeight: 600, color: color.muted, textAlign: "start" },
-	event: { paddingBlock: space.sm, paddingInline: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, textAlign: "start", fontWeight: 400, color: color.fg },
+	group: { paddingBlock: space.sm, paddingInline: space.md, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textAlign: "start" },
+	event: { paddingBlock: space.sm, paddingInline: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, textAlign: "start", fontWeight: weight.regular, color: color.fg },
 	hint: { display: "block", fontSize: font.xs, color: color.muted },
 	cell: { borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, textAlign: "center" },
 	label: {
@@ -127,7 +127,7 @@ const styles = stylex.create({
 	},
 	box: { inlineSize: 16, blockSize: 16, margin: 0, accentColor: color.fg, cursor: "inherit" },
 	foot: { paddingBlock: space.sm, paddingInline: space.sm, backgroundColor: color.app, textAlign: "center" },
-	footLabel: { paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: 500, color: color.muted, backgroundColor: color.app },
+	footLabel: { paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.app },
 	cadence: { inlineSize: "auto", maxInlineSize: "100%" },
 	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

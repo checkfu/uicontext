@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
 // HoverCard: a preview of what a link leads to, shown while the pointer rests on it or keyboard focus
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	},
 	link: {
 		color: "inherit",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecorationLine: "underline",
 		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([data-popup-open])": color.fg },
 		textDecorationThickness: 1,

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, motion, space } from "../tokens.stylex.ts"
+import { color, font, motion, space, weight } from "../tokens.stylex.ts"
 import { chart } from "./chart.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -50,9 +50,9 @@ const styles = stylex.create({
 	target: { stroke: color.fg, strokeWidth: 2, strokeLinecap: "round" },
 	ends: { fill: color.muted, fontSize: 5.5, fontFamily: font.sans, fontVariantNumeric: "tabular-nums" },
 	reading: { display: "grid", justifyItems: "center", gap: 2 },
-	number: { fill: color.fg, fontSize: 13, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", fontFamily: font.sans },
+	number: { fill: color.fg, fontSize: 13, fontWeight: weight.semibold, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", fontFamily: font.sans },
 	label: { fontSize: font.sm, color: color.muted, textAlign: "center" },
-	verdict: { fontSize: font.xs, fontWeight: 600 },
+	verdict: { fontSize: font.xs, fontWeight: weight.semibold },
 	goodText: { color: color.success },
 	warningText: { color: color.warning },
 	dangerText: { color: color.danger },

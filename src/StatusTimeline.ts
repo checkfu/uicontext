@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // StatusTimeline: the steps something goes through, top to bottom, each with when it happened: an
 // order from placed to delivered, a deploy from build to live, an incident's updates on a status
@@ -90,8 +90,8 @@ const styles = stylex.create({
 	mark: { inlineSize: 10, blockSize: 10 },
 	body: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingBlockStart: 1 },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.md, rowGap: space.xxs },
-	title: { margin: 0, fontSize: font.base, fontWeight: 500, lineHeight: 1.35, color: color.fg },
-	titleUpcoming: { color: color.muted, fontWeight: 400 },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.medium, lineHeight: 1.35, color: color.fg },
+	titleUpcoming: { color: color.muted, fontWeight: weight.regular },
 	titleFailed: { color: color.danger },
 	time: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },

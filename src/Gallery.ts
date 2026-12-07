@@ -8,7 +8,7 @@ import { GalleryEvents, GalleryLogic, GalleryMessage, type GalleryModel, Gallery
 import { galleryVars } from "./gallery.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { formatValue, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -176,7 +176,7 @@ const styles = stylex.create({
 	// a card without an image: its initial on a soft tint, so a row of cards still lines up
 	initial: {
 		fontSize: 28,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.faint,
 		letterSpacing: "-0.02em",
 		userSelect: "none",
@@ -195,7 +195,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		fontFamily: "inherit",
 		marginInline: space.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontSize: font.base,
 		lineHeight: 1.35,
 		letterSpacing: "-0.01em",
@@ -206,7 +206,7 @@ const styles = stylex.create({
 		// the title's hit area covers the whole card, so a press anywhere opens the record
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.card },
 	},
-	prefix: { color: color.faint, fontWeight: 500, marginInlineEnd: space.xs, fontVariantNumeric: "tabular-nums" },
+	prefix: { color: color.faint, fontWeight: weight.medium, marginInlineEnd: space.xs, fontVariantNumeric: "tabular-nums" },
 	field: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, marginInline: space.xs, fontSize: font.sm },
 	fieldLabel: { fontSize: font.xs, color: color.muted },
 	fieldValue: { display: "flex", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -237,7 +237,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

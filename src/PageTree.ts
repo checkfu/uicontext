@@ -8,7 +8,7 @@ import { ancestorsOf, childrenIndex, descendantsOf, dropMove, dropPlace, movePag
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -342,7 +342,7 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -385,7 +385,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	current: { color: color.fg, fontWeight: weight.medium, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	// where a drop lands: a line before or after the row (from its indent), or the row itself for inside
 	dropBefore: { boxShadow: `inset 0 2px 0 0 ${color.info}` },
 	dropAfter: { boxShadow: `inset 0 -2px 0 0 ${color.info}` },

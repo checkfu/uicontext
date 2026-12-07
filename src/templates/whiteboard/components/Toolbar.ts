@@ -4,7 +4,7 @@ import type { CanvasTool } from "../../../canvas/Viewport.ts"
 import { formatKeys, spokenKeys } from "../../../Kbd.ts"
 import { Menu } from "../../../Menu.ts"
 import { type Style, sx } from "../../../Sx.ts"
-import { font, space } from "../../../tokens.stylex.ts"
+import { font, space, weight } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { Icon, type IconName } from "./icons.ts"
 
@@ -50,7 +50,7 @@ const phoneTools: ReadonlySet<CanvasTool> = new Set(["select", "pen", "sticky", 
 
 const styles = stylex.create({
 	bar: { maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" },
-	assistant: { display: "inline-flex", alignItems: "center", gap: space.xs, width: "auto", paddingInline: space.sm, fontSize: font.sm, fontWeight: 500 },
+	assistant: { display: "inline-flex", alignItems: "center", gap: space.xs, width: "auto", paddingInline: space.sm, fontSize: font.sm, fontWeight: weight.medium },
 	more: { flexShrink: 0 },
 })
 

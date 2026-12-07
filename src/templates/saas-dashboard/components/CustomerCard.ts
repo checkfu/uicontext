@@ -14,7 +14,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, activityIcon as kindIcon, statusLabel, statusTone } from "../domain/Dashboard.ts"
@@ -60,14 +60,14 @@ const styles = stylex.create({
 	column: { display: "grid", gap: space.xl, alignContent: "start", minWidth: 0 },
 	head: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
 	who: { display: "grid", gap: 2, minWidth: 0 },
-	name: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	domain: { margin: 0, color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	badges: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
 	up: { color: color.success },
 	down: { color: color.danger },
 	health: { maxInlineSize: 200 },
 	section: { display: "grid", gap: space.md, minWidth: 0 },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	list: { display: "grid", gap: 0, margin: 0, padding: 0, listStyle: "none" },
 	event: { display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: space.md, paddingBlock: space.sm, alignItems: "start" },
 	eventIcon: { display: "grid", placeItems: "center", width: 24, height: 24, borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted },

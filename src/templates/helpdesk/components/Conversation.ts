@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Prose } from "../../../Prose.ts"
 import { type ConversationMessage, ConversationViewWithBodies } from "../../../Conversation.ts"
 import { sx } from "../../../Sx.ts"
-import { choice, color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { choice, color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { channelLabels, type Post } from "../domain/Helpdesk.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		borderColor: `color-mix(in srgb, ${choice.yellow} 38%, transparent)`,
 		backgroundColor: `color-mix(in srgb, ${choice.yellow} 10%, ${color.panel})`,
 	},
-	noteLabel: { display: "inline-flex", alignItems: "center", gap: space.xs, color: choice.yellow, fontSize: font.xs, fontWeight: 600 },
+	noteLabel: { display: "inline-flex", alignItems: "center", gap: space.xs, color: choice.yellow, fontSize: font.xs, fontWeight: weight.semibold },
 	reply: { borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: `color-mix(in srgb, ${color.info} 55%, transparent)`, paddingInlineStart: space.md },
 	sending: { opacity: 0.55 },
 })

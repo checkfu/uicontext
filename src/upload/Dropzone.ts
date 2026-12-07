@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
@@ -146,7 +146,7 @@ const styles = stylex.create({
 	badgeSmall: { width: 32, height: 32 },
 	badgeOver: { transform: `translateY(calc(-1 * ${motion.shift}))`, color: color.fg },
 	text: { display: "grid", gap: space.xxs, minWidth: 0, pointerEvents: "none" },
-	prompt: { margin: 0, fontSize: font.base, fontWeight: 500, lineHeight: 1.4, overflowWrap: "anywhere", textWrap: "balance" },
+	prompt: { margin: 0, fontSize: font.base, fontWeight: weight.medium, lineHeight: 1.4, overflowWrap: "anywhere", textWrap: "balance" },
 	choose: { textDecoration: "underline", textDecorationColor: color.controlLine, textUnderlineOffset: 3 },
 	// "drop" means nothing on a phone, so a touch screen offers the picker alone
 	pointerOnly: { display: { default: "inline", "@media (pointer: coarse)": "none" } },
@@ -188,7 +188,7 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		boxShadow: elevation.menu,
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		overflowWrap: "anywhere",
 		transform: { default: "none", "@starting-style": `translateY(${motion.shift}) scale(0.98)` },
 		transitionProperty: "transform",

@@ -6,7 +6,7 @@ import { Can } from "./domain/Permission.ts"
 import { DatabaseLayout, DatabaseView } from "./domain/Database.ts"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -129,7 +129,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.lg,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -147,7 +147,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.lg,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		outline: { default: "none", ":focus": `2px solid ${color.focusRing}` },
 	},
@@ -175,7 +175,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
@@ -200,7 +200,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

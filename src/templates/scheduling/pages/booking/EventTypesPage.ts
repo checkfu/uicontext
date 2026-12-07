@@ -15,7 +15,7 @@ import { eventTints } from "../../../../schedule/TimeGrid.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { choice, color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { choice, color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { SwatchPicker } from "../../../../SwatchPicker.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -79,7 +79,7 @@ const EventTypesAgent = Agent.contract({
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignContent: "start" },
-	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: space.md },
 	card: {
 		display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
@@ -89,7 +89,7 @@ const styles = stylex.create({
 	cardQuiet: { backgroundColor: color.panel, borderBlockStartColor: color.line, borderBlockEndColor: color.line, borderInlineEndColor: color.line },
 	off: { opacity: 0.7 },
 	cardHead: { display: "flex", alignItems: "start", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted },
 	link: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },

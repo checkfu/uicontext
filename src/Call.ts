@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { type Style, sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
 import { callLabels } from "./locale/en/call.ts"
 import { CallParticipant } from "./Channel.core.ts"
@@ -148,7 +148,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: corner.tag,
 	},
-	titleName: { fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	titleName: { fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	faces: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	face: { position: "relative", display: "grid", borderRadius: corner.pill, transitionProperty: "box-shadow", transitionDuration: motion.base },
@@ -203,7 +203,7 @@ const styles = stylex.create({
 	},
 	// on a narrow stage the count and who's speaking drop below the name rather than squeeze it to "#desig…"
 	stageHead: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, minWidth: 0 },
-	stageTitle: { margin: 0, minWidth: 0, maxWidth: "100%", fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	stageTitle: { margin: 0, minWidth: 0, maxWidth: "100%", fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	stageMeta: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	tiles: {
 		display: "grid",
@@ -244,7 +244,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.app} 72%, transparent)`,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",

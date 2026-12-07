@@ -9,7 +9,7 @@ import { Button } from "../../../Button.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke, weight } from "../../../tokens.stylex.ts"
 import {
 	ChannelListDoc, formatDue, groupByStatus, isOverdue, type ListItem, ListItem as ListItemSchema, ListPriority, ListStatus, ListView,
 	priorities, priorityLabel, statuses, statusLabel,
@@ -94,7 +94,7 @@ const styles = stylex.create({
 	column: { boxSizing: "border-box", paddingBlock: { default: space.xl, [narrow]: space.lg }, paddingInline: { default: space.xl, [narrow]: space.lg } },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, marginBlockEnd: space.lg },
 	titles: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	count: { flexShrink: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the table: a real table on a wide frame, stacked cards on a narrow one
 	table: { inlineSize: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: font.sm, display: { default: "table", [narrow]: "block" } },
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.md,
 		textAlign: "start",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		whiteSpace: "nowrap",
 		borderBottomWidth: stroke.hairline,
@@ -149,7 +149,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		textAlign: "start",
 		overflowWrap: "anywhere",
 		cursor: "text",
@@ -182,7 +182,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		fontFamily: "inherit",
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		whiteSpace: "nowrap",
 		textAlign: "center",
 	},
@@ -202,7 +202,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		transform: "none",
 	},
-	overdue: { color: color.danger, fontWeight: 600 },
+	overdue: { color: color.danger, fontWeight: weight.semibold },
 	remove: {
 		...pressable,
 		display: "inline-grid",
@@ -220,8 +220,8 @@ const styles = stylex.create({
 	// the board: a column per status, scrolling sideways on a narrow frame
 	board: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(240px, 1fr)", gap: space.md, overflowX: "auto", paddingBlockEnd: space.sm },
 	lane: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.sm, borderRadius: corner.card, minWidth: 0 },
-	laneHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.sm, fontWeight: 650 },
-	laneCount: { fontWeight: 500, fontVariantNumeric: "tabular-nums", opacity: 0.8 },
+	laneHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.sm, fontWeight: `calc(${weight.semibold} + 50)` },
+	laneCount: { fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", opacity: 0.8 },
 	card: {
 		display: "grid",
 		gap: space.sm,
@@ -232,7 +232,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		fontSize: font.sm,
 	},
-	cardTitle: { margin: 0, fontWeight: 600, overflowWrap: "anywhere" },
+	cardTitle: { margin: 0, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	cardMeta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	cardOwner: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	laneAdd: {
@@ -248,7 +248,7 @@ const styles = stylex.create({
 		color: "inherit",
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 })
 

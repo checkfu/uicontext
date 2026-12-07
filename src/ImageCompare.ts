@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { imageCompareLabels } from "./locale/en/imageCompare.ts"
 
@@ -111,7 +111,7 @@ const HearDrag = Mount.makeStream("ImageCompare.HearDrag", {}, (node: HTMLElemen
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, margin: 0, minInlineSize: 0 },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-	caption: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	caption: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	stage: {
 		position: "relative",
 		overflow: "hidden",
@@ -161,7 +161,7 @@ const styles = stylex.create({
 		backgroundColor: "rgb(0 0 0 / 0.6)",
 		color: "#fff",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		pointerEvents: "none",
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,

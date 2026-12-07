@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 
 // SwatchPicker: pick one color from a few: a label's color, a calendar's, a sticky note's, a
@@ -33,7 +33,7 @@ const ringOf = (fill: string) => `0 0 0 2px ${color.panel}, 0 0 0 4px ${fill}`
 
 const styles = stylex.create({
 	group: { margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
-	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	legendHidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	row: { display: "flex", flexWrap: "wrap" },
 	swatch: {

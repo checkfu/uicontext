@@ -8,7 +8,7 @@ import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
 import { Thinking } from "../../../Stream.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
@@ -28,7 +28,7 @@ const styles = stylex.create({
 		width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingTop: space.xl, paddingBottom: space.lg, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	item: { display: "flex", flexDirection: "column", minWidth: 0 },
-	speaker: { display: "flex", alignItems: "center", gap: space.sm, marginBottom: space.xs, color: color.muted, fontSize: font.xs, fontWeight: 600, textDecoration: "none" },
+	speaker: { display: "flex", alignItems: "center", gap: space.sm, marginBottom: space.xs, color: color.muted, fontSize: font.xs, fontWeight: weight.semibold, textDecoration: "none" },
 	speakerName: { color: color.fg },
 	// stretched, so a bubble's 75% is of the thread, not of a box that shrank to the bubble
 	stack: { display: "flex", flexDirection: "column", alignItems: "flex-start", alignSelf: "stretch", gap: space.sm },

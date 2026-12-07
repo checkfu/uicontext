@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { type Action, type Brand, BrandLink } from "./Section.ts"
 
@@ -65,7 +65,7 @@ const styles = stylex.create({
 		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (min-width: 768px)": "repeat(4, minmax(0, 1fr))" },
 	},
 	column: { display: "grid", gap: space.sm, alignContent: "start", minInlineSize: 0 },
-	columnTitle: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 600 },
+	columnTitle: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.semibold },
 	columnLinks: { display: "grid", gap: 0, margin: 0, padding: 0, listStyle: "none" },
 	bottom: {
 		display: "flex",

@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { QueryView } from "../../../../QueryView.ts"
 import { Search } from "../../../../Search.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../../../tokens.stylex.ts"
 import { Conversation, kitCitation, Person } from "../../domain/Chat.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
@@ -28,7 +28,7 @@ const SearchPageMessage = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	page: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
-	head: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	head: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 })
 
 export const SearchPageNoDeps = Html.component({

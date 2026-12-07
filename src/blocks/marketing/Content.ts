@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The pages that change every week: the changelog and the blog's index. (The article itself is
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		color: color.fg,
 	},
 	entryBody: { display: "grid", gap: space.lg, minInlineSize: 0, maxInlineSize: "44rem" },
-	entryTitle: { margin: 0, fontSize: "clamp(1.25rem, 1.1rem + 0.6cqi, 1.5rem)", lineHeight: 1.25, fontWeight: 650, letterSpacing: "-0.02em" },
+	entryTitle: { margin: 0, fontSize: "clamp(1.25rem, 1.1rem + 0.6cqi, 1.5rem)", lineHeight: 1.25, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
 	anchor: {
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
@@ -99,7 +99,7 @@ const styles = stylex.create({
 	text: { margin: 0, fontSize: font.lg, lineHeight: 1.6, color: color.muted, maxInlineSize: "65ch" },
 	changes: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.base, lineHeight: 1.55 },
 	change: { display: "grid", gridTemplateColumns: "5.5rem minmax(0, 1fr)", gap: space.md, alignItems: "baseline" },
-	kind: { fontSize: font.xs, fontWeight: 600, letterSpacing: "0.02em" },
+	kind: { fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.02em" },
 	added: { color: color.success },
 	improved: { color: color.info },
 	fixed: { color: color.warning },
@@ -132,8 +132,8 @@ const styles = stylex.create({
 		padding: { default: space.xxl, "@container (min-width: 1024px)": 40 },
 		backgroundColor: { default: color.app, ":has(a:hover)": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
 	},
-	category: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
-	postTitle: { margin: 0, fontSize: "1.0625rem", lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.015em", textWrap: "balance" },
+	category: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
+	postTitle: { margin: 0, fontSize: "1.0625rem", lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
 	leadTitle: { fontSize: "clamp(1.5rem, 1.2rem + 1.4cqi, 2.25rem)", lineHeight: 1.15, letterSpacing: "-0.025em", maxInlineSize: "24ch" },
 	// the title's link covers the whole card, so the card is one target and one tab stop
 	postLink: {
@@ -146,7 +146,7 @@ const styles = stylex.create({
 	leadExcerpt: { fontSize: font.lg, maxInlineSize: "60ch" },
 	byline: { display: "flex", alignItems: "center", gap: space.md, marginBlockStart: space.md, fontSize: font.sm, color: color.muted, minInlineSize: 0 },
 	bylineText: { display: "grid", minInlineSize: 0, lineHeight: 1.4 },
-	bylineName: { color: color.fg, fontWeight: 500, overflowWrap: "anywhere" },
+	bylineName: { color: color.fg, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	sep: { color: color.faint },
 	nowrap: { whiteSpace: "nowrap" },
 })

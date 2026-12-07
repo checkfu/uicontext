@@ -8,7 +8,7 @@ import { Menu } from "../Menu.ts"
 import { isTypingTarget } from "../PageKeys.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import {
 	boxToScreen, Camera, centerOn, fitBounds, fitWidth, gridSpacing, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds,
@@ -1245,7 +1245,7 @@ const styles = stylex.create({
 	},
 	labelSelected: { color: { default: canvasColor.selection, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.selection } } },
 	labelComponent: { color: { default: canvasColor.component, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.component } } },
-	labelAgent: { color: { default: canvasColor.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.agent } }, fontWeight: 500 },
+	labelAgent: { color: { default: canvasColor.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.agent } }, fontWeight: weight.medium },
 	generating: {
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",
@@ -1283,7 +1283,7 @@ const styles = stylex.create({
 		paddingBlock: 2,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: "16px",
 		whiteSpace: "nowrap",
 		color: "#fff",
@@ -1311,7 +1311,7 @@ const styles = stylex.create({
 		color: "#fff",
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		boxShadow: elevation.raised,
 		cursor: "pointer",
 		pointerEvents: "auto",

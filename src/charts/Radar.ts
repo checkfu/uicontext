@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, corner, font, motion, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "../tokens.stylex.ts"
 import { chart, series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
@@ -86,7 +86,7 @@ const styles = stylex.create({
 	spoke: { stroke: chart.grid, strokeWidth: 1 },
 	spokeOn: { stroke: color.muted },
 	axisLabel: { fill: color.muted, fontSize: 19, fontFamily: font.sans },
-	axisLabelOn: { fill: color.fg, fontWeight: 600 },
+	axisLabelOn: { fill: color.fg, fontWeight: weight.semibold },
 	shape: {
 		fill: seriesVar.color,
 		fillOpacity: 0.14,
@@ -100,12 +100,12 @@ const styles = stylex.create({
 	dot: { fill: seriesVar.color, stroke: color.panel, strokeWidth: 2 },
 	hit: { fill: "transparent", cursor: "default" },
 	detail: { display: "grid", gap: space.sm, flexBasis: "12rem", flexGrow: 1, minInlineSize: 0 },
-	detailTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, minBlockSize: "1.4em" },
+	detailTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, minBlockSize: "1.4em" },
 	rows: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", columnGap: space.sm, rowGap: space.xs, alignItems: "center", margin: 0, padding: 0, listStyle: "none", fontSize: font.sm },
 	row: { display: "contents" },
 	key: { inlineSize: 10, blockSize: 10, borderRadius: corner.pill, backgroundColor: seriesVar.color },
 	name: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	value: { fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "end", color: color.fg },
+	value: { fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", textAlign: "end", color: color.fg },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 })

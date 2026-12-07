@@ -18,7 +18,7 @@ import { Sheet } from "../../../../Sheet.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { ConnectionsTag, findStep, type HistoryEntry, needsLook, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
@@ -148,7 +148,7 @@ const styles = stylex.create({
 	chipX: { display: "grid", placeItems: "center", flexShrink: 0, width: `calc(${density.control} - 8px)`, height: `calc(${density.control} - 8px)`, padding: 0, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "transparent",
 		color: color.muted, cursor: "pointer", fontSize: font.base,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` } },
-	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: `calc(${density.control} - 4px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	count: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
@@ -162,7 +162,7 @@ const styles = stylex.create({
 	// on a narrow page the list and the open run take turns
 	away: { display: { default: "grid", [stacked]: "none" } },
 	back: { display: { default: "none", [stacked]: "inline" } },
-	link: { color: color.fg, fontWeight: 500, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+	link: { color: color.fg, fontWeight: weight.medium, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	none: { margin: 0, color: color.muted, fontSize: font.sm },
 	autoreplay: { display: "flex", alignItems: "center", gap: space.sm },
 	usage: { width: "100%", maxWidth: 880, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },

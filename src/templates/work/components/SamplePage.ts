@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { choice, color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { Page } from "../domain/Work.ts"
 
 // The sample sites the agent's browser shows: a shared folder, a vendor's pricing page, a team
@@ -13,7 +13,7 @@ const narrow = "@container (max-width: 520px)"
 const styles = stylex.create({
 	site: { containerType: "inline-size", display: "flex", flexDirection: "column", minHeight: "100%", backgroundColor: color.panel, color: color.fg, fontSize: font.sm },
 	// a site keeps its colour in both themes; its text takes the panel's, which contrasts with either
-	bar: { display: "flex", alignItems: "center", gap: space.lg, minHeight: `calc(${density.header} - 8px)`, paddingInline: space.lg, color: color.panel, fontWeight: 600 },
+	bar: { display: "flex", alignItems: "center", gap: space.lg, minHeight: `calc(${density.header} - 8px)`, paddingInline: space.lg, color: color.panel, fontWeight: weight.semibold },
 	gray: { backgroundColor: choice.gray },
 	red: { backgroundColor: choice.red },
 	orange: { backgroundColor: choice.orange },
@@ -24,25 +24,25 @@ const styles = stylex.create({
 	purple: { backgroundColor: choice.purple },
 	fake: { flexGrow: 1, maxWidth: 240, height: 26, borderRadius: corner.control, backgroundColor: "rgb(255 255 255 / 0.2)" },
 	body: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.xl, minWidth: 0 },
-	h1: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25 },
+	h1: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: 1.25 },
 	muted: { color: color.muted },
 	table: { width: "100%", borderCollapse: "collapse" },
-	th: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", color: color.faint, fontSize: font.xs, fontWeight: 500, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	th: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", color: color.faint, fontSize: font.xs, fontWeight: weight.medium, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	td: { paddingBlock: space.md, paddingInline: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "table-cell", [narrow]: "none" } },
 	open: { backgroundColor: `color-mix(in srgb, ${choice.blue} 10%, transparent)`, boxShadow: `inset 3px 0 0 ${choice.blue}` },
 	hero: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlock: 28, paddingInline: space.xl, color: color.panel },
-	heroTitle: { margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.15 },
+	heroTitle: { margin: 0, fontSize: 26, fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: 1.15 },
 	plans: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" }, gap: space.md, padding: space.xl },
 	plan: { position: "relative", display: "flex", flexDirection: "column", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	popular: { borderColor: color.fg, borderWidth: 2 },
-	badge: { position: "absolute", top: -10, insetInlineEnd: space.md, paddingInline: space.md, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600, lineHeight: "20px" },
-	price: { fontSize: 24, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	badge: { position: "absolute", top: -10, insetInlineEnd: space.md, paddingInline: space.md, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: weight.semibold, lineHeight: "20px" },
+	price: { fontSize: 24, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	features: { margin: 0, paddingInlineStart: space.xl, color: color.muted, lineHeight: 1.6 },
 	messages: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	message: { display: "flex", gap: space.md, paddingBlock: space.md, paddingInline: space.xl },
 	lit: { backgroundColor: `color-mix(in srgb, ${choice.yellow} 16%, transparent)`, boxShadow: `inset 3px 0 0 ${choice.yellow}` },
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 32, height: 32, borderRadius: corner.control, backgroundColor: color.selected, fontWeight: 600, fontSize: font.xs },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 32, height: 32, borderRadius: corner.control, backgroundColor: color.selected, fontWeight: weight.semibold, fontSize: font.xs },
 	who: { display: "flex", gap: space.sm, alignItems: "baseline" },
 	text: { margin: 0, lineHeight: 1.5 },
 	row: { display: "flex", justifyContent: "space-between", gap: space.lg, paddingBlock: space.md, paddingInline: space.md, marginInline: `calc(-1 * ${space.md})`,

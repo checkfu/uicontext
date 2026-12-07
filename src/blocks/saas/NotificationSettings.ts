@@ -6,7 +6,7 @@ import { Checkbox } from "../../Checkbox.ts"
 import { FormField, Select } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -74,7 +74,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInline: { default: 0, [wide]: space.md },
 		textAlign: { default: "start", [wide]: "center" },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		width: { default: "auto", [wide]: 96 },
 		verticalAlign: "bottom",
@@ -92,7 +92,7 @@ const styles = stylex.create({
 		paddingBottom: space.sm,
 		textAlign: "start",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.04em",
 		textTransform: "uppercase",
 		color: color.muted,
@@ -103,14 +103,14 @@ const styles = stylex.create({
 	rowHead: {
 		flexBasis: "100%",
 		textAlign: "start",
-		fontWeight: 400,
+		fontWeight: weight.regular,
 		paddingBlock: space.md,
 		paddingInlineEnd: space.md,
 		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	label: { display: "block", fontWeight: 500, color: color.fg, fontSize: font.base },
+	label: { display: "block", fontWeight: weight.medium, color: color.fg, fontSize: font.base },
 	description: { display: "block", color: color.muted, marginTop: 2, lineHeight: 1.45 },
 	reason: { display: "block", color: color.muted, marginTop: space.xs, fontStyle: "italic" },
 	cell: {

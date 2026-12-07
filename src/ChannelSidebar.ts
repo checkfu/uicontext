@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -177,7 +177,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
@@ -200,7 +200,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -233,7 +233,7 @@ const styles = stylex.create({
 		outlineOffset: -2,
 		WebkitTapHighlightColor: "transparent",
 	},
-	rowUnread: { color: color.fg, fontWeight: 650 },
+	rowUnread: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)` },
 	rowMuted: { color: color.faint },
 	rowCurrent: {
 		color: color.fg,
@@ -273,14 +273,14 @@ const styles = stylex.create({
 		backgroundColor: color.danger,
 		color: color.panel,
 		fontSize: 11,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		lineHeight: "18px",
 		textAlign: "center",
 		fontVariantNumeric: "tabular-nums",
 	},
 	glyph: { flexShrink: 0, color: color.faint },
 	// a call going on: a headphones glyph and the count, in the color of something live
-	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)`, color: color.success, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)`, color: color.success, fontSize: 11, fontWeight: weight.bold, fontVariantNumeric: "tabular-nums" },
 	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 })

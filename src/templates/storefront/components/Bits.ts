@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { localeOf } from "../../../Locale.ts"
 import { money, swatch } from "../domain/Shop.ts"
 
@@ -13,7 +13,7 @@ const styles = stylex.create({
 	plainLink: { textDecoration: "none" },
 	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	price: { display: "inline-flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	now: { color: color.fg, fontWeight: 500 },
+	now: { color: color.fg, fontWeight: weight.medium },
 	sale: { color: color.danger },
 	was: { color: color.faint, textDecorationLine: "line-through", fontSize: "0.9em" },
 	dot: {

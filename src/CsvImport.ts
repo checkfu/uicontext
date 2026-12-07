@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -211,8 +211,8 @@ const ReadText = Command.make("CsvImport.ReadText", { args: { file: Schema.insta
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
-	file: { margin: 0, fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minInlineSize: 0 },
-	meta: { fontWeight: 400, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	file: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minInlineSize: 0 },
+	meta: { fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	link: {
 		minBlockSize: density.control,
 		paddingInline: space.sm,
@@ -222,11 +222,11 @@ const styles = stylex.create({
 		color: color.accent,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	sectionTitle: { margin: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: 600 },
+	sectionTitle: { margin: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: weight.semibold },
 	mapList: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	mapRow: {
 		display: "grid",
@@ -240,13 +240,13 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	fieldName: { fontSize: font.sm, fontWeight: 500 },
+	fieldName: { fontSize: font.sm, fontWeight: weight.medium },
 	required: { marginInlineStart: 2, color: color.danger },
 	sample: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minInlineSize: 0 },
 	sampleBad: { color: color.danger },
 	tableWrap: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.xs },
-	th: { paddingBlock: space.xs, paddingInline: space.sm, textAlign: "start", fontWeight: 600, color: color.muted, backgroundColor: color.app, whiteSpace: "nowrap" },
+	th: { paddingBlock: space.xs, paddingInline: space.sm, textAlign: "start", fontWeight: weight.semibold, color: color.muted, backgroundColor: color.app, whiteSpace: "nowrap" },
 	td: { paddingBlock: space.xs, paddingInline: space.sm, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, whiteSpace: "nowrap", maxInlineSize: "16rem", overflow: "hidden", textOverflow: "ellipsis" },
 	line: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	bad: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)` },
@@ -262,7 +262,7 @@ const styles = stylex.create({
 		color: color.accentFg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: { default: "pointer", ":is([aria-disabled=true])": "not-allowed" },
 		opacity: { default: 1, ":is([aria-disabled=true])": 0.5 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -273,7 +273,7 @@ const styles = stylex.create({
 	},
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	done: { display: "grid", justifyItems: "start", gap: space.sm, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
-	doneTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	doneTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 })
 
 const CsvImportModel = Schema.Struct({

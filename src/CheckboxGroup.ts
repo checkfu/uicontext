@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Checkbox } from "./Checkbox.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
-import { color, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { checkboxGroupLabels } from "./locale/en/checkboxGroup.ts"
 
@@ -29,7 +29,7 @@ export interface CheckboxChoice {
 
 const styles = stylex.create({
 	fieldset: { display: "grid", gap: space.sm, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
-	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	description: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, color: color.muted },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	columns: { gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" }, columnGap: space.xl },
@@ -50,10 +50,10 @@ const styles = stylex.create({
 	box: { marginBlockStart: 2 },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	label: { fontSize: font.base, lineHeight: 1.4, color: { default: color.fg, ":is([data-disabled] *)": color.muted } },
-	allLabel: { fontWeight: 500 },
+	allLabel: { fontWeight: weight.medium },
 	hint: { fontSize: font.sm, lineHeight: 1.4, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
-	count: { fontWeight: 400, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	count: { fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 
 export interface CheckboxGroupOptions<M> {

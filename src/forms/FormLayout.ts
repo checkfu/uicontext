@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -44,7 +44,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 	},
 	sectionHead: { display: "grid", gap: space.xs, alignContent: "start", minInlineSize: 0 },
-	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.005em", color: color.fg },
+	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.005em", color: color.fg },
 	sectionText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, maxInlineSize: "65ch" },
 	sectionBody: { display: "grid", gap: space.xl, minInlineSize: 0 },
 	// two fields to a row once there's room for both; one when there isn't
@@ -81,7 +81,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	summaryTitle: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	summaryTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	summaryText: { margin: 0, fontSize: font.sm, color: color.fg },
 	summaryList: { display: "grid", gap: space.xs, margin: 0, paddingInlineStart: space.xl },
 	summaryItem: { fontSize: font.sm, color: color.danger, "::marker": { color: color.danger } },
@@ -98,7 +98,7 @@ const styles = stylex.create({
 		display: { default: "inline", "@media (pointer: coarse)": "inline-block" },
 		paddingBlock: { default: 0, "@media (pointer: coarse)": space.sm },
 	},
-	summaryLabel: { fontWeight: 600 },
+	summaryLabel: { fontWeight: weight.semibold },
 
 	bar: {
 		position: "sticky",

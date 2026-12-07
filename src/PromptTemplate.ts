@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { promptTemplateLabels } from "./locale/en/promptTemplate.ts"
 
@@ -119,7 +119,7 @@ const values = stylex.create({ minHeight: (height: string) => ({ minBlockSize: h
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	count: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	field: { display: "grid", gap: space.sm },
 	// the highlighted copy and the textarea sit in one cell: the copy sets the height, so the field grows
@@ -178,8 +178,8 @@ const styles = stylex.create({
 	token: { borderRadius: `calc(${corner.tag} / 2)`, backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`, color: color.accent, boxShadow: `0 0 0 1px color-mix(in srgb, ${color.accent} 22%, transparent)` },
 	tokenUnknown: { backgroundColor: `color-mix(in srgb, ${color.warning} 18%, transparent)`, color: color.fg, boxShadow: `0 0 0 1px ${color.warning}`, textDecorationLine: "underline", textDecorationStyle: "wavy", textDecorationColor: color.warning },
 	warn: { margin: 0, fontSize: font.sm, color: color.fg },
-	warnMark: { color: color.warning, fontWeight: 600 },
-	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	warnMark: { color: color.warning, fontWeight: weight.semibold },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	vars: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	varRow: {
 		display: "grid",
@@ -218,7 +218,7 @@ const styles = stylex.create({
 	plus: { color: color.muted },
 	uses: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	unused: { fontStyle: "italic" },
-	unknownTag: { fontSize: font.xs, fontWeight: 500, color: color.fg, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.warning} 22%, transparent)` },
+	unknownTag: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.warning} 22%, transparent)` },
 	description: { margin: 0, fontSize: font.xs, color: color.muted },
 	sample: { minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	preview: {

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../../Button.ts"
 import { Dialog } from "../../../Dialog.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../../tokens.stylex.ts"
 import { firstInStock, variantFor } from "../domain/Shop.ts"
 import { CartEdit, Product } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
@@ -38,7 +38,7 @@ const styles = stylex.create({
 	media: { aspectRatio: "4 / 5", borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised, maxBlockSize: { default: null, [narrow]: "38dvh" }, justifySelf: { default: "stretch", [narrow]: "center" } },
 	info: { display: "grid", gap: space.xl, alignContent: "start", minInlineSize: 0 },
 	head: { display: "grid", gap: space.sm },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere", paddingInlineEnd: space.xxl },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere", paddingInlineEnd: space.xxl },
 	price: { fontSize: font.lg },
 	actions: { display: "flex", gap: space.md, alignItems: "center", flexWrap: "wrap" },
 	add: { flexGrow: 1, justifyContent: "center", minInlineSize: "10rem" },

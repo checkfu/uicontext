@@ -15,7 +15,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
@@ -64,7 +64,7 @@ const styles = stylex.create({
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		borderRadius: corner.card, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.xs, color: color.faint },
 	up: { color: color.success },
 	down: { color: color.danger },

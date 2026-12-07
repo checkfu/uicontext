@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Menu, type MenuEntry, type MenuSubmenu } from "./Menu.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -125,7 +125,7 @@ const styles = stylex.create({
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, width: 32, height: 32, borderRadius: corner.control, backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted },
 	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
-	name: { fontSize: font.sm, fontWeight: 500, fontFamily: font.mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontSize: font.sm, fontWeight: weight.medium, fontFamily: font.mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
 	plugin: { color: color.faint, fontSize: font.xs },
 })

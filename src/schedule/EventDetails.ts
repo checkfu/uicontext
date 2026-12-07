@@ -12,7 +12,7 @@ import { FormField, Input, Select, Textarea } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchoredTo, followAnchor, withAttr } from "../Anchor.ts"
@@ -79,7 +79,7 @@ const pop = stylex.create({
 	},
 	head: { display: "flex", alignItems: "start", gap: space.md, paddingBlock: space.lg, paddingInline: space.lg, paddingBlockEnd: space.sm },
 	swatch: { flexShrink: 0, inlineSize: 12, blockSize: 12, marginBlockStart: 5, borderRadius: corner.tag },
-	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	close: { flexShrink: 0, marginBlockStart: -4, marginInlineEnd: -6 },
 	body: { display: "grid", gap: space.md, paddingInline: space.lg, paddingBlockEnd: space.lg },
 	row: { display: "grid", gridTemplateColumns: "16px minmax(0, 1fr)", alignItems: "start", gap: space.md, fontSize: font.sm, color: color.fg, lineHeight: 1.45 },
@@ -393,7 +393,7 @@ export const EventEditorProps = Schema.Struct({
 
 const ed = stylex.create({
 	form: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlockStart: space.md, paddingBlockEnd: space.lg, maxBlockSize: "min(70dvh, 640px)", overflowY: "auto", overscrollBehavior: "contain" },
-	titleInput: { fontSize: font.lg, fontWeight: 600, blockSize: `calc(${density.control} + 8px)` },
+	titleInput: { fontSize: font.lg, fontWeight: weight.semibold, blockSize: `calc(${density.control} + 8px)` },
 	when: { display: "grid", gap: space.md },
 	pair: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 420px)": "minmax(0, 1fr)" }, gap: space.md },
 	frame: { containerType: "inline-size" },
@@ -404,7 +404,7 @@ const ed = stylex.create({
 	day: {
 		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, "@media (pointer: coarse)": density.control }, blockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg,
-		fontFamily: "inherit", fontSize: font.xs, fontWeight: 600, cursor: "pointer",
+		fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
 	dayOn: { backgroundColor: color.fg, color: color.panel, borderColor: color.fg },

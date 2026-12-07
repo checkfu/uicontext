@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, font, space, stroke, corner } from "./tokens.stylex.ts"
+import { color, font, space, stroke, corner, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { pivotTableLabels } from "./locale/en/pivotTable.ts"
 
@@ -147,11 +147,11 @@ const values = stylex.create({ tint: (tint: string) => ({ backgroundColor: tint 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0 },
 	controls: { display: "flex", flexWrap: "wrap", alignItems: "end", gap: space.md },
-	control: { display: "grid", gap: space.xs, minInlineSize: "9rem", fontSize: font.xs, fontWeight: 500, color: color.muted },
+	control: { display: "grid", gap: space.xs, minInlineSize: "9rem", fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	frame: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	caption: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	corner: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: 500, color: color.muted, backgroundColor: color.app, whiteSpace: "nowrap", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	corner: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.app, whiteSpace: "nowrap", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	colHead: { padding: 0, textAlign: "end", backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, whiteSpace: "nowrap" },
 	sort: {
 		display: "inline-flex",
@@ -166,17 +166,17 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	arrow: { color: color.muted, inlineSize: 10 },
-	rowHead: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontWeight: 500, whiteSpace: "nowrap", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
+	rowHead: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontWeight: weight.medium, whiteSpace: "nowrap", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	cell: { position: "relative", paddingBlock: space.sm, paddingInline: space.md, textAlign: "end", whiteSpace: "nowrap", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	empty: { color: color.faint },
-	totalCol: { fontWeight: 600, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
-	totalRow: { fontWeight: 600, backgroundColor: color.app, borderBlockStartWidth: stroke.control, borderBlockStartColor: color.lineStrong },
+	totalCol: { fontWeight: weight.semibold, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
+	totalRow: { fontWeight: weight.semibold, backgroundColor: color.app, borderBlockStartWidth: stroke.control, borderBlockStartColor: color.lineStrong },
 })
 
 /** Records summed two ways: one field down the side, another across, totals on both edges. */

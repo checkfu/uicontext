@@ -13,7 +13,7 @@ import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
 import { TagInput } from "../../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
-import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../../upload/Dropzone.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { admin } from "../../../components/admin.ts"
@@ -162,10 +162,10 @@ const styles = stylex.create({
 	media: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))", gap: space.md },
 	mediaItem: { position: "relative", display: "grid", gap: space.xs },
 	mediaBox: { aspectRatio: "4 / 5", borderRadius: `calc(${corner.card} - 4px)`, overflow: "hidden", backgroundColor: color.raised, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
-	cover: { position: "absolute", insetBlockStart: space.xs, insetInlineStart: space.xs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600 },
+	cover: { position: "absolute", insetBlockStart: space.xs, insetInlineStart: space.xs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: weight.semibold },
 	mediaActions: { display: "flex", gap: space.xxs, flexWrap: "wrap" },
 	margin: { display: "flex", gap: space.xl, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
-	marginValue: { color: color.fg, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	marginValue: { color: color.fg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	totals: { margin: 0, fontSize: font.sm, color: color.muted },
 	snippet: { display: "grid", gap: 2, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, overflowWrap: "anywhere" },
 	snippetUrl: { color: color.muted, fontSize: font.xs },

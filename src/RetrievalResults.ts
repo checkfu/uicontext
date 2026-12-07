@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { retrievalResultsLabels } from "./locale/en/retrievalResults.ts"
 import { EnterNew } from "./Motion.ts"
@@ -80,7 +80,7 @@ const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0 },
 	head: { display: "grid", gap: space.xs },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	query: { margin: 0, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere" },
 	queryLabel: { color: color.muted },
 	tally: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
@@ -101,7 +101,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":is([aria-pressed=true])": color.panel },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -131,12 +131,12 @@ const styles = stylex.create({
 	itemOut: { backgroundColor: color.app, borderStyle: "dashed" },
 	rank: { gridRowStart: "1", gridRowEnd: "span 3", display: "grid", justifyItems: "center", alignContent: "start", gap: space.xs, minInlineSize: "2.75rem" },
 	rankNumber: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	score: { fontSize: font.sm, fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	score: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	meter: { inlineSize: "2.5rem", blockSize: 4, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden" },
 	meterFill: { blockSize: "100%", backgroundColor: color.accent },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted, minInlineSize: 0 },
-	sourceTitle: { fontWeight: 600, color: color.fg, overflowWrap: "anywhere" },
-	badge: { display: "inline-flex", alignItems: "center", paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600, color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 8%, transparent)` },
+	sourceTitle: { fontWeight: weight.semibold, color: color.fg, overflowWrap: "anywhere" },
+	badge: { display: "inline-flex", alignItems: "center", paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold, color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 8%, transparent)` },
 	outBadge: { color: color.muted, backgroundColor: color.raised },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.6, color: color.fg, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
 	clamped: { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
@@ -153,12 +153,12 @@ const styles = stylex.create({
 		color: color.accent,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	cutoff: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: 500, color: color.muted, listStyle: "none" },
+	cutoff: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, listStyle: "none" },
 	rule: { flexGrow: 1, blockSize: 0, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "dashed", borderBlockStartColor: color.lineStrong },
 	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	empty: { margin: 0, padding: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.card },

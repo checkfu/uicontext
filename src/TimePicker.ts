@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { IsoTime, minutesOf, parseTime } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { FieldMessage } from "./FieldMessage.ts"
@@ -37,8 +37,8 @@ export const TimeField = makeSegmentField("TimeField", "time")
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, justifySelf: "start" },
-	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, justifySelf: "start" },
+	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: weight.medium },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	group: {
 		boxSizing: "border-box",
@@ -127,7 +127,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		cursor: "default",
 	},
-	typed: { fontWeight: 500 },
+	typed: { fontWeight: weight.medium },
 	check: { color: color.muted, fontSize: font.sm },
 	empty: { paddingBlock: { default: space.md, ":empty": 0 }, paddingInline: space.md, fontSize: font.sm, color: color.muted },
 	description: { margin: 0, color: color.muted, fontSize: font.sm },

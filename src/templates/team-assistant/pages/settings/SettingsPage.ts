@@ -11,7 +11,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { type AssistantSettings, SettingSwitch, type TeamRefused } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -54,7 +54,7 @@ const styles = stylex.create({
 	identity: { display: "flex", alignItems: "center", gap: space.lg },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 44, height: 44, borderRadius: `calc(${corner.card} + 1px)`, backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`, color: color.fg },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	switches: { display: "grid", gap: space.md },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55 },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: space.sm },

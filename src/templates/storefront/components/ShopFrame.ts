@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Sheet } from "../../../Sheet.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FREE_SHIPPING, money } from "../domain/Shop.ts"
 import type { Collection } from "../domain/Store.ts"
 import { collectionHref, href, StoreRoute } from "../routes.ts"
@@ -29,7 +29,7 @@ const styles = stylex.create({
 	},
 	notice: {
 		display: "flex", justifyContent: "center", alignItems: "center", gap: space.lg, minBlockSize: 34, paddingInline: space.lg,
-		backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 500, letterSpacing: "0.01em", textAlign: "center",
+		backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: weight.medium, letterSpacing: "0.01em", textAlign: "center",
 	},
 	noticeLink: { color: "inherit", opacity: 0.75, textDecorationLine: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap", display: { default: "inline", [tiny]: "none" },
 		outline: { default: "none", ":focus-visible": `2px solid currentColor` }, borderRadius: `calc(${corner.control} - 2px)` },
@@ -40,7 +40,7 @@ const styles = stylex.create({
 		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	brand: {
-		display: "inline-flex", alignItems: "center", gap: space.md, color: color.fg, textDecoration: "none", fontWeight: 650, fontSize: font.lg, letterSpacing: "-0.02em",
+		display: "inline-flex", alignItems: "center", gap: space.md, color: color.fg, textDecoration: "none", fontWeight: `calc(${weight.semibold} + 50)`, fontSize: font.lg, letterSpacing: "-0.02em",
 		whiteSpace: "nowrap", minBlockSize: 40, paddingInline: space.xs, borderRadius: corner.control, flexShrink: 0,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	navLink: {
 		display: "inline-flex", alignItems: "center", blockSize: `calc(${density.control} + 4px)`, paddingInline: space.md, borderRadius: corner.control, whiteSpace: "nowrap",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		textDecoration: "none", fontSize: font.sm, fontWeight: 500,
+		textDecoration: "none", fontSize: font.sm, fontWeight: weight.medium,
 		transitionProperty: "color, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
@@ -77,7 +77,7 @@ const styles = stylex.create({
 	badge: {
 		position: "absolute", insetBlockStart: 4, insetInlineEnd: 2, minInlineSize: 18, blockSize: 18, paddingInline: 5, boxSizing: "border-box",
 		display: "grid", placeItems: "center", borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
-		fontSize: 10, fontWeight: 650, fontVariantNumeric: "tabular-nums", lineHeight: 1,
+		fontSize: 10, fontWeight: `calc(${weight.semibold} + 50)`, fontVariantNumeric: "tabular-nums", lineHeight: 1,
 		boxShadow: `0 0 0 2px ${color.app}`,
 	},
 	main: { flexGrow: 1, display: "flex", flexDirection: "column", minInlineSize: 0 },
@@ -87,7 +87,7 @@ const styles = stylex.create({
 		borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.muted, fontSize: font.sm,
 	},
 	footBrand: { gridColumn: { default: "auto", [narrow]: "1 / -1" }, display: "grid", gap: space.md, alignContent: "start", maxInlineSize: "32ch" },
-	footHead: { margin: 0, color: color.fg, fontSize: font.sm, fontWeight: 600 },
+	footHead: { margin: 0, color: color.fg, fontSize: font.sm, fontWeight: weight.semibold },
 	footHeadGap: { marginBlockEnd: space.lg },
 	footText: { margin: 0, lineHeight: 1.55 },
 	footList: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.sm },
@@ -99,7 +99,7 @@ const styles = stylex.create({
 	menuList: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	menuLink: {
 		display: "flex", alignItems: "center", justifyContent: "space-between", minBlockSize: 48, paddingInline: space.xs, color: color.fg, textDecoration: "none",
-		fontSize: font.lg, fontWeight: 500, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
+		fontSize: font.lg, fontWeight: weight.medium, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	menuQuiet: { fontSize: font.base, color: color.muted },

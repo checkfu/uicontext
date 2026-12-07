@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { sx } from "./Sx.ts"
 import { Prose } from "./Prose.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { citeHost, citeTouch } from "./cite.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { citeLabels } from "./locale/en/cite.ts"
@@ -103,7 +103,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
@@ -144,7 +144,7 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		color: color.fg,
 		fontSize: font.sm,
-		fontWeight: 400,
+		fontWeight: weight.regular,
 		lineHeight: 1.45,
 		whiteSpace: "normal",
 		textAlign: "start",
@@ -169,7 +169,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionDelay: { default: "0s", [stylex.when.ancestor(":hover", citeHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": "120ms" } },
 	},
-	cardTitle: { display: "block", fontWeight: 600, overflowWrap: "anywhere" },
+	cardTitle: { display: "block", fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	cardSource: { display: "block", marginTop: space.xxs, color: color.muted, fontSize: font.xs },
 	cardSnippet: {
 		display: "block",
@@ -346,11 +346,11 @@ const sourceStyles = stylex.create({
 		outlineOffset: -2,
 	},
 	gone: { opacity: 0.6 },
-	number: { gridRowStart: "1", gridRowEnd: "span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "end" },
+	number: { gridRowStart: "1", gridRowEnd: "span 3", alignSelf: "start", paddingTop: 1, color: color.faint, fontSize: font.xs, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	host: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: 9, fontWeight: 700, textTransform: "uppercase" },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: 9, fontWeight: weight.bold, textTransform: "uppercase" },
 	hostName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	title: { fontSize: font.sm, fontWeight: 600, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	snippet: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
 })
 

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { evalCompareLabels } from "./locale/en/evalCompare.ts"
 import { EnterNew } from "./Motion.ts"
@@ -132,7 +132,7 @@ const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) 
 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size" },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	summary: {
 		display: "grid",
 		// side by side while each column has room to read, one under another when not
@@ -144,12 +144,12 @@ const styles = stylex.create({
 	},
 	tile: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	tileHead: { display: "grid", gap: 2 },
-	variantName: { fontSize: font.sm, fontWeight: 600, color: color.fg },
+	variantName: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	variantDetail: { fontSize: font.xs, color: color.muted },
 	stats: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.sm, margin: 0 },
 	stat: { display: "grid", gap: 0, minInlineSize: 0 },
 	statTerm: { fontSize: font.xs, color: color.muted },
-	statValue: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	statValue: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	best: { color: color.success },
 	passBar: { display: "flex", blockSize: 4, borderRadius: corner.pill, overflow: "hidden", backgroundColor: `color-mix(in srgb, ${color.danger} 35%, ${color.raised})` },
 	passFill: { blockSize: "100%", backgroundColor: color.success },
@@ -169,7 +169,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":is([aria-pressed=true])": color.panel },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -194,7 +194,7 @@ const styles = stylex.create({
 	},
 	prompt: { display: "grid", gap: space.xs },
 	caseId: { fontSize: font.xs, color: color.muted, fontFamily: font.mono },
-	input: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	input: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	expected: { margin: 0, fontSize: font.xs, color: color.muted },
 	outputs: {
 		display: "grid",
@@ -215,8 +215,8 @@ const styles = stylex.create({
 	},
 	outputWon: { borderColor: color.success },
 	outputHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
-	outputName: { fontWeight: 600, color: color.fg },
-	badge: { display: "inline-flex", alignItems: "center", gap: 4, paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600 },
+	outputName: { fontWeight: weight.semibold, color: color.fg },
+	badge: { display: "inline-flex", alignItems: "center", gap: 4, paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold },
 	pass: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
 	fail: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 6%, transparent)` },
 	metric: { fontVariantNumeric: "tabular-nums" },
@@ -224,7 +224,7 @@ const styles = stylex.create({
 	reason: { margin: 0, fontSize: font.xs, color: color.danger },
 	missing: { margin: 0, fontSize: font.sm, color: color.muted, fontStyle: "italic" },
 	judge: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
-	legend: { float: "inline-start", paddingInlineEnd: space.sm, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	legend: { float: "inline-start", paddingInlineEnd: space.sm, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	choice: {
 		position: "relative",
 		display: "inline-flex",

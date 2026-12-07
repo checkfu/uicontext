@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Accordion as KitAccordion, AccordionItem, Collapsible } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 
@@ -49,7 +49,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1.4,
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	title: { flexGrow: 1, minInlineSize: 0, overflowWrap: "anywhere" },
-	meta: { flexShrink: 0, fontSize: font.sm, fontWeight: 400, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	meta: { flexShrink: 0, fontSize: font.sm, fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	chevron: {
 		flexShrink: 0,
 		color: color.muted,

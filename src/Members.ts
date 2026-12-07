@@ -29,7 +29,7 @@ import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { countLabel, labels } from "./Locale.ts"
@@ -159,7 +159,7 @@ const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.xl, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	sectionHead: { display: "flex", alignItems: "baseline", gap: space.md, flexWrap: "wrap" },
-	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	count: { margin: 0, fontSize: font.sm, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	search: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1, flexBasis: 220 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
@@ -195,14 +195,14 @@ const styles = stylex.create({
 	busy: { opacity: 0.7 },
 	// room for a name before the role and remove controls wrap under it
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 140 },
-	name: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere" },
+	name: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
 	// emails often share a long domain, so the whole address wraps rather than losing its end
 	email: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	labels: { display: "grid" },
 	stacked: { gridRow: "1", gridColumn: "1" },
 	unseen: { visibility: "hidden" },
 	tag: { fontSize: font.xs, color: color.faint },
-	expired: { fontSize: font.xs, color: color.warning, fontWeight: 500 },
+	expired: { fontSize: font.xs, color: color.warning, fontWeight: weight.medium },
 	role: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -210,7 +210,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		backgroundColor: color.selected,
 		color: color.muted,
 		whiteSpace: "nowrap",
@@ -233,7 +233,7 @@ const styles = stylex.create({
 	confirm: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, fontSize: font.sm, color: color.muted, marginInlineStart: "auto" },
 	form: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md, padding: space.xl },
 	fieldBox: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexBasis: 200, flexGrow: 1 },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	note: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
 	link: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBottom: space.xl },

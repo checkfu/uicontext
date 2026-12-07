@@ -14,7 +14,7 @@ import {
 	valueOf,
 } from "./SettingList.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -90,7 +90,7 @@ const styles = stylex.create({
 	},
 	// room for the label and description before a choice wraps under them
 	text: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 180 },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg, cursor: "pointer" },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, cursor: "pointer" },
 	labelOff: { cursor: "default" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	whenOff: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.faint },

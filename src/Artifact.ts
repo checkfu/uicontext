@@ -9,7 +9,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
@@ -123,7 +123,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	iconSmall: { width: 28, height: 28 },
 	preview: {
@@ -149,7 +149,7 @@ const styles = stylex.create({
 	title: {
 		margin: 0,
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		letterSpacing: "-0.01em",
 		color: color.fg,
 		overflow: "hidden",
@@ -170,7 +170,7 @@ const styles = stylex.create({
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
 	meta: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted, minWidth: 0, flexWrap: "wrap", fontVariantNumeric: "tabular-nums" },
-	status: { fontWeight: 500 },
+	status: { fontWeight: weight.medium },
 	agentText: { color: color.agent },
 	dangerText: { color: color.danger },
 	warnText: { color: color.warning },
@@ -245,7 +245,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		flexWrap: "wrap",
 	},
-	viewerTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	viewerTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	spacer: { flexGrow: 1 },
 	select: {
 		height: `calc(${density.control} - 4px)`,
@@ -886,7 +886,7 @@ const linkStyles = stylex.create({
 		color: color.muted,
 	},
 	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, paddingBlock: space.md },
-	title: { fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	detail: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	writing: { color: color.agent },
 })
@@ -1076,7 +1076,7 @@ const panelStyles = stylex.create({
 		overflow: "hidden",
 	},
 	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	iconButton: {
 		display: "grid",
 		placeItems: "center",

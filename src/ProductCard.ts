@@ -6,7 +6,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { productCardMarker } from "./productCard.stylex.ts"
 import { RatingDisplay } from "./Rating.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
 import { productCardLabels } from "./locale/en/productCard.ts"
 
@@ -56,7 +56,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
 		backgroundColor: color.panel,
 		color: color.fg,
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		boxShadow: elevation.raised,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 0, [stylex.when.ancestor(":hover", productCardMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1, "@media (hover: none)": 1 },
@@ -116,7 +116,7 @@ const styles = stylex.create({
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1.35,
 		overflowWrap: "anywhere",
 		// the clamp clips anything drawn outside, so on a touch screen the link grows by padding
@@ -130,7 +130,7 @@ const styles = stylex.create({
 	},
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap", fontSize: font.sm },
 	price: { display: "inline-flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	now: { color: color.fg, fontWeight: 500 },
+	now: { color: color.fg, fontWeight: weight.medium },
 	sale: { color: color.danger },
 	was: { color: color.faint, textDecorationLine: "line-through", fontSize: "0.9em" },
 	dots: { display: "flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs },

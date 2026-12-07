@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { Sheet } from "./Sheet.ts"
 import { sx } from "./Sx.ts"
-import { color, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -129,7 +129,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	headings: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em", outline: "none" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em", outline: "none" },
 	subtitle: { fontSize: font.sm, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	content: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0 },
 	composer: { padding: space.lg, paddingBlockStart: space.sm },

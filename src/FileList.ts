@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
+import { choice, color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { fileListLabels } from "./locale/en/fileList.ts"
 
@@ -73,11 +73,11 @@ const styles = stylex.create({
 	},
 	kind: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: corner.control,
-		fontSize: 9, fontWeight: 700, letterSpacing: "0.04em",
+		fontSize: 9, fontWeight: weight.bold, letterSpacing: "0.04em",
 	},
 	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	// a name cut in the middle: the head shrinks with an ellipsis, the tail and extension stay
-	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, whiteSpace: "nowrap" },
+	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, whiteSpace: "nowrap" },
 	// "pre" keeps a space where the name is split, so "Pasted image.png" doesn't read "Pastedimage.png"
 	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "pre" },
 	tail: { flexShrink: 0, whiteSpace: "pre" },

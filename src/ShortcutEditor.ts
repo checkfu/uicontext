@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { formatKeys, Kbd, splitKeys, spokenKeys } from "./Kbd.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { shortcutEditorLabels } from "./locale/en/shortcutEditor.ts"
 
@@ -139,14 +139,14 @@ const silent = () => Component.noop
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minInlineSize: 0 },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexGrow: 1, justifyContent: "flex-end" },
 	search: { inlineSize: "min(100%, 16rem)" },
 	frame: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm },
-	group: { paddingBlock: space.sm, paddingInline: space.md, backgroundColor: color.app, fontSize: font.xs, fontWeight: 600, color: color.muted, textAlign: "start" },
+	group: { paddingBlock: space.sm, paddingInline: space.md, backgroundColor: color.app, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textAlign: "start" },
 	row: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
-	name: { paddingBlock: space.sm, paddingInline: space.md, fontWeight: 400, color: color.fg, textAlign: "start" },
+	name: { paddingBlock: space.sm, paddingInline: space.md, fontWeight: weight.regular, color: color.fg, textAlign: "start" },
 	clashNote: { display: "block", fontSize: font.xs, color: color.warning },
 	keysCell: { paddingBlock: space.xs, paddingInline: space.sm, textAlign: "end", whiteSpace: "nowrap", inlineSize: "1%" },
 	actionsCell: { paddingBlock: space.xs, paddingInlineEnd: space.sm, inlineSize: "1%", whiteSpace: "nowrap" },
@@ -188,7 +188,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },

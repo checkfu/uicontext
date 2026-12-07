@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, space } from "../tokens.stylex.ts"
+import { color, font, motion, space, weight } from "../tokens.stylex.ts"
 import { ChartDatum, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
@@ -108,7 +108,7 @@ const styles = stylex.create({
 		pointerEvents: "none",
 		minWidth: 0,
 	},
-	value: { fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, color: color.fg, whiteSpace: "nowrap" },
+	value: { fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: 1.1, color: color.fg, whiteSpace: "nowrap" },
 	caption: { fontSize: font.xs, color: color.muted, maxInlineSize: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	legend: { flexDirection: { default: "row", "@container (min-width: 420px)": "column" }, alignItems: { default: "center", "@container (min-width: 420px)": "stretch" }, justifyContent: "center" },
 })

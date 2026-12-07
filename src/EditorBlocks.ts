@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	type Block,
 	columnRuns,
@@ -50,7 +50,7 @@ export const blockStyles = stylex.create({
 		paddingInline: 0,
 		minHeight: "1.5em",
 		whiteSpace: "pre-wrap",
-		fontWeight: 400,
+		fontWeight: weight.regular,
 		fontSize: "1em",
 		borderRadius: corner.tag,
 		// a block chosen with Escape or its handle, and the blocks a drag carries
@@ -74,9 +74,9 @@ export const blockStyles = stylex.create({
 			whiteSpace: "nowrap",
 		},
 	},
-	h1: { fontSize: editor.h1, fontWeight: 600, lineHeight: 1.25, marginTop: "0.9em", letterSpacing: "-0.02em" },
-	h2: { fontSize: editor.h2, fontWeight: 600, lineHeight: 1.3, marginTop: "0.8em", letterSpacing: "-0.01em" },
-	h3: { fontSize: editor.h3, fontWeight: 600, lineHeight: 1.3, marginTop: "0.6em", letterSpacing: "-0.01em" },
+	h1: { fontSize: editor.h1, fontWeight: weight.semibold, lineHeight: 1.25, marginTop: "0.9em", letterSpacing: "-0.02em" },
+	h2: { fontSize: editor.h2, fontWeight: weight.semibold, lineHeight: 1.3, marginTop: "0.8em", letterSpacing: "-0.01em" },
+	h3: { fontSize: editor.h3, fontWeight: weight.semibold, lineHeight: 1.3, marginTop: "0.6em", letterSpacing: "-0.01em" },
 	first: { marginTop: 0 },
 	listItem: { paddingInlineStart: editor.marker },
 	// the ul or ol around a run of list blocks in the read-only view: lays its items out as the page does
@@ -265,10 +265,10 @@ export const blockStyles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textTransform: "capitalize",
 	},
-	embedTitle: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	embedTitle: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
 	/** a table of contents: one link per heading, indented by level */
 	toc: { display: "flex", flexDirection: "column", paddingBlock: "2px" },
 	tocEmpty: { color: color.muted, fontSize: "0.9em", paddingBlock: space.xs },
@@ -312,7 +312,7 @@ export const blockStyles = stylex.create({
 	indigo: { color: color.done },
 	purple: { color: color.agent },
 	// inline marks
-	bold: { fontWeight: 600 },
+	bold: { fontWeight: weight.semibold },
 	italic: { fontStyle: "italic" },
 	underline: { textDecorationLine: "underline" },
 	strike: { textDecorationLine: "line-through" },
@@ -340,7 +340,7 @@ export const blockStyles = stylex.create({
 	"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		borderRadius: corner.tag,
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -353,10 +353,10 @@ export const blockStyles = stylex.create({
 		marginInline: "0.05em",
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	mentionAgent: { color: color.agent, backgroundColor: { default: `color-mix(in srgb, ${color.agent} 12%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.agent} 20%, transparent)` } } },
-	mentionAt: { color: color.faint, fontWeight: 400 },
+	mentionAt: { color: color.faint, fontWeight: weight.regular },
 	// a page or another object: a link with its icon
 	mentionObject: {
 		textDecorationLine: "underline",
@@ -425,7 +425,7 @@ export const blockStyles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.controlLine}`,
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
 	},
@@ -444,7 +444,7 @@ export const blockStyles = stylex.create({
 		color: color.muted,
 		fontSize: "0.9em",
 	},
-	databaseTitle: { color: color.fg, fontWeight: 600 },
+	databaseTitle: { color: color.fg, fontWeight: weight.semibold },
 })
 
 // One level of nesting each, as a margin so a block's own padding (code, callout, quote) stays its

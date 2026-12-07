@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../../tokens.stylex.ts"
 import type { TaskState } from "../domain/Work.ts"
 
 // Where a task stands, in a word: Planning, Working, Needs you, Done or Stopped. A dot in the
@@ -14,7 +14,7 @@ const pulse = stylex.keyframes({ "50%": { opacity: 0.35 } })
 
 const styles = stylex.create({
 	badge: { display: "inline-flex", alignItems: "center", gap: space.sm, flexShrink: 0, height: 22, paddingInline: space.md, borderRadius: corner.pill,
-		backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: 500, whiteSpace: "nowrap" },
+		backgroundColor: color.selected, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, whiteSpace: "nowrap" },
 	dot: { width: 7, height: 7, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.faint },
 	working: { backgroundColor: color.info, animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.4s", animationIterationCount: "infinite" },
 	planning: { backgroundColor: color.info },

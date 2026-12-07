@@ -17,7 +17,7 @@ import { dayStart } from "../../../../schedule/Layout.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, type Person, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
@@ -83,7 +83,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, flexGrow: 1, alignContent: "start" },
 	controls: { display: "flex", flexWrap: "wrap", gap: space.lg, alignItems: "end" },
 	group: { display: "grid", gap: space.xs, minWidth: 0 },
-	groupLabel: { fontSize: font.xs, fontWeight: 600, color: color.muted },
+	groupLabel: { fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	people: { display: "flex", flexWrap: "wrap", gap: space.md },
 	days: { display: "flex", gap: space.xs, overflowX: "auto", paddingBlockEnd: space.xxs },
 	day: {
@@ -93,7 +93,7 @@ const styles = stylex.create({
 	},
 	dayOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.fg}` },
 	dayName: { fontSize: font.xs, color: color.muted },
-	dayCount: { fontSize: font.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	dayCount: { fontSize: font.sm, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	dayNone: { color: color.faint },
 	tracks: { display: "grid", gap: space.sm, minWidth: 0 },
 	trackRow: { display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, alignItems: "center", gap: space.md },
@@ -113,10 +113,10 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: { default: "8rem minmax(0, 1fr) auto", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md,
 		paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: color.raised,
 	},
-	slotTime: { fontSize: font.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	slotTime: { fontSize: font.sm, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	slotPeople: { display: "flex", flexWrap: "wrap", gap: space.sm, fontSize: font.xs, color: color.muted, gridColumn: { default: "auto", [narrow]: "1 / -1" }, gridRow: { default: "auto", [narrow]: "2" } },
 	odd: { color: color.warning },
-	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

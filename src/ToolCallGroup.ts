@@ -7,7 +7,7 @@ import { formatNumber, middleTruncate } from "./domain/Format.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { ToolCall, ToolCallKind } from "./domain/ToolCall.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, given, labels, localeOf, localeSource } from "./Locale.ts"
@@ -167,7 +167,7 @@ const styles = stylex.create({
 		marginInlineStart: space.xs,
 	},
 	row: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: 26, fontSize: font.sm, color: color.muted },
-	verb: { flexShrink: 0, color: color.fg, fontWeight: 500 },
+	verb: { flexShrink: 0, color: color.fg, fontWeight: weight.medium },
 	target: {
 		flexGrow: 0,
 		flexShrink: 1,
@@ -183,7 +183,7 @@ const styles = stylex.create({
 	},
 	meta: { flexShrink: 0, marginInlineStart: "auto", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
-	queued: { color: color.faint, fontWeight: 400 },
+	queued: { color: color.faint, fontWeight: weight.regular },
 	icon: { flexShrink: 0, color: color.faint },
 	spinner: {
 		flexShrink: 0,

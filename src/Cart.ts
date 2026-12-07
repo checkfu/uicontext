@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { orderTotals } from "./OrderSummary.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { cartLabels } from "./locale/en/cart.ts"
 
@@ -101,7 +101,7 @@ const money = (currency: string, locale?: string) => {
 const styles = stylex.create({
 	root: { display: "grid", gap: space.lg, minInlineSize: 0, fontSize: font.sm, color: color.fg },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	muted: { color: color.muted, fontSize: font.xs },
 	meter: { display: "grid", gap: space.xs },
 	meterTrack: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.hover, overflow: "hidden" },
@@ -129,9 +129,9 @@ const styles = stylex.create({
 	},
 	pic: { gridArea: "pic", alignSelf: "start", inlineSize: 64, blockSize: 64, borderRadius: corner.control, objectFit: "cover", backgroundColor: color.hover },
 	name: { gridArea: "name", display: "grid", gap: space.xxs, minInlineSize: 0 },
-	nameText: { display: "inline-flex", alignItems: "center", justifySelf: "start", minBlockSize: { default: null, "@media (pointer: coarse)": 44 }, fontWeight: 500, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflowWrap: "anywhere" },
-	total: { gridArea: "total", alignSelf: "start", display: "grid", justifyItems: "end", fontVariantNumeric: "tabular-nums", fontWeight: 500 },
-	was: { color: color.muted, fontSize: font.xs, textDecoration: "line-through", fontWeight: 400 },
+	nameText: { display: "inline-flex", alignItems: "center", justifySelf: "start", minBlockSize: { default: null, "@media (pointer: coarse)": 44 }, fontWeight: weight.medium, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflowWrap: "anywhere" },
+	total: { gridArea: "total", alignSelf: "start", display: "grid", justifyItems: "end", fontVariantNumeric: "tabular-nums", fontWeight: weight.medium },
+	was: { color: color.muted, fontSize: font.xs, textDecoration: "line-through", fontWeight: weight.regular },
 	qtyRow: { gridArea: "qty", display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	stepper: { display: "inline-flex", alignItems: "center", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.controlLine, borderRadius: corner.control },
 	step: {
@@ -179,12 +179,12 @@ const styles = stylex.create({
 	promo: { display: "grid", justifyItems: "start", gap: space.xs },
 	promoRow: { display: "flex", gap: space.sm, justifySelf: "stretch" },
 	grow: { flexGrow: 1, minInlineSize: 0 },
-	applied: { display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", paddingInlineStart: space.sm, borderRadius: corner.pill, backgroundColor: color.hover, fontSize: font.xs, fontWeight: 500 },
+	applied: { display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", paddingInlineStart: space.sm, borderRadius: corner.pill, backgroundColor: color.hover, fontSize: font.xs, fontWeight: weight.medium },
 	error: { margin: 0, fontSize: font.xs, color: color.danger },
 	sums: { display: "grid", gridTemplateColumns: "1fr auto", rowGap: space.xs, columnGap: space.md, margin: 0 },
 	dt: { color: color.muted },
 	dd: { margin: 0, textAlign: "end", fontVariantNumeric: "tabular-nums" },
-	totalRow: { paddingBlockStart: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.base, fontWeight: 600, color: color.fg },
+	totalRow: { paddingBlockStart: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	button: {
 		minBlockSize: { default: density.control, "@media (pointer: coarse)": 44 },
 		paddingInline: space.lg,
@@ -196,7 +196,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,

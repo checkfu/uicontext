@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { Schema } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepperLabels } from "./locale/en/stepper.ts"
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		borderWidth: 1.5,
 		borderStyle: "solid",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		transitionProperty: "background-color, border-color, color, transform",
 		transitionDuration: motion.base,
@@ -106,12 +106,12 @@ const styles = stylex.create({
 	complete: { borderColor: color.accent, backgroundColor: color.accent, color: color.accentFg },
 	error: { borderColor: color.danger, backgroundColor: color.danger, color: "light-dark(#ffffff, #18181b)" },
 	text: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingBlockStart: 4 },
-	title: { fontSize: font.sm, fontWeight: 500, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
+	title: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4, color: color.fg, overflowWrap: "anywhere" },
 	titleMuted: { color: color.muted },
 	titleError: { color: color.danger },
 	// a narrow row keeps only the current step's words
 	textNarrow: { display: { default: "grid", "@container (max-width: 520px)": "none" } },
-	optional: { fontSize: font.xs, color: color.faint, fontWeight: 400 },
+	optional: { fontSize: font.xs, color: color.faint, fontWeight: weight.regular },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.4, color: color.muted, overflowWrap: "anywhere" },
 	descriptionError: { color: color.danger },
 	body: { display: "grid", gap: space.md, minInlineSize: 0, flexGrow: 1 },

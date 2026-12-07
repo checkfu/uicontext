@@ -9,7 +9,7 @@ import { Input } from "../../../../FormControls.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "../../../../tokens.stylex.ts"
 import { frame, FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
 import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	field: { width: "100%", minBlockSize: `calc(${density.control} + 12px)`, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	group: { display: "grid", gap: space.xs },
-	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, paddingInline: space.md },
+	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, paddingInline: space.md },
 	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
 	hit: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 44, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
@@ -66,7 +66,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, color: color.muted },
 	text: { display: "grid", minWidth: 0 },
-	label: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	label: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hint: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { backgroundColor: `color-mix(in srgb, ${color.accent} 22%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} - 4px)` },
 })

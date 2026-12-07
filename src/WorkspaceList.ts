@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Kbd } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
@@ -165,14 +165,14 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
 	groupName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	groupCount: { marginInlineStart: "auto", color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	groupCount: { marginInlineStart: "auto", color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	chevron: { flexShrink: 0, color: color.faint, transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	chevronClosed: { transform: "rotate(-90deg)" },
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
@@ -196,16 +196,16 @@ const styles = stylex.create({
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	glyph: { display: "grid", placeItems: "center", gridRow: "1", color: color.faint },
-	title: { gridRow: "1", gridColumn: "2", minWidth: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	titleUnread: { fontWeight: 650 },
+	title: { gridRow: "1", gridColumn: "2", minWidth: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	titleUnread: { fontWeight: `calc(${weight.semibold} + 50)` },
 	stat: { gridRow: "1", gridColumn: "3", display: "flex", alignItems: "center", gap: space.xs },
 	sub: { gridRow: "2", gridColumn: "2", display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	subText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	branch: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: font.mono },
 	age: { gridRow: "2", gridColumn: "3", justifySelf: "end", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	needs: { color: color.warning, fontWeight: 500 },
-	bad: { color: color.danger, fontWeight: 500 },
-	good: { color: color.success, fontWeight: 500 },
+	needs: { color: color.warning, fontWeight: weight.medium },
+	bad: { color: color.danger, fontWeight: weight.medium },
+	good: { color: color.success, fontWeight: weight.medium },
 	done: { color: color.done },
 	unread: { flexShrink: 0, inlineSize: 7, blockSize: 7, borderRadius: corner.pill, backgroundColor: color.info },
 	archive: {

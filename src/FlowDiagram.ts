@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
@@ -539,8 +539,8 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
-	kind: { fontSize: font.xs, color: color.muted, fontWeight: 500, overflowWrap: "anywhere" },
-	title: { fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	kind: { fontSize: font.xs, color: color.muted, fontWeight: weight.medium, overflowWrap: "anywhere" },
+	title: { fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, marginTop: space.xxs },
 	statusText: { fontSize: font.xs, color: color.muted },
 	tools: { position: "relative", display: "flex", alignItems: "center", gap: space.xxs },
@@ -669,7 +669,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "center",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -677,7 +677,7 @@ const styles = stylex.create({
 	},
 	pathLabelSelected: { borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	pathLabelAttention: { borderColor: { default: color.warning, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.warning } } },
-	pathCondition: { fontWeight: 400, color: color.muted, overflowWrap: "anywhere" },
+	pathCondition: { fontWeight: weight.regular, color: color.muted, overflowWrap: "anywhere" },
 	emptyPath: { margin: 0, marginBottom: space.sm, fontSize: font.xs, color: color.faint },
 	addPath: {
 		alignSelf: { default: "flex-start", [stacked]: "center" },
@@ -693,7 +693,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
@@ -713,7 +713,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

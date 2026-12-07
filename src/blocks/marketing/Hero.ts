@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, font, space } from "../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { type Logo, LogoRow } from "./Proof.ts"
 import { type Action, Actions, sectionStyles } from "./Section.ts"
@@ -53,7 +53,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		fontSize: font.sm,
-		fontWeight: 550,
+		fontWeight: `calc(${weight.medium} + 50)`,
 		color: color.muted,
 	},
 	dot: { inlineSize: 6, blockSize: 6, borderRadius: "50%", backgroundColor: color.brand },

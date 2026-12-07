@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { ProgressList } from "../../../WorkRail.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { Todo } from "../domain/Workspace.ts"
 
 // The agent's own plan for its turn, pinned above the composer: open while the agent works, the
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		"::-webkit-details-marker": { display: "none" },
 	},
-	title: { fontWeight: 600 },
+	title: { fontWeight: weight.semibold },
 	count: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	now: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted },
 	spacer: { flexGrow: 1 },

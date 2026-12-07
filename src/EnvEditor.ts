@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { envEditorLabels } from "./locale/en/envEditor.ts"
@@ -130,7 +130,7 @@ const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	tally: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	rows: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	row: {
@@ -181,7 +181,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },

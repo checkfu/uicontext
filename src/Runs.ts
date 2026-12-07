@@ -8,7 +8,7 @@ import { Button } from "./Button.ts"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
@@ -101,7 +101,7 @@ const styles = stylex.create({
 	scroll: { overflowX: "auto" },
 	// the label and, while runs are ticked, their actions: one row of fixed height, so ticking doesn't move the table
 	bar: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
-	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	label: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	// in a container narrower than the full table, the trigger and duration columns give way to the actions (both are in the detail)
 	wide: { display: { default: null, "@container (max-width: 880px)": "none" } },
 	// in a narrow container the actions stay pinned to the end while the other columns scroll
@@ -154,7 +154,7 @@ const styles = stylex.create({
 		height: 36,
 		textAlign: "start",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		whiteSpace: "nowrap",
 		borderBottomWidth: stroke.hairline,
@@ -167,7 +167,7 @@ const styles = stylex.create({
 		paddingBottom: space.xs,
 		textAlign: "start",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 	},
 	td: {
@@ -189,7 +189,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		font: "inherit",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "start",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
@@ -212,7 +212,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		verticalAlign: "middle",
 	},
@@ -251,7 +251,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -271,11 +271,11 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.danger} 6%, ${color.panel})`,
 		fontSize: font.sm,
 	},
-	problemTitle: { fontWeight: 600 },
+	problemTitle: { fontWeight: weight.semibold },
 	problemActions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	detail: { display: "flex", flexDirection: "column", gap: space.lg, color: color.fg, fontSize: font.base },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
-	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	facts: {
 		display: "grid",
 		gridTemplateColumns: "max-content 1fr",

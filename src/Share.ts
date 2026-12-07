@@ -12,7 +12,7 @@ import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { shareLabels } from "./locale/en/share.ts"
 
@@ -497,7 +497,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		containerType: "inline-size",
 	},
-	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	add: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.sm },
 	addField: { position: "relative", display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, flexBasis: 240, minWidth: 0 },
 	addActions: { display: "flex", alignItems: "center", gap: space.sm, paddingTop: { default: 22, "@container (max-width: 420px)": 0 }, marginInlineStart: "auto" },
@@ -610,13 +610,13 @@ const styles = stylex.create({
 	generalRole: { alignSelf: "flex-start" },
 	grow: { flexGrow: 1, minWidth: 180 },
 	select: { height: density.control, paddingInline: space.md, borderRadius: corner.control },
-	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	entry: { display: "flex", flexDirection: "column", gap: space.sm, minHeight: `calc(${density.control} + 12px)`, justifyContent: "center", paddingBlock: space.xs },
 	// on a narrow card the role and its actions drop below the name rather than squeezing it to a letter
 	entryRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xxs, minWidth: 0 },
 	who: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: "min(100%, 140px)" },
-	name: { margin: 0, fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	you: { color: color.faint },
 	detail: { margin: 0, color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	controls: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
@@ -651,7 +651,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 	},
 	avatar: {

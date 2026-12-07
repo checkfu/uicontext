@@ -10,7 +10,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
@@ -81,7 +81,7 @@ const styles = stylex.create({
 		color: color.fg,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
@@ -99,7 +99,7 @@ const styles = stylex.create({
 		borderTopColor: color.line,
 	},
 	who: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.3, fontSize: font.sm },
-	whoName: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	whoName: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs },
 	settings: {
 		display: "grid",

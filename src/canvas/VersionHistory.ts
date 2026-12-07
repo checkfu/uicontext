@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { FileVersion } from "../domain/FileVersion.ts"
 import { formatNumber } from "../domain/Format.ts"
@@ -70,7 +70,7 @@ const styles = stylex.create({
 	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	dotNamed: { backgroundColor: color.fg },
 	dotCurrent: { boxShadow: `0 0 0 3px ${color.selected}` },
-	name: { fontWeight: 600, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontWeight: weight.semibold, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	auto: { color: color.muted },
 	meta: { color: color.faint },
 	note: { color: color.muted, overflowWrap: "anywhere" },

@@ -7,7 +7,7 @@ import { CodeBlock } from "./CodeBlock.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { schemaEditorLabels } from "./locale/en/schemaEditor.ts"
 
@@ -138,7 +138,7 @@ const silent = () => Component.noop
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	list: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	nested: { paddingInlineStart: space.xl, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, marginInlineStart: space.md },
 	field: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
@@ -183,7 +183,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },

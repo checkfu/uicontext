@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -126,7 +126,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		textTransform: "uppercase",
 	},
 	sourceTitle: {
@@ -143,7 +143,7 @@ const styles = stylex.create({
 	},
 	host: { flexShrink: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.faint, fontSize: font.xs },
 	payloadHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 28 },
-	label: { fontSize: font.xs, fontWeight: 500, color: color.muted },
+	label: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	code: {
 		margin: 0,
 		padding: `${space.sm} ${space.md}`,

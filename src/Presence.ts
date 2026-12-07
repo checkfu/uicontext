@@ -7,7 +7,7 @@ import { formatTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
@@ -149,7 +149,7 @@ const StatusAgent = Agent.contract({
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.lg, inlineSize: "min(100%, 22rem)", minWidth: 0 },
-	heading: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	heading: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	field: {
 		display: "flex",
 		alignItems: "center",
@@ -233,7 +233,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
@@ -242,7 +242,7 @@ const styles = stylex.create({
 	},
 	primary: { borderColor: color.accent, backgroundColor: { default: color.accent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, color: color.accentFg },
 	section: { display: "grid", gap: space.sm, paddingBlockStart: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	sectionTitle: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	sectionTitle: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	chip: {
 		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
@@ -255,7 +255,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -266,7 +266,7 @@ const styles = stylex.create({
 	face: { position: "relative", flexShrink: 0 },
 	cardDot: { inlineSize: 14, blockSize: 14, insetInlineEnd: 0, insetBlockEnd: 0, boxShadow: `0 0 0 3px ${color.overlay}` },
 	who: { display: "grid", gap: 2, minWidth: 0 },
-	name: { margin: 0, fontSize: font.lg, fontWeight: 650, color: color.fg, overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, color: color.fg, overflowWrap: "anywhere" },
 	meta: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	statusLine: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, fontSize: font.sm, color: color.fg },
 	statusText: { minWidth: 0, overflowWrap: "anywhere" },

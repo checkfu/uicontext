@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { shiftPlannerLabels } from "./locale/en/shiftPlanner.ts"
@@ -159,15 +159,15 @@ const styles = stylex.create({
 	frame: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	table: { inlineSize: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: font.sm },
 	caption: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	corner: { inlineSize: "10rem", paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: 500, color: color.muted, backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
-	dayHead: { paddingBlock: space.sm, paddingInline: space.sm, textAlign: "start", fontWeight: 500, backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
+	corner: { inlineSize: "10rem", paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	dayHead: { paddingBlock: space.sm, paddingInline: space.sm, textAlign: "start", fontWeight: weight.medium, backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	dayName: { display: "block", fontSize: font.sm, color: color.fg },
-	cover: { display: "block", fontSize: font.xs, fontWeight: 400, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	short: { color: color.danger, fontWeight: 600 },
-	personHead: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontWeight: 400, verticalAlign: "top", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
-	name: { display: "block", fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	cover: { display: "block", fontSize: font.xs, fontWeight: weight.regular, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	short: { color: color.danger, fontWeight: weight.semibold },
+	personHead: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontWeight: weight.regular, verticalAlign: "top", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
+	name: { display: "block", fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "block", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	over: { color: color.danger, fontWeight: 600 },
+	over: { color: color.danger, fontWeight: weight.semibold },
 	cell: {
 		position: "relative",
 		blockSize: 64,
@@ -215,9 +215,9 @@ const styles = stylex.create({
 	},
 	shiftOpen: { backgroundColor: `color-mix(in srgb, ${color.accent} 22%, ${color.panel})` },
 	shiftClash: { borderInlineStartColor: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
-	times: { whiteSpace: "nowrap", fontWeight: 600, fontVariantNumeric: "tabular-nums", direction: "ltr", unicodeBidi: "isolate", textAlign: "start" },
+	times: { whiteSpace: "nowrap", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", direction: "ltr", unicodeBidi: "isolate", textAlign: "start" },
 	length: { color: color.muted, fontVariantNumeric: "tabular-nums" },
-	clashNote: { color: color.danger, fontWeight: 500 },
+	clashNote: { color: color.danger, fontWeight: weight.medium },
 	editor: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -230,8 +230,8 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.raised,
 	},
-	editorTitle: { flexBasis: "100%", margin: 0, fontSize: font.sm, fontWeight: 600 },
-	field: { display: "grid", gap: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	editorTitle: { flexBasis: "100%", margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
+	field: { display: "grid", gap: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	timeInput: { inlineSize: "8rem", fontVariantNumeric: "tabular-nums" },
 	editorHours: { alignSelf: "center", fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	spacer: { flexGrow: 1 },
@@ -247,7 +247,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,

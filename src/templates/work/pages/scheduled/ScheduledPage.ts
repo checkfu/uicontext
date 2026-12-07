@@ -9,7 +9,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../ScheduledTasks.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 52, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 600 },
+	title: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	list: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", gap: space.lg, boxSizing: "border-box", maxWidth: 1080,
 		margin: 0, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg }, listStyle: "none" },

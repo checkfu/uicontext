@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -80,7 +80,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: { default: 400, ":is([aria-current=page])": 600 },
+		fontWeight: { default: weight.regular, ":is([aria-current=page])": weight.semibold },
 		fontVariantNumeric: "tabular-nums",
 		textDecoration: "none",
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([aria-current=page])": "default" },

@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { accessOptions, me, nameOf, people, roles, type Teamspace, TeamspaceAccess, TeamspaceRole, teamspaceRoles, TreeTag } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -85,10 +85,10 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xxl },
 	head: { display: "flex", alignItems: "center", gap: space.lg },
 	icon: { fontSize: 40, lineHeight: 1 },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: 700, letterSpacing: "-0.02em" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.bold, letterSpacing: "-0.02em" },
 	description: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.5 },
 	section: { display: "grid", gap: space.md },
-	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	sectionTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	options: { display: "grid", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	option: {
@@ -96,7 +96,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, cursor: "pointer", minHeight: `calc(${density.control} + 12px)`, boxSizing: "border-box",
 	},
 	optionOn: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.focusRing}`, backgroundColor: color.raised },
-	optionLabel: { fontSize: font.sm, fontWeight: 500 },
+	optionLabel: { fontSize: font.sm, fontWeight: weight.medium },
 	optionHint: { gridColumn: "2", color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
 	radio: { marginTop: 3, accentColor: color.fg },
 	membersHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },

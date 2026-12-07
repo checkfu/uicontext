@@ -8,7 +8,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { scopeLabels } from "./locale/en/scope.ts"
@@ -225,7 +225,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 	},
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", padding: 0 },
-	label: { fontWeight: 500, fontSize: font.sm },
+	label: { fontWeight: weight.medium, fontSize: font.sm },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	source: {
 		display: "inline-flex",
@@ -237,7 +237,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		backgroundColor: color.selected,
 		color: color.muted,
@@ -281,11 +281,11 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	optionText: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0 },
-	optionLabel: { fontSize: font.sm, fontWeight: 500, lineHeight: 1.4 },
+	optionLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.4 },
 	optionHint: { color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
 	optionLocked: { color: color.faint, fontSize: font.sm },
 	inheritLabel: { color: color.muted },
-	strong: { color: color.fg, fontWeight: 500 },
+	strong: { color: color.fg, fontWeight: weight.medium },
 	chipLink: {
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -310,7 +310,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	nodeCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, fontWeight: 500 },
+	nodeCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, fontWeight: weight.medium },
 	nodeLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	overrides: {
 		flexShrink: 0,
@@ -319,7 +319,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: "18px",
 		fontVariantNumeric: "tabular-nums",
 	},

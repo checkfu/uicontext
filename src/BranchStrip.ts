@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -85,7 +85,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderRadius: corner.control,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 	},
 	behind: { color: color.muted, backgroundColor: color.raised },

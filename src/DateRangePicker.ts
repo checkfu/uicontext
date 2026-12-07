@@ -7,7 +7,7 @@ import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { anchoredTo, anchorName } from "./Anchor.ts"
@@ -52,7 +52,7 @@ const phone = "@media (max-width: 640px)"
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, justifyItems: "start" },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	button: {
 		boxSizing: "border-box",
@@ -87,7 +87,7 @@ const styles = stylex.create({
 	buttonInvalid: { borderColor: { default: color.danger, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-visible": color.danger } },
 	icon: { flexShrink: 0, color: color.muted },
 	summary: { display: "grid", minInlineSize: 0 },
-	primaryText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 },
+	primaryText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
 	secondaryText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	placeholder: { color: color.faint },
 	description: { margin: 0, color: color.muted, fontSize: font.sm },
@@ -128,7 +128,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":is([aria-pressed=true])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: { default: 400, ":is([aria-pressed=true])": 500 },
+		fontWeight: { default: weight.regular, ":is([aria-pressed=true])": weight.medium },
 		textAlign: "start",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -144,7 +144,7 @@ const styles = stylex.create({
 	months: { display: "flex", flexDirection: { default: "row", [phone]: "column" }, gap: { default: space.xl, [phone]: space.lg }, position: "relative" },
 	month: { display: "grid", gap: space.xs, alignContent: "start" },
 	monthHeader: { display: "flex", alignItems: "center", blockSize: { default: 32, "@media (pointer: coarse)": density.control } },
-	monthTitle: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: 600, textAlign: "center" },
+	monthTitle: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, textAlign: "center" },
 	// keeps the title centred when only one side has an arrow
 	navSpacer: { inlineSize: { default: 32, "@media (pointer: coarse)": density.control }, flexShrink: 0 },
 	compare: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control }, color: color.fg, cursor: "pointer" },

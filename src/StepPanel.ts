@@ -9,7 +9,7 @@ import { field as fieldStyles } from "./FormControls.ts"
 import { Popover } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { AgentAvatar, AgentOption, AgentPicture } from "./AgentEditor.ts"
 import { Notice } from "./domain/Notice.ts"
@@ -666,10 +666,10 @@ const coarse = "@media (pointer: coarse)"
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, maxWidth: 640, minWidth: 0, color: color.fg, fontSize: font.base },
 	titleRow: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	h: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
-	nameInput: { flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: 600 },
+	h: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	nameInput: { flexGrow: 1, minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: `calc(${density.row} - 8px)` },
-	labelText: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	labelText: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	required: { color: color.danger, marginInlineStart: space.xxs },
 	chosen: {
 		display: "grid",
@@ -685,7 +685,7 @@ const styles = stylex.create({
 	},
 	chosenText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	chosenApp: { fontSize: font.xs, color: color.muted },
-	chosenEvent: { fontWeight: 600, overflowWrap: "anywhere" },
+	chosenEvent: { fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	pickerBox: { display: "flex", flexDirection: "column", maxHeight: 440, minHeight: 0 },
 	// the pill editor: text runs and pills flow and wrap like one field
 	editor: {
@@ -762,10 +762,10 @@ const styles = stylex.create({
 		backgroundColor: color.fg,
 		color: color.accentFg,
 		fontSize: 10,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 	},
-	pillLabel: { overflow: "hidden", textOverflow: "ellipsis", fontWeight: 500 },
+	pillLabel: { overflow: "hidden", textOverflow: "ellipsis", fontWeight: weight.medium },
 	pillSample: { overflow: "hidden", textOverflow: "ellipsis", color: color.muted, maxWidth: 140 },
 	pillRemove: {
 		display: "inline-flex",
@@ -799,7 +799,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -850,7 +850,7 @@ const styles = stylex.create({
 		paddingTop: space.sm,
 		paddingBottom: space.xs,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.muted,
 	},
 	dataOption: {
@@ -867,7 +867,7 @@ const styles = stylex.create({
 	},
 	dataOptionActive: { backgroundColor: color.hover },
 	dataText: { display: "flex", flexDirection: "column", minWidth: 0 },
-	dataLabel: { fontSize: font.sm, fontWeight: 500 },
+	dataLabel: { fontSize: font.sm, fontWeight: weight.medium },
 	dataSample: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	dataType: {
 		paddingInline: space.sm,
@@ -877,7 +877,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		fontSize: 10,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		whiteSpace: "nowrap",
 	},
@@ -903,7 +903,7 @@ const styles = stylex.create({
 	},
 	ruleCell: { minWidth: 0, gridColumn: { default: "auto", "@container (max-width: 480px)": "1 / 2" } },
 	ruleRemove: { gridColumn: { default: "auto", "@container (max-width: 480px)": "2 / 3" }, gridRow: { default: "auto", "@container (max-width: 480px)": "1 / 2" } },
-	ruleJoin: { fontSize: font.xs, fontWeight: 600, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	ruleJoin: { fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
 	// one "or" group: its rules must all hold
 	ruleGroup: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: space.sm, minWidth: 0 },
 	orDivider: {
@@ -917,7 +917,7 @@ const styles = stylex.create({
 	sampleFail: { color: color.warning },
 	ruleSummary: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.raised },
 	ruleSummaryText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
-	ruleSummaryVerdict: { margin: 0, fontSize: font.sm, fontWeight: 500 },
+	ruleSummaryVerdict: { margin: 0, fontSize: font.sm, fontWeight: weight.medium },
 	// Setup › Configure › Test
 	stages: { display: "flex", alignItems: "stretch", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", minWidth: 0,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
@@ -926,7 +926,7 @@ const styles = stylex.create({
 	stage: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 36, [coarse]: 44 }, paddingInline: space.sm,
 		borderWidth: 0, borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
-		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600,
+		backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.semibold,
 		cursor: "pointer", whiteSpace: "nowrap", borderStartStartRadius: corner.tag, borderStartEndRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -934,7 +934,7 @@ const styles = stylex.create({
 	stageCurrent: { color: color.fg, borderBottomColor: color.fg },
 	stageLocked: { cursor: "not-allowed", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.faint } } },
 	mark: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill,
-		fontSize: 10, fontWeight: 700, lineHeight: 1 },
+		fontSize: 10, fontWeight: weight.bold, lineHeight: 1 },
 	markDone: { backgroundColor: color.success, color: "light-dark(#ffffff, #052e16)" },
 	markAttention: { backgroundColor: color.caution, color: "light-dark(#ffffff, #1c1300)" },
 	markTodo: { boxShadow: `inset 0 0 0 1.5px ${color.lineStrong}` },
@@ -945,7 +945,7 @@ const styles = stylex.create({
 	footerButton: { width: "100%", justifyContent: "center" },
 	outKey: { display: "inline-flex", alignItems: "center", alignSelf: "start", maxWidth: "100%", minHeight: 22, paddingInline: space.sm, borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.accent} 8%, ${color.panel})`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.accent} 18%, transparent)`,
-		fontSize: font.xs, fontWeight: 500, color: color.fg, overflowWrap: "anywhere" },
+		fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere" },
 	samples: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	sample: {
 		display: "grid",

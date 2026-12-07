@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
@@ -50,7 +50,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: 10,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		letterSpacing: "0.02em",
 	},
 	pdf: { color: color.danger },
@@ -58,7 +58,7 @@ const styles = stylex.create({
 	sheet: { color: color.success },
 	text: { display: "grid", minWidth: 0, lineHeight: 1.35 },
 	// a long file name keeps its start and its extension: "quarterly-report-…-final.pdf"
-	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: 500 },
+	name: { display: "flex", minWidth: 0, fontSize: font.sm, fontWeight: weight.medium },
 	nameHead: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	nameTail: { flexShrink: 0, whiteSpace: "pre" },
 	meta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
@@ -90,10 +90,10 @@ const styles = stylex.create({
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 	},
 	linkText: { display: "grid", gap: space.xxs, minWidth: 0 },
-	site: { fontSize: font.xs, fontWeight: 600, color: color.muted },
+	site: { fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	title: {
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.info,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		overflowWrap: "anywhere",
@@ -122,12 +122,12 @@ const styles = stylex.create({
 	warning: { borderInlineStartColor: color.warning },
 	info: { borderInlineStartColor: color.info },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg, overflowWrap: "anywhere" },
+	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, overflowWrap: "anywhere" },
 	cardText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	fields: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(9rem, 1fr))", gap: space.md, margin: 0 },
 	field: { display: "grid", gap: space.xxs, minWidth: 0 },
 	fieldLabel: { fontSize: font.xs, color: color.faint },
-	fieldValue: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
+	fieldValue: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	action: {
 		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
@@ -141,7 +141,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",

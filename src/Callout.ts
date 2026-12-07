@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { calloutLabels } from "./locale/en/callout.ts"
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	// centered on the first line: half of what the line height leaves around the 6px dot
 	dot: { flexShrink: 0, inlineSize: 6, blockSize: 6, marginBlockStart: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: corner.pill },
 	text: { flexGrow: 1, minInlineSize: 0 },
-	title: { display: "block", fontWeight: 600, marginBlockEnd: space.xxs },
+	title: { display: "block", fontWeight: weight.semibold, marginBlockEnd: space.xxs },
 	link: {
 		color: color.accent,
 		textUnderlineOffset: 2,

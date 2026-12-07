@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { CopyButton } from "./CopyButton.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -182,7 +182,7 @@ const ansiStyles = stylex.create({
 	magenta: { color: choice.purple },
 	cyan: { color: `color-mix(in oklab, ${choice.blue}, ${choice.green})` },
 	white: { color: color.fg },
-	bold: { fontWeight: 700 },
+	bold: { fontWeight: weight.bold },
 	dim: { opacity: 0.8 },
 	italic: { fontStyle: "italic" },
 	underline: { textDecorationLine: "underline", textUnderlineOffset: 2 },
@@ -228,7 +228,7 @@ const termStyles = stylex.create({
 	prompt: { display: "flex", alignItems: "baseline", gap: space.sm, margin: 0, overflowWrap: "anywhere" },
 	cwd: { color: color.info, whiteSpace: "nowrap" },
 	dollar: { color: color.faint, userSelect: "none" },
-	command: { color: color.fg, fontWeight: 600 },
+	command: { color: color.fg, fontWeight: weight.semibold },
 	out: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.muted },
 	err: { color: color.danger },
 	exit: { display: "flex", gap: space.sm, alignItems: "center" },
@@ -538,7 +538,7 @@ const treeStyles = stylex.create({
 		listStyle: "none",
 		"::-webkit-details-marker": { display: "none" },
 	},
-	selected: { backgroundColor: color.selected, fontWeight: 500 },
+	selected: { backgroundColor: color.selected, fontWeight: weight.medium },
 	name: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: {
 		flexShrink: 0,
@@ -552,7 +552,7 @@ const treeStyles = stylex.create({
 	},
 	chevronOpen: { rotate: "90deg" },
 	icon: { flexShrink: 0, width: 10, color: color.faint },
-	mark: { flexShrink: 0, width: 12, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: 600, textAlign: "center" },
+	mark: { flexShrink: 0, width: 12, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.semibold, textAlign: "center" },
 	added: { color: color.success },
 	modified: { color: color.warning },
 	deleted: { color: color.danger },
@@ -767,7 +767,7 @@ const editorStyles = stylex.create({
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
@@ -960,7 +960,7 @@ const switchStyles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		font: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transitionProperty: "background-color, color, box-shadow",
 		transitionDuration: motion.fast,
@@ -976,7 +976,7 @@ const switchStyles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.fg,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		lineHeight: "16px",
 		textAlign: "center",

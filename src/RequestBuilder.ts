@@ -9,7 +9,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { requestBuilderLabels } from "./locale/en/requestBuilder.ts"
@@ -167,9 +167,9 @@ const RequestBuilderMessage = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	line: { display: "grid", gridTemplateColumns: { default: "7.5rem minmax(0, 1fr) auto", "@container (max-width: 480px)": "6.5rem minmax(0, 1fr)" }, gap: space.sm, alignItems: "center" },
-	method: { fontFamily: font.mono, fontWeight: 600 },
+	method: { fontFamily: font.mono, fontWeight: weight.semibold },
 	url: { fontFamily: font.mono, direction: "ltr" },
 	send: {
 		position: "relative",
@@ -181,7 +181,7 @@ const styles = stylex.create({
 		color: { default: color.accentFg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: { default: "pointer", ":disabled": "progress" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -211,7 +211,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":is([aria-selected=true], [aria-pressed=true])": color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -272,14 +272,14 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 1, ":disabled": 0.55 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	response: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, minInlineSize: 0 },
 	responseHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, fontSize: font.sm },
-	status: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.tag, fontFamily: font.mono, fontSize: font.sm, fontWeight: 600 },
+	status: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.tag, fontFamily: font.mono, fontSize: font.sm, fontWeight: weight.semibold },
 	s2: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 10%, transparent)` },
 	s3: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 10%, transparent)` },
 	s4: { color: color.warning, backgroundColor: `color-mix(in srgb, ${color.warning} 12%, transparent)` },

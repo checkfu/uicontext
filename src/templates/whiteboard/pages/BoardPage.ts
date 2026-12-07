@@ -17,7 +17,7 @@ import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { chrome } from "../components/chrome.ts"
 import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
 import { type ExportFormat, ExportDialog, HelpDialog, ShareDialog } from "../components/Dialogs.ts"
@@ -447,7 +447,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
@@ -480,8 +480,8 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	count: { position: "absolute", top: 2, insetInlineEnd: 2, minWidth: 16, height: 16, paddingInline: 4, borderRadius: corner.pill, backgroundColor: color.accent, color: color.accentFg, fontSize: 10, lineHeight: "16px", fontVariantNumeric: "tabular-nums", textAlign: "center", pointerEvents: "none" },
-	banner: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.xxs, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, borderRadius: corner.pill, color: "#FFFFFF", fontSize: font.sm, fontWeight: 500, pointerEvents: "auto", boxShadow: elevation.raised },
-	bannerButton: { height: `calc(${density.control} - 4px)`, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "rgb(255 255 255 / 0.22)", color: "#FFFFFF", fontFamily: "inherit", fontSize: font.xs, fontWeight: 600, cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid #FFFFFF" } },
+	banner: { display: "flex", alignItems: "center", gap: space.sm, paddingBlock: space.xxs, paddingInlineStart: space.md, paddingInlineEnd: space.xxs, borderRadius: corner.pill, color: "#FFFFFF", fontSize: font.sm, fontWeight: weight.medium, pointerEvents: "auto", boxShadow: elevation.raised },
+	bannerButton: { height: `calc(${density.control} - 4px)`, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "rgb(255 255 255 / 0.22)", color: "#FFFFFF", fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.semibold, cursor: "pointer", outline: { default: "none", ":focus-visible": "2px solid #FFFFFF" } },
 	slides: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.xs, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	slideName: { minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs },
 	notice: { paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.sm, boxShadow: elevation.raised },
@@ -502,7 +502,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	threadOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	threadWho: { fontSize: font.xs, fontWeight: 600 },
+	threadWho: { fontSize: font.xs, fontWeight: weight.semibold },
 	threadBody: { fontSize: font.sm, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	threadMeta: { fontSize: font.xs, color: color.faint },
 	resolved: { opacity: 0.6 },

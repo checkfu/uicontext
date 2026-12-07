@@ -8,7 +8,7 @@ import { buttonStyle } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { suggestLabels } from "./locale/en/suggest.ts"
@@ -243,7 +243,7 @@ const styles = stylex.create({
 	},
 	cardDone: { boxShadow: "none", backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	cardReason: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 })

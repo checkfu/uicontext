@@ -8,7 +8,7 @@ import { Avatar } from "./Glyph.ts"
 import { Menu } from "./Menu.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -114,7 +114,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	title: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 1 },
-	name: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em", color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	status: { flexShrink: 0, fontSize: font.base },
 	topic: {
 		display: { default: "block", [narrow]: "none" },
@@ -146,7 +146,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -177,7 +177,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

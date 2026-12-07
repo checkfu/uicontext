@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -63,10 +63,10 @@ const styles = stylex.create({
 	},
 	benefit: { display: "grid", gap: space.xs, padding: { default: space.xl, "@container (min-width: 768px)": space.xxl }, backgroundColor: color.panel, minInlineSize: 0 },
 	benefitLabel: { margin: 0, fontSize: font.sm, color: color.muted },
-	benefitValue: { margin: 0, fontSize: font.lg, fontWeight: 550, lineHeight: 1.45, textWrap: "pretty" },
+	benefitValue: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.medium} + 50)`, lineHeight: 1.45, textWrap: "pretty" },
 	teams: { display: "grid", gap: 32, margin: 0, padding: 0, listStyle: "none" },
 	team: { display: "grid", gap: space.md },
-	teamName: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
+	teamName: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
 	roles: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	roleItem: { paddingBlock: space.xxs, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	role: {
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	roleTitle: { fontSize: font.lg, fontWeight: 550, minInlineSize: 0, overflowWrap: "anywhere" },
+	roleTitle: { fontSize: font.lg, fontWeight: `calc(${weight.medium} + 50)`, minInlineSize: 0, overflowWrap: "anywhere" },
 	roleWhere: { gridRow: { default: "2", "@container (min-width: 768px)": "auto" }, fontSize: font.sm, color: color.muted, minInlineSize: 0 },
 	roleArrow: { display: "inline-flex", gridRow: { default: "1 / span 2", "@container (min-width: 768px)": "auto" }, gridColumn: { default: "2", "@container (min-width: 768px)": "3" }, color: color.muted, transform: { default: null, ":dir(rtl)": "scaleX(-1)" } },
 	none: { margin: 0, padding: space.xxl, borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.app, color: color.muted, fontSize: font.base, lineHeight: 1.6 },

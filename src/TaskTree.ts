@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { taskTreeLabels } from "./locale/en/taskTree.ts"
@@ -62,7 +62,7 @@ const fine = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	tree: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	section: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0 },
-	sectionLabel: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	sectionLabel: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	assistant: { position: "relative", display: "flex", flexDirection: "column" },
 	line: { position: "relative", display: "flex", alignItems: "center", borderRadius: corner.control,
@@ -75,7 +75,7 @@ const styles = stylex.create({
 		color: color.fg, textDecoration: "none", fontSize: font.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
-	assistantName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 },
+	assistantName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
 	meta: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the star sits in the row's end padding, before the age; off stars wait for hover or focus
 	star: {
@@ -105,7 +105,7 @@ const styles = stylex.create({
 	},
 	taskCurrent: { color: color.fg },
 	taskTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	unreadTitle: { color: color.fg, fontWeight: 500 },
+	unreadTitle: { color: color.fg, fontWeight: weight.medium },
 	dot: { width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })

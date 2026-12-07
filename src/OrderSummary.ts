@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
 import { orderSummaryLabels } from "./locale/en/orderSummary.ts"
 
@@ -19,7 +19,7 @@ const { t } = labels(orderSummaryLabels)
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minInlineSize: 0, fontSize: font.sm },
 	card: { padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	lines: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	line: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md },
 	noThumb: { gridTemplateColumns: "minmax(0, 1fr) auto" },
@@ -38,12 +38,12 @@ const styles = stylex.create({
 		backgroundColor: color.muted,
 		color: color.panel,
 		fontSize: 11,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 	},
 	what: { display: "grid", gap: 2, minInlineSize: 0 },
 	sr: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	name: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	detail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// an amount reads left to right on any page, so a minus sign and a currency code stay put
 	amount: { direction: "ltr", unicodeBidi: "isolate", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" },
@@ -54,9 +54,9 @@ const styles = stylex.create({
 	value: { margin: 0, direction: "ltr", unicodeBidi: "isolate", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	saving: { color: color.success },
 	code: { marginInlineStart: space.xs, paddingInline: 4, borderRadius: corner.tag, backgroundColor: color.app, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums" },
-	total: { paddingBlockStart: space.sm, marginBlockStart: space.xs, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontSize: font.base, fontWeight: 600 },
+	total: { paddingBlockStart: space.sm, marginBlockStart: space.xs, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontSize: font.base, fontWeight: weight.semibold },
 	totalKey: { color: color.fg },
-	currency: { marginInlineEnd: space.xs, fontSize: font.xs, fontWeight: 400, color: color.muted },
+	currency: { marginInlineEnd: space.xs, fontSize: font.xs, fontWeight: weight.regular, color: color.muted },
 })
 
 export interface OrderLine {

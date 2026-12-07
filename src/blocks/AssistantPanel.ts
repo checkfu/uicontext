@@ -9,7 +9,7 @@ import { Outcome, outcomeFor } from "../domain/Outcome.ts"
 import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
 import { Diff, diffWords } from "../Diff.ts"
@@ -179,16 +179,16 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	headings: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, lineHeight: 1.3 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	context: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	scroll: { display: "grid", gridTemplateRows: "minmax(0, 1fr)", flexGrow: 1, minHeight: 0 },
 	inner: { display: "flex", flexDirection: "column", gap: space.xl, padding: space.lg },
 	empty: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.sm, paddingBlock: space.lg, color: color.muted, fontSize: font.sm, lineHeight: 1.55 },
-	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	changes: { display: "flex", flexDirection: "column", gap: space.sm },
 	changesHead: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 28 },
-	changesTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600, color: color.fg },
-	count: { color: color.faint, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	changesTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
+	count: { color: color.faint, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	change: {
 		display: "flex",
@@ -208,8 +208,8 @@ const styles = stylex.create({
 	settled: { boxShadow: "none", backgroundColor: color.raised },
 	undone: { opacity: 0.65 },
 	changeHead: { display: "flex", alignItems: "flex-start", gap: space.sm, minWidth: 0 },
-	changeTitle: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, fontWeight: 600, lineHeight: 1.4, color: color.fg },
-	state: { flexShrink: 0, fontSize: font.xs, fontWeight: 500, color: color.faint, lineHeight: "20px" },
+	changeTitle: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, fontWeight: weight.semibold, lineHeight: 1.4, color: color.fg },
+	state: { flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.faint, lineHeight: "20px" },
 	applied: { color: color.success },
 	// the link to what the change targets: quiet until hovered
 	target: {
@@ -261,7 +261,7 @@ const styles = stylex.create({
 	insWord: { borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: `color-mix(in srgb, ${color.success} 20%, transparent)`, color: `color-mix(in srgb, ${color.success} 70%, ${color.fg})` },
 	valueRow: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
 	field: { color: color.faint },
-	value: { fontWeight: 500, color: color.fg },
+	value: { fontWeight: weight.medium, color: color.fg },
 	reason: { flexBasis: "100%", margin: 0, color: color.muted, fontSize: font.xs },
 	composer: { padding: space.md, paddingBlockStart: 0 },
 })

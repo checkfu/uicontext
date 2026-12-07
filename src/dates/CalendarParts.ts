@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Effect, Schema } from "effect"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import type { Style } from "../Sx.ts"
 import type { IsoDate } from "./DateMath.ts"
 import { safeArea } from "../safeArea.stylex.ts"
@@ -82,7 +82,7 @@ export const pickerStyles = stylex.create({
 		backgroundColor: color.overlay,
 		zIndex: 1,
 	},
-	sheetTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	sheetTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	body: {
 		display: "grid",
 		gap: space.md,
@@ -92,7 +92,7 @@ export const pickerStyles = stylex.create({
 	// the calendar
 	calendar: { display: "grid", gap: space.sm, outline: "none", justifyItems: { default: "start", [phone]: "stretch" } },
 	header: { display: "flex", alignItems: "center", gap: space.xxs, inlineSize: "100%" },
-	title: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: 600, textAlign: "center" },
+	title: { flexGrow: 1, margin: 0, paddingInline: space.sm, fontSize: font.sm, fontWeight: weight.semibold, textAlign: "center" },
 	jump: { display: "flex", alignItems: "center", gap: space.xxs, flexGrow: 1, minInlineSize: 0 },
 	jumpSelect: {
 		appearance: "none",
@@ -109,7 +109,7 @@ export const pickerStyles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -141,7 +141,7 @@ export const pickerStyles = stylex.create({
 		padding: 0,
 		color: color.faint,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "center",
 	},
 	cell: { padding: 0, textAlign: "center" },
@@ -169,7 +169,7 @@ export const pickerStyles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontVariantNumeric: "tabular-nums",
-		fontWeight: { default: 400, ":is([data-today])": 600 },
+		fontWeight: { default: weight.regular, ":is([data-today])": weight.semibold },
 		textDecorationLine: { default: "none", ":is([data-unavailable])": "line-through" },
 		textDecorationColor: color.faint,
 		cursor: { default: "pointer", ":is(:disabled, [aria-disabled])": "not-allowed" },
@@ -258,7 +258,7 @@ export const pickerStyles = stylex.create({
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },

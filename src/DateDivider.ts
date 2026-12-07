@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // DateDivider: the line that splits a feed by day: "Today", "Yesterday", "Monday", "3 December",
 // "28 December 2025". `dayLabel` names a day against `now`, which the caller passes in (so a view
@@ -69,7 +69,7 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.sm,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",

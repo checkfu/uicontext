@@ -12,7 +12,7 @@ import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke, density } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -90,7 +90,7 @@ const statusBadge = { paid: ["Paid", "success"], due: ["Due", "warning"], failed
 const styles = stylex.create({
 	planCard: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	planTop: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap" },
-	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em" },
+	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
 	planPrice: { margin: 0, marginTop: space.xs, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	planActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	facts: {
@@ -105,16 +105,16 @@ const styles = stylex.create({
 	},
 	fact: { display: "grid", gap: 2, minWidth: 0 },
 	factLabel: { fontSize: font.sm, color: color.muted },
-	factValue: { margin: 0, fontSize: font.base, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	factValue: { margin: 0, fontSize: font.base, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	meters: { display: "grid", gap: space.xl, paddingBlock: space.xl },
 	cardRow: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
 	cardIcon: { display: "grid", placeItems: "center", width: 44, height: 30, borderRadius: `calc(${corner.control} - 2px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, color: color.muted, flexShrink: 0 },
 	cardText: { display: "grid", gap: 2, flexGrow: 1, minWidth: 0 },
-	cardMain: { fontWeight: 500, overflowWrap: "anywhere" },
+	cardMain: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	cardSub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	divider: { height: 1, backgroundColor: color.line, marginInline: `calc(-1 * ${space.xl})` },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm },
-	th: { textAlign: "start", fontWeight: 500, color: color.muted, paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+	th: { textAlign: "start", fontWeight: weight.medium, color: color.muted, paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	td: { paddingBlock: space.md, paddingInline: { default: space.sm, "@container (min-width: 480px)": space.lg }, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, verticalAlign: "middle" },
 	lastRow: { borderBottomWidth: 0 },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
@@ -139,7 +139,7 @@ const styles = stylex.create({
 	},
 	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 40, paddingInline: space.xl, textAlign: "center" },
 	emptyIcon: { color: color.muted },
-	emptyTitle: { margin: 0, fontWeight: 500 },
+	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	consequences: { display: "grid", gap: space.sm, margin: 0, paddingInlineStart: 18, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

@@ -5,7 +5,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, type Style } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { anchorName } from "../Anchor.ts"
 import {
 	dateProblem,
@@ -55,8 +55,8 @@ const { t } = labels(segmentFieldLabels)
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, justifySelf: "start" },
-	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, justifySelf: "start" },
+	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: weight.medium },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	control: {
 		boxSizing: "border-box",

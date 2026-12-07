@@ -4,7 +4,7 @@ import { BurnChart } from "../../../charts/Burn.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { GlyphView } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { burnUp, type Cycle, cycleDates, cycleTotals, cycleWhen } from "../domain/Workspace.ts"
 import { localeOf } from "../../../Locale.ts"
 
@@ -16,7 +16,7 @@ export { cycleDates, cycleWhen }
 
 const styles = stylex.create({
 	capacity: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
-	capacityValue: { color: color.fg, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	capacityValue: { color: color.fg, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 })
 
 const percent = (part: number, whole: number) => (whole === 0 ? "0%" : `${Math.round((part / whole) * 100)}%`)

@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, density } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, density, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { rowsVars } from "./repeatingFields.stylex.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -36,7 +36,7 @@ const { t } = labels(repeatingFieldsLabels)
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", containerName: "rows", display: "grid", gap: space.md, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
-	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	description: { margin: 0, fontSize: font.sm, color: color.muted },
 	head: {
 		display: { default: "none", "@container rows (min-width: 520px)": "grid" },
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		paddingInline: `calc(${space.md} + 28px + ${space.sm})`,
 		paddingInlineEnd: `calc(${space.md} + 32px + ${space.sm})`,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 	},
 	list: { display: "grid", gap: { default: space.md, "@container rows (min-width: 520px)": space.sm }, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0 },

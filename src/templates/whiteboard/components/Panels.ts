@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { sceneToSvg, svgDataUrl } from "./exportSvg.ts"
 import { Icon } from "./icons.ts"
@@ -14,7 +14,7 @@ import { type LibraryItem, type LibrarySet } from "./library.ts"
 
 const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minWidth: 0 },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	set: { display: "grid", gap: space.xs },
 	grid: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: space.xs },
 	item: {
@@ -73,7 +73,7 @@ const styles = stylex.create({
 	},
 	section: { display: "grid", gap: space.sm, paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	card: { display: "grid", gap: space.sm, padding: space.sm, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel },
-	cardHead: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.sm, fontWeight: 500 },
+	cardHead: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.sm, fontWeight: weight.medium },
 	preview: { width: "100%", maxHeight: 220, objectFit: "contain", borderRadius: corner.tag, backgroundColor: "#FFFFFF" },
 	actions: { display: "flex", justifyContent: "flex-end", gap: space.xs },
 	thinking: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },

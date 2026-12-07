@@ -14,7 +14,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, due, localDate } from "../../components/format.ts"
 import { CrmTag, me, type Task, teammateName } from "../../domain/Crm.ts"
@@ -60,14 +60,14 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, width: "100%", maxWidth: 860, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.lg } },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm },
 	add: { display: "flex", gap: space.sm, flexWrap: { default: "nowrap", [narrow]: "wrap" } },
 	grow: { flexGrow: 1, minWidth: 0, flexBasis: "14rem" },
 	date: { width: "10.5rem", flexShrink: 0 },
 	group: { display: "grid", gap: space.sm },
-	groupHead: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, fontWeight: 600 },
-	groupCount: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	groupHead: { margin: 0, display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, fontWeight: weight.semibold },
+	groupCount: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	late: { color: color.danger },
 	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
 	row: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.row} + 12px)`, paddingInline: space.md, paddingBlock: space.sm,
@@ -80,7 +80,7 @@ const styles = stylex.create({
 	links: { display: "flex", flexWrap: "wrap", columnGap: space.md, rowGap: 2, fontSize: font.xs, color: color.muted },
 	link: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflowWrap: "anywhere" },
 	when: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	whenLate: { color: color.danger, fontWeight: 500 },
+	whenLate: { color: color.danger, fontWeight: weight.medium },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })
 

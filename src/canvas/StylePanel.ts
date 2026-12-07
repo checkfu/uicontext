@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { SwatchPicker } from "../SwatchPicker.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, weight } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -113,7 +113,7 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		pointerEvents: "auto",
 	},
-	label: { margin: 0, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	label: { margin: 0, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 })
 
 export const StylePanel = <M>(h: Html.H<M>, options: {

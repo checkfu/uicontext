@@ -12,7 +12,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { type Customer, CustomersTag } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
@@ -69,7 +69,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	picker: { display: "grid", gap: space.xs, maxWidth: 360 },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.muted },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.muted },
 })
 
 const shownAccount = (model: BillingModel, selected: string | null, list: ReadonlyArray<Customer>) =>

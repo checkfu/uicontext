@@ -9,7 +9,7 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { kitCitation, type Recap } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
 import { ReloadChat } from "../queries/ReloadChat.ts"
@@ -31,14 +31,14 @@ const styles = stylex.create({
 	summary: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	who: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 650, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.base, fontWeight: `calc(${weight.semibold} + 50)`, overflowWrap: "anywhere" },
 	scope: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	tag: {
 		flexShrink: 0, marginInlineStart: "auto", paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: color.selected,
-		color: color.muted, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase",
+		color: color.muted, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.04em", textTransform: "uppercase",
 	},
 	group: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	heading: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
+	heading: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
 	point: { display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
 	pointText: { flexGrow: 1, minWidth: 0 },
 	sources: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },

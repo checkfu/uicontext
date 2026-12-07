@@ -9,7 +9,7 @@ import { conversationRow } from "./chat.stylex.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { countLabel, labels, localeSource, timeZoneOf } from "../Locale.ts"
@@ -173,7 +173,7 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		color: color.faint,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none", minWidth: 0 },
 	row: { position: "relative", display: "flex", alignItems: "center", minWidth: 0, borderRadius: corner.control },
@@ -198,7 +198,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	current: { color: color.fg, fontWeight: 500, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	current: { color: color.fg, fontWeight: weight.medium, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	title: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	shared: { flexShrink: 0, color: color.faint },
 	more: {
@@ -257,7 +257,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -282,7 +282,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	count: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	count: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	caret: {
 		flexShrink: 0,
 		color: color.faint,
@@ -328,7 +328,7 @@ const styles = stylex.create({
 	itemLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	danger: { color: color.danger },
 	check: { flexShrink: 0, width: 14, color: color.fg },
-	groupLabel: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	groupLabel: { paddingInline: space.md, paddingTop: space.sm, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	separator: { height: 1, marginBlock: space.xs, marginInline: `calc(-1 * ${space.xs})`, backgroundColor: color.line },
 })
 

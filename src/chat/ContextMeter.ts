@@ -6,7 +6,7 @@ import { Button } from "../Button.ts"
 import { CONTEXT_WARNING, contextShare, ContextUsage, formatTokens, usedTokens } from "../domain/Chat.ts"
 import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -64,7 +64,7 @@ const styles = stylex.create({
 	arc: { stroke: "currentColor", transitionProperty: "stroke-dasharray", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut },
 	panel: { width: "min(18rem, calc(100vw - 16px))", display: "flex", flexDirection: "column", gap: space.lg, padding: space.lg },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	total: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	bar: { display: "block", width: "100%", height: 8, borderRadius: corner.pill, overflow: "hidden" },
 	system: { fill: color.muted },

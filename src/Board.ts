@@ -20,7 +20,7 @@ import { dragSort, dragSortAttrs } from "./DragSort.ts"
 import { ToastProvider } from "./Toast.ts"
 import { boardCard, boardVars } from "./board.stylex.ts"
 import { slot } from "./Slot.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { Peek } from "./Peek.ts"
 import {
@@ -429,7 +429,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
+	barCount: { fontWeight: weight.medium, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	board: {
 		display: "flex",
@@ -472,24 +472,24 @@ const styles = stylex.create({
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.sm,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	headerLabel: {
 		margin: 0,
 		fontSize: "inherit",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 	},
-	count: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums", flexShrink: 0 },
-	total: { color: color.muted, fontWeight: 500, fontVariantNumeric: "tabular-nums", flexShrink: 0, whiteSpace: "nowrap" },
+	count: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums", flexShrink: 0 },
+	total: { color: color.muted, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", flexShrink: 0, whiteSpace: "nowrap" },
 	countOver: {
 		paddingInline: space.xs,
 		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.warning} 16%, transparent)`,
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	headerTools: { display: "flex", alignItems: "center", gap: space.xxs, marginInlineStart: "auto", flexShrink: 0 },
 	// the fold button shows on the header's hover or focus, always on a touch screen
@@ -518,7 +518,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -624,7 +624,7 @@ const styles = stylex.create({
 		backgroundColor: color.fg,
 		color: color.app,
 		fontSize: 10,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 	},
 	peek: {
 		position: "absolute",
@@ -678,7 +678,7 @@ const styles = stylex.create({
 		WebkitLineClamp: 2,
 		overflow: "hidden",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1.45,
 		color: "inherit",
 		textDecoration: "none",
@@ -700,7 +700,7 @@ const styles = stylex.create({
 		borderColor: { default: color.line, ":has(> [data-tone])": "transparent" },
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		overflow: "hidden",
 	},
@@ -756,7 +756,7 @@ const styles = stylex.create({
 		paddingTop: space.sm,
 		color: color.faint,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	menuInput: {
 		boxSizing: "border-box",

@@ -10,7 +10,7 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
 import { sx } from "../Sx.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
@@ -612,14 +612,14 @@ const styles = stylex.create({
 		paddingBlock: space.md, paddingInline: { default: space.lg, [NARROW]: space.md },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	navButton: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
 		blockSize: { default: `calc(${density.control} - 2px)`, [COARSE]: density.control }, minInlineSize: { default: `calc(${density.control} - 2px)`, [COARSE]: density.control }, paddingInline: space.sm,
 		borderWidth: stroke.control, borderStyle: "solid", borderColor: "transparent", borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
-		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
@@ -660,7 +660,7 @@ const styles = stylex.create({
 	weekdayName: { fontSize: font.xs, textTransform: "uppercase", letterSpacing: "0.04em" },
 	dateNumber: {
 		display: "inline-grid", placeItems: "center", minInlineSize: 26, blockSize: 26, borderRadius: corner.pill, paddingInline: space.xxs,
-		fontSize: font.lg, fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums",
+		fontSize: font.lg, fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums",
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":is(button:hover *)": color.hover } },
 	},
 	pickedNumber: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
@@ -691,7 +691,7 @@ const styles = stylex.create({
 	allDayCellStatic: { cursor: "default" },
 	bar: {
 		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: density.control },
-		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500,
+		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium,
 		textAlign: "start", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
@@ -699,7 +699,7 @@ const styles = stylex.create({
 	barCutEnd: { borderStartEndRadius: 0, borderEndEndRadius: 0, marginInlineEnd: 0 },
 	more: {
 		position: "relative", zIndex: 1, blockSize: 20, marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, textAlign: "start", cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.xs, fontWeight: weight.medium, textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	moreToggle: {
@@ -752,14 +752,14 @@ const styles = stylex.create({
 	eventPast: { color: color.muted },
 	eventFree: { backgroundImage: `repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, ${color.panel} 55%, transparent) 5px 10px)` },
 	eventDeclined: { textDecoration: "line-through", opacity: 0.65 },
-	eventTitle: { fontSize: font.xs, fontWeight: 600, lineHeight: "14px", overflow: "hidden", overflowWrap: "break-word", hyphens: "auto", display: "-webkit-box", WebkitBoxOrient: "vertical" },
+	eventTitle: { fontSize: font.xs, fontWeight: weight.semibold, lineHeight: "14px", overflow: "hidden", overflowWrap: "break-word", hyphens: "auto", display: "-webkit-box", WebkitBoxOrient: "vertical" },
 	eventLine: { fontSize: font.xs, lineHeight: "14px", color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" },
 	// a 15-minute event is 10 to 12px tall: no padding, a tighter line, centered, and a corner small
 	// enough that the color bar stays straight
 	eventTiny: { paddingBlock: 0, gap: 0, fontSize: 10, lineHeight: "11px", justifyContent: "center", borderRadius: `calc(${corner.tag} / 2)` },
 	eventOneLineTiny: { fontSize: 10, lineHeight: "11px" },
 	eventOneLine: { display: "flex", alignItems: "baseline", gap: space.xs, minWidth: 0, fontSize: font.xs, lineHeight: "14px", whiteSpace: "nowrap", overflow: "hidden" },
-	eventOneTitle: { fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1, flexGrow: 0 },
+	eventOneTitle: { fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1, flexGrow: 0 },
 	// the time gives way first, so a narrow column still reads the title
 	eventOneTime: { color: color.muted, flexShrink: 100, minWidth: 0, overflow: "hidden", textOverflow: "clip", fontVariantNumeric: "tabular-nums" },
 	clamp1: { WebkitLineClamp: 1 },
@@ -775,9 +775,9 @@ const styles = stylex.create({
 	ghost: {
 		position: "absolute", zIndex: 4, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 1, overflow: "hidden", paddingBlock: 2, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderRadius: corner.tag, pointerEvents: "none", boxShadow: elevation.raised,
-		fontSize: font.xs, lineHeight: "14px", fontWeight: 600, fontVariantNumeric: "tabular-nums",
+		fontSize: font.xs, lineHeight: "14px", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums",
 	},
-	ghostTime: { fontWeight: 500, color: color.muted },
+	ghostTime: { fontWeight: weight.medium, color: color.muted },
 	// beneath the events, so it never strikes through a title
 	nowLine: { position: "absolute", insetInline: 0, zIndex: 0, blockSize: 2, marginBlockStart: -1, backgroundColor: color.danger, pointerEvents: "none" },
 	nowDot: { position: "absolute", insetInlineStart: -5, insetBlockStart: -4, inlineSize: 10, blockSize: 10, borderRadius: corner.pill, backgroundColor: color.danger },

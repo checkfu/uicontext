@@ -8,7 +8,7 @@ import { field } from "./FormControls.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
 import { personaColor } from "./persona.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -115,11 +115,11 @@ const styles = stylex.create({
 	shapeOn: { boxShadow: `inset 0 0 0 2px ${color.fg}`, backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } } },
 	radio: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	name: { display: "flex", flexDirection: "column", gap: space.sm, width: "100%" },
-	label: { color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	label: { color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	input: { width: "100%", height: `calc(${density.control} + 8px)` },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, textAlign: "center" },
 	suggestions: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 44rem)" },
-	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	grid: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 520px)": "minmax(0, 1fr)" },
 		gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	card: {
@@ -132,7 +132,7 @@ const styles = stylex.create({
 	},
 	cardOn: { borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	cardText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
-	cardName: { fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	cardName: { fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	cardJob: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
 	brown: { backgroundColor: personaColor.brown }, red: { backgroundColor: personaColor.red }, orange: { backgroundColor: personaColor.orange },
 	amber: { backgroundColor: personaColor.amber }, green: { backgroundColor: personaColor.green }, teal: { backgroundColor: personaColor.teal },

@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { autocompleteLabels } from "./locale/en/autocomplete.ts"
@@ -62,7 +62,7 @@ const Message = UiSchema.TaggedEnum({ Opened: {}, Closed: {}, Updated: { value: 
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	group: {
 		display: "flex",
@@ -139,7 +139,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 	},
 	itemLabel: { fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	match: { fontWeight: 600 },
+	match: { fontWeight: weight.semibold },
 	itemText: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	note: { paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, color: color.muted },
 })

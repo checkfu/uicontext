@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
@@ -67,7 +67,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: font.sans,
 	},
-	label: { margin: 0, fontSize: font.sm, color: color.muted, fontWeight: 500, minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
+	label: { margin: 0, fontSize: font.sm, color: color.muted, fontWeight: weight.medium, minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
 	link: {
 		color: "inherit",
 		textDecoration: "none",
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	value: {
 		margin: 0,
 		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.02em",
 		lineHeight: 1.1,
 		fontVariantNumeric: "tabular-nums",
@@ -93,7 +93,7 @@ const styles = stylex.create({
 	spark: { display: "block", flexShrink: 0, inlineSize: { default: 80, [narrow]: "100%" }, marginBottom: space.xxs },
 	// the change and its period on one line; in a narrow card, always on two, so a row of cards reads alike
 	foot: { display: "flex", flexDirection: { default: "row", [narrow]: "column" }, flexWrap: "wrap", alignItems: { default: "center", [narrow]: "flex-start" }, columnGap: space.sm, rowGap: space.xxs, margin: 0, fontSize: font.sm, minWidth: 0 },
-	change: { display: "inline-flex", alignItems: "center", gap: 2, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	change: { display: "inline-flex", alignItems: "center", gap: 2, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	good: { color: color.success },
 	bad: { color: color.danger },
 	flat: { color: color.muted },

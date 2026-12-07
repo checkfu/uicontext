@@ -5,7 +5,7 @@ import { Clock, Context, Deferred, Duration, Effect, Layer, Schema, Stream, Subs
 import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -252,16 +252,16 @@ const styles = stylex.create({
 	eyebrow: {
 		margin: 0,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.04em",
 		textTransform: "uppercase",
 		color: color.caution,
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, lineHeight: 1.35, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, lineHeight: 1.35, color: color.fg, letterSpacing: "-0.01em" },
 	where: { margin: 0, fontSize: font.base, color: color.muted },
-	strong: { color: color.fg, fontWeight: 500 },
+	strong: { color: color.fg, fontWeight: weight.medium },
 	group: { display: "flex", flexDirection: "column", gap: space.sm },
-	groupTitle: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.muted },
+	groupTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.muted },
 	fields: {
 		display: "grid",
 		gridTemplateColumns: "max-content minmax(0, 1fr)",

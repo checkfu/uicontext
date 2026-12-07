@@ -12,7 +12,7 @@ import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import type { Step } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { AddressFields } from "../../components/AddressFields.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
@@ -104,25 +104,25 @@ const CheckoutAgent = Agent.contract({
 const wide = "@container (min-width: 960px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 1160, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.lg, "@container (min-width: 600px)": 40 }, paddingBlockStart: space.xxl },
-	title: { margin: 0, marginBlockEnd: space.xl, fontSize: { default: 26, [wide]: 32 }, fontWeight: 650, letterSpacing: "-0.03em" },
+	title: { margin: 0, marginBlockEnd: space.xl, fontSize: { default: 26, [wide]: 32 }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em" },
 	layout: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1fr) 380px" }, gap: { default: space.xl, [wide]: 56 }, alignItems: "start" },
 	side: { display: { default: "none", [wide]: "grid" }, gap: space.xl, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, position: "sticky", insetBlockStart: 84 },
 	fold: { display: { default: "block", [wide]: "none" }, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
-	foldSummary: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, minBlockSize: 52, paddingInline: space.lg, cursor: "pointer", listStyle: "none", fontWeight: 500,
+	foldSummary: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, minBlockSize: 52, paddingInline: space.lg, cursor: "pointer", listStyle: "none", fontWeight: weight.medium,
 		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.card },
-	foldTotal: { fontVariantNumeric: "tabular-nums", fontWeight: 600 },
+	foldTotal: { fontVariantNumeric: "tabular-nums", fontWeight: weight.semibold },
 	foldBody: { display: "grid", gap: space.lg, paddingInline: space.lg, paddingBlockEnd: space.lg },
-	sideTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	sideTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	stack: { display: "grid", gap: space.xl },
 	slot: {
 		display: "grid", placeItems: "center", minBlockSize: 160, padding: space.xl, borderRadius: `calc(${corner.control} + 4px)`, textAlign: "center",
 		borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong, backgroundColor: color.raised, color: color.muted, fontSize: font.sm, lineHeight: 1.5,
 	},
-	slotTitle: { margin: 0, color: color.fg, fontWeight: 600, fontSize: font.sm },
+	slotTitle: { margin: 0, color: color.fg, fontWeight: weight.semibold, fontSize: font.sm },
 	slotText: { margin: 0, maxInlineSize: "44ch" },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	error: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, ${color.panel})`, color: color.danger, fontSize: font.sm, display: "grid", gap: space.sm },
-	errorLink: { color: "inherit", fontWeight: 600 },
+	errorLink: { color: "inherit", fontWeight: weight.semibold },
 	loading: { display: "grid", gap: space.lg },
 	block: { blockSize: 56 },
 })

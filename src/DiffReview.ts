@@ -7,7 +7,7 @@ import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
 import { ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -146,8 +146,8 @@ const styles = stylex.create({
 	thread: { display: "flex", flexDirection: "column", gap: space.md, maxInlineSize: 600 },
 	comment: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0 },
 	head: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
-	author: { fontWeight: 600, color: color.fg },
-	state: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected, color: color.muted },
+	author: { fontWeight: weight.semibold, color: color.fg },
+	state: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.medium, backgroundColor: color.selected, color: color.muted },
 	stateDraft: { backgroundColor: `color-mix(in srgb, ${color.warning} 14%, transparent)`, color: color.warning },
 	stateSent: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
 	stateDone: { backgroundColor: `color-mix(in srgb, ${color.success} 14%, transparent)`, color: color.success },
@@ -164,7 +164,7 @@ const styles = stylex.create({
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",
 	},
-	replyWho: { display: "block", fontSize: font.xs, fontWeight: 600, color: color.agent },
+	replyWho: { display: "block", fontSize: font.xs, fontWeight: weight.semibold, color: color.agent },
 	remove: { marginInlineStart: "auto" },
 	box: {
 		boxSizing: "border-box",

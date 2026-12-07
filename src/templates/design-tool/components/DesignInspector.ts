@@ -9,7 +9,7 @@ import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizi
 import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
 
 // The design mode's properties panel for the selection: component and variants, position, layout
@@ -73,7 +73,7 @@ export const common = <A>(values: ReadonlyArray<A>): A | null => {
 const styles = stylex.create({
 	head: { display: "grid", gap: space.sm, paddingBlock: space.lg, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	kind: { margin: 0, fontSize: font.xs, color: color.faint },
-	name: { margin: 0, fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	componentName: { color: canvasColor.component },
 	variants: { display: "grid", gridTemplateColumns: "64px minmax(0, 1fr)", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	select: {

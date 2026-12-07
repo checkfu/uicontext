@@ -8,7 +8,7 @@ import { formatKeys, KeyHint } from "./Kbd.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toolbarFade } from "./editor.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	Block,
 	BlockColor,
@@ -669,7 +669,7 @@ const styles = stylex.create({
 		paddingTop: space.md,
 		paddingBottom: space.xs,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 	},
 	item: {
@@ -700,14 +700,14 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	tileAgent: { color: color.agent },
 	avatar: { width: 24, height: 24, borderRadius: corner.pill, fontSize: font.xs },
 	itemText: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flexGrow: 1 },
 	itemLabel: {
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
@@ -757,8 +757,8 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	toolPressed: { color: color.fg, backgroundColor: color.selected },
-	toolAgent: { color: color.agent, fontWeight: 500 },
-	b: { fontWeight: 700 },
+	toolAgent: { color: color.agent, fontWeight: weight.medium },
+	b: { fontWeight: weight.bold },
 	i: { fontStyle: "italic" },
 	u: { textDecorationLine: "underline" },
 	s: { textDecorationLine: "line-through" },
@@ -773,7 +773,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -781,7 +781,7 @@ const styles = stylex.create({
 	linkRow: { display: "flex", alignItems: "center", gap: space.xs },
 	linkInputInvalid: { borderColor: { default: color.danger, ":focus": color.danger } },
 	linkError: { margin: 0, paddingInline: space.sm, paddingBottom: space.xs, fontSize: font.xs, color: color.danger },
-	toolStrong: { fontWeight: 500 },
+	toolStrong: { fontWeight: weight.medium },
 	linkHref: { maxInlineSize: 260, justifyContent: "flex-start", color: color.muted },
 	linkHrefText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm },
 	linkIcon: { inlineSize: 14, blockSize: 14, flexShrink: 0 },
@@ -836,7 +836,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		maxHeight: 150,
 	},
-	previewLabel: { fontSize: font.sm, fontWeight: 600, color: color.fg },
+	previewLabel: { fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	previewText: { margin: 0, fontSize: font.xs, color: color.muted, lineHeight: 1.5 },
 	menuFooter: {
 		display: "flex",
@@ -865,10 +865,10 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: 10,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	shortcut: { flexShrink: 0, fontSize: font.xs, color: color.faint, letterSpacing: "0.04em", fontFamily: "inherit" },
-	matched: { color: color.fg, fontWeight: 650, textDecorationLine: "underline", textDecorationColor: `color-mix(in srgb, ${color.fg} 35%, transparent)`, textUnderlineOffset: "0.2em" },
+	matched: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)`, textDecorationLine: "underline", textDecorationColor: `color-mix(in srgb, ${color.fg} 35%, transparent)`, textUnderlineOffset: "0.2em" },
 	// the gutter beside the hovered block: "+" and the handle
 	gutter: {
 		position: "absolute",
@@ -945,7 +945,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		cursor: "pointer",
 		pointerEvents: "auto",

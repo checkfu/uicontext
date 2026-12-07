@@ -10,7 +10,7 @@ import { Avatar } from "./Glyph.ts"
 import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
@@ -140,11 +140,11 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} + 4px)`,
 		color: color.fg,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		pointerEvents: "none",
 		backgroundColor: `color-mix(in srgb, ${color.panel} 70%, transparent)`,
 	},
-	commandName: { fontFamily: font.mono, fontVariantLigatures: "none", fontWeight: 500, whiteSpace: "nowrap" },
+	commandName: { fontFamily: font.mono, fontVariantLigatures: "none", fontWeight: weight.medium, whiteSpace: "nowrap" },
 	commandText: { flexGrow: 1, minWidth: 0, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	field: { position: "relative", display: "grid", minWidth: 0 },
 	textarea: {
@@ -193,7 +193,7 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		boxShadow: elevation.menu,
 	},
-	mentionHead: { paddingInline: space.sm, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	mentionHead: { paddingInline: space.sm, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	option: {
 		display: "flex",
 		alignItems: "center",
@@ -211,9 +211,9 @@ const styles = stylex.create({
 		cursor: "pointer",
 	},
 	optionActive: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	optionName: { flexGrow: 1, minWidth: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	optionName: { flexGrow: 1, minWidth: 0, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionKind: { color: color.faint, fontSize: font.xs },
-	optionPath: { fontFamily: font.mono, fontSize: font.sm, fontWeight: 400 },
+	optionPath: { fontFamily: font.mono, fontSize: font.sm, fontWeight: weight.regular },
 	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: 16, lineHeight: 1 },
 	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		color: color.muted, fontSize: font.sm, cursor: "pointer" },
@@ -302,9 +302,9 @@ const styles = stylex.create({
 	},
 	thumb: { display: "block", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.hover },
 	fileTile: { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: 10, fontWeight: 600, letterSpacing: "0.02em" },
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: 10, fontWeight: weight.semibold, letterSpacing: "0.02em" },
 	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 },
-	fileName: { fontSize: font.xs, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	fileName: { fontSize: font.xs, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint },
 	remove: {
 		position: "absolute",
@@ -379,7 +379,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toolOn: { backgroundColor: color.selected, color: color.fg },
-	toolBold: { fontWeight: 700 },
+	toolBold: { fontWeight: weight.bold },
 	toolItalic: { fontStyle: "italic", fontFamily: "Georgia, serif" },
 	toolStrike: { textDecorationLine: "line-through" },
 })

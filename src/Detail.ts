@@ -10,7 +10,7 @@ import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	BusyMark,
 	CellMarks,
@@ -233,7 +233,7 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		fontSize: font.xxl,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.02em",
 		lineHeight: 1.3,
 		overflowWrap: "anywhere",
@@ -323,7 +323,7 @@ const styles = stylex.create({
 		gridColumnEnd: "-1",
 		margin: 0,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 	},
 	asideToggle: {

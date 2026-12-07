@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { longDate } from "./Content.ts"
 import { rhythm, type as marketingType } from "./marketing.stylex.ts"
 import { sectionStyles } from "./Section.ts"
@@ -61,7 +61,7 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderRadius: corner.pill,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textDecoration: "none",
 		borderWidth: stroke.hairline,
@@ -82,7 +82,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		fontSize: font.sm,
 	},
-	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600 },
+	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: weight.semibold },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, paddingInlineStart: "1.6em", color: color.muted, fontVariantNumeric: "tabular-nums" },
 	tocLink: {
 		display: "block",
@@ -93,7 +93,7 @@ const styles = stylex.create({
 	},
 	body: { display: "grid", gap: 40, gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, counterReset: "clause" },
 	section: { display: "grid", gap: space.lg, scrollMarginBlockStart: 96 },
-	h2: { margin: 0, fontSize: "1.375rem", lineHeight: 1.3, fontWeight: 650, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
+	h2: { margin: 0, fontSize: "1.375rem", lineHeight: 1.3, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
 	number: { color: color.muted, marginInlineEnd: "0.5em" },
 	summary: {
 		margin: 0,
@@ -107,10 +107,10 @@ const styles = stylex.create({
 		fontSize: font.base,
 		lineHeight: 1.6,
 	},
-	summaryLabel: { display: "block", marginBlockEnd: space.xxs, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
+	summaryLabel: { display: "block", marginBlockEnd: space.xxs, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
 	p: { margin: 0, fontSize: marketingType.prose, lineHeight: 1.75, color: color.fg, textWrap: "pretty" },
 	contact: { margin: 0, paddingBlockStart: space.xxl, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontSize: font.base, color: color.muted },
-	email: { color: color.brand, fontWeight: 550, textUnderlineOffset: 3 },
+	email: { color: color.brand, fontWeight: `calc(${weight.medium} + 50)`, textUnderlineOffset: 3 },
 })
 
 export const Legal = <M>(h: Html.H<M>, options: LegalOptions) =>

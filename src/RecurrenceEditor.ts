@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatList, formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { recurrenceEditorLabels } from "./locale/en/recurrenceEditor.ts"
@@ -296,7 +296,7 @@ const RecurrenceEditorMessage = UiSchema.TaggedEnum({
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	summary: {
 		margin: 0,
 		paddingBlock: space.sm,
@@ -304,7 +304,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.fg,
 	},
 	grid: {
@@ -340,7 +340,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":is([aria-pressed=true])": color.accentFg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -409,7 +409,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		color: color.fg,
 	},
-	runsHead: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	runsHead: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	none: { color: color.muted },
 })
 

@@ -12,7 +12,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	name: { fontFamily: font.mono, fontSize: font.xs, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontFamily: font.mono, fontSize: font.xs, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", gap: space.sm, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	spark: { gridRowStart: "1", gridRowEnd: "3", gridColumnStart: "2", alignSelf: "center" },
 	up: { color: color.success },
@@ -60,15 +60,15 @@ const styles = stylex.create({
 	detail: { display: "grid", gap: space.lg, minWidth: 0 },
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
-	title: { margin: 0, fontFamily: font.mono, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
+	title: { margin: 0, fontFamily: font.mono, fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },
 	figures: { display: "flex", gap: space.xl, flexWrap: "wrap" },
 	figure: { display: "grid", gap: 2 },
 	figureLabel: { fontSize: font.xs, color: color.muted },
-	figureValue: { fontSize: font.xl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
+	figureValue: { fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 	breakdowns: { display: "grid", gap: space.lg, gridTemplateColumns: "repeat(auto-fit, minmax(12rem, 1fr))" },
 	breakdown: { display: "grid", gap: space.xs, alignContent: "start" },
-	breakdownTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	breakdownTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	bar: { position: "relative", display: "flex", justifyContent: "space-between", gap: space.sm, width: "100%", minHeight: 32, paddingInline: space.sm, alignItems: "center", borderWidth: 0,
 		borderRadius: corner.tag, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
@@ -78,7 +78,7 @@ const styles = stylex.create({
 	barValue: { fontVariantNumeric: "tabular-nums", color: color.muted },
 	recent: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	occurrence: { display: "flex", alignItems: "baseline", gap: space.md, paddingBlock: space.sm, borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm, minWidth: 0 },
-	person: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none", fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "12rem" },
+	person: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none", fontWeight: weight.medium, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "12rem" },
 	what: { flexGrow: 1, minWidth: 0, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs },
 })

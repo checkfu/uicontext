@@ -8,7 +8,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
@@ -49,7 +49,7 @@ const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	icon: { fontSize: font.lg },
 	text: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
-	title: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	when: { color: color.faint, fontSize: font.xs },
 })
 

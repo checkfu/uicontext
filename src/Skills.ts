@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -272,7 +272,7 @@ const styles = stylex.create({
 	noMatch: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", color: color.muted, fontSize: font.sm },
 	wrap: { display: "flex", flexDirection: "column", gap: space.lg, maxWidth: 760, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	h: { margin: 0, flexGrow: 1, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	full: { fontSize: font.xs, color: color.muted },
 	// one card of hairline-separated rows
@@ -307,7 +307,7 @@ const styles = stylex.create({
 	top: { display: "flex", alignItems: "flex-start", gap: space.md },
 	titles: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
-	name: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	name: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	link: {
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },

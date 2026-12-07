@@ -8,7 +8,7 @@ import { formatKeys } from "../../../Kbd.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import type { BoardMember, LinkAccess } from "../domain/Board.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
@@ -33,7 +33,7 @@ const styles = stylex.create({
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	label: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 	people: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	person: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, minHeight: 36 },
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	keys: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", columnGap: space.lg, rowGap: space.xs, margin: 0, fontSize: font.sm },
 	keyName: { margin: 0, color: color.fg },
 	keyValue: { margin: 0, color: color.muted, fontFamily: font.mono, fontSize: font.xs, textAlign: "end" },
-	keyGroup: { gridColumnStart: "1", gridColumnEnd: "-1", marginTop: space.sm, fontSize: font.xs, fontWeight: 600, color: color.faint },
+	keyGroup: { gridColumnStart: "1", gridColumnEnd: "-1", marginTop: space.sm, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint },
 })
 
 export const ShareDialog = <M>(h: Html.H<M>, options: {

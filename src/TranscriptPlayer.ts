@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { transcriptPlayerLabels } from "./locale/en/transcriptPlayer.ts"
@@ -194,7 +194,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	player: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	play: {
 		position: "relative",
@@ -227,7 +227,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -252,7 +252,7 @@ const styles = stylex.create({
 	talkLegend: { display: "flex", flexWrap: "wrap", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.xs, color: color.muted },
 	talkItem: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, flexShrink: 0 },
-	who: { color: color.fg, fontWeight: 500 },
+	who: { color: color.fg, fontWeight: weight.medium },
 	search: { display: "flex", alignItems: "center", gap: space.sm },
 	searchInput: { flexGrow: 1, minInlineSize: 0 },
 	matches: { fontSize: font.xs, color: color.muted, whiteSpace: "nowrap" },
@@ -302,7 +302,7 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	body: { display: "grid", gap: 2, minInlineSize: 0 },
-	speaker: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 600, color: color.fg },
+	speaker: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.fg },
 	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, overflowWrap: "anywhere" },
 	mark: { backgroundColor: `color-mix(in srgb, ${color.warning} 35%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
 	audio: { display: "none" },

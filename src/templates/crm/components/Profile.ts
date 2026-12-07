@@ -12,7 +12,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../AppFrame.ts"
 import {
 	type CompanyDetail,
@@ -93,11 +93,11 @@ const styles = stylex.create({
 	intro: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
 	introText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	line: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, fontWeight: 500, textDecoration: "none" },
+	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, fontWeight: weight.medium, textDecoration: "none" },
 	figures: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md },
 	figure: { display: "grid", gap: space.xxs, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	figureLabel: { fontSize: font.xs, color: color.muted },
-	figureValue: { fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
+	figureValue: { fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 })
 
 const ProfileModel = Schema.Struct({

@@ -9,7 +9,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { secretLabels } from "./locale/en/secret.ts"
@@ -122,7 +122,7 @@ const styles = stylex.create({
 	},
 	head: { display: "flex", alignItems: "flex-start", gap: space.lg },
 	titles: { display: "flex", flexDirection: "column", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	description: { margin: 0, color: color.muted, lineHeight: 1.5 },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	usedBy: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -193,7 +193,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingBottom: space.md,
 	},
-	vaultTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	vaultTitle: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	list: {
 		margin: 0,
 		padding: 0,
@@ -224,7 +224,7 @@ const styles = stylex.create({
 		alignItems: "baseline",
 		gap: space.sm,
 		flexWrap: "wrap",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	facts: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
@@ -235,7 +235,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: "18px",
 	},
 	itemMeta: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		lineHeight: 1.45,
 	},
-	agentName: { color: color.agent, fontWeight: 500 },
+	agentName: { color: color.agent, fontWeight: weight.medium },
 	locked: { color: color.faint, fontSize: font.sm, whiteSpace: "nowrap" },
 	// ShownOnce
 	once: {
@@ -268,7 +268,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 	},
 	onceFoot: { justifyContent: "space-between", flexShrink: 1 },
-	onceWarning: { margin: 0, color: color.fg, fontWeight: 500, lineHeight: 1.5 },
+	onceWarning: { margin: 0, color: color.fg, fontWeight: weight.medium, lineHeight: 1.5 },
 	copied: { color: color.success, fontSize: font.sm },
 	copyFailed: { color: color.danger, fontSize: font.sm },
 })

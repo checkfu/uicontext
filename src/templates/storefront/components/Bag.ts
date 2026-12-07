@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Progress } from "../../../Progress.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FREE_SHIPPING, money, moneyExact, type Totals, variantLabel } from "../domain/Shop.ts"
 import type { CartLine } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
@@ -26,16 +26,16 @@ const styles = stylex.create({
 	thumbCompact: { position: "relative", display: "block" },
 	qtyBadge: {
 		position: "absolute", insetBlockStart: -6, insetInlineEnd: -6, minInlineSize: 20, blockSize: 20, paddingInline: 5, boxSizing: "border-box",
-		display: "grid", placeItems: "center", borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums",
+		display: "grid", placeItems: "center", borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums",
 	},
 	head: { display: "flex", justifyContent: "space-between", alignItems: "start", gap: space.md, minInlineSize: 0 },
 	info: { display: "grid", gap: 2, minInlineSize: 0 },
 	title: {
-		color: color.fg, textDecoration: "none", fontWeight: 500, fontSize: font.base, lineHeight: 1.35, overflowWrap: "anywhere",
+		color: color.fg, textDecoration: "none", fontWeight: weight.medium, fontSize: font.base, lineHeight: 1.35, overflowWrap: "anywhere",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
 	},
 	variant: { color: color.muted, fontSize: font.sm },
-	total: { fontVariantNumeric: "tabular-nums", fontWeight: 500, whiteSpace: "nowrap" },
+	total: { fontVariantNumeric: "tabular-nums", fontWeight: weight.medium, whiteSpace: "nowrap" },
 	// a sale line: the total, and what it was under it
 	lineTotal: { flexDirection: "column", alignItems: "flex-end", rowGap: 2 },
 	controls: { gridColumn: "2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
@@ -53,10 +53,10 @@ const styles = stylex.create({
 	saving: { color: color.success },
 	sumTotal: {
 		display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingBlockStart: space.md, marginBlockStart: space.xs,
-		borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.fg, fontSize: font.lg, fontWeight: 600,
+		borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.fg, fontSize: font.lg, fontWeight: weight.semibold,
 	},
 	totalValue: { margin: 0, fontVariantNumeric: "tabular-nums", display: "flex", alignItems: "baseline", gap: space.sm },
-	currency: { color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	currency: { color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	note: { color: color.faint, fontSize: font.xs, margin: 0 },
 })
 

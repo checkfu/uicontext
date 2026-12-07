@@ -3,7 +3,7 @@ import { OTPField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
 // OneTimeCode: the boxes for a verification code from an email, a text or an authenticator app. Typing
@@ -18,7 +18,7 @@ const settle = stylex.keyframes({ from: { transform: "scale(0.94)" }, to: { tran
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, justifyItems: "start", minInlineSize: 0 },
-	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	// tighter on a touch screen, so six boxes keep 44px each on a phone
 	slots: { display: "flex", alignItems: "center", inlineSize: "100%", gap: { default: space.sm, "@container (max-width: 300px)": space.xs, "@media (pointer: coarse)": space.xs } },
 	wrap: { containerType: "inline-size", inlineSize: "100%" },
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: font.mono,
 		fontSize: 22,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		textAlign: "center",
 		caretColor: color.fg,

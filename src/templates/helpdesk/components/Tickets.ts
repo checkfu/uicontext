@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Ring } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { type ChannelId, channelLabels, type SlaClock, slaSentence, slaState, slaText, statuses, type Ticket } from "../domain/Helpdesk.ts"
 import { ticketHref } from "../routes.ts"
 import { day } from "./format.ts"
@@ -14,7 +14,7 @@ import { iconStroke } from "../../../IconStroke.ts"
 const styles = stylex.create({
 	sla: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, height: 22, paddingInline: space.sm, borderRadius: corner.pill,
-		fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
+		fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, color: color.muted, backgroundColor: color.panel,
 	},
 	slaRisk: { color: choice.orange, borderColor: `color-mix(in srgb, ${choice.orange} 35%, transparent)`, backgroundColor: `color-mix(in srgb, ${choice.orange} 8%, transparent)` },

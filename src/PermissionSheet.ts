@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { type Style, sx } from "./Sx.ts"
-import { choice, color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { permissionSheetLabels } from "./locale/en/permissionSheet.ts"
@@ -45,7 +45,7 @@ const styles = stylex.create({
 	},
 	mark: { width: 28, height: 28, fontSize: font.sm, borderRadius: corner.control },
 	text: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
-	name: { fontSize: font.base, fontWeight: 500, color: color.fg },
+	name: { fontSize: font.base, fontWeight: weight.medium, color: color.fg },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
 	off: { color: color.faint, fontSize: font.sm },
 	control: { flexShrink: 0, width: { default: "17.5rem", "@container (max-width: 460px)": "100%" } },
@@ -56,7 +56,7 @@ const styles = stylex.create({
 		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, boxShadow: elevation.raised,
 	},
 	settled: { gap: space.sm, paddingBlock: space.md, paddingInline: space.lg, boxShadow: "none", backgroundColor: color.raised },
-	head: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: font.base, fontWeight: 600 },
+	head: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	headIcon: { display: "grid", color: color.muted },
 	apps: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, overflow: "clip" },
 	app: { display: "flex", flexDirection: "column", gap: space.xs, paddingBlock: space.md, paddingInline: space.lg,
@@ -64,13 +64,13 @@ const styles = stylex.create({
 	appLine: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	appName: { flexGrow: 1, minWidth: 0, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	scope: { flexShrink: 0, height: 22, display: "inline-flex", alignItems: "center", paddingInline: space.md, borderRadius: corner.pill,
-		fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected, color: color.fg, whiteSpace: "nowrap" },
+		fontSize: font.xs, fontWeight: weight.medium, backgroundColor: color.selected, color: color.fg, whiteSpace: "nowrap" },
 	view: { backgroundColor: `color-mix(in srgb, ${choice.blue} 12%, transparent)`, color: choice.blue },
 	warning: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: 30, color: color.danger, fontSize: font.sm },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	answer: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, color: color.muted, fontSize: font.sm },
-	answerApps: { color: color.fg, fontWeight: 500 },
+	answerApps: { color: color.fg, fontWeight: weight.medium },
 	allowed: { color: color.success },
 	denied: { color: color.danger },
 })

@@ -16,7 +16,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -80,7 +80,7 @@ const styles = stylex.create({
 	card: { display: "grid", minWidth: 0, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, overflow: "hidden" },
 	slaRow: { display: "grid", gridTemplateColumns: { default: "7rem repeat(3, minmax(0, 1fr)) auto", [narrow]: "repeat(3, minmax(0, 1fr))" }, alignItems: "end", gap: space.md,
 		paddingBlock: space.md, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	slaName: { fontWeight: 600, fontSize: font.sm, alignSelf: "center", gridColumnStart: { default: "auto", [narrow]: "1" }, gridColumnEnd: { default: "auto", [narrow]: "-1" } },
+	slaName: { fontWeight: weight.semibold, fontSize: font.sm, alignSelf: "center", gridColumnStart: { default: "auto", [narrow]: "1" }, gridColumnEnd: { default: "auto", [narrow]: "-1" } },
 	slaField: { display: "grid", gap: space.xxs, minWidth: 0 },
 	slaLabel: { color: color.muted, fontSize: font.xs },
 	slaInput: { fontVariantNumeric: "tabular-nums" },
@@ -89,7 +89,7 @@ const styles = stylex.create({
 	macro: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md, paddingBlock: space.md, paddingInline: space.lg,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	macroText: { display: "grid", gap: space.xxs, minWidth: 0 },
-	macroName: { margin: 0, fontWeight: 600, fontSize: font.sm },
+	macroName: { margin: 0, fontWeight: weight.semibold, fontSize: font.sm },
 	macroBody: { margin: 0, color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	macroMeta: { margin: 0, color: color.faint, fontSize: font.xs },
 	macroActions: { display: "flex", gap: space.xs },

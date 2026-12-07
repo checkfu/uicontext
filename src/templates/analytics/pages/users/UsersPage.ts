@@ -16,7 +16,7 @@ import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { dateTime, money, number } from "../../components/format.ts"
@@ -62,24 +62,24 @@ const styles = stylex.create({
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	whoText: { display: "grid", minWidth: 0, lineHeight: 1.35 },
-	name: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	email: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	cell: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", [narrow]: "none" } },
 	num: { fontSize: font.sm, textAlign: "end", fontVariantNumeric: "tabular-nums", display: { default: "block", [narrow]: "none" } },
 	seen: { fontSize: font.xs, color: color.muted, textAlign: "end", whiteSpace: "nowrap" },
 	headRow: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", gap: space.md, paddingInline: space.lg, color: color.faint, fontSize: font.xs,
-		fontWeight: 500 },
+		fontWeight: weight.medium },
 	headEnd: { textAlign: "end" },
 	skeletonRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.row} + 16px)`, paddingInline: space.lg },
 	avatar: { inlineSize: 32, blockSize: 32 },
 	sheet: { display: "grid", gap: space.xl, alignContent: "start" },
 	profile: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
 	profileText: { display: "grid", gap: space.xxs, minWidth: 0 },
-	profileName: { margin: 0, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
+	profileName: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	profileEmail: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	badges: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	section: { display: "grid", gap: space.sm },
-	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	events: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	event: { display: "flex", alignItems: "baseline", gap: space.md, paddingBlock: space.sm, borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
 	eventName: { fontFamily: font.mono, fontSize: font.xs, color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none" },

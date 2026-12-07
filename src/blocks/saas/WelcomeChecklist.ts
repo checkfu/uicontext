@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -71,7 +71,7 @@ const styles = stylex.create({
 	column: { display: "grid", gap: space.xxl, maxWidth: 1040, marginInline: "auto", padding: { default: space.xl, "@container (min-width: 720px)": 40 } },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.xl, flexWrap: "wrap" },
 	headText: { display: "grid", gap: space.xs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: 1.2, overflowWrap: "anywhere" },
 	lede: { margin: 0, fontSize: font.base, color: color.muted, overflowWrap: "anywhere" },
 	grid: {
 		display: "grid",
@@ -100,7 +100,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
-	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600, flexGrow: 1 },
+	cardTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, flexGrow: 1 },
 	count: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	meter: { display: "block", height: 4, backgroundColor: color.line, overflow: "hidden" },
 	meterFill: (fraction: number) => ({
@@ -161,13 +161,13 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 4,
 	},
-	stepTitle: { fontSize: font.base, fontWeight: 500, overflowWrap: "anywhere" },
+	stepTitle: { fontSize: font.base, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	stepDone: { color: color.muted },
 	duration: { fontSize: font.sm, color: color.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	description: { margin: 0, maxWidth: "60ch", fontSize: font.sm, lineHeight: 1.55, color: color.muted },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	side: { display: "grid", gap: space.md, minWidth: 0 },
-	sideTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
+	sideTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
 	help: {
 		display: "grid",
 		gridTemplateColumns: "auto minmax(0, 1fr)",
@@ -195,7 +195,7 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	helpText: { display: "grid", gap: 2, minWidth: 0 },
-	helpTitle: { fontSize: font.base, fontWeight: 500 },
+	helpTitle: { fontSize: font.base, fontWeight: weight.medium },
 	helpDescription: { fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	doneCard: { display: "grid", justifyItems: "center", gap: space.md, padding: 40, textAlign: "center" },
 	doneIcon: { display: "grid", placeItems: "center", width: 48, height: 48, borderRadius: corner.pill, backgroundColor: color.success, color: color.panel },

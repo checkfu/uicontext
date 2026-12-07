@@ -8,7 +8,7 @@ import { Actor } from "./domain/Actor.ts"
 import { Avatar, Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { accountMenuLabels } from "./locale/en/accountMenu.ts"
@@ -161,7 +161,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		textAlign: "start",
 		cursor: "pointer",
@@ -170,7 +170,7 @@ const styles = stylex.create({
 	},
 	triggerOpen: { backgroundColor: color.hover },
 	name: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	chevron: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontWeight: 400, lineHeight: 1 },
+	chevron: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontWeight: weight.regular, lineHeight: 1 },
 	mark: {
 		display: "inline-flex",
 		flexShrink: 0,
@@ -182,7 +182,7 @@ const styles = stylex.create({
 		backgroundColor: color.accent,
 		color: color.accentFg,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 	},
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
@@ -213,7 +213,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	who: { display: "flex", flexDirection: "column", gap: 2, paddingInline: space.md, paddingBlock: space.sm },
-	whoName: { fontSize: font.base, fontWeight: 500, color: color.fg },
+	whoName: { fontSize: font.base, fontWeight: weight.medium, color: color.fg },
 	whoEmail: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis" },
 	separator: {
 		height: 1,
@@ -222,7 +222,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		backgroundColor: color.line,
 	},
-	groupLabel: { paddingInline: space.md, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	groupLabel: { paddingInline: space.md, paddingBlock: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	entry: {
 		boxSizing: "border-box",
 		display: "flex",

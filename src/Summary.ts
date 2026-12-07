@@ -7,7 +7,7 @@ import { Can } from "./domain/Permission.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
@@ -174,7 +174,7 @@ const styles = stylex.create({
 	},
 	stale: { backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", minHeight: 28 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	// at the row's end, and at the end of its own line when the head wraps on a narrow screen
 	end: { marginInlineStart: "auto" },
 	staleMark: {
@@ -185,7 +185,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
@@ -210,7 +210,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

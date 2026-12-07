@@ -7,7 +7,7 @@ import { Textarea } from "./FormControls.ts"
 import { liveRegion, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { feedbackSurveyLabels } from "./locale/en/feedbackSurvey.ts"
 
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	fieldset: { display: "grid", gap: space.sm, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
-	legend: { boxSizing: "border-box", float: "inline-start", inlineSize: "100%", padding: 0, paddingInlineEnd: `calc(${density.control} - ${space.xs})`, marginBlockEnd: space.sm, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	legend: { boxSizing: "border-box", float: "inline-start", inlineSize: "100%", padding: 0, paddingInlineEnd: `calc(${density.control} - ${space.xs})`, marginBlockEnd: space.sm, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	// eleven in a row; two rows on a narrow card, so each stays a finger wide
 	scores: { display: "grid", gap: space.xs },
 	eleven: { gridTemplateColumns: { default: "repeat(11, minmax(0, 1fr))", "@container (max-width: 22rem)": "repeat(6, minmax(0, 1fr))" } },
@@ -147,7 +147,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":has(:checked)": color.fg },
 		color: { default: color.fg, ":has(:checked)": color.panel },
 		fontVariantNumeric: "tabular-nums",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
@@ -160,9 +160,9 @@ const styles = stylex.create({
 	question: { display: "block" },
 	ends: { display: "flex", justifyContent: "space-between", gap: space.md, color: color.muted, fontSize: font.xs },
 	form: { display: "grid", gap: space.sm },
-	label: { fontWeight: 500, overflowWrap: "anywhere" },
+	label: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	actions: { display: "flex", justifyContent: "flex-end" },
-	thanks: { margin: 0, paddingInlineEnd: `calc(${density.control} - ${space.xs})`, fontSize: font.base, fontWeight: 600 },
+	thanks: { margin: 0, paddingInlineEnd: `calc(${density.control} - ${space.xs})`, fontSize: font.base, fontWeight: weight.semibold },
 })
 
 const cross = <M>(h: Html.H<M>) =>

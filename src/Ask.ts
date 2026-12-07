@@ -10,7 +10,7 @@ import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { askLabels } from "./locale/en/ask.ts"
@@ -257,7 +257,7 @@ const styles = stylex.create({
 	header: { display: "flex", alignItems: "flex-start", gap: space.lg, minWidth: 0 },
 	heading: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	question: { margin: 0, fontSize: font.base, lineHeight: 1.45, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	question: { margin: 0, fontSize: font.base, lineHeight: 1.45, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	detail: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
 	options: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	option: {
@@ -287,7 +287,7 @@ const styles = stylex.create({
 	},
 	optionOn: { borderColor: color.accent, backgroundColor: color.selected },
 	optionText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
-	optionLabel: { fontWeight: 500, overflowWrap: "anywhere" },
+	optionLabel: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	optionDetail: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	check: { flexShrink: 0, marginBlockStart: 2, accentColor: color.accent, inlineSize: 16, blockSize: 16 },
 	form: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },

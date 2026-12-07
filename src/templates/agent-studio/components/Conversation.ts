@@ -7,7 +7,7 @@ import { Prose } from "../../../Prose.ts"
 import { type ToolCall, ToolCallGroup } from "../../../ToolCallGroup.ts"
 import { TurnFooter } from "../../../TurnFooter.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
 import { type Chat, MAIN_CHAT, modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
 import { formatCount } from "../../../domain/Format.ts"
@@ -37,13 +37,13 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 	},
 	promptMeta: { display: "flex", alignItems: "center", gap: space.sm, marginBlockEnd: space.xs, fontSize: font.xs, color: color.muted },
-	tag: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 600, backgroundColor: color.selected, color: color.muted },
+	tag: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: color.selected, color: color.muted },
 	askTag: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
 	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
 	reviewPath: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
 	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },
 	setup: { display: "flex", flexDirection: "column", gap: space.xs },
-	setupTitle: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	setupTitle: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
 	gate: { minWidth: 0 },
 	refs: { display: "flex", flexWrap: "wrap", gap: space.xs, marginBlockStart: space.sm, padding: 0, listStyle: "none" },
 	ref: {

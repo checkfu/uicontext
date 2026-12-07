@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FieldMessage } from "./FieldMessage.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { formControlsLabels } from "./locale/en/formControls.ts"
@@ -36,14 +36,14 @@ const styles = stylex.create({
 	inlineEndControl: { gridColumn: "2" },
 	inlineText: { gridColumn: "2" },
 	inlineEndText: { gridColumn: "1" },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
 	// the label and a hint at the end of its line, such as a count of characters
 	labelRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minInlineSize: 0 },
 	hint: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	hintOver: { color: color.danger },
-	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
-	optional: { marginInlineStart: space.xs, color: color.muted, fontWeight: 400 },
-	inlineLabel: { gridRow: "1", fontWeight: 400, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
+	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: weight.medium },
+	optional: { marginInlineStart: space.xs, color: color.muted, fontWeight: weight.regular },
+	inlineLabel: { gridRow: "1", fontWeight: weight.regular, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	// inside InputAddons or InputGroup (marked `data-control-frame` with StyleX's default marker) the
 	// group draws the frame and focus ring, so the field drops its own and fills the group

@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { capabilityLabel, ChatModel, costTier, formatTokens, type ModelCapability, priceText } from "../domain/Chat.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
@@ -150,7 +150,7 @@ const styles = stylex.create({
 	},
 	list: { maxHeight: "min(26rem, 60dvh)", overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
 	group: { display: "flex", flexDirection: "column", gap: 1, ":not(:first-child)": { marginBlockStart: space.xs } },
-	groupLabel: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	groupLabel: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	item: {
 		display: "grid",
 		gridTemplateColumns: "minmax(0, 1fr) auto 16px",
@@ -167,7 +167,7 @@ const styles = stylex.create({
 	unavailable: { opacity: 0.55 },
 	text: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.sm, rowGap: 2, minWidth: 0 },
-	name: { fontSize: font.base, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	name: { fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	description: { color: color.muted, fontSize: font.xs, lineHeight: 1.4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	badges: { display: "flex", flexWrap: "wrap", gap: 3 },
 	badge: {
@@ -179,7 +179,7 @@ const styles = stylex.create({
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		letterSpacing: "0.01em",
 		whiteSpace: "nowrap",
 	},

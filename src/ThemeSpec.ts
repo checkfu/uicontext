@@ -7,7 +7,7 @@ import { specPlot } from "./themeSpec.stylex.ts"
 import { scheme } from "./themes.stylex.ts"
 import type { ThemeValues, TypeRoleName } from "./themeValues.ts"
 import { typeRoleNames } from "./themeValues.ts"
-import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { themeSpecLabels } from "./locale/en/themeSpec.ts"
 
@@ -120,7 +120,7 @@ const styles = stylex.create({
 		blockSize: "64px",
 		borderRadius: corner.control,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 	},
 	chipFill: (fill: string, ink: string) => ({ backgroundColor: fill, color: ink }),
 	swatchName: { minWidth: 0 },

@@ -5,7 +5,7 @@ import { Button } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { RatingDisplay } from "./Rating.ts"
 import { liveRegion, type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { reviewSummaryLabels } from "./locale/en/reviewSummary.ts"
 
@@ -65,7 +65,7 @@ const styles = stylex.create({
 	},
 	summary: { display: "grid", gap: space.lg, alignContent: "start", minInlineSize: 0 },
 	average: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: space.md },
-	averageValue: { fontSize: 44, fontWeight: 650, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 },
+	averageValue: { fontSize: 44, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 },
 	basedOn: { margin: 0, color: color.muted, fontSize: font.sm },
 	bars: { display: "grid", gap: space.xxs },
 	bar: {
@@ -97,7 +97,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active:not(:disabled)": `scale(${motion.press})` },
 	},
-	barOn: { fontWeight: 600 },
+	barOn: { fontWeight: weight.semibold },
 	track: { position: "relative", display: "block", blockSize: 8, borderRadius: corner.pill, backgroundColor: color.selected, overflow: "hidden" },
 	fill: {
 		position: "absolute",
@@ -115,7 +115,7 @@ const styles = stylex.create({
 	filterNote: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, color: color.muted, fontSize: font.sm, minBlockSize: { default: null, ":not(:empty)": density.control } },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	review: { display: "grid", gap: space.sm, paddingBlock: space.xl, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, minInlineSize: 0 },
-	reviewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	reviewTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	reviewBody: { margin: 0, lineHeight: 1.6, maxInlineSize: "65ch", overflowWrap: "anywhere", whiteSpace: "pre-line" },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm, display: "flex", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs, overflowWrap: "anywhere" },
 	verified: { color: color.success },

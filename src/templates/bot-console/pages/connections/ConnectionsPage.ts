@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { ConnectorCard } from "../../../../Connect.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Bot, connections } from "../../domain/Bot.ts"
 import { formatList } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
@@ -30,7 +30,7 @@ const styles = stylex.create({
 	root: { containerName: "connections", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	body: { display: "flex", flexDirection: "column", gap: space.md, width: "100%", maxWidth: 640, marginInline: "auto", boxSizing: "border-box", padding: { default: space.xxl, [phone]: space.lg } },
 	lead: { margin: 0, marginBottom: space.sm, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },

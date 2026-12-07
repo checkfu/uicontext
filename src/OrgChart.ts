@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { initials } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { orgChartLabels } from "./locale/en/orgChart.ts"
 
@@ -256,11 +256,11 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 	},
 	vacantAvatar: { backgroundColor: "transparent", borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.controlLine, color: color.muted },
 	text: { display: "grid", minInlineSize: 0 },
-	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: 600, color: color.fg },
+	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.xs, color: color.muted },
 	note: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.xs, color: color.faint },
 	team: {

@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { Switch } from "./Switch.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { cookieConsentLabels } from "./locale/en/cookieConsent.ts"
 
@@ -123,7 +123,7 @@ const styles = stylex.create({
 		animationTimingFunction: motion.easeOut,
 	},
 	inline: { maxInlineSize: "36rem" },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, outline: "none" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, outline: "none" },
 	message: { margin: 0, color: color.muted, overflowWrap: "anywhere" },
 	link: { color: color.fg, textUnderlineOffset: 2 },
 	list: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
@@ -138,7 +138,7 @@ const styles = stylex.create({
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
-	label: { fontWeight: 500, overflowWrap: "anywhere" },
+	label: { fontWeight: weight.medium, overflowWrap: "anywhere" },
 	description: { gridColumn: "1", margin: 0, color: color.muted, fontSize: font.xs, overflowWrap: "anywhere" },
 	always: { color: color.muted, fontSize: font.xs, whiteSpace: "nowrap", paddingBlockStart: space.xxs },
 	// Reject all and Accept all share a row and a weight; on a narrow card they stack, still equal

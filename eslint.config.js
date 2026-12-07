@@ -22,6 +22,12 @@ const EASE_IN = {
 	message: "Use an ease-out curve (or ease-in-out for movement on screen); ease-in makes the interface feel slow to respond.",
 }
 
+// Weights come from the theme, so one that sets its own (midnight's 510 and 590) reaches every piece.
+const FONT_WEIGHT = {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|keyframes)$/] Property[key.name='fontWeight'] Literal[raw=/^\\d/]",
+	message: "Use the theme's weights: weight.regular, medium, semibold or bold from tokens.stylex.ts.",
+}
+
 // What makes a page feel like a website on a phone, where it can be caught from the source.
 const mobile = [{
 	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
@@ -533,11 +539,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT] },
 	},
 	{
 		files: ["src/**/*.ts"],

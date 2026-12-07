@@ -27,7 +27,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { collectionTouch, tableLead } from "./collection.stylex.ts"
 import { gridEdge, gridVars } from "./grid.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -963,7 +963,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		color: color.muted,
 	},
-	barCount: { fontWeight: 500, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
+	barCount: { fontWeight: weight.medium, color: color.fg, marginInlineEnd: space.sm, fontVariantNumeric: "tabular-nums" },
 	notice: { color: color.danger, fontSize: font.sm },
 	refusal: {
 		display: "inline-flex",
@@ -1021,7 +1021,7 @@ const styles = stylex.create({
 		height: { default: 32, "@media (pointer: coarse)": `calc(${density.control} + 1px)` },
 		paddingInline: space.md,
 		textAlign: "start",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontSize: font.sm,
 		color: stylex.firstThatWorks(gridVars.headerText, color.muted),
 		whiteSpace: "nowrap",
@@ -1051,7 +1051,7 @@ const styles = stylex.create({
 		backgroundColor: color.danger,
 		color: color.panel,
 		fontSize: 10,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 	},
 	kind: { flexShrink: 0, width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },
 	sortMark: { flexShrink: 0, color: color.fg, fontSize: font.xs },
@@ -1184,12 +1184,12 @@ const styles = stylex.create({
 		height: "100%",
 		paddingInline: space.lg,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	chevron: { width: 12, color: color.faint, fontSize: font.xs },
 	chevronGlyph: { "::before": { content: "'▾'" } },
 	chevronClosed: { rotate: { default: "-90deg", ":dir(rtl)": "90deg" } },
-	groupCount: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	groupCount: { color: color.faint, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	groupAdd: {
 		width: `calc(${density.control} - 8px)`,
 		height: `calc(${density.control} - 8px)`,
@@ -1216,7 +1216,7 @@ const styles = stylex.create({
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowTools: { display: "flex", alignItems: "center", gap: space.xxs },
 	peekGlyph: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.4 / 1.5)`, strokeLinejoin: "round" },
-	failed: { color: color.danger, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.02em" },
+	failed: { color: color.danger, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.02em" },
 	td: {
 		boxSizing: "border-box",
 		height: 32,
@@ -1270,7 +1270,7 @@ const styles = stylex.create({
 		color: color.app,
 		boxShadow: elevation.raised,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1.4,
 		whiteSpace: "normal",
 		pointerEvents: "none",
@@ -1344,7 +1344,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		fontSize: font.sm,
 	},
-	titleText: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
+	titleText: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
 	prefix: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	cellButton: {
 		flexShrink: 0,
@@ -1359,7 +1359,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 	},
@@ -1486,7 +1486,7 @@ const styles = stylex.create({
 	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
-	menuHead: { paddingInline: space.lg, paddingTop: space.md, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	menuHead: { paddingInline: space.lg, paddingTop: space.md, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	menuMark: { width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },
 	live: {
 		position: "absolute",

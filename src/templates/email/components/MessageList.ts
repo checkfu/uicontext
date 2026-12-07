@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { displayName, firstName, isMe, type Label, type ThreadSummary } from "../domain/Mail.ts"
 import { laterTime, listTime } from "./format.ts"
 import { linkMarker, rowMarker } from "./mail.stylex.ts"
@@ -21,11 +21,11 @@ export const MailRow = Html.ref("Mail.row", "a")
 
 const touch = "@media (hover: none) and (pointer: coarse)"
 const styles = stylex.create({
-	group: { position: "sticky", top: 0, zIndex: 2, margin: 0, paddingBlock: space.xs, paddingInline: space.lg, fontSize: font.xs, fontWeight: 600, color: color.faint,
+	group: { position: "sticky", top: 0, zIndex: 2, margin: 0, paddingBlock: space.xs, paddingInline: space.lg, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint,
 		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	row: { position: "relative", overflow: "hidden", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, contentVisibility: "auto", containIntrinsicBlockSize: "auto 88px" },
 	// what shows under a row as it's swiped: snooze on the start side, archive on the end
-	under: { position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", color: "#fff", fontSize: font.sm, fontWeight: 600 },
+	under: { position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", color: "#fff", fontSize: font.sm, fontWeight: weight.semibold },
 	underSnooze: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: space.xl, backgroundColor: color.caution },
 	underArchive: { display: "flex", alignItems: "center", justifyContent: "end", gap: space.sm, paddingInlineEnd: space.xl, backgroundColor: color.success },
 	face: { position: "relative", display: "grid", gridTemplateColumns: "36px minmax(0, 1fr) 32px", columnGap: space.md, alignItems: "start",
@@ -51,13 +51,13 @@ const styles = stylex.create({
 	top: { display: "flex", alignItems: "baseline", gap: space.sm, minWidth: 0 },
 	who: { display: "flex", alignItems: "baseline", gap: space.xs, flexGrow: 1, minWidth: 0 },
 	from: { minWidth: 0, fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	strong: { color: color.fg, fontWeight: 650 },
+	strong: { color: color.fg, fontWeight: `calc(${weight.semibold} + 50)` },
 	countBadge: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	meta: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, color: color.faint },
 	time: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	timeUnread: { color: color.fg, fontWeight: 600 },
+	timeUnread: { color: color.fg, fontWeight: weight.semibold },
 	subject: { fontSize: font.sm, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	subjectUnread: { fontWeight: 650 },
+	subjectUnread: { fontWeight: `calc(${weight.semibold} + 50)` },
 	snippet: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.sm, color: color.muted },
 	snippetText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chips: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, maxWidth: "45%" },

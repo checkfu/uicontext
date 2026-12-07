@@ -13,7 +13,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -77,13 +77,13 @@ const styles = stylex.create({
 	body: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 900px)": "minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
 	pane: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md } },
 	previewPane: { backgroundColor: color.app, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
-	title: { fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", minBlockSize: 44 },
+	title: { fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", minBlockSize: 44 },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	section: { width: "14rem", maxWidth: "100%" },
 	text: { flexGrow: 1, minBlockSize: 320, resize: "vertical", fontFamily: font.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.6 },
 	status: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
-	previewTitle: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.015em", textWrap: "balance" },
+	previewTitle: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
 	previewMeta: { margin: 0, color: color.muted, fontSize: font.sm },
 	previewEmpty: { margin: 0, color: color.faint, fontSize: font.sm },
 	paper: { display: "grid", gap: space.md, maxWidth: "65ch" },

@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Tabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -85,8 +85,8 @@ const styles = stylex.create({
 	rowCopy: { display: "grid", gap: space.lg, justifyItems: "start" },
 	// on a wide screen every other row puts its screen first; on a phone the words always lead
 	rowMediaFirst: { order: { default: 0, "@container (min-width: 1024px)": -1 } },
-	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
-	rowTitle: { margin: 0, fontSize: "clamp(1.375rem, 1.1rem + 1.2cqi, 2rem)", lineHeight: 1.18, fontWeight: 650, letterSpacing: "-0.025em", textWrap: "balance" },
+	eyebrow: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.muted },
+	rowTitle: { margin: 0, fontSize: "clamp(1.375rem, 1.1rem + 1.2cqi, 2rem)", lineHeight: 1.18, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.025em", textWrap: "balance" },
 	rowBody: { fontSize: font.lg, maxInlineSize: "44ch" },
 	points: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.base },
 	point: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.md, alignItems: "start", lineHeight: 1.5 },
@@ -158,7 +158,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-selected=true])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.base,
-		fontWeight: 550,
+		fontWeight: `calc(${weight.medium} + 50)`,
 		whiteSpace: "nowrap",
 		cursor: "pointer",
 		transitionProperty: "background-color, color, box-shadow",

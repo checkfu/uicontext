@@ -4,7 +4,7 @@ import { Markdown, MarkdownParser } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { proseLabels } from "./locale/en/prose.ts"
 
@@ -25,7 +25,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingTop: { default: "0.5em", ":first-child": 0 },
 		fontSize: font.lg,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		lineHeight: 1.35,
 	},
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	},
 	link: {
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "underline",
 		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textDecorationThickness: 1,
@@ -85,7 +85,7 @@ const styles = stylex.create({
 		verticalAlign: "top",
 		minWidth: 80,
 	},
-	headCell: { backgroundColor: color.raised, color: color.muted, fontWeight: 600, whiteSpace: "nowrap" },
+	headCell: { backgroundColor: color.raised, color: color.muted, fontWeight: weight.semibold, whiteSpace: "nowrap" },
 	alignLeft: { textAlign: "start" },
 	alignCenter: { textAlign: "center" },
 	alignRight: { textAlign: "end" },

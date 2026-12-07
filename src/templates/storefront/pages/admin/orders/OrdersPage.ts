@@ -9,7 +9,7 @@ import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Pagination } from "../../../../../Pagination.ts"
 import { sx } from "../../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
@@ -58,13 +58,13 @@ export const OrdersPageMessage = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	tab: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: `calc(${density.control} + 8px)`, paddingInline: space.md, whiteSpace: "nowrap", textDecoration: "none", fontSize: font.sm, fontWeight: 500,
+		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: `calc(${density.control} + 8px)`, paddingInline: space.md, whiteSpace: "nowrap", textDecoration: "none", fontSize: font.sm, fontWeight: weight.medium,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	tabOn: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },
 	tabCount: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	number: { fontWeight: 600 },
+	number: { fontWeight: weight.semibold },
 	customer: { display: "grid", minInlineSize: 0 },
 	email: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "24ch" },
 	hideNarrow: { display: { default: "table-cell", "@container (max-width: 760px)": "none" } },

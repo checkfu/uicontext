@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx, varName } from "./Sx.ts"
-import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -789,7 +789,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: color.fg,
 		fontSize: font.base,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 	},
 	panelBody: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	status: {

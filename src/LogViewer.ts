@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { logViewerLabels } from "./locale/en/logViewer.ts"
 
@@ -142,7 +142,7 @@ const styles = stylex.create({
 	},
 	tally: { color: color.muted },
 	status: { display: "inline-flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto", fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	live: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.success, fontWeight: 500 },
+	live: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.success, fontWeight: weight.medium },
 	pulse: {
 		inlineSize: 6,
 		blockSize: 6,
@@ -172,7 +172,7 @@ const styles = stylex.create({
 	error: { borderInlineStartColor: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 7%, transparent)` },
 	warn: { borderInlineStartColor: color.warning },
 	time: { color: color.muted, fontVariantNumeric: "tabular-nums" },
-	tag: { fontWeight: 600 },
+	tag: { fontWeight: weight.semibold },
 	tagerror: { color: color.danger },
 	tagwarn: { color: color.warning },
 	taginfo: { color: color.info },

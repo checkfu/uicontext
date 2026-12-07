@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { timesheetLabels } from "./locale/en/timesheet.ts"
@@ -122,7 +122,7 @@ const cellKey = (row: string, day: number) => `${row}|${day}`
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, minInlineSize: 0 },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	note: { margin: 0, fontSize: font.xs, color: color.muted },
 	scroll: {
 		overflowX: "auto",
@@ -142,7 +142,7 @@ const styles = stylex.create({
 		borderBlockEndColor: color.line,
 		backgroundColor: color.app,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.muted,
 		textAlign: "center",
 		whiteSpace: "nowrap",
@@ -151,7 +151,7 @@ const styles = stylex.create({
 	rowHead: { textAlign: "start" },
 	thEnd: { textAlign: "end" },
 	weekend: { backgroundColor: `color-mix(in srgb, ${color.muted} 5%, transparent)` },
-	dayName: { display: "block", color: color.fg, fontWeight: 600 },
+	dayName: { display: "block", color: color.fg, fontWeight: weight.semibold },
 	td: {
 		paddingBlock: space.xs,
 		paddingInline: space.xs,
@@ -162,9 +162,9 @@ const styles = stylex.create({
 	},
 	project: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: space.sm, minInlineSize: 0 },
 	projectText: { display: "grid", minInlineSize: 0 },
-	projectName: { color: color.fg, fontWeight: 500, overflowWrap: "anywhere" },
+	projectName: { color: color.fg, fontWeight: weight.medium, overflowWrap: "anywhere" },
 	projectMeta: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: space.xxs, minInlineSize: 0 },
-	projectDetail: { fontSize: font.xs, color: color.muted, fontWeight: 400 },
+	projectDetail: { fontSize: font.xs, color: color.muted, fontWeight: weight.regular },
 	billable: {
 		flexShrink: 0,
 		paddingInline: space.xs,
@@ -172,7 +172,7 @@ const styles = stylex.create({
 		backgroundColor: `color-mix(in srgb, ${color.success} 10%, transparent)`,
 		color: color.success,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	cell: {
 		inlineSize: "100%",
@@ -181,7 +181,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	shown: { display: "block", minBlockSize: density.control, lineHeight: density.control, color: color.fg },
-	total: { paddingInline: space.sm, textAlign: "end", fontWeight: 600, color: color.fg, whiteSpace: "nowrap" },
+	total: { paddingInline: space.sm, textAlign: "end", fontWeight: weight.semibold, color: color.fg, whiteSpace: "nowrap" },
 	over: { color: color.danger },
 	remove: {
 		position: "relative",
@@ -199,8 +199,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
-	foot: { backgroundColor: color.app, fontWeight: 600 },
-	footLabel: { paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: 500, color: color.muted },
+	foot: { backgroundColor: color.app, fontWeight: weight.semibold },
+	footLabel: { paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	empty: { paddingBlock: space.xl, paddingInline: space.md, textAlign: "center", color: color.muted },
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	add: { inlineSize: "auto", maxInlineSize: "16rem" },
@@ -216,7 +216,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,

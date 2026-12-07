@@ -6,7 +6,7 @@ import { inlineKey, direction, mirrorInRtl } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { traceViewLabels } from "./locale/en/traceView.ts"
@@ -116,8 +116,8 @@ const values = stylex.create({
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	headStrong: { color: color.fg, fontWeight: 600 },
-	headError: { color: color.danger, fontWeight: 500 },
+	headStrong: { color: color.fg, fontWeight: weight.semibold },
+	headError: { color: color.danger, fontWeight: weight.medium },
 	legend: { display: "flex", flexWrap: "wrap", gap: space.md, marginInlineStart: "auto", fontSize: font.xs },
 	legendItem: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	swatch: { inlineSize: 8, blockSize: 8, borderRadius: `calc(${corner.tag} / 2)` },
@@ -142,7 +142,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontVariantNumeric: "tabular-nums",
 	},
-	axisName: { display: "flex", alignItems: "center", paddingInline: space.md, fontWeight: 500 },
+	axisName: { display: "flex", alignItems: "center", paddingInline: space.md, fontWeight: weight.medium },
 	// room past the end for the last bar's duration, so a label never covers a name
 	axisTrack: { position: "relative", marginInlineStart: space.md, marginInlineEnd: "4.5rem" },
 	tick: { position: "absolute", insetBlock: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", transform: "translateX(-50%)" },
@@ -212,7 +212,7 @@ const styles = stylex.create({
 	db: { backgroundColor: choice.yellow },
 	detail: { display: "grid", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel },
 	detailHead: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.sm },
-	detailTitle: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	detailTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	detailKind: { fontSize: font.xs, color: color.muted },
 	facts: {
 		display: "grid",
@@ -227,9 +227,9 @@ const styles = stylex.create({
 	attrName: { color: color.muted, fontFamily: font.mono, fontSize: font.xs, paddingBlockStart: 2 },
 	attrValue: { margin: 0, fontFamily: font.mono, fontSize: font.xs, overflowWrap: "anywhere", paddingBlockStart: 2 },
 	errorBox: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)`, color: color.fg, fontSize: font.sm, overflowWrap: "anywhere" },
-	errorWord: { color: color.danger, fontWeight: 600 },
+	errorWord: { color: color.danger, fontWeight: weight.semibold },
 	io: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.md },
-	ioTitle: { margin: 0, marginBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	ioTitle: { margin: 0, marginBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	pre: { margin: 0, padding: space.md, maxBlockSize: 200, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	// times read left to right in any page
 	ltr: { direction: "ltr", unicodeBidi: "isolate" },

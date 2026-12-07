@@ -6,7 +6,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { addressLines, arrival, countryOf, localDay } from "../../domain/Shop.ts"
@@ -28,11 +28,11 @@ const styles = stylex.create({
 	check: { inlineSize: 44, blockSize: 44, borderRadius: corner.pill, display: "grid", placeItems: "center", backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
 	head: { display: "grid", gap: space.md },
 	eyebrow: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	title: { margin: 0, fontSize: 32, fontWeight: 650, letterSpacing: "-0.03em", lineHeight: 1.1 },
+	title: { margin: 0, fontSize: 32, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em", lineHeight: 1.1 },
 	lead: { margin: 0, color: color.muted, lineHeight: 1.6, maxInlineSize: "60ch", overflowWrap: "anywhere" },
 	grid: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 520px)": "minmax(0, 1fr)" }, gap: space.lg },
 	card: { display: "grid", gap: space.xs, alignContent: "start", padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, fontSize: font.sm },
-	cardTitle: { margin: 0, fontWeight: 600, color: color.fg },
+	cardTitle: { margin: 0, fontWeight: weight.semibold, color: color.fg },
 	cardText: { margin: 0, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
 	items: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.md },

@@ -6,7 +6,7 @@ import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, typography } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, typography, weight } from "../../tokens.stylex.ts"
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -140,20 +140,20 @@ const styles = stylex.create({
 	// the usual pick: a ring in the brand's color
 	planHighlight: { borderColor: color.brand, boxShadow: `0 0 0 1px ${color.brand}, ${elevation.menu}` },
 	planHead: { display: "grid", gap: space.sm },
-	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.lg, fontWeight: 600 },
+	planName: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.lg, fontWeight: weight.semibold },
 	planDescription: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, minHeight: "3em" },
 	price: { display: "flex", alignItems: "baseline", alignSelf: "end", gap: space.sm, flexWrap: "wrap" },
-	amount: { fontSize: 40, fontWeight: 650, letterSpacing: "-0.03em", lineHeight: 1, fontVariantNumeric: "tabular-nums" },
-	custom: { fontSize: 28, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.2 },
+	amount: { fontSize: 40, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.03em", lineHeight: 1, fontVariantNumeric: "tabular-nums" },
+	custom: { fontSize: 28, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", lineHeight: 1.2 },
 	per: { fontSize: font.sm, color: color.muted, lineHeight: 1.35 },
 	was: { fontSize: font.sm, color: color.muted, textDecoration: "line-through", fontVariantNumeric: "tabular-nums" },
 	features: { display: "grid", alignContent: "start", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.sm, lineHeight: 1.45 },
 	feature: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, alignItems: "start" },
 	check: { color: color.success, marginTop: 1 },
-	featureLead: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontWeight: 500 },
+	featureLead: { gridColumnStart: "1", gridColumnEnd: "-1", color: color.muted, fontWeight: weight.medium },
 	cta: { inlineSize: "100%", alignSelf: "start" },
 	section: { display: "grid", gap: space.xl },
-	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em", textAlign: "center" },
+	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em", textAlign: "center" },
 	tableWrap: {
 		overflowX: "auto",
 		borderWidth: stroke.hairline,
@@ -167,7 +167,7 @@ const styles = stylex.create({
 		paddingBlock: space.lg,
 		paddingInline: space.lg,
 		textAlign: "center",
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
@@ -181,7 +181,7 @@ const styles = stylex.create({
 		zIndex: 1,
 		backgroundColor: color.panel,
 		textAlign: "start",
-		fontWeight: 400,
+		fontWeight: weight.regular,
 		color: color.fg,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
@@ -193,7 +193,7 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		textAlign: "start",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.04em",
 		textTransform: "uppercase",
 		color: color.muted,

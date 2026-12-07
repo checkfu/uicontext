@@ -16,7 +16,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { DataGrid } from "../../../../DataGrid.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { toCsv } from "../../components/csv.ts"
 import { localDate, moneyShort } from "../../components/format.ts"
@@ -110,7 +110,7 @@ const styles = stylex.create({
 	filters: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg }, paddingBlock: space.sm,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	summary: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.lg, rowGap: space.xs, marginInlineStart: "auto", color: color.muted, fontSize: font.sm },
-	figure: { color: color.fg, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	figure: { color: color.fg, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	search: { width: "min(100%, 14rem)", minWidth: 0 },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	label: { display: { default: "inline", "@container (max-width: 560px)": "none" } },

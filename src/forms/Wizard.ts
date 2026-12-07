@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { type Step, Stepper } from "../Stepper.ts"
 import { type Style, sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../tokens.stylex.ts"
 import { labels, localeSource } from "../Locale.ts"
 import { wizardLabels } from "../locale/en/wizard.ts"
 
@@ -77,7 +77,7 @@ const styles = stylex.create({
 	title: {
 		margin: 0,
 		fontSize: font.lg,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		color: color.fg,
 		borderRadius: corner.tag,
@@ -108,7 +108,7 @@ const styles = stylex.create({
 	review: { display: "grid", gap: space.lg, margin: 0 },
 	reviewGroup: { display: "grid", gap: space.sm, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} - 4px)` },
 	reviewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	reviewTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	reviewTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	reviewRows: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "minmax(0, 12rem) minmax(0, 1fr)" }, columnGap: space.lg, rowGap: space.xs, margin: 0 },
 	term: { fontSize: font.sm, color: color.muted },
 	value: { margin: 0, marginBlockEnd: { default: space.sm, "@container (min-width: 480px)": 0 }, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere" },

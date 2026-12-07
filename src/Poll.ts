@@ -6,7 +6,7 @@ import { Checkbox } from "./Checkbox.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { pollLabels } from "./locale/en/poll.ts"
 
@@ -104,7 +104,7 @@ const clock = (id: string) =>
 
 const styles = stylex.create({
 	card: { display: "grid", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, maxInlineSize: "32rem" },
-	question: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg, unicodeBidi: "plaintext" },
+	question: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.fg, unicodeBidi: "plaintext" },
 	meta: { margin: 0, fontSize: font.xs, color: color.muted, unicodeBidi: "plaintext" },
 	fieldset: { display: "grid", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	choice: {
@@ -145,7 +145,7 @@ const styles = stylex.create({
 	fill: (fraction: number) => ({ transform: `scaleX(${fraction})` }),
 	resultName: { display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0, overflowWrap: "anywhere" },
 	resultNum: { fontVariantNumeric: "tabular-nums", color: color.muted, whiteSpace: "nowrap" },
-	strong: { fontWeight: 600, color: color.fg },
+	strong: { fontWeight: weight.semibold, color: color.fg },
 	tick: { flexShrink: 0, color: color.accent },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	button: {
@@ -159,7 +159,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
@@ -171,7 +171,7 @@ const styles = stylex.create({
 	link: { borderColor: "transparent", backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted },
 	// composer
 	form: { display: "grid", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, maxInlineSize: "32rem" },
-	label: { display: "grid", gap: space.sm, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { display: "grid", gap: space.sm, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	choiceRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto auto", gap: space.xxs, alignItems: "center" },
 	icon: {
 		display: "inline-grid",

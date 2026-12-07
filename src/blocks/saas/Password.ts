@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "../../FormControls.ts"
 import { Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 
 // A password field with a Show button inside it, and a strength meter for new passwords. The meter
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	good: { backgroundColor: color.success },
 	strong: { backgroundColor: color.success },
 	text: { margin: 0, display: "flex", flexWrap: "wrap", columnGap: space.sm, fontSize: font.sm, color: color.muted, minHeight: "1.5em" },
-	label: { color: color.fg, fontWeight: 500 },
+	label: { color: color.fg, fontWeight: weight.medium },
 })
 
 export interface PasswordInputOptions<M> {

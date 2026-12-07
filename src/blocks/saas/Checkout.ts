@@ -8,7 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -193,9 +193,9 @@ const styles = stylex.create({
 		paddingBlock: { default: space.xxl, "@container (min-width: 720px)": 48 },
 	},
 	form: { display: "grid", gap: space.xxl, minWidth: 0, order: { default: 2, "@container (min-width: 880px)": 1 } },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
 	fieldset: { display: "grid", gap: space.lg, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
-	legend: { padding: 0, marginBottom: space.md, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	legend: { padding: 0, marginBottom: space.md, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	pair: { display: "grid", gap: space.lg, alignItems: "start", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "repeat(2, minmax(0, 1fr))" } },
 	cardBox: {
 		display: "grid",
@@ -233,9 +233,9 @@ const styles = stylex.create({
 		order: { default: 1, "@container (min-width: 880px)": 2 },
 		minWidth: 0,
 	},
-	summaryTitle: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.muted },
+	summaryTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, color: color.muted },
 	planRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	planName: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em" },
+	planName: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },
 	stepRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	stepLabel: { display: "grid", gap: 2 },
 	stepHint: { fontSize: font.sm, color: color.muted },
@@ -247,12 +247,12 @@ const styles = stylex.create({
 	lineValue: { color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", margin: 0 },
 	discount: { color: color.success },
 	total: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	totalLabel: { fontWeight: 600 },
-	totalValue: { fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
+	totalLabel: { fontWeight: weight.semibold },
+	totalValue: { fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
 	renew: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
 	promoRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm },
 	promoApplied: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.sm },
-	promoTag: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.success, fontWeight: 500, minWidth: 0, overflowWrap: "anywhere" },
+	promoTag: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.success, fontWeight: weight.medium, minWidth: 0, overflowWrap: "anywhere" },
 	linkish: { justifySelf: "start", paddingInline: 0 },
 	pay: { inlineSize: "100%" },
 	fine: { margin: 0, fontSize: font.xs, lineHeight: 1.6, color: color.muted, textAlign: "center" },

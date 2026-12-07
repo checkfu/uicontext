@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, density } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, density, weight } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 import { type Brand, brandLetter } from "../Brand.ts"
 
@@ -61,7 +61,7 @@ export const authStyles = stylex.create({
 		gap: space.md,
 		color: color.fg,
 		fontSize: font.lg,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "-0.01em",
 		textDecoration: "none",
 		borderRadius: corner.tag,
@@ -106,9 +106,9 @@ export const authStyles = stylex.create({
 		backgroundColor: color.raised,
 		color: color.fg,
 	},
-	title: { margin: 0, fontSize: font.xl, lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.02em", textWrap: "balance" },
+	title: { margin: 0, fontSize: font.xl, lineHeight: 1.25, fontWeight: weight.semibold, letterSpacing: "-0.02em", textWrap: "balance" },
 	lede: { margin: 0, maxWidth: "40ch", fontSize: font.base, lineHeight: 1.55, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
-	strong: { color: color.fg, fontWeight: 500 },
+	strong: { color: color.fg, fontWeight: weight.medium },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, margin: 0 },
 	stack: { display: "flex", flexDirection: "column", gap: space.md },
 	labelRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
@@ -131,7 +131,7 @@ export const authStyles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: "inherit",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "underline",
 		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textUnderlineOffset: 3,
@@ -143,7 +143,7 @@ export const authStyles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	quietLink: { color: color.muted, fontWeight: 400 },
+	quietLink: { color: color.muted, fontWeight: weight.regular },
 	// a link or text button on its own line: a finger gets a 40px target
 	tap: { display: { default: null, "@media (pointer: coarse)": "inline-flex" }, alignItems: "center", minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	alert: {
@@ -191,14 +191,14 @@ export const authStyles = stylex.create({
 		backgroundColor: "#fafafa",
 		color: "#141416",
 		fontSize: font.base,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 	},
-	asideMark: { display: "inline-flex", alignItems: "center", gap: space.md, fontSize: font.lg, fontWeight: 600 },
+	asideMark: { display: "inline-flex", alignItems: "center", gap: space.md, fontSize: font.lg, fontWeight: weight.semibold },
 	asidePicture: { flexGrow: 1, display: "grid", alignContent: "center" },
 	quote: { margin: 0, display: "flex", flexDirection: "column", gap: space.xl },
-	quoteText: { margin: 0, fontSize: 22, lineHeight: 1.45, fontWeight: 500, letterSpacing: "-0.015em", textWrap: "pretty", maxWidth: "34ch" },
+	quoteText: { margin: 0, fontSize: 22, lineHeight: 1.45, fontWeight: weight.medium, letterSpacing: "-0.015em", textWrap: "pretty", maxWidth: "34ch" },
 	quoteWho: { display: "flex", flexDirection: "column", gap: space.xxs, fontSize: font.sm, fontStyle: "normal" },
-	quoteName: { fontWeight: 600 },
+	quoteName: { fontWeight: weight.semibold },
 	quoteRole: { opacity: 0.7 },
 })
 

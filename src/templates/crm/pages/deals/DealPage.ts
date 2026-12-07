@@ -15,7 +15,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { due, localDate } from "../../components/format.ts"
 import { PeopleRows, Section, TaskRows } from "../../components/Related.ts"
@@ -103,7 +103,7 @@ const styles = stylex.create({
 	path: { display: "flex", gap: 2, marginBottom: space.xl, overflowX: "auto", scrollbarWidth: "none" },
 	step: {
 		position: "relative", flexGrow: 1, flexBasis: 0, minWidth: "6.5rem", height: `calc(${density.control} + 4px)`, borderWidth: 0, paddingInline: space.lg, cursor: "pointer",
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, whiteSpace: "nowrap", color: color.muted,
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, whiteSpace: "nowrap", color: color.muted,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%)",
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -118,13 +118,13 @@ const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl },
 	next: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	nextMissing: { borderColor: `color-mix(in srgb, ${color.warning} 55%, ${color.line})`, backgroundColor: `color-mix(in srgb, ${color.warning} 7%, ${color.panel})` },
-	nextLabel: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
+	nextLabel: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
 	nextRow: { display: "flex", gap: space.sm, alignItems: "center", flexWrap: { default: "nowrap", [narrow]: "wrap" } },
 	grow: { flexGrow: 1, minWidth: 0, flexBasis: "14rem" },
 	date: { width: "10.5rem", flexShrink: 0 },
 	late: { margin: 0, fontSize: font.xs, color: color.danger },
 	company: { display: "flex", alignItems: "baseline", gap: space.sm, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
-	companyLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, fontWeight: 500, textDecoration: "none" },
+	companyLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, fontWeight: weight.medium, textDecoration: "none" },
 	addTask: { display: "flex", gap: space.sm, flexWrap: "wrap", alignItems: "center" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 })

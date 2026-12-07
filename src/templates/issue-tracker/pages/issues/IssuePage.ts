@@ -21,7 +21,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { ProgressCircle } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
@@ -166,7 +166,7 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	section: { display: "grid", gap: space.md, paddingTop: space.lg },
 	sectionHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
-	heading: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	headCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	subscribe: { marginInlineStart: "auto" },
 	saveError: { margin: 0, color: color.danger, fontSize: font.sm },

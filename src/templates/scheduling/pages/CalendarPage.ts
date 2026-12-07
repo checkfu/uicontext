@@ -23,7 +23,7 @@ import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { TimeZonePicker } from "../../../TimeZonePicker.ts"
-import { choice, color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { TrackWidth } from "../../shared/width.ts"
 import { CalendarTag, me, type Person, timeZone } from "../domain/Scheduling.ts"
@@ -190,13 +190,13 @@ const styles = stylex.create({
 	},
 	// the sidebar's button (a phone's) and the title: a row of their own on a phone
 	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, marginInlineEnd: "auto", order: { default: 0, [narrow]: -1 }, flexBasis: { default: "auto", [narrow]: "100%" } },
-	title: { margin: 0, minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	title: { margin: 0, minWidth: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	views: { minInlineSize: { default: 280, [narrow]: 0 }, flexGrow: { default: 0, [narrow]: 1 } },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflow: "auto", overscrollBehavior: "contain" },
 	monthBody: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	people: { display: "grid", gap: space.xs, padding: space.sm, minInlineSize: 240 },
-	peopleHead: { margin: 0, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	peopleHead: { margin: 0, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	person: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 32, paddingInline: space.xs, fontSize: font.sm },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, flexShrink: 0 },
 	zone: { fontSize: font.xs, color: color.faint, marginInlineStart: "auto", whiteSpace: "nowrap" },

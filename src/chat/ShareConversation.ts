@@ -8,7 +8,7 @@ import { Dialog, DialogBody } from "../Dialog.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, weight } from "../tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
 import { shareConversationLabels } from "../locale/en/shareConversation.ts"
 import { SharedLink } from "../Conversation.core.ts"
@@ -53,7 +53,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	previewTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	previewMeta: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	linkRow: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	url: {

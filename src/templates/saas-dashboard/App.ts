@@ -17,7 +17,7 @@ import { Menu } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
-import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleClock, sampleNow, since } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -149,7 +149,7 @@ const hover = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
 	switcher: { display: "flex", minWidth: 0 },
 	sidebar: { display: "grid", gap: space.xs, alignContent: "start", minHeight: 0 },
-	count: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	count: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	list: { display: "grid", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, paddingBlock: space.xs,
 		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
@@ -159,7 +159,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	rowCurrent: { backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } } },
 	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
-	rowName: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	rowName: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.danger },
 	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,

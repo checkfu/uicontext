@@ -13,7 +13,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Thinking } from "../../../../Stream.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Conversation } from "../../components/Conversation.ts"
 import { Bot, Group, mentionedIn, Report } from "../../domain/Bot.ts"
 import { WatchGroupSession } from "../../queries/WatchSession.ts"
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	faces: { display: "flex", flexShrink: 0 },
 	face: { marginInlineStart: -4, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}`, ":first-child": { marginInlineStart: 0 } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	members: { display: "flex", gap: space.xs, flexWrap: "wrap", color: color.muted, fontSize: font.xs },
 	member: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },

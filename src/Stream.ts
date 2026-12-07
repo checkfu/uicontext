@@ -6,7 +6,7 @@ import { buttonStyle } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import type { Actor } from "./domain/Actor.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		minHeight: 24,
 		lineHeight: "24px",
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: { default: "transparent", "@media (prefers-reduced-motion: reduce)": color.muted },
 		backgroundImage: `linear-gradient(90deg, ${color.faint} 0%, ${color.faint} 35%, ${color.fg} 50%, ${color.faint} 65%, ${color.faint} 100%)`,
 		backgroundSize: "200% 100%",
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		listStyle: "none",
 		userSelect: "none",
@@ -155,7 +155,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-pressed=true])": color.fg, ":disabled": color.faint },
 		fontFamily: font.sans,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
@@ -174,7 +174,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,

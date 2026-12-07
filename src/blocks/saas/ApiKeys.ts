@@ -11,7 +11,7 @@ import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { ShownOnce } from "../../Secret.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -91,12 +91,12 @@ const styles = stylex.create({
 	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, color: color.muted },
 	text: { display: "grid", gap: space.xs, minWidth: 0, alignSelf: "center" },
-	main: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontWeight: 500, overflowWrap: "anywhere" },
+	main: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontWeight: weight.medium, overflowWrap: "anywhere" },
 	prefix: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: color.raised },
 	sub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	expired: { color: color.danger },
 	empty: { display: "grid", justifyItems: "center", gap: space.sm, paddingBlock: 40, textAlign: "center" },
-	emptyTitle: { margin: 0, fontWeight: 500 },
+	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "44ch" },
 	form: { display: "grid", gap: space.xl },
 })

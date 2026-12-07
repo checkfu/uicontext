@@ -6,7 +6,7 @@ import { ComputerControl, ComputerSource, ComputerState } from "./domain/Compute
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
@@ -215,7 +215,7 @@ const ComputerViewAgent = Agent.contract({
 const styles = stylex.create({
 	wrap: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, color: color.fg, fontSize: font.base },
 	head: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, flexWrap: "wrap" },
-	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	activity: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	headActions: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
 	window: {
@@ -272,7 +272,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		flexShrink: 0,
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.danger,
 	},
 	liveDot: {
@@ -314,7 +314,7 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		textAlign: "center",
 	},
-	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
+	overlayTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	overlayText: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	pulse: {
 		width: 28,
@@ -345,7 +345,7 @@ const styles = stylex.create({
 	bannerOffered: { backgroundColor: color.raised },
 	bannerPerson: { backgroundColor: color.raised },
 	bannerText: { flexGrow: 1, minWidth: 0, margin: 0, lineHeight: 1.45 },
-	bannerStrong: { fontWeight: 600 },
+	bannerStrong: { fontWeight: weight.semibold },
 	why: { fontSize: font.xs, color: color.muted },
 	rec: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
 	link: {
@@ -683,7 +683,7 @@ const previewStyles = stylex.create({
 	badge: {
 		position: "absolute", top: space.sm, insetInlineStart: space.sm, display: "inline-flex", alignItems: "center", gap: space.xs,
 		height: 20, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: "rgb(0 0 0 / 0.62)", color: "#fff",
-		fontSize: font.xs, fontWeight: 500,
+		fontSize: font.xs, fontWeight: weight.medium,
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80",
 		animationName: { default: livePulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.6s", animationIterationCount: "infinite" },

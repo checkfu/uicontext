@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -110,7 +110,7 @@ const styles = stylex.create({
 		paddingBlock: space.xl,
 		paddingInline: space.lg,
 		textAlign: "center",
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		verticalAlign: "bottom",
 		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
@@ -122,7 +122,7 @@ const styles = stylex.create({
 		zIndex: 1,
 		backgroundColor: color.panel,
 		textAlign: "start",
-		fontWeight: 450,
+		fontWeight: `calc(${weight.regular} + 50)`,
 		paddingBlock: space.lg,
 		paddingInline: space.xl,
 		minInlineSize: { default: 128, "@container (min-width: 768px)": 200 },
@@ -149,7 +149,7 @@ const styles = stylex.create({
 		paddingInline: space.xl,
 		textAlign: "start",
 		fontSize: font.xs,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.04em",
 		textTransform: "uppercase",
 		color: color.muted,
@@ -196,10 +196,10 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 	},
-	cardName: { fontSize: font.base, fontWeight: 600, display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0 },
+	cardName: { fontSize: font.base, fontWeight: weight.semibold, display: "flex", alignItems: "center", gap: space.xs, minInlineSize: 0 },
 	cardText: { fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	cardArrow: { display: "inline-flex", color: color.faint, marginInlineStart: "auto" },
-	tag: { fontSize: font.xs, color: color.muted, fontWeight: 500 },
+	tag: { fontSize: font.xs, color: color.muted, fontWeight: weight.medium },
 	people: {
 		display: "grid",
 		columnGap: space.xl,
@@ -208,7 +208,7 @@ const styles = stylex.create({
 	},
 	person: { display: "grid", gap: space.xs, justifyItems: "start", alignContent: "start", minInlineSize: 0 },
 	personAvatar: { marginBlockEnd: space.md },
-	personName: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	personName: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	personRole: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	personBio: { margin: 0, marginBlockStart: space.xs, fontSize: font.sm, lineHeight: 1.5, color: color.muted, maxInlineSize: "32ch" },
 })

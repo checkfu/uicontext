@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { type Style, sx } from "../../../Sx.ts"
 import { Tip } from "../../../Tip.ts"
-import { color, corner, font, motion, space, density } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, density, weight } from "../../../tokens.stylex.ts"
 import type { Label } from "../domain/Mail.ts"
 
 // The mail client's small parts: its icons, an icon button with a tooltip that names its shortcut,
@@ -61,7 +61,7 @@ export const styles = stylex.create({
 		minWidth: { default: null, "@media (pointer: coarse)": density.control }, minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	on: { color: color.caution },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: corner.tag,
-		fontSize: font.xs, fontWeight: 500, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+		fontSize: font.xs, fontWeight: weight.medium, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
 	},
 	chipTint: (label: string) => ({ backgroundColor: `color-mix(in srgb, ${label} 14%, transparent)` }),
 	chipText: { overflow: "hidden", textOverflow: "ellipsis" },

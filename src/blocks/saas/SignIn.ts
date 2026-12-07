@@ -7,7 +7,7 @@ import { Checkbox } from "../../Checkbox.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, font, space } from "../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivider, Testimonial, TextButton, TextLink } from "./AuthFrame.ts"
 import { AuthProvider, emailProblem, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -92,7 +92,7 @@ const styles = stylex.create({
 	providers: { display: "flex", flexDirection: "column", gap: space.md },
 	options: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	labelRow: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	label: { fontWeight: 500, fontSize: font.sm, color: color.fg },
+	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
 	small: { fontSize: font.sm },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	field: { display: "grid", gap: space.sm },

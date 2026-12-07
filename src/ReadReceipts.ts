@@ -6,7 +6,7 @@ import { Avatar } from "./Glyph.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { readReceiptsLabels } from "./locale/en/readReceipts.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 
 const { t } = labels(readReceiptsLabels)
@@ -25,7 +25,7 @@ const styles = stylex.create({
 	readTone: { color: color.info },
 	failedTone: { color: color.danger },
 	retry: {
-		position: "relative", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: "inherit", fontWeight: 600,
+		position: "relative", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: "inherit", fontWeight: weight.semibold,
 		color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.info } }, cursor: "pointer", borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },

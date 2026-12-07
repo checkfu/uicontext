@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { signaturePadLabels } from "./locale/en/signaturePad.ts"
 
@@ -131,7 +131,7 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0 },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	label: { padding: 0, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { padding: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	modes: { display: "inline-flex", padding: 2, gap: 2, borderRadius: corner.control, backgroundColor: color.raised },
 	mode: {
 		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 44 },
@@ -143,7 +143,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color, color",

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { localeSource } from "../../Locale.ts"
 
 // A one-time code: one real input drawn as a row of boxes. Because it's one input, paste, the
@@ -59,7 +59,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		fontFamily: font.mono,
 		fontSize: 22,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 		color: color.fg,
 		transitionProperty: "border-color, box-shadow",

@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { formatCount, formatNumber, middleTruncate } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -108,7 +108,7 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	title: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
-	heading: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	list: { margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	file: {
 		display: "flex",
@@ -136,7 +136,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: corner.pill,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		color: color.success,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)`,
 	},

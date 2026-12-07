@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
-import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight } from "../../../tokens.stylex.ts"
 import { frame } from "../../../AppFrame.ts"
 import { statusLabel, type WorkflowStatus } from "../domain/Workflow.ts"
 import { runsHref, workflowHref } from "../routes.ts"
@@ -30,7 +30,7 @@ const styles = stylex.create({
 	tab: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.sm, minHeight: { default: null, "@media (pointer: coarse)": density.control },
 		minWidth: { default: null, "@media (pointer: coarse)": density.control }, justifyContent: "center",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
+		fontSize: font.sm, fontWeight: weight.medium, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
 		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderStartStartRadius: `calc(${corner.control} - 2px)`, borderStartEndRadius: `calc(${corner.control} - 2px)` },
 	current: { color: color.fg, borderBottomColor: color.fg },

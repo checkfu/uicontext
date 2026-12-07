@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { EMOJI_CATEGORIES, EmojiCategory, emojiShown } from "./Emoji.core.ts"
 import type { ButtonBuilder } from "./Reactions.ts"
 
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	tabOn: { backgroundColor: color.selected, filter: "none", opacity: 1 },
-	heading: { margin: 0, paddingInline: space.xs, paddingBlockStart: space.xs, fontSize: font.xs, fontWeight: 500, color: color.faint },
+	heading: { margin: 0, paddingInline: space.xs, paddingBlockStart: space.xs, fontSize: font.xs, fontWeight: weight.medium, color: color.faint },
 	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(8, 1fr)", "@media (pointer: coarse)": "repeat(6, 1fr)" },

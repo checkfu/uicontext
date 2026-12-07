@@ -18,7 +18,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkRail, type WorkRailCard } from "../../../../WorkRail.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -114,7 +114,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 52, paddingInline: { default: space.lg, [narrow]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	titleBox: { display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	iconButton: {
 		position: "relative", display: "grid", placeItems: "center", flexShrink: 0,
 		width: density.control, height: density.control,
@@ -130,7 +130,7 @@ const styles = stylex.create({
 	stop: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, flexShrink: 0, height: { default: 30, [coarse]: density.control }, paddingInline: space.md,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel, color: color.fg,
-		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,

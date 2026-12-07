@@ -5,7 +5,7 @@ import { Avatar } from "../../../Avatar.ts"
 import { Badge } from "../../../Badge.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { type Deal, isOpen, type Person, stageLabel, type Task } from "../domain/Crm.ts"
 import { dealHref, personHref } from "../routes.ts"
 import { day, due, money } from "./format.ts"
@@ -17,8 +17,8 @@ import { formatNumber } from "../../../domain/Format.ts"
 const styles = stylex.create({
 	section: { display: "grid", gap: space.sm, minWidth: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-	heading: { margin: 0, fontSize: font.sm, fontWeight: 600 },
-	headCount: { color: color.faint, fontSize: font.xs, fontWeight: 400, fontVariantNumeric: "tabular-nums", marginInlineStart: space.sm },
+	heading: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
+	headCount: { color: color.faint, fontSize: font.xs, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums", marginInlineStart: space.sm },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card,
 		overflow: "hidden", backgroundColor: color.panel },
 	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	main: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.35 },
-	title: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { fontSize: font.sm, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	amount: { flexShrink: 0, fontSize: font.sm, fontVariantNumeric: "tabular-nums", color: color.fg },
 	muted: { color: color.faint },

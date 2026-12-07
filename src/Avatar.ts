@@ -8,7 +8,7 @@ import { formatNumber, initials } from "./domain/Format.ts"
 import { AgentMark } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -60,7 +60,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		borderRadius: corner.pill,
 		fontFamily: font.sans,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
 		lineHeight: 1,
 		whiteSpace: "nowrap",
@@ -196,7 +196,7 @@ const groupStyles = stylex.create({
 		color: color.fg,
 		boxShadow: `0 0 0 2px ${avatarVars.ring}`,
 		fontFamily: font.sans,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		letterSpacing: "-0.01em",
 		cursor: "pointer",
@@ -217,7 +217,7 @@ const groupStyles = stylex.create({
 	boxLg: { minInlineSize: 40, blockSize: 40, fontSize: font.sm },
 	boxXl: { minInlineSize: 64, blockSize: 64, fontSize: font.lg },
 	list: { margin: 0, padding: space.xs, listStyle: "none", minInlineSize: 220, maxBlockSize: 320, overflowY: "auto", overscrollBehavior: "contain" },
-	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": density.row }, paddingInline: space.md, borderRadius: `calc(${corner.control} - 2px)` },
 	name: { minInlineSize: 0, flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, color: color.fg },
 	status: { flexShrink: 0, fontSize: font.sm, color: color.muted },

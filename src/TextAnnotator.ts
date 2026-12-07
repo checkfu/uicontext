@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
-import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { textAnnotatorLabels } from "./locale/en/textAnnotator.ts"
 
@@ -160,7 +160,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 1, ":disabled": 0.5 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -219,13 +219,13 @@ const styles = stylex.create({
 	},
 	markChosen: { outlineWidth: 2, outlineStyle: "solid", outlineOffset: 1 },
 	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	tag: { marginInlineStart: 4, paddingInline: 4, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600, verticalAlign: "1px", color: color.fg, backgroundColor: color.panel, userSelect: "none" },
+	tag: { marginInlineStart: 4, paddingInline: 4, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold, verticalAlign: "1px", color: color.fg, backgroundColor: color.panel, userSelect: "none" },
 	status: { margin: 0, fontSize: font.xs, color: color.muted, minBlockSize: "1.2em" },
 	side: { display: "grid", gap: space.sm, minInlineSize: 0 },
-	sideTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	sideTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	group: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 4, margin: 0, padding: 0, listStyle: "none" },
-	groupHead: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 600, color: color.fg, marginBlockStart: space.xs },
-	count: { color: color.muted, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
+	groupHead: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.fg, marginBlockStart: space.xs },
+	count: { color: color.muted, fontWeight: weight.regular, fontVariantNumeric: "tabular-nums" },
 	found: {
 		position: "relative",
 		inlineSize: "100%",

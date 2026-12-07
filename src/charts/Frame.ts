@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import { quietTheme, slotThemes } from "./slots.ts"
 import type { ChartColor, ChartStatus } from "./Data.ts"
@@ -228,9 +228,9 @@ export const frameStyles = stylex.create({
 	},
 	tipAfter: { transform: "translate(12px, 0)" },
 	tipBefore: { transform: "translate(calc(-100% - 12px), 0)" },
-	tipTitle: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	tipTitle: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis" },
 	tipRows: { display: "grid", gridTemplateColumns: "auto auto auto", columnGap: space.md, rowGap: space.xxs, alignItems: "center", margin: 0, padding: 0 },
-	tipValue: { fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "end" },
+	tipValue: { fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	tipName: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis" },
 	tipTotal: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, paddingTop: space.xs, marginTop: space.xxs },
 	key: { display: "block", inlineSize: 12, blockSize: 2, borderRadius: `calc(${corner.tag} - 5px)`, backgroundColor: series.color, flexShrink: 0 },
@@ -278,7 +278,7 @@ export const frameStyles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -297,7 +297,7 @@ export const frameStyles = stylex.create({
 		paddingInline: space.md,
 		backgroundColor: color.raised,
 		color: color.muted,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "end",
 		whiteSpace: "nowrap",
 		borderBottomWidth: stroke.hairline,
@@ -306,7 +306,7 @@ export const frameStyles = stylex.create({
 	},
 	thFirst: { textAlign: "start" },
 	td: { paddingBlock: space.xs, paddingInline: space.md, textAlign: "end", whiteSpace: "nowrap", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	rowHead: { textAlign: "start", fontWeight: 400, color: color.fg, whiteSpace: "normal", overflowWrap: "anywhere", minInlineSize: 120 },
+	rowHead: { textAlign: "start", fontWeight: weight.regular, color: color.fg, whiteSpace: "normal", overflowWrap: "anywhere", minInlineSize: 120 },
 	state: {
 		display: "grid",
 		placeItems: "center",
@@ -318,7 +318,7 @@ export const frameStyles = stylex.create({
 		color: color.muted,
 		fontSize: font.sm,
 	},
-	stateTitle: { margin: 0, color: color.fg, fontWeight: 500 },
+	stateTitle: { margin: 0, color: color.fg, fontWeight: weight.medium },
 	stateText: { margin: 0, maxInlineSize: "42ch", lineHeight: 1.5 },
 	skeleton: {
 		position: "absolute",
@@ -342,7 +342,7 @@ export const frameStyles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",

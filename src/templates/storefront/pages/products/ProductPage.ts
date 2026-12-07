@@ -12,7 +12,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { RatingDisplay } from "../../../../Rating.ts"
 import { ReviewSummary, type Review as SummaryReview } from "../../../../ReviewSummary.ts"
 import { Price, QuantityStepper, linkButton } from "../../components/Bits.ts"
@@ -134,17 +134,17 @@ const styles = stylex.create({
 	},
 	zoomHint: {
 		position: "absolute", insetBlockEnd: space.lg, insetInlineEnd: space.lg, display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.md, blockSize: `calc(${density.control} - 4px)`,
-		borderRadius: corner.pill, backgroundColor: color.overlay, color: color.fg, fontSize: font.xs, fontWeight: 500, boxShadow: elevation.control, pointerEvents: "none",
+		borderRadius: corner.pill, backgroundColor: color.overlay, color: color.fg, fontSize: font.xs, fontWeight: weight.medium, boxShadow: elevation.control, pointerEvents: "none",
 		opacity: { default: 1, [stylex.when.ancestor(":hover", galleryMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 } }, transitionProperty: "opacity", transitionDuration: motion.base,
 	},
 	swipe: { display: { default: "block", [wide]: "none" } },
 	slide: { display: "block", inlineSize: "100%", aspectRatio: "4 / 5", padding: 0, borderWidth: 0, borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised, cursor: "zoom-in" },
 	info: { display: "grid", gap: space.xl, alignContent: "start", minInlineSize: 0 },
 	head: { display: "grid", gap: space.md },
-	title: { margin: 0, fontSize: { default: 26, [wide]: 32 }, lineHeight: 1.15, letterSpacing: "-0.025em", fontWeight: 650, overflowWrap: "anywhere", textWrap: "balance" },
+	title: { margin: 0, fontSize: { default: 26, [wide]: 32 }, lineHeight: 1.15, letterSpacing: "-0.025em", fontWeight: `calc(${weight.semibold} + 50)`, overflowWrap: "anywhere", textWrap: "balance" },
 	ratingLink: { color: "inherit", textDecoration: "none", justifySelf: "start", borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	price: { fontSize: font.xl },
-	saving: { color: color.danger, fontSize: font.sm, fontWeight: 500 },
+	saving: { color: color.danger, fontSize: font.sm, fontWeight: weight.medium },
 	description: { margin: 0, color: color.muted, lineHeight: 1.6, maxInlineSize: "60ch" },
 	picker: { display: "grid", gap: space.xl },
 	buy: { display: "flex", gap: space.md, alignItems: "center", flexWrap: "wrap" },
@@ -154,12 +154,12 @@ const styles = stylex.create({
 	stockLow: { backgroundColor: color.warning },
 	stockOut: { backgroundColor: color.danger },
 	delivery: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, fontSize: font.sm },
-	deliveryTitle: { margin: 0, fontWeight: 600 },
+	deliveryTitle: { margin: 0, fontWeight: weight.semibold },
 	deliveryText: { margin: 0, color: color.muted },
 	details: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	disclosure: { borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	summary: {
-		display: "flex", justifyContent: "space-between", alignItems: "center", minBlockSize: 48, cursor: "pointer", fontWeight: 500, listStyle: "none",
+		display: "flex", justifyContent: "space-between", alignItems: "center", minBlockSize: 48, cursor: "pointer", fontWeight: weight.medium, listStyle: "none",
 		"::-webkit-details-marker": { display: "none" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	detailList: { margin: 0, paddingInlineStart: space.xl, paddingBlockEnd: space.lg, color: color.muted, display: "grid", gap: space.xs, lineHeight: 1.5 },
@@ -173,7 +173,7 @@ const styles = stylex.create({
 	},
 	bar2Hidden: { transform: "translateY(110%)", opacity: 0, pointerEvents: "none", visibility: "hidden" },
 	bar2Info: { display: "grid", minInlineSize: 0, flexGrow: 1, fontSize: font.sm },
-	bar2Title: { fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	bar2Title: { fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	bar2Meta: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	bar2Add: { flexShrink: 0, blockSize: `calc(${density.control} + 12px)` },
 	lightbox: { display: "grid", gap: space.lg, justifyItems: "center" },

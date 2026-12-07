@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, space } from "./tokens.stylex.ts"
+import { color, font, space, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { pageHeaderLabels } from "./locale/en/pageHeader.ts"
 
@@ -20,7 +20,7 @@ const styles = stylex.create({
 		fontSize: "clamp(1.25rem, 4vw, 1.5rem)",
 		lineHeight: 1.2,
 		letterSpacing: "-0.02em",
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		overflowWrap: "anywhere",
 		textWrap: "balance",
 	},

@@ -7,7 +7,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Comment, CommentThread } from "./domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "./domain/Outcome.ts"
 import {
@@ -194,7 +194,7 @@ const styles = stylex.create({
 	// in a narrow column the time and tools wrap under the name rather than squeezing it to nothing
 	head: { position: "relative", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 0, minHeight: 22, fontSize: font.sm },
 	// the name gives way first; the time stays whole on the same line
-	name: { fontWeight: 600, color: color.fg, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontWeight: weight.semibold, color: color.fg, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agentName: { color: color.agent },
 	markSlot: {
 		display: "grid",
@@ -236,7 +236,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, color",
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		backgroundColor: color.selected,
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	mentionAgent: { backgroundColor: `color-mix(in srgb, ${color.agent} 14%, transparent)`, color: color.agent },
 	box: {
@@ -350,7 +350,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 	},
 	note: { margin: 0, color: color.faint, fontSize: font.sm },
@@ -385,7 +385,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -423,7 +423,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		textAlign: "center",
 	},
-	emptyTitle: { margin: 0, fontWeight: 600, color: color.fg },
+	emptyTitle: { margin: 0, fontWeight: weight.semibold, color: color.fg },
 	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 

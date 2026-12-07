@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -69,12 +69,12 @@ const styles = stylex.create({
 	},
 	header: { display: "grid", gap: space.xl, gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, paddingBlockEnd: { default: space.md, "@container (min-width: 768px)": space.xxl } },
 	back: { display: "inline-flex", alignItems: "center", gap: space.xs, justifySelf: "start", fontSize: font.sm, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
-	category: { justifySelf: "start", fontSize: font.sm, fontWeight: 600, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
-	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: 1.08, fontWeight: 680, letterSpacing: "-0.03em", textWrap: "balance" },
+	category: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.semibold, color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
+	title: { margin: 0, fontSize: "clamp(2rem, 1.4rem + 2.6cqi, 3.25rem)", lineHeight: 1.08, fontWeight: weight.bold, letterSpacing: "-0.03em", textWrap: "balance" },
 	dek: { margin: 0, fontSize: type.lede, lineHeight: 1.55, color: color.muted, textWrap: "pretty" },
 	byline: { display: "flex", alignItems: "center", gap: space.lg, flexWrap: "wrap", marginBlockStart: space.sm },
 	bylineText: { display: "grid", fontSize: font.sm, lineHeight: 1.4, minInlineSize: 0 },
-	bylineName: { fontWeight: 600, color: color.fg },
+	bylineName: { fontWeight: weight.semibold, color: color.fg },
 	bylineMeta: { color: color.muted },
 	toc: {
 		gridColumn: { default: "auto", "@container (min-width: 1024px)": "3" },
@@ -90,7 +90,7 @@ const styles = stylex.create({
 		borderRadius: { default: corner.card, "@container (min-width: 1024px)": 0 },
 		fontSize: font.sm,
 	},
-	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600 },
+	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: weight.semibold },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
 		display: "block",
@@ -101,7 +101,7 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: { default: "transparent", ":is([aria-current=true])": color.fg },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-current=true])": color.fg },
-		fontWeight: { default: 400, ":is([aria-current=true])": 550 },
+		fontWeight: { default: weight.regular, ":is([aria-current=true])": `calc(${weight.medium} + 50)` },
 		lineHeight: 1.45,
 		textDecoration: "none",
 		borderRadius: { default: `calc(${corner.control} - 2px)`, "@container (min-width: 1024px)": 0 },
@@ -112,8 +112,8 @@ const styles = stylex.create({
 	tocRail: { borderInlineStartWidth: { default: 0, "@container (min-width: 1024px)": 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	body: { gridColumn: { default: "auto", "@container (min-width: 1024px)": "2" }, gridRow: { default: "auto", "@container (min-width: 1024px)": "2" }, minInlineSize: 0, maxInlineSize: "65ch", fontSize: type.prose, lineHeight: 1.75 },
 	p: { margin: 0, marginBlockEnd: "1.25em", textWrap: "pretty" },
-	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: 1.25, fontWeight: 650, letterSpacing: "-0.02em", scrollMarginBlockStart: 96 },
-	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", scrollMarginBlockStart: 96 },
+	h2: { margin: 0, marginBlockStart: "2.2em", marginBlockEnd: "0.6em", fontSize: "1.5em", lineHeight: 1.25, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em", scrollMarginBlockStart: 96 },
+	h3: { margin: 0, marginBlockStart: "1.8em", marginBlockEnd: "0.5em", fontSize: "1.2em", lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.01em", scrollMarginBlockStart: 96 },
 	first: { marginBlockStart: 0 },
 	list: { margin: 0, marginBlockEnd: "1.25em", paddingInlineStart: "1.35em" },
 	li: { marginBlockEnd: "0.4em", paddingInlineStart: "0.25em" },

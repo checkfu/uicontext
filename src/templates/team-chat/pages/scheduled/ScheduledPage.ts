@@ -9,7 +9,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { Conversation, MessagesTag, ScheduledTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { fromLocalInput, timeProblem, toLocalInput, whenLabel } from "../../domain/Schedule.ts"
@@ -84,7 +84,7 @@ const ScheduledPageModel = Schema.Struct({
 const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "baseline", gap: space.sm, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	item: {
@@ -92,7 +92,7 @@ const styles = stylex.create({
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
-	where: { color: color.fg, fontWeight: 600, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	where: { color: color.fg, fontWeight: weight.semibold, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	when: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	body: { gridColumnStart: "1", gridColumnEnd: "-1", fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },
 	actions: { display: "flex", gap: space.xs, alignItems: "center", flexShrink: 0 },

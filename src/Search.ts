@@ -7,7 +7,7 @@ import { allows } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -191,7 +191,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		transitionProperty: "background-color, color, border-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -205,7 +205,7 @@ const styles = stylex.create({
 	},
 	sourceCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	scopeToken: { fontFamily: font.mono, color: color.muted },
-	group: { paddingInline: space.md, paddingBlockStart: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted, listStyle: "none" },
+	group: { paddingInline: space.md, paddingBlockStart: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, listStyle: "none" },
 	answer: {
 		display: "flex",
 		flexDirection: "column",
@@ -219,7 +219,7 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 	},
 	answerHead: { display: "flex", alignItems: "center", gap: space.md },
-	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
+	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg, letterSpacing: "-0.01em" },
 	notice: { margin: 0, color: color.muted, fontSize: font.sm },
 	noticeBad: { color: color.danger },
 	sourcesList: { fontSize: font.sm, color: color.muted },
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		color: color.fg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 	},
 	meta: { flexShrink: 0, marginInlineStart: "auto", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
@@ -265,10 +265,10 @@ const styles = stylex.create({
 		WebkitLineClamp: 2,
 		WebkitBoxOrient: "vertical",
 	},
-	mark: { backgroundColor: "transparent", color: color.fg, fontWeight: 600 },
+	mark: { backgroundColor: "transparent", color: color.fg, fontWeight: weight.semibold },
 	hint: { margin: 0, color: color.faint },
 	recent: { display: "flex", flexDirection: "column", gap: space.xs },
-	recentTitle: { margin: 0, paddingInline: space.md, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	recentTitle: { margin: 0, paddingInline: space.md, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	recentRow: {
 		display: "flex",
 		alignItems: "center",

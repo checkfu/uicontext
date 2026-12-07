@@ -9,7 +9,7 @@ import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Sheet } from "../../../../../Sheet.ts"
 import { sx } from "../../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../../tokens.stylex.ts"
 import { since } from "../../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { day, fulfillmentStatus, Pill } from "../../../components/Account.ts"
@@ -46,17 +46,17 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
-	name: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "26ch" },
+	name: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "26ch" },
 	email: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxInlineSize: "30ch" },
 	hideNarrow: { display: { default: "table-cell", "@container (max-width: 760px)": "none" } },
 	sheet: { display: "grid", gap: space.xl },
 	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md, margin: 0 },
 	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	factLabel: { color: color.muted, fontSize: font.xs },
-	factValue: { margin: 0, fontWeight: 600, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
+	factValue: { margin: 0, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
 	orders: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	order: { position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },
-	subtitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	subtitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 })
 
 const sorted = (customers: ReadonlyArray<Customer>, sort: string) => [...customers].sort((a, b) =>

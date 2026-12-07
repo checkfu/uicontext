@@ -9,7 +9,7 @@ import { AppShell } from "../../AppShell.ts"
 import { sx } from "../../Sx.ts"
 import { scheme } from "../../themes.stylex.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, corner, font, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -101,7 +101,7 @@ const freshId = (n: number) => `chat-${loaded}-${n}`
 const styles = stylex.create({
 	frame: { containerType: "inline-size" },
 	shell: { height: "100%", minHeight: 0 },
-	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: corner.control },
+	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: weight.semibold, textDecoration: "none", borderRadius: corner.control },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag, color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs },
 })
 

@@ -11,7 +11,7 @@ import { FactGrid } from "../../../FactGrid.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
@@ -37,18 +37,18 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	versionOn: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
-	when: { fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	when: { fontSize: font.sm, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	who: { gridColumn: "2", minWidth: 0, color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	diff: { fontVariantNumeric: "tabular-nums" },
 	added: { color: color.success },
 	removed: { color: color.danger },
 	preview: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.card, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, backgroundColor: color.panel, minWidth: 0 },
 	previewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
-	previewTitle: { margin: 0, fontSize: font.base, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" },
+	previewTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, minWidth: 0, overflowWrap: "anywhere" },
 	previewBody: { maxHeight: 360, overflowY: "auto", overscrollBehavior: "contain", minWidth: 0 },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	axis: { display: "flex", justifyContent: "space-between", color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	viewer: { display: "flex", alignItems: "center", gap: space.md, minHeight: 36, minWidth: 0 },
 	viewerName: { flexGrow: 1, minWidth: 0, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	viewerMeta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },

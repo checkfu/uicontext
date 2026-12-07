@@ -8,7 +8,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { pathOf } from "../../domain/Brain.ts"
@@ -28,7 +28,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingBlock: space.xl, display: "grid", gap: space.xl },
 	group: { display: "grid", gap: space.xs },
-	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
+	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", columnGap: space.md, rowGap: space.xxs, alignItems: "center",
@@ -38,11 +38,11 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	icon: { fontSize: font.lg, textAlign: "center" },
-	title: { minWidth: 0, fontSize: font.base, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	title: { minWidth: 0, fontSize: font.base, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	detail: { gridColumnStart: "2", gridColumnEnd: "4", minWidth: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere",
 		display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
-	warn: { color: color.warning, fontWeight: 500 },
+	warn: { color: color.warning, fontWeight: weight.medium },
 })
 
 const day = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric" })

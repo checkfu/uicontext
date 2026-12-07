@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Menu } from "./Menu.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { tabStripLabels } from "./locale/en/tabStrip.ts"
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.xxs,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "default",
 		userSelect: "none",
 		outline: "none",

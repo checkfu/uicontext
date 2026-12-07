@@ -11,7 +11,7 @@ import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, font, space } from "../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, type FrameIconName, type FrameSection } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -124,7 +124,7 @@ const styles = stylex.create({
 	composeKey: { marginInlineStart: "auto" },
 	sheet: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: space.xl },
 	sheetGroup: { display: "grid", gap: space.sm, alignContent: "start", margin: 0 },
-	sheetHeading: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
+	sheetHeading: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
 	sheetRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.sm, color: color.fg, margin: 0 },
 	sheetKeys: { display: "inline-flex", gap: space.xs, flexShrink: 0 },
 })

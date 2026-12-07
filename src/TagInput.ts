@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -31,7 +31,7 @@ export { splitTags, TagInputEvents, TagInputProps } from "./TagInput.core.ts"
 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0 },
-	label: { justifySelf: "start", fontSize: font.sm, fontWeight: 500, color: color.fg },
+	label: { justifySelf: "start", fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	chips: {
 		boxSizing: "border-box",
 		display: "flex",
@@ -137,7 +137,7 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 	},
 	create: { color: color.muted },
-	createValue: { color: color.fg, fontWeight: 500 },
+	createValue: { color: color.fg, fontWeight: weight.medium },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 })

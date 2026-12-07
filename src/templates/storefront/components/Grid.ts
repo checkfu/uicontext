@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Skeleton, SkeletonGroup } from "../../../Skeleton.ts"
 import { sx, type Style } from "../../../Sx.ts"
-import { color, corner, font, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, weight } from "../../../tokens.stylex.ts"
 
 // The product grid and its loading state. The skeleton draws the same boxes a card does (a 4:5
 // picture, a title line and a price), so the grid holds still when the products arrive.
@@ -26,8 +26,8 @@ const styles = stylex.create({
 	price: { inlineSize: "30%" },
 	section: { display: "grid", gap: space.xl, minInlineSize: 0 },
 	sectionHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap" },
-	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em" },
-	sectionLink: { color: color.fg, fontSize: font.sm, fontWeight: 500, textUnderlineOffset: 3, borderRadius: `calc(${corner.control} - 2px)` },
+	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em" },
+	sectionLink: { color: color.fg, fontSize: font.sm, fontWeight: weight.medium, textUnderlineOffset: 3, borderRadius: `calc(${corner.control} - 2px)` },
 })
 
 /** Wrap rows in a container that queries its own width: 4, 3 or 2 across. */

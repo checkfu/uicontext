@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Avatar, avatarLabel, type AvatarPresence } from "./Avatar.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, font, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, weight } from "./tokens.stylex.ts"
 
 // PersonLabel: who someone is in one row: their avatar, their name and a quieter line under it
 // ("Head of Product", "ada@northwind.com", "Replied 2h ago"). Both lines cut off with an ellipsis
@@ -41,7 +41,7 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1.3,
 		// underlined while the row is a link under the pointer
 		textDecorationLine: { default: "none", [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },

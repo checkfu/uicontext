@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { bannerLabels } from "./locale/en/banner.ts"
@@ -47,7 +47,7 @@ const styles = stylex.create({
 	iconWarning: { color: color.caution },
 	iconDanger: { color: color.danger },
 	text: { margin: 0, flexGrow: 1, minInlineSize: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.md, rowGap: space.xxs },
-	title: { fontWeight: 600 },
+	title: { fontWeight: weight.semibold },
 	body: { opacity: 0.85 },
 	action: {
 		flexShrink: 0,
@@ -63,7 +63,7 @@ const styles = stylex.create({
 		color: "inherit",
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",

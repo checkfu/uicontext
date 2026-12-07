@@ -7,7 +7,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon, type IconName } from "./Icons.ts"
@@ -48,9 +48,9 @@ const styles = stylex.create({
 	code: { margin: 0, fontFamily: font.mono, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	text: { display: "grid", gap: space.sm },
-	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: 1.2, fontWeight: 650, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: 1.2, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },
 	lede: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, textWrap: "pretty", overflowWrap: "anywhere" },
-	strong: { color: color.fg, fontWeight: 500 },
+	strong: { color: color.fg, fontWeight: weight.medium },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center" },
 	search: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm, inlineSize: "100%" },
 	ref: { display: "flex", alignItems: "center", justifyContent: "center", gap: space.sm, flexWrap: "wrap", fontSize: font.sm, color: color.muted },

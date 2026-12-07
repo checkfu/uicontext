@@ -11,7 +11,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { AccountFrame, Pill } from "../../components/Account.ts"
 import { AddressFields } from "../../components/AddressFields.ts"
 import { type AddressField, addressLines, addressProblems, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
@@ -49,11 +49,11 @@ const Draft = Schema.Struct({ id: Schema.NullOr(Schema.String), label: Schema.St
 
 const styles = stylex.create({
 	top: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	subtitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	subtitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.lg },
 	card: { display: "grid", gap: space.md, alignContent: "space-between", padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minBlockSize: 180 },
 	cardHead: { display: "flex", alignItems: "center", gap: space.md, justifyContent: "space-between" },
-	label: { margin: 0, fontWeight: 600 },
+	label: { margin: 0, fontWeight: weight.semibold },
 	lines: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.6, whiteSpace: "pre-line", overflowWrap: "anywhere" },
 	actions: { display: "flex", gap: space.xs, flexWrap: "wrap", marginInlineStart: -8 },
 	body: { display: "grid", gap: space.xl, paddingInline: space.xxl, paddingBlock: space.xl, maxBlockSize: "60dvh", overflowY: "auto", overscrollBehavior: "contain" },

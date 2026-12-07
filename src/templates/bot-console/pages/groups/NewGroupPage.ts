@@ -7,7 +7,7 @@ import { FormField, Input } from "../../../../FormControls.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { PersonaAvatar } from "../../../../Persona.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { Bot } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -44,13 +44,13 @@ const styles = stylex.create({
 	root: { containerName: "new-group", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
+	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: weight.semibold },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 560, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
-	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: 650, letterSpacing: "-0.02em" },
+	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.02em" },
 	fieldset: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
-	legend: { padding: 0, marginBottom: space.sm, fontSize: font.sm, fontWeight: 600 },
+	legend: { padding: 0, marginBottom: space.sm, fontSize: font.sm, fontWeight: weight.semibold },
 	member: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
@@ -60,14 +60,14 @@ const styles = stylex.create({
 	},
 	picked: { borderColor: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	memberText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
-	memberName: { fontSize: font.sm, fontWeight: 600 },
+	memberName: { fontSize: font.sm, fontWeight: weight.semibold },
 	memberRole: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	tick: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, color: color.panel },
 	ticked: { borderColor: color.fg, backgroundColor: color.fg },
 	actions: { display: "flex", justifyContent: "flex-end" },
 	button: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingInline: space.lg, borderRadius: corner.pill, borderWidth: 0,
-		backgroundColor: color.fg, color: color.panel, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		backgroundColor: color.fg, color: color.panel, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },
 	},

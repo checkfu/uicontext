@@ -30,7 +30,7 @@ import {
 import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
-import { choice, color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	BusyMark,
 	Edit,
@@ -312,7 +312,7 @@ const styles = stylex.create({
 		borderInlineEndStyle: "solid",
 		borderInlineEndColor: color.line,
 		color: color.muted,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 	},
 	axis: { position: "relative", flexShrink: 0 },
 	tick: {
@@ -332,7 +332,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		overflow: "hidden",
 	},
-	tickStrong: { color: color.muted, fontWeight: 500 },
+	tickStrong: { color: color.muted, fontWeight: weight.medium },
 	row: { position: "relative", display: "flex", height: ROW },
 	rowFocus: { backgroundColor: color.hover },
 	title: {
@@ -390,7 +390,7 @@ const styles = stylex.create({
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.overlay,
 		boxShadow: elevation.card,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -407,7 +407,7 @@ const styles = stylex.create({
 	barPending: { opacity: 0.7 },
 	barRefused: { borderColor: color.danger },
 	barLabel: { overflow: "hidden", textOverflow: "ellipsis", flexShrink: 1, minWidth: 0 },
-	barMark: { display: "inline-flex", alignItems: "center", flexShrink: 0, fontWeight: 400, color: color.muted },
+	barMark: { display: "inline-flex", alignItems: "center", flexShrink: 0, fontWeight: weight.regular, color: color.muted },
 	edge: {
 		position: "absolute",
 		top: 0,
@@ -435,7 +435,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
-	range: { marginInlineEnd: "auto", fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	range: { marginInlineEnd: "auto", fontWeight: weight.semibold, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	group: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	segments: { padding: 2, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	tool: {
@@ -452,7 +452,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -503,7 +503,7 @@ const styles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		whiteSpace: "nowrap",
 	},
 	refusal: {

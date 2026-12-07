@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { localeSource } from "./Locale.ts"
 
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		},
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -143,7 +143,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	linkLabel: { fontSize: font.sm, fontWeight: 500, lineHeight: 1.35 },
+	linkLabel: { fontSize: font.sm, fontWeight: weight.medium, lineHeight: 1.35 },
 	linkText: { fontSize: font.sm, lineHeight: 1.4, color: color.muted },
 })
 

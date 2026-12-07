@@ -11,7 +11,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
@@ -56,7 +56,7 @@ const styles = stylex.create({
 		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBlock: space.md,
 		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	title: { margin: 0, fontSize: font.lg, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em" },
 	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 	keys: { display: { default: "flex", "@media (pointer: coarse)": "none", "@container (max-width: 560px)": "none" }, alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
@@ -65,13 +65,13 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	where: { fontWeight: 650, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	where: { fontWeight: `calc(${weight.semibold} + 50)`, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	newCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	markRead: { marginInlineStart: "auto", flexShrink: 0 },
 	list: { margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm },
 	who: { display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
-	name: { fontWeight: 600 },
+	name: { fontWeight: weight.semibold },
 	time: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	body: { fontSize: font.sm, overflowWrap: "anywhere" },
 	more: { margin: 0, paddingInline: space.md, paddingBlockEnd: space.sm, fontSize: font.xs, color: color.muted },

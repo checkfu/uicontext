@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { addDays, epochDay, type IsoDate, wallTime } from "../dates/DateMath.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { eventAnchor, millis, type Occurrence } from "./Events.ts"
 import { allDayRange, dayStart } from "./Layout.ts"
 import { eventTints } from "./TimeGrid.ts"
@@ -46,10 +46,10 @@ const styles = stylex.create({
 	day: { display: "grid" },
 	dayHead: {
 		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", alignItems: "baseline", gap: space.sm, margin: 0,
-		paddingBlock: space.sm, paddingInline: space.lg, backgroundColor: color.panel, fontSize: font.sm, fontWeight: 600, color: color.fg,
+		paddingBlock: space.sm, paddingInline: space.lg, backgroundColor: color.panel, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg,
 		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
-	dayWhen: { color: color.muted, fontWeight: 500 },
+	dayWhen: { color: color.muted, fontWeight: weight.medium },
 	today: { color: color.accent },
 	events: { margin: 0, padding: 0, listStyle: "none", display: "grid", paddingBlock: space.xs },
 	row: {
@@ -66,11 +66,11 @@ const styles = stylex.create({
 	timeEnd: { color: color.faint },
 	bar: { alignSelf: "stretch", borderRadius: corner.pill, minBlockSize: 18, borderInlineStartWidth: 4, borderInlineStartStyle: "solid" },
 	main: { display: "grid", gap: 2, minWidth: 0 },
-	title: { fontSize: font.sm, fontWeight: 600, lineHeight: "18px", overflowWrap: "anywhere" },
+	title: { fontSize: font.sm, fontWeight: weight.semibold, lineHeight: "18px", overflowWrap: "anywhere" },
 	meta: { fontSize: font.xs, color: color.muted, lineHeight: "16px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	declined: { textDecoration: "line-through" },
 	empty: { display: "grid", justifyItems: "center", gap: space.md, paddingBlock: space.xxl, paddingInline: space.lg, textAlign: "center" },
-	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
+	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

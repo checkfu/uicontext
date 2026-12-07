@@ -15,7 +15,7 @@ import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import {
 	type Address,
 	type Attachment,
@@ -121,10 +121,10 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.md, maxWidth: 820, marginInline: "auto", paddingBlock: { default: space.xl, [narrow]: space.lg }, paddingInline: { default: space.xxl, [narrow]: space.lg }, boxSizing: "border-box" },
 	head: { display: "grid", gap: space.sm, paddingBottom: space.md },
 	subjectRow: { display: "flex", alignItems: "start", gap: space.md },
-	subject: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.015em", overflowWrap: "anywhere", textWrap: "pretty" },
+	subject: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: 1.3, fontWeight: weight.semibold, letterSpacing: "-0.015em", overflowWrap: "anywhere", textWrap: "pretty" },
 	labels: { display: "flex", flexWrap: "wrap", gap: space.xs, alignItems: "center" },
 	list: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, fontSize: font.sm, color: color.muted },
-	link: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", fontWeight: 500, textDecoration: "underline",
+	link: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: "inherit", fontWeight: weight.medium, textDecoration: "underline",
 		textUnderlineOffset: 3, textDecorationColor: color.lineStrong, cursor: "pointer", borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	card: { borderRadius: corner.card, backgroundColor: color.panel, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, minWidth: 0 },
@@ -134,11 +134,11 @@ const styles = stylex.create({
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	foldedName: { maxWidth: "14rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	foldedName: { maxWidth: "14rem", fontWeight: weight.semibold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	foldedText: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	time: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	earlier: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minHeight: 36, paddingInline: space.lg, borderWidth: 0, backgroundColor: "transparent",
-		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", borderRadius: corner.control,
+		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium, cursor: "pointer", borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	earlierLine: { flexGrow: 1, height: 1, backgroundColor: color.line },
 	earlierCount: { display: "inline-grid", placeItems: "center", minWidth: 28, height: 28, paddingInline: space.sm, borderRadius: corner.pill,
@@ -150,7 +150,7 @@ const styles = stylex.create({
 		fontFamily: "inherit", color: color.fg, textAlign: "start", cursor: "pointer", borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	// a very long name stops at two lines
-	name: { fontWeight: 600, fontSize: font.base, overflowWrap: "anywhere", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" },
+	name: { fontWeight: weight.semibold, fontSize: font.base, overflowWrap: "anywhere", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" },
 	// on a narrow reader these two move into More
 	roomy: { display: { default: "inline-flex", "@container (max-width: 400px)": "none" } },
 	email: { color: color.faint, fontSize: font.xs, overflowWrap: "anywhere", display: { default: "inline", [narrow]: "none" } },
@@ -182,10 +182,10 @@ const styles = stylex.create({
 	inviteHead: { display: "flex", gap: space.md, alignItems: "start" },
 	inviteDate: { display: "grid", placeItems: "center", flexShrink: 0, width: 44, height: 48, borderRadius: corner.control, backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, lineHeight: 1.1, textAlign: "center" },
-	inviteMonth: { fontSize: 10, fontWeight: 600, textTransform: "uppercase", color: color.danger, letterSpacing: "0.04em" },
-	inviteDay: { fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	inviteMonth: { fontSize: 10, fontWeight: weight.semibold, textTransform: "uppercase", color: color.danger, letterSpacing: "0.04em" },
+	inviteDay: { fontSize: font.lg, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	inviteText: { display: "grid", gap: space.xs, minWidth: 0 },
-	inviteTitle: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	inviteTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	inviteLine: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	answers: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
 	going: { fontSize: font.sm, color: color.muted, marginInlineEnd: space.xs },

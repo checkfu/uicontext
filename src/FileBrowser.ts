@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { fileBrowserLabels } from "./locale/en/fileBrowser.ts"
 
@@ -187,7 +187,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":is([aria-current=page])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: { default: 400, ":is([aria-current=page])": 600 },
+		fontWeight: { default: weight.regular, ":is([aria-current=page])": weight.semibold },
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
@@ -210,7 +210,7 @@ const styles = stylex.create({
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "default" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -243,7 +243,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

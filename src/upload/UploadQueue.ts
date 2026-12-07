@@ -7,7 +7,7 @@ import { formatBytes, formatTimeLeft, uploadFraction, UploadItem, uploadStatus, 
 import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { uploadQueueLabels } from "../locale/en/uploadQueue.ts"
@@ -72,10 +72,10 @@ const styles = stylex.create({
 		margin: 0,
 		color: color.fg,
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
 	},
-	failedCount: { color: color.danger, fontWeight: 500 },
+	failedCount: { color: color.danger, fontWeight: weight.medium },
 	headActions: { display: "flex", gap: space.xs, flexShrink: 0 },
 	link: {
 		display: "inline-flex",
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform",
@@ -133,7 +133,7 @@ const styles = stylex.create({
 	},
 	body: { display: "grid", gap: 3, flexGrow: 1, minWidth: 0 },
 	nameRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
-	name: { flexShrink: 1, fontSize: font.sm, fontWeight: 500, color: color.fg },
+	name: { flexShrink: 1, fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
 	check: { flexShrink: 0, color: color.success },
 	meta: {
 		margin: 0,
@@ -167,7 +167,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 	},
-	retry: { color: color.fg, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, gap: space.xs, display: "inline-flex", alignItems: "center", fontFamily: "inherit", fontSize: font.sm, fontWeight: 500 },
+	retry: { color: color.fg, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, gap: space.xs, display: "inline-flex", alignItems: "center", fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium },
 	// on a narrow queue the name needs the room more than the word does
 	retryWord: { display: { default: "inline", "@container upload-queue (max-width: 420px)": "none" } },
 	live: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

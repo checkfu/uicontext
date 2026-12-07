@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { breadcrumbsLabels } from "./locale/en/breadcrumbs.ts"
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	current: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: 500, cursor: "default", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } }, maxWidth: 320 },
+	current: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: weight.medium, cursor: "default", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } }, maxWidth: 320 },
 	icon: { flexShrink: 0, fontSize: 14, lineHeight: 1 },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	// in a narrow container a step above with an icon shows only the icon, rather than two letters of

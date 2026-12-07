@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, space } from "../tokens.stylex.ts"
+import { color, font, space, weight } from "../tokens.stylex.ts"
 import { type ChartSeries, ChartX } from "./Data.ts"
 import { formatValue, formatX } from "./Format.ts"
 import { round } from "./Scale.ts"
@@ -113,7 +113,7 @@ const tableOf = (props: ChartProps, layout: Layout, visibleTable: boolean): Tabl
 }
 
 const styles = stylex.create({
-	axisTitle: { fill: color.muted, fontSize: font.xs, fontWeight: 500 },
+	axisTitle: { fill: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	valueLabel: { fill: color.fg, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	legendRow: { flexGrow: 1, minWidth: 0 },
 	top: { flexWrap: "wrap", rowGap: space.xs },

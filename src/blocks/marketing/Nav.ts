@@ -7,7 +7,7 @@ import { buttonStyle } from "../../Button.ts"
 import { motionStyles } from "../../Motion.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
@@ -126,7 +126,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([data-popup-open], [aria-current=page])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.base,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
@@ -195,7 +195,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 	},
-	panelLabel: { fontSize: font.base, fontWeight: 550, lineHeight: 1.3 },
+	panelLabel: { fontSize: font.base, fontWeight: `calc(${weight.medium} + 50)`, lineHeight: 1.3 },
 	panelText: { fontSize: font.sm, lineHeight: 1.45, color: color.muted },
 	feature: {
 		display: "grid",
@@ -207,13 +207,13 @@ const styles = stylex.create({
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 	},
-	featureTitle: { margin: 0, fontSize: font.base, fontWeight: 600, lineHeight: 1.35 },
+	featureTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.35 },
 	featureText: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	featureLink: { fontSize: font.sm, marginBlockStart: space.sm },
 	// the phone menu
 	sheetGroups: { display: "grid", gap: space.xxl },
 	sheetGroup: { display: "grid", gap: space.xs },
-	sheetHeading: { margin: 0, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
+	sheetHeading: { margin: 0, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, letterSpacing: "0.04em", textTransform: "uppercase", color: color.muted },
 	sheetLinks: { display: "grid", margin: 0, padding: 0, listStyle: "none" },
 	sheetLink: {
 		display: "flex",
@@ -225,7 +225,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		color: color.fg,
 		fontSize: font.lg,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": { default: color.hover, ":active": color.selected } }, ":active": color.selected, ":is([aria-current=page])": color.selected },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

@@ -12,7 +12,7 @@ import { Progress } from "../../../../Progress.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Slider } from "../../../../Slider.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { Dot } from "../../components/Bits.ts"
 import { GridItem, GridSkeleton, ProductGrid } from "../../components/Grid.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
@@ -116,7 +116,7 @@ const wide = "@container (min-width: 900px)"
 const styles = stylex.create({
 	page: { containerType: "inline-size", inlineSize: "100%", maxInlineSize: 1360, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.lg, "@container (min-width: 600px)": 40 } },
 	head: { display: "grid", gap: space.sm, paddingBlock: { default: space.xxl, [wide]: 40 } },
-	title: { margin: 0, fontSize: { default: 28, [wide]: 36 }, letterSpacing: "-0.03em", fontWeight: 650, lineHeight: 1.1, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: { default: 28, [wide]: 36 }, letterSpacing: "-0.03em", fontWeight: `calc(${weight.semibold} + 50)`, lineHeight: 1.1, overflowWrap: "anywhere" },
 	blurb: { margin: 0, color: color.muted, fontSize: font.base, maxInlineSize: "60ch" },
 	layout: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "220px minmax(0, 1fr)" }, gap: 40, alignItems: "start" },
 	side: { display: { default: "none", [wide]: "grid" }, gap: space.xxl, position: "sticky", insetBlockStart: 84 },
@@ -140,7 +140,7 @@ const styles = stylex.create({
 	clear: { borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, textDecorationLine: "underline", textUnderlineOffset: 3, cursor: "pointer", paddingInline: space.sm, blockSize: density.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	group: { display: "grid", gap: space.md, borderWidth: 0, margin: 0, padding: 0, minInlineSize: 0 },
-	legend: { padding: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	legend: { padding: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	toggles: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	toggle: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, minInlineSize: 44, blockSize: { default: `calc(${density.control} + 2px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.md,
@@ -157,7 +157,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textAlign: "start",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
-	colorRowOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, fontWeight: 600 },
+	colorRowOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, fontWeight: weight.semibold },
 	colorDot: { inlineSize: 18, blockSize: 18 },
 	colorCount: { marginInlineStart: "auto", color: color.faint, fontVariantNumeric: "tabular-nums", fontSize: font.xs },
 	check: { inlineSize: 14, blockSize: 14, color: color.fg, flexShrink: 0 },

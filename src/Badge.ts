@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { labelCell } from "./Truncated.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
 // Badge: a short label that marks something: "Beta", "3 new", "Admin", "Overdue". It isn't
@@ -27,7 +27,7 @@ const styles = stylex.create({
 		borderColor: "transparent",
 		borderRadius: corner.tag,
 		fontFamily: "inherit",
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		lineHeight: 1,
 		letterSpacing: "0.005em",
 		whiteSpace: "nowrap",

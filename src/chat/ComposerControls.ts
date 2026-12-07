@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -51,7 +51,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":is([aria-pressed=true])": color.info, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 		transitionProperty: "background-color, border-color, color, transform",
@@ -76,7 +76,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		outline: "none",
 	},
-	heading: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	heading: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	item: {
 		display: "grid",
 		gridTemplateColumns: "minmax(0, 1fr) 16px",
@@ -119,7 +119,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 	},
 	itemText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
-	itemName: { fontSize: font.sm, fontWeight: 500 },
+	itemName: { fontSize: font.sm, fontWeight: weight.medium },
 	itemHint: { color: color.muted, fontSize: font.xs, lineHeight: 1.4 },
 	check: { width: 14, height: 14, color: color.fg },
 })

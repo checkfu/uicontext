@@ -12,7 +12,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { company, type Notice } from "../../domain/Dashboard.ts"
@@ -54,7 +54,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	day: { display: "grid", gap: space.xs },
-	dayLabel: { margin: 0, paddingInline: space.md, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	dayLabel: { margin: 0, paddingInline: space.md, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
 	row: { position: "relative", display: "flex", alignItems: "flex-start", gap: space.md, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
@@ -64,7 +64,7 @@ const styles = stylex.create({
 		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.control },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 } },
 	what: { overflowWrap: "anywhere" },
-	strong: { fontWeight: 600 },
+	strong: { fontWeight: weight.semibold },
 	excerpt: { color: color.muted, overflowWrap: "anywhere" },
 	time: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	dot: { position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, padding: 0, borderWidth: 0, borderRadius: corner.pill,

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, motion, space } from "../tokens.stylex.ts"
+import { color, font, motion, space, weight } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	},
 	over: { stroke: color.warning },
 	center: { position: "absolute", inset: "14%", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "center", justifyItems: "center", textAlign: "center", pointerEvents: "none" },
-	value: { fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, color: color.fg },
+	value: { fontWeight: weight.semibold, letterSpacing: "-0.02em", lineHeight: 1.1, color: color.fg },
 	valueSize: (size: string) => ({ fontSize: size }),
 	caption: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	group: {
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	item: { display: "grid", gridTemplateColumns: "10px minmax(0, 1fr) auto", alignItems: "center", columnGap: space.sm, fontSize: font.sm },
 	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	figures: { color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-	strong: { color: color.fg, fontWeight: 600 },
+	strong: { color: color.fg, fontWeight: weight.semibold },
 })
 
 const share = (value: number, max: number) => (max <= 0 ? 0 : value / max)

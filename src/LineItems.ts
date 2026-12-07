@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatMoney, formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { lineItemsLabels } from "./locale/en/lineItems.ts"
@@ -175,9 +175,9 @@ const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px
 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	grid: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	head: { fontSize: font.xs, fontWeight: 500, color: color.muted, display: { default: "grid", "@container (max-width: 560px)": "none" } },
+	head: { fontSize: font.xs, fontWeight: weight.medium, color: color.muted, display: { default: "grid", "@container (max-width: 560px)": "none" } },
 	row: {
 		display: "grid",
 		gridTemplateColumns: {
@@ -255,7 +255,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -279,7 +279,7 @@ const styles = stylex.create({
 	pair: { display: "contents" },
 	term: { color: color.muted, textAlign: "end" },
 	figure: { margin: 0, textAlign: "end", color: color.fg },
-	grand: { fontSize: font.base, fontWeight: 600, color: color.fg, paddingBlockStart: space.xs },
+	grand: { fontSize: font.base, fontWeight: weight.semibold, color: color.fg, paddingBlockStart: space.xs },
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
 })
 

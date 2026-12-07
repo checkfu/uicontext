@@ -7,7 +7,7 @@ import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Avatar, Mark } from "../../Glyph.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextLink } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -63,7 +63,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 	},
 	workspaceText: { display: "grid", gap: 2, minWidth: 0 },
-	workspaceName: { fontWeight: 600, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	workspaceName: { fontWeight: weight.semibold, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	workspaceMeta: { fontSize: font.sm, color: color.muted },
 	actions: { display: "grid", gap: space.md },
 	as: { margin: 0, textAlign: "center", fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },

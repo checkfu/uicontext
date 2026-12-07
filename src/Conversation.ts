@@ -13,7 +13,7 @@ import { Avatar } from "./Glyph.ts"
 import { Menu as KitMenu } from "effect/ui/kit"
 import { motionStyles } from "./Motion.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
 import { FileName } from "./FileList.ts"
@@ -106,8 +106,8 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: 600, letterSpacing: "0.02em" },
-	attachmentName: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 },
+	attachmentKind: { flexShrink: 0, color: color.muted, fontWeight: weight.semibold, letterSpacing: "0.02em" },
+	attachmentName: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: weight.medium },
 	attachmentSize: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	thread: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	// holds the list and its live region without adding a box to the layout
@@ -140,7 +140,7 @@ const styles = stylex.create({
 	name: {
 		minWidth: 0,
 		maxWidth: `calc(100% - 20px - ${space.sm})`,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.fg,
 		letterSpacing: "-0.01em",
 		whiteSpace: "nowrap",
@@ -221,7 +221,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transitionProperty: "background-color, color",
 		transitionDuration: motion.fast,
@@ -327,7 +327,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 	},
 	menuSeparator: { height: 1, marginBlock: space.xs, marginInline: `calc(-1 * ${space.xs})`, backgroundColor: color.line },
-	menuLabel: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	menuLabel: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: weight.medium },
 	artifacts: { display: "flex", flexDirection: "column", gap: space.sm, marginBlockStart: space.xs },
 	sources: { gap: space.sm, paddingInlineStart: space.xs, paddingInlineEnd: space.md, borderRadius: corner.pill, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, fontVariantNumeric: "tabular-nums" },
 	sourceMarks: { display: "inline-flex" },
@@ -342,7 +342,7 @@ const styles = stylex.create({
 		boxShadow: `0 0 0 2px ${color.panel}`,
 		color: color.muted,
 		fontSize: 9,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 	},
 	// versions and actions share a row under an assistant's reply
 	belowRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
@@ -387,7 +387,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	feedbackHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	feedbackTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	feedbackTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	reasons: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	reason: {
 		display: "inline-flex",
@@ -402,7 +402,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, border-color, transform",

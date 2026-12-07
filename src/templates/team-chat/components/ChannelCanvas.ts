@@ -8,7 +8,7 @@ import { relativeTime } from "../../../domain/Time.ts"
 import { Block, plainText } from "../../../Blocks.ts"
 import { Editor } from "../../../Editor.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { color, font, space, weight } from "../../../tokens.stylex.ts"
 import { CanvasDoc } from "../domain/ChannelTools.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	},
 	head: { display: "flex", alignItems: "center", gap: space.md, marginBlockEnd: space.lg, minWidth: 0 },
 	titles: { display: "grid", gap: space.xxs, flexGrow: 1, minWidth: 0 },
-	title: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere" },
+	title: { margin: 0, fontSize: font.xl, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	share: { flexShrink: 0 },
 })

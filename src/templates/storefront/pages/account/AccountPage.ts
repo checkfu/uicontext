@@ -6,7 +6,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, Pill, shopperStatus } from "../../components/Account.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { ProductArt } from "../../components/ProductArt.ts"
@@ -33,12 +33,12 @@ const styles = stylex.create({
 	},
 	main: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	line1: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
-	number: { fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+	number: { fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums" },
 	meta: { color: color.muted, fontSize: font.sm },
 	thumbs: { display: "flex", gap: space.sm, alignItems: "center" },
 	thumb: { inlineSize: 44, aspectRatio: "4 / 5", borderRadius: corner.tag, overflow: "hidden", flexShrink: 0 },
 	more: { color: color.muted, fontSize: font.sm },
-	total: { fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: { default: "end", "@container (max-width: 560px)": "start" } },
+	total: { fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", textAlign: { default: "end", "@container (max-width: 560px)": "start" } },
 	loading: { display: "grid", gap: space.md },
 	box: { blockSize: 108, borderRadius: corner.card },
 })

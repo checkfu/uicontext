@@ -9,7 +9,7 @@ import { formatBytes } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { countLabel, labels, localeSource } from "../Locale.ts"
@@ -119,7 +119,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 32 },
-	title: { flexGrow: 1, margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
+	title: { flexGrow: 1, margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em" },
 	file: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 	add: { gap: space.xs },
 	// "+ Set custom instructions": a dashed row that invites, not a field
@@ -138,7 +138,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		textAlign: "start",
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -146,7 +146,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	setHint: { color: color.faint, fontWeight: 400 },
+	setHint: { color: color.faint, fontWeight: weight.regular },
 	instructions: {
 		display: "flex",
 		flexDirection: "column",
@@ -155,7 +155,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.raised,
 	},
-	instructionsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.xs, fontWeight: 600, color: color.muted },
+	instructionsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted },
 	instructionsText: {
 		margin: 0,
 		fontSize: font.sm,
@@ -215,14 +215,14 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.muted,
 		fontSize: 10,
-		fontWeight: 700,
+		fontWeight: weight.bold,
 		letterSpacing: "0.02em",
 	},
 	pdf: { color: color.danger },
 	doc: { color: color.info },
 	sheet: { color: color.success },
 	fileText: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, minWidth: 0 },
-	fileName: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	fileName: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	remove: {
 		display: "grid",
@@ -262,7 +262,7 @@ const styles = stylex.create({
 		textAlign: "center",
 		pointerEvents: "none",
 	},
-	dropTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
+	dropTitle: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold },
 	dropHint: { margin: 0, maxWidth: "24rem", color: color.muted, fontSize: font.sm },
 })
 

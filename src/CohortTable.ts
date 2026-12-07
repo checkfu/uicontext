@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber, formatPercent } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { cohortTableLabels } from "./locale/en/cohortTable.ts"
 
@@ -96,7 +96,7 @@ const shade = (share: number) => shades[Math.max(0, Math.min(7, Math.floor(share
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	switch: { display: "inline-flex", padding: space.xxs, gap: space.xxs, borderRadius: corner.control, backgroundColor: color.raised },
 	option: {
 		position: "relative",
@@ -110,7 +110,7 @@ const styles = stylex.create({
 		color: { default: color.muted, ":is([aria-pressed=true])": color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -127,8 +127,8 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	table: { inlineSize: "100%", borderCollapse: "separate", borderSpacing: space.xxs, padding: space.xs, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	th: { paddingBlock: space.xs, paddingInline: space.sm, fontWeight: 500, color: color.muted, textAlign: "center", whiteSpace: "nowrap" },
-	rowHead: { textAlign: "start", color: color.fg, fontWeight: 500 },
+	th: { paddingBlock: space.xs, paddingInline: space.sm, fontWeight: weight.medium, color: color.muted, textAlign: "center", whiteSpace: "nowrap" },
+	rowHead: { textAlign: "start", color: color.fg, fontWeight: weight.medium },
 	size: { textAlign: "end", color: color.muted },
 	cell: {
 		minInlineSize: "3.25rem",
@@ -143,7 +143,7 @@ const styles = stylex.create({
 	},
 	none: { backgroundColor: "transparent", color: color.faint },
 	picked: { boxShadow: `inset 0 0 0 2px ${color.fg}` },
-	average: { fontWeight: 600 },
+	average: { fontWeight: weight.semibold },
 	avgHead: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	detail: { margin: 0, minBlockSize: "1.5em", fontSize: font.xs, color: color.muted },
 	legend: { display: "flex", alignItems: "center", gap: space.xs, fontSize: font.xs, color: color.muted },

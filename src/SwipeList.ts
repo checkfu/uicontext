@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { GlyphView } from "./Glyph.ts"
 import { type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage as Message } from "./SwipeList.core.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { swipeListLabels } from "./locale/en/swipeList.ts"
 import { EnterNew } from "./Motion.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		overflow: "hidden",
 		fontSize: font.sm,
-		fontWeight: 600,
+		fontWeight: weight.semibold,
 		color: color.accentFg,
 		whiteSpace: "nowrap",
 	},
@@ -96,7 +96,7 @@ const styles = stylex.create({
 		"::after": { content: "''", position: "absolute", inset: 0 },
 	},
 	title: { fontSize: font.base, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	titleUnread: { fontWeight: 600 },
+	titleUnread: { fontWeight: weight.semibold },
 	description: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	end: { position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs },
 	meta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
@@ -121,7 +121,7 @@ const styles = stylex.create({
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.xs,
-		fontWeight: 500,
+		fontWeight: weight.medium,
 		cursor: "pointer",
 		whiteSpace: "nowrap",
 		transform: { default: "none", ":active": `scale(${motion.press})` },

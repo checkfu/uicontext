@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
 // a Segmented Control for a compact switch between views). The group is one Tab stop; the arrow keys
@@ -27,7 +27,7 @@ export interface RadioOption {
 const styles = stylex.create({
 	group: { display: "flex", flexDirection: "column", gap: space.xs, minInlineSize: 0 },
 	horizontal: { flexDirection: "row", flexWrap: "wrap", columnGap: space.xl },
-	legend: { marginBlockEnd: space.xs, fontWeight: 500, fontSize: font.sm, color: color.fg },
+	legend: { marginBlockEnd: space.xs, fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
 	// a row of options still has its name on a line of its own
 	legendRow: { flexBasis: "100%", marginBlockEnd: 0 },
 	option: {
