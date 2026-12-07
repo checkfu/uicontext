@@ -23,7 +23,7 @@ const { t } = labels(changeSummaryLabels)
 //
 //   ChangeSummary(h, { key: turn.id, props: { id: turn.id, files }, onEmit: { RequestedReview: ..., RequestedOpen: ... } })
 
-export const ChangedFileStat = Schema.Struct({
+export const ChangedFileStat = /* @__PURE__ */ Schema.Struct({
 	path: Schema.String,
 	additions: Schema.Number,
 	deletions: Schema.Number,
@@ -33,7 +33,7 @@ export const ChangedFileStat = Schema.Struct({
 })
 export type ChangedFileStat = typeof ChangedFileStat.Type
 
-export const ChangeSummaryProps = Schema.Struct({
+export const ChangeSummaryProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	files: Schema.Array(ChangedFileStat),
 	/** files shown before "+N more"; 3 by default */
@@ -47,16 +47,16 @@ export const ChangeSummaryProps = Schema.Struct({
 })
 export type ChangeSummaryProps = typeof ChangeSummaryProps.Type
 
-const ChangeSummaryModel = Schema.Struct({ expanded: Schema.Boolean })
+const ChangeSummaryModel = /* @__PURE__ */ Schema.Struct({ expanded: Schema.Boolean })
 type ChangeSummaryModel = typeof ChangeSummaryModel.Type
 
-const ChangeSummaryMessage = UiSchema.TaggedEnum({
+const ChangeSummaryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedReview: {},
 	ClickedFile: { path: Schema.String },
 	ClickedMore: {},
 })
 
-export const ChangeSummaryEvents = UiSchema.TaggedEnum({
+export const ChangeSummaryEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** review the whole change */
 	RequestedReview: { id: Schema.String },
 	/** open one file's change */
@@ -180,7 +180,7 @@ export const splitPath = (path: string) => {
 	return at < 0 ? { dir: "", name: path } : { dir: middleTruncate(path.slice(0, at + 1), 40), name: path.slice(at + 1) }
 }
 
-export const ChangeSummary = Html.component({
+export const ChangeSummary = /* @__PURE__ */ Html.component({
 	name: "ChangeSummary",
 	props: ChangeSummaryProps,
 	model: ChangeSummaryModel,

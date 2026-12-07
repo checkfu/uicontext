@@ -18,13 +18,13 @@ import { localeOf, localeSource } from "../../Locale.ts"
 // The body is data, not HTML: paragraphs with links, code and bold, headings with anchors, lists,
 // quotes, code blocks, notes and pictures with their size, so nothing moves as they load.
 
-export const Inline = Schema.Union([
+export const Inline = /* @__PURE__ */ Schema.Union([
 	Schema.String,
 	Schema.Struct({ text: Schema.String, href: Schema.optional(Schema.String), code: Schema.optional(Schema.Boolean), strong: Schema.optional(Schema.Boolean) }),
 ])
 export type Inline = typeof Inline.Type
 
-export const ArticleBlock = Schema.Union([
+export const ArticleBlock = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Paragraph", { text: Schema.Array(Inline) }),
 	/** a section's heading: 2 for a section, 3 for a part of one; `id` is its anchor */
 	Schema.TaggedStruct("Heading", { id: Schema.String, text: Schema.String, level: Schema.Literals([2, 3]) }),
@@ -36,7 +36,7 @@ export const ArticleBlock = Schema.Union([
 ])
 export type ArticleBlock = typeof ArticleBlock.Type
 
-export const BlogPostProps = Schema.Struct({
+export const BlogPostProps = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	/** the sentence under the headline */
 	dek: Schema.optional(Schema.String),
@@ -53,7 +53,7 @@ export const BlogPostProps = Schema.Struct({
 })
 export type BlogPostProps = typeof BlogPostProps.Type
 
-export const BlogPostMessage = UiSchema.TaggedEnum({ ScrolledTo: { id: Schema.String } })
+export const BlogPostMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ScrolledTo: { id: Schema.String } })
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", inlineSize: "100%", backgroundColor: color.panel, color: color.fg, fontFamily: family.sans },
@@ -165,7 +165,7 @@ const styles = stylex.create({
 })
 
 /** Marks the heading nearest the top of the screen as the one being read. */
-const TrackSection = Mount.makeStream("BlogPost.TrackSection", { args: { ids: Schema.Array(Schema.String) } }, (article: HTMLElement, args) =>
+const TrackSection = /* @__PURE__ */ Mount.makeStream("BlogPost.TrackSection", { args: { ids: Schema.Array(Schema.String) } }, (article: HTMLElement, args) =>
 	Stream.callback<typeof BlogPostMessage.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -209,7 +209,7 @@ const TrackSection = Mount.makeStream("BlogPost.TrackSection", { args: { ids: Sc
 	),
 )
 
-export const BlogPost = Html.component({
+export const BlogPost = /* @__PURE__ */ Html.component({
 	name: "BlogPost",
 	props: BlogPostProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.String) }),

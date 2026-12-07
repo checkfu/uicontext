@@ -18,16 +18,16 @@ export const MEDIUM = 640
 /** The smallest width of an expanded window. */
 export const EXPANDED = 1024
 
-export const SizeClass = Schema.Literals(["compact", "medium", "expanded"])
+export const SizeClass = /* @__PURE__ */ Schema.Literals(["compact", "medium", "expanded"])
 export type SizeClass = typeof SizeClass.Type
 
 export const sizeClassOf = (width: number): SizeClass => (width >= EXPANDED ? "expanded" : width >= MEDIUM ? "medium" : "compact")
 
 /** A vertical fold or gap between two screens, in points from the window's left edge. */
-export const Hinge = Schema.Struct({ start: Schema.Number, width: Schema.Number })
+export const Hinge = /* @__PURE__ */ Schema.Struct({ start: Schema.Number, width: Schema.Number })
 export type Hinge = typeof Hinge.Type
 
-export const LayoutValue = Schema.Struct({
+export const LayoutValue = /* @__PURE__ */ Schema.Struct({
 	/** the app's window, in points: the screen, or its share in split screen */
 	width: Schema.Number,
 	height: Schema.Number,

@@ -3,7 +3,7 @@ import { Schema } from "effect"
 // What posts and closes a toast, with no host: the browser's Toaster and the native one take the same
 // messages, so an app's update posts a toast the same way on either.
 
-export const ToastVariant = Schema.Literals(["neutral", "success", "danger"])
+export const ToastVariant = /* @__PURE__ */ Schema.Literals(["neutral", "success", "danger"])
 export type ToastVariant = typeof ToastVariant.Type
 
 export interface ToastInput {

@@ -28,7 +28,7 @@ const { t } = labels(fileBrowserLabels)
 //
 // `pathTo` and `sortItems` work on the items alone.
 
-export const FileItem = Schema.Struct({
+export const FileItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	kind: Schema.Literals(["folder", "file"]),
@@ -41,7 +41,7 @@ export const FileItem = Schema.Struct({
 })
 export type FileItem = typeof FileItem.Type
 
-export const SortBy = Schema.Literals(["name", "modified", "size"])
+export const SortBy = /* @__PURE__ */ Schema.Literals(["name", "modified", "size"])
 export type SortBy = typeof SortBy.Type
 
 /** The folders from the top down to `folder`, itself included. */
@@ -60,7 +60,7 @@ export const sortItems = (items: ReadonlyArray<FileItem>, by: SortBy, descending
 	return [...items].sort((a, b) => (a.kind !== b.kind ? (a.kind === "folder" ? -1 : 1) : (descending ? -1 : 1) * (field(a, b) || name(a, b))))
 }
 
-export const FileBrowserProps = Schema.Struct({
+export const FileBrowserProps = /* @__PURE__ */ Schema.Struct({
 	/** What the files are: "Team drive". */
 	label: Schema.String,
 	items: Schema.Array(FileItem),
@@ -75,7 +75,7 @@ export const FileBrowserProps = Schema.Struct({
 })
 export type FileBrowserProps = typeof FileBrowserProps.Type
 
-export const FileBrowserEvents = UiSchema.TaggedEnum({
+export const FileBrowserEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A folder was opened: its id, or null for the top. */
 	RequestedChange: { value: Schema.NullOr(Schema.String) },
 	/** A file was opened. */
@@ -90,7 +90,7 @@ export const FileBrowserEvents = UiSchema.TaggedEnum({
 	RequestedCreateFolder: { parent: Schema.NullOr(Schema.String) },
 })
 
-const FileBrowserMessage = UiSchema.TaggedEnum({
+const FileBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean, alt: Schema.Boolean },
 	ClickedItem: { id: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
 	OpenedItem: { id: Schema.String },
@@ -110,14 +110,14 @@ const FileBrowserMessage = UiSchema.TaggedEnum({
 	Dropped: { to: Schema.NullOr(Schema.String) },
 })
 
-const List = Html.ref("FileBrowser.list", "div")
-const Draft = Html.ref("FileBrowser.draft", "input")
-const Row = Html.ref("FileBrowser.row", "div")
+const List = /* @__PURE__ */ Html.ref("FileBrowser.list", "div")
+const Draft = /* @__PURE__ */ Html.ref("FileBrowser.draft", "input")
+const Row = /* @__PURE__ */ Html.ref("FileBrowser.row", "div")
 const silent = () => Component.noop
 const TOP = "\u0000top"
 
 /** Drag and drop between rows and path folders; the model decides what moves. */
-const HearDrags = Mount.makeStream("FileBrowser.HearDrags", {}, (node: HTMLElement) =>
+const HearDrags = /* @__PURE__ */ Mount.makeStream("FileBrowser.HearDrags", {}, (node: HTMLElement) =>
 	Stream.callback<typeof FileBrowserMessage.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -306,7 +306,7 @@ const visible = (props: FileBrowserProps, folder: string | null, sort: { readonl
 	sortItems(props.items.filter((i) => i.parent === folder), sort.by, sort.descending)
 
 /** Folders and files with a path to walk back up, desktop-style selection, renaming, moving by drag or menu. */
-export const FileBrowser = Html.component({
+export const FileBrowser = /* @__PURE__ */ Html.component({
 	name: "FileBrowser",
 	props: FileBrowserProps,
 	model: Schema.Struct({

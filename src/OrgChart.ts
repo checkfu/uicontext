@@ -25,7 +25,7 @@ const { t } = labels(orgChartLabels)
 //
 // `reportsOf` and `chainTo` work on the people alone.
 
-export const OrgPerson = Schema.Struct({
+export const OrgPerson = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	title: Schema.String,
@@ -63,7 +63,7 @@ export const chainTo = (people: ReadonlyArray<OrgPerson>, id: string): ReadonlyA
 const countUnder = (tree: ReadonlyMap<string | null, ReadonlyArray<OrgPerson>>, id: string): number =>
 	(tree.get(id) ?? []).reduce((n, p) => n + 1 + countUnder(tree, p.id), 0)
 
-export const OrgChartProps = Schema.Struct({
+export const OrgChartProps = /* @__PURE__ */ Schema.Struct({
 	/** What the chart is: "Birchwood". */
 	label: Schema.String,
 	people: Schema.Array(OrgPerson),
@@ -78,14 +78,14 @@ export const OrgChartProps = Schema.Struct({
 })
 export type OrgChartProps = typeof OrgChartProps.Type
 
-export const OrgChartEvents = UiSchema.TaggedEnum({
+export const OrgChartEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A person was picked. */
 	RequestedChange: { value: Schema.String },
 	/** Enter or a double-click on a person. */
 	RequestedOpen: { id: Schema.String },
 })
 
-const OrgChartMessage = UiSchema.TaggedEnum({
+const OrgChartMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String },
 	ClickedPerson: { id: Schema.String },
 	OpenedPerson: { id: Schema.String },
@@ -96,7 +96,7 @@ const OrgChartMessage = UiSchema.TaggedEnum({
 	ClickedCollapseAll: {},
 })
 
-const Card = Html.ref("OrgChart.card", "div")
+const Card = /* @__PURE__ */ Html.ref("OrgChart.card", "div")
 const silent = () => Component.noop
 
 /** Everyone with reports, down to a depth: what opens at the start. */
@@ -301,7 +301,7 @@ const styles = stylex.create({
 })
 
 /** An org chart of cards joined by lines, opened and closed by level, searchable, and a tree from the keyboard. */
-export const OrgChart = Html.component({
+export const OrgChart = /* @__PURE__ */ Html.component({
 	name: "OrgChart",
 	props: OrgChartProps,
 	model: Schema.Struct({

@@ -23,10 +23,10 @@ const { t } = labels(feedbackSurveyLabels)
 //
 // The app decides when to ask (after a week of use, not on the first visit) and how often.
 
-export const FeedbackScale = Schema.Literals(["recommend", "satisfied"])
+export const FeedbackScale = /* @__PURE__ */ Schema.Literals(["recommend", "satisfied"])
 export type FeedbackScale = typeof FeedbackScale.Type
 
-export const FeedbackSurveyProps = Schema.Struct({
+export const FeedbackSurveyProps = /* @__PURE__ */ Schema.Struct({
 	/** whether it shows; the app keeps it */
 	open: Schema.Boolean,
 	/** 0 to 10, “how likely to recommend”, or 1 to 5, “how satisfied”; `recommend` by default */
@@ -50,14 +50,14 @@ export const FeedbackSurveyProps = Schema.Struct({
 })
 export type FeedbackSurveyProps = typeof FeedbackSurveyProps.Type
 
-export const FeedbackSurveyEvents = UiSchema.TaggedEnum({
+export const FeedbackSurveyEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** send the score and the comment, which may be empty; set `busy`, then `sent` */
 	RequestedSubmit: { score: Schema.Number, comment: Schema.String },
 	/** closed: set `open` false; `score` is what was picked, if anything, and wasn't sent */
 	RequestedDismiss: { score: Schema.NullOr(Schema.Number) },
 })
 
-const FeedbackSurveyMessage = UiSchema.TaggedEnum({
+const FeedbackSurveyMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedScore: { score: Schema.Number },
 	TypedComment: { text: Schema.String },
 	SubmittedAnswer: {},
@@ -171,7 +171,7 @@ const cross = <M>(h: Html.H<M>) =>
 	)
 
 /** A one-question survey: a 0–10 or 1–5 score, a follow-up question, and thanks. */
-export const FeedbackSurvey = Html.component({
+export const FeedbackSurvey = /* @__PURE__ */ Html.component({
 	name: "FeedbackSurvey",
 	props: FeedbackSurveyProps,
 	model: Schema.Struct({ score: Schema.NullOr(Schema.Number), comment: Schema.String }),

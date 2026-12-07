@@ -26,7 +26,7 @@ import { only } from "./Emit.ts"
 // once while one is showing), forgives a diagonal trip from the link to the card, and closes on
 // Escape or when the pointer and focus have both left.
 
-export const HoverCardState = Schema.Struct({
+export const HoverCardState = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	/** the id of the link it's open for */
 	target: Schema.NullOr(Schema.String),

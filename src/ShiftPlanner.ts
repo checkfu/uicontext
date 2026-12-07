@@ -27,7 +27,7 @@ const { t } = labels(shiftPlannerLabels)
 //
 // `shiftHours`, `weekHours` and `dayCover` do the same sums for payroll or a reminder.
 
-export const Shift = Schema.Struct({
+export const Shift = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	person: Schema.String,
 	/** "2026-03-02" */
@@ -38,7 +38,7 @@ export const Shift = Schema.Struct({
 })
 export type Shift = typeof Shift.Type
 
-export const ShiftPerson = Schema.Struct({
+export const ShiftPerson = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** "Barista", "Shift lead" */
@@ -88,7 +88,7 @@ export const clashes = (shifts: ReadonlyArray<Shift>): ReadonlySet<string> => {
 	return out
 }
 
-export const ShiftPlannerProps = Schema.Struct({
+export const ShiftPlannerProps = /* @__PURE__ */ Schema.Struct({
 	/** The week, for the grid's name: "Week of 2 March". */
 	label: Schema.String,
 	/** The days across, in order: "2026-03-02". */
@@ -109,14 +109,14 @@ export const ShiftPlannerProps = Schema.Struct({
 })
 export type ShiftPlannerProps = typeof ShiftPlannerProps.Type
 
-export const ShiftPlannerEvents = UiSchema.TaggedEnum({
+export const ShiftPlannerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A shift was added, changed, moved or removed: every shift. */
 	RequestedChange: { value: Schema.Array(Shift) },
 })
 
-const Cell = Schema.Struct({ person: Schema.Number, day: Schema.Number })
+const Cell = /* @__PURE__ */ Schema.Struct({ person: Schema.Number, day: Schema.Number })
 
-const ShiftPlannerMessage = UiSchema.TaggedEnum({
+const ShiftPlannerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FocusedCell: { person: Schema.Number, day: Schema.Number },
 	PressedKey: { key: Schema.String, alt: Schema.Boolean },
 	ClickedCell: { person: Schema.Number, day: Schema.Number },
@@ -127,8 +127,8 @@ const ShiftPlannerMessage = UiSchema.TaggedEnum({
 	ClickedDone: {},
 })
 
-const CellRef = Html.ref("ShiftPlanner.cell", "td")
-const StartRef = Html.ref("ShiftPlanner.start", "input")
+const CellRef = /* @__PURE__ */ Html.ref("ShiftPlanner.cell", "td")
+const StartRef = /* @__PURE__ */ Html.ref("ShiftPlanner.start", "input")
 const silent = () => Component.noop
 
 /** The first `s<n>` id from `next` up that no shift uses, and the counter to start from after it. */
@@ -273,7 +273,7 @@ const hoursText = (n: number, locale: string | undefined) => `${formatNumber(n, 
 const spokenHours = (n: number, locale: string | undefined) => formatCount(Math.round(n * 100) / 100, "hour", undefined, locale)
 
 /** A week's shifts on a grid of people by days, with hours, cover and clashes counted. */
-export const ShiftPlanner = Html.component({
+export const ShiftPlanner = /* @__PURE__ */ Html.component({
 	name: "ShiftPlanner",
 	props: ShiftPlannerProps,
 	model: Schema.Struct({ focus: Cell, open: Schema.NullOr(Schema.String), next: Schema.Number }),

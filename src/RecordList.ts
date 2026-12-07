@@ -97,9 +97,9 @@ export { RecordListColumn, RecordListEvents, RecordListProps } from "./RecordLis
 // id, and the app answers through `outcomes`. A refusal puts the old value back, marks the row, and
 // posts a Toast through the nearest ToastProvider, when there is one.
 
-const Focus = Schema.Struct({ item: Schema.String, key: Schema.String })
+const Focus = /* @__PURE__ */ Schema.Struct({ item: Schema.String, key: Schema.String })
 
-export const RecordListModel = Schema.Struct({
+export const RecordListModel = /* @__PURE__ */ Schema.Struct({
 	/** request prefix reserved for this instance */
 	nonce: Schema.String,
 	seq: Schema.Number,
@@ -123,7 +123,7 @@ export const RecordListModel = Schema.Struct({
 })
 export type RecordListModel = typeof RecordListModel.Type
 
-export const RecordListMessage = UiSchema.TaggedEnum({
+export const RecordListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FocusedCell: { item: Schema.String, key: Schema.String },
 	ClickedCell: { item: Schema.String, key: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean },
@@ -202,8 +202,8 @@ const holds = (value: Value, choice: string) =>
 
 // --- update helpers ----------------------------------------------------------------------------------
 
-const Cell = Html.ref("RecordList.cell", "div")
-const Editor = Html.ref("RecordList.editor", "input")
+const Cell = /* @__PURE__ */ Html.ref("RecordList.cell", "div")
+const Editor = /* @__PURE__ */ Html.ref("RecordList.editor", "input")
 const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
 
 /** A row dragged by pointer, within its group: picked up, dropped before another (or last), or put back. */
@@ -862,7 +862,7 @@ const PeekGlyph = <M>(h: Html.H<M>) =>
 			h.circle.attrs({ cx: "8", cy: "8", r: "2", ...sx(styles.peekStroke) }),
 		)
 
-export const RecordList = Html.component({
+export const RecordList = /* @__PURE__ */ Html.component({
 	name: "RecordList",
 	props: RecordListProps,
 	model: RecordListModel,

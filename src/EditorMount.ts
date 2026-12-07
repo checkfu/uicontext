@@ -88,7 +88,7 @@ import {
 // It also places the editor's floating parts (slash menu, selection toolbar, an aside such as an AI
 // prompt) through the CSSOM, and keeps a held range highlighted while focus is elsewhere.
 
-export const Trigger = Schema.Struct({
+export const Trigger = /* @__PURE__ */ Schema.Struct({
 	/** `/` for blocks, `@` for people and pages, `[[` for pages */
 	kind: Schema.Literals(["slash", "mention", "page"]),
 	block: Schema.String,
@@ -100,15 +100,15 @@ export type Trigger = typeof Trigger.Type
 
 const Revision = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
-export const EditorChangeToken = Schema.Struct({ session: Schema.String, sequence: Revision, revision: Revision })
+export const EditorChangeToken = /* @__PURE__ */ Schema.Struct({ session: Schema.String, sequence: Revision, revision: Revision })
 export type EditorChangeToken = typeof EditorChangeToken.Type
 
-export const EditorSync = Schema.Struct({
+export const EditorSync = /* @__PURE__ */ Schema.Struct({
 	revision: Revision,
 	acknowledged: Schema.optional(EditorChangeToken),
 })
 
-export const EditorArgs = Schema.Struct({
+export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	blocks: Schema.Array(Block),
 	sync: Schema.optional(EditorSync),
 	placeholder: Schema.String,
@@ -172,7 +172,7 @@ export type EditorReport =
 	| { readonly _tag: "AddedImage"; readonly block: string; readonly file: ImageFile }
 
 /** A picture the person added, for the app to store: plain facts, and a local preview to read it from. */
-export const ImageFile = Schema.Struct({
+export const ImageFile = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	size: Schema.Number,
 	type: Schema.String,
@@ -2409,7 +2409,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
  * Attaches the editor to its contenteditable root. Reports each edit, selection change, trigger
  * (a typed `/` or `@`) and the keys a menu needs, for as long as the element lives.
  */
-export const AttachEditor = Mount.makeStream("Editor.Attach", { args: EditorArgs }, (root: HTMLElement, initial, changes) =>
+export const AttachEditor = /* @__PURE__ */ Mount.makeStream("Editor.Attach", { args: EditorArgs }, (root: HTMLElement, initial, changes) =>
 	Stream.callback<EditorReport>(
 		Effect.fnUntraced(function* (queue) {
 			const session = yield* Effect.acquireRelease(

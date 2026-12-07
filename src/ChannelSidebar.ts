@@ -33,7 +33,7 @@ const { t } = labels(channelSidebarLabels)
 //   ChannelSidebar(h, { props: { label: "Conversations", sections, current: "design-crit", unreadsOnly },
 //     onEmit: { RequestedToggleSection: ..., RequestedUnreadsOnly: ..., RequestedMove: ..., RequestedOpen: ... } })
 
-export const ChannelSidebarProps = Schema.Struct({
+export const ChannelSidebarProps = /* @__PURE__ */ Schema.Struct({
 	/** the list's accessible name */
 	label: Schema.String,
 	sections: Schema.Array(SidebarSection),
@@ -49,13 +49,13 @@ export const ChannelSidebarProps = Schema.Struct({
 })
 export type ChannelSidebarProps = typeof ChannelSidebarProps.Type
 
-const ChannelSidebarModel = Schema.Struct({
+const ChannelSidebarModel = /* @__PURE__ */ Schema.Struct({
 	/** the row being dragged */
 	dragging: Schema.NullOr(Schema.String),
 })
 type ChannelSidebarModel = typeof ChannelSidebarModel.Type
 
-const ChannelSidebarMessage = UiSchema.TaggedEnum({
+const ChannelSidebarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSection: { section: Schema.String },
 	ClickedUnreadsOnly: {},
 	StartedDrag: { row: Schema.String },
@@ -67,7 +67,7 @@ const ChannelSidebarMessage = UiSchema.TaggedEnum({
 	PressedJumpKey: { key: Schema.String, unread: Schema.Boolean },
 })
 
-export const ChannelSidebarEvents = UiSchema.TaggedEnum({
+export const ChannelSidebarEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** fold or unfold a section */
 	RequestedToggleSection: { section: Schema.String, collapsed: Schema.Boolean },
 	/** show only unread conversations, or everything */
@@ -340,7 +340,7 @@ const spoken = (from: object, row: SidebarRow) => [
 	(row.live ?? 0) > 0 ? `call going on, ${row.live} in it` : null,
 ].filter((p) => p !== null).join(", ")
 
-export const ChannelSidebar = Html.component({
+export const ChannelSidebar = /* @__PURE__ */ Html.component({
 	name: "ChannelSidebar",
 	props: ChannelSidebarProps,
 	model: ChannelSidebarModel,

@@ -23,10 +23,10 @@ const { t } = labels(videoPlayerLabels)
 //
 // `chapterAt` and `cueAt` work alone, for a transcript beside the video.
 
-export const VideoChapter = Schema.Struct({ start: Schema.Number, label: Schema.String })
+export const VideoChapter = /* @__PURE__ */ Schema.Struct({ start: Schema.Number, label: Schema.String })
 export type VideoChapter = typeof VideoChapter.Type
 
-export const VideoCue = Schema.Struct({ start: Schema.Number, end: Schema.Number, text: Schema.String })
+export const VideoCue = /* @__PURE__ */ Schema.Struct({ start: Schema.Number, end: Schema.Number, text: Schema.String })
 export type VideoCue = typeof VideoCue.Type
 
 /** The chapter playing at `time`: the last to start at or before it. */
@@ -54,7 +54,7 @@ const spoken = (from: object, seconds: number) => {
 	return m === 0 ? countLabel(from, s, "second") : s % 60 === 0 ? countLabel(from, m, "minute") : `${countLabel(from, m, "minute")} ${countLabel(from, s % 60, "second")}`
 }
 
-export const VideoPlayerProps = Schema.Struct({
+export const VideoPlayerProps = /* @__PURE__ */ Schema.Struct({
 	/** What the video is: "Setting up a workspace". Names the player. */
 	label: Schema.String,
 	src: Schema.String,
@@ -73,7 +73,7 @@ export const VideoPlayerProps = Schema.Struct({
 })
 export type VideoPlayerProps = typeof VideoPlayerProps.Type
 
-export const VideoPlayerEvents = UiSchema.TaggedEnum({
+export const VideoPlayerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** It played to the end. */
 	Finished: {},
 	/** A new chapter started playing. */
@@ -82,7 +82,7 @@ export const VideoPlayerEvents = UiSchema.TaggedEnum({
 
 const rates = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
 
-const VideoPlayerMessage = UiSchema.TaggedEnum({
+const VideoPlayerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	HeardTime: { time: Schema.Number, buffered: Schema.Number },
 	HeardPlaying: { playing: Schema.Boolean, ended: Schema.Boolean },
 	HeardWaiting: { waiting: Schema.Boolean },
@@ -104,7 +104,7 @@ type WebkitDocument = Document & { webkitFullscreenElement?: Element | null; web
  * The page's controls drive the video element (play, seek, volume, speed, full screen), and the
  * model follows what the element reports, so the two never disagree.
  */
-const DriveVideo = Mount.makeStream("VideoPlayer.DriveVideo", {}, (node: HTMLElement) =>
+const DriveVideo = /* @__PURE__ */ Mount.makeStream("VideoPlayer.DriveVideo", {}, (node: HTMLElement) =>
 	Stream.callback<VideoPlayerMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -414,7 +414,7 @@ const playIcon = ["M5 3l8 5-8 5z"]
 const pauseIcon = ["M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"]
 
 /** A video with the page's own controls, chapters and captions. */
-export const VideoPlayer = Html.component({
+export const VideoPlayer = /* @__PURE__ */ Html.component({
 	name: "VideoPlayer",
 	props: VideoPlayerProps,
 	model: Schema.Struct({

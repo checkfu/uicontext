@@ -15,7 +15,7 @@ import { themeSource } from "./theme/key.ts"
 // onto these messages and adds what only it can do, such as focus, the selection and files.
 
 /** A file the person attached: plain facts about it, and a preview URL for an image. */
-export const ComposerFile = Schema.Struct({
+export const ComposerFile = /* @__PURE__ */ Schema.Struct({
 	/** unique within the composer: `Attached.added` pairs it with its `File`, and `Sent.files` names it */
 	id: Schema.String,
 	name: Schema.String,
@@ -27,14 +27,14 @@ export const ComposerFile = Schema.Struct({
 export type ComposerFile = typeof ComposerFile.Type
 
 /** A channel "#" offers: its id, and the name people type. */
-export const ComposerChannel = Schema.Struct({ id: Schema.String, name: Schema.String })
+export const ComposerChannel = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String })
 export type ComposerChannel = typeof ComposerChannel.Type
 
 /** A `File` the browser hands over in `Attached`; other hosts have none, so nothing here needs one. */
 const BrowserFile = Schema.declare((u): u is File => typeof File !== "undefined" && u instanceof File, { expected: "File" })
 
 /** A slash command the composer offers when the message starts with "/". */
-export const ComposerCommand = Schema.Struct({
+export const ComposerCommand = /* @__PURE__ */ Schema.Struct({
 	/** typed after the slash: "summarize" */
 	name: Schema.String,
 	/** what it does, in a few words: "Summarize this thread" */
@@ -67,11 +67,11 @@ export const ComposerMessageFields = {
 	PressedStopKey: {},
 } as const
 
-export const ComposerMessage = UiSchema.TaggedEnum(ComposerMessageFields)
+export const ComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum(ComposerMessageFields)
 export type ComposerMessage = typeof ComposerMessage.Type
 
 /** What the composer asks of the app. */
-export const ComposerEvents = UiSchema.TaggedEnum({
+export const ComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person sent what they wrote, with the chosen mode; `queued` while the agent is busy */
 	RequestedSend: {
 		text: Schema.String,
@@ -118,18 +118,18 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 })
 
 /** When a message can go later: "Later today at 13:00". The composer adds "Custom time…" itself. */
-export const ComposerSchedule = Schema.Struct({ id: Schema.String, label: Schema.String })
+export const ComposerSchedule = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String })
 export type ComposerSchedule = typeof ComposerSchedule.Type
 
 /** A shortcut the lightning-bolt menu offers: a workflow to run, a form to fill. */
-export const ComposerShortcut = Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) })
+export const ComposerShortcut = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) })
 export type ComposerShortcut = typeof ComposerShortcut.Type
 
 /** The formatting toolbar's buttons, each writing Markdown around the selection. */
-export const ComposerFormat = Schema.Literals(["bold", "italic", "strike", "code", "link", "bullets", "numbers", "quote"])
+export const ComposerFormat = /* @__PURE__ */ Schema.Literals(["bold", "italic", "strike", "code", "link", "bullets", "numbers", "quote"])
 export type ComposerFormat = typeof ComposerFormat.Type
 
-export const ComposerModel = Schema.Struct({
+export const ComposerModel = /* @__PURE__ */ Schema.Struct({
 	draft: Schema.String,
 	caret: Schema.optional(Schema.NullOr(Schema.Number)),
 	/** where the selection ends; the caret when nothing is selected */
@@ -328,7 +328,7 @@ export const formatKey = (press: { readonly key: string; readonly meta: boolean;
 }
 
 /** The composer's props, the same on every host; a host ignores what it can't do (files in a terminal). */
-export const ComposerProps = Schema.Struct({
+export const ComposerProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this composer by; derived from `label` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** puts the cursor in the field when it appears: a screen whose only job is to write */
@@ -388,7 +388,7 @@ export type ComposerProps = typeof ComposerProps.Type
 
 // --- the logic ---------------------------------------------------------------------------------------
 
-const ComposerDefinition = Component.define({
+const ComposerDefinition = /* @__PURE__ */ Component.define({
 	name: "Composer",
 	props: ComposerProps,
 	model: ComposerModel,

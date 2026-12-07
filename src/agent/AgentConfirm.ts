@@ -29,11 +29,11 @@ const { t, tParts } = labels(agentConfirmLabels)
 // AgentConfirm mounted, nobody can answer, so consequential steps are refused at once.
 
 /** One line of what a step applies to: "status: In Progress". */
-export const ConfirmField = Schema.Struct({ name: Schema.String, value: Schema.String })
+export const ConfirmField = /* @__PURE__ */ Schema.Struct({ name: Schema.String, value: Schema.String })
 export type ConfirmField = typeof ConfirmField.Type
 
 /** A consequential step waiting for a person, as the dialog shows it. */
-export const ConfirmRequest = Schema.Struct({
+export const ConfirmRequest = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the component's label: "ENG-12 status" */
 	label: Schema.String,
@@ -201,7 +201,7 @@ export const layer = (options: { readonly timeout?: Duration.Input } = {}) =>
 		),
 	)
 
-const AgentConfirmMessage = UiSchema.TaggedEnum({
+const AgentConfirmMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ReceivedRequest: { request: Schema.NullOr(ConfirmRequest) },
 	ClickedAllow: {},
 	ClickedDeny: {},
@@ -226,7 +226,7 @@ const minutesAndSeconds = (ms: number) => {
 	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
 }
 
-const AnswerAgentStep = Command.make(
+const AnswerAgentStep = /* @__PURE__ */ Command.make(
 	"AnswerAgentStep",
 	{ args: { id: Schema.String, allow: Schema.Boolean, remember: Schema.Boolean } },
 	({ id, allow, remember }) =>
@@ -348,7 +348,7 @@ export const forPeople = (description: string): string =>
  * The confirmation dialog. Mount it once, anywhere in the app; it shows each consequential agent
  * step that `AgentConfirm.layer`'s policy holds, one at a time, oldest first.
  */
-export const AgentConfirm = Html.component({
+export const AgentConfirm = /* @__PURE__ */ Html.component({
 	name: "AgentConfirm",
 	model: Schema.Struct({
 		request: Schema.NullOr(ConfirmRequest),

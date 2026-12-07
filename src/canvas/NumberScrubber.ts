@@ -82,7 +82,7 @@ export const evaluateNumber = (input: string, current: number | null): number | 
 /** Whether the text asks for a change relative to each value: `+8`, `-4` after Mixed, `*2`. */
 const relativeOf = (input: string) => /^\s*[+*/]/u.test(input)
 
-export const NumberScrubberProps = Schema.Struct({
+export const NumberScrubberProps = /* @__PURE__ */ Schema.Struct({
 	/** the short label people drag: "W", "X", "°" */
 	label: Schema.String,
 	/** the field's accessible name: "Width" */
@@ -101,7 +101,7 @@ export const NumberScrubberProps = Schema.Struct({
 })
 export type NumberScrubberProps = typeof NumberScrubberProps.Type
 
-const NumberScrubberModel = Schema.Struct({
+const NumberScrubberModel = /* @__PURE__ */ Schema.Struct({
 	/** what's typed, while the field has focus and the text differs from the value */
 	draft: Schema.NullOr(Schema.String),
 	/** the value when the scrub started, and the shift sent so far for a mixed value */
@@ -109,7 +109,7 @@ const NumberScrubberModel = Schema.Struct({
 })
 type NumberScrubberModel = typeof NumberScrubberModel.Type
 
-const NumberScrubberMessage = UiSchema.TaggedEnum({
+const NumberScrubberMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedInput: { text: Schema.String },
 	BlurredInput: {},
 	PressedInputKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
@@ -117,7 +117,7 @@ const NumberScrubberMessage = UiSchema.TaggedEnum({
 })
 type NumberScrubberMessage = typeof NumberScrubberMessage.Type
 
-export const NumberScrubberEvents = UiSchema.TaggedEnum({
+export const NumberScrubberEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** set the value; `live` while scrubbing, false when it's final */
 	RequestedChange: { value: Schema.Number, live: Schema.Boolean },
 	/** shift each selected value by `by` (a mixed value, scrubbed or stepped); `live` as above */
@@ -180,7 +180,7 @@ const styles = stylex.create({
 	},
 })
 
-export const NumberScrubber = Html.component({
+export const NumberScrubber = /* @__PURE__ */ Html.component({
 	name: "NumberScrubber",
 	props: NumberScrubberProps,
 	model: NumberScrubberModel,

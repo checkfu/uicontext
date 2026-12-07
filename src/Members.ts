@@ -51,19 +51,19 @@ const MembersBrowserFields = {
 	ClickedKeep: {},
 	PressedConfirmKey: { key: Schema.String },
 } as const
-const MembersBrowserMessage = UiSchema.TaggedEnum(MembersBrowserFields)
+const MembersBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum(MembersBrowserFields)
 
-export const MembersMessage = UiSchema.TaggedEnum({ ...MembersMessageFields, ...MembersBrowserFields })
+export const MembersMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ...MembersMessageFields, ...MembersBrowserFields })
 
-const CopyLink = Command.make("Members.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
+const CopyLink = /* @__PURE__ */ Command.make("Members.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
 	Effect.tryPromise({ try: () => navigator.clipboard.writeText(Redacted.value(text)), catch: () => "unavailable" as const }).pipe(
 		Effect.as(MembersMessage.CompletedCopy({ ok: true })),
 		Effect.orElseSucceed(() => MembersMessage.CompletedCopy({ ok: false })),
 	),
 )
 
-const KeepButton = Html.ref("Members.keep", "button")
-const RemoveButton = Html.ref("Members.remove", "button")
+const KeepButton = /* @__PURE__ */ Html.ref("Members.keep", "button")
+const RemoveButton = /* @__PURE__ */ Html.ref("Members.remove", "button")
 const silent = () => Component.noop
 
 const MembersAgent = Agent.contract({
@@ -257,7 +257,7 @@ const styles = stylex.create({
 
 })
 
-export const Members = Html.component(MembersLogic, { message: MembersBrowserMessage }).make({
+export const Members = /* @__PURE__ */ Html.component(MembersLogic, { message: MembersBrowserMessage }).make({
 	subscriptions: ($) => [MembersAgent($)],
 	update: {
 		ClickedRemove: ($, { person }) => ($.model.removing === person ? $.run(HtmlCommand.focus(KeepButton.at(person), silent)) : $.model),

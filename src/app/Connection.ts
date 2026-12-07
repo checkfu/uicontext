@@ -49,7 +49,7 @@ export const connection = <A, E, R>(
 	}) as Layer.Layer<A, E, Exclude<R, Socket.WebSocketConstructor>>
 
 /** Whether the browser can reach the network. */
-export const ConnectionStatus = Schema.Literals(["online", "offline"])
+export const ConnectionStatus = /* @__PURE__ */ Schema.Literals(["online", "offline"])
 export type ConnectionStatus = typeof ConnectionStatus.Type
 
 /** The browser's status now. On a server, and wherever it can't tell, "online". */

@@ -19,10 +19,10 @@ import { localeSource } from "../../Locale.ts"
 // on. Nothing is made until the last step, which sends one request with everything
 // (`RequestedCreate`); a refusal ("That address is taken") offers to go back to the step to fix.
 
-export const UseCase = Schema.Struct({ value: Schema.String, label: Schema.String, description: Schema.String })
+export const UseCase = /* @__PURE__ */ Schema.Struct({ value: Schema.String, label: Schema.String, description: Schema.String })
 export type UseCase = typeof UseCase.Type
 
-export const WorkspaceSetupProps = Schema.Struct({
+export const WorkspaceSetupProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	/** the address's host, shown before the slug: "tidewater.app/" */
 	host: Schema.String,
@@ -34,11 +34,11 @@ export const WorkspaceSetupProps = Schema.Struct({
 })
 export type WorkspaceSetupProps = typeof WorkspaceSetupProps.Type
 
-const Step = Schema.Literals(["name", "use", "invite"])
+const Step = /* @__PURE__ */ Schema.Literals(["name", "use", "invite"])
 type Step = typeof Step.Type
 const steps: ReadonlyArray<Step> = ["name", "use", "invite"]
 
-export const WorkspaceSetupModel = Schema.Struct({
+export const WorkspaceSetupModel = /* @__PURE__ */ Schema.Struct({
 	step: Step,
 	name: Schema.String,
 	slug: Schema.String,
@@ -52,7 +52,7 @@ export const WorkspaceSetupModel = Schema.Struct({
 })
 export type WorkspaceSetupModel = typeof WorkspaceSetupModel.Type
 
-export const WorkspaceSetupMessage = UiSchema.TaggedEnum({
+export const WorkspaceSetupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedName: { name: Schema.String },
 	UpdatedSlug: { slug: Schema.String },
 	PickedUseCase: { value: Schema.String },
@@ -67,7 +67,7 @@ export const WorkspaceSetupMessage = UiSchema.TaggedEnum({
 	ClickedEditAddress: {},
 })
 
-export const WorkspaceSetupEvents = UiSchema.TaggedEnum({
+export const WorkspaceSetupEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCreate: {
 		name: Schema.String,
 		slug: Schema.String,
@@ -96,9 +96,9 @@ export const slugProblem = (slug: string) =>
 /** The emails in what was typed or pasted: split on commas, spaces, semicolons and new lines. */
 export const splitEmails = (text: string) => text.split(/[\s,;]+/u).map((e) => e.trim()).filter((e) => e !== "")
 
-const NameInput = Html.ref("WorkspaceSetup.name", "input")
-const SlugInput = Html.ref("WorkspaceSetup.slug", "input")
-const DraftInput = Html.ref("WorkspaceSetup.draft", "input")
+const NameInput = /* @__PURE__ */ Html.ref("WorkspaceSetup.name", "input")
+const SlugInput = /* @__PURE__ */ Html.ref("WorkspaceSetup.slug", "input")
+const DraftInput = /* @__PURE__ */ Html.ref("WorkspaceSetup.draft", "input")
 const silent = () => Component.noop
 
 /**
@@ -189,7 +189,7 @@ const stepWords: Record<Step, { readonly title: string; readonly lede: string }>
 	invite: { title: "Invite your team", lede: "They’ll get an email with a link to join. You can invite people later too." },
 }
 
-export const WorkspaceSetup = Html.component({
+export const WorkspaceSetup = /* @__PURE__ */ Html.component({
 	name: "WorkspaceSetup",
 	props: WorkspaceSetupProps,
 	model: WorkspaceSetupModel,

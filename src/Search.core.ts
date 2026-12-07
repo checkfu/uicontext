@@ -26,7 +26,7 @@ export const parseSearchQuery = (query: string) => {
 	return { text: words.join(" "), scopes }
 }
 
-export const SearchResult = Schema.Struct({
+export const SearchResult = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	href: Schema.optional(Schema.String),
@@ -42,14 +42,14 @@ export const SearchResult = Schema.Struct({
 })
 export type SearchResult = typeof SearchResult.Type
 
-export const SearchSource = Schema.Struct({
+export const SearchSource = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	count: Schema.optional(Schema.Number),
 })
 export type SearchSource = typeof SearchSource.Type
 
-export const SearchAnswer = Schema.Struct({
+export const SearchAnswer = /* @__PURE__ */ Schema.Struct({
 	/** an answer is a run: it streams while running, then ends with a RunStatus word */
 	status: Schema.Literals(["streaming", ...RunStatus.pick(["succeeded", "failed", "refused"]).literals]),
 	/** Markdown, with `[n]` markers naming citations */
@@ -61,7 +61,7 @@ export const SearchAnswer = Schema.Struct({
 export type SearchAnswer = typeof SearchAnswer.Type
 
 /** A token that narrows a search, with the values it offers: `from:` and the people. */
-export const SearchScope = Schema.Struct({
+export const SearchScope = /* @__PURE__ */ Schema.Struct({
 	/** typed in the query: "from:", "in:", "has:" */
 	token: Schema.String,
 	/** the button's words: "From", "In", "Has file" */
@@ -78,7 +78,7 @@ export const scopeAtEnd = (draft: string, scopes: ReadonlyArray<SearchScope>) =>
 	return scope === undefined ? undefined : { scope, typed: last[2]!.toLowerCase() }
 }
 
-export const SearchProps = Schema.Struct({
+export const SearchProps = /* @__PURE__ */ Schema.Struct({
 	/** the query the results are for */
 	query: Schema.String,
 	/** the results for `query`, best first */
@@ -128,7 +128,7 @@ export const recentOf = (props: SearchProps, draft: string) =>
 export const resultVisible = (props: SearchProps, id: string) =>
 	props.query.trim() !== "" && props.results.some((result) => result.id === id)
 
-export const SearchEvents = UiSchema.TaggedEnum({
+export const SearchEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the query or the source filter changed: the app fetches results */
 	RequestedSearch: { query: Schema.String, sources: Schema.Array(Schema.String) },
 	/** a result was opened, by Enter or a click: the app goes there */

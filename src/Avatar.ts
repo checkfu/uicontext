@@ -26,14 +26,14 @@ const { t } = labels(avatarLabels)
 // The initials come from `initials` in domain/Format.ts: whole graphemes, first and last names,
 // suffixes skipped, so "Christopher Montgomery III" is CM and "王秀英" is 王.
 
-export const AvatarSize = Schema.Literals(["xs", "sm", "md", "lg", "xl"])
+export const AvatarSize = /* @__PURE__ */ Schema.Literals(["xs", "sm", "md", "lg", "xl"])
 export type AvatarSize = typeof AvatarSize.Type
 
-export const AvatarPresence = Schema.Literals(["active", "away", "dnd", "offline"])
+export const AvatarPresence = /* @__PURE__ */ Schema.Literals(["active", "away", "dnd", "offline"])
 export type AvatarPresence = typeof AvatarPresence.Type
 
 /** Who an avatar shows. */
-export const AvatarPerson = Schema.Struct({
+export const AvatarPerson = /* @__PURE__ */ Schema.Struct({
 	/** A stable id. It picks the color, so one person keeps theirs everywhere. */
 	id: Schema.String,
 	/** The full name: the initials come from it, and it names the avatar. */
@@ -236,13 +236,13 @@ const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFracti
 /** "+3", "+1,284" reads "+1.3K" so the chip stays a chip. */
 const moreText = (n: number) => `+${n >= 10000 ? compact.format(n) : formatNumber(n)}`
 
-const AvatarGroupMessage = UiSchema.TaggedEnum({ ToggledMore: { open: Schema.Boolean } })
+const AvatarGroupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ToggledMore: { open: Schema.Boolean } })
 
 /**
  * Faces in an overlapping row, the first `max` of them, and a "+N" that opens the full list. The
  * group owns only whether that list is open.
  */
-export const AvatarGroup = Html.component({
+export const AvatarGroup = /* @__PURE__ */ Html.component({
 	name: "AvatarGroup",
 	props: Schema.Struct({
 		/** Who's in it, in the order they show. */

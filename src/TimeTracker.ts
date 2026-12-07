@@ -24,10 +24,10 @@ const { t } = labels(timeTrackerLabels)
 //
 // `entrySeconds` and `dayTotals` work alone, for a report.
 
-export const TrackedProject = Schema.Struct({ id: Schema.String, label: Schema.String, color: Schema.optional(ChartColor) })
+export const TrackedProject = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, color: Schema.optional(ChartColor) })
 export type TrackedProject = typeof TrackedProject.Type
 
-export const TimeEntry = Schema.Struct({
+export const TimeEntry = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	description: Schema.String,
 	project: Schema.NullOr(Schema.String),
@@ -67,7 +67,7 @@ const spokenDuration = (from: object, seconds: number) => {
 	return [hours > 0 ? countLabel(from, hours, "hour") : null, countLabel(from, minutes, "minute")].filter((x) => x !== null).join(" ")
 }
 
-export const TimeTrackerProps = Schema.Struct({
+export const TimeTrackerProps = /* @__PURE__ */ Schema.Struct({
 	entries: Schema.Array(TimeEntry),
 	projects: Schema.Array(TrackedProject),
 	/** Days and times are read in this zone; the reader's by default. */
@@ -80,7 +80,7 @@ export const TimeTrackerProps = Schema.Struct({
 })
 export type TimeTrackerProps = typeof TimeTrackerProps.Type
 
-export const TimeTrackerEvents = UiSchema.TaggedEnum({
+export const TimeTrackerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Start a new entry now. A running one should stop at `start`. */
 	RequestedStart: { description: Schema.String, project: Schema.NullOr(Schema.String), start: Schema.String },
 	RequestedStop: { id: Schema.String, end: Schema.String },
@@ -91,7 +91,7 @@ export const TimeTrackerEvents = UiSchema.TaggedEnum({
 	RequestedDelete: { id: Schema.String },
 })
 
-const TimeTrackerMessage = UiSchema.TaggedEnum({
+const TimeTrackerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Ticked: { now: Schema.Number },
 	TypedWhat: { text: Schema.String },
 	PickedProject: { project: Schema.NullOr(Schema.String) },
@@ -107,9 +107,9 @@ const TimeTrackerMessage = UiSchema.TaggedEnum({
 	ClickedDelete: { id: Schema.String },
 })
 
-const What = Html.ref("TimeTracker.what", "input")
-const Rename = Html.ref("TimeTracker.rename", "input")
-const Name = Html.ref("TimeTracker.name", "button")
+const What = /* @__PURE__ */ Html.ref("TimeTracker.what", "input")
+const Rename = /* @__PURE__ */ Html.ref("TimeTracker.rename", "input")
+const Name = /* @__PURE__ */ Html.ref("TimeTracker.name", "button")
 const silent = () => Component.noop
 
 // every second while an entry runs, else every minute so Today stays today
@@ -120,7 +120,7 @@ const clock = (id: string, running: boolean) =>
 			Stream.map((now) => TimeTrackerMessage.Ticked({ now })),
 		))
 
-const TimePress = Command.make("TimeTracker/TimePress", { args: { press: Schema.Literals(["start", "stop", "continue"]), id: Schema.String } }, ({ press, id }) =>
+const TimePress = /* @__PURE__ */ Command.make("TimeTracker/TimePress", { args: { press: Schema.Literals(["start", "stop", "continue"]), id: Schema.String } }, ({ press, id }) =>
 	Effect.map(Clock.currentTimeMillis, (now) => TimeTrackerMessage.TimedPress({ press, id, now })))
 
 const styles = stylex.create({
@@ -223,7 +223,7 @@ const icon = <M>(h: Html.H<M>, d: string, fill = false) =>
 	)
 
 /** A running timer and the entries it has logged, by day, with totals. */
-export const TimeTracker = Html.component({
+export const TimeTracker = /* @__PURE__ */ Html.component({
 	name: "TimeTracker",
 	props: TimeTrackerProps,
 	model: Schema.Struct({

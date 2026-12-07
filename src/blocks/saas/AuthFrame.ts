@@ -15,7 +15,7 @@ import { type Brand, brandLetter } from "../Brand.ts"
 export { Brand } from "../Brand.ts"
 
 /** A customer's words beside a split screen. */
-export const Testimonial = Schema.Struct({
+export const Testimonial = /* @__PURE__ */ Schema.Struct({
 	quote: Schema.String,
 	name: Schema.String,
 	/** their role and company: "Head of Operations, Northwind Freight" */
@@ -24,7 +24,7 @@ export const Testimonial = Schema.Struct({
 export type Testimonial = typeof Testimonial.Type
 
 /** The legal line under the card, with its two links. */
-export const LegalLinks = Schema.Struct({ terms: Schema.String, privacy: Schema.String })
+export const LegalLinks = /* @__PURE__ */ Schema.Struct({ terms: Schema.String, privacy: Schema.String })
 export type LegalLinks = typeof LegalLinks.Type
 
 export const authStyles = stylex.create({

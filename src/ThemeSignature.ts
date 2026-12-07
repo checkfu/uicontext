@@ -28,10 +28,10 @@ const { t } = labels(themeSignatureLabels)
 //
 //   ThemeSignature(h, { key: "midnight", props: { signature: "command-menu" } })
 
-export const Signature = Schema.Literals(["command-menu", "status-row", "balance-card", "slash-menu", "chat-composer", "query-panel", "launcher", "task-card"])
+export const Signature = /* @__PURE__ */ Schema.Literals(["command-menu", "status-row", "balance-card", "slash-menu", "chat-composer", "query-panel", "launcher", "task-card"])
 export type Signature = typeof Signature.Type
 
-const ThemeSignatureMessage = UiSchema.TaggedEnum({
+const ThemeSignatureMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	PressedKey: { key: Schema.String },
 	HoveredItem: { index: Schema.Number },
@@ -42,7 +42,7 @@ const ThemeSignatureMessage = UiSchema.TaggedEnum({
 type ThemeSignatureMessage = typeof ThemeSignatureMessage.Type
 const M = ThemeSignatureMessage
 
-const ThemeSignatureModel = Schema.Struct({
+const ThemeSignatureModel = /* @__PURE__ */ Schema.Struct({
 	query: Schema.String,
 	active: Schema.Number,
 	/** the primary action happened: redeployed, paid out, sent, run or approved */
@@ -563,7 +563,7 @@ const ChatComposer = (h: H, model: ThemeSignatureModel) =>
 
 // A server-rendered page writes a textarea empty, and hydration keeps that, so the starting query is
 // filled in once the editor is on the page.
-const FillDraft = Mount.make("ThemeSignature.FillDraft", { args: { text: Schema.String } }, (node: HTMLTextAreaElement, { text }) =>
+const FillDraft = /* @__PURE__ */ Mount.make("ThemeSignature.FillDraft", { args: { text: Schema.String } }, (node: HTMLTextAreaElement, { text }) =>
 	Effect.sync(() => {
 		if (node.value === "" && text !== "") node.value = text
 		return Component.noop
@@ -636,7 +636,7 @@ const TaskCard = (h: H, model: ThemeSignatureModel) =>
 const query = "select id, email, plan, events\nfrom accounts\nwhere plan = 'pro'\norder by events desc\nlimit 3;"
 
 /** One design language's signature piece, working: type in it, move through it, press its action. */
-export const ThemeSignature = Html.component({
+export const ThemeSignature = /* @__PURE__ */ Html.component({
 	name: "ThemeSignature",
 	props: Schema.Struct({ signature: Signature }),
 	model: ThemeSignatureModel,

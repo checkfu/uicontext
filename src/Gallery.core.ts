@@ -8,7 +8,7 @@ import { themeSource } from "./theme/key.ts"
 // The gallery with no view: which records show as cards, in what order, with which fields, and what
 // a card asks of its host. The browser's (./Gallery.ts) and the phone's (./native/Gallery.ts) draw it.
 
-export const GalleryProps = Schema.Struct({
+export const GalleryProps = /* @__PURE__ */ Schema.Struct({
 	/** what these records are, for screen readers and agents: "Projects" */
 	label: Schema.String,
 	/** the records to show as cards */
@@ -39,10 +39,10 @@ export const GalleryProps = Schema.Struct({
 export type GalleryProps = typeof GalleryProps.Type
 
 // the cards come from props; the model keeps only which covers failed to load
-export const GalleryModel = Schema.Struct({ broken: Schema.Array(Schema.String) })
+export const GalleryModel = /* @__PURE__ */ Schema.Struct({ broken: Schema.Array(Schema.String) })
 export type GalleryModel = typeof GalleryModel.Type
 
-export const GalleryMessage = UiSchema.TaggedEnum({
+export const GalleryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
 	ClickedCreate: {},
 	FailedCover: { item: Schema.String },
@@ -50,7 +50,7 @@ export const GalleryMessage = UiSchema.TaggedEnum({
 
 /** The record-view events: a gallery asks to open a record, or to create one. */
 /** What a gallery asks of its host: to open a record, or add one from the last card. */
-export const GalleryEvents = UiSchema.TaggedEnum({
+export const GalleryEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Project({ params: { id: item } })))` */
 	RequestedOpen: RecordViewEvents.RequestedOpen,
 	/** a new record, from the `create` card */
@@ -73,7 +73,7 @@ export const titleOf = (item: Item) => {
 	return item.prefix === undefined ? title : `${item.prefix} ${title}`
 }
 
-const GalleryDefinition = Component.define({
+const GalleryDefinition = /* @__PURE__ */ Component.define({
 	name: "Gallery",
 	props: GalleryProps,
 	model: GalleryModel,

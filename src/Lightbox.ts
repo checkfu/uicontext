@@ -24,13 +24,13 @@ const { t } = labels(lightboxLabels)
 
 export { LightboxEvents, LightboxItem, LightboxProps }
 
-const Thumb = Html.ref("Lightbox.thumb", "button")
-const StripThumb = Html.ref("Lightbox.strip", "button")
+const Thumb = /* @__PURE__ */ Html.ref("Lightbox.thumb", "button")
+const StripThumb = /* @__PURE__ */ Html.ref("Lightbox.strip", "button")
 const silent = () => Component.noop
 const VIEWER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "+", "=", "-", "0"])
 
 // The viewer's keys, Left and Right turned to reading order by the direction the viewer is laid out in.
-const HearKeys = Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =>
+const HearKeys = /* @__PURE__ */ Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =>
 	Stream.callback<LightboxCoreMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -51,7 +51,7 @@ const HearKeys = Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =
 
 // Where the pointer is on the picture, as fractions, and whether a press was a swipe. The stage only
 // measures; the view draws the zoom from the Model.
-const HearStage = Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement) =>
+const HearStage = /* @__PURE__ */ Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement) =>
 	Stream.callback<LightboxCoreMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -232,7 +232,7 @@ const icon = <M>(h: Html.H<M>, d: string, mirror = false) =>
 	)
 
 /** Thumbnails that open full size in a dark viewer, one at a time, with arrows, swipes, zoom and a strip. */
-export const Lightbox = Html.component(LightboxLogic).make({
+export const Lightbox = /* @__PURE__ */ Html.component(LightboxLogic).make({
 	// the core decides what shows; these run after it and move the browser's focus and scroll
 	update: {
 		ChangedOpen: ($, { open }) => (open ? $.model : $.run(HtmlCommand.focus(Thumb.at(String($.model.index)), silent))),

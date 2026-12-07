@@ -3,7 +3,7 @@ import { Schema } from "effect"
 // What a booking page books, with no host: the host, the kind of meeting and who booked it. Each
 // host draws the page its own way.
 
-export const BookingHost = Schema.Struct({
+export const BookingHost = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** "Onboarding lead at Northwind" */
@@ -13,7 +13,7 @@ export const BookingHost = Schema.Struct({
 })
 export type BookingHost = typeof BookingHost.Type
 
-export const BookingType = Schema.Struct({
+export const BookingType = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.optional(Schema.String),
@@ -26,7 +26,7 @@ export const BookingType = Schema.Struct({
 })
 export type BookingType = typeof BookingType.Type
 
-export const BookingDetails = Schema.Struct({
+export const BookingDetails = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	email: Schema.String,
 	notes: Schema.String,

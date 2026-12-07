@@ -166,7 +166,7 @@ export type SettingsSaveState = "clean" | "dirty" | "saving" | "saved" | "failed
  * the browser's "Leave site?" first. A link inside the app is the app's to guard: check `dirty` in
  * the route change, as the router can't ask.
  */
-export const GuardUnsavedChanges = Mount.makeStream("Settings.GuardUnsavedChanges", { args: {} }, (_node: HTMLElement) =>
+export const GuardUnsavedChanges = /* @__PURE__ */ Mount.makeStream("Settings.GuardUnsavedChanges", { args: {} }, (_node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

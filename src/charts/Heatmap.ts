@@ -20,7 +20,7 @@ const { t } = labels(heatmapLabels)
 //
 //   Heatmap(h, { props: { label: "Deploys", days, noun: { one: "deploy", other: "deploys" } }, onEmit: { … } })
 
-export const HeatmapProps = Schema.Struct({
+export const HeatmapProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	days: Schema.Array(ChartDay),
 	/** the last day shown, "2026-11-30"; the latest day in `days` by default */
@@ -37,7 +37,7 @@ export const HeatmapProps = Schema.Struct({
 })
 export type HeatmapProps = typeof HeatmapProps.Type
 
-const HeatmapMessage = UiSchema.TaggedEnum({
+const HeatmapMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ResizedGrid: { width: Schema.Number },
 	HoveredDay: { date: Schema.String, x: Schema.Number, y: Schema.Number },
 	LeftGrid: {},
@@ -48,14 +48,14 @@ const HeatmapMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export const HeatmapEvents = UiSchema.TaggedEnum({
+export const HeatmapEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Highlighted: { date: Schema.NullOr(Schema.String) },
 	RequestedSelect: { date: Schema.String },
 	RequestedRetry: {},
 })
 export type HeatmapEvents = typeof HeatmapEvents.Type
 
-const HeatmapModel = Schema.Struct({
+const HeatmapModel = /* @__PURE__ */ Schema.Struct({
 	width: Schema.Number,
 	/** the day being read, "2026-11-30": a date, so a resize that shows fewer weeks keeps it */
 	active: Schema.NullOr(Schema.String),
@@ -159,7 +159,7 @@ const position = (grid: Grid, index: number) => {
 	return { x: labelWidth + week * (grid.cell + gap), y: top + weekday * (grid.cell + gap) }
 }
 
-export const Heatmap = Html.component({
+export const Heatmap = /* @__PURE__ */ Html.component({
 	name: "Heatmap",
 	props: HeatmapProps,
 	model: HeatmapModel,

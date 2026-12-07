@@ -30,7 +30,7 @@ const { t } = labels(skillsLabels)
 
 export { Skill, SkillAction, skillMatches, skillRequest }
 
-export const SkillLibraryProps = Schema.Struct({
+export const SkillLibraryProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the library in the events it sends */
 	id: Schema.String,
 	/** the library's heading: "Skills" */
@@ -67,7 +67,7 @@ export const SkillLibraryProps = Schema.Struct({
 })
 export type SkillLibraryProps = typeof SkillLibraryProps.Type
 
-const Draft = Schema.Struct({
+const Draft = /* @__PURE__ */ Schema.Struct({
 	/** null for a new skill */
 	id: Schema.NullOr(Schema.String),
 	name: Schema.String,
@@ -78,7 +78,7 @@ const Draft = Schema.Struct({
 })
 type Draft = typeof Draft.Type
 
-const SkillLibraryModel = Schema.Struct({
+const SkillLibraryModel = /* @__PURE__ */ Schema.Struct({
 	editing: Schema.NullOr(Draft),
 	deleting: Schema.NullOr(Schema.String),
 	/** what the person typed in the search box: skills whose name, description or origin match */
@@ -86,7 +86,7 @@ const SkillLibraryModel = Schema.Struct({
 })
 type SkillLibraryModel = typeof SkillLibraryModel.Type
 
-const SkillLibraryMessage = UiSchema.TaggedEnum({
+const SkillLibraryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedScope: { scope: Schema.String },
 	ClickedNew: {},
 	ClickedEdit: { skill: Schema.String },
@@ -111,7 +111,7 @@ const SkillLibraryMessage = UiSchema.TaggedEnum({
 	PickedImport: { files: Schema.Array(Schema.instanceOf(File)) },
 })
 
-export const SkillLibraryEvents = UiSchema.TaggedEnum({
+export const SkillLibraryEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked another scope tab */
 	RequestedScope: { id: Schema.String, scope: Schema.String },
 	/** `skill` is null for a new one */
@@ -141,7 +141,7 @@ export const SkillLibraryEvents = UiSchema.TaggedEnum({
 })
 
 const idle = (p: SkillLibraryProps) => pendingOf(p.outcome) === null
-const Search = Html.ref("SkillLibrary.search", "input")
+const Search = /* @__PURE__ */ Html.ref("SkillLibrary.search", "input")
 const skillOf = (p: SkillLibraryProps, id: string) => p.skills.find((s) => s.id === id)
 const full = (p: SkillLibraryProps) => p.limit !== undefined && p.limit.used >= p.limit.max
 /** May this person do `action` to this skill now? */
@@ -385,7 +385,7 @@ const styles = stylex.create({
 })
 
 /** A skill library for one agent, person or workspace. */
-export const SkillLibrary = Html.component({
+export const SkillLibrary = /* @__PURE__ */ Html.component({
 	name: "SkillLibrary",
 	props: SkillLibraryProps,
 	model: SkillLibraryModel,

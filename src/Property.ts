@@ -287,7 +287,7 @@ const fitSoon = (node: HTMLElement) => {
 	if (fitFrame === 0) fitFrame = requestAnimationFrame(fitLines)
 }
 
-export const FitChips = Mount.makeStream("Property.FitChips", {}, (node: HTMLElement) =>
+export const FitChips = /* @__PURE__ */ Mount.makeStream("Property.FitChips", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

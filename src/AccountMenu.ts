@@ -21,7 +21,7 @@ const { t } = labels(accountMenuLabels)
 // Sign out last. Items with an `href` are real links. The app owns every change: the menu asks
 // (`RequestedItem`, `RequestedWorkspace`, `RequestedSignOut`).
 
-export const AccountMenuItem = Schema.Struct({
+export const AccountMenuItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** a real link; without one, choosing it reports RequestedItem */
@@ -32,7 +32,7 @@ export const AccountMenuItem = Schema.Struct({
 })
 export type AccountMenuItem = typeof AccountMenuItem.Type
 
-export const AccountWorkspace = Schema.Struct({
+export const AccountWorkspace = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	href: Schema.optional(Schema.String),
@@ -43,7 +43,7 @@ export const AccountWorkspace = Schema.Struct({
 })
 export type AccountWorkspace = typeof AccountWorkspace.Type
 
-export const AccountMenuProps = Schema.Struct({
+export const AccountMenuProps = /* @__PURE__ */ Schema.Struct({
 	/** who is signed in: an Actor, with the email shown under their name */
 	person: Schema.Struct({ ...Actor.fields, email: Schema.optional(Schema.String) }),
 	/** the workspace shown on the button; without one, the button shows the person */
@@ -59,10 +59,10 @@ export const AccountMenuProps = Schema.Struct({
 })
 export type AccountMenuProps = typeof AccountMenuProps.Type
 
-const AccountMenuModel = Schema.Struct({ open: Schema.Boolean })
+const AccountMenuModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Boolean })
 type AccountMenuModel = typeof AccountMenuModel.Type
 
-export const AccountMenuMessage = UiSchema.TaggedEnum({
+export const AccountMenuMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenMenu: {},
 	RequestedCloseMenu: {},
 	PickedMenuEntry: { value: Schema.String },
@@ -71,7 +71,7 @@ export const AccountMenuMessage = UiSchema.TaggedEnum({
 	ClickedSignOut: {},
 })
 
-export const AccountMenuEvents = UiSchema.TaggedEnum({
+export const AccountMenuEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** one of `items` was chosen: the app goes there */
 	RequestedItem: { id: Schema.String },
 	/** another workspace was chosen: the app switches to it */
@@ -250,7 +250,7 @@ const styles = stylex.create({
 	shortcut: { color: color.faint, fontSize: font.xs, letterSpacing: "0.02em" },
 })
 
-export const AccountMenu = Html.component({
+export const AccountMenu = /* @__PURE__ */ Html.component({
 	name: "AccountMenu",
 	props: AccountMenuProps,
 	model: AccountMenuModel,

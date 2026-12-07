@@ -12,13 +12,13 @@ import { Section, SectionHeader } from "./Section.ts"
 // together, and numbers line up on their digits.
 
 /** A customer's logo: a picture at its own size, or the name drawn as a wordmark. */
-export const Logo = Schema.Struct({
+export const Logo = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	image: Schema.optional(Schema.Struct({ src: Schema.String, width: Schema.Number, height: Schema.Number })),
 })
 export type Logo = typeof Logo.Type
 
-export const Testimonial = Schema.Struct({
+export const Testimonial = /* @__PURE__ */ Schema.Struct({
 	quote: Schema.String,
 	name: Schema.String,
 	/** "Head of Operations, Larkspur Studio" */
@@ -28,7 +28,7 @@ export const Testimonial = Schema.Struct({
 })
 export type Testimonial = typeof Testimonial.Type
 
-export const Stat = Schema.Struct({
+export const Stat = /* @__PURE__ */ Schema.Struct({
 	/** the number as people say it: "38%", "2.4M", "4 hours" */
 	value: Schema.String,
 	label: Schema.String,

@@ -6,7 +6,7 @@ import { applyChanges, type CanvasChange, Shape } from "./Scene.ts"
 // cheap, and an undo can never disagree with what was drawn. Edits that come in a burst under one
 // `group` key (nudging with the arrow keys, typing in a field) merge into one step.
 
-export const SceneHistory = Schema.Struct({
+export const SceneHistory = /* @__PURE__ */ Schema.Struct({
 	past: Schema.Array(Schema.Struct({ shapes: Schema.Array(Shape), selection: Schema.Array(Schema.String) })),
 	future: Schema.Array(Schema.Struct({ shapes: Schema.Array(Shape), selection: Schema.Array(Schema.String) })),
 	/** the key of the burst the last step belongs to */

@@ -8,7 +8,7 @@ import { themeSource } from "./theme/key.ts"
 // when a row can change. The browser's view is SettingList.ts, the phone's native/SettingList.ts.
 // Controlled: a change asks (`RequestedSwitch`, `RequestedChoice`), and the value comes back through props.
 
-export const SettingItem = Schema.Struct({
+export const SettingItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** what it does */
@@ -30,7 +30,7 @@ export const SettingItem = Schema.Struct({
 })
 export type SettingItem = typeof SettingItem.Type
 
-export const SettingListProps = Schema.Struct({
+export const SettingListProps = /* @__PURE__ */ Schema.Struct({
 	/** the list's accessible name: "Organization switches" */
 	label: Schema.String,
 	/** the id agents know this list by; `settings:<label>` by default */
@@ -42,12 +42,12 @@ export const SettingListProps = Schema.Struct({
 })
 export type SettingListProps = typeof SettingListProps.Type
 
-export const SettingListMessage = UiSchema.TaggedEnum({
+export const SettingListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Toggled: { id: Schema.String, on: Schema.Boolean },
 	Picked: { id: Schema.String, value: Schema.String },
 })
 /** The browser's messages and a phone's: a phone opens a choice row's options in a sheet. */
-export const SettingListCoreMessage = UiSchema.TaggedEnum({
+export const SettingListCoreMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Toggled: { id: Schema.String, on: Schema.Boolean },
 	Picked: { id: Schema.String, value: Schema.String },
 	OpenedChoice: { id: Schema.String },
@@ -55,7 +55,7 @@ export const SettingListCoreMessage = UiSchema.TaggedEnum({
 })
 export type SettingListCoreMessage = typeof SettingListCoreMessage.Type
 
-export const SettingListEvents = UiSchema.TaggedEnum({
+export const SettingListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** turn a row's switch on or off */
 	RequestedSwitch: { id: Schema.String, on: Schema.Boolean },
 	/** choose a value for a choice row */
@@ -92,13 +92,13 @@ export const settledAt = (props: SettingListProps, id: string, value: string) =>
 	return item === undefined || (valueOf(item) === value && pendingOf(item.outcome) === null) || refusalOf(item.outcome) !== null
 }
 
-export const SettingListModel = Schema.Struct({
+export const SettingListModel = /* @__PURE__ */ Schema.Struct({
 	/** the choice row whose options a phone shows in a sheet */
 	choosing: Schema.NullOr(Schema.String),
 })
 export type SettingListModel = typeof SettingListModel.Type
 
-const SettingListDefinition = Component.define({
+const SettingListDefinition = /* @__PURE__ */ Component.define({
 	name: "SettingList",
 	props: SettingListProps,
 	model: SettingListModel,

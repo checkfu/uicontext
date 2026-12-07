@@ -30,7 +30,7 @@ type LabelKey = keyof typeof english
 // Every step only asks: the app runs the OAuth flow, the key entry (Secrets) or the revocation, and
 // sends the new status back as a prop.
 
-export const ConnectorStatus = Schema.Literals([
+export const ConnectorStatus = /* @__PURE__ */ Schema.Literals([
 	"available",
 	"connecting",
 	"connected",
@@ -63,13 +63,13 @@ const isConnected = (status: ConnectorStatus) => status === "connected" || statu
 const needsReconnect = (status: ConnectorStatus) => status === "expired" || status === "failed"
 const canStart = (status: ConnectorStatus) => status === "available" || status === "disconnected"
 
-export const ConnectorStep = Schema.Struct({
+export const ConnectorStep = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	/** a page to go to: the step becomes a link */
 	href: Schema.optional(Schema.String),
 })
 
-export const ConnectorCardProps = Schema.Struct({
+export const ConnectorCardProps = /* @__PURE__ */ Schema.Struct({
 	/** the connector's id, unique among its siblings */
 	id: Schema.String,
 	/** this card's id for agents, unique on the page; `connector:<id>` by default */
@@ -131,10 +131,10 @@ export type ConnectorCardProps = typeof ConnectorCardProps.Type
 
 const allowsConnect = (props: ConnectorCardProps) => props.can === undefined || allows(props.can, "connect")
 
-export const ConnectorCardModel = Schema.Struct({ confirming: Schema.Boolean })
+export const ConnectorCardModel = /* @__PURE__ */ Schema.Struct({ confirming: Schema.Boolean })
 export type ConnectorCardModel = typeof ConnectorCardModel.Type
 
-export const ConnectorCardMessage = UiSchema.TaggedEnum({
+export const ConnectorCardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedConnect: {},
 	ClickedReconnect: {},
 	ClickedDisconnect: {},
@@ -145,7 +145,7 @@ export const ConnectorCardMessage = UiSchema.TaggedEnum({
 	CompletedFocus: {},
 })
 
-export const ConnectorCardEvents = UiSchema.TaggedEnum({
+export const ConnectorCardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** start connecting: the app runs the sign-in */
 	RequestedConnect: {},
 	/** sign in again to a connection that expired or failed */
@@ -376,11 +376,11 @@ const styles = stylex.create({
 	},
 })
 
-const KeepButton = Html.ref("Connect.keep", "button")
-const DisconnectButton = Html.ref("Connect.disconnect", "button")
+const KeepButton = /* @__PURE__ */ Html.ref("Connect.keep", "button")
+const DisconnectButton = /* @__PURE__ */ Html.ref("Connect.disconnect", "button")
 
 /** One connector: what it is, where it stands, and one next step. */
-export const ConnectorCard = Html.component({
+export const ConnectorCard = /* @__PURE__ */ Html.component({
 	name: "ConnectorCard",
 	props: ConnectorCardProps,
 	model: ConnectorCardModel,
@@ -578,14 +578,14 @@ export const ConnectorCard = Html.component({
 // ConnectorCatalog
 // ---------------------------------------------------------------------------
 
-export const CatalogConnector = Schema.Struct({
+export const CatalogConnector = /* @__PURE__ */ Schema.Struct({
 	...ConnectorCardProps.fields,
 	/** for the category filter: "Communication", "Developer tools" */
 	category: Schema.optional(Schema.String),
 })
 export type CatalogConnector = typeof CatalogConnector.Type
 
-export const ConnectorCatalogProps = Schema.Struct({
+export const ConnectorCatalogProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents know this catalog by; `catalog:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** "Connectors", "Apps" */
@@ -605,10 +605,10 @@ export const ConnectorCatalogProps = Schema.Struct({
 })
 export type ConnectorCatalogProps = typeof ConnectorCatalogProps.Type
 
-export const ConnectorCatalogModel = Schema.Struct({ query: Schema.String, category: Schema.String })
+export const ConnectorCatalogModel = /* @__PURE__ */ Schema.Struct({ query: Schema.String, category: Schema.String })
 export type ConnectorCatalogModel = typeof ConnectorCatalogModel.Type
 
-export const ConnectorCatalogMessage = UiSchema.TaggedEnum({
+export const ConnectorCatalogMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	PickedCategory: { category: Schema.String },
 	ClearedFilters: {},
@@ -616,7 +616,7 @@ export const ConnectorCatalogMessage = UiSchema.TaggedEnum({
 	ConnectorApplies: { id: Schema.String, values: Schema.Array(Schema.String) },
 })
 
-export const ConnectorCatalogEvents = UiSchema.TaggedEnum({
+export const ConnectorCatalogEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** start connecting a service: the app runs the sign-in */
 	RequestedConnect: { id: Schema.String },
 	/** sign in again to a connection that expired or failed */
@@ -687,7 +687,7 @@ const ConnectorCatalogAgent = Agent.contract({
 })
 
 /** A searchable set of connectors, as a grid of cards or a list of rows. */
-export const ConnectorCatalog = Html.component({
+export const ConnectorCatalog = /* @__PURE__ */ Html.component({
 	name: "ConnectorCatalog",
 	props: ConnectorCatalogProps,
 	model: ConnectorCatalogModel,

@@ -122,7 +122,7 @@ export const groupKey = (key: string) => key.replaceAll(/\s/gu, "").replaceAll(/
 // TwoFactorSetup
 // ---------------------------------------------------------------------------
 
-export const TwoFactorSetupProps = Schema.Struct({
+export const TwoFactorSetupProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	/** the QR code's picture, as an image URL the server made */
 	qrCode: Schema.String,
@@ -136,10 +136,10 @@ export const TwoFactorSetupProps = Schema.Struct({
 })
 export type TwoFactorSetupProps = typeof TwoFactorSetupProps.Type
 
-export const TwoFactorSetupModel = Schema.Struct({ code: Schema.String, tried: Schema.Boolean, saved: Schema.Boolean, savedTried: Schema.Boolean })
+export const TwoFactorSetupModel = /* @__PURE__ */ Schema.Struct({ code: Schema.String, tried: Schema.Boolean, saved: Schema.Boolean, savedTried: Schema.Boolean })
 export type TwoFactorSetupModel = typeof TwoFactorSetupModel.Type
 
-export const TwoFactorSetupMessage = UiSchema.TaggedEnum({
+export const TwoFactorSetupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedCode: { code: Schema.String },
 	FilledCode: { code: Schema.String },
 	SubmittedCode: {},
@@ -148,7 +148,7 @@ export const TwoFactorSetupMessage = UiSchema.TaggedEnum({
 	ClickedFinish: {},
 })
 
-export const TwoFactorSetupEvents = UiSchema.TaggedEnum({
+export const TwoFactorSetupEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** check the first code from the app; accepted, the app passes `recoveryCodes` */
 	RequestedVerify: { code: Schema.String },
 	/** the person saved their codes: turn two-step verification on */
@@ -156,7 +156,7 @@ export const TwoFactorSetupEvents = UiSchema.TaggedEnum({
 })
 
 /** Hands the recovery codes to the browser as a text file. */
-export const DownloadRecoveryCodes = Command.make(
+export const DownloadRecoveryCodes = /* @__PURE__ */ Command.make(
 	"saas/DownloadRecoveryCodes",
 	{ args: { product: Schema.String, codes: Schema.Array(Schema.String) } },
 	({ product, codes }) =>
@@ -167,7 +167,7 @@ export const DownloadRecoveryCodes = Command.make(
 
 const silent = () => Component.noop
 
-export const TwoFactorSetup = Html.component({
+export const TwoFactorSetup = /* @__PURE__ */ Html.component({
 	name: "TwoFactorSetup",
 	props: TwoFactorSetupProps,
 	model: TwoFactorSetupModel,
@@ -277,7 +277,7 @@ export const TwoFactorSetup = Html.component({
 // TwoFactorChallenge
 // ---------------------------------------------------------------------------
 
-export const TwoFactorChallengeProps = Schema.Struct({
+export const TwoFactorChallengeProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	/** the app's answer to the `request` a `RequestedVerify` carried */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
@@ -285,7 +285,7 @@ export const TwoFactorChallengeProps = Schema.Struct({
 })
 export type TwoFactorChallengeProps = typeof TwoFactorChallengeProps.Type
 
-export const TwoFactorChallengeModel = Schema.Struct({
+export const TwoFactorChallengeModel = /* @__PURE__ */ Schema.Struct({
 	code: Schema.String,
 	recovery: Schema.String,
 	mode: Schema.Literals(["app", "recovery"]),
@@ -295,7 +295,7 @@ export const TwoFactorChallengeModel = Schema.Struct({
 })
 export type TwoFactorChallengeModel = typeof TwoFactorChallengeModel.Type
 
-export const TwoFactorChallengeMessage = UiSchema.TaggedEnum({
+export const TwoFactorChallengeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedCode: { code: Schema.String },
 	FilledCode: { code: Schema.String },
 	UpdatedRecovery: { recovery: Schema.String },
@@ -305,14 +305,14 @@ export const TwoFactorChallengeMessage = UiSchema.TaggedEnum({
 	SubmittedForm: {},
 })
 
-export const TwoFactorChallengeEvents = UiSchema.TaggedEnum({
+export const TwoFactorChallengeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** check a code from the app (`kind: app`) or a recovery code; `trust` skips this on this device for 30 days */
 	RequestedVerify: { request: Schema.String, kind: Schema.Literals(["app", "recovery"]), code: Schema.String, trust: Schema.Boolean },
 })
 
-const RecoveryInput = Html.ref("TwoFactorChallenge.recovery", "input")
+const RecoveryInput = /* @__PURE__ */ Html.ref("TwoFactorChallenge.recovery", "input")
 
-export const TwoFactorChallenge = Html.component({
+export const TwoFactorChallenge = /* @__PURE__ */ Html.component({
 	name: "TwoFactorChallenge",
 	props: TwoFactorChallengeProps,
 	model: TwoFactorChallengeModel,

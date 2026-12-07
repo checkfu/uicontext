@@ -3,7 +3,7 @@ import { Schema } from "effect"
 // The product a screen belongs to, the same on the marketing site and in the app.
 
 /** The product's name, and one letter for its mark when there's no logo. */
-export const Brand = Schema.Struct({
+export const Brand = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	/** one letter on the accent; the name's first letter by default */
 	letter: Schema.optional(Schema.String),

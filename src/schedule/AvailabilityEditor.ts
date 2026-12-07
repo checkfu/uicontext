@@ -26,7 +26,7 @@ const { t } = labels(availabilityEditorLabels)
 // the whole new value, and the editor shows a day's problem (an end before its start, two stretches
 // that overlap) where it is.
 
-export const AvailabilityEditorProps = Schema.Struct({
+export const AvailabilityEditorProps = /* @__PURE__ */ Schema.Struct({
 	value: Availability,
 	/** the app's current instant (ISO): today for the override picker, offsets for the zone list */
 	now: Schema.String,
@@ -40,13 +40,13 @@ export const AvailabilityEditorProps = Schema.Struct({
 })
 export type AvailabilityEditorProps = typeof AvailabilityEditorProps.Type
 
-const AvailabilityEditorModel = Schema.Struct({
+const AvailabilityEditorModel = /* @__PURE__ */ Schema.Struct({
 	/** the override being added: its day, and whether it's a day off */
 	adding: Schema.NullOr(Schema.Struct({ date: Schema.NullOr(IsoDate), off: Schema.Boolean })),
 	said: Schema.String,
 })
 
-const AvailabilityEditorMessage = UiSchema.TaggedEnum({
+const AvailabilityEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledDay: { day: Schema.Number, checked: Schema.Boolean },
 	PickedRangeTime: { day: Schema.Number, index: Schema.Number, edge: Schema.Literals(["start", "end"]), value: Schema.String },
 	ClickedAddRange: { day: Schema.Number },
@@ -63,7 +63,7 @@ const AvailabilityEditorMessage = UiSchema.TaggedEnum({
 	ClickedRemoveOverride: { date: Schema.String },
 })
 
-export const AvailabilityEditorEvents = UiSchema.TaggedEnum({
+export const AvailabilityEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the whole new value: store it and pass it back as `value` */
 	RequestedChange: { value: Availability },
 })
@@ -119,7 +119,7 @@ const nextRange = (ranges: ReadonlyArray<HoursRange>): HoursRange => {
 }
 
 /** The hours, the overrides and the booking rules a booking page reads. */
-export const AvailabilityEditor = Html.component({
+export const AvailabilityEditor = /* @__PURE__ */ Html.component({
 	name: "AvailabilityEditor",
 	props: AvailabilityEditorProps,
 	model: AvailabilityEditorModel,

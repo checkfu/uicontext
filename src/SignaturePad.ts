@@ -22,7 +22,7 @@ const { t } = labels(signaturePadLabels)
 const W = 600
 const H = 200
 
-export const Stroke = Schema.Array(Schema.Tuple([Schema.Number, Schema.Number]))
+export const Stroke = /* @__PURE__ */ Schema.Array(Schema.Tuple([Schema.Number, Schema.Number]))
 export type Stroke = typeof Stroke.Type
 
 /** An SVG path through every stroke, in the pad's 600 by 200 box: smooth curves through the midpoints. */
@@ -43,7 +43,7 @@ export const signaturePath = (strokes: ReadonlyArray<Stroke>): string =>
 		})
 		.join("")
 
-const PadEvent = Schema.Union([
+const PadEvent = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Began", { x: Schema.Number, y: Schema.Number }),
 	Schema.TaggedStruct("Moved", { x: Schema.Number, y: Schema.Number }),
 	Schema.TaggedStruct("Ended", {}),
@@ -51,7 +51,7 @@ const PadEvent = Schema.Union([
 type PadEvent = typeof PadEvent.Type
 
 /** Follow a pointer pressed on the pad, in the pad's own 600 by 200 units. */
-const TrackPen = Mount.makeStream("SignaturePad.TrackPen", { args: {} }, (node: SVGSVGElement) =>
+const TrackPen = /* @__PURE__ */ Mount.makeStream("SignaturePad.TrackPen", { args: {} }, (node: SVGSVGElement) =>
 	Stream.callback<PadEvent>(Effect.fnUntraced(function* (queue) {
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
@@ -100,7 +100,7 @@ const TrackPen = Mount.makeStream("SignaturePad.TrackPen", { args: {} }, (node: 
 	})),
 )
 
-export const SignaturePadProps = Schema.Struct({
+export const SignaturePadProps = /* @__PURE__ */ Schema.Struct({
 	/** names the pad's parts on the page; "signature" by default */
 	id: Schema.optional(Schema.String),
 	/** what's being signed for, above the pad: "Signature" */
@@ -115,12 +115,12 @@ export const SignaturePadProps = Schema.Struct({
 })
 export type SignaturePadProps = typeof SignaturePadProps.Type
 
-export const SignaturePadEvents = UiSchema.TaggedEnum({
+export const SignaturePadEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the signature now: drawn strokes as a path in a 600 by 200 box, or a typed name; both empty when cleared */
 	Changed: { mode: Schema.Literals(["draw", "type"]), path: Schema.String, text: Schema.String },
 })
 
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Pen: { event: PadEvent },
 	ClickedUndo: {},
 	ClickedClear: {},
@@ -207,7 +207,7 @@ const styles = stylex.create({
 	},
 })
 
-export const SignaturePad = Html.component({
+export const SignaturePad = /* @__PURE__ */ Html.component({
 	name: "SignaturePad",
 	props: SignaturePadProps,
 	model: Schema.Struct({ mode: Schema.Literals(["draw", "type"]), strokes: Schema.Array(Stroke), drawing: Schema.Boolean, text: Schema.String }),

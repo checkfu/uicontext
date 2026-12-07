@@ -8,13 +8,13 @@ import { themeSource } from "./theme/key.ts"
 // What the activity inbox is, on any host: its items and filters, and what a press asks the app for.
 // The browser's view is ActivityInbox.ts, the phone's native/ActivityInbox.ts.
 
-export const ActivityKind = Schema.Literals(["mention", "thread", "reaction", "app"])
+export const ActivityKind = /* @__PURE__ */ Schema.Literals(["mention", "thread", "reaction", "app"])
 export type ActivityKind = typeof ActivityKind.Type
 
-export const ActivityFilter = Schema.Literals(["all", "mentions", "threads", "reactions"])
+export const ActivityFilter = /* @__PURE__ */ Schema.Literals(["all", "mentions", "threads", "reactions"])
 export type ActivityFilter = typeof ActivityFilter.Type
 
-export const ActivityItem = Schema.Struct({
+export const ActivityItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: ActivityKind,
 	actor: Actor,
@@ -33,7 +33,7 @@ export const ActivityItem = Schema.Struct({
 })
 export type ActivityItem = typeof ActivityItem.Type
 
-export const ActivityInboxProps = Schema.Struct({
+export const ActivityInboxProps = /* @__PURE__ */ Schema.Struct({
 	items: Schema.Array(ActivityItem),
 	filter: ActivityFilter,
 	/** the time now, ISO: "5 minutes ago" */
@@ -42,14 +42,14 @@ export const ActivityInboxProps = Schema.Struct({
 })
 export type ActivityInboxProps = typeof ActivityInboxProps.Type
 
-export const ActivityInboxMessage = UiSchema.TaggedEnum({
+export const ActivityInboxMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedFilter: { filter: ActivityFilter },
 	ClickedMarkRead: { id: Schema.String },
 	ClickedItem: { id: Schema.String },
 	ClickedMarkAllRead: {},
 })
 
-export const ActivityInboxEvents = UiSchema.TaggedEnum({
+export const ActivityInboxEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedFilter: { filter: ActivityFilter },
 	/** mark one item read: its Mark read button, or opening it */
 	RequestedMarkRead: { id: Schema.String },
@@ -87,7 +87,7 @@ export const verb = (item: ActivityItem) => {
 	}
 }
 
-const ActivityInboxDefinition = Component.define({
+const ActivityInboxDefinition = /* @__PURE__ */ Component.define({
 	name: "ActivityInbox",
 	props: ActivityInboxProps,
 	model: Schema.Null,

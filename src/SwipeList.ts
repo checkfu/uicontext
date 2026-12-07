@@ -138,7 +138,7 @@ const swiped = (id: string, event: Swipe.Event) =>
 		? Message.Started({ id })
 		: Message.Released({ id, side: event._tag === "Cancelled" ? null : event.direction === "left" ? "left" : "right" })
 
-export const SwipeList = Html.component(SwipeListLogic).make({
+export const SwipeList = /* @__PURE__ */ Html.component(SwipeListLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const directions = [...(props.left === undefined ? [] : ["left" as const]), ...(props.right === undefined ? [] : ["right" as const])]

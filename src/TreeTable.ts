@@ -36,7 +36,7 @@ const { t } = labels(treeTableLabels)
 export const TreeTableValue = Schema.NullOr(Schema.Union([Schema.String, Schema.Number]))
 export type TreeTableValue = typeof TreeTableValue.Type
 
-export const TreeTableColumn = Schema.Struct({
+export const TreeTableColumn = /* @__PURE__ */ Schema.Struct({
 	key: Schema.String,
 	label: Schema.String,
 	/** How a number reads: plain, as money in `currency`, or a fraction as a percent. Numbers sit at the end. */
@@ -48,7 +48,7 @@ export const TreeTableColumn = Schema.Struct({
 })
 export type TreeTableColumn = typeof TreeTableColumn.Type
 
-export const TreeTableRow = Schema.Struct({
+export const TreeTableRow = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** The row it sits under, or null at the top. */
 	parent: Schema.NullOr(Schema.String),
@@ -60,7 +60,7 @@ export const TreeTableRow = Schema.Struct({
 })
 export type TreeTableRow = typeof TreeTableRow.Type
 
-export const TreeTableProps = Schema.Struct({
+export const TreeTableProps = /* @__PURE__ */ Schema.Struct({
 	/** What the table holds, for screen readers: "Accounts", "Budget". */
 	label: Schema.String,
 	/** At least one; the first holds the tree and names each row. */
@@ -83,7 +83,7 @@ export const TreeTableProps = Schema.Struct({
 })
 export type TreeTableProps = typeof TreeTableProps.Type
 
-export const TreeTableEvents = UiSchema.TaggedEnum({
+export const TreeTableEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The open rows asked for: store them and pass them back as `expanded`. */
 	RequestedExpanded: { expanded: Schema.Array(Schema.String) },
 	/** The selection asked for: store it and pass it back as `selected`. */
@@ -92,7 +92,7 @@ export const TreeTableEvents = UiSchema.TaggedEnum({
 	RequestedOpen: { id: Schema.String },
 })
 
-const TreeTableMessage = UiSchema.TaggedEnum({
+const TreeTableMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
 	DoubleClickedRow: { id: Schema.String },
 	ClickedChevron: { id: Schema.String },
@@ -389,8 +389,8 @@ const values = stylex.create({
 	least: (width: string) => ({ minInlineSize: width }),
 })
 
-const RowRef = Html.ref("TreeTable.row", "tr")
-const CellRef = Html.ref("TreeTable.cell", "td")
+const RowRef = /* @__PURE__ */ Html.ref("TreeTable.row", "tr")
+const CellRef = /* @__PURE__ */ Html.ref("TreeTable.cell", "td")
 
 const focusAt = (id: string, column: number, retry = 0) => {
 	const done = ({ found }: { readonly found: boolean }) => TreeTableMessage.CompletedFocus({ found, id, column, retry })
@@ -451,7 +451,7 @@ const rangeOf = (props: TreeTableProps, from: string, to: string): ReadonlyArray
 }
 
 /** Rows with children that open in place, in columns: a tree grid. */
-export const TreeTable = Html.component({
+export const TreeTable = /* @__PURE__ */ Html.component({
 	name: "TreeTable",
 	props: TreeTableProps,
 	model: Schema.Struct({

@@ -5,7 +5,7 @@ import { formatTimeOfDay, IsoTime, timeSlots, uses12Hour } from "./dates/DateMat
 // What a time picker is, on any host: its props, the change it asks for, and the times it offers.
 // The browser's view is TimePicker.ts, the phone's native/TimePicker.ts.
 
-export const TimePickerProps = Schema.Struct({
+export const TimePickerProps = /* @__PURE__ */ Schema.Struct({
 	/** the time, HH:mm on a 24-hour clock, or null for none */
 	value: Schema.NullOr(IsoTime),
 	/** the reader's locale, for the clock and how times read */
@@ -32,7 +32,7 @@ export const TimePickerProps = Schema.Struct({
 })
 export type TimePickerProps = typeof TimePickerProps.Type
 
-export const TimePickerEvents = UiSchema.TaggedEnum({
+export const TimePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a time was picked or typed, or cleared (null): store it and pass it back as `value` */
 	RequestedChange: { value: Schema.NullOr(IsoTime) },
 })

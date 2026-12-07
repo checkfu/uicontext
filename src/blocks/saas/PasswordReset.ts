@@ -41,7 +41,7 @@ const BackToSignIn = <M>(h: Html.H<M>, href: string) =>
 /** Seconds before a reset link can be sent again. */
 export const RESEND_AFTER = 60
 
-export const ForgotPasswordProps = Schema.Struct({
+export const ForgotPasswordProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	links: Schema.Struct({ signIn: Schema.String }),
 	/** the app's answer to the `request` a `RequestedResetLink` carried */
@@ -49,7 +49,7 @@ export const ForgotPasswordProps = Schema.Struct({
 })
 export type ForgotPasswordProps = typeof ForgotPasswordProps.Type
 
-export const ForgotPasswordModel = Schema.Struct({
+export const ForgotPasswordModel = /* @__PURE__ */ Schema.Struct({
 	email: Schema.String,
 	tried: Schema.Boolean,
 	attempt: Schema.Number,
@@ -60,7 +60,7 @@ export const ForgotPasswordModel = Schema.Struct({
 })
 export type ForgotPasswordModel = typeof ForgotPasswordModel.Type
 
-export const ForgotPasswordMessage = UiSchema.TaggedEnum({
+export const ForgotPasswordMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedEmail: { email: Schema.String },
 	SubmittedForm: {},
 	ClickedSendAgain: {},
@@ -68,16 +68,16 @@ export const ForgotPasswordMessage = UiSchema.TaggedEnum({
 	Ticked: { left: Schema.Number },
 })
 
-export const ForgotPasswordEvents = UiSchema.TaggedEnum({
+export const ForgotPasswordEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** email a link to reset the password; answered the same whether or not the email has an account */
 	RequestedResetLink: { request: Schema.String, email: Schema.String },
 })
 
-const ForgotEmail = Html.ref("ForgotPassword.email", "input")
+const ForgotEmail = /* @__PURE__ */ Html.ref("ForgotPassword.email", "input")
 const silent = () => Component.noop
 const tick = (left: number) => WaitOneSecond.make({ left }).pipe(Command.map((left) => ForgotPasswordMessage.Ticked({ left })))
 
-export const ForgotPassword = Html.component({
+export const ForgotPassword = /* @__PURE__ */ Html.component({
 	name: "ForgotPassword",
 	props: ForgotPasswordProps,
 	model: ForgotPasswordModel,
@@ -169,7 +169,7 @@ export const ForgotPassword = Html.component({
 // ResetPassword
 // ---------------------------------------------------------------------------
 
-export const ResetPasswordProps = Schema.Struct({
+export const ResetPasswordProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	/** the account the link was sent for */
 	email: Schema.String,
@@ -181,7 +181,7 @@ export const ResetPasswordProps = Schema.Struct({
 })
 export type ResetPasswordProps = typeof ResetPasswordProps.Type
 
-export const ResetPasswordModel = Schema.Struct({
+export const ResetPasswordModel = /* @__PURE__ */ Schema.Struct({
 	password: Schema.String,
 	shown: Schema.Boolean,
 	tried: Schema.Boolean,
@@ -189,22 +189,22 @@ export const ResetPasswordModel = Schema.Struct({
 })
 export type ResetPasswordModel = typeof ResetPasswordModel.Type
 
-export const ResetPasswordMessage = UiSchema.TaggedEnum({
+export const ResetPasswordMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedPassword: { password: Schema.Redacted(Schema.String) },
 	ToggledShown: {},
 	SubmittedForm: {},
 })
 
-export const ResetPasswordEvents = UiSchema.TaggedEnum({
+export const ResetPasswordEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedReset: { password: Schema.Redacted(Schema.String) },
 })
 
-const NewPassword = Html.ref("ResetPassword.password", "input")
+const NewPassword = /* @__PURE__ */ Html.ref("ResetPassword.password", "input")
 
 const newPasswordProblem = (password: string) =>
 	password === "" ? "Choose a new password." : Array.from(password).length < MIN_PASSWORD ? `Use at least ${MIN_PASSWORD} characters.` : undefined
 
-export const ResetPassword = Html.component({
+export const ResetPassword = /* @__PURE__ */ Html.component({
 	name: "ResetPassword",
 	props: ResetPasswordProps,
 	model: ResetPasswordModel,

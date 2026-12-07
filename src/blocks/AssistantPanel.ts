@@ -34,14 +34,14 @@ import { ProposedChange } from "../domain/Proposal.ts"
 //   AssistantPanel(h, { key: "assistant", props: { agent, mode, messages, changes, outcomes, running },
 //     onEmit: { RequestedMode, Sent, RequestedStop, RequestedAccept, RequestedUndo, RequestedAcceptAll, RequestedOpenTarget } })
 
-export const AssistantMode = Schema.Literals(["ask", "build"])
+export const AssistantMode = /* @__PURE__ */ Schema.Literals(["ask", "build"])
 export type AssistantMode = typeof AssistantMode.Type
 
 export { ChangeTarget } from "../domain/Proposal.ts"
 
 export { ProposedChange } from "../domain/Proposal.ts"
 
-export const AssistantPanelProps = Schema.Struct({
+export const AssistantPanelProps = /* @__PURE__ */ Schema.Struct({
 	agentId: Schema.optional(Schema.String),
 	/** the assistant */
 	agent: Actor,
@@ -68,16 +68,16 @@ export const AssistantPanelProps = Schema.Struct({
 })
 export type AssistantPanelProps = typeof AssistantPanelProps.Type
 
-const Pending = Schema.Struct({ request: Schema.String, change: Schema.NullOr(Schema.String), action: Schema.Literals(["accept", "undo", "dismiss", "all"]) })
+const Pending = /* @__PURE__ */ Schema.Struct({ request: Schema.String, change: Schema.NullOr(Schema.String), action: Schema.Literals(["accept", "undo", "dismiss", "all"]) })
 
-const AssistantPanelModel = Schema.Struct({
+const AssistantPanelModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	sequence: Schema.Number,
 	requests: Schema.Array(Pending),
 })
 type AssistantPanelModel = typeof AssistantPanelModel.Type
 
-const AssistantPanelMessage = UiSchema.TaggedEnum({
+const AssistantPanelMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedMode: { mode: Schema.String },
 	SentComposer: { text: Schema.String, mentions: Schema.Array(Actor) },
 	RequestedStopComposer: {},
@@ -88,7 +88,7 @@ const AssistantPanelMessage = UiSchema.TaggedEnum({
 	ClickedTarget: { change: Schema.String },
 })
 
-export const AssistantPanelEvents = UiSchema.TaggedEnum({
+export const AssistantPanelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedMode: { mode: AssistantMode },
 	RequestedSend: { text: Schema.String, mode: AssistantMode, mentions: Schema.Array(Actor) },
 	RequestedStop: {},
@@ -293,7 +293,7 @@ const LinkIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" })
 		.children(h.path.attrs({ d: "M4.5 2.5h5v5M9.5 2.5 3 9", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w130) }))
 
-export const AssistantPanel = Html.component({
+export const AssistantPanel = /* @__PURE__ */ Html.component({
 	name: "AssistantPanel",
 	props: AssistantPanelProps,
 	model: AssistantPanelModel,

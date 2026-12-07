@@ -11,14 +11,14 @@ import { themeSource } from "./theme/key.ts"
 // (./native/Members.ts); each adds what only it can do, such as moving focus or copying the link.
 
 /** A workspace member (the domain's Member: an Actor with an email and a role code; `roles` gives its label). */
-export const Member = Schema.Struct({
+export const Member = /* @__PURE__ */ Schema.Struct({
 	...DomainMember.fields,
 	/** no longer here: dimmed, with this word ("Removed", "Deactivated") */
 	gone: Schema.optional(Schema.String),
 })
 export type Member = typeof Member.Type
 
-export const MemberRole = Schema.Struct({
+export const MemberRole = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** what it may do, under the select */
@@ -27,7 +27,7 @@ export const MemberRole = Schema.Struct({
 export type MemberRole = typeof MemberRole.Type
 
 /** An invitation nobody has accepted yet. */
-export const PendingInvitation = Schema.Struct({
+export const PendingInvitation = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** who it was sent to; absent for a link anyone can use */
 	email: Schema.optional(Schema.String),
@@ -45,7 +45,7 @@ export const SEARCH_FROM = 8
 /** People shown at once; "Show more" adds this many. */
 export const PAGE = 50
 
-export const MembersProps = Schema.Struct({
+export const MembersProps = /* @__PURE__ */ Schema.Struct({
 	/** null while loading */
 	people: Schema.NullOr(Schema.Array(Member)),
 	/** every role code people may have, with its label */
@@ -87,7 +87,7 @@ export type MembersProps = typeof MembersProps.Type
 /** An invitation link is being made. */
 export const invitingOf = (props: MembersProps) => pendingOf(props.outcome) === "invite"
 
-export const MembersModel = Schema.Struct({
+export const MembersModel = /* @__PURE__ */ Schema.Struct({
 	email: Schema.String,
 	/** the email the last invitation went to; the field empties once the app accepts it */
 	sent: Schema.NullOr(Schema.String),
@@ -122,10 +122,10 @@ export const MembersMessageFields = {
 	ClickedRevoke: { invitation: Schema.String },
 } as const
 
-export const MembersCoreMessage = UiSchema.TaggedEnum(MembersMessageFields)
+export const MembersCoreMessage = /* @__PURE__ */ UiSchema.TaggedEnum(MembersMessageFields)
 export type MembersCoreMessage = typeof MembersCoreMessage.Type
 
-export const MembersEvents = UiSchema.TaggedEnum({
+export const MembersEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** invite someone by email with a role */
 	RequestedInvite: { email: Schema.String, role: Schema.String },
 	/** change a member's role */
@@ -178,7 +178,7 @@ export const invitationProblem = (props: MembersProps, id: string) => {
 	return invitationOf(props, id) === undefined ? `There's no pending invitation ${id}.` : undefined
 }
 
-const MembersDefinition = Component.define({
+const MembersDefinition = /* @__PURE__ */ Component.define({
 	name: "Members",
 	props: MembersProps,
 	model: MembersModel,

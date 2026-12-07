@@ -20,7 +20,7 @@ import { localeSource } from "../../Locale.ts"
 // a dialog, since they can lock someone out of a device they're using. Long session lists show five
 // and the rest on request. The app does every change and passes back its answer.
 
-export const Session = Schema.Struct({
+export const Session = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	device: Schema.Literals(["laptop", "phone", "globe"]),
 	/** the browser or app and its system: "Safari on macOS" */
@@ -33,7 +33,7 @@ export const Session = Schema.Struct({
 })
 export type Session = typeof Session.Type
 
-export const Passkey = Schema.Struct({
+export const Passkey = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** formatted by the app: "Added Mar 3, 2026 · last used yesterday" */
@@ -41,7 +41,7 @@ export const Passkey = Schema.Struct({
 })
 export type Passkey = typeof Passkey.Type
 
-export const SecuritySettingsProps = Schema.Struct({
+export const SecuritySettingsProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	/** formatted by the app: "Changed 4 months ago" */
@@ -54,14 +54,14 @@ export const SecuritySettingsProps = Schema.Struct({
 })
 export type SecuritySettingsProps = typeof SecuritySettingsProps.Type
 
-export const SecuritySettingsModel = Schema.Struct({
+export const SecuritySettingsModel = /* @__PURE__ */ Schema.Struct({
 	/** the row asking "Sign out?" or "Remove?" inline */
 	confirming: Schema.NullOr(Schema.String),
 	dialog: Schema.Literals(["none", "sign-out-others", "two-factor-off"]),
 	showAll: Schema.Boolean,
 })
 
-export const SecuritySettingsMessage = UiSchema.TaggedEnum({
+export const SecuritySettingsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedChangePassword: {},
 	ClickedSetUpTwoFactor: {},
 	ClickedTurnOffTwoFactor: {},
@@ -77,7 +77,7 @@ export const SecuritySettingsMessage = UiSchema.TaggedEnum({
 	ClickedShowAll: {},
 })
 
-export const SecuritySettingsEvents = UiSchema.TaggedEnum({
+export const SecuritySettingsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedChangePassword: {},
 	RequestedSetUpTwoFactor: {},
 	RequestedTurnOffTwoFactor: {},
@@ -107,7 +107,7 @@ const styles = stylex.create({
 	empty: { margin: 0, paddingBlock: space.xl, fontSize: font.sm, color: color.muted },
 })
 
-export const SecuritySettings = Html.component({
+export const SecuritySettings = /* @__PURE__ */ Html.component({
 	name: "SecuritySettings",
 	props: SecuritySettingsProps,
 	model: SecuritySettingsModel,

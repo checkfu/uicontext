@@ -25,7 +25,7 @@ const { t } = labels(lineItemsLabels)
 //
 // `lineTotals` does the same sums for a PDF, an email or the server's own check.
 
-export const LineItem = Schema.Struct({
+export const LineItem = /* @__PURE__ */ Schema.Struct({
 	description: Schema.String,
 	quantity: Schema.Number,
 	/** The price of one, before tax. */
@@ -71,7 +71,7 @@ export const parseAmount = (text: string): number | null => {
 	return Number.isFinite(n) ? n : null
 }
 
-export const LineItemsProps = Schema.Struct({
+export const LineItemsProps = /* @__PURE__ */ Schema.Struct({
 	/** What the lines belong to: "Invoice INV-2041". */
 	label: Schema.String,
 	/** The lines; the app keeps them and hears each change. */
@@ -89,7 +89,7 @@ export const LineItemsProps = Schema.Struct({
 })
 export type LineItemsProps = typeof LineItemsProps.Type
 
-export const LineItemsEvents = UiSchema.TaggedEnum({
+export const LineItemsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The lines changed: every line with a description or an amount, in order, and the total. */
 	RequestedChange: { value: Schema.Array(LineItem), total: Schema.Number },
 })
@@ -103,13 +103,13 @@ interface Row {
 }
 
 /** A line with nothing in it yet: not in the app's value, kept here at its place in the list. */
-const Draft = Schema.Struct({ at: Schema.Number, description: Schema.String, quantity: Schema.String, price: Schema.String, tax: Schema.NullOr(Schema.Number) })
+const Draft = /* @__PURE__ */ Schema.Struct({ at: Schema.Number, description: Schema.String, quantity: Schema.String, price: Schema.String, tax: Schema.NullOr(Schema.Number) })
 type Draft = typeof Draft.Type
 
 type Field = "description" | "quantity" | "price"
 
 // rows are by place in the list: the app's lines, with the empty drafts at their places
-const LineItemsMessage = UiSchema.TaggedEnum({
+const LineItemsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedField: { row: Schema.Number, field: Schema.Literals(["description", "quantity", "price"]), text: Schema.String },
 	PickedTax: { row: Schema.Number, rate: Schema.String },
 	PressedEnter: { row: Schema.Number },
@@ -118,7 +118,7 @@ const LineItemsMessage = UiSchema.TaggedEnum({
 	ClickedAdd: {},
 })
 
-const Description = Html.ref("LineItems.description", "input")
+const Description = /* @__PURE__ */ Html.ref("LineItems.description", "input")
 const silent = () => Component.noop
 
 const blank = (tax: number | null): Row => ({ description: "", quantity: "1", price: "", tax })
@@ -289,7 +289,7 @@ const svg = <M>(h: Html.H<M>, d: ReadonlyArray<string>) =>
 	)
 
 /** Invoice or quote lines typed in place, with each line's amount and the totals under them. */
-export const LineItems = Html.component({
+export const LineItems = /* @__PURE__ */ Html.component({
 	name: "LineItems",
 	props: LineItemsProps,
 	model: Schema.Struct({ drafts: Schema.Array(Draft), texts: Schema.Record(Schema.String, Schema.String) }),

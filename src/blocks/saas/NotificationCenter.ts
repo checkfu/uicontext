@@ -22,7 +22,7 @@ export { Notice } from "../../domain/Saas.ts"
 // all read clears the count. An empty tab says so and why. Times read "5m", "3h", then the time of day.
 
 
-export const NotificationCenterProps = Schema.Struct({
+export const NotificationCenterProps = /* @__PURE__ */ Schema.Struct({
 	notices: Schema.Array(Notice),
 	/** the app's instant, ISO: days and times are counted from it */
 	now: Schema.String,
@@ -34,9 +34,9 @@ export const NotificationCenterProps = Schema.Struct({
 })
 export type NotificationCenterProps = typeof NotificationCenterProps.Type
 
-const Tab = Schema.Literals(["all", "unread", "mentions"])
+const Tab = /* @__PURE__ */ Schema.Literals(["all", "unread", "mentions"])
 
-export const NotificationCenterMessage = UiSchema.TaggedEnum({
+export const NotificationCenterMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledPanel: { open: Schema.Boolean },
 	PickedTab: { tab: Schema.String },
 	ClickedNotice: { id: Schema.String },
@@ -44,7 +44,7 @@ export const NotificationCenterMessage = UiSchema.TaggedEnum({
 	ClickedMarkAll: {},
 })
 
-export const NotificationCenterEvents = UiSchema.TaggedEnum({
+export const NotificationCenterEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** mark these read or unread */
 	RequestedRead: { ids: Schema.Array(Schema.String), read: Schema.Boolean },
 })
@@ -182,7 +182,7 @@ const emptyCopy = {
 	mentions: ["No mentions", "When someone @mentions you, it shows here."],
 } as const
 
-export const NotificationCenter = Html.component({
+export const NotificationCenter = /* @__PURE__ */ Html.component({
 	name: "NotificationCenter",
 	props: NotificationCenterProps,
 	model: Schema.Struct({ open: Schema.Boolean, tab: Tab }),

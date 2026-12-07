@@ -92,7 +92,7 @@ const styles = stylex.create({
 	icon: { flexShrink: 0 },
 })
 
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FollowingChanged: { following: Schema.Boolean },
 	UnreadAboveChanged: { above: Schema.Boolean },
 	ReachedTop: {},
@@ -100,7 +100,7 @@ const Message = UiSchema.TaggedEnum({
 	ClickedJumpToUnread: {},
 })
 
-export const ConversationViewportEvents = UiSchema.TaggedEnum({
+export const ConversationViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the reader scrolled to the top: load older messages, if there are any */
 	ReachedStart: {},
 })
@@ -173,7 +173,7 @@ function attachScrollport(viewport: HTMLElement, report: (state: ConversationScr
  * increment `jump` on activation of the app's Jump to latest button when `canJump` is true.
  * Mounting preserves the initial scroll position. Only an explicit jump moves focus.
  */
-export const AttachConversationViewport = Mount.makeStream("ConversationViewport.Attach", { args: { jump: Schema.Number } },
+export const AttachConversationViewport = /* @__PURE__ */ Mount.makeStream("ConversationViewport.Attach", { args: { jump: Schema.Number } },
 	(viewport: HTMLElement, initial, changes) => Stream.callback<ConversationScrollState>(Effect.fnUntraced(function* (queue) {
 		const observer = yield* Effect.acquireRelease(
 			Effect.sync(() => attachScrollport(viewport, (state) => Queue.offerUnsafe(queue, state))),
@@ -344,7 +344,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 	}
 }
 
-const ObserveViewport = Mount.makeStream("ConversationViewport.Observe", {
+const ObserveViewport = /* @__PURE__ */ Mount.makeStream("ConversationViewport.Observe", {
 	args: { jump: Schema.Number, toUnread: Schema.Number, inset: Schema.Number, latest: Schema.optional(Schema.String), unread: Schema.optional(Schema.String) },
 }, (viewport: HTMLElement, initial, changes) => Stream.callback<typeof Message.Type>(Effect.fnUntraced(function* (queue) {
 	const observer = yield* Effect.acquireRelease(
@@ -372,7 +372,7 @@ const ArrowIcon = <M>(h: Html.H<M>, up: boolean) =>
  * Place a chronological transcript in the content slot and the composer outside the viewport.
  * Set maxHeight in CSS pixels or let a constrained parent size the viewport.
  */
-export const ConversationViewport = Html.component({
+export const ConversationViewport = /* @__PURE__ */ Html.component({
 	name: "ConversationViewport",
 	props: Schema.Struct({
 		/** the region's accessible name: "Conversation with the agent" */

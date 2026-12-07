@@ -20,7 +20,7 @@ import {
 // an hour for someone in London that week. `expandEvents` turns events into the occurrences a view
 // draws: one per day a repeat lands on, minus the days skipped, with any occurrence moved on its own.
 
-export const EventColor = Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"]).annotate({
+export const EventColor = /* @__PURE__ */ Schema.Literals(["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"]).annotate({
 	description: "One of the theme's choice colors",
 })
 export type EventColor = typeof EventColor.Type
@@ -29,11 +29,11 @@ export const eventColors: ReadonlyArray<EventColor> = EventColor.literals
 export const Weekday = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 6 })).annotate({ description: "0 is Sunday, 6 is Saturday" })
 export type Weekday = typeof Weekday.Type
 
-export const Frequency = Schema.Literals(["daily", "weekly", "monthly"])
+export const Frequency = /* @__PURE__ */ Schema.Literals(["daily", "weekly", "monthly"])
 export type Frequency = typeof Frequency.Type
 
 /** How an event repeats: a subset of RFC 5545 rules, the ones people pick from a menu. */
-export const Recurrence = Schema.Struct({
+export const Recurrence = /* @__PURE__ */ Schema.Struct({
 	freq: Frequency,
 	/** every `interval` days, weeks or months; 1 by default */
 	interval: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
@@ -46,10 +46,10 @@ export const Recurrence = Schema.Struct({
 }).annotate({ description: "Daily, weekly on some weekdays, or monthly on the start's day of the month" })
 export type Recurrence = typeof Recurrence.Type
 
-export const GuestResponse = Schema.Literals(["accepted", "declined", "tentative", "pending"])
+export const GuestResponse = /* @__PURE__ */ Schema.Literals(["accepted", "declined", "tentative", "pending"])
 export type GuestResponse = typeof GuestResponse.Type
 
-export const Guest = Schema.Struct({
+export const Guest = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	email: Schema.optional(Schema.String),
@@ -60,10 +60,10 @@ export const Guest = Schema.Struct({
 export type Guest = typeof Guest.Type
 
 /** One occurrence of a repeating event moved on its own, by the day it would have fallen on. */
-export const MovedOccurrence = Schema.Struct({ date: IsoDate, start: Schema.String, end: Schema.String })
+export const MovedOccurrence = /* @__PURE__ */ Schema.Struct({ date: IsoDate, start: Schema.String, end: Schema.String })
 export type MovedOccurrence = typeof MovedOccurrence.Type
 
-export const ScheduleEvent = Schema.Struct({
+export const ScheduleEvent = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** an ISO instant; for an all-day event, its first day */
@@ -94,7 +94,7 @@ export const ScheduleEvent = Schema.Struct({
 export type ScheduleEvent = typeof ScheduleEvent.Type
 
 /** One time an event happens: what a view draws. */
-export const Occurrence = Schema.Struct({
+export const Occurrence = /* @__PURE__ */ Schema.Struct({
 	/** the event's id, or `id:date` for one occurrence of a repeat */
 	id: Schema.String,
 	event: Schema.String,
@@ -394,7 +394,7 @@ export const findOccurrence = (events: ReadonlyArray<ScheduleEvent>, id: string)
 // ── One, following or all ───────────────────────────────────────────────────────────────────────────
 
 /** Which occurrences of a repeating event a change applies to, as calendars ask. */
-export const SeriesScope = Schema.Literals(["this", "following", "all"])
+export const SeriesScope = /* @__PURE__ */ Schema.Literals(["this", "following", "all"])
 export type SeriesScope = typeof SeriesScope.Type
 
 export const seriesScopeLabels: Readonly<Record<SeriesScope, string>> = {

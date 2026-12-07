@@ -46,7 +46,7 @@ import { Toaster } from "../Toast.ts"
 // than `run` does.
 
 /** The root's messages: the route changed, the browser went offline or came back. */
-export const AppMessage = UiSchema.TaggedEnum({
+export const AppMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedRoute: { route: Schema.Unknown },
 	ChangedConnection: { status: ConnectionStatus },
 })

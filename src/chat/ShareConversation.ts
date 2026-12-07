@@ -25,7 +25,7 @@ const { t } = labels(shareConversationLabels)
 //   ShareConversation(h, { props: { open: model.sharing, title: chat.title, messages: chat.messages.length, link: chat.link, now },
 //     onEmit: { RequestedClose: () => Msg.ClosedShare(), RequestedLink: ({ showName }) => Msg.CreatedLink({ showName }), ... } })
 
-export const ShareConversationEvents = UiSchema.TaggedEnum({
+export const ShareConversationEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedClose: {},
 	/** make a link to the chat as it is now */
 	RequestedLink: { showName: Schema.Boolean },
@@ -35,7 +35,7 @@ export const ShareConversationEvents = UiSchema.TaggedEnum({
 	RequestedDelete: {},
 })
 
-const ShareConversationMessage = UiSchema.TaggedEnum({
+const ShareConversationMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedClose: {},
 	ToggledShowName: { checked: Schema.Boolean },
 	ClickedCreate: {},
@@ -92,7 +92,7 @@ const styles = stylex.create({
 	busy: { color: color.muted, fontSize: font.sm },
 })
 
-export const ShareConversation = Html.component({
+export const ShareConversation = /* @__PURE__ */ Html.component({
 	name: "ShareConversation",
 	props: Schema.Struct({
 		open: Schema.Boolean,

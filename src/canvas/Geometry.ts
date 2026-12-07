@@ -3,10 +3,10 @@ import { Schema } from "effect"
 // Plain geometry for an infinite canvas: points and axis-aligned boxes in world units, and the few
 // operations every tool needs. Everything here is pure, so `update` and tests can use it freely.
 
-export const Point = Schema.Struct({ x: Schema.Number, y: Schema.Number })
+export const Point = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number })
 export type Point = typeof Point.Type
 
-export const Box = Schema.Struct({ x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number })
+export const Box = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number })
 export type Box = typeof Box.Type
 
 export const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h })

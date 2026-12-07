@@ -22,7 +22,7 @@ const { t } = labels(scatterLabels)
 //
 //   ScatterChart(h, { props: { label: "Accounts", x: { label: "Seats" }, y: { label: "ARR", format }, series }, onEmit: { … } })
 
-export const ScatterPoint = Schema.Struct({
+export const ScatterPoint = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what the dot is: "Northwind", "/pricing" */
 	label: Schema.String,
@@ -33,7 +33,7 @@ export const ScatterPoint = Schema.Struct({
 })
 export type ScatterPoint = typeof ScatterPoint.Type
 
-export const ScatterSeries = Schema.Struct({
+export const ScatterSeries = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	points: Schema.Array(ScatterPoint),
@@ -41,7 +41,7 @@ export const ScatterSeries = Schema.Struct({
 })
 export type ScatterSeries = typeof ScatterSeries.Type
 
-export const ScatterAxis = Schema.Struct({
+export const ScatterAxis = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	format: Schema.optional(ChartFormat),
 	/** start the axis at zero; on by default for y, off for x */
@@ -49,7 +49,7 @@ export const ScatterAxis = Schema.Struct({
 })
 export type ScatterAxis = typeof ScatterAxis.Type
 
-export const ScatterProps = Schema.Struct({
+export const ScatterProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	series: Schema.Array(ScatterSeries),
 	x: ScatterAxis,
@@ -67,7 +67,7 @@ export const ScatterProps = Schema.Struct({
 })
 export type ScatterProps = typeof ScatterProps.Type
 
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Resized: { width: Schema.Number },
 	Hovered: { key: Schema.String },
 	Left: {},
@@ -79,7 +79,7 @@ const Message = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export const ScatterEvents = UiSchema.TaggedEnum({
+export const ScatterEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the dot being read, by pointer or keys; null when none */
 	Highlighted: { series: Schema.NullOr(Schema.String), point: Schema.NullOr(Schema.String) },
 	Selected: { series: Schema.String, point: Schema.String },
@@ -125,7 +125,7 @@ export const scatterOrder = (series: ReadonlyArray<ScatterSeries>, hidden: Reado
 export const radiusFor = (size: number | undefined, max: number) =>
 	size === undefined || !(max > 0) ? 5 : round(4 + 16 * Math.sqrt(Math.max(0, size) / max))
 
-export const ScatterChart = Html.component({
+export const ScatterChart = /* @__PURE__ */ Html.component({
 	name: "ScatterChart",
 	props: ScatterProps,
 	model: Schema.Struct({ width: Schema.Number, active: Schema.NullOr(Schema.String), keyboard: Schema.Boolean, hidden: Schema.Array(Schema.String), table: Schema.Boolean }),

@@ -9,7 +9,7 @@ import { themeSource } from "./theme/key.ts"
 // swipe started, moved and ended; the core slides the row away and asks the app once it has.
 // The browser's view is SwipeList.ts, the phone's native/SwipeList.ts.
 
-export const SwipeAction = Schema.Struct({
+export const SwipeAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	tone: Schema.Literals(["danger", "warning", "success", "info", "neutral"]),
@@ -18,7 +18,7 @@ export const SwipeAction = Schema.Struct({
 })
 export type SwipeAction = typeof SwipeAction.Type
 
-export const SwipeItem = Schema.Struct({
+export const SwipeItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.optional(Schema.String),
@@ -33,7 +33,7 @@ export const SwipeItem = Schema.Struct({
 })
 export type SwipeItem = typeof SwipeItem.Type
 
-export const SwipeListProps = Schema.Struct({
+export const SwipeListProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	items: Schema.Array(SwipeItem),
 	/** what a swipe to the left does */
@@ -45,12 +45,12 @@ export const SwipeListProps = Schema.Struct({
 })
 export type SwipeListProps = typeof SwipeListProps.Type
 
-export const SwipeListEvents = UiSchema.TaggedEnum({ Acted: { id: Schema.String, action: Schema.String } })
+export const SwipeListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ Acted: { id: Schema.String, action: Schema.String } })
 
-const Side = Schema.Literals(["left", "right"])
+const Side = /* @__PURE__ */ Schema.Literals(["left", "right"])
 export type SwipeSide = typeof Side.Type
 
-export const SwipeListMessage = UiSchema.TaggedEnum({
+export const SwipeListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a finger took the row */
 	Started: { id: Schema.String },
 	/** it moved this far from where it started, in points; a host that moves the row itself needn't say */
@@ -67,9 +67,9 @@ export const SwipeListMessage = UiSchema.TaggedEnum({
 export type SwipeListMessage = typeof SwipeListMessage.Type
 
 // the slide out takes motion.slow (250ms); the action lands once it has
-const WaitExit = Command.make("SwipeList.WaitExit", { args: { id: Schema.String } }, ({ id }) => Effect.sleep(260).pipe(Effect.as(SwipeListMessage.Exited({ id }))))
+const WaitExit = /* @__PURE__ */ Command.make("SwipeList.WaitExit", { args: { id: Schema.String } }, ({ id }) => Effect.sleep(260).pipe(Effect.as(SwipeListMessage.Exited({ id }))))
 
-export const SwipeListModel = Schema.Struct({
+export const SwipeListModel = /* @__PURE__ */ Schema.Struct({
 	dragging: Schema.NullOr(Schema.String),
 	/** how far the held row has moved */
 	dx: Schema.Number,
@@ -86,7 +86,7 @@ export const SWIPE_DISTANCE = 96
 /** The action a swipe to `side` does. */
 export const actionOn = (props: SwipeListProps, side: SwipeSide) => (side === "left" ? props.left : props.right)
 
-const SwipeListDefinition = Component.define({
+const SwipeListDefinition = /* @__PURE__ */ Component.define({
 	name: "SwipeList",
 	props: SwipeListProps,
 	model: SwipeListModel,

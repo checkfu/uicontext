@@ -14,7 +14,7 @@ import { localeSource } from "../../Locale.ts"
 // that does it. A step can be ticked by hand (some happen elsewhere), and the whole list hidden.
 // Beside it, a few ways to get help. The app owns what's done: the list asks and reads props.
 
-export const ChecklistStep = Schema.Struct({
+export const ChecklistStep = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.String,
@@ -25,7 +25,7 @@ export const ChecklistStep = Schema.Struct({
 })
 export type ChecklistStep = typeof ChecklistStep.Type
 
-export const HelpLink = Schema.Struct({
+export const HelpLink = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	description: Schema.String,
@@ -34,7 +34,7 @@ export const HelpLink = Schema.Struct({
 })
 export type HelpLink = typeof HelpLink.Type
 
-export const WelcomeChecklistProps = Schema.Struct({
+export const WelcomeChecklistProps = /* @__PURE__ */ Schema.Struct({
 	/** the person's first name */
 	name: Schema.String,
 	workspace: Schema.String,
@@ -43,14 +43,14 @@ export const WelcomeChecklistProps = Schema.Struct({
 })
 export type WelcomeChecklistProps = typeof WelcomeChecklistProps.Type
 
-export const WelcomeChecklistMessage = UiSchema.TaggedEnum({
+export const WelcomeChecklistMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedStep: { id: Schema.String },
 	ClickedAction: { id: Schema.String },
 	ClickedTick: { id: Schema.String, done: Schema.Boolean },
 	ClickedHide: {},
 })
 
-export const WelcomeChecklistEvents = UiSchema.TaggedEnum({
+export const WelcomeChecklistEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** start a step: its action has no link, so the app opens it */
 	RequestedStep: { id: Schema.String },
 	/** mark a step done or not done by hand */
@@ -206,7 +206,7 @@ export const firstOpen = (steps: ReadonlyArray<ChecklistStep>) => steps.find((s)
 
 const helpIcons: Record<HelpLink["icon"], IconPaths> = { file: fileIcon, compass: compassIcon, chat: chatIcon, folder: folderIcon }
 
-export const WelcomeChecklist = Html.component({
+export const WelcomeChecklist = /* @__PURE__ */ Html.component({
 	name: "WelcomeChecklist",
 	props: WelcomeChecklistProps,
 	/** the step the person opened; null follows the first not done */

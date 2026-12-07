@@ -22,7 +22,7 @@ const { t, tParts } = labels(dropzoneLabels)
 // image we can show. Use PNG, JPG or SVG."), and go to the app in `Refused`. The zone never uploads:
 // the app does, and shows the progress in an Upload Queue or a File Field.
 
-const DropzoneMessage = UiSchema.TaggedEnum({
+const DropzoneMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** files were chosen in the picker, dropped or pasted */
 	ReceivedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	/** a drag carrying files moved onto the page, onto the zone, or away */
@@ -32,14 +32,14 @@ const DropzoneMessage = UiSchema.TaggedEnum({
 })
 type DropzoneMessage = typeof DropzoneMessage.Type
 
-export const DropzoneEvents = UiSchema.TaggedEnum({
+export const DropzoneEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** files that passed the rules, in the order given: upload them, or keep them for a form */
 	RequestedPick: { files: Schema.Array(Schema.instanceOf(File)) },
 	/** files the rules turned away; the zone shows these itself */
 	Refused: { refused: Schema.Array(UploadRefusal) },
 })
 
-const DropzoneModel = Schema.Struct({
+const DropzoneModel = /* @__PURE__ */ Schema.Struct({
 	/** where a drag carrying files is: nowhere, over the page, or over the zone */
 	over: Schema.Literals(["none", "page", "zone"]),
 	refused: Schema.Array(UploadRefusal),
@@ -47,7 +47,7 @@ const DropzoneModel = Schema.Struct({
 })
 type DropzoneModel = typeof DropzoneModel.Type
 
-export const DropzoneProps = Schema.Struct({
+export const DropzoneProps = /* @__PURE__ */ Schema.Struct({
 	/** what the files are for, as a name for the zone: "Upload receipts" */
 	label: Schema.String,
 	/** the line in the zone; "Drop files here or choose them" by default */
@@ -211,7 +211,7 @@ const picked = ($: { readonly model: DropzoneModel; readonly props: DropzoneProp
 const fromReceived = (received: Received): DropzoneMessage =>
 	received._tag === "Over" ? DropzoneMessage.MovedDrag({ where: received.where }) : DropzoneMessage.ReceivedFiles({ files: received.files })
 
-export const Dropzone = Html.component({
+export const Dropzone = /* @__PURE__ */ Html.component({
 	name: "Dropzone",
 	props: DropzoneProps,
 	model: DropzoneModel,

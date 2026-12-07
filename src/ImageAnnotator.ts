@@ -22,7 +22,7 @@ const { t } = labels(imageAnnotatorLabels)
 //
 // Places are fractions of the picture's width and height (0 to 1), so they hold at any size.
 
-export const ImageNote = Schema.Struct({
+export const ImageNote = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** across, 0 at the picture's left edge to 1 at its right */
 	x: Schema.Number,
@@ -36,7 +36,7 @@ export const ImageNote = Schema.Struct({
 })
 export type ImageNote = typeof ImageNote.Type
 
-export const ImageAnnotatorProps = Schema.Struct({
+export const ImageAnnotatorProps = /* @__PURE__ */ Schema.Struct({
 	/** What the picture is: "Checkout screen, v3". */
 	label: Schema.String,
 	src: Schema.String,
@@ -49,16 +49,16 @@ export const ImageAnnotatorProps = Schema.Struct({
 })
 export type ImageAnnotatorProps = typeof ImageAnnotatorProps.Type
 
-export const ImageAnnotatorEvents = UiSchema.TaggedEnum({
+export const ImageAnnotatorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A note was written: where it goes and what it says. */
 	RequestedAdd: { x: Schema.Number, y: Schema.Number, text: Schema.String },
 	/** Resolve or Reopen was pressed on a note. */
 	RequestedResolve: { id: Schema.String, resolved: Schema.Boolean },
 })
 
-const Draft = Schema.Struct({ x: Schema.Number, y: Schema.Number, text: Schema.String, placing: Schema.Boolean })
+const Draft = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number, text: Schema.String, placing: Schema.Boolean })
 
-const ImageAnnotatorMessage = UiSchema.TaggedEnum({
+const ImageAnnotatorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedPicture: { x: Schema.Number, y: Schema.Number },
 	ClickedAddNote: {},
 	MovedDraft: { key: Schema.String },
@@ -72,7 +72,7 @@ const ImageAnnotatorMessage = UiSchema.TaggedEnum({
 })
 
 /** A click on the picture, as fractions of its size. */
-const HearPictureClicks = Mount.makeStream("ImageAnnotator.HearPictureClicks", {}, (node: HTMLElement) =>
+const HearPictureClicks = /* @__PURE__ */ Mount.makeStream("ImageAnnotator.HearPictureClicks", {}, (node: HTMLElement) =>
 	Stream.callback<{ readonly x: number; readonly y: number }>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -93,8 +93,8 @@ const HearPictureClicks = Mount.makeStream("ImageAnnotator.HearPictureClicks", {
 const clamp = (n: number) => Math.min(0.98, Math.max(0.02, n))
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`
 
-const DraftText = Html.ref("ImageAnnotator.draftText", "textarea")
-const DraftPin = Html.ref("ImageAnnotator.draftPin", "button")
+const DraftText = /* @__PURE__ */ Html.ref("ImageAnnotator.draftText", "textarea")
+const DraftPin = /* @__PURE__ */ Html.ref("ImageAnnotator.draftPin", "button")
 const silent = () => Component.noop
 
 const pinIn = stylex.keyframes({ from: { transform: `translate(-50%, -100%) rotate(-45deg) scale(${motion.pop})`, opacity: 0 } })
@@ -285,7 +285,7 @@ const styles = stylex.create({
 })
 
 /** A picture with numbered notes pinned to it, listed beside it. */
-export const ImageAnnotator = Html.component({
+export const ImageAnnotator = /* @__PURE__ */ Html.component({
 	name: "ImageAnnotator",
 	props: ImageAnnotatorProps,
 	model: Schema.Struct({ draft: Schema.NullOr(Draft), chosen: Schema.NullOr(Schema.String), showResolved: Schema.Boolean }),

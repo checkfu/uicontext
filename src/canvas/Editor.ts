@@ -11,7 +11,7 @@ import { type CanvasChange, CanvasCommand, create, descendantsOf, indexScene, ru
 //     onEmit: (event) => Msg.RequestedCanvas({ event }) })
 //   RequestedCanvas: ($, { event }) => $.evolve({ canvas: (c) => answerCanvas(c, event, nonce) })
 
-export const CanvasState = Schema.Struct({
+export const CanvasState = /* @__PURE__ */ Schema.Struct({
 	shapes: Schema.Array(Shape),
 	selection: Schema.Array(Schema.String),
 	history: SceneHistory,
@@ -36,7 +36,7 @@ export const commandCanvas = (state: CanvasState, command: CanvasCommand, prefix
 }
 
 /** What Mod+C kept: the copied shapes with their layers, and how many times they've been pasted. */
-export const CanvasClipboard = Schema.Struct({ shapes: Schema.Array(Shape), pastes: Schema.Number })
+export const CanvasClipboard = /* @__PURE__ */ Schema.Struct({ shapes: Schema.Array(Shape), pastes: Schema.Number })
 export type CanvasClipboard = typeof CanvasClipboard.Type
 
 /** Copies the topmost of `ids` with everything inside them, in paint order. */

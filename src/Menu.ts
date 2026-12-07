@@ -325,7 +325,7 @@ export const ariaShortcut = (keys: string) =>
  * A menu button. Its component name differs from the kit's `Menu` it draws, so the two never read
  * each other as a parent menu.
  */
-export const Menu = Html.component(MenuLogic).make({
+export const Menu = /* @__PURE__ */ Html.component(MenuLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const events = {

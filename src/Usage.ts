@@ -28,7 +28,7 @@ const { t } = labels(usageLabels)
 /** Where usage stands against its limit. */
 export type UsageLevel = "unlimited" | "under" | "near" | "at" | "over"
 
-export const UsageNumbers = Schema.Struct({
+export const UsageNumbers = /* @__PURE__ */ Schema.Struct({
 	used: Schema.Number,
 	/** null: no limit */
 	limit: Schema.NullOr(Schema.Number),
@@ -189,7 +189,7 @@ export const UsageMeter = <M>(h: Html.H<M>, options: UsageMeterOptions) => {
 // UsageLimit: the meter, and a limit editor
 // ---------------------------------------------------------------------------
 
-export const UsageLimitProps = Schema.Struct({
+export const UsageLimitProps = /* @__PURE__ */ Schema.Struct({
 	/** this editor's id for agents, unique on the page: "spend-limit-workspace" */
 	agentId: Schema.optional(Schema.String),
 	/** what is counted: "Tasks", "Monthly spend" */
@@ -236,14 +236,14 @@ const canEdit = (props: UsageLimitProps) => allows(props.can, "edit")
 const canClear = (props: UsageLimitProps) => canEdit(props) && allows(props.can, "clear")
 const isPending = (props: UsageLimitProps) => pendingOf(props.outcome) !== null
 
-export const UsageLimitModel = Schema.Struct({
+export const UsageLimitModel = /* @__PURE__ */ Schema.Struct({
 	editing: Schema.Boolean,
 	draft: Schema.String,
 	error: Schema.NullOr(Schema.String),
 })
 export type UsageLimitModel = typeof UsageLimitModel.Type
 
-export const UsageLimitMessage = UiSchema.TaggedEnum({
+export const UsageLimitMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedEdit: {},
 	ClickedCancel: {},
 	UpdatedDraft: { value: Schema.String },
@@ -252,7 +252,7 @@ export const UsageLimitMessage = UiSchema.TaggedEnum({
 	ClickedRequestMore: {},
 })
 
-export const UsageLimitEvents = UiSchema.TaggedEnum({
+export const UsageLimitEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** set this new limit */
 	RequestedLimit: { limit: Schema.Number },
 	/** remove the limit */
@@ -339,7 +339,7 @@ const UsageLimitAgent = Agent.contract({
 })
 
 /** Usage against a limit, with the editor for people who can change it and "request more" for those who can't. */
-export const UsageLimit = Html.component({
+export const UsageLimit = /* @__PURE__ */ Html.component({
 	name: "UsageLimit",
 	props: UsageLimitProps,
 	model: UsageLimitModel,

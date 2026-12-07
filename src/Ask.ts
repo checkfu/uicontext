@@ -27,7 +27,7 @@ const { t } = labels(askLabels)
 //     input: { kind: "number", min: 100, max: 5000, unit: "USD" }, can: ["answer"], outcome },
 //     onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredBudget({ value, request }) } })
 
-export const AskOption = Schema.Struct({
+export const AskOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** a second line: what picking it means */
@@ -36,7 +36,7 @@ export const AskOption = Schema.Struct({
 export type AskOption = typeof AskOption.Type
 
 /** What a typed answer must be. The card checks it before sending and says what's wrong. */
-export const AskInput = Schema.Struct({
+export const AskInput = /* @__PURE__ */ Schema.Struct({
 	/** "long" is a multi-line text box; ⌘↵ (Ctrl+↵) sends it */
 	kind: Schema.optional(Schema.Literals(["text", "long", "number", "email", "url", "date"])),
 	placeholder: Schema.optional(Schema.String),
@@ -53,7 +53,7 @@ export const AskInput = Schema.Struct({
 })
 export type AskInput = typeof AskInput.Type
 
-export const AskProps = Schema.Struct({
+export const AskProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the question, for agents and for the answer */
 	id: Schema.String,
 	/** what the agent needs to know, as a question */
@@ -85,7 +85,7 @@ export const AskProps = Schema.Struct({
 })
 export type AskProps = typeof AskProps.Type
 
-const AskModel = Schema.Struct({
+const AskModel = /* @__PURE__ */ Schema.Struct({
 	text: Schema.String,
 	/** the options picked so far, when `multiple` */
 	picked: Schema.Array(Schema.String),
@@ -98,7 +98,7 @@ const AskModel = Schema.Struct({
 })
 type AskModel = typeof AskModel.Type
 
-export const AskMessage = UiSchema.TaggedEnum({
+export const AskMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedText: { text: Schema.String },
 	PickedOption: { value: Schema.String },
 	ToggledOption: { value: Schema.String, on: Schema.Boolean },
@@ -108,7 +108,7 @@ export const AskMessage = UiSchema.TaggedEnum({
 	SubmittedPicked: {},
 })
 
-export const AskEvents = UiSchema.TaggedEnum({
+export const AskEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/**
 	 * The person answered: an option's value, the picked values joined by ", " (with `values`), or
 	 * what they typed. Settle `request` through `outcome`.
@@ -116,8 +116,8 @@ export const AskEvents = UiSchema.TaggedEnum({
 	RequestedAnswer: { value: Schema.String, values: Schema.optional(Schema.Array(Schema.String)), request: Schema.String },
 })
 
-const Field = Html.ref("Ask.field", "input")
-const LongField = Html.ref("Ask.long", "textarea")
+const Field = /* @__PURE__ */ Html.ref("Ask.field", "input")
+const LongField = /* @__PURE__ */ Html.ref("Ask.long", "textarea")
 const silent = () => Component.noop
 
 const kindOf = (props: AskProps) => props.input?.kind ?? "text"
@@ -322,7 +322,7 @@ const styles = stylex.create({
 
 const labelOf = (props: AskProps, value: string) => props.options?.find((o) => o.value === value)?.label ?? value
 
-export const Ask = Html.component({
+export const Ask = /* @__PURE__ */ Html.component({
 	name: "Ask",
 	props: AskProps,
 	model: AskModel,

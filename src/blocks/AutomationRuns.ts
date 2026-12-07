@@ -13,7 +13,7 @@ import { localeSource } from "../Locale.ts"
 const Filters = [
 	["", "All runs"], ["failed", "Failed"], ["running", "Running"], ["succeeded", "Succeeded"],
 ] as const
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Filtered: { status: Schema.String },
 	Opened: { id: Schema.String },
 	Replayed: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
@@ -34,7 +34,7 @@ const styles = stylex.create({
 })
 
 /** A run history and inspector. Handle replay, stop, and delete requests in the app and pass updated runs back as props. */
-export const AutomationRuns = Html.component({
+export const AutomationRuns = /* @__PURE__ */ Html.component({
 	name: "AutomationRuns",
 	props: Schema.Struct({
 		workspace: Schema.String,

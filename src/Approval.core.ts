@@ -13,7 +13,7 @@ import { themeSource } from "./theme/key.ts"
 
 export { ApprovalChoice, ApprovalField, ApprovalState, dismissChoice, primaryChoice }
 
-export const ApprovalProps = Schema.Struct({
+export const ApprovalProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the request, for agents and for the outcome */
 	id: Schema.String,
 	/** what will happen, as a sentence: "Send this email to finance@example.com" */
@@ -52,16 +52,16 @@ export const ApprovalProps = Schema.Struct({
 export type ApprovalProps = typeof ApprovalProps.Type
 
 /** the choice last sent, to mark while it travels */
-export const ApprovalModel = Schema.Struct({ chosen: Schema.NullOr(Schema.String) })
+export const ApprovalModel = /* @__PURE__ */ Schema.Struct({ chosen: Schema.NullOr(Schema.String) })
 export type ApprovalModel = typeof ApprovalModel.Type
 
-export const ApprovalMessage = UiSchema.TaggedEnum({
+export const ApprovalMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedChoice: { choice: Schema.String },
 	PressedShortcut: { key: Schema.Literals(["escape", "mod+enter"]) },
 })
 export type ApprovalMessage = typeof ApprovalMessage.Type
 
-export const ApprovalEvents = UiSchema.TaggedEnum({
+export const ApprovalEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked one of `choices`, by its id */
 	RequestedPick: { choice: Schema.String },
 })
@@ -88,7 +88,7 @@ export const answeredLabel = (props: ApprovalProps) => {
 	return choice?.answered ?? choice?.label ?? state.choice
 }
 
-const ApprovalDefinition = Component.define({
+const ApprovalDefinition = /* @__PURE__ */ Component.define({
 	name: "Approval",
 	props: ApprovalProps,
 	model: ApprovalModel,

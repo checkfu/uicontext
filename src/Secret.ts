@@ -30,7 +30,7 @@ const { t } = labels(secretLabels)
 // the person, and remove a secret, which is consequential and confirmed by a person.
 
 /** One input in a secret form. Plain-text inputs (a username, a variable name) go with the secret. */
-export const SecretInput = Schema.Struct({
+export const SecretInput = /* @__PURE__ */ Schema.Struct({
 	/** the form field's name, and its key in `RequestedSave.values` */
 	name: Schema.String,
 	label: Schema.String,
@@ -54,7 +54,7 @@ export const SecretInput = Schema.Struct({
 export type SecretInput = typeof SecretInput.Type
 
 /** What the field knows about the saved value: never the value. */
-export const SavedSecret = Schema.Struct({
+export const SavedSecret = /* @__PURE__ */ Schema.Struct({
 	/** ISO timestamp */
 	at: Schema.String,
 	/** who saved it */
@@ -64,7 +64,7 @@ export const SavedSecret = Schema.Struct({
 })
 export type SavedSecret = typeof SavedSecret.Type
 
-export const SecretValues = Schema.Record(Schema.String, Schema.Redacted(Schema.String))
+export const SecretValues = /* @__PURE__ */ Schema.Record(Schema.String, Schema.Redacted(Schema.String))
 
 const DEFAULT_NOTE = "Saved straight to the vault. Nobody can view it after you save it."
 
@@ -290,10 +290,10 @@ const LockIcon = <M>(h: Html.H<M>, size = 14) =>
 			h.path.attrs({ d: "M5.5 7V5a2.5 2.5 0 0 1 5 0v2" }),
 		)
 
-const FirstInput = Html.ref("Secret.first", "input")
-const FirstArea = Html.ref("Secret.firstArea", "textarea")
-const KeepButton = Html.ref("Secret.keep", "button")
-const ReplaceButton = Html.ref("Secret.replace", "button")
+const FirstInput = /* @__PURE__ */ Html.ref("Secret.first", "input")
+const FirstArea = /* @__PURE__ */ Html.ref("Secret.firstArea", "textarea")
+const KeepButton = /* @__PURE__ */ Html.ref("Secret.keep", "button")
+const ReplaceButton = /* @__PURE__ */ Html.ref("Secret.replace", "button")
 
 // ---------------------------------------------------------------------------
 // The entry form, shared by SecretField and Vault
@@ -444,7 +444,7 @@ const confirmRemove = <M>(
 // SecretField
 // ---------------------------------------------------------------------------
 
-export const SecretFieldProps = Schema.Struct({
+export const SecretFieldProps = /* @__PURE__ */ Schema.Struct({
 	/** The field's unique ID for agents, such as "secret-service-key". */
 	agentId: Schema.optional(Schema.String),
 	/** The secret's display name, such as "Service API key". */
@@ -491,7 +491,7 @@ export const SecretFieldProps = Schema.Struct({
 })
 export type SecretFieldProps = typeof SecretFieldProps.Type
 
-export const SecretFieldModel = Schema.Struct({
+export const SecretFieldModel = /* @__PURE__ */ Schema.Struct({
 	mode: Schema.Literals(["view", "replacing", "removing"]),
 	reveal: Schema.Boolean,
 	problem: Schema.NullOr(Schema.String),
@@ -499,7 +499,7 @@ export const SecretFieldModel = Schema.Struct({
 })
 export type SecretFieldModel = typeof SecretFieldModel.Type
 
-export const SecretFieldMessage = UiSchema.TaggedEnum({
+export const SecretFieldMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedReplace: {},
 	ClickedCancel: {},
 	ToggledReveal: {},
@@ -510,7 +510,7 @@ export const SecretFieldMessage = UiSchema.TaggedEnum({
 	CompletedFocus: {},
 })
 
-export const SecretFieldEvents = UiSchema.TaggedEnum({
+export const SecretFieldEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the values typed, by input name; the app sends them to its vault and drops them */
 	RequestedSave: { values: SecretValues },
 	/** remove the saved value, after the person confirmed */
@@ -598,7 +598,7 @@ const SecretFieldAgent = Agent.contract({
 })
 
 /** One write-only credential: an entry form while empty or replacing, and its saved date once saved. */
-export const SecretField = Html.component({
+export const SecretField = /* @__PURE__ */ Html.component({
 	name: "SecretField",
 	props: SecretFieldProps,
 	model: SecretFieldModel,
@@ -739,7 +739,7 @@ export const SecretField = Html.component({
 // Vault
 // ---------------------------------------------------------------------------
 
-export const VaultItem = Schema.Struct({
+export const VaultItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "GITHUB_TOKEN", "Work email login" */
 	name: Schema.String,
@@ -774,7 +774,7 @@ export const VaultItem = Schema.Struct({
 })
 export type VaultItem = typeof VaultItem.Type
 
-export const VaultProps = Schema.Struct({
+export const VaultProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents know this vault by; `vault:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** "Secrets", "Vault", "Environment variables" */
@@ -796,7 +796,7 @@ export const VaultProps = Schema.Struct({
 })
 export type VaultProps = typeof VaultProps.Type
 
-export const VaultModel = Schema.Struct({
+export const VaultModel = /* @__PURE__ */ Schema.Struct({
 	replacing: Schema.NullOr(Schema.String),
 	removing: Schema.NullOr(Schema.String),
 	rotating: Schema.NullOr(Schema.String),
@@ -806,7 +806,7 @@ export const VaultModel = Schema.Struct({
 })
 export type VaultModel = typeof VaultModel.Type
 
-export const VaultMessage = UiSchema.TaggedEnum({
+export const VaultMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAdd: {},
 	ClickedReplace: { id: Schema.String },
 	ClickedCancel: {},
@@ -820,7 +820,7 @@ export const VaultMessage = UiSchema.TaggedEnum({
 	CompletedFocus: {},
 })
 
-export const VaultEvents = UiSchema.TaggedEnum({
+export const VaultEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the add button was pressed: open the app's form for a new secret */
 	RequestedAdd: {},
 	/** a secret's new value, typed by input name; the app sends it to its vault and drops it */
@@ -906,10 +906,10 @@ const VaultAgent = Agent.contract({
 })
 
 /** Saved secrets by name, with what uses them. Values are write-only: Replace opens an entry, never the old value. */
-const RotateButton = Html.ref("Vault.rotate", "button")
-const RemoveItemButton = Html.ref("Vault.remove", "button")
+const RotateButton = /* @__PURE__ */ Html.ref("Vault.rotate", "button")
+const RemoveItemButton = /* @__PURE__ */ Html.ref("Vault.remove", "button")
 
-export const Vault = Html.component({
+export const Vault = /* @__PURE__ */ Html.component({
 	name: "Vault",
 	props: VaultProps,
 	model: VaultModel,
@@ -1111,7 +1111,7 @@ export const Vault = Html.component({
 // ShownOnce
 // ---------------------------------------------------------------------------
 
-export const ShownOnceProps = Schema.Struct({
+export const ShownOnceProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents know this by; `shown-once:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** "Personal access token", "Connection token" */
@@ -1125,9 +1125,9 @@ export const ShownOnceProps = Schema.Struct({
 })
 export type ShownOnceProps = typeof ShownOnceProps.Type
 
-export const ShownOnceModel = Schema.Struct({ copied: Schema.NullOr(Schema.Boolean) })
+export const ShownOnceModel = /* @__PURE__ */ Schema.Struct({ copied: Schema.NullOr(Schema.Boolean) })
 
-export const ShownOnceMessage = UiSchema.TaggedEnum({
+export const ShownOnceMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedCopy: {},
 	CompletedCopy: { ok: Schema.Boolean },
 	FocusedValue: {},
@@ -1135,13 +1135,13 @@ export const ShownOnceMessage = UiSchema.TaggedEnum({
 	CompletedSelect: {},
 })
 
-export const ShownOnceEvents = UiSchema.TaggedEnum({
+export const ShownOnceEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person pressed Done: close it, and the value is gone */
 	RequestedDone: {},
 })
 
 /** Writes the token to the clipboard. The value travels redacted, so logs show "<redacted>". */
-export const CopySecret = Command.make("Secret.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
+export const CopySecret = /* @__PURE__ */ Command.make("Secret.copy", { args: { text: Schema.Redacted(Schema.String) } }, ({ text }) =>
 	Effect.tryPromise({
 		try: () => navigator.clipboard.writeText(Redacted.value(text)),
 		catch: () => "clipboard-unavailable" as const,
@@ -1151,7 +1151,7 @@ export const CopySecret = Command.make("Secret.copy", { args: { text: Schema.Red
 	),
 )
 
-const OnceValue = Html.ref("Secret.once", "input")
+const OnceValue = /* @__PURE__ */ Html.ref("Secret.once", "input")
 
 /** Agents learn that a token is on screen for the person, never the token. They can't dismiss it. */
 const ShownOnceAgent = Agent.contract({
@@ -1171,7 +1171,7 @@ const ShownOnceAgent = Agent.contract({
 })
 
 /** A token made just now, shown once, with Copy. It isn't shown again after Done. */
-export const ShownOnce = Html.component({
+export const ShownOnce = /* @__PURE__ */ Html.component({
 	name: "ShownOnce",
 	props: ShownOnceProps,
 	model: ShownOnceModel,

@@ -31,14 +31,14 @@ const VIEWS: ReadonlyArray<readonly [InboxView, string]> = [
 ]
 
 /** The terminal's own: Esc closes the snooze choices without one. */
-export const InboxTuiMessage = UiSchema.TaggedEnum({
+export const InboxTuiMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedEscape: {},
 	/** the list's width in cells, so titles can be cut to fit with "…" */
 	MeasuredList: { width: Schema.Number },
 })
 
 /** Reports the list's width now and each time its layout changes size. */
-const MeasureList = Mount.makeStream("Inbox.MeasureList", {}, (node: BoxRenderable) =>
+const MeasureList = /* @__PURE__ */ Mount.makeStream("Inbox.MeasureList", {}, (node: BoxRenderable) =>
 	Stream.callback<number>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

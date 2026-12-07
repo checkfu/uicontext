@@ -5,7 +5,7 @@ import { Schema } from "effect"
 // StyleX themes and `color-scheme` on an ancestor and never read this; native pieces have no cascade,
 // so the app's theme provider shares it and each piece reads it, as it reads the locale.
 
-export const ThemeValue = Schema.Struct({
+export const ThemeValue = /* @__PURE__ */ Schema.Struct({
 	/** the design language: "default", or a theme such as "midnight" */
 	name: Schema.String,
 	scheme: Schema.Literals(["light", "dark"]),

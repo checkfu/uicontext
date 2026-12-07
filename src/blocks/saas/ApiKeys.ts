@@ -27,7 +27,7 @@ export { ApiAccess, ApiKey } from "../../domain/Saas.ts"
 
 
 
-export const ApiKeysProps = Schema.Struct({
+export const ApiKeysProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	keys: Schema.Array(ApiKey),
@@ -38,7 +38,7 @@ export const ApiKeysProps = Schema.Struct({
 })
 export type ApiKeysProps = typeof ApiKeysProps.Type
 
-export const ApiKeysModel = Schema.Struct({
+export const ApiKeysModel = /* @__PURE__ */ Schema.Struct({
 	creating: Schema.Boolean,
 	name: Schema.String,
 	access: ApiAccess,
@@ -48,7 +48,7 @@ export const ApiKeysModel = Schema.Struct({
 })
 export type ApiKeysModel = typeof ApiKeysModel.Type
 
-export const ApiKeysMessage = UiSchema.TaggedEnum({
+export const ApiKeysMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedCreate: {},
 	ClosedCreate: {},
 	UpdatedName: { name: Schema.String },
@@ -61,7 +61,7 @@ export const ApiKeysMessage = UiSchema.TaggedEnum({
 	ClickedDoneShownOnce: {},
 })
 
-export const ApiKeysEvents = UiSchema.TaggedEnum({
+export const ApiKeysEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedCreate: { name: Schema.String, access: ApiAccess, expires: Schema.String },
 	RequestedRevoke: { id: Schema.String },
 	/** the person copied the new key and closed it: forget it */
@@ -81,7 +81,7 @@ export const expiryOptions = [
 	{ value: "never", label: "Never" },
 ] as const
 
-const NameInput = Html.ref("ApiKeys.name", "input")
+const NameInput = /* @__PURE__ */ Html.ref("ApiKeys.name", "input")
 const silent = () => Component.noop
 
 const styles = stylex.create({
@@ -101,7 +101,7 @@ const styles = stylex.create({
 	form: { display: "grid", gap: space.xl },
 })
 
-export const ApiKeys = Html.component({
+export const ApiKeys = /* @__PURE__ */ Html.component({
 	name: "ApiKeys",
 	props: ApiKeysProps,
 	model: ApiKeysModel,

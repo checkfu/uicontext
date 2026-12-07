@@ -29,7 +29,7 @@ const { t } = labels(csvImportLabels)
 // matching and checking are exported too (`parseCsv`, `guessMapping`, `importRows`), for an import
 // that runs on the server.
 
-export const ImportField = Schema.Struct({
+export const ImportField = /* @__PURE__ */ Schema.Struct({
 	key: Schema.String,
 	label: Schema.String,
 	/** A row without it is skipped. */
@@ -167,7 +167,7 @@ export const skipSummary = (skipped: ImportResult["skipped"]): string => {
 	return [...counts].sort((a, b) => b[1] - a[1]).map(([reason, n]) => `${formatNumber(n)} ${reason.startsWith("no ") ? "with" : "where"} ${reason}`).join(", ")
 }
 
-export const CsvImportProps = Schema.Struct({
+export const CsvImportProps = /* @__PURE__ */ Schema.Struct({
 	/** What a row becomes, singular: "contact". The plural adds an s; give `nouns` otherwise. */
 	noun: Schema.String,
 	nouns: Schema.optional(Schema.String),
@@ -186,12 +186,12 @@ export const CsvImportProps = Schema.Struct({
 })
 export type CsvImportProps = typeof CsvImportProps.Type
 
-export const CsvImportEvents = UiSchema.TaggedEnum({
+export const CsvImportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Import was pressed: the rows that passed, keyed by field, and how many were skipped. */
 	RequestedImport: { rows: Schema.Array(Schema.Record(Schema.String, Schema.String)), skipped: Schema.Number },
 })
 
-const CsvImportMessage = UiSchema.TaggedEnum({
+const CsvImportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	ReadFile: { name: Schema.String, text: Schema.String },
 	FailedRead: { name: Schema.String },
@@ -201,7 +201,7 @@ const CsvImportMessage = UiSchema.TaggedEnum({
 	ClickedSample: {},
 })
 
-const ReadText = Command.make("CsvImport.ReadText", { args: { file: Schema.instanceOf(File) }, mode: "switch" }, ({ file }) =>
+const ReadText = /* @__PURE__ */ Command.make("CsvImport.ReadText", { args: { file: Schema.instanceOf(File) }, mode: "switch" }, ({ file }) =>
 	Effect.tryPromise({ try: () => file.text(), catch: () => "Unreadable" as const }).pipe(
 		Effect.match({
 			onSuccess: (text) => CsvImportMessage.ReadFile({ name: file.name, text }),
@@ -277,7 +277,7 @@ const styles = stylex.create({
 	doneTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
 })
 
-const CsvImportModel = Schema.Struct({
+const CsvImportModel = /* @__PURE__ */ Schema.Struct({
 	stage: Schema.Literals(["pick", "map", "done"]),
 	name: Schema.String,
 	text: Schema.String,
@@ -288,7 +288,7 @@ const CsvImportModel = Schema.Struct({
 })
 
 /** Bring a CSV's rows in: drop a file, match columns to fields, preview, import. */
-export const CsvImport = Html.component({
+export const CsvImport = /* @__PURE__ */ Html.component({
 	name: "CsvImport",
 	props: CsvImportProps,
 	model: CsvImportModel,

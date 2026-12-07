@@ -63,7 +63,7 @@ export const insetFree = stylex.createTheme(safeArea, { top: "0px", right: "0px"
 export const REGIONS = ["rail", "sidebar", "tabs", "main", "panel", "status"] as const
 export type ShellRegion = (typeof REGIONS)[number]
 
-export const ShellShortcut = Schema.Struct({
+export const ShellShortcut = /* @__PURE__ */ Schema.Struct({
 	/** "mod+k", "g i", "?" */
 	keys: Schema.String,
 	/** what the keys do: "Search" */
@@ -71,7 +71,7 @@ export const ShellShortcut = Schema.Struct({
 })
 export type ShellShortcut = typeof ShellShortcut.Type
 
-export const AppShellProps = Schema.Struct({
+export const AppShellProps = /* @__PURE__ */ Schema.Struct({
 	/** the sidebar's accessible name: "Workspace" */
 	label: Schema.optional(Schema.String),
 	/** whether the end panel shows; the app owns it and hears RequestedClosePanel and RequestedTogglePanel */
@@ -119,10 +119,10 @@ export const AppShellProps = Schema.Struct({
 })
 export type AppShellProps = typeof AppShellProps.Type
 
-const Size = Schema.Literals(["narrow", "medium", "wide"])
+const Size = /* @__PURE__ */ Schema.Literals(["narrow", "medium", "wide"])
 type Size = typeof Size.Type
 
-const ShellModel = Schema.Struct({
+const ShellModel = /* @__PURE__ */ Schema.Struct({
 	sidebar: Schema.Number,
 	panel: Schema.Number,
 	collapsed: Schema.Boolean,
@@ -138,12 +138,12 @@ const ShellModel = Schema.Struct({
 })
 type ShellModel = typeof ShellModel.Type
 
-const Shortcut = Schema.Literals(["sidebar", "panel", "help", "next-region", "previous-region"])
+const Shortcut = /* @__PURE__ */ Schema.Literals(["sidebar", "panel", "help", "next-region", "previous-region"])
 
-const Kept = Schema.Struct({ sidebar: Schema.Number, panel: Schema.Number, collapsed: Schema.Boolean })
+const Kept = /* @__PURE__ */ Schema.Struct({ sidebar: Schema.Number, panel: Schema.Number, collapsed: Schema.Boolean })
 type Kept = typeof Kept.Type
 
-const ShellMessage = UiSchema.TaggedEnum({
+const ShellMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** its buttons, ⌘B, ⌘\, or an agent */
 	RequestedToggleSidebar: {},
 	/** one of the two toggle buttons: the one on the rail, or the one in the sidebar's header */
@@ -168,7 +168,7 @@ const ShellMessage = UiSchema.TaggedEnum({
 })
 type ShellMessage = typeof ShellMessage.Type
 
-export const AppShellEvents = UiSchema.TaggedEnum({
+export const AppShellEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the sidebar was collapsed or expanded: save it to start from next time */
 	RequestedToggleSidebar: { collapsed: Schema.Boolean },
 	/** a drag or the arrow keys on its edge finished resizing the sidebar: save the width */
@@ -227,7 +227,7 @@ export const applyKeptLayout = (storageKey: string): void => {
 }
 
 // stores the layout; a browser that refuses storage (private mode, quota) just doesn't remember
-const SaveLayout = Command.make("AppShell.SaveLayout", { args: { key: Schema.String, kept: Kept } }, ({ key, kept }) =>
+const SaveLayout = /* @__PURE__ */ Command.make("AppShell.SaveLayout", { args: { key: Schema.String, kept: Kept } }, ({ key, kept }) =>
 	Effect.sync(() => {
 		try {
 			localStorage.setItem(keyOf(key), JSON.stringify(kept))
@@ -272,7 +272,7 @@ const focusRegion = (root: HTMLElement, back: boolean) => {
  * F6 and Shift+F6, heard on the document and answered at once, so presses in quick succession each
  * move one region: focus moves before the next key arrives.
  */
-const RegionKeys = Mount.makeStream("AppShell.RegionKeys", { args: { embedded: Schema.Boolean } }, (node: HTMLElement, args) =>
+const RegionKeys = /* @__PURE__ */ Mount.makeStream("AppShell.RegionKeys", { args: { embedded: Schema.Boolean } }, (node: HTMLElement, args) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -300,7 +300,7 @@ const RegionKeys = Mount.makeStream("AppShell.RegionKeys", { args: { embedded: S
  * Restores what this browser kept, and reports when the frame turns narrow, medium or wide. The view
  * draws the widths, so a server render has them.
  */
-const Frame = Mount.makeStream(
+const Frame = /* @__PURE__ */ Mount.makeStream(
 	"AppShell.Frame",
 	{ args: { storageKey: Schema.optional(Schema.String) } },
 	(node: HTMLElement, args) => {
@@ -334,7 +334,7 @@ const Frame = Mount.makeStream(
 )
 
 /** Dragging a resizer: the width it asks for, from the frame's edge on that side. */
-const Drag = Mount.makeStream(
+const Drag = /* @__PURE__ */ Mount.makeStream(
 	"AppShell.Drag",
 	{ args: { side: Schema.Literals(["sidebar", "panel"]) } },
 	(node: HTMLElement, args) =>
@@ -382,7 +382,7 @@ const Drag = Mount.makeStream(
 )
 
 /** A click on a link inside the drawer closes it: the person is going somewhere. */
-const CloseOnLink = Mount.makeStream("AppShell.CloseOnLink", {}, (node: HTMLElement) =>
+const CloseOnLink = /* @__PURE__ */ Mount.makeStream("AppShell.CloseOnLink", {}, (node: HTMLElement) =>
 	Stream.callback<null>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -415,7 +415,7 @@ const CloseOnLink = Mount.makeStream("AppShell.CloseOnLink", {}, (node: HTMLElem
  * when someone opened it, not when the page loads with it open. Focus already inside (a composer's
  * `autoFocus`) stays. Over the page on a phone, it closes the sidebar's drawer, which would cover it.
  */
-const FocusPanel = Mount.make("AppShell.FocusPanel", {}, (node: HTMLElement) =>
+const FocusPanel = /* @__PURE__ */ Mount.make("AppShell.FocusPanel", {}, (node: HTMLElement) =>
 	Effect.sync(() => {
 		const beside = getComputedStyle(node).position === "relative"
 		if (!beside) {
@@ -429,7 +429,7 @@ const FocusPanel = Mount.make("AppShell.FocusPanel", {}, (node: HTMLElement) =>
 	}).pipe(Effect.as(Component.noop)))
 
 /** A press on a `HelpButton` anywhere in the frame opens the shortcuts list. */
-const HearHelpButtons = Mount.makeStream("AppShell.HearHelpButtons", {}, (node: HTMLElement) =>
+const HearHelpButtons = /* @__PURE__ */ Mount.makeStream("AppShell.HearHelpButtons", {}, (node: HTMLElement) =>
 	Stream.callback<null>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -479,8 +479,8 @@ const ShellAgent = Agent.contract({
 	},
 })
 
-const RailToggle = Html.ref("AppShell.railToggle", "button")
-const SidebarToggle = Html.ref("AppShell.sidebarToggle", "button")
+const RailToggle = /* @__PURE__ */ Html.ref("AppShell.railToggle", "button")
+const SidebarToggle = /* @__PURE__ */ Html.ref("AppShell.sidebarToggle", "button")
 
 const narrowQuery = `@container shell (max-width: ${NARROW - 1}px)`
 const mediumQuery = `@container shell (min-width: ${NARROW}px) and (max-width: ${MEDIUM - 1}px)`
@@ -900,7 +900,7 @@ const toggledSidebar = ($: { readonly model: ShellModel; readonly props: AppShel
  * The component itself. Apps call `AppShell` below, which types the slots as `h.div.children` does;
  * this is for tests and scenes that name the component.
  */
-export const AppShellComponent = Html.component({
+export const AppShellComponent = /* @__PURE__ */ Html.component({
 	name: "AppShell",
 	props: AppShellProps,
 	model: ShellModel,

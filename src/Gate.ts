@@ -22,14 +22,14 @@ const { t } = labels(gateLabels)
 //     onEmit: { RequestedAction: () => Msg.ClickedUpgrade(), RequestedSecondary: () => undefined },
 //   })
 
-export const GateAction = Schema.Struct({
+export const GateAction = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	/** a page to go to: the step becomes a link */
 	href: Schema.optional(Schema.String),
 })
 export type GateAction = typeof GateAction.Type
 
-export const GateProps = Schema.Struct({
+export const GateProps = /* @__PURE__ */ Schema.Struct({
 	/** this gate's id for agents, unique on the page: "gate-private-teams" */
 	agentId: Schema.optional(Schema.String),
 	/** what is gated, as a noun phrase: "Private teams" */
@@ -55,9 +55,9 @@ export const GateProps = Schema.Struct({
 })
 export type GateProps = typeof GateProps.Type
 
-export const GateMessage = UiSchema.TaggedEnum({ ClickedAction: {}, ClickedSecondary: {} })
+export const GateMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedAction: {}, ClickedSecondary: {} })
 
-export const GateEvents = UiSchema.TaggedEnum({
+export const GateEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the next step was pressed: upgrade, ask an admin, join the waitlist */
 	RequestedAction: {},
 	/** the second step was pressed */
@@ -252,7 +252,7 @@ const GateIcon = <M>(h: Html.H<M>, kind: GateProps["kind"], size: number) =>
 		.children(...iconPaths[kind].map((d) => h.path.key(d).attrs({ d })))
 
 /** A gate: what is locked, what lifts it, and one step toward it. */
-export const Gate = Html.component({
+export const Gate = /* @__PURE__ */ Html.component({
 	name: "Gate",
 	props: GateProps,
 	model: Schema.Null,

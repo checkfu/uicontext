@@ -430,7 +430,7 @@ export interface FileNode {
 	readonly status?: "added" | "modified" | "deleted" | undefined
 	readonly children?: ReadonlyArray<FileNode> | undefined
 }
-export const FileNode: Schema.Codec<FileNode> = Schema.Struct({
+export const FileNode: Schema.Codec<FileNode> = /* @__PURE__ */ Schema.Struct({
 	path: Schema.String,
 	name: Schema.String,
 	kind: Schema.Literals(["file", "dir"]),
@@ -438,7 +438,7 @@ export const FileNode: Schema.Codec<FileNode> = Schema.Struct({
 	children: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<FileNode> => FileNode))),
 })
 
-export const FileTreeProps = Schema.Struct({
+export const FileTreeProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the tree for agents */
 	id: Schema.String,
 	/** the tree's accessible name: "Files" */
@@ -456,15 +456,15 @@ export const FileTreeProps = Schema.Struct({
 })
 export type FileTreeProps = typeof FileTreeProps.Type
 
-const FileTreeModel = Schema.Struct({ open: Schema.Array(Schema.String) })
+const FileTreeModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Array(Schema.String) })
 type FileTreeModel = typeof FileTreeModel.Type
 
-const FileTreeMessage = UiSchema.TaggedEnum({
+const FileTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledFolder: { path: Schema.String, open: Schema.Boolean },
 	ClickedFile: { path: Schema.String },
 })
 
-export const FileTreeEvents = UiSchema.TaggedEnum({
+export const FileTreeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked a file to open */
 	RequestedOpenFile: { path: Schema.String },
 })
@@ -560,7 +560,7 @@ const treeStyles = stylex.create({
 })
 
 /** A workspace's files. Folders are native <details>; a file asks the app to open it. */
-export const FileTree = Html.component({
+export const FileTree = /* @__PURE__ */ Html.component({
 	name: "FileTree",
 	props: FileTreeProps,
 	model: FileTreeModel,
@@ -644,7 +644,7 @@ export const FileTree = Html.component({
 // FileEditor
 // ---------------------------------------------------------------------------
 
-export const FileEditorProps = Schema.Struct({
+export const FileEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the editor in the events it sends */
 	id: Schema.String,
 	/** the file's path, shown as the editor's heading */
@@ -666,7 +666,7 @@ export const FileEditorProps = Schema.Struct({
 })
 export type FileEditorProps = typeof FileEditorProps.Type
 
-const FileEditorModel = Schema.Struct({
+const FileEditorModel = /* @__PURE__ */ Schema.Struct({
 	/** what the person typed; null is untouched */
 	draft: Schema.NullOr(Schema.String),
 	/** the value when they started, to tell when it changed elsewhere */
@@ -677,14 +677,14 @@ const FileEditorModel = Schema.Struct({
 })
 type FileEditorModel = typeof FileEditorModel.Type
 
-const FileEditorMessage = UiSchema.TaggedEnum({
+const FileEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedText: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { caret: Schema.NullOr(Schema.Number) },
 	SubmittedSave: {},
 	ClickedDiscard: {},
 })
 
-export const FileEditorEvents = UiSchema.TaggedEnum({
+export const FileEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person saved their draft */
 	RequestedSave: { id: Schema.String, path: Schema.String, value: Schema.String },
 })
@@ -835,7 +835,7 @@ const editorStyles = stylex.create({
 })
 
 /** One file: edit and save it, or read it with line numbers. Key it by path, so each file keeps its own draft. */
-export const FileEditor = Html.component({
+export const FileEditor = /* @__PURE__ */ Html.component({
 	name: "FileEditor",
 	props: FileEditorProps,
 	model: FileEditorModel,

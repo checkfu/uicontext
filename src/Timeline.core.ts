@@ -7,14 +7,14 @@ import { type Edit, fieldLocked, filterItems, formatDate, readValue, sameValue, 
 // What a timeline is, on any host: its props and events, its days, and which rows it shows with
 // which dates. The browser's view is Timeline.ts, the phone's native/Timeline.ts.
 
-export const TimelineMilestone = Schema.Struct({ id: Schema.String, label: Schema.String, date: Schema.String })
+export const TimelineMilestone = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, date: Schema.String })
 export type TimelineMilestone = typeof TimelineMilestone.Type
 
 /** `from` blocks `to`: `to` should start after `from` ends. Both are item ids. */
-export const TimelineDependency = Schema.Struct({ from: Schema.String, to: Schema.String })
+export const TimelineDependency = /* @__PURE__ */ Schema.Struct({ from: Schema.String, to: Schema.String })
 export type TimelineDependency = typeof TimelineDependency.Type
 
-export const TimelineProps = Schema.Struct({
+export const TimelineProps = /* @__PURE__ */ Schema.Struct({
 	/** the view's accessible name, such as the collection's */
 	label: Schema.String,
 	/** the id agents know this view by; the label by default */
@@ -58,10 +58,10 @@ export const TimelineProps = Schema.Struct({
 })
 export type TimelineProps = typeof TimelineProps.Type
 
-export const TimelineScale = Schema.Literals(["day", "week", "month"])
+export const TimelineScale = /* @__PURE__ */ Schema.Literals(["day", "week", "month"])
 
 /** A drag in progress: which bar, which part of it, where it started and how many days it has moved. */
-export const TimelineDrag = Schema.Struct({
+export const TimelineDrag = /* @__PURE__ */ Schema.Struct({
 	item: Schema.String,
 	mode: Schema.Literals(["move", "start", "end"]),
 	x: Schema.Number,
@@ -70,7 +70,7 @@ export const TimelineDrag = Schema.Struct({
 export type TimelineDrag = typeof TimelineDrag.Type
 
 /** What a timeline asks of its host: date edits (one per changed date), to open a record, or other days. */
-export const TimelineEvents = UiSchema.TaggedEnum({
+export const TimelineEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a bar moved or resized, by drag or key; answer through `outcomes` with the same `request` */
 	RequestedEdit: RecordViewEvents.RequestedEdit,
 	/** open the record's page */

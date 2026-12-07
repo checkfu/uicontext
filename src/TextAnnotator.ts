@@ -24,7 +24,7 @@ const { t } = labels(textAnnotatorLabels)
 //
 // `words` and `addSpan` do the same snapping and replacing on the server.
 
-export const AnnotationLabel = Schema.Struct({
+export const AnnotationLabel = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** Its color, from the label palette; picked in order when left out. */
@@ -32,7 +32,7 @@ export const AnnotationLabel = Schema.Struct({
 })
 export type AnnotationLabel = typeof AnnotationLabel.Type
 
-export const AnnotationSpan = Schema.Struct({
+export const AnnotationSpan = /* @__PURE__ */ Schema.Struct({
 	/** character offsets into the text, end exclusive */
 	start: Schema.Number,
 	end: Schema.Number,
@@ -64,7 +64,7 @@ const trimmed = (word: Word): Word => {
 	return lead + tail >= word.text.length ? word : { start: word.start + lead, end: word.end - tail, text: word.text.slice(lead, word.text.length - tail) }
 }
 
-export const TextAnnotatorProps = Schema.Struct({
+export const TextAnnotatorProps = /* @__PURE__ */ Schema.Struct({
 	/** What the text is: "Ticket 4821". */
 	label: Schema.String,
 	text: Schema.String,
@@ -81,12 +81,12 @@ export const TextAnnotatorProps = Schema.Struct({
 })
 export type TextAnnotatorProps = typeof TextAnnotatorProps.Type
 
-export const TextAnnotatorEvents = UiSchema.TaggedEnum({
+export const TextAnnotatorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A label was added, changed or removed: every span, in text order. */
 	RequestedChange: { value: Schema.Array(AnnotationSpan) },
 })
 
-const TextAnnotatorMessage = UiSchema.TaggedEnum({
+const TextAnnotatorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, shift: Schema.Boolean },
 	SelectedWords: { from: Schema.Number, to: Schema.Number },
 	ClickedLabel: { label: Schema.String },
@@ -96,7 +96,7 @@ const TextAnnotatorMessage = UiSchema.TaggedEnum({
 })
 
 /** A selection made with the mouse or a finger, as the words it touches. */
-const HearSelections = Mount.makeStream("TextAnnotator.HearSelections", {}, (node: HTMLElement) =>
+const HearSelections = /* @__PURE__ */ Mount.makeStream("TextAnnotator.HearSelections", {}, (node: HTMLElement) =>
 	Stream.callback<{ readonly from: number; readonly to: number }>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -249,7 +249,7 @@ const styles = stylex.create({
 })
 
 /** Labels on stretches of text, snapped to words: chosen by mouse, finger or keyboard, counted beside it. */
-export const TextAnnotator = Html.component({
+export const TextAnnotator = /* @__PURE__ */ Html.component({
 	name: "TextAnnotator",
 	props: TextAnnotatorProps,
 	model: Schema.Struct({

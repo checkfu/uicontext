@@ -22,10 +22,10 @@ import { localeSource } from "../../Locale.ts"
 // Below 768px of its own width the links fold into a sheet behind a Menu button: every link, the
 // panels' links under their names, and the two actions at the bottom within a thumb's reach.
 
-export const NavLink = Schema.TaggedStruct("Link", { label: Schema.String, href: Schema.String })
+export const NavLink = /* @__PURE__ */ Schema.TaggedStruct("Link", { label: Schema.String, href: Schema.String })
 
 /** A link inside a panel, with a line that says what's there and an optional icon. */
-export const NavPanelLink = Schema.Struct({
+export const NavPanelLink = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	href: Schema.String,
 	description: Schema.optional(Schema.String),
@@ -34,7 +34,7 @@ export const NavPanelLink = Schema.Struct({
 export type NavPanelLink = typeof NavPanelLink.Type
 
 /** A link on the bar that opens a panel of links, with an optional card at its end. */
-export const NavGroup = Schema.TaggedStruct("Group", {
+export const NavGroup = /* @__PURE__ */ Schema.TaggedStruct("Group", {
 	/** names the panel: what `open` holds */
 	value: Schema.String,
 	label: Schema.String,
@@ -44,10 +44,10 @@ export const NavGroup = Schema.TaggedStruct("Group", {
 })
 export type NavGroup = typeof NavGroup.Type
 
-export const NavItem = Schema.Union([NavLink, NavGroup])
+export const NavItem = /* @__PURE__ */ Schema.Union([NavLink, NavGroup])
 export type NavItem = typeof NavItem.Type
 
-export const SiteNavProps = Schema.Struct({
+export const SiteNavProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	items: Schema.Array(NavItem),
 	/** the quiet link at the end: "Sign in" */
@@ -65,14 +65,14 @@ export const SiteNavProps = Schema.Struct({
 })
 export type SiteNavProps = typeof SiteNavProps.Type
 
-export const SiteNavModel = Schema.Struct({
+export const SiteNavModel = /* @__PURE__ */ Schema.Struct({
 	/** the open panel's value */
 	open: Schema.NullOr(Schema.String),
 	/** the phone menu is open */
 	sheet: Schema.Boolean,
 })
 
-export const SiteNavMessage = UiSchema.TaggedEnum({
+export const SiteNavMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedPanel: { value: Schema.String },
 	ClosedPanel: {},
 	OpenedSheet: {},
@@ -238,7 +238,7 @@ const styles = stylex.create({
 
 const iconOf = (name: string | undefined) => (name !== undefined && isIconName(name) ? name : undefined)
 
-export const SiteNav = Html.component({
+export const SiteNav = /* @__PURE__ */ Html.component({
 	name: "SiteNav",
 	props: SiteNavProps,
 	model: SiteNavModel,

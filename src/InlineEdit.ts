@@ -21,7 +21,7 @@ const { t } = labels(inlineEditLabels)
 // The text is a button named "Edit project name", so Tab reaches it and Enter or Space opens it.
 // The caller owns the value: it shows what `value` says, and a refused save simply doesn't change it.
 
-export const InlineEditProps = Schema.Struct({
+export const InlineEditProps = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	/** what the text is, for the button and the input: "Project name" */
 	label: Schema.String,
@@ -37,12 +37,12 @@ export const InlineEditProps = Schema.Struct({
 })
 export type InlineEditProps = typeof InlineEditProps.Type
 
-export const InlineEditEvents = UiSchema.TaggedEnum({
+export const InlineEditEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the new text, trimmed, when it changed */
 	Committed: { value: Schema.String },
 })
 
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedText: {},
 	UpdatedDraft: { value: Schema.String },
 	PressedKey: { key: Schema.String },
@@ -50,8 +50,8 @@ const Message = UiSchema.TaggedEnum({
 	Noop: {},
 })
 
-const Field = Html.ref("InlineEdit.input", "input")
-const Text = Html.ref("InlineEdit.text", "button")
+const Field = /* @__PURE__ */ Html.ref("InlineEdit.input", "input")
+const Text = /* @__PURE__ */ Html.ref("InlineEdit.text", "button")
 const silent = () => Message.Noop()
 
 const styles = stylex.create({
@@ -99,7 +99,7 @@ const styles = stylex.create({
 	wrap: { display: "block", minInlineSize: 0, paddingInline: space.sm },
 })
 
-export const InlineEdit = Html.component({
+export const InlineEdit = /* @__PURE__ */ Html.component({
 	name: "InlineEdit",
 	props: InlineEditProps,
 	model: Schema.Struct({ editing: Schema.Boolean, draft: Schema.String }),

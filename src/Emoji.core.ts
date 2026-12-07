@@ -12,7 +12,7 @@ export interface EmojiEntry {
 	readonly keywords: ReadonlyArray<string>
 }
 
-export const EmojiCategory = Schema.Literals(["frequent", "people", "nature", "food", "activity", "travel", "objects", "symbols"])
+export const EmojiCategory = /* @__PURE__ */ Schema.Literals(["frequent", "people", "nature", "food", "activity", "travel", "objects", "symbols"])
 export type EmojiCategory = typeof EmojiCategory.Type
 
 export const EMOJI_CATEGORIES: ReadonlyArray<{ readonly id: EmojiCategory; readonly label: string; readonly icon: string }> = [

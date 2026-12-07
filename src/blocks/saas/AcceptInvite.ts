@@ -18,9 +18,9 @@ import { localeSource } from "../../Locale.ts"
 // would add the wrong account. Signed out, it sends you to sign in or make an account first.
 // An expired or used invitation names who can send a new one.
 
-const Person = Schema.Struct({ name: Schema.String, email: Schema.String, id: Schema.String })
+const Person = /* @__PURE__ */ Schema.Struct({ name: Schema.String, email: Schema.String, id: Schema.String })
 
-export const AcceptInviteProps = Schema.Struct({
+export const AcceptInviteProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	workspace: Schema.Struct({ name: Schema.String, letter: Schema.optional(Schema.String), members: Schema.Number }),
 	inviter: Person,
@@ -37,9 +37,9 @@ export const AcceptInviteProps = Schema.Struct({
 })
 export type AcceptInviteProps = typeof AcceptInviteProps.Type
 
-export const AcceptInviteMessage = UiSchema.TaggedEnum({ ClickedAccept: {}, ClickedDecline: {}, ClickedSwitchAccount: {} })
+export const AcceptInviteMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedAccept: {}, ClickedDecline: {}, ClickedSwitchAccount: {} })
 
-export const AcceptInviteEvents = UiSchema.TaggedEnum({
+export const AcceptInviteEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedAccept: {},
 	RequestedDecline: {},
 	/** sign out and sign back in as the invited address */
@@ -69,7 +69,7 @@ const styles = stylex.create({
 	as: { margin: 0, textAlign: "center", fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 })
 
-export const AcceptInvite = Html.component({
+export const AcceptInvite = /* @__PURE__ */ Html.component({
 	name: "AcceptInvite",
 	props: AcceptInviteProps,
 	model: Schema.Null,

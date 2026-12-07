@@ -22,7 +22,7 @@ const { t } = labels(imageCropLabels)
 // the area in the image's own pixels for every move, including the first, centered one once the
 // picture loads. `cropImage` turns a source and an area into a file to upload.
 
-const CropMessage = UiSchema.TaggedEnum({
+const CropMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	LoadedImage: { src: Schema.String, width: Schema.Number, height: Schema.Number },
 	FailedImage: { src: Schema.String },
 	StartedGesture: {},
@@ -36,12 +36,12 @@ const CropMessage = UiSchema.TaggedEnum({
 })
 type CropMessage = typeof CropMessage.Type
 
-export const ImageCropEvents = UiSchema.TaggedEnum({
+export const ImageCropEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the area to keep, in the image's pixels */
 	RequestedCrop: { area: CropArea },
 })
 
-export const ImageCropProps = Schema.Struct({
+export const ImageCropProps = /* @__PURE__ */ Schema.Struct({
 	/** the picture: a URL, or an object URL for a file the person just chose */
 	src: Schema.String,
 	/** what's being cropped, as the control's name: "Profile photo" */
@@ -59,7 +59,7 @@ export const ImageCropProps = Schema.Struct({
 })
 export type ImageCropProps = typeof ImageCropProps.Type
 
-const ImageCropModel = Schema.Struct({
+const ImageCropModel = /* @__PURE__ */ Schema.Struct({
 	/** the picture's own size, once it loads */
 	natural: Schema.NullOr(Schema.Struct({ src: Schema.String, width: Schema.Number, height: Schema.Number })),
 	failed: Schema.NullOr(Schema.String),
@@ -185,7 +185,7 @@ type Gesture =
  * frame. Moves are gathered and sent once a frame, so a fast drag costs one update per frame. A
  * third finger is ignored; lifting one of two goes on as a drag with the other.
  */
-const TrackGestures = Mount.makeStream("ImageCrop.TrackGestures", { args: { disabled: Schema.Boolean } }, (node: HTMLElement, args, changes) =>
+const TrackGestures = /* @__PURE__ */ Mount.makeStream("ImageCrop.TrackGestures", { args: { disabled: Schema.Boolean } }, (node: HTMLElement, args, changes) =>
 	Stream.callback<Gesture>((queue) =>
 		Effect.gen(function* () {
 			let disabled = args.disabled
@@ -272,7 +272,7 @@ const TrackGestures = Mount.makeStream("ImageCrop.TrackGestures", { args: { disa
 )
 
 /** Reads the picture's own size once it loads, or reports that it can't be drawn. */
-const MeasureImage = Mount.make("ImageCrop.MeasureImage", { args: { src: Schema.String } }, (node: HTMLImageElement, args) =>
+const MeasureImage = /* @__PURE__ */ Mount.make("ImageCrop.MeasureImage", { args: { src: Schema.String } }, (node: HTMLImageElement, args) =>
 	Effect.callback<CropMessage>((resume) => {
 		const done = () =>
 			resume(Effect.succeed(
@@ -315,7 +315,7 @@ const currentArea = (image: Size, props: ImageCropProps) =>
 const NUDGE = 0.02
 const STEP = 1.1
 
-export const ImageCrop = Html.component({
+export const ImageCrop = /* @__PURE__ */ Html.component({
 	name: "ImageCrop",
 	props: ImageCropProps,
 	model: ImageCropModel,

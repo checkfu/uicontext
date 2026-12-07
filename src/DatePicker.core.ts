@@ -5,7 +5,7 @@ import { boundsOf, clampDate, IsoDate, startOfMonth, UnavailableDates } from "./
 // What a date picker is, on any host: its props, the change it asks for, and the rules a day meets.
 // The browser's view is DatePicker.ts, the phone's native/DatePicker.ts.
 
-export const DatePickerProps = Schema.Struct({
+export const DatePickerProps = /* @__PURE__ */ Schema.Struct({
 	/** the day, as YYYY-MM-DD, or null for none */
 	value: Schema.NullOr(IsoDate),
 	/** today in the reader's time zone, from the app: the calendar marks it and starts there */
@@ -42,7 +42,7 @@ export const DatePickerProps = Schema.Struct({
 })
 export type DatePickerProps = typeof DatePickerProps.Type
 
-export const DatePickerEvents = UiSchema.TaggedEnum({
+export const DatePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a day was picked, typed or cleared (null): store it and pass it back as `value` */
 	RequestedChange: { value: Schema.NullOr(IsoDate) },
 })

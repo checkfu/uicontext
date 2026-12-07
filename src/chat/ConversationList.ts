@@ -27,7 +27,7 @@ const { t } = labels(conversationListLabels)
 //   ConversationList(h, { props: { conversations, projects, current: chat.id, now, href: "/c/:id" },
 //     onEmit: { RequestedDelete: ({ id }) => Msg.DeletedChat({ id }), ... } })
 
-export const ConversationListProps = Schema.Struct({
+export const ConversationListProps = /* @__PURE__ */ Schema.Struct({
 	conversations: Schema.Array(ConversationSummary),
 	projects: Schema.optional(Schema.Array(ChatProject)),
 	/** the open conversation's id */
@@ -47,9 +47,9 @@ export const ConversationListProps = Schema.Struct({
 })
 export type ConversationListProps = typeof ConversationListProps.Type
 
-const RowAction = Schema.Literals(["rename", "pin", "unpin", "share", "delete"])
+const RowAction = /* @__PURE__ */ Schema.Literals(["rename", "pin", "unpin", "share", "delete"])
 
-const ConversationListMessage = UiSchema.TaggedEnum({
+const ConversationListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	PressedSearchKey: { key: Schema.String },
 	RequestedOpenRowMenu: { trigger: Schema.NullOr(Schema.String) },
@@ -63,7 +63,7 @@ const ConversationListMessage = UiSchema.TaggedEnum({
 	ToggledProject: { project: Schema.String },
 })
 
-export const ConversationListEvents = UiSchema.TaggedEnum({
+export const ConversationListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedRename: { id: Schema.String, title: Schema.String },
 	RequestedPin: { id: Schema.String, pinned: Schema.Boolean },
 	/** file it under `project`, or take it out of any with null */
@@ -72,7 +72,7 @@ export const ConversationListEvents = UiSchema.TaggedEnum({
 	RequestedDelete: { id: Schema.String },
 })
 
-const ConversationListModel = Schema.Struct({
+const ConversationListModel = /* @__PURE__ */ Schema.Struct({
 	query: Schema.String,
 	/** the row whose ⋯ menu is open */
 	menuFor: Schema.NullOr(Schema.String),
@@ -137,8 +137,8 @@ export const matchesQuery = (title: string, query: string) => {
 
 // --- view ------------------------------------------------------------------------------------------
 
-const RenameField = Html.ref("ConversationList.rename", "input")
-const SearchField = Html.ref("ConversationList.search", "input")
+const RenameField = /* @__PURE__ */ Html.ref("ConversationList.rename", "input")
+const SearchField = /* @__PURE__ */ Html.ref("ConversationList.search", "input")
 const silent = () => Component.noop
 const triggerId = (id: string) => `conversation-menu-${id}`
 
@@ -380,7 +380,7 @@ const eventFor = (conversation: ConversationSummary, value: string) => {
 	return undefined
 }
 
-export const ConversationList = Html.component({
+export const ConversationList = /* @__PURE__ */ Html.component({
 	name: "ConversationList",
 	props: ConversationListProps,
 	model: ConversationListModel,

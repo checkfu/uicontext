@@ -337,7 +337,7 @@ export const calendarIconPath = "M5 2.5v2M11 2.5v2M2.75 6.5h10.5M3.75 3.5h8.5a1 
 export const chevronPath = { previous: "M10 3.5 5.5 8l4.5 4.5", next: "M6 3.5 10.5 8 6 12.5" }
 
 /** Focuses the element with this id, such as a field inside a child component. */
-const FocusById = Command.make("DatePicker/FocusById", { args: { id: Schema.String } }, ({ id }) =>
+const FocusById = /* @__PURE__ */ Command.make("DatePicker/FocusById", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		document.getElementById(id)?.focus()
 	}),
@@ -349,7 +349,7 @@ export const focusById = (id: string) => FocusById.make({ id }).pipe(Command.asN
  * day. Run from the update that opens it, so it lands on the day that render drew, not one the
  * render is about to replace.
  */
-const FocusInto = Command.make("DatePicker/FocusInto", { args: { id: Schema.String } }, ({ id }) =>
+const FocusInto = /* @__PURE__ */ Command.make("DatePicker/FocusInto", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		const node = document.getElementById(id)
 		const target = node?.querySelector<HTMLElement>("[data-autofocus]") ?? node?.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]')
@@ -362,7 +362,7 @@ export const focusInto = (id: string) => FocusInto.make({ id }).pipe(Command.asN
  * Opens the popover with this id as its trigger button would, so a keyboard opening takes the same
  * path: the popover's toggle reports it open, and focus moves in once it shows.
  */
-const ShowPopover = Command.make("DatePicker/ShowPopover", { args: { id: Schema.String } }, ({ id }) =>
+const ShowPopover = /* @__PURE__ */ Command.make("DatePicker/ShowPopover", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		const node = document.getElementById(id)
 		if (node !== null && !node.matches(":popover-open")) node.showPopover()

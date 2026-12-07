@@ -27,10 +27,10 @@ const { t, tParts } = labels(traceViewLabels)
 // (both follow reading direction), Enter shows a row's details. The time axis runs in reading
 // direction too. Times are milliseconds from the trace's start, so a trace from any clock fits.
 
-export const SpanKind = Schema.Literals(["agent", "llm", "tool", "retrieval", "http", "db"])
+export const SpanKind = /* @__PURE__ */ Schema.Literals(["agent", "llm", "tool", "retrieval", "http", "db"])
 export type SpanKind = typeof SpanKind.Type
 
-export const Span = Schema.Struct({
+export const Span = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the step it ran inside, or null for the top */
 	parent: Schema.NullOr(Schema.String),
@@ -53,7 +53,7 @@ export const Span = Schema.Struct({
 })
 export type Span = typeof Span.Type
 
-export const TraceViewProps = Schema.Struct({
+export const TraceViewProps = /* @__PURE__ */ Schema.Struct({
 	/** What the trace is, for screen readers: "Run 4821". */
 	label: Schema.String,
 	spans: Schema.Array(Span),
@@ -64,7 +64,7 @@ export const TraceViewProps = Schema.Struct({
 })
 export type TraceViewProps = typeof TraceViewProps.Type
 
-const TraceViewMessage = UiSchema.TaggedEnum({
+const TraceViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String },
 	ClickedToggle: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
@@ -237,7 +237,7 @@ const styles = stylex.create({
 	empty: { margin: 0, padding: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
-const Row = Html.ref("TraceView.row", "li")
+const Row = /* @__PURE__ */ Html.ref("TraceView.row", "li")
 const silent = () => Component.noop
 
 const asNode = (s: Span): TreeNode => ({ id: s.id, parent: s.parent, label: s.name })
@@ -256,7 +256,7 @@ const openAtDepth = (spans: ReadonlyArray<Span>, depth: number | undefined): Rea
 const percent = (n: number) => `${Math.max(0, Math.min(100, n)).toFixed(3)}%`
 
 /** Where a run spent its time: a tree of its steps beside bars on one time axis, with the chosen step's details below. */
-export const TraceView = Html.component({
+export const TraceView = /* @__PURE__ */ Html.component({
 	name: "TraceView",
 	props: TraceViewProps,
 	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), selected: Schema.NullOr(Schema.String), focus: Schema.NullOr(Schema.String), typed: Schema.String }),

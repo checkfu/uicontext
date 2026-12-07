@@ -19,15 +19,15 @@ const ItemFields = {
 }
 
 /** An action. */
-export const MenuAction = Schema.TaggedStruct("Item", {
+export const MenuAction = /* @__PURE__ */ Schema.TaggedStruct("Item", {
 	...ItemFields,
 	/** "danger" for an action that destroys something */
 	tone: Schema.optional(Schema.Literal("danger")),
 })
 /** A setting turned on or off from the menu; picking it leaves the menu open. */
-export const MenuCheckbox = Schema.TaggedStruct("Checkbox", { ...ItemFields, checked: Schema.Boolean })
+export const MenuCheckbox = /* @__PURE__ */ Schema.TaggedStruct("Checkbox", { ...ItemFields, checked: Schema.Boolean })
 /** One choice among several, under an optional label; picking one leaves the menu open. */
-export const MenuRadio = Schema.TaggedStruct("Radio", {
+export const MenuRadio = /* @__PURE__ */ Schema.TaggedStruct("Radio", {
 	group: Schema.String,
 	label: Schema.optional(Schema.String),
 	value: Schema.NullOr(Schema.String),
@@ -39,24 +39,24 @@ export const MenuRadio = Schema.TaggedStruct("Radio", {
 		description: Schema.optional(Schema.String),
 	})),
 })
-export const MenuSeparator = Schema.TaggedStruct("Separator", {})
+export const MenuSeparator = /* @__PURE__ */ Schema.TaggedStruct("Separator", {})
 /** A heading over the items that follow it. */
-export const MenuLabel = Schema.TaggedStruct("Label", { label: Schema.String })
+export const MenuLabel = /* @__PURE__ */ Schema.TaggedStruct("Label", { label: Schema.String })
 
-export const FlatEntry = Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel])
+export const FlatEntry = /* @__PURE__ */ Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel])
 /** An item that opens a menu of its own, beside this one. */
-export const MenuSubmenu = Schema.TaggedStruct("Submenu", {
+export const MenuSubmenu = /* @__PURE__ */ Schema.TaggedStruct("Submenu", {
 	value: Schema.String,
 	label: Schema.String,
 	disabled: Schema.optional(Schema.Boolean),
 	entries: Schema.Array(FlatEntry),
 })
 
-export const MenuEntry = Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel, MenuSubmenu])
+export const MenuEntry = /* @__PURE__ */ Schema.Union([MenuAction, MenuCheckbox, MenuRadio, MenuSeparator, MenuLabel, MenuSubmenu])
 export type MenuEntry = typeof MenuEntry.Type
 export type FlatEntry = typeof FlatEntry.Type
 
-export const MenuProps = Schema.Struct({
+export const MenuProps = /* @__PURE__ */ Schema.Struct({
 	/** the button's text, and its accessible name */
 	label: Schema.String,
 	/** the menu's actions, checkbox and radio items, separators, labels and submenus, in order */
@@ -81,9 +81,9 @@ export const MenuProps = Schema.Struct({
 })
 export type MenuProps = typeof MenuProps.Type
 
-export const MenuModel = Schema.Struct({ open: Schema.Boolean, submenu: Schema.NullOr(Schema.String) })
+export const MenuModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Boolean, submenu: Schema.NullOr(Schema.String) })
 
-export const MenuMessage = UiSchema.TaggedEnum({
+export const MenuMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenMenu: {},
 	RequestedCloseMenu: {},
 	RequestedOpenSubmenu: { value: Schema.String },
@@ -91,7 +91,7 @@ export const MenuMessage = UiSchema.TaggedEnum({
 	PickedMenuItem: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 })
 
-export const MenuEvents = UiSchema.TaggedEnum({
+export const MenuEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** an action was picked */
 	RequestedPick: { value: Schema.String },
 	/** a checkbox item asks for `checked` */
@@ -137,7 +137,7 @@ export const eventOf = (
 }
 
 /** Whether the menu is open, the area it opened from, and which submenu is open. */
-export const ContextMenuState = Schema.Struct({
+export const ContextMenuState = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	/** the id given to the area it opened from, or null */
 	target: Schema.NullOr(Schema.String),
@@ -148,7 +148,7 @@ export type ContextMenuState = typeof ContextMenuState.Type
 
 export const contextMenuClosed: ContextMenuState = { open: false, target: null, submenu: null }
 
-const MenuDefinition = Component.define({
+const MenuDefinition = /* @__PURE__ */ Component.define({
 	// differs from the kit's `Menu` the browser draws, so the two never read each other as a parent menu
 	name: "MenuButton",
 	props: MenuProps,

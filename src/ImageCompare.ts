@@ -22,7 +22,7 @@ const { t } = labels(imageCompareLabels)
 //     before: { src: old.url, alt: "Kitchen with brown cabinets" },
 //     after: { src: now.url, alt: "Kitchen with blue cabinets" }, width: 1600, height: 1100 } })
 
-export const ComparePicture = Schema.Struct({
+export const ComparePicture = /* @__PURE__ */ Schema.Struct({
 	src: Schema.String,
 	alt: Schema.String,
 	/** The chip over it: "Before", "v1.4"; Before and After by default. */
@@ -30,7 +30,7 @@ export const ComparePicture = Schema.Struct({
 })
 export type ComparePicture = typeof ComparePicture.Type
 
-export const ImageCompareProps = Schema.Struct({
+export const ImageCompareProps = /* @__PURE__ */ Schema.Struct({
 	/** What's compared: "Kitchen, before and after". Names the slider and the figure. */
 	label: Schema.String,
 	before: ComparePicture,
@@ -49,14 +49,14 @@ export const ImageCompareProps = Schema.Struct({
 })
 export type ImageCompareProps = typeof ImageCompareProps.Type
 
-const ImageCompareMessage = UiSchema.TaggedEnum({
+const ImageCompareMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Dragged: { at: Schema.Number },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean },
 	PickedMode: { mode: Schema.Literals(["slide", "side"]) },
 })
 
 /** Where on the picture the pointer is, 0 to 100 from the start of the line (or the top), while it's held. */
-const HearDrag = Mount.makeStream("ImageCompare.HearDrag", {}, (node: HTMLElement) =>
+const HearDrag = /* @__PURE__ */ Mount.makeStream("ImageCompare.HearDrag", {}, (node: HTMLElement) =>
 	Stream.callback<typeof ImageCompareMessage.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -184,7 +184,7 @@ const arrows = <M>(h: Html.H<M>, vertical: boolean) =>
 const clamp = (n: number) => Math.min(100, Math.max(0, n))
 
 /** Two pictures with a line between them to drag, or side by side. */
-export const ImageCompare = Html.component({
+export const ImageCompare = /* @__PURE__ */ Html.component({
 	name: "ImageCompare",
 	props: ImageCompareProps,
 	model: Schema.Struct({ at: Schema.Number, mode: Schema.Literals(["slide", "side"]) }),

@@ -11,13 +11,13 @@ import { type Box, box, boxFromPoints, center, edgePoint, type Point, rotatedBou
 // `applyChanges` (and keeps them in a `History` for undo), or sends them to a server first. Every
 // operation here is pure.
 
-export const ShapeKind = Schema.Literals([
+export const ShapeKind = /* @__PURE__ */ Schema.Literals([
 	"frame", "group", "rect", "ellipse", "text", "sticky", "line", "arrow", "draw", "image", "component", "instance", "diamond",
 ])
 export type ShapeKind = typeof ShapeKind.Type
 
 /** A fill or stroke color; `token` names the variable it comes from ("color/accent"). */
-export const Paint = Schema.Struct({
+export const Paint = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	color: Schema.String,
 	opacity: Schema.optional(Schema.Number),
@@ -26,9 +26,9 @@ export const Paint = Schema.Struct({
 })
 export type Paint = typeof Paint.Type
 
-export const EffectKind = Schema.Literals(["drop-shadow", "inner-shadow", "blur"])
+export const EffectKind = /* @__PURE__ */ Schema.Literals(["drop-shadow", "inner-shadow", "blur"])
 export type EffectKind = typeof EffectKind.Type
-export const ShapeEffect = Schema.Struct({
+export const ShapeEffect = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: EffectKind,
 	x: Schema.Number,
@@ -40,8 +40,8 @@ export const ShapeEffect = Schema.Struct({
 })
 export type ShapeEffect = typeof ShapeEffect.Type
 
-export const TextAlign = Schema.Literals(["left", "center", "right"])
-export const TextStyle = Schema.Struct({
+export const TextAlign = /* @__PURE__ */ Schema.Literals(["left", "center", "right"])
+export const TextStyle = /* @__PURE__ */ Schema.Struct({
 	family: Schema.String,
 	size: Schema.Number,
 	weight: Schema.Number,
@@ -53,12 +53,12 @@ export const TextStyle = Schema.Struct({
 })
 export type TextStyle = typeof TextStyle.Type
 
-export const Sizing = Schema.Literals(["fixed", "hug", "fill"])
+export const Sizing = /* @__PURE__ */ Schema.Literals(["fixed", "hug", "fill"])
 export type Sizing = typeof Sizing.Type
-export const LayoutAlign = Schema.Literals(["start", "center", "end"])
+export const LayoutAlign = /* @__PURE__ */ Schema.Literals(["start", "center", "end"])
 export type LayoutAlign = typeof LayoutAlign.Type
 /** Auto layout: a frame that places its children in a row or a column. */
-export const Layout = Schema.Struct({
+export const Layout = /* @__PURE__ */ Schema.Struct({
 	direction: Schema.Literals(["row", "column"]),
 	gap: Schema.Number,
 	/** top, right, bottom, left */
@@ -73,20 +73,20 @@ export type Layout = typeof Layout.Type
  * How a layer follows its frame when the frame resizes, on one axis: keep its distance to the start
  * (left or top, the default), to the end, to both (it stretches), to the centre, or scale with it.
  */
-export const Constraint = Schema.Literals(["start", "end", "both", "center", "scale"])
+export const Constraint = /* @__PURE__ */ Schema.Literals(["start", "end", "both", "center", "scale"])
 export type Constraint = typeof Constraint.Type
-export const Constraints = Schema.Struct({ x: Constraint, y: Constraint })
+export const Constraints = /* @__PURE__ */ Schema.Struct({ x: Constraint, y: Constraint })
 export type Constraints = typeof Constraints.Type
 
-export const Dash = Schema.Literals(["solid", "dashed", "dotted"])
+export const Dash = /* @__PURE__ */ Schema.Literals(["solid", "dashed", "dotted"])
 export type Dash = typeof Dash.Type
 
 /** How a shape's fill is laid: a flat color, or hand-drawn hatching in it. */
-export const FillStyle = Schema.Literals(["solid", "hachure", "cross-hatch"])
+export const FillStyle = /* @__PURE__ */ Schema.Literals(["solid", "hachure", "cross-hatch"])
 export type FillStyle = typeof FillStyle.Type
 
 /** What a line or arrow ends in. */
-export const ArrowHead = Schema.Literals(["none", "arrow", "triangle", "dot", "bar"])
+export const ArrowHead = /* @__PURE__ */ Schema.Literals(["none", "arrow", "triangle", "dot", "bar"])
 export type ArrowHead = typeof ArrowHead.Type
 
 const shapeFields = {
@@ -142,12 +142,12 @@ const shapeFields = {
 	/** a frame that holds the variants of one component */
 	componentSet: Schema.optional(Schema.Boolean),
 }
-export const Shape = Schema.Struct(shapeFields)
+export const Shape = /* @__PURE__ */ Schema.Struct(shapeFields)
 export type Shape = typeof Shape.Type
 
 const { id: _id, kind: _kind, name, x, y, w, h, ...optionalFields } = shapeFields
 /** Any shape field but the id and kind; a patch sets the fields it names. */
-export const ShapePatch = Schema.Struct({
+export const ShapePatch = /* @__PURE__ */ Schema.Struct({
 	...optionalFields,
 	name: Schema.optionalKey(name),
 	x: Schema.optionalKey(x),
@@ -158,7 +158,7 @@ export const ShapePatch = Schema.Struct({
 export type ShapePatch = typeof ShapePatch.Type
 
 /** One change to a scene. A list of them is one undo step. */
-export const CanvasChange = Schema.Union([
+export const CanvasChange = /* @__PURE__ */ Schema.Union([
 	/** add shapes on top of their parent's children, in order */
 	Schema.TaggedStruct("Create", { shapes: Schema.Array(Shape) }),
 	Schema.TaggedStruct("Patch", { patches: Schema.Array(Schema.Struct({ id: Schema.String, patch: ShapePatch })) }),
@@ -534,7 +534,7 @@ export const resizeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<s
 	}))
 }
 
-export const HandleName = Schema.Literals(["n", "s", "e", "w", "ne", "nw", "se", "sw"])
+export const HandleName = /* @__PURE__ */ Schema.Literals(["n", "s", "e", "w", "ne", "nw", "se", "sw"])
 export type HandleName = typeof HandleName.Type
 export const handles: ReadonlyArray<HandleName> = ["nw", "n", "ne", "e", "se", "s", "sw", "w"]
 
@@ -570,7 +570,7 @@ export const resizeBox = (b: Box, handle: HandleName, dx: number, dy: number, op
 
 // --- arranging ------------------------------------------------------------------------------------
 
-export const AlignEdge = Schema.Literals(["left", "hcenter", "right", "top", "vcenter", "bottom"])
+export const AlignEdge = /* @__PURE__ */ Schema.Literals(["left", "hcenter", "right", "top", "vcenter", "bottom"])
 export type AlignEdge = typeof AlignEdge.Type
 
 /**
@@ -614,7 +614,7 @@ export const distributeChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArr
 
 // --- commands -------------------------------------------------------------------------------------
 
-export const CanvasCommand = Schema.Literals([
+export const CanvasCommand = /* @__PURE__ */ Schema.Literals([
 	"delete", "duplicate", "group", "ungroup", "frame", "forward", "backward", "front", "back",
 	"hide", "lock", "flip-x", "flip-y",
 ])
@@ -776,7 +776,7 @@ export const nextName = (shapes: ReadonlyArray<Shape>, kind: ShapeKind) => {
 }
 
 /** A prototype link: tapping `from` goes to the frame `to`. */
-export const CanvasWire = Schema.Struct({
+export const CanvasWire = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	from: Schema.String,
 	to: Schema.String,

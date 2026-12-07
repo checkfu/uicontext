@@ -22,7 +22,7 @@ const { t } = labels(reviewSummaryLabels)
 // `counts` gives the totals when `reviews` is only the page the server sent. `ReviewItem` draws one
 // review on its own, and `reviewCounts` and `averageOf` do the arithmetic.
 
-export const Review = Schema.Struct({
+export const Review = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	author: Schema.String,
 	/** 1 to `max` stars */

@@ -9,7 +9,7 @@ import { filterItems, type Group, groupItems, ItemAction, sortItems, TITLE } fro
 // RecordList.ts, the phone's native/RecordList.ts.
 
 /** Where a row shows a field: before the title (a status ring) or after it, and how densely. */
-export const RecordListColumn = Schema.Struct({
+export const RecordListColumn = /* @__PURE__ */ Schema.Struct({
 	key: Schema.String,
 	at: Schema.optional(Schema.Literals(["start", "end"])),
 	/** only the value's glyph, as in a dense row */
@@ -23,7 +23,7 @@ export const RecordListColumn = Schema.Struct({
 })
 export type RecordListColumn = typeof RecordListColumn.Type
 
-export const RecordListProps = Schema.Struct({
+export const RecordListProps = /* @__PURE__ */ Schema.Struct({
 	/** the list's accessible name: "Issues" */
 	label: Schema.String,
 	/** this list's id for agents, unique on the page; `list:<label>` by default */
@@ -69,7 +69,7 @@ export const RecordListProps = Schema.Struct({
 })
 export type RecordListProps = typeof RecordListProps.Type
 
-export const RecordListEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
+export const RecordListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type RecordListEvents = typeof RecordListEvents.Type
 
 

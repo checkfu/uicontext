@@ -310,11 +310,11 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 // Viewer
 // ---------------------------------------------------------------------------
 
-export const DeliverableZoom = Schema.Literals(["fit", "50", "75", "100", "125", "150", "200"])
+export const DeliverableZoom = /* @__PURE__ */ Schema.Literals(["fit", "50", "75", "100", "125", "150", "200"])
 export type DeliverableZoom = typeof DeliverableZoom.Type
 const zooms: ReadonlyArray<DeliverableZoom> = ["fit", "50", "75", "100", "125", "150", "200"]
 
-export const DeliverableViewerProps = Schema.Struct({
+export const DeliverableViewerProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this viewer by; `deliverable:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the file in the events it sends */
@@ -337,7 +337,7 @@ export const DeliverableViewerProps = Schema.Struct({
 })
 export type DeliverableViewerProps = typeof DeliverableViewerProps.Type
 
-const DeliverableViewerModel = Schema.Struct({
+const DeliverableViewerModel = /* @__PURE__ */ Schema.Struct({
 	page: Schema.Number,
 	zoom: DeliverableZoom,
 	thumbnails: Schema.Boolean,
@@ -345,7 +345,7 @@ const DeliverableViewerModel = Schema.Struct({
 })
 type DeliverableViewerModel = typeof DeliverableViewerModel.Type
 
-export const DeliverableViewerMessage = UiSchema.TaggedEnum({
+export const DeliverableViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedPrevious: {},
 	ClickedNext: {},
 	/** a thumbnail, or an agent going to a page (from 0) */
@@ -359,7 +359,7 @@ export const DeliverableViewerMessage = UiSchema.TaggedEnum({
 	ClickedClose: {},
 })
 
-export const DeliverableViewerEvents = UiSchema.TaggedEnum({
+export const DeliverableViewerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedDownload: { id: Schema.String },
 	/** Expand or Collapse: the app gives the viewer the whole frame, or its place back */
 	RequestedExpand: { id: Schema.String, expanded: Schema.Boolean },
@@ -501,7 +501,7 @@ const pageOf = <M>(h: Html.H<M>, content: DeliverableContent, index: number, sty
 	return null
 }
 
-export const DeliverableViewer = Html.component({
+export const DeliverableViewer = /* @__PURE__ */ Html.component({
 	name: "DeliverableViewer",
 	props: DeliverableViewerProps,
 	model: DeliverableViewerModel,

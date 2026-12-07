@@ -9,14 +9,14 @@ import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
 import { localeSource } from "../Locale.ts"
 
-export const AgentWorkspaceEvents = UiSchema.TaggedEnum({
+export const AgentWorkspaceEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSend: { text: Schema.String, queued: Schema.Boolean },
 	RequestedMessageAction: { message: Schema.String, action: Schema.String },
 	RequestedAnswer: { id: Schema.String, digest: Schema.String, choice: Schema.String },
 })
 
 /** An agent conversation with a review pane. The app owns messages, sending, and approval outcomes. */
-export const AgentWorkspace = Html.component({
+export const AgentWorkspace = /* @__PURE__ */ Html.component({
 	name: "AgentWorkspace",
 	props: Schema.Struct({
 		workspace: Schema.String,

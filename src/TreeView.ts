@@ -28,7 +28,7 @@ export { TreeNode, type TreeRow, TreeViewEvents, TreeViewProps, treeKey, visible
 // Only one row is a Tab stop. A folder whose children aren't loaded yet sets `hasChildren`; opening it
 // asks for them and shows a loading row until they come.
 
-export const TreeViewMessage = UiSchema.TaggedEnum({
+export const TreeViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
 	PressedKey: { id: Schema.String, key: Schema.String },
@@ -89,7 +89,7 @@ const values = stylex.create({ indent: (padding: string) => ({ paddingInlineStar
 
 const indent = (level: number) => values.indent(`${4 + (level - 1) * 18}px`)
 
-const Row = Html.ref("TreeView.row", "li")
+const Row = /* @__PURE__ */ Html.ref("TreeView.row", "li")
 const silent = () => Component.noop
 
 const FolderIcon = <M>(h: Html.H<M>, open: boolean) =>
@@ -165,7 +165,7 @@ const treeRow = (
 			node.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(node.meta),
 		)
 
-export const TreeView = Html.component({
+export const TreeView = /* @__PURE__ */ Html.component({
 	name: "TreeView",
 	props: TreeViewProps,
 	model: Schema.Struct({ focus: Schema.NullOr(Schema.String), typed: Schema.String }),

@@ -231,10 +231,10 @@ const questions = <M>(h: Html.H<M>, key: string, items: ReadonlyArray<FaqItem>, 
 		panel: (item) => h.p.attrs(sx(styles.faqAnswer)).children(items.find((q) => q.question === item.value)?.answer ?? ""),
 	})
 
-const FaqQuestionsMessage = UiSchema.TaggedEnum({ Toggled: { open: Schema.Array(Schema.String) } })
+const FaqQuestionsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ Toggled: { open: Schema.Array(Schema.String) } })
 
 /** The questions keeping their own open state, for a page with no Model of its own. */
-const FaqQuestions = Html.component({
+const FaqQuestions = /* @__PURE__ */ Html.component({
 	name: "FaqQuestions",
 	props: Schema.Struct({ id: Schema.String, items: Schema.Array(Schema.Struct({ question: Schema.String, answer: Schema.String })) }),
 	model: Schema.Struct({ open: Schema.Array(Schema.String) }),

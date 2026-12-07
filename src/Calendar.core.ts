@@ -8,7 +8,7 @@ import { type Edit, fieldLocked, filterItems, readValue, recordName, shownEdit, 
 // day with moves in flight, and what a move asks for. The browser draws a month table with drag and
 // keys (./Calendar.ts); a phone a month grid and the picked day's records (./native/Calendar.ts).
 
-export const CalendarProps = Schema.Struct({
+export const CalendarProps = /* @__PURE__ */ Schema.Struct({
 	/** what these records are: "Tasks" */
 	label: Schema.String,
 	/** the records to show, in the order the app gives them */
@@ -47,7 +47,7 @@ export const CalendarProps = Schema.Struct({
 export type CalendarProps = typeof CalendarProps.Type
 
 /** What a calendar asks of its host: to open, reschedule or add a record, or show another month. */
-export const CalendarEvents = UiSchema.TaggedEnum({
+export const CalendarEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a record moved to another day, by drag or arrow key; answer through `outcomes` with the same `request` */
 	RequestedEdit: RecordViewEvents.RequestedEdit,
 	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Deal({ params: { id: item } })))` */

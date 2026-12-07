@@ -27,7 +27,7 @@ const { t } = labels(summaryLabels)
 // A generation is a run, so the words it shares with one (waiting, succeeded, stopped, failed, refused)
 // are RunStatus's. The rest belong to a summary alone: nothing asked for yet, text arriving, and a run
 // that found nothing to say.
-export const SummaryStatus = Schema.Literals([
+export const SummaryStatus = /* @__PURE__ */ Schema.Literals([
 	/** nothing generated yet: the card offers to generate */
 	"idle",
 	/** requested, nothing written yet */
@@ -43,7 +43,7 @@ export const SummaryStatus = Schema.Literals([
 ])
 export type SummaryStatus = typeof SummaryStatus.Type
 
-export const SummaryProps = Schema.Struct({
+export const SummaryProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this by; `summary:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the summary in the events it sends */
@@ -88,10 +88,10 @@ export const SummaryProps = Schema.Struct({
 })
 export type SummaryProps = typeof SummaryProps.Type
 
-const SummaryModel = Schema.Struct({ expanded: Schema.Boolean })
+const SummaryModel = /* @__PURE__ */ Schema.Struct({ expanded: Schema.Boolean })
 type SummaryModel = typeof SummaryModel.Type
 
-export const SummaryMessage = UiSchema.TaggedEnum({
+export const SummaryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedGenerate: {},
 	ClickedRegenerate: {},
 	ClickedStop: {},
@@ -99,7 +99,7 @@ export const SummaryMessage = UiSchema.TaggedEnum({
 	ClickedSource: { id: Schema.String },
 })
 
-export const SummaryEvents = UiSchema.TaggedEnum({
+export const SummaryEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person asked for a first summary */
 	RequestedGenerate: { id: Schema.String },
 	/** a new run; the old text stays until the new one arrives */
@@ -227,9 +227,9 @@ const styles = stylex.create({
 	inert: { opacity: 0.5, cursor: "default" },
 })
 
-const Again = Html.ref("Summary.again", "button")
+const Again = /* @__PURE__ */ Html.ref("Summary.again", "button")
 
-export const Summary = Html.component({
+export const Summary = /* @__PURE__ */ Html.component({
 	name: "Summary",
 	props: SummaryProps,
 	model: SummaryModel,

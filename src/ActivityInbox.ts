@@ -164,7 +164,7 @@ const styles = stylex.create({
 
 const kindGlyph: Record<ActivityKind, string> = { mention: "@", thread: "💬", reaction: "", app: "⚙️" }
 
-export const ActivityInbox = Html.component(ActivityInboxLogic).make({
+export const ActivityInbox = /* @__PURE__ */ Html.component(ActivityInboxLogic).make({
 	subscriptions: ($) => [InboxAgent($)],
 	view: (h) => {
 		const props = h.props

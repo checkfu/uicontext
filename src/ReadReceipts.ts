@@ -37,7 +37,7 @@ const styles = stylex.create({
 })
 
 /** Where one of your messages has got to. */
-export const DeliveryStatus = Schema.Literals(["sending", "sent", "delivered", "read", "failed"])
+export const DeliveryStatus = /* @__PURE__ */ Schema.Literals(["sending", "sent", "delivered", "read", "failed"])
 export type DeliveryStatus = typeof DeliveryStatus.Type
 
 const receiptIcons: Record<DeliveryStatus, string> = {

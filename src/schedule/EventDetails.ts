@@ -219,12 +219,12 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 
 // ── The editor ───────────────────────────────────────────────────────────────────────────────────
 
-export const RepeatChoice = Schema.Literals(["none", "daily", "weekdays", "weekly", "monthly", "custom"])
+export const RepeatChoice = /* @__PURE__ */ Schema.Literals(["none", "daily", "weekdays", "weekly", "monthly", "custom"])
 export type RepeatChoice = typeof RepeatChoice.Type
 
-const EndsChoice = Schema.Literals(["never", "on", "after"])
+const EndsChoice = /* @__PURE__ */ Schema.Literals(["never", "on", "after"])
 
-export const EventDraft = Schema.Struct({
+export const EventDraft = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	allDay: Schema.Boolean,
 	/** wall times in `timeZone`, YYYY-MM-DDTHH:mm; all-day uses the dates */
@@ -339,9 +339,9 @@ export const eventFromDraft = (draft: EventDraft, base: ScheduleEvent, people: R
 	}
 }
 
-const EventEditorModel = Schema.Struct({ draft: EventDraft, tried: Schema.Boolean })
+const EventEditorModel = /* @__PURE__ */ Schema.Struct({ draft: EventDraft, tried: Schema.Boolean })
 
-const EventEditorMessage = UiSchema.TaggedEnum({
+const EventEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedTitle: { value: Schema.String },
 	ToggledAllDay: { checked: Schema.Boolean },
 	PickedStart: { value: Schema.NullOr(Schema.String), timeZone: Schema.String },
@@ -366,14 +366,14 @@ const EventEditorMessage = UiSchema.TaggedEnum({
 	ClickedDelete: {},
 })
 
-export const EventEditorEvents = UiSchema.TaggedEnum({
+export const EventEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the finished event: write it, then stop rendering the editor */
 	RequestedSave: { event: ScheduleEvent },
 	RequestedClose: {},
 	RequestedDelete: { event: Schema.String },
 })
 
-export const EventEditorProps = Schema.Struct({
+export const EventEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** the event as it starts; a new one has the times that were dragged or picked */
 	initial: ScheduleEvent,
 	/** a new event says Add; an existing one Save, and can be deleted */
@@ -431,7 +431,7 @@ const shiftWall = (value: string, minutes: number) => {
 }
 
 /** The whole event in a dialog: its title, times, repeat, guests, place, link, color and notes. */
-export const EventEditor = Html.component({
+export const EventEditor = /* @__PURE__ */ Html.component({
 	name: "EventEditor",
 	props: EventEditorProps,
 	model: EventEditorModel,

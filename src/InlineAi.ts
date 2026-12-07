@@ -33,7 +33,7 @@ const { t } = labels(inlineAiLabels)
 // Where a status describes the run that writes the answer, it uses the RunStatus words (waiting,
 // succeeded, failed, refused); the rest are the answer's own life in the document (proposed, kept,
 // discarded, stale, edited) and streaming, which is running with words arriving.
-export const InlineAiStatus = Schema.Literals([
+export const InlineAiStatus = /* @__PURE__ */ Schema.Literals([
 	/** nothing asked yet: the prompt is open (block), or a run button (cell) */
 	"idle",
 	"waiting",
@@ -54,12 +54,12 @@ export const InlineAiStatus = Schema.Literals([
 ])
 export type InlineAiStatus = typeof InlineAiStatus.Type
 
-export const InlineAiPreset = Schema.Struct({ id: Schema.String, label: Schema.String, prompt: Schema.String, group: Schema.optional(Schema.String) })
+export const InlineAiPreset = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, prompt: Schema.String, group: Schema.optional(Schema.String) })
 export type InlineAiPreset = typeof InlineAiPreset.Type
 
-export const KeepOption = Schema.Struct({ id: Schema.String, label: Schema.String })
+export const KeepOption = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String })
 
-export const InlineAiProps = Schema.Struct({
+export const InlineAiProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this by; `inline-ai:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the run in the events it sends */
@@ -102,7 +102,7 @@ export type InlineAiProps = typeof InlineAiProps.Type
 // `usageTip`: the cell's Generate button shows what a run costs in a tooltip.
 // `keeping`: the fingerprint of the answer a Keep was sent for, so a second press of the same answer
 // sends nothing, while a new answer (a refinement, or the app refusing and proposing again) can be kept.
-const InlineAiModel = Schema.Struct({
+const InlineAiModel = /* @__PURE__ */ Schema.Struct({
 	draft: Schema.String,
 	showDiff: Schema.Boolean,
 	keeping: Schema.NullOr(Schema.String),
@@ -110,7 +110,7 @@ const InlineAiModel = Schema.Struct({
 })
 type InlineAiModel = typeof InlineAiModel.Type
 
-export const InlineAiMessage = UiSchema.TaggedEnum({
+export const InlineAiMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedDraft: { value: Schema.String },
 	Asked: { prompt: Schema.String },
 	SubmittedDraft: {},
@@ -129,7 +129,7 @@ export const InlineAiMessage = UiSchema.TaggedEnum({
 
 export type InlineAiMessage = typeof InlineAiMessage.Type
 
-export const InlineAiEvents = UiSchema.TaggedEnum({
+export const InlineAiEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a new run; on a proposal, the prompt refines it */
 	RequestedGenerate: { id: Schema.String, prompt: Schema.String, preset: Schema.NullOr(Schema.String) },
 	/** the person kept the answer, with one of `keepOptions` */
@@ -415,7 +415,7 @@ const styles = stylex.create({
 const send = (preset: InlineAiPreset | undefined, prompt: string, id: string) =>
 	InlineAiEvents.RequestedGenerate({ id, prompt, preset: preset?.id ?? null })
 
-export const InlineAi = Html.component({
+export const InlineAi = /* @__PURE__ */ Html.component({
 	name: "InlineAi",
 	props: InlineAiProps,
 	model: InlineAiModel,

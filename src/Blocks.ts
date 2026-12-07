@@ -10,7 +10,7 @@ import { OptionTone } from "./domain/Record.ts"
 // Markdown goes both ways (`toMarkdown`, `fromMarkdown`), and pasted HTML is read element by element
 // into blocks (`fromHtml`): an allow-list of tags and marks, never markup passed through.
 
-export const BlockType = Schema.Literals([
+export const BlockType = /* @__PURE__ */ Schema.Literals([
 	"paragraph",
 	"heading1",
 	"heading2",
@@ -34,11 +34,11 @@ export const BlockType = Schema.Literals([
 ])
 export type BlockType = typeof BlockType.Type
 
-export const Mark = Schema.Literals(["bold", "italic", "underline", "strike", "code"])
+export const Mark = /* @__PURE__ */ Schema.Literals(["bold", "italic", "underline", "strike", "code"])
 export type Mark = typeof Mark.Type
 
 /** A person, page, issue, agent or date named inline. */
-export const MentionRef = Schema.Struct({
+export const MentionRef = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.String,
 	id: Schema.String,
 	label: Schema.String,
@@ -49,7 +49,7 @@ export const MentionRef = Schema.Struct({
 export type MentionRef = typeof MentionRef.Type
 
 /** A run of text with the same marks, or one mention (its `text` is the label, for reading). */
-export const Inline = Schema.Struct({
+export const Inline = /* @__PURE__ */ Schema.Struct({
 	text: Schema.String,
 	marks: Schema.optional(Schema.Array(Mark)),
 	href: Schema.optional(Schema.String),
@@ -58,10 +58,10 @@ export const Inline = Schema.Struct({
 export type Inline = typeof Inline.Type
 
 /** How an embed's file shows in the page: played (video, audio) or read (a PDF) in place. */
-export const EmbedMedia = Schema.Literals(["video", "audio", "pdf"])
+export const EmbedMedia = /* @__PURE__ */ Schema.Literals(["video", "audio", "pdf"])
 export type EmbedMedia = typeof EmbedMedia.Type
 
-export const Embed = Schema.Struct({
+export const Embed = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.String,
 	id: Schema.String,
 	title: Schema.String,
@@ -73,7 +73,7 @@ export const Embed = Schema.Struct({
 export type Embed = typeof Embed.Type
 
 /** An image block's picture. */
-export const BlockImage = Schema.Struct({
+export const BlockImage = /* @__PURE__ */ Schema.Struct({
 	/** the picture's address; while it uploads, a local preview */
 	src: Schema.String,
 	/** what the picture shows, for people who can't see it */
@@ -86,7 +86,7 @@ export const BlockImage = Schema.Struct({
 })
 export type BlockImage = typeof BlockImage.Type
 
-export const Block = Schema.Struct({
+export const Block = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	type: BlockType,
 	content: Schema.Array(Inline),
@@ -118,11 +118,11 @@ export type Block = typeof Block.Type
 export const BlockColor = OptionTone
 export type BlockColor = typeof OptionTone.Type
 
-export const Point = Schema.Struct({ block: Schema.String, offset: Schema.Number })
+export const Point = /* @__PURE__ */ Schema.Struct({ block: Schema.String, offset: Schema.Number })
 export type Point = typeof Point.Type
 
 /** A selection: where it started and where it ends, in either order. */
-export const Range = Schema.Struct({ anchor: Point, focus: Point })
+export const Range = /* @__PURE__ */ Schema.Struct({ anchor: Point, focus: Point })
 export type Range = typeof Range.Type
 
 /** The result of an edit: the new blocks and where the caret goes. */

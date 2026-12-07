@@ -602,7 +602,7 @@ export const moveRow = <V>(state: FormState<V>, path: Path, id: string, to: numb
 /** The control's id for a path, so a label, the summary's link and focus all find it. */
 export const fieldId = (form: string, path: Path) => `${form}-${path.replaceAll(".", "-")}`
 
-const FocusField = Command.make("Form.FocusField", { args: { id: Schema.String } }, ({ id }) =>
+const FocusField = /* @__PURE__ */ Command.make("Form.FocusField", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		const element = document.getElementById(id)
 		// a group's id is on its wrapper: focus the first control inside it

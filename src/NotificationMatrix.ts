@@ -25,7 +25,7 @@ const { t } = labels(notificationMatrixLabels)
 //
 // `channelState` works on a value alone.
 
-export const NotifyChannel = Schema.Struct({
+export const NotifyChannel = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** Not set up: why, and what to do. "Connect a chat app in Integrations". */
@@ -35,7 +35,7 @@ export const NotifyChannel = Schema.Struct({
 })
 export type NotifyChannel = typeof NotifyChannel.Type
 
-export const NotifyEvent = Schema.Struct({
+export const NotifyEvent = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	hint: Schema.optional(Schema.String),
@@ -44,11 +44,11 @@ export const NotifyEvent = Schema.Struct({
 })
 export type NotifyEvent = typeof NotifyEvent.Type
 
-export const NotifyGroup = Schema.Struct({ name: Schema.String, events: Schema.Array(NotifyEvent) })
+export const NotifyGroup = /* @__PURE__ */ Schema.Struct({ name: Schema.String, events: Schema.Array(NotifyEvent) })
 export type NotifyGroup = typeof NotifyGroup.Type
 
 /** By event id, the channel ids it goes to. */
-export const NotifyValue = Schema.Record(Schema.String, Schema.Array(Schema.String))
+export const NotifyValue = /* @__PURE__ */ Schema.Record(Schema.String, Schema.Array(Schema.String))
 export type NotifyValue = typeof NotifyValue.Type
 
 /** Whether a channel is on for every event, none, or some ("mixed"); locked boxes don't count. */
@@ -58,7 +58,7 @@ export const channelState = (groups: ReadonlyArray<NotifyGroup>, value: NotifyVa
 	return on === 0 ? "off" : on === free.length ? "on" : "mixed"
 }
 
-export const NotificationMatrixProps = Schema.Struct({
+export const NotificationMatrixProps = /* @__PURE__ */ Schema.Struct({
 	/** What it sets: "Notifications". */
 	label: Schema.String,
 	channels: Schema.Array(NotifyChannel),
@@ -71,12 +71,12 @@ export const NotificationMatrixProps = Schema.Struct({
 })
 export type NotificationMatrixProps = typeof NotificationMatrixProps.Type
 
-export const NotificationMatrixEvents = UiSchema.TaggedEnum({
+export const NotificationMatrixEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A box, a channel or a cadence changed. */
 	RequestedChange: { value: NotifyValue, cadence: Schema.Record(Schema.String, Schema.String) },
 })
 
-const NotificationMatrixMessage = UiSchema.TaggedEnum({
+const NotificationMatrixMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledCell: { event: Schema.String, channel: Schema.String },
 	ToggledChannel: { channel: Schema.String },
 	PickedCadence: { channel: Schema.String, cadence: Schema.String },
@@ -85,7 +85,7 @@ const NotificationMatrixMessage = UiSchema.TaggedEnum({
 	PressedLocked: {},
 })
 
-const Box = Html.ref("NotificationMatrix.box", "input")
+const Box = /* @__PURE__ */ Html.ref("NotificationMatrix.box", "input")
 const silent = () => Component.noop
 const boxKey = (event: string, channel: string) => `${event}|${channel}`
 
@@ -138,7 +138,7 @@ const setCell = (value: NotifyValue, event: string, channel: string, on: boolean
 }
 
 /** Events by channels as a grid of boxes, with a box per channel for all of it, locked boxes, and how often each channel sends. */
-export const NotificationMatrix = Html.component({
+export const NotificationMatrix = /* @__PURE__ */ Html.component({
 	name: "NotificationMatrix",
 	props: NotificationMatrixProps,
 	model: Schema.Struct({

@@ -44,15 +44,15 @@ const { t } = labels(flowDiagramLabels)
  * own words: ready, attention (needs setup before it can run) and error (its setup broke, such as an
  * expired account).
  */
-export const FlowStepSetup = Schema.Literals(["ready", "attention", "error"])
+export const FlowStepSetup = /* @__PURE__ */ Schema.Literals(["ready", "attention", "error"])
 export type FlowStepSetup = typeof FlowStepSetup.Type
 
 /** A step shows either its setup or, after a test or a run, its RunStatus. */
-export const FlowStepStatus = Schema.Literals([...FlowStepSetup.literals, ...RunStatus.literals])
+export const FlowStepStatus = /* @__PURE__ */ Schema.Literals([...FlowStepSetup.literals, ...RunStatus.literals])
 export type FlowStepStatus = typeof FlowStepStatus.Type
 
 /** What can be done to one step; absent allows all. */
-export const FlowStepAction = Schema.Literals(["move", "remove", "duplicate", "disable"])
+export const FlowStepAction = /* @__PURE__ */ Schema.Literals(["move", "remove", "duplicate", "disable"])
 export type FlowStepAction = typeof FlowStepAction.Type
 
 export { FlowStepKind } from "./domain/Flow.ts"
@@ -95,7 +95,7 @@ export interface FlowPath {
 	readonly steps: ReadonlyArray<FlowStep>
 }
 
-export const FlowStep: Schema.Codec<FlowStep> = Schema.Struct({
+export const FlowStep: Schema.Codec<FlowStep> = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	kind: FlowStepKind,
 	number: Schema.optional(Schema.String),
@@ -110,7 +110,7 @@ export const FlowStep: Schema.Codec<FlowStep> = Schema.Struct({
 	disabled: Schema.optional(Schema.Boolean),
 	paths: Schema.optional(Schema.Array(Schema.suspend((): Schema.Codec<FlowPath> => FlowPath))),
 })
-export const FlowPath: Schema.Codec<FlowPath> = Schema.Struct({
+export const FlowPath: Schema.Codec<FlowPath> = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	condition: Schema.optional(Schema.String),
@@ -121,7 +121,7 @@ export const FlowPath: Schema.Codec<FlowPath> = Schema.Struct({
 /** The sequence a step lives in: the main column, or a path by its id. */
 export const ROOT = "root"
 
-export const FlowDiagramProps = Schema.Struct({
+export const FlowDiagramProps = /* @__PURE__ */ Schema.Struct({
 	/** the workflow's id, which names it to agents */
 	id: Schema.String,
 	/** the workflow's name, read by screen readers and agents */
@@ -145,11 +145,11 @@ export const FlowDiagramProps = Schema.Struct({
 })
 export type FlowDiagramProps = typeof FlowDiagramProps.Type
 
-const Zoom = Schema.Literals(["50", "75", "100"])
+const Zoom = /* @__PURE__ */ Schema.Literals(["50", "75", "100"])
 type Zoom = typeof Zoom.Type
 const zooms = Zoom.literals
 // `tip` is the step whose move handle shows its tooltip; `collapsed` lists the steps whose paths are folded
-const FlowDiagramModel = Schema.Struct({
+const FlowDiagramModel = /* @__PURE__ */ Schema.Struct({
 	confirming: Schema.NullOr(Schema.String),
 	tip: Schema.NullOr(Schema.String),
 	zoom: Zoom,
@@ -157,7 +157,7 @@ const FlowDiagramModel = Schema.Struct({
 })
 type FlowDiagramModel = typeof FlowDiagramModel.Type
 
-const FlowDiagramMessage = UiSchema.TaggedEnum({
+const FlowDiagramMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedStep: { step: Schema.String },
 	PressedStepKey: { step: Schema.String, key: Schema.String },
 	ClickedPath: { path: Schema.String },
@@ -179,7 +179,7 @@ const FlowDiagramMessage = UiSchema.TaggedEnum({
 })
 type FlowDiagramMessage = typeof FlowDiagramMessage.Type
 
-export const FlowDiagramEvents = UiSchema.TaggedEnum({
+export const FlowDiagramEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a step was clicked: open its setup */
 	RequestedSelect: { step: Schema.String },
 	/** a path's label was clicked: open its conditions */
@@ -412,14 +412,14 @@ const FlowDiagramAgent = Agent.contract({
  * A workflow with paths can be wider than a narrow pane. The board opens on the main column, the
  * trigger in the middle, rather than on the left edge of the widest branch.
  */
-const CenterBoard = Mount.make("FlowDiagram.CenterBoard", {}, (node: HTMLElement) =>
+const CenterBoard = /* @__PURE__ */ Mount.make("FlowDiagram.CenterBoard", {}, (node: HTMLElement) =>
 	Effect.sync(() => {
 		const overflow = node.scrollWidth - node.clientWidth
 		if (overflow > 0) node.scrollLeft = overflow / 2
 	}).pipe(Effect.as(Component.noop)),
 )
 
-const StepRef = Html.ref("FlowDiagram.step", "button")
+const StepRef = /* @__PURE__ */ Html.ref("FlowDiagram.step", "button")
 const silent = () => Component.noop
 
 const coarse = "@media (pointer: coarse)"
@@ -732,7 +732,7 @@ const zoomLabel = (z: Zoom) => `${z}%`
  *   FlowDiagram(h, { props: { id, label: "Lead to CRM", steps, selected, can: ["add", "move", "remove", "duplicate", "disable"] },
  *     onEmit: { RequestedSelect: ..., RequestedAdd: ..., RequestedMove: ..., RequestedRemove: ..., ... } })
  */
-export const FlowDiagram = Html.component({
+export const FlowDiagram = /* @__PURE__ */ Html.component({
 	name: "FlowDiagram",
 	props: FlowDiagramProps,
 	model: FlowDiagramModel,

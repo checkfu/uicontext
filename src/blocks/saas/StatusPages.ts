@@ -72,10 +72,10 @@ const Frame = <M>(h: Html.H<M>, brand: Brand | undefined, column: View.Children<
 // StatusPage: not found, server error, maintenance, offline
 // ---------------------------------------------------------------------------
 
-export const StatusKind = Schema.Literals(["not-found", "server-error", "maintenance", "offline"])
+export const StatusKind = /* @__PURE__ */ Schema.Literals(["not-found", "server-error", "maintenance", "offline"])
 export type StatusKind = typeof StatusKind.Type
 
-export const StatusPageProps = Schema.Struct({
+export const StatusPageProps = /* @__PURE__ */ Schema.Struct({
 	kind: StatusKind,
 	/** the product's mark and name at the top, linking home */
 	brand: Schema.optional(Brand),
@@ -93,10 +93,10 @@ export const StatusPageProps = Schema.Struct({
 })
 export type StatusPageProps = typeof StatusPageProps.Type
 
-export const StatusPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {}, UpdatedQuery: { query: Schema.String }, SubmittedSearch: {} })
-export const StatusPageEvents = UiSchema.TaggedEnum({ RequestedRetry: {}, RequestedSearch: { query: Schema.String } })
+export const StatusPageMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedRetry: {}, UpdatedQuery: { query: Schema.String }, SubmittedSearch: {} })
+export const StatusPageEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ RequestedRetry: {}, RequestedSearch: { query: Schema.String } })
 
-export const StatusPage = Html.component({
+export const StatusPage = /* @__PURE__ */ Html.component({
 	name: "StatusPage",
 	props: StatusPageProps,
 	model: Schema.Struct({ query: Schema.String }),
@@ -185,7 +185,7 @@ export const StatusPage = Html.component({
 // NoAccess
 // ---------------------------------------------------------------------------
 
-export const NoAccessProps = Schema.Struct({
+export const NoAccessProps = /* @__PURE__ */ Schema.Struct({
 	/** the product's mark and name at the top, linking home */
 	brand: Schema.optional(Brand),
 	/** what they tried to open: "Q4 roadmap" */
@@ -203,10 +203,10 @@ export const NoAccessProps = Schema.Struct({
 })
 export type NoAccessProps = typeof NoAccessProps.Type
 
-export const NoAccessMessage = UiSchema.TaggedEnum({ UpdatedNote: { note: Schema.String }, SubmittedRequest: {} })
-export const NoAccessEvents = UiSchema.TaggedEnum({ RequestedAccess: { note: Schema.String } })
+export const NoAccessMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ UpdatedNote: { note: Schema.String }, SubmittedRequest: {} })
+export const NoAccessEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ RequestedAccess: { note: Schema.String } })
 
-export const NoAccess = Html.component({
+export const NoAccess = /* @__PURE__ */ Html.component({
 	name: "NoAccess",
 	props: NoAccessProps,
 	model: Schema.Struct({ note: Schema.String }),

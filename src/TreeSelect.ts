@@ -25,7 +25,7 @@ const { t } = labels(treeSelectLabels)
 //
 // `coveringSelection` and `pathTo` work alone.
 
-export const TreeNode = Schema.Struct({
+export const TreeNode = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** The node it sits under; null at the top. */
@@ -79,7 +79,7 @@ const ticked = (nodes: ReadonlyArray<TreeNode>, value: ReadonlyArray<string>, id
 	return nodes.filter((n) => set.has(n.id)).map((n) => n.id)
 }
 
-export const TreeSelectProps = Schema.Struct({
+export const TreeSelectProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	nodes: Schema.Array(TreeNode),
 	/** The ids picked; with `multiple`, every ticked node, branches included. */
@@ -94,12 +94,12 @@ export const TreeSelectProps = Schema.Struct({
 })
 export type TreeSelectProps = typeof TreeSelectProps.Type
 
-export const TreeSelectEvents = UiSchema.TaggedEnum({
+export const TreeSelectEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The ids picked now. */
 	RequestedChange: { value: Schema.Array(Schema.String) },
 })
 
-const TreeSelectMessage = UiSchema.TaggedEnum({
+const TreeSelectMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedOpen: { open: Schema.Boolean },
 	TypedQuery: { query: Schema.String },
 	PressedSearchKey: { key: Schema.String },
@@ -109,8 +109,8 @@ const TreeSelectMessage = UiSchema.TaggedEnum({
 	ClickedClear: {},
 })
 
-const Row = Html.ref("TreeSelect.row", "div")
-const Search = Html.ref("TreeSelect.search", "input")
+const Row = /* @__PURE__ */ Html.ref("TreeSelect.row", "div")
+const Search = /* @__PURE__ */ Html.ref("TreeSelect.search", "input")
 const silent = () => Component.noop
 
 const styles = stylex.create({
@@ -247,7 +247,7 @@ const visible = (props: TreeSelectProps, model: { readonly query: string; readon
 }
 
 /** A field that picks one node of a tree, or ticks branches of it, from a searchable tree in a popover. */
-export const TreeSelect = Html.component({
+export const TreeSelect = /* @__PURE__ */ Html.component({
 	name: "TreeSelect",
 	props: TreeSelectProps,
 	model: Schema.Struct({

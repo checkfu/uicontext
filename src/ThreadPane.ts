@@ -29,19 +29,19 @@ const { t } = labels(threadPaneLabels)
 //       slots: { content: Channel(h, { key: "thread", props: { thread: true, ... } }), composer: Composer(h, { ... }) } }),
 //   )
 
-const ThreadPaneMessage = UiSchema.TaggedEnum({
+const ThreadPaneMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Resized: { compact: Schema.Boolean },
 	ClickedClose: {},
 	PressedEscape: {},
 })
 
-export const ThreadPaneEvents = UiSchema.TaggedEnum({
+export const ThreadPaneEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person closed the pane: its close button, Escape, or the sheet's backdrop */
 	RequestedClose: {},
 })
 
 /** Reports whether the element the pane sits in is narrower than the breakpoint, as it changes. */
-const WatchWidth = Mount.makeStream("ThreadPane.WatchWidth", { args: { breakpoint: Schema.Number } },
+const WatchWidth = /* @__PURE__ */ Mount.makeStream("ThreadPane.WatchWidth", { args: { breakpoint: Schema.Number } },
 	(node: HTMLElement, initial) => Stream.callback<typeof ThreadPaneMessage.Type>(Effect.fnUntraced(function* (queue) {
 		const host = node.parentElement ?? node
 		let compact: boolean | null = null
@@ -66,7 +66,7 @@ const WatchWidth = Mount.makeStream("ThreadPane.WatchWidth", { args: { breakpoin
 )
 
 /** Moves focus into the pane when it opens, and back to what opened it when it closes. */
-const HoldFocus = Mount.makeStream("ThreadPane.HoldFocus", {}, (node: HTMLElement) =>
+const HoldFocus = /* @__PURE__ */ Mount.makeStream("ThreadPane.HoldFocus", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -151,7 +151,7 @@ const BackIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", ...sx(mirrorInRtl) })
 		.children(h.path.attrs({ d: "M10 3.5 5.5 8l4.5 4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none", ...sx(iconStroke.w160) }))
 
-export const ThreadPane = Html.component({
+export const ThreadPane = /* @__PURE__ */ Html.component({
 	name: "ThreadPane",
 	props: Schema.Struct({
 		/** whether the pane shows */

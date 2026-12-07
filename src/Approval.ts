@@ -194,7 +194,7 @@ const ApprovalAgent = Agent.contract({
 	},
 })
 
-export const Approval = Html.component(ApprovalLogic).make({
+export const Approval = /* @__PURE__ */ Html.component(ApprovalLogic).make({
 	subscriptions: ($) => [ApprovalAgent($)],
 	view: (h, model) => {
 		const { title, fields, actor, choices, whoMayAnswer, expires, state } = h.props

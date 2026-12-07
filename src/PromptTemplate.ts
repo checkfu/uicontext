@@ -55,7 +55,7 @@ export const templateVariables = (text: string): ReadonlyArray<string> => [...ne
 export const renderTemplate = (text: string, values: Readonly<Record<string, string>>): string =>
 	text.replace(NAME, (whole, name: string) => values[name] ?? whole)
 
-export const TemplateVariable = Schema.Struct({
+export const TemplateVariable = /* @__PURE__ */ Schema.Struct({
 	/** "customer.name" */
 	name: Schema.String,
 	/** What it holds: "The customer's first name". */
@@ -65,7 +65,7 @@ export const TemplateVariable = Schema.Struct({
 })
 export type TemplateVariable = typeof TemplateVariable.Type
 
-export const PromptTemplateProps = Schema.Struct({
+export const PromptTemplateProps = /* @__PURE__ */ Schema.Struct({
 	/** The editor's name: "Instructions". */
 	label: Schema.String,
 	/** The template; the app keeps it and hears each change. */
@@ -82,18 +82,18 @@ export const PromptTemplateProps = Schema.Struct({
 })
 export type PromptTemplateProps = typeof PromptTemplateProps.Type
 
-export const PromptTemplateEvents = UiSchema.TaggedEnum({
+export const PromptTemplateEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The text changed: the template, and the variables in it the app doesn't offer. */
 	RequestedChange: { value: Schema.String, unknown: Schema.Array(Schema.String) },
 })
 
-const PromptTemplateMessage = UiSchema.TaggedEnum({
+const PromptTemplateMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedText: { text: Schema.String },
 	ChangedSample: { name: Schema.String, value: Schema.String },
 })
 
 /** A press on an Insert button puts `{{name}}` at the cursor (or over the selection) and reports the new text. */
-const InsertAtCursor = Mount.makeStream("PromptTemplate.InsertAtCursor", {}, (node: HTMLElement) =>
+const InsertAtCursor = /* @__PURE__ */ Mount.makeStream("PromptTemplate.InsertAtCursor", {}, (node: HTMLElement) =>
 	Stream.callback<string>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -244,7 +244,7 @@ const styles = stylex.create({
 })
 
 /** Write a prompt with {{variables}}: they stand out, unknown ones are flagged, and a preview fills them in. */
-export const PromptTemplate = Html.component({
+export const PromptTemplate = /* @__PURE__ */ Html.component({
 	name: "PromptTemplate",
 	props: PromptTemplateProps,
 	model: Schema.Struct({ samples: Schema.Record(Schema.String, Schema.String) }),

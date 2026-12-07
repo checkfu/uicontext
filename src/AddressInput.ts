@@ -26,7 +26,7 @@ const { t } = labels(addressInputLabels)
 //
 // `addressFormats`, `postalProblem` and `formatAddress` work alone, on a server too.
 
-export const Address = Schema.Struct({
+export const Address = /* @__PURE__ */ Schema.Struct({
 	/** "US", "GB": ISO 3166 codes. */
 	country: Schema.String,
 	line1: Schema.String,
@@ -38,7 +38,7 @@ export const Address = Schema.Struct({
 })
 export type Address = typeof Address.Type
 
-export const AddressSuggestion = Schema.Struct({
+export const AddressSuggestion = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** One line, as the list shows it: "1 Ferry Building, San Francisco, CA". */
 	label: Schema.String,
@@ -128,7 +128,7 @@ export const formatAddress = (address: Address, countryName: string): ReadonlyAr
 	return lines.length === 0 ? [] : [...lines, countryName.toLocaleUpperCase()]
 }
 
-export const AddressInputProps = Schema.Struct({
+export const AddressInputProps = /* @__PURE__ */ Schema.Struct({
 	/** What the address is for: "Shipping address". */
 	label: Schema.String,
 	/** The address; the app keeps it and hears each change. */
@@ -146,14 +146,14 @@ export const AddressInputProps = Schema.Struct({
 })
 export type AddressInputProps = typeof AddressInputProps.Type
 
-export const AddressInputEvents = UiSchema.TaggedEnum({
+export const AddressInputEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The address changed; `complete` when it has what its country needs. */
 	RequestedChange: { value: Address, complete: Schema.Boolean },
 	/** Text in the first line to look up, in the chosen country. */
 	RequestedSuggestions: { query: Schema.String, country: Schema.String },
 })
 
-const AddressInputMessage = UiSchema.TaggedEnum({
+const AddressInputMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedCountry: { country: Schema.String },
 	ChangedLine1: { text: Schema.String },
 	UpdatedField: { field: Schema.Literals(["line2", "city", "region", "postal"]), text: Schema.String },
@@ -205,7 +205,7 @@ const countryName = (code: string, locale: string | undefined): string => {
 const autofill: Record<Field, string> = { line1: "address-line1", line2: "address-line2", city: "address-level2", region: "address-level1", postal: "postal-code" }
 
 /** A postal address whose fields, names, lists and postcode check follow the country, with lookups and a printed preview. */
-export const AddressInput = Html.component({
+export const AddressInput = /* @__PURE__ */ Html.component({
 	name: "AddressInput",
 	props: AddressInputProps,
 	// the address is the app's: drawn from `value`, changed only by asking

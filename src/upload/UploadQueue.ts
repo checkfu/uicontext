@@ -23,7 +23,7 @@ const { t } = labels(uploadQueueLabels)
 // file's kind, its name cut in the middle so the extension stays, and what's happening: waiting,
 // how much has gone and the time left, paused, the size once done, or why it failed with Retry.
 
-const UploadQueueMessage = UiSchema.TaggedEnum({
+const UploadQueueMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedPause: { id: Schema.String },
 	ClickedResume: { id: Schema.String },
 	ClickedCancel: { id: Schema.String },
@@ -34,7 +34,7 @@ const UploadQueueMessage = UiSchema.TaggedEnum({
 })
 type UploadQueueMessage = typeof UploadQueueMessage.Type
 
-export const UploadQueueEvents = UiSchema.TaggedEnum({
+export const UploadQueueEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** stop sending the file, keeping what's sent so the app can go on later */
 	RequestedPause: { id: Schema.String },
 	/** go on with a paused file */
@@ -49,7 +49,7 @@ export const UploadQueueEvents = UiSchema.TaggedEnum({
 	RequestedClearDone: {},
 })
 
-export const UploadQueueProps = Schema.Struct({
+export const UploadQueueProps = /* @__PURE__ */ Schema.Struct({
 	/** what's being uploaded, as the list's name: "Receipts" */
 	label: Schema.String,
 	/** every file with its progress and Outcome; the app keeps the list */
@@ -201,7 +201,7 @@ const metaOf = (h: Html.H<UploadQueueMessage>, item: UploadItem, locale?: string
 	}
 }
 
-export const UploadQueue = Html.component({
+export const UploadQueue = /* @__PURE__ */ Html.component({
 	name: "UploadQueue",
 	props: UploadQueueProps,
 	model: Schema.Struct({}),

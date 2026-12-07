@@ -173,7 +173,7 @@ const styles = stylex.create({
 	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 })
 
-export const DateRangePickerProps = Schema.Struct({
+export const DateRangePickerProps = /* @__PURE__ */ Schema.Struct({
 	/** the period, both days included, or null for none */
 	value: Schema.NullOr(DateRange),
 	/** today in the reader's time zone, from the app: presets end here */
@@ -203,7 +203,7 @@ export const DateRangePickerProps = Schema.Struct({
 })
 export type DateRangePickerProps = typeof DateRangePickerProps.Type
 
-const DateRangePickerModel = Schema.Struct({
+const DateRangePickerModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	/** the first month shown */
 	month: Schema.NullOr(IsoDate),
@@ -213,7 +213,7 @@ const DateRangePickerModel = Schema.Struct({
 	compare: Schema.Boolean,
 })
 
-const DateRangePickerMessage = UiSchema.TaggedEnum({
+const DateRangePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledPopover: { open: Schema.Boolean },
 	PickedPreset: { preset: RangePresetId },
 	PickedRangeCalendar: { start: Schema.DateTimeUtc, end: Schema.DateTimeUtc },
@@ -229,7 +229,7 @@ const DateRangePickerMessage = UiSchema.TaggedEnum({
 })
 type DateRangePickerMessage = typeof DateRangePickerMessage.Type
 
-export const DateRangePickerEvents = UiSchema.TaggedEnum({
+export const DateRangePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/**
 	 * a range was applied: store `value`, and pass `compare !== null` back as `compare`; `preset` is
 	 * the preset it came from, and `compare` the period to compare with
@@ -275,7 +275,7 @@ const DateRangePickerAgent = Agent.contract({
 	},
 })
 
-export const DateRangePicker = Html.component({
+export const DateRangePicker = /* @__PURE__ */ Html.component({
 	name: "DateRangePicker",
 	props: DateRangePickerProps,
 	model: DateRangePickerModel,

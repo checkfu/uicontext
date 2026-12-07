@@ -23,7 +23,7 @@ const { t } = labels(attributionLabels)
 // The actor lives in the domain; these names stay for code that imports them from here.
 export { Actor, ActorKind }
 
-export const AttributionData = Schema.Struct({
+export const AttributionData = /* @__PURE__ */ Schema.Struct({
 	/** what happened, as a past-tense verb: "Sent", "Posted", "Edited". Leave out for a plain byline. */
 	action: Schema.optional(Schema.String),
 	/** who did it */

@@ -35,7 +35,7 @@ type LabelKey = keyof typeof english
 export { ComputerControl, ComputerSource, ComputerState }
 
 /** One of the machine's own actions: "Update", "Restart browser", "Reset computer". */
-export const ComputerAction = Schema.Struct({
+export const ComputerAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** destructive actions ask first: what it removes */
@@ -44,7 +44,7 @@ export const ComputerAction = Schema.Struct({
 })
 export type ComputerAction = typeof ComputerAction.Type
 
-export const ComputerViewProps = Schema.Struct({
+export const ComputerViewProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the computer in the events the view sends */
 	id: Schema.String,
 	/** what it is, for the label and the image's alt: "Research bot's screen", "Browser" */
@@ -94,7 +94,7 @@ export const ComputerViewProps = Schema.Struct({
 })
 export type ComputerViewProps = typeof ComputerViewProps.Type
 
-const ComputerViewModel = Schema.Struct({
+const ComputerViewModel = /* @__PURE__ */ Schema.Struct({
 	/** the machine action waiting for confirmation */
 	confirming: Schema.NullOr(Schema.String),
 	/** a person asked to take control while the agent drives: it stops the agent, so it confirms */
@@ -104,7 +104,7 @@ const ComputerViewModel = Schema.Struct({
 })
 type ComputerViewModel = typeof ComputerViewModel.Type
 
-const ComputerViewMessage = UiSchema.TaggedEnum({
+const ComputerViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedTakeControl: {},
 	ConfirmedTakeControl: {},
 	ClickedReturnControl: {},
@@ -116,7 +116,7 @@ const ComputerViewMessage = UiSchema.TaggedEnum({
 	ClickedReconnect: {},
 })
 
-export const ComputerViewEvents = UiSchema.TaggedEnum({
+export const ComputerViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person asked to take control, after confirming when the agent is working */
 	RequestedTakeControl: { id: Schema.String },
 	/** "Hand back" */
@@ -377,7 +377,7 @@ const ratios = { "16/9": styles.r169, "16/10": styles.r1610, "4/3": styles.r43 }
  *   ComputerView(h, { props: { id, label: "Research bot's screen", source: { _tag: "Image", src },
  *     state: "live", control: "agent", can: ["take", "return"], timeZone }, onEmit: { ... } })
  */
-export const ComputerView = Html.component({
+export const ComputerView = /* @__PURE__ */ Html.component({
 	name: "ComputerView",
 	props: ComputerViewProps,
 	model: ComputerViewModel,

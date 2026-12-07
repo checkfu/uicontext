@@ -24,7 +24,7 @@ const { t } = labels(cohortTableLabels)
 //
 // `retention` and `averageRetention` work on the cohorts alone.
 
-export const Cohort = Schema.Struct({
+export const Cohort = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Jan 2026", "Week of 2 Mar". */
 	label: Schema.String,
@@ -48,7 +48,7 @@ export const averageRetention = (cohorts: ReadonlyArray<Cohort>): ReadonlyArray<
 	})
 }
 
-export const CohortTableProps = Schema.Struct({
+export const CohortTableProps = /* @__PURE__ */ Schema.Struct({
 	/** What the table shows: "Paying customers by signup month". */
 	label: Schema.String,
 	cohorts: Schema.Array(Cohort),
@@ -65,19 +65,19 @@ export const CohortTableProps = Schema.Struct({
 })
 export type CohortTableProps = typeof CohortTableProps.Type
 
-export const CohortTableEvents = UiSchema.TaggedEnum({
+export const CohortTableEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Enter or a double-click on a cell: the cohort's id and the period from 0. */
 	RequestedOpen: { cohort: Schema.String, period: Schema.Number },
 })
 
-const CohortTableMessage = UiSchema.TaggedEnum({
+const CohortTableMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, mod: Schema.Boolean },
 	ClickedCell: { row: Schema.Number, col: Schema.Number },
 	OpenedCell: { row: Schema.Number, col: Schema.Number },
 	PickedShow: { show: Schema.Literals(["percent", "count"]) },
 })
 
-const CellRef = Html.ref("CohortTable.cell", "td")
+const CellRef = /* @__PURE__ */ Html.ref("CohortTable.cell", "td")
 const silent = () => Component.noop
 
 // eight steps of shade: shares from 0 to 100% land in one, and text turns light from the sixth on
@@ -153,7 +153,7 @@ const styles = stylex.create({
 })
 
 /** Cohorts by period, each cell shaded by the share still there, with an average row; a grid from the keyboard. */
-export const CohortTable = Html.component({
+export const CohortTable = /* @__PURE__ */ Html.component({
 	name: "CohortTable",
 	props: CohortTableProps,
 	model: Schema.Struct({

@@ -27,7 +27,7 @@ const { t, tParts } = labels(scopeLabels)
 //
 // Values are strings: "on", "mention-only", "7". The app maps its own types to them.
 
-export const ScopeLevel = Schema.Struct({
+export const ScopeLevel = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Organization", "Engineering team", "#design" */
 	label: Schema.String,
@@ -88,7 +88,7 @@ export const resolveScope = (levels: ReadonlyArray<ScopeLevel>): ResolvedScope =
 	}
 }
 
-export const ScopeOption = Schema.Struct({
+export const ScopeOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** an example of what it does: "Replies only when someone @-mentions it" */
@@ -98,7 +98,7 @@ export const ScopeOption = Schema.Struct({
 })
 export type ScopeOption = typeof ScopeOption.Type
 
-export const ScopeSettingProps = Schema.Struct({
+export const ScopeSettingProps = /* @__PURE__ */ Schema.Struct({
 	/** this setting's id for agents, unique on the page: "scope-design-participation" */
 	agentId: Schema.optional(Schema.String),
 	/** "Respond automatically" */
@@ -127,12 +127,12 @@ export type ScopeSettingProps = typeof ScopeSettingProps.Type
 
 const canEdit = (props: ScopeSettingProps) => allows(props.can, "edit")
 
-export const ScopeSettingMessage = UiSchema.TaggedEnum({
+export const ScopeSettingMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedInherit: {},
 	PickedValue: { value: Schema.String },
 })
 
-export const ScopeSettingEvents = UiSchema.TaggedEnum({
+export const ScopeSettingEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** stop setting a value here */
 	RequestedInherit: {},
 	/** set this value at the level being edited */
@@ -327,7 +327,7 @@ const styles = stylex.create({
 })
 
 /** One setting at one level: inherit, or set a value here. Enforced from above, it's read-only. */
-export const ScopeSetting = Html.component({
+export const ScopeSetting = /* @__PURE__ */ Html.component({
 	name: "ScopeSetting",
 	props: ScopeSettingProps,
 	model: Schema.Null,

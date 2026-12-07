@@ -19,7 +19,7 @@ import { localeSource } from "../../Locale.ts"
 // (`RequestedSignUp`) and passes back its answer: a refusal ("That email already has an account")
 // shows above the form, and an accepted one is the app's cue to show "Verify your email".
 
-export const SignUpProps = Schema.Struct({
+export const SignUpProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	providers: Schema.optional(Schema.Array(AuthProvider)),
 	links: Schema.Struct({ signIn: Schema.String }),
@@ -31,7 +31,7 @@ export const SignUpProps = Schema.Struct({
 })
 export type SignUpProps = typeof SignUpProps.Type
 
-export const SignUpModel = Schema.Struct({
+export const SignUpModel = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	email: Schema.String,
 	password: Schema.String,
@@ -42,7 +42,7 @@ export const SignUpModel = Schema.Struct({
 })
 export type SignUpModel = typeof SignUpModel.Type
 
-export const SignUpMessage = UiSchema.TaggedEnum({
+export const SignUpMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedName: { name: Schema.String },
 	UpdatedEmail: { email: Schema.String },
 	UpdatedPassword: { password: Schema.Redacted(Schema.String) },
@@ -52,14 +52,14 @@ export const SignUpMessage = UiSchema.TaggedEnum({
 	SubmittedForm: {},
 })
 
-export const SignUpEvents = UiSchema.TaggedEnum({
+export const SignUpEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSignUp: { name: Schema.String, email: Schema.String, password: Schema.Redacted(Schema.String) },
 	RequestedProvider: { provider: Schema.String },
 })
 
-const NameInput = Html.ref("SignUp.name", "input")
-const EmailInput = Html.ref("SignUp.email", "input")
-const PasswordField = Html.ref("SignUp.password", "input")
+const NameInput = /* @__PURE__ */ Html.ref("SignUp.name", "input")
+const EmailInput = /* @__PURE__ */ Html.ref("SignUp.email", "input")
+const PasswordField = /* @__PURE__ */ Html.ref("SignUp.password", "input")
 const silent = () => Component.noop
 
 /** What's wrong with each field, in the order they're filled. */
@@ -83,7 +83,7 @@ const styles = stylex.create({
 	termsText: { fontSize: font.sm, lineHeight: "20px", color: color.muted, cursor: "pointer" },
 })
 
-export const SignUp = Html.component({
+export const SignUp = /* @__PURE__ */ Html.component({
 	name: "SignUp",
 	props: SignUpProps,
 	model: SignUpModel,

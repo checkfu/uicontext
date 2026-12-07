@@ -26,7 +26,7 @@ const { t } = labels(modelPickerLabels)
 
 const DEFAULT_ITEM = "__default"
 
-export const ModelPickerProps = Schema.Struct({
+export const ModelPickerProps = /* @__PURE__ */ Schema.Struct({
 	models: Schema.Array(ChatModel),
 	/** the conversation's model */
 	value: Schema.String,
@@ -44,7 +44,7 @@ export const ModelPickerProps = Schema.Struct({
 })
 export type ModelPickerProps = typeof ModelPickerProps.Type
 
-const ModelPickerMessage = UiSchema.TaggedEnum({
+const ModelPickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenMenu: {},
 	RequestedCloseMenu: {},
 	UpdatedQuery: { query: Schema.String },
@@ -52,14 +52,14 @@ const ModelPickerMessage = UiSchema.TaggedEnum({
 	PickedModel: { value: Schema.String },
 })
 
-export const ModelPickerEvents = UiSchema.TaggedEnum({
+export const ModelPickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked a model for this conversation */
 	RequestedChange: { model: Schema.String },
 	/** make `model` the one new chats start with */
 	RequestedDefault: { model: Schema.String },
 })
 
-const ModelPickerModel = Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) })
+const ModelPickerModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) })
 type ModelPickerModel = typeof ModelPickerModel.Type
 
 const ModelPickerAgent = Agent.contract({
@@ -231,7 +231,7 @@ const Chevron = <M>(h: Html.H<M>, up: boolean) =>
 		h.path.attrs({ d: up ? "M3 7.5 6 4.5l3 3" : "M3 4.5l3 3 3-3", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
-export const ModelPicker = Html.component({
+export const ModelPicker = /* @__PURE__ */ Html.component({
 	name: "ModelPicker",
 	props: ModelPickerProps,
 	model: ModelPickerModel,

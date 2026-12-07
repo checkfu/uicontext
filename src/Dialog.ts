@@ -174,7 +174,7 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.C
  * It also marks a dialog the keyboard opened or closed (a shortcut, Escape) with `data-instant`, so
  * it shows and leaves at once, as the command menu does; one opened by a click or tap animates.
  */
-const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLElement) =>
+const KeepLayerEscape = /* @__PURE__ */ Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

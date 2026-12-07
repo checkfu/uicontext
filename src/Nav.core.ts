@@ -5,7 +5,7 @@ import { Glyph } from "./domain/Glyph.ts"
 // The sidebar's navigation with no host: its sections and items, the events it reports, and the tree
 // its rows walk. The browser's Nav and the phone's draw it.
 
-export const NavAction = Schema.Struct({
+export const NavAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** destructive (delete, leave): agents name the item, and a person confirms */
@@ -15,7 +15,7 @@ export const NavAction = Schema.Struct({
 })
 export type NavAction = typeof NavAction.Type
 
-export const NavItem = Schema.Struct({
+export const NavItem = /* @__PURE__ */ Schema.Struct({
 	/** this placement's id, unique in the whole navigation */
 	id: Schema.String,
 	label: Schema.String,
@@ -48,7 +48,7 @@ export const NavItem = Schema.Struct({
 })
 export type NavItem = typeof NavItem.Type
 
-export const NavSection = Schema.Struct({
+export const NavSection = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** without a title, the section is just its items (the top links) */
 	title: Schema.optional(Schema.String),
@@ -64,7 +64,7 @@ export const NavSection = Schema.Struct({
 })
 export type NavSection = typeof NavSection.Type
 
-export const NavProps = Schema.Struct({
+export const NavProps = /* @__PURE__ */ Schema.Struct({
 	/** the navigation's accessible name: "Workspace" */
 	label: Schema.String,
 	/** the sidebar's sections, each a titled tree of items */
@@ -82,7 +82,7 @@ export type NavProps = typeof NavProps.Type
 
 // Every event about an item names the placement (`id`) and what it stands for (`link`: the item's
 // `link`, or its id when it has none).
-export const NavEvents = UiSchema.TaggedEnum({
+export const NavEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** an item without a link was activated, or an agent opened one */
 	RequestedOpen: { id: Schema.String, link: Schema.String },
 	/** an action from an item's menu was chosen: the app does it */

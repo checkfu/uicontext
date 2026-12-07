@@ -33,10 +33,10 @@ const { t } = labels(variantEditorLabels)
 //
 // `combinations` and `rebuildVariants` work on a value alone, on a server too.
 
-export const ProductOption = Schema.Struct({ name: Schema.String, values: Schema.Array(Schema.String) })
+export const ProductOption = /* @__PURE__ */ Schema.Struct({ name: Schema.String, values: Schema.Array(Schema.String) })
 export type ProductOption = typeof ProductOption.Type
 
-export const ProductVariant = Schema.Struct({
+export const ProductVariant = /* @__PURE__ */ Schema.Struct({
 	/** One value per option, in the options' order. */
 	values: Schema.Array(Schema.String),
 	price: Schema.NullOr(Schema.Number),
@@ -48,7 +48,7 @@ export const ProductVariant = Schema.Struct({
 })
 export type ProductVariant = typeof ProductVariant.Type
 
-export const VariantSet = Schema.Struct({ options: Schema.Array(ProductOption), variants: Schema.Array(ProductVariant) })
+export const VariantSet = /* @__PURE__ */ Schema.Struct({ options: Schema.Array(ProductOption), variants: Schema.Array(ProductVariant) })
 export type VariantSet = typeof VariantSet.Type
 
 /** Every combination of the options' values, first option slowest; options without values are skipped. */
@@ -78,7 +78,7 @@ const readNumber = (text: string): number | null | undefined => {
 
 const abbrev = (value: string) => value.normalize("NFKD").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "X"
 
-export const VariantEditorProps = Schema.Struct({
+export const VariantEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** What it edits: "Variants". */
 	label: Schema.String,
 	value: VariantSet,
@@ -100,15 +100,15 @@ export const VariantEditorProps = Schema.Struct({
 })
 export type VariantEditorProps = typeof VariantEditorProps.Type
 
-export const VariantEditorEvents = UiSchema.TaggedEnum({
+export const VariantEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The options or a variant changed. */
 	RequestedChange: { value: VariantSet },
 })
 
-const Cell = Schema.Literals(["price", "compareAt", "sku", "stock"])
+const Cell = /* @__PURE__ */ Schema.Literals(["price", "compareAt", "sku", "stock"])
 type Cell = typeof Cell.Type
 
-const VariantEditorMessage = UiSchema.TaggedEnum({
+const VariantEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RenamedOption: { index: Schema.Number, name: Schema.String },
 	ChangedValues: { index: Schema.Number, values: Schema.Array(Schema.String) },
 	AddedOption: {},
@@ -124,8 +124,8 @@ const VariantEditorMessage = UiSchema.TaggedEnum({
 	ClickedFillSkus: {},
 })
 
-const CellRef = Html.ref("VariantEditor.cell", "input")
-const OptionName = Html.ref("VariantEditor.option", "input")
+const CellRef = /* @__PURE__ */ Html.ref("VariantEditor.cell", "input")
+const OptionName = /* @__PURE__ */ Html.ref("VariantEditor.option", "input")
 const silent = () => Component.noop
 const suggestedNames = ["Size", "Color", "Material", "Style"]
 
@@ -183,7 +183,7 @@ const styles = stylex.create({
 })
 
 /** A product's options as names and values, every combination as a row with price, SKU, stock and offered, with bulk edits. */
-export const VariantEditor = Html.component({
+export const VariantEditor = /* @__PURE__ */ Html.component({
 	name: "VariantEditor",
 	props: VariantEditorProps,
 	// the options and variants are the app's: drawn from `value`, changed only by asking

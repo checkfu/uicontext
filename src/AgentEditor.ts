@@ -34,7 +34,7 @@ const { t, tParts } = labels(agentEditorLabels)
 // ---------------------------------------------------------------------------
 
 /** An agent's picture: an image, an emoji, or (when neither is given) its initials on a hue fixed by its id. */
-export const AgentPicture = Schema.Struct({
+export const AgentPicture = /* @__PURE__ */ Schema.Struct({
 	src: Schema.optional(Schema.String),
 	emoji: Schema.optional(Schema.String),
 })
@@ -111,7 +111,7 @@ export const AgentAvatar = <M>(
 // AgentCard
 // ---------------------------------------------------------------------------
 
-export const AgentCardProps = Schema.Struct({
+export const AgentCardProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the agent in the events the card sends */
 	id: Schema.String,
 	/** the agent's name, as the card's heading */
@@ -145,12 +145,12 @@ export const AgentCardProps = Schema.Struct({
 })
 export type AgentCardProps = typeof AgentCardProps.Type
 
-const AgentCardMessage = UiSchema.TaggedEnum({
+const AgentCardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedPrimary: {},
 	ClickedRequestAccess: {},
 })
 
-export const AgentCardEvents = UiSchema.TaggedEnum({
+export const AgentCardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person starred the agent as primary (`on`) or took the star back */
 	RequestedPrimary: { id: Schema.String, on: Schema.Boolean },
 	/** the person asked for access to the agent */
@@ -269,7 +269,7 @@ const cardStyles = stylex.create({
  * An agent in a list or gallery: avatar, name (a link to its page), status, owner and a few facts,
  * with the primary star and "Request access" where the product has them. Give each a `key`.
  */
-export const AgentCard = Html.component({
+export const AgentCard = /* @__PURE__ */ Html.component({
 	name: "AgentCard",
 	props: AgentCardProps,
 	model: Schema.Null,
@@ -353,7 +353,7 @@ export const AgentCard = Html.component({
 // AgentEditor
 // ---------------------------------------------------------------------------
 
-export const AgentOption = Schema.Struct({
+export const AgentOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** shown beside it: "3x tasks", "Fast" */
@@ -366,7 +366,7 @@ export const AgentOption = Schema.Struct({
 export type AgentOption = typeof AgentOption.Type
 
 /** A choice the product offers as radios: who can use it, what it does when it can't answer, a mode. */
-export const AgentChoice = Schema.Struct({
+export const AgentChoice = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	hint: Schema.optional(Schema.String),
@@ -375,7 +375,7 @@ export const AgentChoice = Schema.Struct({
 })
 export type AgentChoice = typeof AgentChoice.Type
 
-export const AgentTool = Schema.Struct({
+export const AgentTool = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	description: Schema.optional(Schema.String),
@@ -385,7 +385,7 @@ export const AgentTool = Schema.Struct({
 })
 export type AgentTool = typeof AgentTool.Type
 
-export const AgentSource = Schema.Struct({
+export const AgentSource = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** "Page · 12 subpages", "Drive folder" */
@@ -394,7 +394,7 @@ export const AgentSource = Schema.Struct({
 })
 export type AgentSource = typeof AgentSource.Type
 
-export const AgentVersion = Schema.Struct({
+export const AgentVersion = /* @__PURE__ */ Schema.Struct({
 	/** draft: never published. changed: published, with unpublished changes. locked: the live version, read-only until Edit */
 	state: Schema.Literals(["draft", "published", "changed", "locked"]),
 	/** "v3" */
@@ -404,11 +404,11 @@ export const AgentVersion = Schema.Struct({
 })
 export type AgentVersion = typeof AgentVersion.Type
 
-export const AgentEditorAction = Schema.Literals(["edit", "publish", "delete"])
+export const AgentEditorAction = /* @__PURE__ */ Schema.Literals(["edit", "publish", "delete"])
 export type AgentEditorAction = typeof AgentEditorAction.Type
 
 /** The requests AgentEditor makes: the request ids its `outcome` names. */
-export const AgentEditorPending = Schema.Literals([
+export const AgentEditorPending = /* @__PURE__ */ Schema.Literals([
 	"save",
 	"publish",
 	"edit",
@@ -419,7 +419,7 @@ export const AgentEditorPending = Schema.Literals([
 	"knowledge",
 ])
 
-export const AgentEditorProps = Schema.Struct({
+export const AgentEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the agent in the events the editor sends */
 	id: Schema.String,
 	/** the agent's name, as the first field */
@@ -489,7 +489,7 @@ export const AgentEditorProps = Schema.Struct({
 })
 export type AgentEditorProps = typeof AgentEditorProps.Type
 
-const Texts = Schema.Struct({
+const Texts = /* @__PURE__ */ Schema.Struct({
 	name: Schema.NullOr(Schema.String),
 	description: Schema.NullOr(Schema.String),
 	instructions: Schema.NullOr(Schema.String),
@@ -499,7 +499,7 @@ type TextField = keyof Texts
 const textFields: ReadonlyArray<TextField> = ["name", "description", "instructions"]
 const noTexts: Texts = { name: null, description: null, instructions: null }
 
-const AgentEditorModel = Schema.Struct({
+const AgentEditorModel = /* @__PURE__ */ Schema.Struct({
 	/** what the person typed, per field; null is untouched */
 	drafts: Texts,
 	/** each field's value when the person started editing it, to tell when it changed elsewhere */
@@ -513,7 +513,7 @@ const AgentEditorModel = Schema.Struct({
 })
 type AgentEditorModel = typeof AgentEditorModel.Type
 
-const AgentEditorMessage = UiSchema.TaggedEnum({
+const AgentEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedName: { text: Schema.String },
 	UpdatedDescription: { text: Schema.String },
 	UpdatedInstructions: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
@@ -535,7 +535,7 @@ const AgentEditorMessage = UiSchema.TaggedEnum({
 	CompletedFocus: {},
 })
 
-export const AgentEditorEvents = UiSchema.TaggedEnum({
+export const AgentEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Save: the text fields as the person left them; a field left out didn't change */
 	RequestedSave: {
 		id: Schema.String,
@@ -561,7 +561,7 @@ export const AgentEditorEvents = UiSchema.TaggedEnum({
 	RequestedDelete: { id: Schema.String },
 })
 
-const Instructions = Html.ref("AgentEditor.instructions", "textarea")
+const Instructions = /* @__PURE__ */ Html.ref("AgentEditor.instructions", "textarea")
 const silent = () => Component.noop
 
 const idle = (p: AgentEditorProps) => pendingOf(p.outcome) === null
@@ -885,7 +885,7 @@ const versionWords = {
  *   AgentEditor(h, { props: { id, name, instructions: { value }, model, tools, can: ["edit", "publish"] },
  *     onEmit: { RequestedSave: (s) => Msg.SavedAgent(s), RequestedModel: ..., ... } })
  */
-export const AgentEditor = Html.component({
+export const AgentEditor = /* @__PURE__ */ Html.component({
 	name: "AgentEditor",
 	props: AgentEditorProps,
 	model: AgentEditorModel,

@@ -6,7 +6,7 @@ import type { Box, Point } from "./Geometry.ts"
 // pan and zoom is a pure function from one camera to the next, so the viewport's `update` stays pure
 // and a test can check that zooming keeps the point under the cursor still.
 
-export const Camera = Schema.Struct({ x: Schema.Number, y: Schema.Number, zoom: Schema.Number })
+export const Camera = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number, zoom: Schema.Number })
 export type Camera = typeof Camera.Type
 
 export const MIN_ZOOM = 0.02

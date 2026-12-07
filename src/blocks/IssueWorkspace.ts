@@ -15,7 +15,7 @@ import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
 import { localeSource } from "../Locale.ts"
 
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Searched: { query: Schema.String },
 	Filtered: { status: Schema.String },
 	Opened: { id: Schema.String },
@@ -42,7 +42,7 @@ const styles = stylex.create({
 })
 
 /** An issue list and editor. Apply requested edits to the supplied records or return a refusal in outcomes. */
-export const IssueWorkspace = Html.component({
+export const IssueWorkspace = /* @__PURE__ */ Html.component({
 	name: "IssueWorkspace",
 	props: Schema.Struct({
 		workspace: Schema.String,

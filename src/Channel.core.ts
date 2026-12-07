@@ -12,7 +12,7 @@ import { ConversationMessage, groupMessages } from "./Conversation.core.ts"
 // and their neighbours draw them; a phone's screens read the same shapes.
 
 /** A run's progress on an agent's message: "Searching issues…" with its status. */
-export const ChannelStatus = Schema.Struct({
+export const ChannelStatus = /* @__PURE__ */ Schema.Struct({
 	status: RunStatus,
 	label: Schema.String,
 	/** a second, quieter line: "3 of 12 issues" */
@@ -43,7 +43,7 @@ const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFracti
 export const compactCount = (n: number) => (n < 1000 ? String(n) : compact.format(n))
 
 /** A link's preview under the message that pasted it. */
-export const LinkPreview = Schema.Struct({
+export const LinkPreview = /* @__PURE__ */ Schema.Struct({
 	url: Schema.String,
 	title: Schema.String,
 	/** the site's name: "Figma", "GitHub" */
@@ -54,11 +54,11 @@ export const LinkPreview = Schema.Struct({
 })
 export type LinkPreview = typeof LinkPreview.Type
 
-export const AppCardTone = Schema.Literals(["neutral", "success", "danger", "warning", "info"])
+export const AppCardTone = /* @__PURE__ */ Schema.Literals(["neutral", "success", "danger", "warning", "info"])
 export type AppCardTone = typeof AppCardTone.Type
 
 /** An app's card in a message: a title with a tone, short fields, and buttons. */
-export const AppCard = Schema.Struct({
+export const AppCard = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	tone: Schema.optional(AppCardTone),
 	/** a line under the title */
@@ -72,7 +72,7 @@ export const AppCard = Schema.Struct({
 export type AppCard = typeof AppCard.Type
 
 /** A message in a channel: a thread message, plus its replies, reactions and visibility. */
-export const ChannelMessage = Schema.Struct({
+export const ChannelMessage = /* @__PURE__ */ Schema.Struct({
 	...ConversationMessage.fields,
 	/** the thread this message started: how many replies, who replied, when the last one came */
 	replies: Schema.optional(Schema.Struct({
@@ -105,13 +105,13 @@ export const ChannelMessage = Schema.Struct({
 })
 export type ChannelMessage = typeof ChannelMessage.Type
 
-export const ConversationKind = Schema.Literals(["public", "private", "dm", "group", "app"])
+export const ConversationKind = /* @__PURE__ */ Schema.Literals(["public", "private", "dm", "group", "app"])
 export type ConversationKind = typeof ConversationKind.Type
 
-export const Presence = Schema.Literals(["active", "away", "dnd", "offline"])
+export const Presence = /* @__PURE__ */ Schema.Literals(["active", "away", "dnd", "offline"])
 export type Presence = typeof Presence.Type
 
-export const SidebarRow = Schema.Struct({
+export const SidebarRow = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the channel's name without "#", or the person's name */
 	name: Schema.String,
@@ -137,7 +137,7 @@ export const SidebarRow = Schema.Struct({
 })
 export type SidebarRow = typeof SidebarRow.Type
 
-export const SidebarSection = Schema.Struct({
+export const SidebarSection = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	rows: Schema.Array(SidebarRow),
@@ -145,10 +145,10 @@ export const SidebarSection = Schema.Struct({
 })
 export type SidebarSection = typeof SidebarSection.Type
 
-export const NotifyLevel = Schema.Literals(["all", "mentions", "nothing"])
+export const NotifyLevel = /* @__PURE__ */ Schema.Literals(["all", "mentions", "nothing"])
 export type NotifyLevel = typeof NotifyLevel.Type
 
-export const UserStatus = Schema.Struct({
+export const UserStatus = /* @__PURE__ */ Schema.Struct({
 	emoji: Schema.String,
 	text: Schema.String,
 	/** when it clears, ISO; never when left out */
@@ -156,7 +156,7 @@ export const UserStatus = Schema.Struct({
 })
 export type UserStatus = typeof UserStatus.Type
 
-export const CallParticipant = Schema.Struct({
+export const CallParticipant = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	muted: Schema.optional(Schema.Boolean),
@@ -169,7 +169,7 @@ export type CallParticipant = typeof CallParticipant.Type
 
 // --- a channel's timeline ---------------------------------------------------------------------------
 
-export const ChannelProps = Schema.Struct({
+export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this channel by; derived from `label` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** the channel's name, and the timeline's accessible name: "#triage" */
@@ -218,7 +218,7 @@ export const ChannelProps = Schema.Struct({
 })
 export type ChannelProps = typeof ChannelProps.Type
 
-export const ChannelEvents = UiSchema.TaggedEnum({
+export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** add (`on`) or take back the reader's reaction */
 	RequestedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	/** the person opened a message's replies */

@@ -24,7 +24,7 @@ const { t } = labels(cookieConsentLabels)
 //
 // It's a labelled region, not a modal: the page stays usable, and a screen reader finds it by landmark.
 
-export const ConsentCategory = Schema.Struct({
+export const ConsentCategory = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Analytics" */
 	label: Schema.String,
@@ -36,10 +36,10 @@ export const ConsentCategory = Schema.Struct({
 export type ConsentCategory = typeof ConsentCategory.Type
 
 /** What a visitor allows, by category id. */
-export const Consent = Schema.Record(Schema.String, Schema.Boolean)
+export const Consent = /* @__PURE__ */ Schema.Record(Schema.String, Schema.Boolean)
 export type Consent = typeof Consent.Type
 
-export const CookieConsentProps = Schema.Struct({
+export const CookieConsentProps = /* @__PURE__ */ Schema.Struct({
 	categories: Schema.Array(ConsentCategory),
 	/** the stored choice, or null before the visitor makes one, which shows the notice */
 	value: Schema.NullOr(Consent),
@@ -58,14 +58,14 @@ export const CookieConsentProps = Schema.Struct({
 })
 export type CookieConsentProps = typeof CookieConsentProps.Type
 
-export const CookieConsentEvents = UiSchema.TaggedEnum({
+export const CookieConsentEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** store this choice; needed categories are always true */
 	RequestedChange: { value: Consent },
 	/** left without saving (Escape or Cancel) after `open` brought it back: set `open` false */
 	RequestedClose: {},
 })
 
-const CookieConsentMessage = UiSchema.TaggedEnum({
+const CookieConsentMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAcceptAll: {},
 	ClickedRejectAll: {},
 	ClickedCustomize: {},
@@ -83,7 +83,7 @@ export const allows = (categories: ReadonlyArray<ConsentCategory>, value: Consen
 	categories.find((c) => c.id === id)?.required === true || value?.[id] === true
 
 // the choices take focus when they open, so the switches are next under Tab
-const FocusHeading = Mount.make("CookieConsent.FocusHeading", { args: { focus: Schema.Boolean } }, (node: HTMLElement, args) =>
+const FocusHeading = /* @__PURE__ */ Mount.make("CookieConsent.FocusHeading", { args: { focus: Schema.Boolean } }, (node: HTMLElement, args) =>
 	Effect.sync(() => {
 		if (args.focus) node.focus({ preventScroll: true })
 	}).pipe(Effect.as(Component.noop)),
@@ -148,7 +148,7 @@ const styles = stylex.create({
 })
 
 /** A cookie notice: Reject all, Accept all and Customize, with a switch for each kind. */
-export const CookieConsent = Html.component({
+export const CookieConsent = /* @__PURE__ */ Html.component({
 	name: "CookieConsent",
 	props: CookieConsentProps,
 	model: Schema.Struct({ customizing: Schema.Boolean, draft: Consent }),

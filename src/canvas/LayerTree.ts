@@ -26,7 +26,7 @@ const { t } = labels(layerTreeLabels)
 // The app owns the scene and the selection: every change is a `RequestedChange` it applies like the
 // canvas's own.
 
-export const LayerTreeProps = Schema.Struct({
+export const LayerTreeProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	shapes: Schema.Array(Shape),
 	selection: Schema.Array(Schema.String),
@@ -36,10 +36,10 @@ export const LayerTreeProps = Schema.Struct({
 })
 export type LayerTreeProps = typeof LayerTreeProps.Type
 
-const Place = Schema.Literals(["before", "after", "inside"])
+const Place = /* @__PURE__ */ Schema.Literals(["before", "after", "inside"])
 type Place = typeof Place.Type
 
-const LayerTreeModel = Schema.Struct({
+const LayerTreeModel = /* @__PURE__ */ Schema.Struct({
 	/** containers the person closed; the rest follow the selection */
 	collapsed: Schema.Array(Schema.String),
 	/** containers opened by hand or to show the selection */
@@ -53,7 +53,7 @@ const LayerTreeModel = Schema.Struct({
 })
 type LayerTreeModel = typeof LayerTreeModel.Type
 
-const LayerTreeMessage = UiSchema.TaggedEnum({
+const LayerTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
 	DoubleClickedRow: { id: Schema.String },
 	ClickedToggle: { id: Schema.String },
@@ -72,7 +72,7 @@ const LayerTreeMessage = UiSchema.TaggedEnum({
 })
 type LayerTreeMessage = typeof LayerTreeMessage.Type
 
-export const LayerTreeEvents = UiSchema.TaggedEnum({
+export const LayerTreeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSelect: { ids: Schema.Array(Schema.String) },
 	RequestedChange: { changes: Schema.Array(CanvasChangeSchema) },
 })
@@ -143,7 +143,7 @@ export const dropChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<str
 }
 
 /** Follows a row drag: which row the pointer is over and where on it. A press that doesn't move is a click. */
-const TrackDrag = Mount.makeStream("LayerTree.TrackDrag", {}, (node: HTMLElement) =>
+const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (node: HTMLElement) =>
 	Stream.callback<LayerTreeMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -202,7 +202,7 @@ const TrackDrag = Mount.makeStream("LayerTree.TrackDrag", {}, (node: HTMLElement
 )
 
 /** Scrolls the selected row into view when the selection changes from elsewhere. */
-const Reveal = Mount.makeStream("LayerTree.Reveal", { args: { id: Schema.NullOr(Schema.String) } }, (node: HTMLElement, _args, changes) =>
+const Reveal = /* @__PURE__ */ Mount.makeStream("LayerTree.Reveal", { args: { id: Schema.NullOr(Schema.String) } }, (node: HTMLElement, _args, changes) =>
 	changes.pipe(
 		Stream.tap(({ id }) => Effect.sync(() => {
 			if (id === null) return
@@ -212,8 +212,8 @@ const Reveal = Mount.makeStream("LayerTree.Reveal", { args: { id: Schema.NullOr(
 	),
 )
 
-const RowRef = Html.ref("LayerTree.row", "div")
-const NameRef = Html.ref("LayerTree.name", "input")
+const RowRef = /* @__PURE__ */ Html.ref("LayerTree.row", "div")
+const NameRef = /* @__PURE__ */ Html.ref("LayerTree.name", "input")
 const silent = () => Component.noop
 
 const kindIcons: Record<ShapeKind | "auto" | "set", string> = {
@@ -357,7 +357,7 @@ const LayerTreeAgent = Agent.contract({
 	},
 })
 
-export const LayerTree = Html.component({
+export const LayerTree = /* @__PURE__ */ Html.component({
 	name: "LayerTree",
 	props: LayerTreeProps,
 	model: LayerTreeModel,

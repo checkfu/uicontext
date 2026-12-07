@@ -49,10 +49,10 @@ const { t } = labels(searchLabels)
 // `parseSearchQuery` reads them back out for the backend. Results that come grouped by source (in
 // the order the app sends them) get a heading per group.
 
-const SearchModel = Schema.Struct({ draft: Schema.String, active: Schema.NullOr(Schema.String) })
+const SearchModel = /* @__PURE__ */ Schema.Struct({ draft: Schema.String, active: Schema.NullOr(Schema.String) })
 type SearchModel = typeof SearchModel.Type
 
-const SearchMessage = UiSchema.TaggedEnum({
+const SearchMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	/** Enter in the field, or an agent */
 	SubmittedQuery: { query: Schema.String },
@@ -67,8 +67,8 @@ const SearchMessage = UiSchema.TaggedEnum({
 	ClickedScopeValue: { value: Schema.String },
 })
 
-const Result = Html.ref("Search.result", "li")
-const Field = Html.ref("Search.field", "input")
+const Result = /* @__PURE__ */ Html.ref("Search.result", "li")
+const Field = /* @__PURE__ */ Html.ref("Search.field", "input")
 const silent = () => Component.noop
 
 /** Text with each word of the query marked, as people scan for it. */
@@ -286,7 +286,7 @@ const styles = stylex.create({
 
 // --- the component -----------------------------------------------------------------------------------
 
-export const Search = Html.component({
+export const Search = /* @__PURE__ */ Html.component({
 	name: "Search",
 	props: SearchProps,
 	model: SearchModel,

@@ -25,10 +25,10 @@ const { t } = labels(schemaEditorLabels)
 //
 // `toJsonSchema` and `fromJsonSchema` convert, and `fieldProblems` checks, without the editor.
 
-export const FieldType = Schema.Literals(["string", "number", "integer", "boolean", "enum", "object", "array"])
+export const FieldType = /* @__PURE__ */ Schema.Literals(["string", "number", "integer", "boolean", "enum", "object", "array"])
 export type FieldType = typeof FieldType.Type
 
-export const SchemaField = Schema.Struct({
+export const SchemaField = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** The object or list it sits in; null at the top. */
 	parent: Schema.NullOr(Schema.String),
@@ -109,7 +109,7 @@ export const fieldProblems = (fields: ReadonlyArray<SchemaField>): ReadonlyMap<s
 	return out
 }
 
-export const SchemaEditorProps = Schema.Struct({
+export const SchemaEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** What the fields describe: "Parameters". */
 	label: Schema.String,
 	value: Schema.Array(SchemaField),
@@ -118,12 +118,12 @@ export const SchemaEditorProps = Schema.Struct({
 })
 export type SchemaEditorProps = typeof SchemaEditorProps.Type
 
-export const SchemaEditorEvents = UiSchema.TaggedEnum({
+export const SchemaEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The fields changed; `valid` when none has a problem. */
 	RequestedChange: { value: Schema.Array(SchemaField), valid: Schema.Boolean },
 })
 
-const SchemaEditorMessage = UiSchema.TaggedEnum({
+const SchemaEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedField: { id: Schema.String, patch: Schema.Struct({ name: Schema.optional(Schema.String), description: Schema.optional(Schema.String), required: Schema.optional(Schema.Boolean), values: Schema.optional(Schema.Array(Schema.String)) }) },
 	PickedType: { id: Schema.String, type: Schema.String },
 	AddedField: { parent: Schema.NullOr(Schema.String), after: Schema.NullOr(Schema.String) },
@@ -132,7 +132,7 @@ const SchemaEditorMessage = UiSchema.TaggedEnum({
 	ToggledJson: {},
 })
 
-const NameRef = Html.ref("SchemaEditor.name", "input")
+const NameRef = /* @__PURE__ */ Html.ref("SchemaEditor.name", "input")
 const silent = () => Component.noop
 
 const styles = stylex.create({
@@ -205,7 +205,7 @@ const changed = (value: ReadonlyArray<SchemaField>) => SchemaEditorEvents.Reques
 const branchOf = (fields: ReadonlyArray<SchemaField>, id: string): ReadonlyArray<string> => [id, ...fields.filter((f) => f.parent === id).flatMap((f) => branchOf(fields, f.id))]
 
 /** Fields with a name, a type, required and a description each, objects and lists of them nested, checked, and their JSON Schema. */
-export const SchemaEditor = Html.component({
+export const SchemaEditor = /* @__PURE__ */ Html.component({
 	name: "SchemaEditor",
 	props: SchemaEditorProps,
 	model: Schema.Struct({ value: Schema.Array(SchemaField), json: Schema.Boolean, made: Schema.Number }),

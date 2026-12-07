@@ -19,7 +19,7 @@ import { only } from "./Emit.ts"
 // Down opens a menu, and inside it Left and Right move to the neighbouring menu. Escape closes it
 // and puts focus back on its name.
 
-export const MenubarState = Schema.Struct({
+export const MenubarState = /* @__PURE__ */ Schema.Struct({
 	/** the menu that's open, by name, or null */
 	open: Schema.NullOr(Schema.String),
 	/** the submenu open inside it, or null */

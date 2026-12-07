@@ -112,7 +112,7 @@ export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOpt
 // Form
 // ---------------------------------------------------------------------------
 
-export const ScheduleFormProps = Schema.Struct({
+export const ScheduleFormProps = /* @__PURE__ */ Schema.Struct({
 	/** what the form starts with: a task's title and instruction when it's made recurring. Read once, as it mounts. */
 	initial: Schema.optional(Schema.Struct({
 		title: Schema.optional(Schema.String),
@@ -132,7 +132,7 @@ export const ScheduleFormProps = Schema.Struct({
 })
 export type ScheduleFormProps = typeof ScheduleFormProps.Type
 
-const ScheduleFormModel = Schema.Struct({
+const ScheduleFormModel = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	instruction: Schema.String,
 	repeat: ScheduleRepeat,
@@ -143,7 +143,7 @@ const ScheduleFormModel = Schema.Struct({
 })
 type ScheduleFormModel = typeof ScheduleFormModel.Type
 
-export const ScheduleFormMessage = UiSchema.TaggedEnum({
+export const ScheduleFormMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedTitle: { value: Schema.String },
 	UpdatedInstruction: { value: Schema.String },
 	PickedRepeat: { value: Schema.String },
@@ -154,7 +154,7 @@ export const ScheduleFormMessage = UiSchema.TaggedEnum({
 	ClickedCancel: {},
 })
 
-export const ScheduleFormEvents = UiSchema.TaggedEnum({
+export const ScheduleFormEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSubmit: { draft: ScheduleDraft },
 	RequestedCancel: {},
 })
@@ -193,7 +193,7 @@ const ScheduleFormAgent = contract({
 	},
 })
 
-export const ScheduleForm = Html.component({
+export const ScheduleForm = /* @__PURE__ */ Html.component({
 	name: "ScheduleForm",
 	props: ScheduleFormProps,
 	model: ScheduleFormModel,

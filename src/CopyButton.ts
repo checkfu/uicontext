@@ -10,7 +10,7 @@ import { copyButtonLabels } from "./locale/en/copyButton.ts"
 
 const { t } = labels(copyButtonLabels)
 
-const Message = UiSchema.TaggedEnum({
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedCopy: {},
 	CompletedCopy: { attempt: Schema.Number, copied: Schema.Boolean },
 	CompletedFeedbackDelay: { attempt: Schema.Number },
@@ -34,7 +34,7 @@ class WriteClipboard extends Command.Service<WriteClipboard>()("uicontext/WriteC
 	)
 }
 
-const WaitForFeedback = Command.make(
+const WaitForFeedback = /* @__PURE__ */ Command.make(
 	"uicontext/WaitForCopyFeedback",
 	{ args: { attempt: Schema.Number }, mode: "switch" },
 	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(Message.CompletedFeedbackDelay({ attempt }))),
@@ -51,7 +51,7 @@ const styles = stylex.create({
 	failed: { color: color.danger, fontSize: font.sm },
 })
 
-export const CopyButton = Html.component({
+export const CopyButton = /* @__PURE__ */ Html.component({
 	name: "CopyButton",
 	props: Schema.Struct({
 		/** The text that goes on the clipboard. */

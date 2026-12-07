@@ -5,7 +5,7 @@ import { daysInMonth, dateLayout, isoOf, isoTimeOf, partsOf, periodFirst, timePa
 // the locale's order. A person types digits into a part, steps it with the arrow keys or clears it.
 // These are the pure rules; SegmentField draws them.
 
-export const SegmentKind = Schema.Literals(["year", "month", "day", "hour", "minute", "period"])
+export const SegmentKind = /* @__PURE__ */ Schema.Literals(["year", "month", "day", "hour", "minute", "period"])
 export type SegmentKind = typeof SegmentKind.Type
 
 export type FieldKind = "date" | "time"
@@ -13,7 +13,7 @@ export type FieldKind = "date" | "time"
 export type Segment = { readonly kind: SegmentKind } | { readonly kind: "literal"; readonly text: string }
 
 /** What the parts hold while someone edits: null for a part not filled in yet. */
-export const Draft = Schema.Struct({
+export const Draft = /* @__PURE__ */ Schema.Struct({
 	year: Schema.NullOr(Schema.Int),
 	month: Schema.NullOr(Schema.Int),
 	day: Schema.NullOr(Schema.Int),

@@ -113,7 +113,7 @@ const styles = stylex.create({
  * to the ends. Down from the search field enters the grid, and Up from its first row goes back.
  * Focus is DOM state, so it lives in a mount.
  */
-const RoveEmoji = Mount.makeStream("Emoji.Rove", { args: {} }, (node: HTMLElement) =>
+const RoveEmoji = /* @__PURE__ */ Mount.makeStream("Emoji.Rove", { args: {} }, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -170,7 +170,7 @@ const RoveEmoji = Mount.makeStream("Emoji.Rove", { args: {} }, (node: HTMLElemen
 type InputBuilder<M> = Html.H<M>["input"]
 
 /** The search field takes focus as the picker opens, so typing finds an emoji at once. */
-const FocusSearch = Mount.make("Emoji.FocusSearch", { args: {} }, (node: HTMLInputElement) =>
+const FocusSearch = /* @__PURE__ */ Mount.make("Emoji.FocusSearch", { args: {} }, (node: HTMLInputElement) =>
 	Effect.sync(() => {
 		node.focus({ preventScroll: true })
 		return Component.noop
@@ -232,28 +232,28 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 
 // --- the component ---------------------------------------------------------------------------------
 
-export const EmojiPickerProps = Schema.Struct({
+export const EmojiPickerProps = /* @__PURE__ */ Schema.Struct({
 	/** emoji the reader already used here, shown chosen; picking one again takes it back */
 	mine: Schema.optional(Schema.Array(Schema.String)),
 })
 export type EmojiPickerProps = typeof EmojiPickerProps.Type
 
-const EmojiPickerModel = Schema.Struct({ query: Schema.String, category: EmojiCategory })
+const EmojiPickerModel = /* @__PURE__ */ Schema.Struct({ query: Schema.String, category: EmojiCategory })
 
-const EmojiPickerMessage = UiSchema.TaggedEnum({
+const EmojiPickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	ClickedCategory: { category: EmojiCategory },
 	ClickedEmoji: { emoji: Schema.String, on: Schema.Boolean },
 })
 
-export const EmojiPickerEvents = UiSchema.TaggedEnum({
+export const EmojiPickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the reader picked an emoji: add it (`on`), or take back one they'd used */
 	RequestedChange: { emoji: Schema.String, on: Schema.Boolean },
 })
 export type EmojiPickerEvents = typeof EmojiPickerEvents.Type
 
 /** A picker with its own search and category: place it in a Popover or a sheet. */
-export const EmojiPicker = Html.component({
+export const EmojiPicker = /* @__PURE__ */ Html.component({
 	name: "EmojiPicker",
 	props: EmojiPickerProps,
 	model: EmojiPickerModel,

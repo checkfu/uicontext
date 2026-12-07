@@ -62,7 +62,7 @@ const followOrigin = (node: HTMLElement, selector: string) =>
 		),
 	)
 
-const Follow = Mount.makeStream(
+const Follow = /* @__PURE__ */ Mount.makeStream(
 	"Anchor.Follow",
 	{ args: { track: Positioning.TrackPositionArgs, unless: Schema.optional(Schema.String) } },
 	(node: HTMLElement, args, changes) =>

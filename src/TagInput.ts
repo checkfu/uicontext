@@ -144,7 +144,7 @@ const styles = stylex.create({
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 })
 
-export const TagInputMessage = UiSchema.TaggedEnum({
+export const TagInputMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenList: {},
 	RequestedCloseList: {},
 	RequestedText: { text: Schema.String },
@@ -155,7 +155,7 @@ export const TagInputMessage = UiSchema.TaggedEnum({
 	PastedText: { text: Schema.String },
 })
 
-export const TagInput = Html.component({
+export const TagInput = /* @__PURE__ */ Html.component({
 	name: "TagInput",
 	props: TagInputProps,
 	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, highlighted: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String), added: Schema.NullOr(Schema.String) }),

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 // Zoom 1 is the largest area that fits ("cover"); zoom 2 shows half as much.
 
 /** The part of the image to keep, in the image's own pixels. */
-export const CropArea = Schema.Struct({ x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number })
+export const CropArea = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number, width: Schema.Number, height: Schema.Number })
 export type CropArea = typeof CropArea.Type
 
 export interface Size {

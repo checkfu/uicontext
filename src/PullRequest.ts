@@ -30,7 +30,7 @@ export { PullRequestCheck }
 
 
 
-export const PullRequestCardProps = Schema.Struct({
+export const PullRequestCardProps = /* @__PURE__ */ Schema.Struct({
 	/** the pull request's id in the app, sent back with `RequestedReview` */
 	id: Schema.String,
 	/** the pull request's title */
@@ -98,13 +98,13 @@ export const PullRequestCardProps = Schema.Struct({
 })
 export type PullRequestCardProps = typeof PullRequestCardProps.Type
 
-const PullRequestCardMessage = UiSchema.TaggedEnum({
+const PullRequestCardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedReview: {},
 	ClickedMerge: {},
 	ClickedRerun: { check: Schema.String },
 })
 
-export const PullRequestCardEvents = UiSchema.TaggedEnum({
+export const PullRequestCardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** ask for a review of this pull request; answer through `outcome` with request "review" */
 	RequestedReview: { id: Schema.String },
 	/** merge it into the base; answer through `outcome` with request "merge" */
@@ -192,7 +192,7 @@ const checksSummary = (checks: ReadonlyArray<PullRequestCheck>, from: object = {
 }
 
 /** What the person did here: re-ran a check, so the checks stay open while it runs and after. */
-const PullRequestCardModel = Schema.Struct({ reran: Schema.Boolean })
+const PullRequestCardModel = /* @__PURE__ */ Schema.Struct({ reran: Schema.Boolean })
 type PullRequestCardModel = typeof PullRequestCardModel.Type
 
 /** Agents read the pull request and ask for a review. */
@@ -402,7 +402,7 @@ const styles = stylex.create({
 })
 
 /** A check's row: where focus goes after Re-run, since the button leaves as the check runs. */
-const CheckRow = Html.ref("PullRequest.check", "li")
+const CheckRow = /* @__PURE__ */ Html.ref("PullRequest.check", "li")
 
 const stateWords: Record<PullRequestCardProps["state"], { readonly tone: Tone; readonly label: LabelKey }> = {
 	pending: { tone: "info", label: "pullRequest.stateOpening" },
@@ -426,7 +426,7 @@ const reviewWords = {
 } as const
 
 /** A pull request an agent opened, in a transcript, an issue or a list. Give each a `key`. */
-export const PullRequestCard = Html.component({
+export const PullRequestCard = /* @__PURE__ */ Html.component({
 	name: "PullRequestCard",
 	props: PullRequestCardProps,
 	model: PullRequestCardModel,

@@ -6,7 +6,7 @@ import { themeSource } from "./theme/key.ts"
 // The lightbox with no view: which picture is open, whether it's zoomed and where. The browser's
 // (./Lightbox.ts) and the phone's (./native/Lightbox.ts) draw it; each moves its own focus.
 
-export const LightboxItem = Schema.Struct({
+export const LightboxItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	src: Schema.String,
 	/** What the picture shows, for people who can't see it. */
@@ -22,7 +22,7 @@ export const LightboxItem = Schema.Struct({
 })
 export type LightboxItem = typeof LightboxItem.Type
 
-export const LightboxProps = Schema.Struct({
+export const LightboxProps = /* @__PURE__ */ Schema.Struct({
 	/** What the pictures are: "Photos of the flat". */
 	label: Schema.String,
 	items: Schema.Array(LightboxItem),
@@ -33,12 +33,12 @@ export const LightboxProps = Schema.Struct({
 })
 export type LightboxProps = typeof LightboxProps.Type
 
-export const LightboxEvents = UiSchema.TaggedEnum({
+export const LightboxEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A picture was shown full size. */
 	ViewedItem: { id: Schema.String },
 })
 
-export const LightboxModel = Schema.Struct({
+export const LightboxModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	index: Schema.Number,
 	zoomed: Schema.Boolean,
@@ -62,7 +62,7 @@ export const LightboxMessageFields = {
 	/** a key in reading order: in right-to-left text Left arrives as Right */
 	PressedKey: { key: Schema.String },
 } as const
-export const LightboxCoreMessage = UiSchema.TaggedEnum(LightboxMessageFields)
+export const LightboxCoreMessage = /* @__PURE__ */ UiSchema.TaggedEnum(LightboxMessageFields)
 export type LightboxCoreMessage = typeof LightboxCoreMessage.Type
 
 /** How much a zoomed picture is enlarged. */
@@ -71,7 +71,7 @@ export const ZOOM = 2.5
 /** `index` wrapped into the pictures, so the last goes on to the first. */
 export const wrapIndex = (index: number, n: number) => ((index % n) + n) % n
 
-const LightboxDefinition = Component.define({
+const LightboxDefinition = /* @__PURE__ */ Component.define({
 	name: "Lightbox",
 	props: LightboxProps,
 	model: LightboxModel,

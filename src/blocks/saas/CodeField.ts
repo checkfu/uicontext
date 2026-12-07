@@ -12,7 +12,7 @@ import { localeSource } from "../../Locale.ts"
 // work as they do in any field; the boxes only show what's typed and where the next digit goes.
 // Anything that isn't a digit is dropped, so a code pasted as "123 456" or "123-456" still fits.
 
-export const CodeFieldProps = Schema.Struct({
+export const CodeFieldProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	value: Schema.String,
 	/** digits in the code; 6 by default */
@@ -25,13 +25,13 @@ export const CodeFieldProps = Schema.Struct({
 })
 export type CodeFieldProps = typeof CodeFieldProps.Type
 
-const CodeFieldMessage = UiSchema.TaggedEnum({
+const CodeFieldMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedInput: { value: Schema.String },
 	FocusedInput: {},
 	BlurredInput: {},
 })
 
-export const CodeFieldEvents = UiSchema.TaggedEnum({
+export const CodeFieldEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the digits typed so far */
 	RequestedChange: { value: Schema.String },
 	/** every digit is in: the app may check the code at once */
@@ -42,7 +42,7 @@ export const CodeFieldEvents = UiSchema.TaggedEnum({
 export const codeDigits = (text: string, length = 6) => text.replaceAll(/\D/gu, "").slice(0, length)
 
 /** The input inside a code field, to move focus to it. */
-export const CodeInputRef: Renderer.Ref<HTMLInputElement> = Html.ref("CodeField.input", "input")
+export const CodeInputRef: Renderer.Ref<HTMLInputElement> = /* @__PURE__ */ Html.ref("CodeField.input", "input")
 
 const styles = stylex.create({
 	root: { position: "relative", display: "flex", justifyContent: "center", gap: space.sm },
@@ -104,7 +104,7 @@ const styles = stylex.create({
 })
 
 /** A row of boxes for a one-time code, backed by one input. */
-export const CodeField = Html.component({
+export const CodeField = /* @__PURE__ */ Html.component({
 	name: "CodeField",
 	props: CodeFieldProps,
 	model: Schema.Struct({ focused: Schema.Boolean }),

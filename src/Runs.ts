@@ -78,7 +78,7 @@ const Pending = Schema.NullOr(
 )
 
 /** Which runs the history shows: every run, or those with one kind of outcome. */
-export const RunFilter = Schema.Literals(["all", "failed", "succeeded", "active", "other"])
+export const RunFilter = /* @__PURE__ */ Schema.Literals(["all", "failed", "succeeded", "active", "other"])
 export type RunFilter = typeof RunFilter.Type
 const filterOf = (run: RunSummary): Exclude<RunFilter, "all"> =>
 	run.status === "failed" || run.status === "refused"
@@ -309,7 +309,7 @@ const styles = stylex.create({
 // RunHistory
 // ---------------------------------------------------------------------------
 
-export const RunHistoryProps = Schema.Struct({
+export const RunHistoryProps = /* @__PURE__ */ Schema.Struct({
 	/** the runs to list, newest first */
 	runs: Schema.Array(RunSummary),
 	/** `loading` shows placeholder rows */
@@ -343,10 +343,10 @@ export const RunHistoryProps = Schema.Struct({
 })
 export type RunHistoryProps = typeof RunHistoryProps.Type
 
-const RunHistoryModel = Schema.Struct({ checked: Schema.Array(Schema.String), confirming: Pending, filter: RunFilter })
+const RunHistoryModel = /* @__PURE__ */ Schema.Struct({ checked: Schema.Array(Schema.String), confirming: Pending, filter: RunFilter })
 type RunHistoryModel = typeof RunHistoryModel.Type
 
-const RunHistoryMessage = UiSchema.TaggedEnum({
+const RunHistoryMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRun: { id: Schema.String },
 	ToggledRun: { id: Schema.String, checked: Schema.Boolean },
 	ToggledAll: { checked: Schema.Boolean },
@@ -361,7 +361,7 @@ const RunHistoryMessage = UiSchema.TaggedEnum({
 	ClickedMore: {},
 })
 
-export const RunHistoryEvents = UiSchema.TaggedEnum({
+export const RunHistoryEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a row without an href was opened: show its detail */
 	RequestedOpen: { id: Schema.String },
 	/** run these runs again, from their failed step or from the start, after the person confirmed */
@@ -478,7 +478,7 @@ const RunHistoryAgent = Agent.contract({
  * Past and current runs as a table: status, what ran and why it failed, trigger, start time in the
  * person's time zone, duration and cost. Rows link to their run when they have an href.
  */
-export const RunHistory = Html.component({
+export const RunHistory = /* @__PURE__ */ Html.component({
 	name: "RunHistory",
 	props: RunHistoryProps,
 	model: RunHistoryModel,
@@ -767,7 +767,7 @@ export const RunHistory = Html.component({
 // ---------------------------------------------------------------------------
 
 
-export const RunDetailProps = Schema.Struct({
+export const RunDetailProps = /* @__PURE__ */ Schema.Struct({
 	/** the run's status, trigger, start and duration */
 	run: RunSummary,
 	/** each step's status, input and output, in order */
@@ -783,10 +783,10 @@ export const RunDetailProps = Schema.Struct({
 })
 export type RunDetailProps = typeof RunDetailProps.Type
 
-const RunDetailModel = Schema.Struct({ confirming: Pending })
+const RunDetailModel = /* @__PURE__ */ Schema.Struct({ confirming: Pending })
 type RunDetailModel = typeof RunDetailModel.Type
 
-const RunDetailMessage = UiSchema.TaggedEnum({
+const RunDetailMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedReplay: { from: Schema.Literals(["failed", "start"]) },
 	PickedReplayFrom: { step: Schema.String },
 	ClickedFix: { step: Schema.String },
@@ -795,7 +795,7 @@ const RunDetailMessage = UiSchema.TaggedEnum({
 	ConfirmedReplay: {},
 })
 
-export const RunDetailEvents = UiSchema.TaggedEnum({
+export const RunDetailEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** run this run again, from its failed step or from the start, after the person confirmed */
 	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
 	/** run it again from this step, reusing what the steps before it returned */
@@ -902,7 +902,7 @@ const RunDetailAgent = Agent.contract({
 })
 
 /** One run: its facts, then each step as a card (Agent Plan), live while it runs. */
-export const RunDetail = Html.component({
+export const RunDetail = /* @__PURE__ */ Html.component({
 	name: "RunDetail",
 	props: RunDetailProps,
 	model: RunDetailModel,

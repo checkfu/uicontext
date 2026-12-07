@@ -14,7 +14,7 @@ import { rhythm, type } from "./marketing.stylex.ts"
 // mark, and the frame that shows a real screen of the product, scaled down.
 
 /** A link a section offers: "Start free" to /signup. */
-export const Action = Schema.Struct({ label: Schema.String, href: Schema.String })
+export const Action = /* @__PURE__ */ Schema.Struct({ label: Schema.String, href: Schema.String })
 export type Action = typeof Action.Type
 
 export { Brand } from "../Brand.ts"
@@ -180,7 +180,7 @@ export type ShotSize = "desktop" | "laptop" | "tablet"
 const designWidth = { desktop: 1280, laptop: 1024, tablet: 820 } as const
 
 /** Zooms the screen to its frame: the frame's width over the width the screen was designed at. */
-const FitScreen = Mount.makeStream("ProductShot.FitScreen", { args: { width: Schema.Number } }, (node: HTMLElement, args) =>
+const FitScreen = /* @__PURE__ */ Mount.makeStream("ProductShot.FitScreen", { args: { width: Schema.Number } }, (node: HTMLElement, args) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

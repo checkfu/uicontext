@@ -24,7 +24,7 @@ const { t } = labels(agentCreateLabels)
 // The draft is the pane's own. `RequestedSubmit` hands the app the name, the face and the job; the app
 // answers through `outcome` (request "create"): pending while it makes the agent, refused with why.
 
-export const AgentSuggestion = Schema.Struct({
+export const AgentSuggestion = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** what it does, as a sentence: "Works overnight and preps your morning digest" */
@@ -33,7 +33,7 @@ export const AgentSuggestion = Schema.Struct({
 })
 export type AgentSuggestion = typeof AgentSuggestion.Type
 
-export const AgentCreateProps = Schema.Struct({
+export const AgentCreateProps = /* @__PURE__ */ Schema.Struct({
 	suggestions: Schema.Array(AgentSuggestion),
 	/** the face it starts with */
 	persona: Schema.optional(Persona),
@@ -42,7 +42,7 @@ export const AgentCreateProps = Schema.Struct({
 })
 export type AgentCreateProps = typeof AgentCreateProps.Type
 
-const AgentCreateModel = Schema.Struct({
+const AgentCreateModel = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	shape: Schema.NullOr(Persona.fields.shape),
 	color: Schema.NullOr(Persona.fields.color),
@@ -51,7 +51,7 @@ const AgentCreateModel = Schema.Struct({
 })
 type AgentCreateModel = typeof AgentCreateModel.Type
 
-export const AgentCreateMessage = UiSchema.TaggedEnum({
+export const AgentCreateMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedName: { value: Schema.String },
 	PickedColor: { color: Persona.fields.color },
 	PickedShape: { shape: Persona.fields.shape },
@@ -61,7 +61,7 @@ export const AgentCreateMessage = UiSchema.TaggedEnum({
 	RequestedCreate: { name: Schema.String, color: Schema.optional(Persona.fields.color), shape: Schema.optional(Persona.fields.shape), job: Schema.optional(Schema.String) },
 })
 
-export const AgentCreateEvents = UiSchema.TaggedEnum({
+export const AgentCreateEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSubmit: { name: Schema.String, persona: Persona, job: Schema.optional(Schema.String) },
 })
 
@@ -146,7 +146,7 @@ const submit = (model: AgentCreateModel, props: AgentCreateProps) => {
 	return AgentCreateEvents.RequestedSubmit({ name, persona: faceOf(model, props), ...(job === undefined ? {} : { job }) })
 }
 
-export const AgentCreate = Html.component({
+export const AgentCreate = /* @__PURE__ */ Html.component({
 	name: "AgentCreate",
 	props: AgentCreateProps,
 	model: AgentCreateModel,

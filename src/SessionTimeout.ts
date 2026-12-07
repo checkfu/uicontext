@@ -25,7 +25,7 @@ const { t } = labels(sessionTimeoutLabels)
 // Being warned with time to act and one press to extend is what WCAG 2.2.1 (Timing Adjustable) asks
 // of a time limit.
 
-export const SessionTimeoutProps = Schema.Struct({
+export const SessionTimeoutProps = /* @__PURE__ */ Schema.Struct({
 	/** when the session ends, in epoch milliseconds; null while there's none */
 	expiresAt: Schema.NullOr(Schema.Number),
 	/** how long before the end it warns, in seconds; 120 by default, and at least 20 */
@@ -38,7 +38,7 @@ export const SessionTimeoutProps = Schema.Struct({
 })
 export type SessionTimeoutProps = typeof SessionTimeoutProps.Type
 
-export const SessionTimeoutEvents = UiSchema.TaggedEnum({
+export const SessionTimeoutEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** keep the session: extend it and move `expiresAt` on */
 	RequestedExtend: {},
 	/** end the session now */
@@ -49,7 +49,7 @@ export const SessionTimeoutEvents = UiSchema.TaggedEnum({
 	RequestedSignIn: {},
 })
 
-const SessionTimeoutMessage = UiSchema.TaggedEnum({
+const SessionTimeoutMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Ticked: { now: Schema.Number },
 	ClickedStay: {},
 	ClickedSignOut: {},
@@ -85,7 +85,7 @@ const styles = stylex.create({
 })
 
 /** Warns before a session times out, counts down, and offers Stay signed in and Sign out. */
-export const SessionTimeout = Html.component({
+export const SessionTimeout = /* @__PURE__ */ Html.component({
 	name: "SessionTimeout",
 	props: SessionTimeoutProps,
 	model: Schema.Struct({

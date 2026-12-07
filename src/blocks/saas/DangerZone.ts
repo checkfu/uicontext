@@ -19,7 +19,7 @@ import { localeSource } from "../../Locale.ts"
 // for the new owner and confirms; deleting asks you to type the workspace's name, so it can't
 // happen by a stray click, and says what's lost. The app does the work and passes back its answer.
 
-export const DangerZoneProps = Schema.Struct({
+export const DangerZoneProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	workspace: Schema.String,
@@ -34,14 +34,14 @@ export const DangerZoneProps = Schema.Struct({
 })
 export type DangerZoneProps = typeof DangerZoneProps.Type
 
-export const DangerZoneModel = Schema.Struct({
+export const DangerZoneModel = /* @__PURE__ */ Schema.Struct({
 	dialog: Schema.Literals(["none", "transfer", "delete"]),
 	owner: Schema.NullOr(Schema.String),
 	typed: Schema.String,
 	tried: Schema.Boolean,
 })
 
-export const DangerZoneMessage = UiSchema.TaggedEnum({
+export const DangerZoneMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedExport: {},
 	ClickedTransfer: {},
 	ClickedDelete: {},
@@ -52,13 +52,13 @@ export const DangerZoneMessage = UiSchema.TaggedEnum({
 	ConfirmedDelete: {},
 })
 
-export const DangerZoneEvents = UiSchema.TaggedEnum({
+export const DangerZoneEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedExport: {},
 	RequestedTransfer: { owner: Schema.String },
 	RequestedDelete: {},
 })
 
-const ConfirmInput = Html.ref("DangerZone.confirm", "input")
+const ConfirmInput = /* @__PURE__ */ Html.ref("DangerZone.confirm", "input")
 const silent = () => Component.noop
 
 /** The typed name matches, ignoring case and spaces at the ends. */
@@ -75,7 +75,7 @@ const styles = stylex.create({
 	lost: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`, color: color.fg, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
 })
 
-export const DangerZone = Html.component({
+export const DangerZone = /* @__PURE__ */ Html.component({
 	name: "DangerZone",
 	props: DangerZoneProps,
 	model: DangerZoneModel,

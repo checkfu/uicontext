@@ -340,7 +340,7 @@ const CommentGlyph = <M>(h: Html.H<M>) =>
 
 
 /** A discussion on one line of a change. */
-export const DiffComment = Schema.Struct({
+export const DiffComment = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** which text the line number counts in: `after` for added and unchanged lines, `before` for removed ones */
 	side: DiffSide,
@@ -354,10 +354,10 @@ export const DiffComment = Schema.Struct({
 export type DiffComment = typeof DiffComment.Type
 
 /** One line of a change: a side and a 1-based line number. */
-export const DiffLineRef = Schema.Struct({ side: DiffSide, line: Schema.Number })
+export const DiffLineRef = /* @__PURE__ */ Schema.Struct({ side: DiffSide, line: Schema.Number })
 export type DiffLineRef = typeof DiffLineRef.Type
 
-export const DiffProps = Schema.Struct({
+export const DiffProps = /* @__PURE__ */ Schema.Struct({
 	/** this diff's id for agents, unique on the page; `diff:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** names this change in the events it sends */
@@ -395,9 +395,9 @@ export const DiffProps = Schema.Struct({
 })
 export type DiffProps = typeof DiffProps.Type
 
-const Reveal = Schema.Struct({ start: Schema.Number, end: Schema.Number })
+const Reveal = /* @__PURE__ */ Schema.Struct({ start: Schema.Number, end: Schema.Number })
 
-const DiffModel = Schema.Struct({
+const DiffModel = /* @__PURE__ */ Schema.Struct({
 	/** unchanged lines opened in each fold, by its index: from its start and from its end */
 	revealed: Schema.Record(Schema.String, Reveal),
 	/** how many lines are drawn before "Show more" */
@@ -412,7 +412,7 @@ const DiffModel = Schema.Struct({
 })
 type DiffModel = typeof DiffModel.Type
 
-export const DiffMessage = UiSchema.TaggedEnum({
+export const DiffMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAccept: { hunk: Schema.String },
 	ClickedReject: { hunk: Schema.String },
 	/** the person pressed the button: the same decision, and focus moves on (an agent's doesn't move it) */
@@ -436,7 +436,7 @@ export const DiffMessage = UiSchema.TaggedEnum({
 })
 
 /** Reports whether the diff's box is too narrow for side by side, as it resizes. */
-const MeasureWidth = Mount.makeStream("Diff.MeasureWidth", {}, (node: HTMLElement) =>
+const MeasureWidth = /* @__PURE__ */ Mount.makeStream("Diff.MeasureWidth", {}, (node: HTMLElement) =>
 	Stream.callback<boolean>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -454,7 +454,7 @@ const MeasureWidth = Mount.makeStream("Diff.MeasureWidth", {}, (node: HTMLElemen
 	),
 )
 
-export const DiffEvents = UiSchema.TaggedEnum({
+export const DiffEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person accepted or rejected one hunk */
 	RequestedDecide: { id: Schema.String, hunk: Schema.String, decision: Decision },
 	/** the person accepted or rejected every hunk at once */
@@ -466,7 +466,7 @@ export const DiffEvents = UiSchema.TaggedEnum({
 })
 
 /** A thread opened under a line takes focus, so the person types the comment at once. */
-const FocusThread = Mount.make("Diff.FocusThread", { args: {} }, (node: HTMLElement) =>
+const FocusThread = /* @__PURE__ */ Mount.make("Diff.FocusThread", { args: {} }, (node: HTMLElement) =>
 	Effect.sync(() => {
 		requestAnimationFrame(() => node.querySelector<HTMLElement>("textarea, input, [contenteditable=true]")?.focus())
 	}).pipe(Effect.as(Component.noop)),
@@ -634,9 +634,9 @@ const commentTargets = (props: DiffProps, model: DiffModel): ReadonlyArray<DiffL
 	return out
 }
 
-const CommentCursor = Html.ref("Diff.commentCursor", "button")
-const AcceptButton = Html.ref("Diff.accept", "button")
-const RejectButton = Html.ref("Diff.reject", "button")
+const CommentCursor = /* @__PURE__ */ Html.ref("Diff.commentCursor", "button")
+const AcceptButton = /* @__PURE__ */ Html.ref("Diff.accept", "button")
+const RejectButton = /* @__PURE__ */ Html.ref("Diff.reject", "button")
 
 /**
  * Where focus goes after a decision: the pressed button turns disabled with it, so focus moves on to
@@ -756,7 +756,7 @@ const revealIn = (model: DiffModel, gap: number, change: (r: { readonly start: n
 	[String(gap)]: change(model.revealed[String(gap)] ?? { start: 0, end: 0 }),
 })
 
-export const Diff = Html.component({
+export const Diff = /* @__PURE__ */ Html.component({
 	name: "Diff",
 	props: DiffProps,
 	model: DiffModel,
@@ -1096,7 +1096,7 @@ export const Diff = Html.component({
 // ---------------------------------------------------------------------------
 
 /** One file of a change set. */
-export const ChangedFile = Schema.Struct({
+export const ChangedFile = /* @__PURE__ */ Schema.Struct({
 	/** "src/checkout.ts" */
 	path: Schema.String,
 	before: Schema.String,
@@ -1111,10 +1111,10 @@ export const ChangedFile = Schema.Struct({
 export type ChangedFile = typeof ChangedFile.Type
 
 /** A line of one file, for the open thread. */
-export const FileLineRef = Schema.Struct({ path: Schema.String, side: DiffSide, line: Schema.Number })
+export const FileLineRef = /* @__PURE__ */ Schema.Struct({ path: Schema.String, side: DiffSide, line: Schema.Number })
 export type FileLineRef = typeof FileLineRef.Type
 
-export const ChangedFilesProps = Schema.Struct({
+export const ChangedFilesProps = /* @__PURE__ */ Schema.Struct({
 	/** this view's id for agents, unique on the page; `files:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** names this change set in the events it sends */
@@ -1133,14 +1133,14 @@ export const ChangedFilesProps = Schema.Struct({
 })
 export type ChangedFilesProps = typeof ChangedFilesProps.Type
 
-const ChangedFilesModel = Schema.Struct({
+const ChangedFilesModel = /* @__PURE__ */ Schema.Struct({
 	/** the file the tree last jumped to */
 	selected: Schema.NullOr(Schema.String),
 	/** the tree, on a narrow screen */
 	treeOpen: Schema.Boolean,
 })
 
-export const ChangedFilesMessage = UiSchema.TaggedEnum({
+export const ChangedFilesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedFile: { path: Schema.String },
 	ClickedLayout: { layout: Schema.Literals(["unified", "split"]) },
 	ToggledTree: {},
@@ -1148,7 +1148,7 @@ export const ChangedFilesMessage = UiSchema.TaggedEnum({
 	OpenedCommentFile: { path: Schema.String, comment: Schema.String },
 })
 
-export const ChangedFilesEvents = UiSchema.TaggedEnum({
+export const ChangedFilesEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person switched between one column and side by side */
 	RequestedLayout: { id: Schema.String, layout: Schema.Literals(["unified", "split"]) },
 	/** start a discussion on a file's line: open a comment box there with `openComment` */
@@ -1306,7 +1306,7 @@ export const fileTree = (files: ReadonlyArray<ChangedFile>): TreeNode => {
 }
 
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1)
-const SelectedFile = Html.ref("ChangedFiles.selected", "div")
+const SelectedFile = /* @__PURE__ */ Html.ref("ChangedFiles.selected", "div")
 
 const openThreads = (file: ChangedFile) => (file.comments ?? []).filter((c) => c.resolved !== true).reduce((n, c) => n + (c.count ?? 1), 0)
 
@@ -1339,7 +1339,7 @@ const ChangedFilesAgent = contract({
  * Every file of a change, with a tree to jump between them: each file's status, size and open
  * discussions. The tree sits beside the files, and above them in a narrow box behind a button.
  */
-export const ChangedFiles = Html.component({
+export const ChangedFiles = /* @__PURE__ */ Html.component({
 	name: "ChangedFiles",
 	props: ChangedFilesProps,
 	model: ChangedFilesModel,

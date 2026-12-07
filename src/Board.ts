@@ -98,7 +98,7 @@ const { t } = labels(boardLabels)
 //   Alt+ArrowUp / Down           reorder it in its column (with `reorderable`)
 //   Escape                       clear the selection
 
-export const BoardModel = Schema.Struct({
+export const BoardModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	focus: Schema.NullOr(Schema.String),
@@ -129,7 +129,7 @@ export const BoardModel = Schema.Struct({
 })
 export type BoardModel = typeof BoardModel.Type
 
-export const BoardMessage = UiSchema.TaggedEnum({
+export const BoardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FocusedCard: { item: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean },
 	ClickedCard: { item: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
@@ -187,8 +187,8 @@ const pickerItems = (field: Property, value: Value) => {
 
 // --- commands ----------------------------------------------------------------------------------------
 
-const Card = Html.ref("Board.card", "div")
-const QuickAdd = Html.ref("Board.quickAdd", "input")
+const Card = /* @__PURE__ */ Html.ref("Board.card", "div")
+const QuickAdd = /* @__PURE__ */ Html.ref("Board.quickAdd", "input")
 
 const follow = (node: HTMLElement, want: boolean) => {
 	if (!want) return
@@ -205,7 +205,7 @@ const follow = (node: HTMLElement, want: boolean) => {
 }
 
 /** Focuses the card being followed when it mounts in its column again (after a refused move). */
-const FollowFocus = Mount.make(
+const FollowFocus = /* @__PURE__ */ Mount.make(
 	"Board.FollowFocus",
 	{ args: { want: Schema.Boolean } },
 	(node: HTMLElement, { want }, changes) =>
@@ -796,7 +796,7 @@ const styles = stylex.create({
 
 const HANDLED = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Escape", "a", "A"])
 
-export const Board = Html.component({
+export const Board = /* @__PURE__ */ Html.component({
 	name: "Board",
 	props: BoardProps,
 	model: BoardModel,

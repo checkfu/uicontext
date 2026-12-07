@@ -8,7 +8,7 @@ import { Effect, Schema, Stream } from "effect"
  *
  *   h.textarea.value(text).onMount(ShowText({ value: text }))
  */
-export const ShowText = Mount.make("ShowText", { args: { value: Schema.String } }, (node: HTMLTextAreaElement, { value }, changes) => {
+export const ShowText = /* @__PURE__ */ Mount.make("ShowText", { args: { value: Schema.String } }, (node: HTMLTextAreaElement, { value }, changes) => {
 	const show = (next: string) => {
 		if (node.value !== next) node.value = next
 	}

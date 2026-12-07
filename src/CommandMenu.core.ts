@@ -9,7 +9,7 @@ import { themeSource } from "./theme/key.ts"
 // in a box (../tui/CommandMenu.ts) and a phone in a sheet (../native/CommandMenu.ts); each host maps its own keys onto these messages and
 // adds what only it can do, such as moving focus or scrolling a row into view.
 
-export const CommandItem = Schema.Struct({
+export const CommandItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** the heading it's listed under: "Issue", "Navigation" */
@@ -30,7 +30,7 @@ export const CommandItem = Schema.Struct({
 })
 export type CommandItem = typeof CommandItem.Type
 
-export const CommandMenuProps = Schema.Struct({
+export const CommandMenuProps = /* @__PURE__ */ Schema.Struct({
 	/** every command the menu can run or open, flat; a command with a `parent` lives on that command's page */
 	commands: Schema.Array(CommandItem),
 	/** the menu's accessible name */
@@ -55,7 +55,7 @@ export const CommandMenuProps = Schema.Struct({
 })
 export type CommandMenuProps = typeof CommandMenuProps.Type
 
-export const CommandMenuModel = Schema.Struct({
+export const CommandMenuModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	query: Schema.String,
 	/** the pages opened, outermost first */
@@ -64,7 +64,7 @@ export const CommandMenuModel = Schema.Struct({
 })
 export type CommandMenuModel = typeof CommandMenuModel.Type
 
-export const CommandMenuMessage = UiSchema.TaggedEnum({
+export const CommandMenuMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedOpenShortcut: {},
 	CancelledDialog: {},
 	UpdatedQuery: { query: Schema.String },
@@ -76,7 +76,7 @@ export const CommandMenuMessage = UiSchema.TaggedEnum({
 })
 export type CommandMenuMessage = typeof CommandMenuMessage.Type
 
-export const CommandMenuEvents = UiSchema.TaggedEnum({
+export const CommandMenuEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a command was run, by Enter, a click or an agent: the app does it */
 	RequestedCommand: { id: Schema.String },
 	/** the query changed: the app may add results for it (people, issues, pages) */
@@ -361,7 +361,7 @@ const PAGE_STEP = 8
 /** The keys that move the highlight; a host scrolls the highlighted row into view after them. */
 export const MOVE_KEYS: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp"])
 
-const CommandMenuDefinition = Component.define({
+const CommandMenuDefinition = /* @__PURE__ */ Component.define({
 	name: "CommandMenu",
 	props: CommandMenuProps,
 	model: CommandMenuModel,

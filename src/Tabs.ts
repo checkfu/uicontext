@@ -115,7 +115,7 @@ const styles = stylex.create({
  * Keeps the selected tab in view in a row that scrolls, when it's picked by a click, the arrow keys
  * or the app, and marks which edges hide more tabs so they can fade.
  */
-const FollowSelected = Mount.make(
+const FollowSelected = /* @__PURE__ */ Mount.make(
 	"Tabs.FollowSelected",
 	{ args: { value: Schema.NullOr(Schema.String) } },
 	(node: HTMLElement, _args, changes) =>

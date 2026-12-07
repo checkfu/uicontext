@@ -39,7 +39,7 @@ const { t } = labels(pageTreeLabels)
 export { ancestorsOf, childrenIndex, descendantsOf, dropMove, dropPlace, movePage, moveProblem, PageSection, reverseMove, sectionOf, trailOf, TreePage }
 export type { Crumb, DropPlace, PageMove }
 
-export const PageTreeProps = Schema.Struct({
+export const PageTreeProps = /* @__PURE__ */ Schema.Struct({
 	/** the tree's accessible name: "Pages" */
 	label: Schema.String,
 	/** in order: siblings show in the order they come here */
@@ -120,7 +120,7 @@ const may = (props: PageTreeProps, action: "create" | "rename" | "move" | "delet
 
 // --- the component ------------------------------------------------------------------------------------
 
-const PageTreeModel = Schema.Struct({
+const PageTreeModel = /* @__PURE__ */ Schema.Struct({
 	/** placements the person opened, and closed (over `expanded` and the current page's parents) */
 	expanded: Schema.Array(Schema.String),
 	shut: Schema.Array(Schema.String),
@@ -141,7 +141,7 @@ const PageTreeModel = Schema.Struct({
 })
 type PageTreeModel = typeof PageTreeModel.Type
 
-export const PageTreeMessage = UiSchema.TaggedEnum({
+export const PageTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSection: { section: Schema.String },
 	ClickedSectionAdd: { section: PageSection },
 	ClickedRow: { key: Schema.String },
@@ -167,7 +167,7 @@ export const PageTreeMessage = UiSchema.TaggedEnum({
 	MovedPage: { page: Schema.String, parent: Schema.NullOr(Schema.String), section: PageSection, before: Schema.NullOr(Schema.String) },
 })
 
-export const PageTreeEvents = UiSchema.TaggedEnum({
+export const PageTreeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a page without a link was opened */
 	RequestedOpen: { page: Schema.String },
 	/** a new page: inside `parent`, or at the top of `section` */
@@ -219,13 +219,13 @@ const shutting = (model: PageTreeModel, key: string) => ({
 	shut: [...model.shut.filter((k) => k !== key), key],
 })
 
-const Row = Html.ref("PageTree.row", "div")
-const RenameInput = Html.ref("PageTree.rename", "input")
+const Row = /* @__PURE__ */ Html.ref("PageTree.row", "div")
+const RenameInput = /* @__PURE__ */ Html.ref("PageTree.rename", "input")
 const silent = () => Component.noop
 const focusRow = (key: string) => HtmlCommand.focus(Row.at(key), silent)
 
 /** Opens a row's menu as a press on its "…" would, from the row's keys. */
-const OpenRowMenu = Command.make("PageTree.OpenRowMenu", { args: { id: Schema.String } }, ({ id }) =>
+const OpenRowMenu = /* @__PURE__ */ Command.make("PageTree.OpenRowMenu", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		const trigger = document.getElementById(id)?.querySelector<HTMLElement>("button")
 		// the menu gives focus back to its button, which is out of the Tab order: send it on to the row
@@ -244,7 +244,7 @@ const OpenRowMenu = Command.make("PageTree.OpenRowMenu", { args: { id: Schema.St
 )
 
 /** Focuses a moved row once it's drawn in its new place. */
-const FollowFocus = Mount.make("PageTree.FollowFocus", { args: { want: Schema.Boolean } }, (node: HTMLElement, { want }, changes) => {
+const FollowFocus = /* @__PURE__ */ Mount.make("PageTree.FollowFocus", { args: { want: Schema.Boolean } }, (node: HTMLElement, { want }, changes) => {
 	const follow = (on: boolean) => {
 		if (!on) return
 		const active = node.ownerDocument.activeElement
@@ -282,7 +282,7 @@ const PageDrag = dragSort("PageTree.Drag", (event) => {
 })
 
 /** How long a drag rests on a closed page before it opens to show its subpages. */
-export const WaitBeforeExpand = Command.make("PageTree.WaitBeforeExpand", { args: { key: Schema.String } }, ({ key }) =>
+export const WaitBeforeExpand = /* @__PURE__ */ Command.make("PageTree.WaitBeforeExpand", { args: { key: Schema.String } }, ({ key }) =>
 	Effect.sleep("600 millis").pipe(Effect.as(PageTreeMessage.CompletedHoverWait({ key }))),
 )
 
@@ -514,7 +514,7 @@ export const pageMenuEntries = (
 	return out
 }
 
-export const PageTree = Html.component({
+export const PageTree = /* @__PURE__ */ Html.component({
 	name: "PageTree",
 	props: PageTreeProps,
 	model: PageTreeModel,

@@ -24,7 +24,7 @@ const { t } = labels(autocompleteLabels)
 // The kit's Autocomplete: the input is a combobox, Down opens the list and moves through it, Enter
 // takes the highlighted suggestion, Escape closes the list and a second Escape clears the text.
 
-export const AutocompleteSuggestion = Schema.Struct({
+export const AutocompleteSuggestion = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	/** what goes in the field when picked */
 	label: Schema.String,
@@ -33,7 +33,7 @@ export const AutocompleteSuggestion = Schema.Struct({
 })
 export type AutocompleteSuggestion = typeof AutocompleteSuggestion.Type
 
-export const AutocompleteProps = Schema.Struct({
+export const AutocompleteProps = /* @__PURE__ */ Schema.Struct({
 	/** names the field; shown above it unless `hideLabel` */
 	label: Schema.String,
 	hideLabel: Schema.optional(Schema.Boolean),
@@ -54,12 +54,12 @@ export const AutocompleteProps = Schema.Struct({
 })
 export type AutocompleteProps = typeof AutocompleteProps.Type
 
-export const AutocompleteEvents = UiSchema.TaggedEnum({
+export const AutocompleteEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the text, typed or filled in by a suggestion */
 	RequestedChange: { value: Schema.String },
 })
 
-const Message = UiSchema.TaggedEnum({ Opened: {}, Closed: {}, Updated: { value: Schema.String } })
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({ Opened: {}, Closed: {}, Updated: { value: Schema.String } })
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
@@ -152,7 +152,7 @@ export const splitMatch = (label: string, text: string): readonly [string, strin
 	return at === -1 ? [label, "", ""] : [label.slice(0, at), label.slice(at, at + query.length), label.slice(at + query.length)]
 }
 
-export const Autocomplete = Html.component({
+export const Autocomplete = /* @__PURE__ */ Html.component({
 	name: "Autocomplete",
 	props: AutocompleteProps,
 	model: Schema.Struct({ open: Schema.Boolean }),

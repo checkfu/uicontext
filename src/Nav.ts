@@ -43,7 +43,7 @@ export { NavAction, NavEvents, NavItem, NavProps, NavSection }
 // are requests (`RequestedAction`, `RequestedMove`), and a refused move simply leaves the tree as it
 // was, with the app's notice.
 
-const NavModel = Schema.Struct({
+const NavModel = /* @__PURE__ */ Schema.Struct({
 	/** items the person opened, and closed: over the app's `expanded` and the current item's parents */
 	expanded: Schema.Array(Schema.String),
 	shut: Schema.Array(Schema.String),
@@ -64,7 +64,7 @@ const NavModel = Schema.Struct({
 })
 type NavModel = typeof NavModel.Type
 
-export const NavMessage = UiSchema.TaggedEnum({
+export const NavMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSection: { section: Schema.String },
 	ClickedSectionAdd: { section: Schema.String },
 	PressedRowKey: { id: Schema.String, key: Schema.String },
@@ -192,8 +192,8 @@ const close = (model: NavModel, id: string) => ({
 	shut: [...model.shut.filter((x) => x !== id), id],
 })
 
-const Link = Html.ref("Nav.link", "a")
-const Plain = Html.ref("Nav.plain", "div")
+const Link = /* @__PURE__ */ Html.ref("Nav.link", "a")
+const Plain = /* @__PURE__ */ Html.ref("Nav.plain", "div")
 
 const silent = () => Component.noop
 
@@ -210,7 +210,7 @@ const follow = (node: HTMLElement, want: boolean) => {
 	}
 }
 
-const FollowFocus = Mount.make(
+const FollowFocus = /* @__PURE__ */ Mount.make(
 	"Nav.FollowFocus",
 	{ args: { want: Schema.Boolean } },
 	(node: HTMLElement, { want }, changes) =>
@@ -601,7 +601,7 @@ const ItemDrag = dragSort("Nav.Drag", (event) => {
 
 // --- the component -----------------------------------------------------------------------------------
 
-export const Nav = Html.component({
+export const Nav = /* @__PURE__ */ Html.component({
 	name: "Nav",
 	props: NavProps,
 	model: NavModel,

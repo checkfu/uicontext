@@ -69,7 +69,7 @@ const styles = stylex.create({
 	noteIcon: { flexShrink: 0, marginTop: 2 },
 })
 
-export const DateTimePickerProps = Schema.Struct({
+export const DateTimePickerProps = /* @__PURE__ */ Schema.Struct({
 	/** the wall-clock time in `timeZone`, as YYYY-MM-DDTHH:mm, or null for none */
 	value: Schema.NullOr(IsoDateTime),
 	/** the zone the value is in; the reader's when left out */
@@ -98,7 +98,7 @@ export const DateTimePickerProps = Schema.Struct({
 })
 export type DateTimePickerProps = typeof DateTimePickerProps.Type
 
-const DateTimePickerModel = Schema.Struct({
+const DateTimePickerModel = /* @__PURE__ */ Schema.Struct({
 	/** a day or a time picked while the other is still missing */
 	date: Schema.NullOr(Schema.String),
 	time: Schema.NullOr(Schema.String),
@@ -106,14 +106,14 @@ const DateTimePickerModel = Schema.Struct({
 	moved: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
 })
 
-const DateTimePickerMessage = UiSchema.TaggedEnum({
+const DateTimePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedDate: { value: Schema.NullOr(Schema.String) },
 	PickedTime: { value: Schema.NullOr(Schema.String) },
 	PickedZone: { value: Schema.String },
 })
 type DateTimePickerMessage = typeof DateTimePickerMessage.Type
 
-export const DateTimePickerEvents = UiSchema.TaggedEnum({
+export const DateTimePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/**
 	 * a new day, time or zone: store `value` and `timeZone`; `instant` is the moment they name, as an
 	 * ISO timestamp in UTC (null while the value is)
@@ -134,7 +134,7 @@ export const resolveDateTime = (date: IsoDate, time: string, zone: TimeZoneId) =
 	return { ...at, instant: isoInstant(at.epochMillis), wall: `${wall.date}T${wall.time}` }
 }
 
-export const DateTimePicker = Html.component({
+export const DateTimePicker = /* @__PURE__ */ Html.component({
 	name: "DateTimePicker",
 	props: DateTimePickerProps,
 	model: DateTimePickerModel,

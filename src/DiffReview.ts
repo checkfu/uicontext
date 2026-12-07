@@ -27,7 +27,7 @@ const { t } = labels(diffReviewLabels)
 
 export { ReviewComment, ReviewCommentState }
 
-export const ReviewFile = Schema.Struct({
+export const ReviewFile = /* @__PURE__ */ Schema.Struct({
 	path: Schema.String,
 	before: Schema.String,
 	after: Schema.String,
@@ -35,7 +35,7 @@ export const ReviewFile = Schema.Struct({
 })
 export type ReviewFile = typeof ReviewFile.Type
 
-export const DiffReviewProps = Schema.Struct({
+export const DiffReviewProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	files: Schema.Array(ReviewFile),
 	comments: Schema.Array(ReviewComment),
@@ -51,13 +51,13 @@ export const DiffReviewProps = Schema.Struct({
 })
 export type DiffReviewProps = typeof DiffReviewProps.Type
 
-const DiffReviewModel = Schema.Struct({
+const DiffReviewModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.NullOr(FileLineRef),
 	draft: Schema.String,
 })
 type DiffReviewModel = typeof DiffReviewModel.Type
 
-const DiffReviewMessage = UiSchema.TaggedEnum({
+const DiffReviewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedLayoutFiles: { layout: Schema.Literals(["unified", "split"]) },
 	RequestedCommentFiles: { path: Schema.String, side: DiffSide, line: Schema.Number },
 	OpenedCommentFiles: { path: Schema.String, comment: Schema.String },
@@ -70,7 +70,7 @@ const DiffReviewMessage = UiSchema.TaggedEnum({
 	RequestedComment: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
 })
 
-export const DiffReviewEvents = UiSchema.TaggedEnum({
+export const DiffReviewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedLayout: { id: Schema.String, layout: Schema.Literals(["unified", "split"]) },
 	/** keep a draft comment on a line */
 	RequestedAddComment: { id: Schema.String, path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
@@ -189,7 +189,7 @@ const styles = stylex.create({
 
 const stateWords: Record<ReviewCommentState, string> = { draft: "Draft", sent: "Sent", addressed: "Addressed", resolved: "Resolved" }
 
-export const DiffReview = Html.component({
+export const DiffReview = /* @__PURE__ */ Html.component({
 	name: "DiffReview",
 	props: DiffReviewProps,
 	model: DiffReviewModel,

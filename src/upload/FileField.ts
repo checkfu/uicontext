@@ -25,7 +25,7 @@ const { t } = labels(fileFieldLabels)
 // Wrap it in a Form Field for its label, hint and error: pass the attributes the field hands over
 // as `field`.
 
-const FileFieldMessage = UiSchema.TaggedEnum({
+const FileFieldMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ReceivedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	MovedDrag: { over: Schema.Boolean },
 	ClickedRemove: { id: Schema.String },
@@ -33,7 +33,7 @@ const FileFieldMessage = UiSchema.TaggedEnum({
 })
 type FileFieldMessage = typeof FileFieldMessage.Type
 
-export const FileFieldEvents = UiSchema.TaggedEnum({
+export const FileFieldEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** files that passed the rules; with one file, the new one replaces the old */
 	RequestedPick: { files: Schema.Array(Schema.instanceOf(File)) },
 	/** files the rules turned away; the field says why under itself */
@@ -42,7 +42,7 @@ export const FileFieldEvents = UiSchema.TaggedEnum({
 	RequestedRetry: { id: Schema.String },
 })
 
-export const FileFieldProps = Schema.Struct({
+export const FileFieldProps = /* @__PURE__ */ Schema.Struct({
 	/** the control's name, when no Form Field's label names it */
 	label: Schema.optional(Schema.String),
 	/** the attributes a Form Field hands its control: id, description and error wiring */
@@ -64,7 +64,7 @@ export const FileFieldProps = Schema.Struct({
 })
 export type FileFieldProps = typeof FileFieldProps.Type
 
-const FileFieldModel = Schema.Struct({ over: Schema.Boolean, refused: Schema.Array(UploadRefusal) })
+const FileFieldModel = /* @__PURE__ */ Schema.Struct({ over: Schema.Boolean, refused: Schema.Array(UploadRefusal) })
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minWidth: 0 },
@@ -210,7 +210,7 @@ const Item = (h: Html.H<FileFieldMessage>, item: UploadItem, locale: string | un
 	] as const
 }
 
-export const FileField = Html.component({
+export const FileField = /* @__PURE__ */ Html.component({
 	name: "FileField",
 	props: FileFieldProps,
 	model: FileFieldModel,

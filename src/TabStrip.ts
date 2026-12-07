@@ -38,7 +38,7 @@ const { t } = labels(tabStripLabels)
 //
 // `closeTab` and `moveTab` apply those requests to a list, and pick the tab to show next.
 
-export const StripTab = Schema.Struct({
+export const StripTab = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** the full name, when the label is short: a tooltip */
@@ -50,7 +50,7 @@ export const StripTab = Schema.Struct({
 })
 export type StripTab = typeof StripTab.Type
 
-export const TabStripProps = Schema.Struct({
+export const TabStripProps = /* @__PURE__ */ Schema.Struct({
 	/** the tab list's accessible name: "Open tabs" */
 	label: Schema.String,
 	tabs: Schema.Array(StripTab),
@@ -62,14 +62,14 @@ export const TabStripProps = Schema.Struct({
 })
 export type TabStripProps = typeof TabStripProps.Type
 
-const Drag = Schema.Struct({ id: Schema.String, index: Schema.Number })
+const Drag = /* @__PURE__ */ Schema.Struct({ id: Schema.String, index: Schema.Number })
 
-const TabStripModel = Schema.Struct({
+const TabStripModel = /* @__PURE__ */ Schema.Struct({
 	/** the tab being dragged, and where it would land */
 	drag: Schema.NullOr(Drag),
 })
 
-const TabStripMessage = UiSchema.TaggedEnum({
+const TabStripMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedTab: { id: Schema.String },
 	ClickedClose: { id: Schema.String },
 	/** a middle click on a tab */
@@ -85,7 +85,7 @@ const TabStripMessage = UiSchema.TaggedEnum({
 	RequestedMove: { id: Schema.String, index: Schema.Number },
 })
 
-export const TabStripEvents = UiSchema.TaggedEnum({
+export const TabStripEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** show this tab: set `current` */
 	RequestedSelect: { id: Schema.String },
 	/** close this tab: drop it, and if it was shown, show `closeTab`'s next */
@@ -113,17 +113,17 @@ export const moveTab = <T extends { readonly id: string }>(tabs: ReadonlyArray<T
 	return [...rest.slice(0, to), tab, ...rest.slice(to)]
 }
 
-const Tab = Html.ref("TabStrip.tab", "div")
+const Tab = /* @__PURE__ */ Html.ref("TabStrip.tab", "div")
 
 /** Keeps the shown tab in view as tabs open and the strip narrows. */
-const KeepInView = Mount.make("TabStrip.KeepInView", { args: { id: Schema.String } }, (node: HTMLElement) =>
+const KeepInView = /* @__PURE__ */ Mount.make("TabStrip.KeepInView", { args: { id: Schema.String } }, (node: HTMLElement) =>
 	Effect.sync(() => node.scrollIntoView({ block: "nearest", inline: "nearest" })).pipe(Effect.as(Component.noop)))
 
 /**
  * A mouse drag along the strip: which tab, and the index it would land at among the others. A finger
  * scrolls instead, and a drag that moved swallows the click that ends it.
  */
-const DragTabs = Mount.makeStream("TabStrip.DragTabs", {}, (node: HTMLElement) =>
+const DragTabs = /* @__PURE__ */ Mount.makeStream("TabStrip.DragTabs", {}, (node: HTMLElement) =>
 	Stream.callback<{ readonly id: string; readonly index: number; readonly done: boolean }>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -318,7 +318,7 @@ const styles = stylex.create({
 
 const silent = () => Component.noop
 
-export const TabStrip = Html.component({
+export const TabStrip = /* @__PURE__ */ Html.component({
 	name: "TabStrip",
 	props: TabStripProps,
 	model: TabStripModel,

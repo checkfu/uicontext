@@ -25,7 +25,7 @@ const { t, tParts } = labels(activityLabels)
 
 export { ActivityEntry, ActivityValue } from "./domain/Activity.ts"
 
-export const ActivityProps = Schema.Struct({
+export const ActivityProps = /* @__PURE__ */ Schema.Struct({
 	/** the feed's accessible name: "Activity" */
 	label: Schema.String,
 	/** this feed's id for agents, unique on the page; `activity:<label>` by default */
@@ -51,7 +51,7 @@ export const ActivityProps = Schema.Struct({
 })
 export type ActivityProps = typeof ActivityProps.Type
 
-export const ActivityModel = Schema.Struct({
+export const ActivityModel = /* @__PURE__ */ Schema.Struct({
 	/** how many pages of earlier entries the reader revealed */
 	more: Schema.Number,
 	/** folded groups the reader opened, by their first entry's id */
@@ -59,7 +59,7 @@ export const ActivityModel = Schema.Struct({
 })
 export type ActivityModel = typeof ActivityModel.Type
 
-export const ActivityMessage = UiSchema.TaggedEnum({
+export const ActivityMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedShowEarlier: {},
 	/** `reveal`: the first entry the button showed, which takes focus as the button goes */
 	ClickedShowGroup: { group: Schema.String, reveal: Schema.String },
@@ -67,7 +67,7 @@ export const ActivityMessage = UiSchema.TaggedEnum({
 })
 export type ActivityMessage = typeof ActivityMessage.Type
 
-export const ActivityEvents = UiSchema.TaggedEnum({
+export const ActivityEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** bring back the version this entry recorded */
 	RequestedRestore: { entry: Schema.String },
 })
@@ -127,7 +127,7 @@ const FOLD = 5
 const FOLDED_SHOWN = 3
 
 /** An entry, so the first one a "Show more changes" button reveals can take focus from it. */
-const EntryRef = Html.ref("Activity.entry", "div")
+const EntryRef = /* @__PURE__ */ Html.ref("Activity.entry", "div")
 
 /** The calendar day of an ISO time, in the reader's time zone: "2026-11-29". */
 export const dayOf = (at: string, timeZone?: string) => {
@@ -329,7 +329,7 @@ const styles = stylex.create({
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 
-export const Activity = Html.component({
+export const Activity = /* @__PURE__ */ Html.component({
 	name: "Activity",
 	props: ActivityProps,
 	model: ActivityModel,

@@ -70,7 +70,7 @@ const { t } = labels(english)
 type LabelKey = keyof typeof english
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
-const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
+const IncomingFile = /* @__PURE__ */ Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
 
 /** What only the browser hears: files picked, pasted or dropped, and a thumbnail that couldn't draw. */
 const ComposerBrowserFields = {
@@ -83,10 +83,10 @@ const ComposerBrowserFields = {
 	/** an image's thumbnail couldn't be drawn (a damaged or unsupported file): show its tile instead */
 	FailedPreview: { file: Schema.String },
 }
-const ComposerBrowserMessage = UiSchema.TaggedEnum(ComposerBrowserFields)
+const ComposerBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum(ComposerBrowserFields)
 
 /** Every message the browser's composer takes: the shared ones and its own. */
-export const ComposerMessage = UiSchema.TaggedEnum({ ...ComposerMessageFields, ...ComposerBrowserFields })
+export const ComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ...ComposerMessageFields, ...ComposerBrowserFields })
 
 const narrow = "@container composer (max-width: 420px)"
 const mirrorText = {
@@ -386,8 +386,8 @@ const styles = stylex.create({
 	toolStrike: { textDecorationLine: "line-through" },
 })
 
-const Draft = Html.ref("Composer.draft", "textarea")
-const FocusDraft = Mount.make("Composer.FocusDraft", { args: { focus: Schema.Boolean } }, (node: HTMLTextAreaElement, args) =>
+const Draft = /* @__PURE__ */ Html.ref("Composer.draft", "textarea")
+const FocusDraft = /* @__PURE__ */ Mount.make("Composer.FocusDraft", { args: { focus: Schema.Boolean } }, (node: HTMLTextAreaElement, args) =>
 	Effect.sync(() => {
 		if (args.focus) node.focus({ preventScroll: true })
 	}).pipe(Effect.as(Component.noop)),
@@ -415,7 +415,7 @@ const receivedMessage = (received: Received) =>
 			: ComposerMessage.DroppedFiles({ files: incoming(received.files) })
 
 /** An image thumbnail's object URL lives as long as its <img>. */
-const ReleasePreview = Mount.makeStream("Composer.ReleasePreview", { args: { url: Schema.String } }, (_node: HTMLImageElement, args) =>
+const ReleasePreview = /* @__PURE__ */ Mount.makeStream("Composer.ReleasePreview", { args: { url: Schema.String } }, (_node: HTMLImageElement, args) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(Effect.void, () =>
 			Effect.sync(() => {
@@ -478,7 +478,7 @@ const ToolIcon = <M>(h: Html.H<M>, d: string) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })
 		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
-const ComposerSnapshot = Schema.Struct({
+const ComposerSnapshot = /* @__PURE__ */ Schema.Struct({
 	draft: Schema.String,
 	busy: Schema.Boolean,
 	disabledReason: Schema.NullOr(Schema.String),
@@ -523,7 +523,7 @@ const caretBack = (model: ComposerModel) => HtmlCommand.select(Draft, silent, { 
 
 // The core decides what changes; these run after it, on the Model it returned, and add the browser's
 // part: focus and the selection back in the field, and files.
-export const Composer = Html.component(ComposerLogic, { message: ComposerBrowserMessage }).make({
+export const Composer = /* @__PURE__ */ Html.component(ComposerLogic, { message: ComposerBrowserMessage }).make({
 	subscriptions: ($) => [ComposerAgent($)],
 	update: {
 		ClickedFormat: ($, { format }) =>

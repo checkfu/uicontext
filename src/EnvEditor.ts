@@ -23,7 +23,7 @@ const { t, tParts } = labels(envEditorLabels)
 //
 // `parseDotenv` reads a .env file the same way, for an import on the server.
 
-export const EnvVar = Schema.Struct({
+export const EnvVar = /* @__PURE__ */ Schema.Struct({
 	key: Schema.String,
 	value: Schema.String,
 	/** Hidden until revealed: a key, a token, a password. */
@@ -67,7 +67,7 @@ export const envProblems = (vars: ReadonlyArray<Pick<EnvVar, "key" | "value">>):
 	})
 }
 
-export const EnvEditorProps = Schema.Struct({
+export const EnvEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** What the variables are for: "Production environment". */
 	label: Schema.String,
 	/** The named variables; the app keeps them and hears each change. */
@@ -79,13 +79,13 @@ export const EnvEditorProps = Schema.Struct({
 })
 export type EnvEditorProps = typeof EnvEditorProps.Type
 
-export const EnvEditorEvents = UiSchema.TaggedEnum({
+export const EnvEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The set changed: the named variables, in order, and whether every row is fine to save. */
 	RequestedChange: { value: Schema.Array(EnvVar), valid: Schema.Boolean },
 })
 
 /** A row with no name yet: not in the app's value, kept here at its place in the list. */
-const Draft = Schema.Struct({ at: Schema.Number, key: Schema.String, value: Schema.String, secret: Schema.Boolean })
+const Draft = /* @__PURE__ */ Schema.Struct({ at: Schema.Number, key: Schema.String, value: Schema.String, secret: Schema.Boolean })
 type Draft = typeof Draft.Type
 
 interface Row {
@@ -95,7 +95,7 @@ interface Row {
 }
 
 // rows are by place in the list: the app's variables, with the unnamed drafts at their places
-const EnvEditorMessage = UiSchema.TaggedEnum({
+const EnvEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedKey: { row: Schema.Number, key: Schema.String },
 	ChangedValue: { row: Schema.Number, value: Schema.String },
 	ToggledShown: { row: Schema.Number },
@@ -106,7 +106,7 @@ const EnvEditorMessage = UiSchema.TaggedEnum({
 })
 
 /** A paste of several lines into a name field becomes rows, instead of one long name. */
-const HearPastes = Mount.makeStream("EnvEditor.HearPastes", {}, (node: HTMLElement) =>
+const HearPastes = /* @__PURE__ */ Mount.makeStream("EnvEditor.HearPastes", {}, (node: HTMLElement) =>
 	Stream.callback<{ readonly row: number; readonly text: string }>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -233,7 +233,7 @@ const changed = (rows: ReadonlyArray<Row>) => {
 }
 
 /** Names and values, one row each: secrets hidden, a pasted .env file split into rows, mistakes marked. */
-export const EnvEditor = Html.component({
+export const EnvEditor = /* @__PURE__ */ Html.component({
 	name: "EnvEditor",
 	props: EnvEditorProps,
 	model: Schema.Struct({ drafts: Schema.Array(Draft), shown: Schema.Array(Schema.Number) }),

@@ -34,7 +34,7 @@ const { t } = labels(routineLabels)
 
 export { RoutineAction, RoutineResult, RoutineState, RoutineTrigger, SchedulePreview }
 
-export const RoutineCardProps = Schema.Struct({
+export const RoutineCardProps = /* @__PURE__ */ Schema.Struct({
 	/** the routine's id, sent back with every request */
 	id: Schema.String,
 	/** what the routine does: "Summarize new support tickets" */
@@ -80,7 +80,7 @@ export const RoutineCardProps = Schema.Struct({
 })
 export type RoutineCardProps = typeof RoutineCardProps.Type
 
-const RoutineCardModel = Schema.Struct({
+const RoutineCardModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	previewRequest: Schema.NullOr(Schema.String),
@@ -92,7 +92,7 @@ const RoutineCardModel = Schema.Struct({
 })
 type RoutineCardModel = typeof RoutineCardModel.Type
 
-const RoutineCardMessage = UiSchema.TaggedEnum({
+const RoutineCardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedPause: {},
 	ClickedResume: {},
 	ClickedTest: {},
@@ -110,7 +110,7 @@ const RoutineCardMessage = UiSchema.TaggedEnum({
 	ConfirmedDelete: {},
 })
 
-export const RoutineCardEvents = UiSchema.TaggedEnum({
+export const RoutineCardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** stop the routine from starting until it's resumed */
 	RequestedPause: { id: Schema.String },
 	/** start the paused routine again */
@@ -388,7 +388,7 @@ const triggerWords = { schedule: "Schedule", event: "Trigger", webhook: "Webhook
  *   RoutineCard(h, { key: r.id, props: { ...r, timeZone: me.timeZone, can: ["pause", "resume", "test"] },
  *     onEmit: { RequestedPause: ({ id }) => Msg.RequestedPauseRoutine({ id }), ... } })
  */
-export const RoutineCard = Html.component({
+export const RoutineCard = /* @__PURE__ */ Html.component({
 	name: "RoutineCard",
 	props: RoutineCardProps,
 	model: RoutineCardModel,

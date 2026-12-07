@@ -23,7 +23,7 @@ const { t } = labels(transferListLabels)
 // Chosen items keep the order they were moved in, so a column picker's order is the order picked.
 // Side by side on a wide screen; on a phone the lists stack and the arrows point down and up.
 
-export const TransferItem = Schema.Struct({
+export const TransferItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** a quieter second line: what a permission allows, a column's field */
@@ -33,7 +33,7 @@ export const TransferItem = Schema.Struct({
 })
 export type TransferItem = typeof TransferItem.Type
 
-export const TransferListProps = Schema.Struct({
+export const TransferListProps = /* @__PURE__ */ Schema.Struct({
 	/** Every item, in the order the available list shows them. */
 	items: Schema.Array(TransferItem),
 	/** The chosen items' ids, in their order. The caller keeps them. */
@@ -48,15 +48,15 @@ export const TransferListProps = Schema.Struct({
 })
 export type TransferListProps = typeof TransferListProps.Type
 
-export const TransferListEvents = UiSchema.TaggedEnum({
+export const TransferListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The chosen items asked for, in order: store them and pass them back as `chosen`. */
 	RequestedChange: { chosen: Schema.Array(Schema.String) },
 })
 
-const Side = Schema.Literals(["available", "chosen"])
+const Side = /* @__PURE__ */ Schema.Literals(["available", "chosen"])
 type Side = typeof Side.Type
 
-const TransferListMessage = UiSchema.TaggedEnum({
+const TransferListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedItem: { side: Side, id: Schema.String, shift: Schema.Boolean },
 	DoubleClickedItem: { side: Side, id: Schema.String },
 	ClickedSelectAll: { side: Side },
@@ -66,7 +66,7 @@ const TransferListMessage = UiSchema.TaggedEnum({
 	PressedKey: { side: Side, id: Schema.String, key: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
 })
 
-const Ticks = Schema.Struct({ available: Schema.Array(Schema.String), chosen: Schema.Array(Schema.String) })
+const Ticks = /* @__PURE__ */ Schema.Struct({ available: Schema.Array(Schema.String), chosen: Schema.Array(Schema.String) })
 
 /** The items on one side, in order, and those that match its search. */
 export const sideOf = (items: ReadonlyArray<TransferItem>, chosen: ReadonlyArray<string>, side: Side, query = ""): ReadonlyArray<TransferItem> => {
@@ -171,7 +171,7 @@ const styles = stylex.create({
 	arrow: { display: "inline-block", rotate: { default: "90deg", ":dir(rtl)": { default: "-90deg", "@container (min-width: 36rem)": "0deg" }, "@container (min-width: 36rem)": "0deg" }, transitionProperty: "rotate", transitionDuration: motion.fast },
 })
 
-const ItemRef = Html.ref("TransferList.item", "li")
+const ItemRef = /* @__PURE__ */ Html.ref("TransferList.item", "li")
 const silent = () => Component.noop
 
 const Check = <M>(h: Html.H<M>, state: "true" | "false" | "mixed") =>
@@ -180,7 +180,7 @@ const Check = <M>(h: Html.H<M>, state: "true" | "false" | "mixed") =>
 	)
 
 /** Two lists, available and chosen, with buttons between that move the ticked items across. */
-export const TransferList = Html.component({
+export const TransferList = /* @__PURE__ */ Html.component({
 	name: "TransferList",
 	props: TransferListProps,
 	model: Schema.Struct({

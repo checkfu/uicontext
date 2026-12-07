@@ -9,7 +9,7 @@ import { RunStatus } from "./domain/Run.ts"
 // files and actions on a message. The browser's Conversation, Cite and ToolCall draw them; a phone's
 // screens read the same shapes.
 
-export const Citation = Schema.Struct({
+export const Citation = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what the chip shows: "1", or a short name */
 	label: Schema.String,
@@ -28,7 +28,7 @@ export const Citation = Schema.Struct({
 export type Citation = typeof Citation.Type
 
 /** One call to a tool: a web search, a page read, a calendar lookup, code that ran. */
-export const ToolCall = Schema.Struct({
+export const ToolCall = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what it did, in the past tense: "Searched the web", "Read 3 pages" */
 	title: Schema.String,
@@ -52,10 +52,10 @@ export const ToolCall = Schema.Struct({
 export type ToolCall = typeof ToolCall.Type
 
 /** The icons the action bar knows; an action without one shows its label. */
-export const MessageActionIcon = Schema.Literals(["copy", "retry", "edit", "react", "reply", "delete", "more", "good", "bad", "speak", "stop", "share"])
+export const MessageActionIcon = /* @__PURE__ */ Schema.Literals(["copy", "retry", "edit", "react", "reply", "delete", "more", "good", "bad", "speak", "stop", "share"])
 export type MessageActionIcon = typeof MessageActionIcon.Type
 
-export const MessageAction = Schema.Struct({
+export const MessageAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	tone: Schema.optional(Schema.Literals(["neutral", "danger"])),
@@ -74,7 +74,7 @@ export const MessageAction = Schema.Struct({
 export type MessageAction = typeof MessageAction.Type
 
 /** A file sent with a message: shown as a chip under its text, a link when it has `href`. */
-export const MessageAttachment = Schema.Struct({
+export const MessageAttachment = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** in bytes */
@@ -88,7 +88,7 @@ export const MessageAttachment = Schema.Struct({
 export type MessageAttachment = typeof MessageAttachment.Type
 
 /** Something a reply made, as its card shows it. */
-export const MessageArtifact = Schema.Struct({
+export const MessageArtifact = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** document, page, code, chart, or the app's word: picks the card's mark */
 	kind: Schema.String,
@@ -103,7 +103,7 @@ export const MessageArtifact = Schema.Struct({
 export type MessageArtifact = typeof MessageArtifact.Type
 
 /** A thread message: the domain's Message (actor, body, ISO `at`), plus what the viewer may do to it. */
-export const ConversationMessage = Schema.Struct({
+export const ConversationMessage = /* @__PURE__ */ Schema.Struct({
 	...Message.fields,
 	/** files sent with it, shown under its text */
 	attachments: Schema.optional(Schema.Array(MessageAttachment)),
@@ -143,7 +143,7 @@ export const ConversationMessage = Schema.Struct({
 })
 export type ConversationMessage = typeof ConversationMessage.Type
 
-export const SharedLink = Schema.Struct({
+export const SharedLink = /* @__PURE__ */ Schema.Struct({
 	url: Schema.String,
 	/** when the snapshot was taken, ISO */
 	createdAt: Schema.String,
@@ -200,7 +200,7 @@ export const groupMessages = <T extends Pick<ConversationMessage, "actor" | "at"
 
 // --- a conversation with actions ------------------------------------------------------------------
 
-export const ConversationViewProps = Schema.Struct({
+export const ConversationViewProps = /* @__PURE__ */ Schema.Struct({
 	/** the messages to show, oldest first */
 	messages: Schema.Array(ConversationMessage),
 	/** the signed-in person's id: their messages are right-aligned bubbles */
@@ -225,7 +225,7 @@ export const ConversationViewProps = Schema.Struct({
 })
 export type ConversationViewProps = typeof ConversationViewProps.Type
 
-export const ConversationViewEvents = UiSchema.TaggedEnum({
+export const ConversationViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/**
 	 * The person picked an action on a message, such as Copy or Retry. An "edit" of the reader's own
 	 * message (ConversationView) arrives once they save, with the new `body`. Paging through versions

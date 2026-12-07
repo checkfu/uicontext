@@ -9,14 +9,14 @@ import { choicesOf, choiceValue, type Edit, editorOf, fieldLocked, isEmpty, Item
 // Detail.ts, the phone's native/Detail.ts.
 
 /** A line above the body: "This is a duplicate of ENG-2", with an optional button ("Restore"). */
-export const DetailBanner = Schema.Struct({
+export const DetailBanner = /* @__PURE__ */ Schema.Struct({
 	tone: Schema.Literals(["neutral", "warning", "danger"]),
 	text: Schema.String,
 	action: Schema.optional(ItemAction),
 })
 export type DetailBanner = typeof DetailBanner.Type
 
-export const DetailProps = Schema.Struct({
+export const DetailProps = /* @__PURE__ */ Schema.Struct({
 	/** this pane's id for agents, unique on the page; `detail:<record id>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** the record this page shows */
@@ -70,7 +70,7 @@ export const DetailProps = Schema.Struct({
 })
 export type DetailProps = typeof DetailProps.Type
 
-export const DetailEvents = UiSchema.TaggedEnum({
+export const DetailEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** one field's (or the title's) new value; answer through `outcomes` with the same `request` */
 	RequestedEdit: RecordViewEvents.RequestedEdit,
 	/** a header or banner action, on this record: `items` is `[record.id]` */

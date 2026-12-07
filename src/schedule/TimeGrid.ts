@@ -40,10 +40,10 @@ const { t } = labels(timeGridLabels)
 //   TimeGrid(h, { props: { label: "Calendar", occurrences, date, view: "week", timeZone, now },
 //     onEmit: { RequestedChange: (change) => Msg.RequestedChangeEvent(change), ... } })
 
-export const TimeGridView = Schema.Literals(["day", "3day", "workweek", "week"])
+export const TimeGridView = /* @__PURE__ */ Schema.Literals(["day", "3day", "workweek", "week"])
 export type TimeGridView = typeof TimeGridView.Type
 
-export const TimeGridProps = Schema.Struct({
+export const TimeGridProps = /* @__PURE__ */ Schema.Struct({
 	/** what the grid shows: "Team calendar" */
 	label: Schema.String,
 	/** the occurrences to draw (see `expandEvents`); the grid picks the ones on its days */
@@ -83,12 +83,12 @@ export const TimeGridProps = Schema.Struct({
 })
 export type TimeGridProps = typeof TimeGridProps.Type
 
-const DragKind = Schema.Literals(["create", "move", "start", "end"])
+const DragKind = /* @__PURE__ */ Schema.Literals(["create", "move", "start", "end"])
 type DragKind = typeof DragKind.Type
 
-const Pending = Schema.Struct({ request: Schema.String, occurrence: Schema.String, start: Schema.String, end: Schema.String })
+const Pending = /* @__PURE__ */ Schema.Struct({ request: Schema.String, occurrence: Schema.String, start: Schema.String, end: Schema.String })
 
-const TimeGridModel = Schema.Struct({
+const TimeGridModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	/** changes asked for and not yet settled, shown at once */
@@ -110,7 +110,7 @@ const TimeGridModel = Schema.Struct({
 })
 type TimeGridModel = typeof TimeGridModel.Type
 
-export const TimeGridMessage = UiSchema.TaggedEnum({
+export const TimeGridMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	MeasuredWidth: { narrow: Schema.Boolean },
 	/** a drag moved to another slot: where it started and where the pointer is, as day indexes and floored minutes */
 	DraggedGhost: { kind: DragKind, occurrence: Schema.NullOr(Schema.String), fromDay: Schema.Number, fromMinute: Schema.Number, day: Schema.Number, minute: Schema.Number },
@@ -136,7 +136,7 @@ export const TimeGridMessage = UiSchema.TaggedEnum({
 })
 type TimeGridMessage = typeof TimeGridMessage.Type
 
-export const TimeGridEvents = UiSchema.TaggedEnum({
+export const TimeGridEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** show another period: a day in it */
 	RequestedDate: { date: IsoDate },
 	RequestedView: { view: TimeGridView },
@@ -314,7 +314,7 @@ const SLOP = 6
  * a drag re-renders a few times an hour of travel, not on every pixel. The grid's config is read from
  * the element's data attributes as each press starts.
  */
-const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTMLElement) =>
+const TrackGestures = /* @__PURE__ */ Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTMLElement) =>
 	Stream.callback<TimeGridMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -556,7 +556,7 @@ const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTML
 )
 
 /** Reports whether the grid is phone-narrow: as it mounts, then on each crossing. */
-const TrackNarrow = Mount.makeStream("TimeGrid.TrackNarrow", {}, (node: HTMLElement) =>
+const TrackNarrow = /* @__PURE__ */ Mount.makeStream("TimeGrid.TrackNarrow", {}, (node: HTMLElement) =>
 	Stream.callback<TimeGridMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -583,7 +583,7 @@ const TrackNarrow = Mount.makeStream("TimeGrid.TrackNarrow", {}, (node: HTMLElem
 )
 
 /** Scrolls the hours to `minute` once, as the grid opens. */
-const ScrollToMinute = Mount.make("TimeGrid.ScrollToMinute", { args: { minute: Schema.Number } }, (node: HTMLElement, args) =>
+const ScrollToMinute = /* @__PURE__ */ Mount.make("TimeGrid.ScrollToMinute", { args: { minute: Schema.Number } }, (node: HTMLElement, args) =>
 	Effect.sync(() => {
 		const body = node.querySelector<HTMLElement>("[data-tg-body]")
 		const head = node.querySelector<HTMLElement>("[data-tg-head]")?.offsetHeight ?? 0
@@ -594,8 +594,8 @@ const ScrollToMinute = Mount.make("TimeGrid.ScrollToMinute", { args: { minute: S
 	}).pipe(Effect.as(Component.noop)),
 )
 
-const Cursor = Html.ref("TimeGrid.cursor", "div")
-const EventButton = Html.ref("TimeGrid.event", "button")
+const Cursor = /* @__PURE__ */ Html.ref("TimeGrid.cursor", "div")
+const EventButton = /* @__PURE__ */ Html.ref("TimeGrid.event", "button")
 
 // ── Styles ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -848,7 +848,7 @@ export const periodTitle = (days: ReadonlyArray<IsoDate>, locale?: string) => {
 }
 
 /** A week, a day or a few days of hours with their events, to drag, resize and make events on. */
-export const TimeGrid = Html.component({
+export const TimeGrid = /* @__PURE__ */ Html.component({
 	name: "TimeGrid",
 	props: TimeGridProps,
 	model: TimeGridModel,

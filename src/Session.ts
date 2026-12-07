@@ -31,7 +31,7 @@ const { t } = labels(sessionLabels)
 //   GET  /api/auth/invitation   ?id&code: { valid, email, role }
 
 /** Where each session route lives. */
-export const AuthPathsSchema = Schema.Struct({
+export const AuthPathsSchema = /* @__PURE__ */ Schema.Struct({
 	me: Schema.String,
 	signIn: Schema.String,
 	signUp: Schema.String,
@@ -43,7 +43,7 @@ export const AuthPathsSchema = Schema.Struct({
 export type AuthPathsShape = typeof AuthPathsSchema.Type
 
 /** Some of the session routes, to replace the defaults. `base` moves them all under one path. */
-export const AuthPathOverrides = Schema.Struct({
+export const AuthPathOverrides = /* @__PURE__ */ Schema.Struct({
 	/** the path the others sit under, `/api/auth` by default */
 	base: Schema.optional(Schema.String),
 	/** who is signed in */
@@ -121,14 +121,14 @@ export const SessionTag = Query.Tag("session")
  * The signed-in Member, as /api/auth/me sends it. The route sends no `kind`: whoever signs in is a
  * person, so it decodes to "person" and the result is an Actor like any other.
  */
-export const SignedInMember = Schema.Struct({
+export const SignedInMember = /* @__PURE__ */ Schema.Struct({
 	...Member.fields,
 	kind: ActorKind.pipe(Schema.withDecodingDefaultKey(Effect.succeed("person" as const))),
 	email: Schema.String,
 })
 export type SignedInMember = typeof SignedInMember.Type
 
-export const MeResult = Schema.Struct({ claimed: Schema.Boolean, member: Schema.NullOr(SignedInMember) })
+export const MeResult = /* @__PURE__ */ Schema.Struct({ claimed: Schema.Boolean, member: Schema.NullOr(SignedInMember) })
 export type MeResult = typeof MeResult.Type
 
 /** Who is signed in (from the session cookie), and whether the deployment has an owner yet. */
@@ -164,7 +164,7 @@ export class SignOut extends Command.Service<SignOut>()("session/SignOut", {
 }
 
 /** How someone arrived: plain sign-in, the owner's claim link, or an invitation link. */
-export const Arrival = Schema.Union([
+export const Arrival = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("SignIn", {}),
 	Schema.TaggedStruct("Claim", { code: Schema.Redacted(Schema.String) }),
 	Schema.TaggedStruct("Join", { id: Schema.String, code: Schema.Redacted(Schema.String) }),
@@ -186,7 +186,7 @@ export const arrivalOf = (link: {
 			? { _tag: "Join", id: link.join.id, code: protectCode(link.join.code) }
 			: { _tag: "SignIn" }
 
-export const InvitationPreview = Schema.Union([
+export const InvitationPreview = /* @__PURE__ */ Schema.Union([
 	Schema.Struct({ valid: Schema.Literal(true), email: Schema.NullOr(Schema.String), role: Schema.String }),
 	Schema.Struct({ valid: Schema.Literal(false) }),
 ])
@@ -218,10 +218,10 @@ export class Invitation extends Query.Service<Invitation>()("session/Invitation"
 }
 
 /** How a person may sign in: a password, a one-time link by email, or a passkey on their device. */
-export const SignInMethod = Schema.Literals(["password", "link", "passkey"])
+export const SignInMethod = /* @__PURE__ */ Schema.Literals(["password", "link", "passkey"])
 export type SignInMethod = typeof SignInMethod.Type
 
-export const AuthMessage = UiSchema.TaggedEnum({
+export const AuthMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedEmail: { email: Schema.String },
 	ChangedName: { name: Schema.String },
 	ChangedPassword: { password: Schema.Redacted(Schema.String) },
@@ -237,7 +237,7 @@ export const AuthMessage = UiSchema.TaggedEnum({
 	FailedAuth: { reason: Schema.String },
 })
 
-const ErrorBody = Schema.Struct({ error: Schema.String })
+const ErrorBody = /* @__PURE__ */ Schema.Struct({ error: Schema.String })
 
 /** "Too many attempts. Try again in 5 minutes." from a 429's `Retry-After`, in seconds. */
 export const rateLimitReason = (retryAfter: string | undefined) => {
@@ -318,7 +318,7 @@ export class SendSignInLink extends Command.Service<SendSignInLink>()("session/S
 	)
 }
 
-const PasskeyOptions = Schema.Struct({
+const PasskeyOptions = /* @__PURE__ */ Schema.Struct({
 	challenge: Schema.String,
 	rpId: Schema.optional(Schema.String),
 	timeout: Schema.optional(Schema.Number),
@@ -385,10 +385,10 @@ export class SignInWithPasskey extends Command.Service<SignInWithPasskey>()("ses
 }
 
 /** A heading and the line under it. */
-const Words = Schema.Struct({ title: Schema.optional(Schema.String), lede: Schema.optional(Schema.String) })
+const Words = /* @__PURE__ */ Schema.Struct({ title: Schema.optional(Schema.String), lede: Schema.optional(Schema.String) })
 
 /** The screen's words per arrival; each falls back to the neutral default. */
-export const AuthCopy = Schema.Struct({
+export const AuthCopy = /* @__PURE__ */ Schema.Struct({
 	/** the owner's first visit, from the claim link */
 	claim: Schema.optional(Words),
 	/** someone arriving from an invitation */
@@ -406,7 +406,7 @@ export const AuthCopy = Schema.Struct({
 })
 export type AuthCopy = typeof AuthCopy.Type
 
-export const AuthScreenProps = Schema.Struct({
+export const AuthScreenProps = /* @__PURE__ */ Schema.Struct({
 	arrival: Arrival,
 	claimed: Schema.Boolean,
 	copy: Schema.optional(AuthCopy),
@@ -500,7 +500,7 @@ const invitationPath = (paths: AuthPathOverrides | undefined) =>
  * invitation link is read first: an expired one says so, and one sent to an email fills it in.
  * Agents get no contract here: they never type credentials.
  */
-export const AuthScreenNoDeps = Html.component({
+export const AuthScreenNoDeps = /* @__PURE__ */ Html.component({
 	name: "AuthScreen",
 	props: AuthScreenProps,
 	model: Schema.Struct({

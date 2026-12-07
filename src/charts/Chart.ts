@@ -52,7 +52,7 @@ const { t } = labels(chartLabels)
 
 export { alignedTicks, chartLayout, ChartProps, ChartType } from "./ChartLayout.ts"
 
-const ChartModel = Schema.Struct({
+const ChartModel = /* @__PURE__ */ Schema.Struct({
 	/** the plot's measured width; 0 before it's measured */
 	width: Schema.Number,
 	/** the x index being read */
@@ -67,7 +67,7 @@ const ChartModel = Schema.Struct({
 })
 type ChartModel = typeof ChartModel.Type
 
-const ChartMessage = UiSchema.TaggedEnum({
+const ChartMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ResizedPlot: { width: Schema.Number },
 	MovedPointer: { x: Schema.Number, y: Schema.Number },
 	LeftPlot: {},
@@ -80,7 +80,7 @@ const ChartMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export const ChartEvents = UiSchema.TaggedEnum({
+export const ChartEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the x being read changed, by pointer or keyboard; null when reading stops */
 	Highlighted: { x: Schema.NullOr(ChartX) },
 	/** a click, a tap or Enter on a point */
@@ -121,7 +121,7 @@ const styles = stylex.create({
 
 const isEmpty = (props: ChartProps) => props.series.every((s) => s.points.every((p) => p.y === null))
 
-export const Chart = Html.component({
+export const Chart = /* @__PURE__ */ Html.component({
 	name: "Chart",
 	props: ChartProps,
 	model: ChartModel,

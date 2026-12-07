@@ -42,7 +42,7 @@ type LabelKey = keyof typeof english
 // The app owns the setup. Lists and switches ask at once; text asks when the person leaves the field
 // (`change`), and an inserted pill asks at once, so typing never sends a command per key.
 
-export const MapperChoice = Schema.Struct({
+export const MapperChoice = /* @__PURE__ */ Schema.Struct({
 	label: Schema.optional(Schema.String),
 	value: Schema.NullOr(Schema.String),
 	options: Schema.Array(AgentOption),
@@ -72,7 +72,7 @@ const mapRules = (groups: RuleGroups, change: (rule: MapperRule, index: number) 
 	return groups.map((g) => g.map((rule) => change(rule, n++)))
 }
 
-export const MapperField = Schema.Struct({
+export const MapperField = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** text and long text take pills of data; a conditions field is a list of rules */
@@ -97,7 +97,7 @@ export const MapperField = Schema.Struct({
 export type MapperField = typeof MapperField.Type
 
 /** Data from an earlier step that a field can use. */
-export const MapperData = Schema.Struct({
+export const MapperData = /* @__PURE__ */ Schema.Struct({
 	step: Schema.String,
 	/** "1. New form response" */
 	label: Schema.String,
@@ -115,7 +115,7 @@ export const MapperData = Schema.Struct({
 })
 export type MapperData = typeof MapperData.Type
 
-export const MapperTest = Schema.Struct({
+export const MapperTest = /* @__PURE__ */ Schema.Struct({
 	/** the last test run's status; absent until the step is tested */
 	status: Schema.optional(RunStatus),
 	/** what a test does: "Testing creates a real contact and uses 1 task." */
@@ -138,17 +138,17 @@ export const MapperTest = Schema.Struct({
 export type MapperTest = typeof MapperTest.Type
 
 /** Choose what the step does from a catalog (Step Picker) instead of the `app` and `event` lists. */
-export const MapperCatalog = Schema.Struct({
+export const MapperCatalog = /* @__PURE__ */ Schema.Struct({
 	apps: Schema.Array(StepPickerApp),
 	for: Schema.Literals(["trigger", "action"]),
 	recent: Schema.optional(Schema.Array(Schema.String)),
 })
 export type MapperCatalog = typeof MapperCatalog.Type
 
-export const StepPanelCapability = Schema.Literals(["test", "connect", "rename", "change"])
+export const StepPanelCapability = /* @__PURE__ */ Schema.Literals(["test", "connect", "rename", "change"])
 export type StepPanelCapability = typeof StepPanelCapability.Type
 
-export const StepPanelProps = Schema.Struct({
+export const StepPanelProps = /* @__PURE__ */ Schema.Struct({
 	/** the step's id, sent back with every request */
 	id: Schema.String,
 	/** "2. Create contact" */
@@ -186,7 +186,7 @@ export const StepPanelProps = Schema.Struct({
 })
 export type StepPanelProps = typeof StepPanelProps.Type
 
-const StepPanelModel = Schema.Struct({
+const StepPanelModel = /* @__PURE__ */ Schema.Struct({
 	/** text the person typed, by editor id, until it's committed and the value comes back */
 	drafts: Schema.Record(Schema.String, Schema.String),
 	/** editors whose draft went out on `change` */
@@ -208,7 +208,7 @@ const StepPanelModel = Schema.Struct({
 })
 type StepPanelModel = typeof StepPanelModel.Type
 
-const StepPanelMessage = UiSchema.TaggedEnum({
+const StepPanelMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedApp: { value: Schema.String },
 	PickedEvent: { value: Schema.String },
 	PickedStepPicker: { app: Schema.String, event: Schema.String },
@@ -261,7 +261,7 @@ const StepPanelMessage = UiSchema.TaggedEnum({
 })
 type StepPanelMessage = typeof StepPanelMessage.Type
 
-export const StepPanelEvents = UiSchema.TaggedEnum({
+export const StepPanelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked an app for the step */
 	RequestedApp: { id: Schema.String, app: Schema.String },
 	/** the person picked the app's event or action */
@@ -286,10 +286,10 @@ export const StepPanelEvents = UiSchema.TaggedEnum({
 	RequestedContinue: { id: Schema.String },
 })
 
-const SegmentRef = Html.ref("StepPanel.segment", "textarea")
-const DataSearchRef = Html.ref("StepPanel.dataSearch", "input")
-const DataOptionRef = Html.ref("StepPanel.dataOption", "li")
-const NameRef = Html.ref("StepPanel.name", "input")
+const SegmentRef = /* @__PURE__ */ Html.ref("StepPanel.segment", "textarea")
+const DataSearchRef = /* @__PURE__ */ Html.ref("StepPanel.dataSearch", "input")
+const DataOptionRef = /* @__PURE__ */ Html.ref("StepPanel.dataOption", "li")
+const NameRef = /* @__PURE__ */ Html.ref("StepPanel.name", "input")
 const silent = () => Component.noop
 
 const TOKEN = /\{\{([^{}]+)\}\}/gu
@@ -1024,7 +1024,7 @@ const testWords = {
  *   StepPanel(h, { key: step.id, props: { id, title, app, event, catalog, account, fields, data, test, can: ["test"] },
  *     onEmit: { RequestedAppEvent: ..., RequestedField: ..., RequestedTest: ..., ... } })
  */
-export const StepPanel = Html.component({
+export const StepPanel = /* @__PURE__ */ Html.component({
 	name: "StepPanel",
 	props: StepPanelProps,
 	model: StepPanelModel,

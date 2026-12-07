@@ -48,7 +48,7 @@ type LabelKey = keyof typeof english
 //     onEmit: { RequestedSaveField: ({ request, field }) => ..., RequestedDeleteField: ({ request, key }) => ...,
 //       RequestedClose: () => ... } })
 
-export const FieldTarget = Schema.Struct({
+export const FieldTarget = /* @__PURE__ */ Schema.Struct({
 	/** the collection's id, as a relation's `target` keeps it */
 	value: Schema.String,
 	label: Schema.String,
@@ -57,7 +57,7 @@ export const FieldTarget = Schema.Struct({
 })
 export type FieldTarget = typeof FieldTarget.Type
 
-export const FieldEditorProps = Schema.Struct({
+export const FieldEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** whether the editor is showing; closing it comes back as `RequestedClose` */
 	open: Schema.Boolean,
 	/** the field to change; null makes a new one */
@@ -83,7 +83,7 @@ export const FieldEditorProps = Schema.Struct({
 export type FieldEditorProps = typeof FieldEditorProps.Type
 
 /** The field as it's being edited: every kind's settings, so switching kinds back and forth keeps them. */
-export const FieldDraft = Schema.Struct({
+export const FieldDraft = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	kind: PropertyKind,
 	description: Schema.String,
@@ -100,7 +100,7 @@ export const FieldDraft = Schema.Struct({
 })
 export type FieldDraft = typeof FieldDraft.Type
 
-export const FieldEditorModel = Schema.Struct({
+export const FieldEditorModel = /* @__PURE__ */ Schema.Struct({
 	draft: FieldDraft,
 	/** which field the draft was made from ("" for a new one) */
 	seed: Schema.NullOr(Schema.String),
@@ -118,7 +118,7 @@ export const FieldEditorModel = Schema.Struct({
 })
 export type FieldEditorModel = typeof FieldEditorModel.Type
 
-export const FieldEditorMessage = UiSchema.TaggedEnum({
+export const FieldEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	OpenedEditor: {},
 	UpdatedName: { name: Schema.String },
 	PickedKind: { kind: PropertyKind },
@@ -160,7 +160,7 @@ export const FieldEditorMessage = UiSchema.TaggedEnum({
 })
 export type FieldEditorMessage = typeof FieldEditorMessage.Type
 
-export const FieldEditorEvents = UiSchema.TaggedEnum({
+export const FieldEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** save this field (a new one when its key is new); answer through `outcome` with the same `request` */
 	RequestedSaveField: { request: Schema.String, field: Property },
 	/** delete the field; answer through `outcome` with the same `request` */
@@ -453,12 +453,12 @@ export const conversionNotes = (draft: FieldDraft, field: Property | null): Read
 	return notes
 }
 
-const ChoiceInput = Html.ref("FieldEditor.choice", "input")
+const ChoiceInput = /* @__PURE__ */ Html.ref("FieldEditor.choice", "input")
 const CHOICE_DRAG = "application/x-field-choice"
 
 // a choice's color swatches are one radio group: the picked swatch is its one Tab stop, and the keys
 // move the pick, wrapping at either end
-const Swatch = Html.ref("FieldEditor.swatch", "button")
+const Swatch = /* @__PURE__ */ Html.ref("FieldEditor.swatch", "button")
 const swatchKey = (index: number, tone: OptionTone) => `${index}:${tone}`
 const silent = () => Component.noop
 const swatchKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]
@@ -714,7 +714,7 @@ const styles = stylex.create({
 	confirm: { margin: 0, flexGrow: 1, flexShrink: 1, flexBasis: 220, color: color.fg, fontSize: font.sm },
 })
 
-export const FieldEditor = Html.component({
+export const FieldEditor = /* @__PURE__ */ Html.component({
 	name: "FieldEditor",
 	props: FieldEditorProps,
 	model: FieldEditorModel,

@@ -38,7 +38,7 @@ const { t, tParts } = labels(bookingLabels)
 
 export { BookingDetails, BookingHost, BookingType } from "./BookingType.ts"
 
-export const BookingPageProps = Schema.Struct({
+export const BookingPageProps = /* @__PURE__ */ Schema.Struct({
 	host: BookingHost,
 	eventType: BookingType,
 	availability: Availability,
@@ -58,9 +58,9 @@ export const BookingPageProps = Schema.Struct({
 })
 export type BookingPageProps = typeof BookingPageProps.Type
 
-const Step = Schema.Literals(["pick", "details"])
+const Step = /* @__PURE__ */ Schema.Literals(["pick", "details"])
 
-const BookingPageModel = Schema.Struct({
+const BookingPageModel = /* @__PURE__ */ Schema.Struct({
 	step: Step,
 	month: Schema.String,
 	day: Schema.NullOr(IsoDate),
@@ -78,7 +78,7 @@ const BookingPageModel = Schema.Struct({
 })
 type BookingPageModel = typeof BookingPageModel.Type
 
-const BookingPageMessage = UiSchema.TaggedEnum({
+const BookingPageMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedMonth: { month: Schema.String },
 	ClickedDay: { day: IsoDate },
 	PressedDayKey: { day: IsoDate, key: Schema.String },
@@ -95,7 +95,7 @@ const BookingPageMessage = UiSchema.TaggedEnum({
 })
 type BookingPageMessage = typeof BookingPageMessage.Type
 
-export const BookingPageEvents = UiSchema.TaggedEnum({
+export const BookingPageEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** book this time: answer through `outcome` with the same `request` */
 	RequestedBooking: {
 		request: Schema.String,
@@ -108,7 +108,7 @@ export const BookingPageEvents = UiSchema.TaggedEnum({
 })
 
 /** Hands the browser a calendar file to save or open. */
-const DownloadIcs = Command.make("Booking.DownloadIcs", { args: { name: Schema.String, ics: Schema.String } }, ({ name, ics }) =>
+const DownloadIcs = /* @__PURE__ */ Command.make("Booking.DownloadIcs", { args: { name: Schema.String, ics: Schema.String } }, ({ name, ics }) =>
 	HtmlFiles.download(new File([ics], name, { type: "text/calendar" })).pipe(Effect.as(Component.noop)))
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
@@ -147,8 +147,8 @@ const firstOpenMonth = (props: BookingPageProps, duration: number, zone: string)
 
 const zoneOf = (props: BookingPageProps) => props.initialTimeZone ?? localZoneOf({})
 
-const Day = Html.ref("Booking.day", "button")
-const SlotsHeading = Html.ref("Booking.slots", "h3")
+const Day = /* @__PURE__ */ Html.ref("Booking.day", "button")
+const SlotsHeading = /* @__PURE__ */ Html.ref("Booking.slots", "h3")
 
 const NARROW = "@container booking (max-width: 759px)"
 const COARSE = "@media (pointer: coarse)"
@@ -308,7 +308,7 @@ const HostCard = (h: Html.H<BookingPageMessage>, props: BookingPageProps, model:
 }
 
 /** The public page for booking a time with someone. */
-export const BookingPage = Html.component({
+export const BookingPage = /* @__PURE__ */ Html.component({
 	name: "BookingPage",
 	props: BookingPageProps,
 	model: BookingPageModel,
@@ -544,7 +544,7 @@ export const BookingPage = Html.component({
 
 // ── Cancel ───────────────────────────────────────────────────────────────────────────────────────
 
-export const BookingCancelProps = Schema.Struct({
+export const BookingCancelProps = /* @__PURE__ */ Schema.Struct({
 	host: BookingHost,
 	title: Schema.String,
 	start: Schema.String,
@@ -560,12 +560,12 @@ export const BookingCancelProps = Schema.Struct({
 	locale: Schema.optional(Schema.String),
 })
 
-const BookingCancelMessage = UiSchema.TaggedEnum({ ChangedReason: { value: Schema.String }, SubmittedCancel: {} })
+const BookingCancelMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ChangedReason: { value: Schema.String }, SubmittedCancel: {} })
 
-export const BookingCancelEvents = UiSchema.TaggedEnum({ RequestedCancel: { request: Schema.String, reason: Schema.String } })
+export const BookingCancelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ RequestedCancel: { request: Schema.String, reason: Schema.String } })
 
 /** The page a booking's cancel link opens. */
-export const BookingCancel = Html.component({
+export const BookingCancel = /* @__PURE__ */ Html.component({
 	name: "BookingCancel",
 	props: BookingCancelProps,
 	model: Schema.Struct({ reason: Schema.String, nonce: Schema.String, request: Schema.NullOr(Schema.String) }),

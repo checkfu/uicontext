@@ -168,7 +168,7 @@ const tokenStyle: Readonly<Record<CodeTokenKind, stylex.StyleXStyles>> = {
 	plain: styles.plain,
 }
 
-export const CodeBlockProps = Schema.Struct({
+export const CodeBlockProps = /* @__PURE__ */ Schema.Struct({
 	code: Schema.String,
 	/** "ts", "tsx", "js", "json", "sh" or "text"; "ts" by default */
 	language: Schema.optional(Schema.String),
@@ -185,9 +185,9 @@ export const CodeBlockProps = Schema.Struct({
 })
 export type CodeBlockProps = typeof CodeBlockProps.Type
 
-const Message = UiSchema.TaggedEnum({ ClickedShowAll: {}, ClickedShowLess: {} })
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedShowAll: {}, ClickedShowLess: {} })
 
-export const CodeBlock = Html.component({
+export const CodeBlock = /* @__PURE__ */ Html.component({
 	name: "CodeBlock",
 	props: CodeBlockProps,
 	model: Schema.Struct({ expanded: Schema.Boolean }),

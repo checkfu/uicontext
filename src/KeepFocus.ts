@@ -9,7 +9,7 @@ const focusable = "button:not([aria-disabled=true]), select, input, a[href], [ta
  *
  *   h.ul.onMount(KeepFocus({})).children(...rows)
  */
-export const KeepFocus = Mount.makeStream("KeepFocus", {}, (node: HTMLElement) =>
+export const KeepFocus = /* @__PURE__ */ Mount.makeStream("KeepFocus", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

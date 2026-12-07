@@ -24,7 +24,7 @@ const { t } = labels(transcriptPlayerLabels)
 //
 // `activeSegment` and `talkTime` work on the transcript alone, for a summary or a search index.
 
-export const TranscriptSegment = Schema.Struct({
+export const TranscriptSegment = /* @__PURE__ */ Schema.Struct({
 	/** seconds from the start */
 	start: Schema.Number,
 	end: Schema.Number,
@@ -61,7 +61,7 @@ const spokenClock = (from: object, seconds: number) => {
 	return m === 0 ? countLabel(from, s, "second") : s % 60 === 0 ? countLabel(from, m, "minute") : `${countLabel(from, m, "minute")} ${countLabel(from, s % 60, "second")}`
 }
 
-export const TranscriptPlayerProps = Schema.Struct({
+export const TranscriptPlayerProps = /* @__PURE__ */ Schema.Struct({
 	/** What the recording is: "Standup, 4 March". */
 	label: Schema.String,
 	/** The audio, or a video played for its sound. */
@@ -76,7 +76,7 @@ export type TranscriptPlayerProps = typeof TranscriptPlayerProps.Type
 
 const rates = [0.75, 1, 1.25, 1.5, 2] as const
 
-const TranscriptPlayerMessage = UiSchema.TaggedEnum({
+const TranscriptPlayerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	HeardTime: { time: Schema.Number },
 	HeardPlaying: { playing: Schema.Boolean },
 	HeardDuration: { duration: Schema.Number },
@@ -89,7 +89,7 @@ type TranscriptPlayerMessage = typeof TranscriptPlayerMessage.Type
  * The page's controls drive the audio element directly (play, seek, skip, speed), and the model
  * follows what the element reports, so the two never disagree.
  */
-const DriveAudio = Mount.makeStream("TranscriptPlayer.DriveAudio", {}, (node: HTMLElement) =>
+const DriveAudio = /* @__PURE__ */ Mount.makeStream("TranscriptPlayer.DriveAudio", {}, (node: HTMLElement) =>
 	Stream.callback<TranscriptPlayerMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -339,7 +339,7 @@ const countIn = (text: string, query: string) => {
 }
 
 // The lines on their own, so a tick of the clock that doesn't change the spoken line redraws nothing here
-const TranscriptLines = Html.component({
+const TranscriptLines = /* @__PURE__ */ Html.component({
 	name: "TranscriptLines",
 	props: Schema.Struct({ segments: Schema.Array(TranscriptSegment), active: Schema.Number, query: Schema.String, locale: Schema.optional(Schema.String) }),
 	model: Schema.Struct({}),
@@ -376,7 +376,7 @@ const TranscriptLines = Html.component({
 })
 
 /** A recording and its transcript together: the spoken line lit, any line's time plays from there. */
-export const TranscriptPlayer = Html.component({
+export const TranscriptPlayer = /* @__PURE__ */ Html.component({
 	name: "TranscriptPlayer",
 	props: TranscriptPlayerProps,
 	model: Schema.Struct({ time: Schema.Number, playing: Schema.Boolean, duration: Schema.NullOr(Schema.Number), rate: Schema.Number, query: Schema.String }),

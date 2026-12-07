@@ -85,7 +85,7 @@ export const formatElapsed = (ms: number) => {
 
 const callWords = (call: ToolCall) => call.label ?? (call.status === "running" || call.status === "queued" ? words[call.kind][1] : words[call.kind][0])
 
-export const ToolCallGroupProps = Schema.Struct({
+export const ToolCallGroupProps = /* @__PURE__ */ Schema.Struct({
 	/** names the group for agents */
 	id: Schema.String,
 	calls: Schema.Array(ToolCall),
@@ -94,13 +94,13 @@ export const ToolCallGroupProps = Schema.Struct({
 })
 export type ToolCallGroupProps = typeof ToolCallGroupProps.Type
 
-const ToolCallGroupModel = Schema.Struct({
+const ToolCallGroupModel = /* @__PURE__ */ Schema.Struct({
 	/** the person's choice; null follows the calls: open while one runs */
 	open: Schema.NullOr(Schema.Boolean),
 })
 type ToolCallGroupModel = typeof ToolCallGroupModel.Type
 
-const ToolCallGroupMessage = UiSchema.TaggedEnum({ ClickedHeader: {} })
+const ToolCallGroupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedHeader: {} })
 
 const running = (props: ToolCallGroupProps) => props.calls.some((c) => live(c.status))
 const isOpen = (model: ToolCallGroupModel, props: ToolCallGroupProps) => model.open ?? running(props)
@@ -240,7 +240,7 @@ export const Spinner = <M>(h: Html.H<M>, label = "Working") =>
 const shortTarget = (call: ToolCall) =>
 	call.kind === "read" || call.kind === "edit" || call.kind === "create" || call.kind === "delete" || call.kind === "list" ? middleTruncate(call.target, 52) : call.target
 
-export const ToolCallGroup = Html.component({
+export const ToolCallGroup = /* @__PURE__ */ Html.component({
 	name: "ToolCallGroup",
 	props: ToolCallGroupProps,
 	model: ToolCallGroupModel,

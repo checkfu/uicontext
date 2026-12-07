@@ -39,7 +39,7 @@ export const refusal = (outcome: Outcome | null | undefined, request?: string) =
 	outcome?._tag === "Refused" && (request === undefined || outcome.request === request) ? outcome.reason : null
 
 /** A sign-in method beyond email: a passkey, the company's single sign-on, or a provider of the app's. */
-export const AuthProvider = Schema.Struct({
+export const AuthProvider = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the button's words: "Continue with a passkey" */
 	label: Schema.String,
@@ -50,7 +50,7 @@ export type AuthProvider = typeof AuthProvider.Type
 export const providerIcons = { passkey: passkeyIcon, building: buildingIcon, key: keyIcon, globe: globeIcon } as const
 
 /** Waits one second: the beat of a resend countdown. Map it to the screen's `Ticked`. */
-export const WaitOneSecond = Command.make("saas/WaitOneSecond", { args: { left: Schema.Number }, mode: "switch" }, ({ left }) =>
+export const WaitOneSecond = /* @__PURE__ */ Command.make("saas/WaitOneSecond", { args: { left: Schema.Number }, mode: "switch" }, ({ left }) =>
 	Effect.sleep("1 second").pipe(Effect.as(left - 1)),
 )
 
@@ -61,7 +61,7 @@ export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(
  * Moves focus to the element with this id: for a control drawn by a kit component (a Checkbox),
  * which takes no ref. Elsewhere prefer `HtmlCommand.focus` with a ref.
  */
-export const FocusById = Command.make("saas/FocusById", { args: { id: Schema.String } }, ({ id }) =>
+export const FocusById = /* @__PURE__ */ Command.make("saas/FocusById", { args: { id: Schema.String } }, ({ id }) =>
 	Effect.sync(() => {
 		if (typeof document === "undefined") return
 		const element = document.getElementById(id)

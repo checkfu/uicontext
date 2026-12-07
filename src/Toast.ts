@@ -141,7 +141,7 @@ const styles = stylex.create({
  * under the stack lifts it above its top edge; a full-height panel doesn't. It measures as the page
  * changes, at most once a frame.
  */
-const LiftOverBottomLayers = Mount.makeStream("Toast.LiftOverBottomLayers", {}, (node: HTMLElement) =>
+const LiftOverBottomLayers = /* @__PURE__ */ Mount.makeStream("Toast.LiftOverBottomLayers", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

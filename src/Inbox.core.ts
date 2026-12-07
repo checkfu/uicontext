@@ -10,7 +10,7 @@ import { themeSource } from "./theme/key.ts"
 // an issue list (../tui/Inbox.ts) and native as pressable rows (../native/Inbox.ts); each host maps
 // its own gestures onto these messages and moves focus its own way.
 
-export const InboxAction = Schema.Struct({
+export const InboxAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** the main answer is accent; a refusal or a delete is danger */
@@ -20,7 +20,7 @@ export const InboxAction = Schema.Struct({
 })
 export type InboxAction = typeof InboxAction.Type
 
-export const InboxItem = Schema.Struct({
+export const InboxItem = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the object: "Export to CSV drops the last row" */
 	title: Schema.String,
@@ -49,13 +49,13 @@ export const InboxItem = Schema.Struct({
 })
 export type InboxItem = typeof InboxItem.Type
 
-export const SnoozeChoice = Schema.Struct({ label: Schema.String, until: Schema.String })
+export const SnoozeChoice = /* @__PURE__ */ Schema.Struct({ label: Schema.String, until: Schema.String })
 export type SnoozeChoice = typeof SnoozeChoice.Type
 
-export const InboxView = Schema.Literals(["all", "unread", "snoozed"])
+export const InboxView = /* @__PURE__ */ Schema.Literals(["all", "unread", "snoozed"])
 export type InboxView = typeof InboxView.Type
 
-export const InboxProps = Schema.Struct({
+export const InboxProps = /* @__PURE__ */ Schema.Struct({
 	/** the list's accessible name: "Inbox" */
 	label: Schema.String,
 	/** the id agents see this inbox by; `inbox:<label>` when left out */
@@ -94,7 +94,7 @@ export const InboxProps = Schema.Struct({
 export type InboxProps = typeof InboxProps.Type
 
 
-export const InboxModel = Schema.Struct({
+export const InboxModel = /* @__PURE__ */ Schema.Struct({
 	view: InboxView,
 	focus: Schema.NullOr(Schema.String),
 	snoozing: Schema.NullOr(Schema.String),
@@ -116,10 +116,10 @@ export const InboxMessageFields = {
 	ClickedUndo: {},
 } as const
 
-export const InboxCoreMessage = UiSchema.TaggedEnum(InboxMessageFields)
+export const InboxCoreMessage = /* @__PURE__ */ UiSchema.TaggedEnum(InboxMessageFields)
 export type InboxCoreMessage = typeof InboxCoreMessage.Type
 
-export const InboxEvents = UiSchema.TaggedEnum({
+export const InboxEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person opened it (by keyboard; a click follows the row's link) */
 	RequestedOpen: { item: Schema.String },
 	/** the person marked rows read, or unread */
@@ -164,7 +164,7 @@ export const MOVE_KEYS: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "
 /** Every key the list answers, by name. */
 export const INBOX_KEYS: ReadonlySet<string> = new Set([...MOVE_KEYS, "e", "u", "s", "z"])
 
-const InboxDefinition = Component.define({
+const InboxDefinition = /* @__PURE__ */ Component.define({
 	name: "Inbox",
 	props: InboxProps,
 	model: InboxModel,

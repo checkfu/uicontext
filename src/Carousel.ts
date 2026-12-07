@@ -23,7 +23,7 @@ const { t } = labels(carouselLabels)
 //
 // In a narrow container a multi-slide row shows one slide and a peek of the next.
 
-const CarouselMessage = UiSchema.TaggedEnum({
+const CarouselMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Scrolled: { index: Schema.Number, atStart: Schema.Boolean, atEnd: Schema.Boolean },
 	ClickedPrevious: {},
 	ClickedNext: {},
@@ -39,7 +39,7 @@ const slidesOf = (track: HTMLElement) => [...track.children].filter((c): c is HT
  * Reports which slide is in view as the row scrolls, and scrolls to the slide `target` names each
  * time `nonce` changes. The first args are where it starts, so a fresh mount doesn't scroll.
  */
-const TrackCarousel = Mount.makeStream(
+const TrackCarousel = /* @__PURE__ */ Mount.makeStream(
 	"Carousel.TrackCarousel",
 	{ args: { target: Schema.Number, nonce: Schema.Number } },
 	(track: HTMLElement, _args, changes) =>
@@ -106,7 +106,7 @@ const from = (model: { readonly index: number; readonly target: number; readonly
  * The headless carousel: it keeps the slide in view and draws nothing. Apply its parts to your own
  * markup: `root`, `track` around the slides, `slide` on each, and `previous`, `next` and `dot` buttons.
  */
-export const CarouselParts = Html.component({
+export const CarouselParts = /* @__PURE__ */ Html.component({
 	name: "Carousel",
 	props: Schema.Struct({
 		/** How many slides. */

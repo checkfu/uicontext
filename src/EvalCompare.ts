@@ -25,7 +25,7 @@ const { t } = labels(evalCompareLabels)
 //
 // `variantSummary` gives the same numbers for a report or a CI check.
 
-export const EvalVariant = Schema.Struct({
+export const EvalVariant = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Prompt v8" */
 	name: Schema.String,
@@ -34,7 +34,7 @@ export const EvalVariant = Schema.Struct({
 })
 export type EvalVariant = typeof EvalVariant.Type
 
-export const EvalOutput = Schema.Struct({
+export const EvalOutput = /* @__PURE__ */ Schema.Struct({
 	text: Schema.String,
 	/** Whether its checks passed; leave out when there are none. */
 	pass: Schema.optional(Schema.Boolean),
@@ -46,7 +46,7 @@ export const EvalOutput = Schema.Struct({
 })
 export type EvalOutput = typeof EvalOutput.Type
 
-export const EvalCase = Schema.Struct({
+export const EvalCase = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	input: Schema.String,
 	/** What a good answer does, when the case says. */
@@ -85,7 +85,7 @@ export const variantSummary = (variants: ReadonlyArray<EvalVariant>, cases: Read
 		}
 	})
 
-export const EvalFilter = Schema.Literals(["all", "differ", "failing", "unjudged"])
+export const EvalFilter = /* @__PURE__ */ Schema.Literals(["all", "differ", "failing", "unjudged"])
 export type EvalFilter = typeof EvalFilter.Type
 
 /** Whether a case belongs under a filter: versions passing differently, any failing, or no verdict yet. */
@@ -99,7 +99,7 @@ export const caseShown = (c: EvalCase, variants: ReadonlyArray<EvalVariant>, ver
 	}
 }
 
-export const EvalCompareProps = Schema.Struct({
+export const EvalCompareProps = /* @__PURE__ */ Schema.Struct({
 	/** What's being compared: "Support replies: prompt v7 vs v8". */
 	label: Schema.String,
 	/** Two or three, left to right. */
@@ -116,12 +116,12 @@ export const EvalCompareProps = Schema.Struct({
 })
 export type EvalCompareProps = typeof EvalCompareProps.Type
 
-export const EvalCompareEvents = UiSchema.TaggedEnum({
+export const EvalCompareEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A case was judged: every verdict so far, by case id. */
 	RequestedChange: { value: Schema.Record(Schema.String, Schema.String) },
 })
 
-const EvalCompareMessage = UiSchema.TaggedEnum({
+const EvalCompareMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedFilter: { filter: EvalFilter },
 	Judged: { caseId: Schema.String, verdict: Schema.String },
 	ClickedClear: { caseId: Schema.String },
@@ -266,7 +266,7 @@ const filters: ReadonlyArray<EvalFilter> = ["all", "differ", "failing", "unjudge
 const filterNames: Record<EvalFilter, string> = { all: "All", differ: "Disagree", failing: "Failing", unjudged: "Not judged" }
 
 /** Versions of a prompt or model on the same cases, side by side, with pass rates, scores and a verdict per case. */
-export const EvalCompare = Html.component({
+export const EvalCompare = /* @__PURE__ */ Html.component({
 	name: "EvalCompare",
 	props: EvalCompareProps,
 	model: Schema.Struct({ filter: Schema.NullOr(EvalFilter) }),

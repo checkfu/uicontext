@@ -21,7 +21,7 @@ const { t } = labels(frameLabels)
 // ---------------------------------------------------------------------------
 
 /** What the plot's mount reports: its size, and where the pointer is inside it. */
-export const PlotEvent = Schema.Union([
+export const PlotEvent = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Resized", { width: Schema.Number, height: Schema.Number }),
 	Schema.TaggedStruct("Moved", { x: Schema.Number, y: Schema.Number, touch: Schema.Boolean }),
 	Schema.TaggedStruct("Left", {}),
@@ -32,7 +32,7 @@ export type PlotEvent = typeof PlotEvent.Type
  * Watch the plot: its size through a ResizeObserver, and the pointer's position inside it, at most
  * once a frame. A touch keeps its tooltip after the finger lifts; a mouse leaving clears it.
  */
-export const TrackPlot = Mount.makeStream("Chart.TrackPlot", { args: {} }, (node: HTMLElement) =>
+export const TrackPlot = /* @__PURE__ */ Mount.makeStream("Chart.TrackPlot", { args: {} }, (node: HTMLElement) =>
 	Stream.callback<PlotEvent>(Effect.fnUntraced(function* (queue) {
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
@@ -83,7 +83,7 @@ export const TrackPlot = Mount.makeStream("Chart.TrackPlot", { args: {} }, (node
 )
 
 /** Measure a box once it's drawn and whenever it changes size. */
-export const MeasureBox = Mount.makeStream("Chart.MeasureBox", { args: {} }, (node: HTMLElement) =>
+export const MeasureBox = /* @__PURE__ */ Mount.makeStream("Chart.MeasureBox", { args: {} }, (node: HTMLElement) =>
 	Stream.callback<number>(Effect.fnUntraced(function* (queue) {
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {

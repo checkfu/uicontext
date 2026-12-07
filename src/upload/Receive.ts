@@ -48,7 +48,7 @@ export const ReceiveArgs = {
  * Reports `Over` as the drag moves between the page, the zone and away, and `Files` with what
  * arrived.
  */
-export const ReceiveFiles = Mount.makeStream("Upload.ReceiveFiles", { args: ReceiveArgs }, (node: HTMLElement, args, changes) =>
+export const ReceiveFiles = /* @__PURE__ */ Mount.makeStream("Upload.ReceiveFiles", { args: ReceiveArgs }, (node: HTMLElement, args, changes) =>
 	Stream.callback<Received>((queue) =>
 		Effect.gen(function* () {
 			let current = args
@@ -182,7 +182,7 @@ export const ReceiveFiles = Mount.makeStream("Upload.ReceiveFiles", { args: Rece
  * goes, so a queue of a hundred photos holds no memory after its rows leave. If the browser can't
  * draw it (a damaged file, HEIC in most browsers), the <img> hides and the type tile under it shows.
  */
-export const ShowThumbnail = Mount.makeStream(
+export const ShowThumbnail = /* @__PURE__ */ Mount.makeStream(
 	"Upload.ShowThumbnail",
 	{ args: { file: Schema.optional(Schema.instanceOf(File)), src: Schema.optional(Schema.String) } },
 	(node: HTMLImageElement, args) =>

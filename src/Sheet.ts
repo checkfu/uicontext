@@ -31,7 +31,7 @@ const STRENGTH = "--drawer-swipe-strength"
  * The sheet reports how hard it was thrown on itself, and the backdrop beside it can't read that;
  * this copies it to the backdrop, so a flung sheet's backdrop fades out as quickly as the sheet goes.
  */
-const FollowFling = Mount.makeStream("Sheet.FollowFling", {}, (node: HTMLElement) =>
+const FollowFling = /* @__PURE__ */ Mount.makeStream("Sheet.FollowFling", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

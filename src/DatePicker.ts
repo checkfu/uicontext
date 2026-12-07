@@ -60,7 +60,7 @@ const styles = stylex.create({
 })
 
 
-const DatePickerModel = Schema.Struct({
+const DatePickerModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	/** the month the calendar shows, as its first day */
 	month: Schema.NullOr(IsoDate),
@@ -68,7 +68,7 @@ const DatePickerModel = Schema.Struct({
 	text: Schema.String,
 })
 
-const DatePickerMessage = UiSchema.TaggedEnum({
+const DatePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledCalendar: { open: Schema.Boolean },
 	CommittedField: { value: Schema.NullOr(Schema.String) },
 	RequestedOpenField: {},
@@ -113,7 +113,7 @@ const DatePickerAgent = Agent.contract({
 	},
 })
 
-export const DatePicker = Html.component({
+export const DatePicker = /* @__PURE__ */ Html.component({
 	name: "DatePicker",
 	props: DatePickerProps,
 	model: DatePickerModel,

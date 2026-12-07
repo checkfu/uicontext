@@ -28,7 +28,7 @@ const { t } = labels(avatarUploadLabels)
 //
 // The app answers with `outcome`: request "save" for a save and "remove" for a removal.
 
-const AvatarUploadMessage = UiSchema.TaggedEnum({
+const AvatarUploadMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ReceivedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	MovedDrag: { over: Schema.Boolean },
 	CompletedOpenImage: { src: Schema.String, name: Schema.String },
@@ -43,14 +43,14 @@ const AvatarUploadMessage = UiSchema.TaggedEnum({
 })
 type AvatarUploadMessage = typeof AvatarUploadMessage.Type
 
-export const AvatarUploadEvents = UiSchema.TaggedEnum({
+export const AvatarUploadEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** store this picture: the cropped square, and the area of the original it came from */
 	RequestedSave: { file: Schema.instanceOf(File), area: CropArea, original: Schema.String },
 	/** take the picture away, back to initials */
 	RequestedRemove: {},
 })
 
-export const AvatarUploadProps = Schema.Struct({
+export const AvatarUploadProps = /* @__PURE__ */ Schema.Struct({
 	/** whose picture: a person's or a workspace's name, for the initials and the alt text */
 	name: Schema.String,
 	/** a stable id, which picks the initials' color */
@@ -75,7 +75,7 @@ export const AvatarUploadProps = Schema.Struct({
 })
 export type AvatarUploadProps = typeof AvatarUploadProps.Type
 
-const AvatarUploadModel = Schema.Struct({
+const AvatarUploadModel = /* @__PURE__ */ Schema.Struct({
 	/** the picture being cropped, as an object URL, and its crop */
 	editing: Schema.NullOr(Schema.Struct({ src: Schema.String, name: Schema.String, area: Schema.NullOr(CropArea) })),
 	/** the cropper is open; the picture stays in `editing` while the dialog leaves, so it doesn't empty as it goes */
@@ -97,11 +97,11 @@ const defaultAccept: UploadAccept = {
 }
 
 /** Makes an object URL for the chosen picture, so the cropper can show it. */
-const OpenImage = Command.make("AvatarUpload.OpenImage", { args: { file: Schema.instanceOf(File) } }, ({ file }) =>
+const OpenImage = /* @__PURE__ */ Command.make("AvatarUpload.OpenImage", { args: { file: Schema.instanceOf(File) } }, ({ file }) =>
 	Effect.sync(() => AvatarUploadMessage.CompletedOpenImage({ src: URL.createObjectURL(file), name: file.name })))
 
 /** Draws the crop into a square file, and an object URL to show it at once. */
-const RenderCrop = Command.make(
+const RenderCrop = /* @__PURE__ */ Command.make(
 	"AvatarUpload.RenderCrop",
 	{ args: { src: Schema.String, area: CropArea, name: Schema.String, size: Schema.Number, circle: Schema.Boolean } },
 	({ src, area, name, size, circle }) =>
@@ -114,7 +114,7 @@ const RenderCrop = Command.make(
 )
 
 /** An object URL lives as long as the element showing it. */
-const HoldObjectUrl = Mount.makeStream("AvatarUpload.HoldObjectUrl", { args: { url: Schema.String } }, (_node: HTMLElement, args) =>
+const HoldObjectUrl = /* @__PURE__ */ Mount.makeStream("AvatarUpload.HoldObjectUrl", { args: { url: Schema.String } }, (_node: HTMLElement, args) =>
 	Stream.callback<never>(() => Effect.acquireRelease(Effect.void, () => Effect.sync(() => URL.revokeObjectURL(args.url)))))
 
 const styles = stylex.create({
@@ -173,7 +173,7 @@ const fromReceived = (received: Received): AvatarUploadMessage =>
 
 const pendingFor = (outcome: Outcome | null | undefined, request: string) => outcome?._tag === "Pending" && outcome.request === request
 
-export const AvatarUpload = Html.component({
+export const AvatarUpload = /* @__PURE__ */ Html.component({
 	name: "AvatarUpload",
 	props: AvatarUploadProps,
 	model: AvatarUploadModel,

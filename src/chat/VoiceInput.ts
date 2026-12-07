@@ -33,10 +33,10 @@ export class Transcriber extends Context.Service<Transcriber, {
 	readonly transcribe: (audio: Blob, seconds: number) => Effect.Effect<string, TranscriptionFailed>
 }>()("uicontext/Transcriber") {}
 
-const Phase = Schema.Literals(["idle", "starting", "listening", "finishing", "denied", "unavailable"])
+const Phase = /* @__PURE__ */ Schema.Literals(["idle", "starting", "listening", "finishing", "denied", "unavailable"])
 type Phase = typeof Phase.Type
 
-const VoiceInputModel = Schema.Struct({
+const VoiceInputModel = /* @__PURE__ */ Schema.Struct({
 	phase: Phase,
 	/** "hold": sends when the press ends; "toggle": listens until Send or Cancel; "pending": pressed, not yet held */
 	mode: Schema.Literals(["pending", "hold", "toggle"]),
@@ -46,7 +46,7 @@ const VoiceInputModel = Schema.Struct({
 })
 type VoiceInputModel = typeof VoiceInputModel.Type
 
-const VoiceInputMessage = UiSchema.TaggedEnum({
+const VoiceInputMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedMic: {},
 	ReleasedMic: {},
 	ClickedMic: {},
@@ -61,7 +61,7 @@ const VoiceInputMessage = UiSchema.TaggedEnum({
 	ClickedDismissError: {},
 })
 
-export const VoiceInputEvents = UiSchema.TaggedEnum({
+export const VoiceInputEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the microphone is on */
 	Started: {},
 	/** the audio so far, about once a second, for a live transcript */
@@ -76,11 +76,11 @@ export const VoiceInputEvents = UiSchema.TaggedEnum({
 const HOLD_MS = 350
 const BARS = 28
 
-const WaitForHold = Command.make("VoiceInput.WaitForHold", { args: { press: Schema.Number }, mode: "switch" }, ({ press }) =>
+const WaitForHold = /* @__PURE__ */ Command.make("VoiceInput.WaitForHold", { args: { press: Schema.Number }, mode: "switch" }, ({ press }) =>
 	Effect.sleep(HOLD_MS).pipe(Effect.as(VoiceInputMessage.CompletedHoldWait({ press }))))
 
-const SendButton = Html.ref("VoiceInput.send", "button")
-const MicButton = Html.ref("VoiceInput.mic", "button")
+const SendButton = /* @__PURE__ */ Html.ref("VoiceInput.send", "button")
+const MicButton = /* @__PURE__ */ Html.ref("VoiceInput.mic", "button")
 const silent = () => Component.noop
 
 type Heard =
@@ -96,7 +96,7 @@ const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Mat
  * bars and the time on its clock, and records. `finish` turning true stops the recording and hands
  * it over; leaving the page any other way throws it away. The tracks stop either way.
  */
-const Listen = Mount.makeStream("VoiceInput.Listen", { args: { finish: Schema.Boolean } }, (node: HTMLElement, initial, changes) =>
+const Listen = /* @__PURE__ */ Mount.makeStream("VoiceInput.Listen", { args: { finish: Schema.Boolean } }, (node: HTMLElement, initial, changes) =>
 	Stream.callback<Heard>((queue) => Effect.gen(function* () {
 		const offer = (heard: Heard) => Queue.offerUnsafe(queue, heard)
 		const media = typeof navigator === "undefined" ? undefined : navigator.mediaDevices
@@ -293,7 +293,7 @@ const listening = (phase: Phase) => phase === "starting" || phase === "listening
 const start = (model: VoiceInputModel, mode: "pending" | "toggle") =>
 	({ ...model, phase: "starting" as const, mode, press: model.press + 1 })
 
-export const VoiceInput = Html.component({
+export const VoiceInput = /* @__PURE__ */ Html.component({
 	name: "VoiceInput",
 	props: Schema.Struct({
 		/** what the app has heard so far, from `Spoke`; shown while listening */

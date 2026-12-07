@@ -2,7 +2,7 @@ import { Component } from "effect/ui"
 import { Schema } from "effect"
 
 /** What a `LocaleProvider` shares with the pieces inside it. */
-export const LocaleValue = Schema.Struct({
+export const LocaleValue = /* @__PURE__ */ Schema.Struct({
 	/** the BCP 47 language tag text and formats follow: "de-DE" */
 	locale: Schema.String,
 	direction: Schema.Literals(["ltr", "rtl"]),

@@ -40,7 +40,7 @@ export const checksText = (checks: ReadonlyArray<Pick<CheckRun, "status">>, loca
 	}
 }
 
-export const ChecksProps = Schema.Struct({
+export const ChecksProps = /* @__PURE__ */ Schema.Struct({
 	/** names the change these checks ran on, in events */
 	id: Schema.String,
 	checks: Schema.Array(CheckRun),
@@ -59,13 +59,13 @@ export const ChecksProps = Schema.Struct({
 })
 export type ChecksProps = typeof ChecksProps.Type
 
-const ChecksMessage = UiSchema.TaggedEnum({
+const ChecksMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRerun: { check: Schema.String },
 	ToggledAutoFix: { on: Schema.Boolean },
 	ToggledAutoMerge: { on: Schema.Boolean },
 })
 
-export const ChecksEvents = UiSchema.TaggedEnum({
+export const ChecksEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** run a failed check again; answer with outcome `rerun:<check>` */
 	RequestedRerun: { id: Schema.String, check: Schema.String },
 	RequestedAutoFix: { id: Schema.String, on: Schema.Boolean },
@@ -176,7 +176,7 @@ export const ChecksBadge = <M>(h: Html.H<M>, checks: ReadonlyArray<CheckRun>, lo
 	)
 }
 
-export const Checks = Html.component({
+export const Checks = /* @__PURE__ */ Html.component({
 	name: "Checks",
 	props: ChecksProps,
 	model: Schema.Struct({}),

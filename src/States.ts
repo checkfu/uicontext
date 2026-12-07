@@ -121,7 +121,7 @@ export const EmptyState = <M, C extends View.Children<M> = never>(h: Html.H<M>, 
 // ---------------------------------------------------------------------------
 
 /** How one rejection reads: a sentence, what to do next, and the control that does it. */
-export const RejectionCopy = Schema.Struct({
+export const RejectionCopy = /* @__PURE__ */ Schema.Struct({
 	/** what happened, in the person's words: "Only admins can change spend limits." */
 	sentence: Schema.String,
 	/** what to do about it: "Ask an admin to raise it." */
@@ -182,7 +182,7 @@ export const sentenceOf = (
 	return found === undefined ? fallback : typeof found === "string" ? found : found.sentence
 }
 
-export const ErrorBannerProps = Schema.Struct({
+export const ErrorBannerProps = /* @__PURE__ */ Schema.Struct({
 	/** this banner's id for agents, unique on the page: "spend-limit-error" */
 	agentId: Schema.optional(Schema.String),
 	/** the rejection's `_tag`, or null for no banner */
@@ -198,12 +198,12 @@ export const ErrorBannerProps = Schema.Struct({
 })
 export type ErrorBannerProps = typeof ErrorBannerProps.Type
 
-export const ErrorBannerMessage = UiSchema.TaggedEnum({
+export const ErrorBannerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAction: {},
 	ClickedDismiss: {},
 })
 
-export const ErrorBannerEvents = UiSchema.TaggedEnum({
+export const ErrorBannerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person asked for the next step of this rejection */
 	RequestedAction: { rejection: Schema.String },
 	/** the person dismissed the banner; stop passing this rejection */
@@ -268,7 +268,7 @@ const toneStyles = {
  * A typed rejection as one sentence and one next step. The banner is controlled: the app passes the
  * rejection's tag (or null), and hears `RequestedAction` and `RequestedDismiss`.
  */
-export const ErrorBanner = Html.component({
+export const ErrorBanner = /* @__PURE__ */ Html.component({
 	name: "ErrorBanner",
 	props: ErrorBannerProps,
 	model: Schema.Null,

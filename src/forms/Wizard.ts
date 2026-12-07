@@ -27,7 +27,7 @@ const { t } = labels(wizardLabels)
 // form's values live in one Form across every step; a step's Next touches that step's fields
 // (`Form.touch`) and moves on only when `validated.passes(fields)`.
 
-export const WizardState = Schema.Struct({
+export const WizardState = /* @__PURE__ */ Schema.Struct({
 	step: Schema.String,
 	/** steps finished, by Next or Skip; each one can be gone back to */
 	done: Schema.Array(Schema.String),

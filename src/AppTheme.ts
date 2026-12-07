@@ -154,7 +154,7 @@ export const themeAttrs = (
 /** The localStorage key the pick is kept under. */
 export const SCHEME_KEY = "uicontext-scheme"
 
-export const SchemeChoice = Schema.Literals(["system", "light", "dark"])
+export const SchemeChoice = /* @__PURE__ */ Schema.Literals(["system", "light", "dark"])
 export type SchemeChoice = typeof SchemeChoice.Type
 
 /**
@@ -175,7 +175,7 @@ export const currentScheme = (): Scheme => {
  *
  *   PickedScheme: ($, { scheme }) => $.evolve({ scheme }).run(ChangeScheme.make({ scheme }).pipe(Command.asNoop))
  */
-export const ChangeScheme = Command.make("uicontext/ChangeScheme", { args: { scheme: SchemeChoice } }, ({ scheme }) =>
+export const ChangeScheme = /* @__PURE__ */ Command.make("uicontext/ChangeScheme", { args: { scheme: SchemeChoice } }, ({ scheme }) =>
 	Effect.sync(() => {
 		const html = document.documentElement
 		html.setAttribute("data-scheme-changing", "")

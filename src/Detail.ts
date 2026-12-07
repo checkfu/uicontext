@@ -61,10 +61,10 @@ export { choiceItems, DetailBanner, DetailEvents, DetailProps, pickedValue } fro
 // says why under the field and posts a Toast through the nearest ToastProvider.
 
 /** one edit the person made: its field, and the values before and after */
-const Change = Schema.Struct({ key: Schema.String, before: Value, after: Value })
+const Change = /* @__PURE__ */ Schema.Struct({ key: Schema.String, before: Value, after: Value })
 type Change = typeof Change.Type
 
-export const DetailModel = Schema.Struct({
+export const DetailModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	/** the property being edited, or the title */
@@ -85,7 +85,7 @@ export const DetailModel = Schema.Struct({
 })
 export type DetailModel = typeof DetailModel.Type
 
-export const DetailMessage = UiSchema.TaggedEnum({
+export const DetailMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedProperty: { key: Schema.String },
 	ClickedTitle: {},
 	CommittedEdit: { key: Schema.String, value: Value },
@@ -107,9 +107,9 @@ export const DetailMessage = UiSchema.TaggedEnum({
 })
 export type DetailMessage = typeof DetailMessage.Type
 
-const Field = Html.ref("Detail.field", "button")
-const Editor = Html.ref("Detail.editor", "input")
-const TitleEditor = Html.ref("Detail.title", "textarea")
+const Field = /* @__PURE__ */ Html.ref("Detail.field", "button")
+const Editor = /* @__PURE__ */ Html.ref("Detail.editor", "input")
+const TitleEditor = /* @__PURE__ */ Html.ref("Detail.title", "textarea")
 
 const silent = () => Component.noop
 
@@ -486,7 +486,7 @@ const bannerTone = { neutral: styles.bannerNeutral, warning: styles.bannerWarnin
 
 // --- the component ---------------------------------------------------------------------------------------
 
-export const Detail = Html.component({
+export const Detail = /* @__PURE__ */ Html.component({
 	name: "Detail",
 	props: DetailProps,
 	model: DetailModel,

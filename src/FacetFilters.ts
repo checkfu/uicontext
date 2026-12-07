@@ -27,7 +27,7 @@ const { t } = labels(facetFiltersLabels)
 //
 // On a phone, put it in a bottom Sheet whose button says how many results will show.
 
-export const FacetOption = Schema.Struct({
+export const FacetOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** how many items it would match, with the other facets as they are */
@@ -35,7 +35,7 @@ export const FacetOption = Schema.Struct({
 })
 export type FacetOption = typeof FacetOption.Type
 
-export const OptionsFacet = Schema.Struct({
+export const OptionsFacet = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literal("options"),
 	id: Schema.String,
 	label: Schema.String,
@@ -44,7 +44,7 @@ export const OptionsFacet = Schema.Struct({
 	limit: Schema.optional(Schema.Number),
 })
 
-export const RangeFacet = Schema.Struct({
+export const RangeFacet = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literal("range"),
 	id: Schema.String,
 	label: Schema.String,
@@ -57,14 +57,14 @@ export const RangeFacet = Schema.Struct({
 	unit: Schema.optional(Schema.String),
 })
 
-export const Facet = Schema.Union([OptionsFacet, RangeFacet])
+export const Facet = /* @__PURE__ */ Schema.Union([OptionsFacet, RangeFacet])
 export type Facet = typeof Facet.Type
 
 /** By facet id: the values ticked in an options facet, or `[low, high]` for a range. A facet left out is off. */
-export const FacetValue = Schema.Record(Schema.String, Schema.Union([Schema.Array(Schema.String), Schema.Tuple([Schema.Number, Schema.Number])]))
+export const FacetValue = /* @__PURE__ */ Schema.Record(Schema.String, Schema.Union([Schema.Array(Schema.String), Schema.Tuple([Schema.Number, Schema.Number])]))
 export type FacetValue = typeof FacetValue.Type
 
-export const FacetFiltersProps = Schema.Struct({
+export const FacetFiltersProps = /* @__PURE__ */ Schema.Struct({
 	facets: Schema.Array(Facet),
 	value: FacetValue,
 	/** the facets folded at first, by id; every one open by default */
@@ -79,14 +79,14 @@ export const FacetFiltersProps = Schema.Struct({
 })
 export type FacetFiltersProps = typeof FacetFiltersProps.Type
 
-export const FacetFiltersEvents = UiSchema.TaggedEnum({
+export const FacetFiltersEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** store this value, filter the items, and pass back the new counts */
 	RequestedChange: { value: FacetValue },
 })
 
 const Range = Schema.Tuple([Schema.Number, Schema.Number])
 
-const FacetFiltersMessage = UiSchema.TaggedEnum({
+const FacetFiltersMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledFacet: { id: Schema.String },
 	ToggledOption: { id: Schema.String, value: Schema.String, on: Schema.Boolean },
 	ToggledMore: { id: Schema.String },
@@ -239,7 +239,7 @@ const cross = <M>(h: Html.H<M>) =>
 	)
 
 /** Filters by facet: checkboxes with counts, Show more and search, ranges, and the active filters as chips. */
-export const FacetFilters = Html.component({
+export const FacetFilters = /* @__PURE__ */ Html.component({
 	name: "FacetFilters",
 	props: FacetFiltersProps,
 	model: Schema.Struct({

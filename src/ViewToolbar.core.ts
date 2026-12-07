@@ -141,10 +141,10 @@ export const sortable = (field: Property) => valueKind(field) !== "attachment"
 /** The title, as a field a view can sort by. */
 export const TITLE_FIELD: Property = { key: "title", label: "Title", kind: "text" }
 
-export const ViewToolbarAction = Schema.Literals(["editFields", "shareViews"])
+export const ViewToolbarAction = /* @__PURE__ */ Schema.Literals(["editFields", "shareViews"])
 export type ViewToolbarAction = typeof ViewToolbarAction.Type
 
-export const ViewToolbarProps = Schema.Struct({
+export const ViewToolbarProps = /* @__PURE__ */ Schema.Struct({
 	/** what the view shows, for accessible names: "Deals" */
 	label: Schema.String,
 	/** this toolbar's id for agents, unique on the page; `view:<label>` by default */
@@ -186,7 +186,7 @@ export const ViewToolbarProps = Schema.Struct({
 })
 export type ViewToolbarProps = typeof ViewToolbarProps.Type
 
-export const ViewToolbarEvents = UiSchema.TaggedEnum({
+export const ViewToolbarEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person changed the view (layout, filter, sort, grouping, fields); pass it back as `view` */
 	RequestedView: { view: View },
 	/** show this saved view */

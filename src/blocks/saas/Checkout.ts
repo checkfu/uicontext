@@ -23,7 +23,7 @@ import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 // provider whose API takes them or for a design pass; their values travel Redacted. Either way the
 // screen never claims a charge went through: the app's answer (`outcome`) says what happened.
 
-export const CheckoutPlan = Schema.Struct({
+export const CheckoutPlan = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** per seat per month, billed monthly */
@@ -33,7 +33,7 @@ export const CheckoutPlan = Schema.Struct({
 })
 export type CheckoutPlan = typeof CheckoutPlan.Type
 
-export const CheckoutProps = Schema.Struct({
+export const CheckoutProps = /* @__PURE__ */ Schema.Struct({
 	plan: CheckoutPlan,
 	period: Schema.Literals(["monthly", "yearly"]),
 	currency: Schema.String,
@@ -59,7 +59,7 @@ export const CheckoutProps = Schema.Struct({
 })
 export type CheckoutProps = typeof CheckoutProps.Type
 
-export const CheckoutModel = Schema.Struct({
+export const CheckoutModel = /* @__PURE__ */ Schema.Struct({
 	seats: Schema.Number,
 	seatsText: Schema.String,
 	promo: Schema.String,
@@ -75,9 +75,9 @@ export const CheckoutModel = Schema.Struct({
 })
 export type CheckoutModel = typeof CheckoutModel.Type
 
-const Field = Schema.Literals(["name", "email", "number", "expiry", "cvc", "postal"])
+const Field = /* @__PURE__ */ Schema.Literals(["name", "email", "number", "expiry", "cvc", "postal"])
 
-export const CheckoutMessage = UiSchema.TaggedEnum({
+export const CheckoutMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedSeatsDown: {},
 	ClickedSeatsUp: {},
 	UpdatedSeats: { text: Schema.String },
@@ -93,7 +93,7 @@ export const CheckoutMessage = UiSchema.TaggedEnum({
 	SubmittedForm: {},
 })
 
-export const CheckoutEvents = UiSchema.TaggedEnum({
+export const CheckoutEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedPeriod: { period: Schema.Literals(["monthly", "yearly"]) },
 	RequestedPromo: { code: Schema.String },
 	RequestedRemovePromo: {},
@@ -175,7 +175,7 @@ const refs = {
 	cvc: Html.ref("Checkout.cvc", "input"),
 	postal: Html.ref("Checkout.postal", "input"),
 }
-const PromoInput = Html.ref("Checkout.promo", "input")
+const PromoInput = /* @__PURE__ */ Html.ref("Checkout.promo", "input")
 const silent = () => Component.noop
 
 const clampSeats = (n: number, props: CheckoutProps) => Math.min(props.maxSeats, Math.max(props.minSeats, Math.round(n)))
@@ -258,7 +258,7 @@ const styles = stylex.create({
 	fine: { margin: 0, fontSize: font.xs, lineHeight: 1.6, color: color.muted, textAlign: "center" },
 })
 
-export const Checkout = Html.component({
+export const Checkout = /* @__PURE__ */ Html.component({
 	name: "Checkout",
 	props: CheckoutProps,
 	model: CheckoutModel,

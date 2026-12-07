@@ -135,7 +135,7 @@ const styles = stylex.create({
 })
 
 
-const TimePickerModel = Schema.Struct({
+const TimePickerModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
 	/** what's typed, or null to show the value */
 	text: Schema.NullOr(Schema.String),
@@ -144,7 +144,7 @@ const TimePickerModel = Schema.Struct({
 	instant: Schema.Boolean,
 })
 
-const TimePickerMessage = UiSchema.TaggedEnum({
+const TimePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenList: { reason: ComboboxChangeReason },
 	RequestedCloseList: { reason: ComboboxChangeReason },
 	PickedOption: { value: Schema.NullOr(Schema.String) },
@@ -192,7 +192,7 @@ const TimePickerAgent = Agent.contract({
 	},
 })
 
-export const TimePicker = Html.component({
+export const TimePicker = /* @__PURE__ */ Html.component({
 	name: "TimePicker",
 	props: TimePickerProps,
 	model: TimePickerModel,

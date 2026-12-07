@@ -58,7 +58,7 @@ export const isApplePlatform = () => {
 }
 
 /** Marks the trigger on Apple platforms, so it shows ⌘K; the server and other platforms show Ctrl K. */
-const MarkPlatform = Mount.make("CommandMenu.MarkPlatform", {}, (node: HTMLElement) =>
+const MarkPlatform = /* @__PURE__ */ Mount.make("CommandMenu.MarkPlatform", {}, (node: HTMLElement) =>
 	Effect.sync(() => {
 		if (isApplePlatform()) node.dataset["apple"] = ""
 	}).pipe(Effect.as(Component.noop)),
@@ -78,15 +78,15 @@ const Highlighted = <M>(h: Html.H<M>, label: string, ranges: ReadonlyArray<reado
 	return segments.map(({ text, hit }) => (hit ? h.mark.attrs(sx(styles.mark)) : h.span).children(text))
 }
 
-const Input = Html.ref("CommandMenu.input", "input")
-const Option = Html.ref("CommandMenu.option", "div")
+const Input = /* @__PURE__ */ Html.ref("CommandMenu.input", "input")
+const Option = /* @__PURE__ */ Html.ref("CommandMenu.option", "div")
 const silent = () => Component.noop
 
 /**
  * After a command runs and the menu closes, focus that fell to the page itself goes to the main
  * heading, so the keyboard starts on the page the command opened. Focus the app moved stays.
  */
-const FocusPageHeading = Command.make("CommandMenu.FocusPageHeading", {}, () =>
+const FocusPageHeading = /* @__PURE__ */ Command.make("CommandMenu.FocusPageHeading", {}, () =>
 	Effect.sync(() => {
 		if (typeof requestAnimationFrame === "undefined") return
 		let frames = 0
@@ -368,7 +368,7 @@ const styles = stylex.create({
 
 // The core decides what changes; these run after it, on the Model it returned, and add the browser's
 // part: focus back in the field, and the highlighted row scrolled into view.
-export const CommandMenu = Html.component(CommandMenuLogic).make({
+export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make({
 	subscriptions: ($) => [
 		CommandMenuAgent($),
 		$.props.shortcut !== false &&

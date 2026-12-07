@@ -116,7 +116,7 @@ export const searchJson = (entries: ReadonlyArray<JsonEntry>, query: string): { 
 	return { matches, reveal: [...reveal] }
 }
 
-export const JsonViewerProps = Schema.Struct({
+export const JsonViewerProps = /* @__PURE__ */ Schema.Struct({
 	/** What the value is, for screen readers: "Response body". */
 	label: Schema.String,
 	/** Any JSON value: an object, an array, or a single string, number, boolean or null. */
@@ -130,7 +130,7 @@ export const JsonViewerProps = Schema.Struct({
 })
 export type JsonViewerProps = typeof JsonViewerProps.Type
 
-const JsonViewerMessage = UiSchema.TaggedEnum({
+const JsonViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
 	PressedKey: { id: Schema.String, key: Schema.String },
@@ -229,7 +229,7 @@ const values = stylex.create({
 
 const indent = (level: number) => values.indent(`${4 + (level - 1) * 16}px`)
 
-const Row = Html.ref("JsonViewer.row", "li")
+const Row = /* @__PURE__ */ Html.ref("JsonViewer.row", "li")
 const silent = () => Component.noop
 const MAX_TEXT = 160
 
@@ -273,7 +273,7 @@ const highlight = <M>(h: Html.H<M>, text: string, query: string) => {
 }
 
 /** A JSON value as a tree of keys and typed values, for reading by mouse or keyboard. */
-export const JsonViewer = Html.component({
+export const JsonViewer = /* @__PURE__ */ Html.component({
 	name: "JsonViewer",
 	props: JsonViewerProps,
 	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), focus: Schema.NullOr(Schema.String), typed: Schema.String, query: Schema.String }),

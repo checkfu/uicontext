@@ -35,7 +35,7 @@ const SNAPSHOT_CARDS = 12
  * and Down to the nearest card in the row above or below (however many columns the width allows),
  * Home and End to the first and last. Each card's title is the one it moves to.
  */
-const CardArrows = Mount.makeStream("Gallery.CardArrows", {}, (list: HTMLElement) =>
+const CardArrows = /* @__PURE__ */ Mount.makeStream("Gallery.CardArrows", {}, (list: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -245,7 +245,7 @@ const styles = stylex.create({
 })
 
 /** Records as cards, each opening its record. */
-export const Gallery = Html.component(GalleryLogic).make({
+export const Gallery = /* @__PURE__ */ Html.component(GalleryLogic).make({
 	subscriptions: ($) => [GalleryAgent($)],
 	view: (h, model) => {
 		const props = h.props

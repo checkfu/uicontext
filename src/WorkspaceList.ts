@@ -29,7 +29,7 @@ const { t } = labels(workspaceListLabels)
 
 export { WorkspaceStatus }
 
-export const WorkspaceRow = Schema.Struct({
+export const WorkspaceRow = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what the agent is working on: "Dark mode for settings" */
 	title: Schema.String,
@@ -48,7 +48,7 @@ export const WorkspaceRow = Schema.Struct({
 })
 export type WorkspaceRow = typeof WorkspaceRow.Type
 
-export const WorkspaceGroup = Schema.Struct({
+export const WorkspaceGroup = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "fieldwork/web" */
 	name: Schema.String,
@@ -59,7 +59,7 @@ export const WorkspaceGroup = Schema.Struct({
 })
 export type WorkspaceGroup = typeof WorkspaceGroup.Type
 
-export const WorkspaceListProps = Schema.Struct({
+export const WorkspaceListProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	groups: Schema.Array(WorkspaceGroup),
 	/** the open workspace's id */
@@ -72,14 +72,14 @@ export const WorkspaceListProps = Schema.Struct({
 })
 export type WorkspaceListProps = typeof WorkspaceListProps.Type
 
-const WorkspaceListMessage = UiSchema.TaggedEnum({
+const WorkspaceListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedGroup: { group: Schema.String },
 	ClickedNew: { group: Schema.String },
 	ClickedArchive: { workspace: Schema.String },
 	PressedJumpKey: { key: Schema.String },
 })
 
-export const WorkspaceListEvents = UiSchema.TaggedEnum({
+export const WorkspaceListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** open a workspace: Alt+Up or Alt+Down asked for the one before or after */
 	RequestedOpen: { workspace: Schema.String, href: Schema.String },
 	RequestedArchive: { workspace: Schema.String },
@@ -307,7 +307,7 @@ const spoken = (row: WorkspaceRow) => [
 	row.age === undefined ? null : `${row.age} ago`,
 ].filter((p) => p !== null).join(", ")
 
-export const WorkspaceList = Html.component({
+export const WorkspaceList = /* @__PURE__ */ Html.component({
 	name: "WorkspaceList",
 	props: WorkspaceListProps,
 	model: Schema.Struct({}),

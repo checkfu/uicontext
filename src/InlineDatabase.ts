@@ -33,7 +33,7 @@ const { t } = labels(inlineDatabaseLabels)
 
 export { DatabaseLayout, DatabaseView }
 
-export const InlineDatabaseProps = Schema.Struct({
+export const InlineDatabaseProps = /* @__PURE__ */ Schema.Struct({
 	/** the database block's id in the document (or any id unique on the page outside an editor) */
 	block: Schema.String,
 	/** the collection's name */
@@ -55,9 +55,9 @@ export const InlineDatabaseProps = Schema.Struct({
 })
 export type InlineDatabaseProps = typeof InlineDatabaseProps.Type
 
-const InlineDatabaseModel = Schema.Struct({ renaming: Schema.Boolean, draft: Schema.String })
+const InlineDatabaseModel = /* @__PURE__ */ Schema.Struct({ renaming: Schema.Boolean, draft: Schema.String })
 
-const InlineDatabaseMessage = UiSchema.TaggedEnum({
+const InlineDatabaseMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedTitle: {},
 	UpdatedTitleDraft: { value: Schema.String },
 	PressedTitleKey: { key: Schema.String },
@@ -69,7 +69,7 @@ const InlineDatabaseMessage = UiSchema.TaggedEnum({
 	ClickedCreate: {},
 })
 
-export const InlineDatabaseEvents = UiSchema.TaggedEnum({
+export const InlineDatabaseEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** show another saved view */
 	RequestedView: { block: Schema.String, view: Schema.String },
 	/** the person renamed the collection */
@@ -83,11 +83,11 @@ export const InlineDatabaseEvents = UiSchema.TaggedEnum({
 /** Leaving `can` out allows both. */
 const may = (props: InlineDatabaseProps, action: "edit" | "create") => props.can === undefined || props.can.includes(action)
 
-const TitleInput = Html.ref("InlineDatabase.title", "input")
-const TitleButton = Html.ref("InlineDatabase.titleButton", "button")
+const TitleInput = /* @__PURE__ */ Html.ref("InlineDatabase.title", "input")
+const TitleButton = /* @__PURE__ */ Html.ref("InlineDatabase.titleButton", "button")
 /** Below this width the views fold into one menu, so none hides off the edge. */
 const narrow = "@container inline-database (max-width: 520px)"
-const ViewTab = Html.ref("InlineDatabase.view", "button")
+const ViewTab = /* @__PURE__ */ Html.ref("InlineDatabase.view", "button")
 const silent = () => Component.noop
 
 const icons: Record<DatabaseLayout, string> = {
@@ -263,7 +263,7 @@ const LayoutIcon = <M>(h: Html.H<M>, layout: DatabaseLayout) =>
 		})
 		.children(h.path.attr("d", icons[layout]))
 
-export const InlineDatabase = Html.component({
+export const InlineDatabase = /* @__PURE__ */ Html.component({
 	name: "InlineDatabase",
 	props: InlineDatabaseProps,
 	model: InlineDatabaseModel,

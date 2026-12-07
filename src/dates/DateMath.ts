@@ -27,7 +27,7 @@ export const IsoDateTime = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d
 export type IsoDateTime = typeof IsoDateTime.Type
 
 /** Two calendar days, both included, start first. */
-export const DateRange = Schema.Struct({ start: IsoDate, end: IsoDate })
+export const DateRange = /* @__PURE__ */ Schema.Struct({ start: IsoDate, end: IsoDate })
 export type DateRange = typeof DateRange.Type
 
 /** An IANA time zone, "Europe/Berlin". */
@@ -35,7 +35,7 @@ export const TimeZoneId = Schema.String.annotate({ description: "An IANA time zo
 export type TimeZoneId = typeof TimeZoneId.Type
 
 /** Days that can't be picked, besides those outside min and max. */
-export const UnavailableDates = Schema.Struct({
+export const UnavailableDates = /* @__PURE__ */ Schema.Struct({
 	/** these days, such as holidays */
 	dates: Schema.optional(Schema.Array(IsoDate)),
 	/** these weekdays, 0 for Sunday to 6 for Saturday: [0, 6] is the weekend */
@@ -520,7 +520,7 @@ export const parseDateTime = (input: string, context: ParseContext = {}): { read
 
 // ── Ranges ───────────────────────────────────────────────────────────────────────────────────────
 
-export const RangePresetId = Schema.Literals(["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"])
+export const RangePresetId = /* @__PURE__ */ Schema.Literals(["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"])
 export type RangePresetId = typeof RangePresetId.Type
 
 export interface RangePreset {

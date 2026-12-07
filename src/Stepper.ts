@@ -22,10 +22,10 @@ const { t } = labels(stepperLabels)
 // Horizontal steps sit in a row and, in a narrow container, keep only the current step's title so the
 // row never wraps. Vertical steps can show the current step's content under its title, as a checklist.
 
-export const StepStatus = Schema.Literals(["complete", "current", "upcoming", "error"])
+export const StepStatus = /* @__PURE__ */ Schema.Literals(["complete", "current", "upcoming", "error"])
 export type StepStatus = typeof StepStatus.Type
 
-export const Step = Schema.Struct({
+export const Step = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	title: Schema.String,
 	/** A line under the title: what the step asks for, or what went wrong. */

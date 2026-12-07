@@ -11,7 +11,7 @@ import { Effect, Option, Queue, Schema, Stream } from "effect"
 
 const storageKey = (key: string) => `uicontext:draft:${key}`
 
-const SaveDraft = Command.make("Form.SaveDraft", { args: { key: Schema.String, json: Schema.String } }, ({ key, json }) =>
+const SaveDraft = /* @__PURE__ */ Command.make("Form.SaveDraft", { args: { key: Schema.String, json: Schema.String } }, ({ key, json }) =>
 	Effect.sync(() => {
 		try {
 			localStorage.setItem(storageKey(key), json)
@@ -21,7 +21,7 @@ const SaveDraft = Command.make("Form.SaveDraft", { args: { key: Schema.String, j
 	}),
 )
 
-const ClearDraft = Command.make("Form.ClearDraft", { args: { key: Schema.String } }, ({ key }) =>
+const ClearDraft = /* @__PURE__ */ Command.make("Form.ClearDraft", { args: { key: Schema.String } }, ({ key }) =>
 	Effect.sync(() => {
 		try {
 			localStorage.removeItem(storageKey(key))
@@ -38,7 +38,7 @@ export const saveDraft = <A, I>(key: string, schema: Schema.Codec<A, I>, value: 
 export const clearDraft = (key: string) => ClearDraft.make({ key }).pipe(Command.asNoop)
 
 /** Reads the draft kept under `key` once the element is on the page, and reports it if there is one. */
-export const RestoreDraft = Mount.makeStream("Form.RestoreDraft", { args: { key: Schema.String } }, (_node: HTMLElement, { key }) =>
+export const RestoreDraft = /* @__PURE__ */ Mount.makeStream("Form.RestoreDraft", { args: { key: Schema.String } }, (_node: HTMLElement, { key }) =>
 	Stream.callback<{ readonly json: string }>((queue) =>
 		Effect.sync(() => {
 			let json: string | null = null

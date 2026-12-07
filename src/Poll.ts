@@ -23,10 +23,10 @@ const { t } = labels(pollLabels)
 //   Poll(h, { props: { poll, counts: model.counts, mine: model.mine },
 //     onEmit: { RequestedVote: ({ choices }) => Msg.Voted({ choices }), RequestedRetract: () => Msg.Retracted() } })
 
-export const PollChoice = Schema.Struct({ id: Schema.String, label: Schema.String })
+export const PollChoice = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String })
 export type PollChoice = typeof PollChoice.Type
 
-export const PollSpec = Schema.Struct({
+export const PollSpec = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	question: Schema.String,
 	choices: Schema.Array(PollChoice),
@@ -63,7 +63,7 @@ export const timeLeft = (closesAt: string | null, now: number, locale?: string):
 	return `Closes ${minutes < 60 ? rtf.format(Math.max(1, minutes), "minute") : minutes < 60 * 36 ? rtf.format(Math.round(minutes / 60), "hour") : rtf.format(Math.round(minutes / 1440), "day")}`
 }
 
-export const PollProps = Schema.Struct({
+export const PollProps = /* @__PURE__ */ Schema.Struct({
 	poll: PollSpec,
 	/** Votes for each choice, yours included. */
 	counts: Schema.Record(Schema.String, Schema.Number),
@@ -79,7 +79,7 @@ export const PollProps = Schema.Struct({
 })
 export type PollProps = typeof PollProps.Type
 
-export const PollEvents = UiSchema.TaggedEnum({
+export const PollEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Vote, or vote again, with these choices. */
 	RequestedVote: { choices: Schema.Array(Schema.String) },
 	/** Take the vote back. */
@@ -88,7 +88,7 @@ export const PollEvents = UiSchema.TaggedEnum({
 	RequestedClose: {},
 })
 
-const PollMessage = UiSchema.TaggedEnum({
+const PollMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Picked: { id: Schema.String, on: Schema.Boolean },
 	ClickedVote: {},
 	ClickedChange: {},
@@ -198,7 +198,7 @@ const tickIcon = <M>(h: Html.H<M>) =>
 	)
 
 /** A question to vote on, then its results as bars, with your choice marked and the time left. */
-export const Poll = Html.component({
+export const Poll = /* @__PURE__ */ Html.component({
 	name: "Poll",
 	props: PollProps,
 	model: Schema.Struct({ picked: Schema.Array(Schema.String), changing: Schema.Boolean, now: Schema.NullOr(Schema.Number) }),
@@ -282,7 +282,7 @@ export const Poll = Html.component({
 
 // ---------------------------------------------------------------------------
 
-export const PollComposerProps = Schema.Struct({
+export const PollComposerProps = /* @__PURE__ */ Schema.Struct({
 	/** Starts the ids inside it, unique on the page; "new-poll" by default. */
 	id: Schema.optional(Schema.String),
 	/** The most choices; 10 by default. */
@@ -291,15 +291,15 @@ export const PollComposerProps = Schema.Struct({
 	now: Schema.optional(Schema.Number),
 })
 
-export const PollComposerEvents = UiSchema.TaggedEnum({
+export const PollComposerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Post this poll. */
 	RequestedCreate: { poll: PollSpec },
 	RequestedCancel: {},
 })
 
-const Closes = Schema.Literals(["never", "1h", "1d", "3d", "1w"])
+const Closes = /* @__PURE__ */ Schema.Literals(["never", "1h", "1d", "3d", "1w"])
 
-const PollComposerMessage = UiSchema.TaggedEnum({
+const PollComposerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	TypedQuestion: { text: Schema.String },
 	TypedChoice: { index: Schema.Number, text: Schema.String },
 	PressedEnter: { index: Schema.Number },
@@ -315,14 +315,14 @@ const PollComposerMessage = UiSchema.TaggedEnum({
 	TimedPost: { now: Schema.Number },
 })
 
-const TimePost = Command.make("PollComposer/TimePost", {}, () => Effect.map(Clock.currentTimeMillis, (now) => PollComposerMessage.TimedPost({ now })))
+const TimePost = /* @__PURE__ */ Command.make("PollComposer/TimePost", {}, () => Effect.map(Clock.currentTimeMillis, (now) => PollComposerMessage.TimedPost({ now })))
 
-const ChoiceRef = Html.ref("PollComposer.choice", "input")
+const ChoiceRef = /* @__PURE__ */ Html.ref("PollComposer.choice", "input")
 const silent = () => Component.noop
 const closesMs: Record<typeof Closes.Type, number> = { never: 0, "1h": 3600e3, "1d": 86400e3, "3d": 3 * 86400e3, "1w": 7 * 86400e3 }
 
 /** A new poll: the question, choices to add, drop and order, one or several, names shown, and when it closes. */
-export const PollComposer = Html.component({
+export const PollComposer = /* @__PURE__ */ Html.component({
 	name: "PollComposer",
 	props: PollComposerProps,
 	model: Schema.Struct({

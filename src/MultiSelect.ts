@@ -160,7 +160,7 @@ const styles = stylex.create({
 	count: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
 })
 
-export const MultiSelectOption = Schema.Struct({
+export const MultiSelectOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** a mark before the label, in the list and on the chip: a face, a color, a status */
@@ -172,7 +172,7 @@ export const MultiSelectOption = Schema.Struct({
 })
 export type MultiSelectOption = typeof MultiSelectOption.Type
 
-export const MultiSelectProps = Schema.Struct({
+export const MultiSelectProps = /* @__PURE__ */ Schema.Struct({
 	/** What's picked: "Assignees", "Regions". */
 	label: Schema.String,
 	options: Schema.Array(MultiSelectOption),
@@ -189,12 +189,12 @@ export const MultiSelectProps = Schema.Struct({
 })
 export type MultiSelectProps = typeof MultiSelectProps.Type
 
-export const MultiSelectEvents = UiSchema.TaggedEnum({
+export const MultiSelectEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The values asked for, all of them: store them and pass them back as `selected`. */
 	RequestedChange: { selected: Schema.Array(Schema.String) },
 })
 
-export const MultiSelectMessage = UiSchema.TaggedEnum({
+export const MultiSelectMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenList: {},
 	RequestedCloseList: {},
 	RequestedText: { text: Schema.String },
@@ -222,7 +222,7 @@ export const nextSelected = (props: MultiSelectProps, next: ReadonlyArray<string
 	return { selected: kept, error: null }
 }
 
-export const MultiSelect = Html.component({
+export const MultiSelect = /* @__PURE__ */ Html.component({
 	name: "MultiSelect",
 	props: MultiSelectProps,
 	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, error: Schema.NullOr(Schema.String) }),

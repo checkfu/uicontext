@@ -20,7 +20,7 @@ import { localeSource } from "../../Locale.ts"
 // changes. The photo and the email are their own requests: a photo uploads when it's chosen (checked
 // for type and size first), and a new email only takes effect from the link sent to it.
 
-export const Profile = Schema.Struct({
+export const Profile = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	title: Schema.String,
@@ -30,7 +30,7 @@ export const Profile = Schema.Struct({
 })
 export type Profile = typeof Profile.Type
 
-export const ProfileSettingsProps = Schema.Struct({
+export const ProfileSettingsProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	profile: Profile,
@@ -43,7 +43,7 @@ export const ProfileSettingsProps = Schema.Struct({
 })
 export type ProfileSettingsProps = typeof ProfileSettingsProps.Type
 
-export const ProfileSettingsModel = Schema.Struct({
+export const ProfileSettingsModel = /* @__PURE__ */ Schema.Struct({
 	/** edits not yet saved; null means the saved value */
 	name: Schema.NullOr(Schema.String),
 	title: Schema.NullOr(Schema.String),
@@ -56,7 +56,7 @@ export const ProfileSettingsModel = Schema.Struct({
 })
 export type ProfileSettingsModel = typeof ProfileSettingsModel.Type
 
-export const ProfileSettingsMessage = UiSchema.TaggedEnum({
+export const ProfileSettingsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedName: { name: Schema.String },
 	UpdatedTitle: { title: Schema.String },
 	PickedZone: { zone: Schema.String },
@@ -70,7 +70,7 @@ export const ProfileSettingsMessage = UiSchema.TaggedEnum({
 	SubmittedEmail: {},
 })
 
-export const ProfileSettingsEvents = UiSchema.TaggedEnum({
+export const ProfileSettingsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSave: { name: Schema.String, title: Schema.String, zone: Schema.String },
 	RequestedPhoto: { file: Schema.instanceOf(File) },
 	RequestedRemovePhoto: {},
@@ -87,8 +87,8 @@ export const photoProblem = (file: { readonly type: string; readonly size: numbe
 		: file.size > MAX_PHOTO ? `That image is ${(file.size / 1024 / 1024).toFixed(1)} MB. Choose one under 5 MB.`
 			: null
 
-const NameInput = Html.ref("ProfileSettings.name", "input")
-const NewEmailInput = Html.ref("ProfileSettings.newEmail", "input")
+const NameInput = /* @__PURE__ */ Html.ref("ProfileSettings.name", "input")
+const NewEmailInput = /* @__PURE__ */ Html.ref("ProfileSettings.newEmail", "input")
 const silent = () => Component.noop
 
 const draftOf = (model: ProfileSettingsModel, profile: Profile) => ({
@@ -124,7 +124,7 @@ const styles = stylex.create({
 	avatar: { borderRadius: corner.pill, flexShrink: 0, display: "inline-flex" },
 })
 
-export const ProfileSettings = Html.component({
+export const ProfileSettings = /* @__PURE__ */ Html.component({
 	name: "ProfileSettings",
 	props: ProfileSettingsProps,
 	model: ProfileSettingsModel,

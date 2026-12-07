@@ -17,7 +17,7 @@ import { localeOf, localeSource } from "../../Locale.ts"
 // answers the `RequestedContact` it emits with an Outcome: pending holds the button, accepted
 // thanks the person by name and says when to expect a reply, refused keeps everything to retry.
 
-export const ContactChannel = Schema.Struct({
+export const ContactChannel = /* @__PURE__ */ Schema.Struct({
 	/** an icon's name from the blocks' set: "mail", "chat" */
 	icon: Schema.String,
 	label: Schema.String,
@@ -29,7 +29,7 @@ export const ContactChannel = Schema.Struct({
 })
 export type ContactChannel = typeof ContactChannel.Type
 
-export const ContactFormProps = Schema.Struct({
+export const ContactFormProps = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	lede: Schema.optional(Schema.String),
 	/** what the message is about; the first is chosen to start */
@@ -41,7 +41,7 @@ export const ContactFormProps = Schema.Struct({
 })
 export type ContactFormProps = typeof ContactFormProps.Type
 
-export const ContactFormModel = Schema.Struct({
+export const ContactFormModel = /* @__PURE__ */ Schema.Struct({
 	name: Schema.String,
 	email: Schema.String,
 	company: Schema.String,
@@ -52,14 +52,14 @@ export const ContactFormModel = Schema.Struct({
 })
 export type ContactFormModel = typeof ContactFormModel.Type
 
-export const ContactFormMessage = UiSchema.TaggedEnum({
+export const ContactFormMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedField: { field: Schema.Literals(["name", "email", "company", "message"]), value: Schema.String },
 	PickedTopic: { topic: Schema.String },
 	SubmittedForm: {},
 	ClickedSendAnother: {},
 })
 
-export const ContactFormEvents = UiSchema.TaggedEnum({
+export const ContactFormEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedContact: {
 		request: Schema.String,
 		name: Schema.String,
@@ -125,12 +125,12 @@ const styles = stylex.create({
 	doneText: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, overflowWrap: "anywhere" },
 })
 
-const Name = Html.ref("ContactForm.name", "input")
-const Email = Html.ref("ContactForm.email", "input")
-const Message = Html.ref("ContactForm.message", "textarea")
+const Name = /* @__PURE__ */ Html.ref("ContactForm.name", "input")
+const Email = /* @__PURE__ */ Html.ref("ContactForm.email", "input")
+const Message = /* @__PURE__ */ Html.ref("ContactForm.message", "textarea")
 const silent = () => Component.noop
 
-export const ContactForm = Html.component({
+export const ContactForm = /* @__PURE__ */ Html.component({
 	name: "ContactForm",
 	props: ContactFormProps,
 	model: ContactFormModel,

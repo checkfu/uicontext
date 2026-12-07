@@ -30,7 +30,7 @@ type LabelKey = keyof typeof english
 // Every change only asks: the app saves it and sends the new rules back. For agents every rule
 // change is consequential.
 
-export const RuleMode = Schema.Struct({
+export const RuleMode = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	/** how a chosen mode is colored */
@@ -44,7 +44,7 @@ export const DEFAULT_MODES: ReadonlyArray<Omit<RuleMode, "label"> & { readonly l
 	{ value: "block", label: "rules.block", tone: "danger" },
 ]
 
-export const ToolRule = Schema.Struct({
+export const ToolRule = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Send email", "create_pull_request" */
 	name: Schema.String,
@@ -60,7 +60,7 @@ export const ToolRule = Schema.Struct({
 })
 export type ToolRule = typeof ToolRule.Type
 
-export const ToolRulesProps = Schema.Struct({
+export const ToolRulesProps = /* @__PURE__ */ Schema.Struct({
 	/** this editor's id for agents, unique on the page: "rules-github" */
 	agentId: Schema.optional(Schema.String),
 	/** "Tools", "GitHub server" */
@@ -85,7 +85,7 @@ export const ToolRulesProps = Schema.Struct({
 })
 export type ToolRulesProps = typeof ToolRulesProps.Type
 
-export const ToolRulesMessage = UiSchema.TaggedEnum({
+export const ToolRulesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedMode: { id: Schema.String, mode: Schema.String },
 	ClickedReset: { id: Schema.String },
 	UpdatedFilter: { query: Schema.String },
@@ -96,7 +96,7 @@ export const ToolRulesMessage = UiSchema.TaggedEnum({
  * `requested`: the mode last asked for each tool ("" to inherit), shown while the app's answer is
  * pending, so a click shows at once instead of snapping back until the save lands.
  */
-export const ToolRulesModel = Schema.Struct({ query: Schema.String, requested: Schema.Record(Schema.String, Schema.String) })
+export const ToolRulesModel = /* @__PURE__ */ Schema.Struct({ query: Schema.String, requested: Schema.Record(Schema.String, Schema.String) })
 export type ToolRulesModel = typeof ToolRulesModel.Type
 
 const withoutMode = (rule: ToolRule): ToolRule => {
@@ -107,7 +107,7 @@ const withoutMode = (rule: ToolRule): ToolRule => {
 /** Lists this long get a filter: a server with dozens of tools is common. */
 const FILTER_AT = 9
 
-export const ToolRulesEvents = UiSchema.TaggedEnum({
+export const ToolRulesEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked a mode for a tool */
 	RequestedMode: { id: Schema.String, mode: Schema.String },
 	/** stop setting a mode here and inherit */
@@ -389,7 +389,7 @@ const styles = stylex.create({
 })
 
 /** One row per tool, each a radio group over the modes; inherited and locked rows say from where. */
-export const ToolRules = Html.component({
+export const ToolRules = /* @__PURE__ */ Html.component({
 	name: "ToolRules",
 	props: ToolRulesProps,
 	model: ToolRulesModel,
@@ -539,7 +539,7 @@ export const ToolRules = Html.component({
 // PlainRules
 // ---------------------------------------------------------------------------
 
-export const PlainRule = Schema.Struct({
+export const PlainRule = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	text: Schema.String,
 	/** who added it */
@@ -549,7 +549,7 @@ export const PlainRule = Schema.Struct({
 })
 export type PlainRule = typeof PlainRule.Type
 
-export const RuleList = Schema.Struct({
+export const RuleList = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Allow", "Ask first", "Blocked channels" */
 	label: Schema.String,
@@ -562,7 +562,7 @@ export const RuleList = Schema.Struct({
 })
 export type RuleList = typeof RuleList.Type
 
-export const RuleCase = Schema.Struct({
+export const RuleCase = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what the agent tried: "Post to #general" */
 	text: Schema.String,
@@ -575,7 +575,7 @@ export const RuleCase = Schema.Struct({
 })
 export type RuleCase = typeof RuleCase.Type
 
-export const PlainRulesProps = Schema.Struct({
+export const PlainRulesProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this by; `plain-rules:<label>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** "Permission rules" */
@@ -611,7 +611,7 @@ export type PlainRulesProps = typeof PlainRulesProps.Type
  * `sent`: the rule last asked for. It shows in its list at once, marked as adding, until the app's
  * rules include it; if the app refuses, the form opens again with the words as they were.
  */
-export const PlainRulesModel = Schema.Struct({
+export const PlainRulesModel = /* @__PURE__ */ Schema.Struct({
 	adding: Schema.NullOr(Schema.String),
 	draft: Schema.String,
 	problem: Schema.NullOr(Schema.String),
@@ -619,7 +619,7 @@ export const PlainRulesModel = Schema.Struct({
 })
 export type PlainRulesModel = typeof PlainRulesModel.Type
 
-export const PlainRulesMessage = UiSchema.TaggedEnum({
+export const PlainRulesMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAdd: { list: Schema.String },
 	ClickedCase: { id: Schema.String },
 	UpdatedDraft: { text: Schema.String },
@@ -630,7 +630,7 @@ export const PlainRulesMessage = UiSchema.TaggedEnum({
 	CompletedFocus: {},
 })
 
-export const PlainRulesEvents = UiSchema.TaggedEnum({
+export const PlainRulesEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person wrote a new rule into a list */
 	RequestedAdd: { list: Schema.String, text: Schema.String },
 	/** the person removed a rule */
@@ -669,8 +669,8 @@ export const ruleProblem = (props: PlainRulesProps, listId: string, text: string
 const removable = (props: PlainRulesProps, listId: string, id: string) =>
 	canEdit(props) && listOf(props, listId)?.rules.some((r) => r.id === id && !isPending(props.outcomes, r.id)) === true
 
-const RuleDraft = Html.ref("Rules.draft", "textarea")
-const AddButton = Html.ref("Rules.add", "button")
+const RuleDraft = /* @__PURE__ */ Html.ref("Rules.draft", "textarea")
+const AddButton = /* @__PURE__ */ Html.ref("Rules.add", "button")
 
 const sameRule = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
 
@@ -755,7 +755,7 @@ const PlainRulesAgent = Agent.contract({
 })
 
 /** Rules written as sentences, in named lists, with recent held actions to write a rule from. */
-export const PlainRules = Html.component({
+export const PlainRules = /* @__PURE__ */ Html.component({
 	name: "PlainRules",
 	props: PlainRulesProps,
 	model: PlainRulesModel,

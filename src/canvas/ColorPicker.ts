@@ -22,14 +22,14 @@ type LabelKey = keyof typeof english
 // The caller owns the color (#RRGGBB, or #RRGGBBAA with alpha). Dragging reports each step with
 // `live: true` and the release with `live: false`.
 
-export const ColorSwatch = Schema.Struct({
+export const ColorSwatch = /* @__PURE__ */ Schema.Struct({
 	color: Schema.String,
 	/** a token's name, "color/accent", or a color's description */
 	name: Schema.String,
 })
 export type ColorSwatch = typeof ColorSwatch.Type
 
-export const ColorPickerProps = Schema.Struct({
+export const ColorPickerProps = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	/** the token the value comes from, if any: its swatch shows picked */
 	token: Schema.optional(Schema.NullOr(Schema.String)),
@@ -42,10 +42,10 @@ export const ColorPickerProps = Schema.Struct({
 })
 export type ColorPickerProps = typeof ColorPickerProps.Type
 
-const Format = Schema.Literals(["hex", "rgb", "hsl"])
+const Format = /* @__PURE__ */ Schema.Literals(["hex", "rgb", "hsl"])
 type Format = typeof Format.Type
 
-const ColorPickerModel = Schema.Struct({
+const ColorPickerModel = /* @__PURE__ */ Schema.Struct({
 	format: Format,
 	/** the hue to keep while the color is grey, so the square doesn't jump to red */
 	hue: Schema.Number,
@@ -58,8 +58,8 @@ const ColorPickerModel = Schema.Struct({
 })
 type ColorPickerModel = typeof ColorPickerModel.Type
 
-const Part = Schema.Literals(["square", "hue", "alpha"])
-const ColorPickerMessage = UiSchema.TaggedEnum({
+const Part = /* @__PURE__ */ Schema.Literals(["square", "hue", "alpha"])
+const ColorPickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	DraggedPart: { part: Part, phase: Schema.Literals(["start", "move", "end"]), x: Schema.Number, y: Schema.Number },
 	PressedPartKey: { part: Part, key: Schema.String, shift: Schema.Boolean },
 	PickedFormat: { format: Format },
@@ -72,14 +72,14 @@ const ColorPickerMessage = UiSchema.TaggedEnum({
 })
 type ColorPickerMessage = typeof ColorPickerMessage.Type
 
-export const ColorPickerEvents = UiSchema.TaggedEnum({
+export const ColorPickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedColor: { color: Schema.String, live: Schema.Boolean },
 	/** a token was picked: store its name with the color */
 	RequestedToken: { token: Schema.String, color: Schema.String },
 })
 
 /** The screen eyedropper; cancelling it (Escape) is a quiet failure. */
-const PickColor = Command.make("ColorPicker/PickColor", { args: {}, mode: "switch" }, () =>
+const PickColor = /* @__PURE__ */ Command.make("ColorPicker/PickColor", { args: {}, mode: "switch" }, () =>
 	Effect.tryPromise({
 		try: async () => {
 			const Picker = (globalThis as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper
@@ -283,7 +283,7 @@ const dyn = stylex.create({
 	alpha: (backgroundImage: string) => ({ backgroundImage }),
 })
 
-export const ColorPicker = Html.component({
+export const ColorPicker = /* @__PURE__ */ Html.component({
 	name: "ColorPicker",
 	props: ColorPickerProps,
 	model: ColorPickerModel,

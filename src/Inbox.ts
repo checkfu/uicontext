@@ -61,14 +61,14 @@ const { t } = labels(inboxLabels)
 // this file draws it in the browser and moves focus.
 
 /** The browser's own messages: the snooze popover, its arrow keys, and focus results. */
-const InboxBrowserMessage = UiSchema.TaggedEnum({
+const InboxBrowserMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledSnooze: { item: Schema.String, open: Schema.Boolean },
 	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
 	CompletedFocus: { found: Schema.Boolean },
 })
 
 /** Every message the browser's inbox takes: the core's and its own. */
-export const InboxMessage = UiSchema.TaggedEnum({
+export const InboxMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	...InboxMessageFields,
 	ToggledSnooze: { item: Schema.String, open: Schema.Boolean },
 	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
@@ -384,9 +384,9 @@ const styles = stylex.create({
 	skeleton: { height: 40, margin: space.xs, borderRadius: corner.control, backgroundColor: color.hover },
 })
 
-const Row = Html.ref("Inbox.row", "a")
-const Choice = Html.ref("Inbox.snoozeChoice", "button")
-const Empty = Html.ref("Inbox.empty", "div")
+const Row = /* @__PURE__ */ Html.ref("Inbox.row", "a")
+const Choice = /* @__PURE__ */ Html.ref("Inbox.snoozeChoice", "button")
+const Empty = /* @__PURE__ */ Html.ref("Inbox.empty", "div")
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 const silent = () => Component.noop
 
@@ -397,7 +397,7 @@ const handOn = (model: InboxModel) =>
 // The core decides what changes; these run after it, on the Model it returned, and move the browser's
 // focus: to the row moved to, to the neighbour of a row that left (or the empty state), or into the
 // snooze choices.
-export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }).make({
+export const Inbox = /* @__PURE__ */ Html.component(InboxLogic, { message: InboxBrowserMessage }).make({
 	subscriptions: ($) => [InboxAgent($)],
 	update: {
 		PressedKey: ($, { key }) => {

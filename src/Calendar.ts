@@ -70,7 +70,7 @@ const { t } = labels(calendarLabels)
 // The view never reads the clock: a server or build-time render would bake in its own date and the client
 // could disagree on hydration. So `init` leaves it null and the `ReadToday` mount, which runs only in the
 // browser after hydration, fills it in. Until then no day is marked as today.
-const CalendarModel = Schema.Struct({
+const CalendarModel = /* @__PURE__ */ Schema.Struct({
 	today: Schema.NullOr(Schema.String),
 	nonce: Schema.String,
 	seq: Schema.Number,
@@ -89,7 +89,7 @@ const CalendarModel = Schema.Struct({
 })
 type CalendarModel = typeof CalendarModel.Type
 
-export const CalendarMessage = UiSchema.TaggedEnum({
+export const CalendarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
 	PickedMonth: { month: Schema.String },
 	PressedPageKey: { key: Schema.String, shift: Schema.Boolean },
@@ -120,7 +120,7 @@ const ChipDrag = dragSort("Calendar.Drag", (event) =>
 )
 
 /** Reads the device's date. A mount, so it never runs on the server and the first client render matches it. */
-const ReadToday = Mount.make("Calendar.ReadToday", {}, (_node: HTMLElement) => Effect.sync(() => localToday()))
+const ReadToday = /* @__PURE__ */ Mount.make("Calendar.ReadToday", {}, (_node: HTMLElement) => Effect.sync(() => localToday()))
 
 const SNAPSHOT_RECORDS = 20
 
@@ -424,14 +424,14 @@ const styles = stylex.create({
 	},
 })
 
-const Chip = Html.ref("Calendar.chip", "button")
-const DayHead = Html.ref("Calendar.day", "button")
+const Chip = /* @__PURE__ */ Html.ref("Calendar.chip", "button")
+const DayHead = /* @__PURE__ */ Html.ref("Calendar.day", "button")
 const DAY_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"])
 const CHIP_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"])
 const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>
 
 /** A month of days with each record on its date, and links to the months around it. */
-export const Calendar = Html.component({
+export const Calendar = /* @__PURE__ */ Html.component({
 	name: "Calendar",
 	props: CalendarProps,
 	model: CalendarModel,

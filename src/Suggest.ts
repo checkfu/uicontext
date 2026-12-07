@@ -27,7 +27,7 @@ const { t } = labels(suggestLabels)
 // `notice` (the rejection, as a sentence). A disposed suggestion never reopens, so agents must name
 // the suggestion and the value they accept, and a person confirms.
 
-export const SuggestStatus = Schema.Literals([
+export const SuggestStatus = /* @__PURE__ */ Schema.Literals([
 	/** the model is still working */
 	"processing",
 	/** it ran and found nothing */
@@ -47,7 +47,7 @@ export type SuggestStatus = typeof SuggestStatus.Type
 
 export { SuggestValue } from "./domain/Proposal.ts"
 
-export const SuggestProps = Schema.Struct({
+export const SuggestProps = /* @__PURE__ */ Schema.Struct({
 	/** this suggestion's id for agents, unique on the page; `suggestion:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the suggestion in the events it sends */
@@ -85,13 +85,13 @@ export const SuggestProps = Schema.Struct({
 })
 export type SuggestProps = typeof SuggestProps.Type
 
-const SuggestModel = Schema.Struct({
+const SuggestModel = /* @__PURE__ */ Schema.Struct({
 	whyOpen: Schema.Boolean,
 	acting: Schema.NullOr(Schema.Literals(["accept", "dismiss", "undo"])),
 })
 type SuggestModel = typeof SuggestModel.Type
 
-export const SuggestMessage = UiSchema.TaggedEnum({
+export const SuggestMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAccept: { value: Schema.String },
 	ClickedDismiss: {},
 	ClickedUndo: {},
@@ -99,7 +99,7 @@ export const SuggestMessage = UiSchema.TaggedEnum({
 	ClickedAction: { action: Schema.String },
 })
 
-export const SuggestEvents = UiSchema.TaggedEnum({
+export const SuggestEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person accepted the suggested value or an alternative */
 	RequestedAccept: { id: Schema.String, value: Schema.String },
 	/** the person dismissed the suggestion */
@@ -257,7 +257,7 @@ const OUTCOME: Partial<Record<SuggestStatus, string>> = {
 	none: "No suggestions",
 }
 
-export const Suggest = Html.component({
+export const Suggest = /* @__PURE__ */ Html.component({
 	name: "Suggest",
 	props: SuggestProps,
 	model: SuggestModel,

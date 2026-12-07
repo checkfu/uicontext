@@ -24,10 +24,10 @@ const { t } = labels(logViewerLabels)
 // Only the newest `limit` lines that pass the filter are drawn (2,000 by default); the count above
 // says how many there are in all.
 
-export const LogLevel = Schema.Literals(["debug", "info", "warn", "error"])
+export const LogLevel = /* @__PURE__ */ Schema.Literals(["debug", "info", "warn", "error"])
 export type LogLevel = typeof LogLevel.Type
 
-export const LogLine = Schema.Struct({
+export const LogLine = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** When it was written, ISO: "2026-12-05T09:14:03.218Z". */
 	time: Schema.String,
@@ -39,7 +39,7 @@ export const LogLine = Schema.Struct({
 })
 export type LogLine = typeof LogLine.Type
 
-export const LogViewerProps = Schema.Struct({
+export const LogViewerProps = /* @__PURE__ */ Schema.Struct({
 	/** What the log is, for screen readers: "Deploy log". */
 	label: Schema.String,
 	/** Every line so far, oldest first. */
@@ -57,7 +57,7 @@ export const LogViewerProps = Schema.Struct({
 })
 export type LogViewerProps = typeof LogViewerProps.Type
 
-const LogViewerMessage = UiSchema.TaggedEnum({
+const LogViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	ToggledLevel: { level: LogLevel },
 	ToggledWrap: {},
@@ -206,7 +206,7 @@ const marked = <M>(h: Html.H<M>, text: string, query: string) => {
 }
 
 /** A log that follows its newest line, with a filter, level buttons and Wrap. */
-export const LogViewer = Html.component({
+export const LogViewer = /* @__PURE__ */ Html.component({
 	name: "LogViewer",
 	props: LogViewerProps,
 	model: Schema.Struct({ query: Schema.String, hidden: Schema.Array(LogLevel), wrap: Schema.Boolean }),

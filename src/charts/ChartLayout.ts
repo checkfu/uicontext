@@ -7,10 +7,10 @@ import { bands, decimate, linear, monotonePath, niceStep, niceTicks, round, stac
 // their labels, each series' paths, and the values at an x. Pure, with no host, so the browser's
 // Chart and the phone's draw the same chart.
 
-export const ChartType = Schema.Literals(["line", "area", "bar", "combo"])
+export const ChartType = /* @__PURE__ */ Schema.Literals(["line", "area", "bar", "combo"])
 export type ChartType = typeof ChartType.Type
 
-export const ChartProps = Schema.Struct({
+export const ChartProps = /* @__PURE__ */ Schema.Struct({
 	type: ChartType,
 	/** what the chart shows, for screen readers and the table's caption: "Monthly recurring revenue" */
 	label: Schema.String,

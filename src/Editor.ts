@@ -91,7 +91,7 @@ export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 // places it over the block. Comments on a range (`comments`) are highlighted, each with a bubble in
 // the right margin; clicking either reports `RequestedOpenComment`.
 
-export const SlashCommand = Schema.Struct({
+export const SlashCommand = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	description: Schema.optional(Schema.String),
@@ -105,7 +105,7 @@ export const SlashCommand = Schema.Struct({
 })
 export type SlashCommand = typeof SlashCommand.Type
 
-export const ToolbarAction = Schema.Struct({
+export const ToolbarAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** outward or destructive (share, publish, delete): an agent running it names the revision, and a person confirms */
@@ -115,7 +115,7 @@ export const ToolbarAction = Schema.Struct({
 })
 export type ToolbarAction = typeof ToolbarAction.Type
 
-export const MentionOption = Schema.Struct({
+export const MentionOption = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.String,
 	id: Schema.String,
 	label: Schema.String,
@@ -129,7 +129,7 @@ export type MentionOption = typeof MentionOption.Type
 
 export { EditorComment }
 
-export const EditorProps = Schema.Struct({
+export const EditorProps = /* @__PURE__ */ Schema.Struct({
 	/** this editor's id for agents, unique on the page; `editor:<id>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** unique on the page */
@@ -181,9 +181,9 @@ export const EditorProps = Schema.Struct({
 })
 export type EditorProps = typeof EditorProps.Type
 
-const Toolbar = Schema.Literals(["auto", "link", "hidden"])
+const Toolbar = /* @__PURE__ */ Schema.Literals(["auto", "link", "hidden"])
 
-const EditorModel = Schema.Struct({
+const EditorModel = /* @__PURE__ */ Schema.Struct({
 	live: Schema.Boolean,
 	focused: Schema.Boolean,
 	selection: Schema.NullOr(Range),
@@ -205,9 +205,9 @@ const EditorModel = Schema.Struct({
 })
 type EditorModel = typeof EditorModel.Type
 
-const MenuKey = Schema.Literals(["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"])
+const MenuKey = /* @__PURE__ */ Schema.Literals(["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"])
 
-export const EditorMessage = UiSchema.TaggedEnum({
+export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	// from the Mount
 	WentLive: {},
 	EditedBlocks: { blocks: Schema.Array(Block), selection: Schema.NullOr(Range), change: Schema.optional(EditorChangeToken) },
@@ -251,7 +251,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
 })
 export type EditorMessage = typeof EditorMessage.Type
 
-export const EditorEvents = UiSchema.TaggedEnum({
+export const EditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Keep blocks immediately. Native edits include an acknowledgement token in revisioned mode. */
 	RequestedChange: { id: Schema.String, blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
 	/** one of the app's `/` commands; the `/query` is already gone from the line */
@@ -964,12 +964,12 @@ const styles = stylex.create({
 	bubbleIcon: { width: 13, height: 13 },
 })
 
-const TurnSelect = Html.ref("Editor.turn", "select")
-const LinkInput = Html.ref("Editor.link", "input")
+const TurnSelect = /* @__PURE__ */ Html.ref("Editor.turn", "select")
+const LinkInput = /* @__PURE__ */ Html.ref("Editor.link", "input")
 const silent = () => Component.noop
 
 /** Copies a link to a block. Nothing to report: the menu has closed. */
-const CopyBlockLink = Command.make("Editor.CopyBlockLink", { args: { text: Schema.String } }, ({ text }) =>
+const CopyBlockLink = /* @__PURE__ */ Command.make("Editor.CopyBlockLink", { args: { text: Schema.String } }, ({ text }) =>
 	Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(Effect.ignore, Effect.as(Component.noop)),
 )
 
@@ -1130,7 +1130,7 @@ const caretLink = (model: EditorModel, props: EditorProps) =>
 		: undefined
 
 /** Fades a scrolling row's start or end while buttons are hidden past it, so the row reads as one that scrolls. */
-const FadeHiddenEdges = Mount.make("Editor.FadeHiddenEdges", {}, (node: HTMLElement) =>
+const FadeHiddenEdges = /* @__PURE__ */ Mount.make("Editor.FadeHiddenEdges", {}, (node: HTMLElement) =>
 	Effect.acquireRelease(
 		Effect.sync(() => {
 			const edges = () => {
@@ -1158,7 +1158,7 @@ const showToolbar = (model: EditorModel, props: EditorProps) =>
 	model.toolbar !== "hidden" &&
 	(model.toolbar === "link" || (model.selection !== null && !isCollapsed(model.selection)))
 
-export const Editor = Html.component({
+export const Editor = /* @__PURE__ */ Html.component({
 	name: "Editor",
 	props: EditorProps,
 	model: EditorModel,

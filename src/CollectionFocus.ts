@@ -5,7 +5,7 @@ const collection = "[data-uicontext-collection]"
 const cell = ':is([role="columnheader"], [role="rowheader"], [role="gridcell"])'
 
 /** Restores the grid's tab stop if a render removes its focused cell. VirtualList may already have moved focus. */
-export const RestoreCollectionFocus = Mount.makeStream("Collection.RestoreFocus", {}, (node: HTMLElement) =>
+export const RestoreCollectionFocus = /* @__PURE__ */ Mount.makeStream("Collection.RestoreFocus", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

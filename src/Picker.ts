@@ -120,7 +120,7 @@ const styles = stylex.create({
  * kit's `Menu`, which renders in the top layer). The caller owns the value and hears `RequestedChange`; the
  * picker owns only whether it's open, what's typed, and which row is highlighted.
  */
-export const Combobox = Html.component(ComboboxLogic).make({
+export const Combobox = /* @__PURE__ */ Html.component(ComboboxLogic).make({
 	subscriptions: ($) => ($.props.agent === false ? [] : [PickerAgent($)]),
 	view: (h, model) => {
 		const { name, options, selected, empty, disabled, readOnly } = h.props

@@ -16,7 +16,7 @@ import { checkIcon, mailIcon } from "./Icons.ts"
 // typed here and checked as soon as six digits are in. "Send a new code" waits out a countdown that
 // starts when the screen opens, since an email was just sent, and again after each resend.
 
-export const VerifyEmailProps = Schema.Struct({
+export const VerifyEmailProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	email: Schema.String,
 	/** seconds before a new code may be sent; 30 by default */
@@ -26,7 +26,7 @@ export const VerifyEmailProps = Schema.Struct({
 })
 export type VerifyEmailProps = typeof VerifyEmailProps.Type
 
-export const VerifyEmailModel = Schema.Struct({
+export const VerifyEmailModel = /* @__PURE__ */ Schema.Struct({
 	code: Schema.String,
 	tried: Schema.Boolean,
 	attempt: Schema.Number,
@@ -36,7 +36,7 @@ export const VerifyEmailModel = Schema.Struct({
 })
 export type VerifyEmailModel = typeof VerifyEmailModel.Type
 
-export const VerifyEmailMessage = UiSchema.TaggedEnum({
+export const VerifyEmailMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedCode: { code: Schema.String },
 	FilledCode: { code: Schema.String },
 	SubmittedForm: {},
@@ -45,7 +45,7 @@ export const VerifyEmailMessage = UiSchema.TaggedEnum({
 	Ticked: { left: Schema.Number },
 })
 
-export const VerifyEmailEvents = UiSchema.TaggedEnum({
+export const VerifyEmailEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedVerify: { request: Schema.String, code: Schema.String },
 	RequestedResend: { request: Schema.String },
 	/** the email is wrong: go back and change it */
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	resend: { margin: 0, textAlign: "center", fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 
-export const VerifyEmail = Html.component({
+export const VerifyEmail = /* @__PURE__ */ Html.component({
 	name: "VerifyEmail",
 	props: VerifyEmailProps,
 	model: VerifyEmailModel,

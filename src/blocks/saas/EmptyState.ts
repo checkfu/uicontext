@@ -13,7 +13,7 @@ import { localeSource } from "../../Locale.ts"
 // suggested spelling), filters that hide everything (clear them), and done (nothing left to do).
 // A dashed frame marks space waiting to be filled; done needs no frame.
 
-export const EmptyAction = Schema.Struct({
+export const EmptyAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** follow a link instead of asking the app */
@@ -23,7 +23,7 @@ export const EmptyAction = Schema.Struct({
 })
 export type EmptyAction = typeof EmptyAction.Type
 
-export const EmptyStateProps = Schema.Struct({
+export const EmptyStateProps = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literals(["first-run", "no-results", "filtered", "done"]),
 	title: Schema.String,
 	hint: Schema.String,
@@ -34,8 +34,8 @@ export const EmptyStateProps = Schema.Struct({
 })
 export type EmptyStateProps = typeof EmptyStateProps.Type
 
-export const EmptyStateMessage = UiSchema.TaggedEnum({ ClickedAction: { id: Schema.String }, ClickedSuggestion: {} })
-export const EmptyStateEvents = UiSchema.TaggedEnum({ RequestedAction: { id: Schema.String }, RequestedSuggestion: { query: Schema.String } })
+export const EmptyStateMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedAction: { id: Schema.String }, ClickedSuggestion: {} })
+export const EmptyStateEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ RequestedAction: { id: Schema.String }, RequestedSuggestion: { query: Schema.String } })
 
 // the icons the props can name, so the block ships these and not the whole set
 const icons = { plus: plusIcon, folder: folderIcon, search: searchIcon, x: xIcon, refresh: refreshIcon, arrowRight: arrowRightIcon, inbox: inboxIcon, check: checkIcon, file: fileIcon, users: usersIcon, receipt: receiptIcon } as const
@@ -72,7 +72,7 @@ const styles = stylex.create({
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center", marginTop: space.xs },
 })
 
-export const EmptyState = Html.component({
+export const EmptyState = /* @__PURE__ */ Html.component({
 	name: "EmptyState",
 	props: EmptyStateProps,
 	model: Schema.Null,

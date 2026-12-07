@@ -160,7 +160,7 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
  * and last, and Enter or Space picks. When the popover around it opens, the reader's own reaction,
  * or else the first emoji, takes focus. Focus is DOM state, so this lives in a mount, not a Model.
  */
-const RoveReactionGrid = Mount.makeStream("Reactions.RoveGrid", { args: {} }, (node: HTMLElement) =>
+const RoveReactionGrid = /* @__PURE__ */ Mount.makeStream("Reactions.RoveGrid", { args: {} }, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

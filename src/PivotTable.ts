@@ -24,7 +24,7 @@ const { t } = labels(pivotTableLabels)
 //
 // `pivot` does the arithmetic on its own, for an export or a chart from the same numbers.
 
-export const PivotField = Schema.Struct({
+export const PivotField = /* @__PURE__ */ Schema.Struct({
 	key: Schema.String,
 	label: Schema.String,
 	/** A number to add up, rather than a value to group by. */
@@ -36,11 +36,11 @@ export const PivotField = Schema.Struct({
 })
 export type PivotField = typeof PivotField.Type
 
-export const Aggregate = Schema.Literals(["sum", "average", "count"])
+export const Aggregate = /* @__PURE__ */ Schema.Literals(["sum", "average", "count"])
 export type Aggregate = typeof Aggregate.Type
 
 /** One record: a field's key to its value. */
-export const PivotRecord = Schema.Record(Schema.String, Schema.NullOr(Schema.Union([Schema.String, Schema.Number])))
+export const PivotRecord = /* @__PURE__ */ Schema.Record(Schema.String, Schema.NullOr(Schema.Union([Schema.String, Schema.Number])))
 export type PivotRecord = typeof PivotRecord.Type
 
 export interface Pivot {
@@ -107,7 +107,7 @@ export const pivot = (
 	}
 }
 
-export const PivotTableProps = Schema.Struct({
+export const PivotTableProps = /* @__PURE__ */ Schema.Struct({
 	/** What the table is, for its caption: "Revenue by region". */
 	label: Schema.String,
 	records: Schema.Array(PivotRecord),
@@ -132,7 +132,7 @@ export const PivotTableProps = Schema.Struct({
 })
 export type PivotTableProps = typeof PivotTableProps.Type
 
-const PivotTableMessage = UiSchema.TaggedEnum({
+const PivotTableMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedRows: { key: Schema.String },
 	PickedColumns: { key: Schema.String },
 	PickedValue: { key: Schema.String },
@@ -179,7 +179,7 @@ const styles = stylex.create({
 })
 
 /** Records summed two ways: one field down the side, another across, totals on both edges. */
-export const PivotTable = Html.component({
+export const PivotTable = /* @__PURE__ */ Html.component({
 	name: "PivotTable",
 	props: PivotTableProps,
 	model: Schema.Struct({

@@ -114,7 +114,7 @@ const styles = stylex.create({
 	description: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 
-export const TimeZonePickerProps = Schema.Struct({
+export const TimeZonePickerProps = /* @__PURE__ */ Schema.Struct({
 	/** the zone, as an IANA name such as Europe/Berlin */
 	value: TimeZoneId,
 	/** the app's current instant (ISO), for each zone's offset and name: they change with daylight saving */
@@ -131,9 +131,9 @@ export const TimeZonePickerProps = Schema.Struct({
 })
 export type TimeZonePickerProps = typeof TimeZonePickerProps.Type
 
-const TimeZonePickerModel = Schema.Struct({ open: Schema.Boolean, query: Schema.String, instant: Schema.Boolean })
+const TimeZonePickerModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Boolean, query: Schema.String, instant: Schema.Boolean })
 
-const TimeZonePickerMessage = UiSchema.TaggedEnum({
+const TimeZonePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenList: { reason: ComboboxChangeReason },
 	RequestedCloseList: { reason: ComboboxChangeReason },
 	PickedZone: { value: Schema.NullOr(Schema.String) },
@@ -141,7 +141,7 @@ const TimeZonePickerMessage = UiSchema.TaggedEnum({
 })
 type TimeZonePickerMessage = typeof TimeZonePickerMessage.Type
 
-export const TimeZonePickerEvents = UiSchema.TaggedEnum({
+export const TimeZonePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a zone was picked: store it and pass it back as `value` */
 	RequestedChange: { value: TimeZoneId },
 })
@@ -187,7 +187,7 @@ const TimeZonePickerAgent = Agent.contract({
 	},
 })
 
-export const TimeZonePicker = Html.component({
+export const TimeZonePicker = /* @__PURE__ */ Html.component({
 	name: "TimeZonePicker",
 	props: TimeZonePickerProps,
 	model: TimeZonePickerModel,

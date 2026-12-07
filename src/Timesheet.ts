@@ -26,7 +26,7 @@ const { t } = labels(timesheetLabels)
 //
 // `parseHours`, `formatHours` and `weekTotals` work alone, on a server too.
 
-export const TimeProject = Schema.Struct({
+export const TimeProject = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** Shown under the name: a client, or a task. */
@@ -36,7 +36,7 @@ export const TimeProject = Schema.Struct({
 })
 export type TimeProject = typeof TimeProject.Type
 
-export const TimeRow = Schema.Struct({
+export const TimeRow = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	project: Schema.String,
 	/** Hours for each day, in the order of `days`. */
@@ -73,7 +73,7 @@ export const weekTotals = (rows: ReadonlyArray<TimeRow>, projects: ReadonlyArray
 	return { byDay, week, billable: billed }
 }
 
-export const TimesheetProps = Schema.Struct({
+export const TimesheetProps = /* @__PURE__ */ Schema.Struct({
 	/** The week: "Week of 2 March". */
 	label: Schema.String,
 	/** The days, "2026-03-02", usually seven. */
@@ -99,14 +99,14 @@ export const TimesheetProps = Schema.Struct({
 })
 export type TimesheetProps = typeof TimesheetProps.Type
 
-export const TimesheetEvents = UiSchema.TaggedEnum({
+export const TimesheetEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The rows changed. */
 	RequestedChange: { value: Schema.Array(TimeRow) },
 	/** Submit week was pressed. */
 	RequestedSubmit: { value: Schema.Array(TimeRow), total: Schema.Number },
 })
 
-const TimesheetMessage = UiSchema.TaggedEnum({
+const TimesheetMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ChangedCell: { row: Schema.String, day: Schema.Number, text: Schema.String },
 	BlurredCell: { row: Schema.String, day: Schema.Number },
 	PressedCellKey: { row: Schema.String, day: Schema.Number, key: Schema.String },
@@ -116,7 +116,7 @@ const TimesheetMessage = UiSchema.TaggedEnum({
 	ClickedSubmit: {},
 })
 
-const Cell = Html.ref("Timesheet.cell", "input")
+const Cell = /* @__PURE__ */ Html.ref("Timesheet.cell", "input")
 const silent = () => Component.noop
 const cellKey = (row: string, day: number) => `${row}|${day}`
 
@@ -265,7 +265,7 @@ const freshId = (rows: ReadonlyArray<TimeRow>, project: string) => {
 }
 
 /** A week of hours by project and day, with totals, a target and Submit week. */
-export const Timesheet = Html.component({
+export const Timesheet = /* @__PURE__ */ Html.component({
 	name: "Timesheet",
 	props: TimesheetProps,
 	// the rows are the app's: drawn from `value`, changed only by asking

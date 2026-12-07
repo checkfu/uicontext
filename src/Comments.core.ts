@@ -19,7 +19,7 @@ export type CommentsCan = typeof CommentsCan.Type
 
 export { CommentThread } from "./domain/Comment.ts"
 
-export const CommentsProps = Schema.Struct({
+export const CommentsProps = /* @__PURE__ */ Schema.Struct({
 	/** what the comments are on, for screen readers and agents: "Comments on ENG-12" */
 	label: Schema.String,
 	/** this list's id for agents, unique on the page; `comments:<label>` by default */
@@ -58,11 +58,11 @@ export type CommentsProps = typeof CommentsProps.Type
 /** The box for a new thread, among the drafts keyed by thread id. */
 export const NEW = ":new"
 
-const Pending = Schema.Struct({ request: Schema.String, thread: Schema.String, body: Schema.String })
+const Pending = /* @__PURE__ */ Schema.Struct({ request: Schema.String, thread: Schema.String, body: Schema.String })
 /** an edit (with its new body) or a delete (without one) the app hasn't answered for good */
-const Change = Schema.Struct({ request: Schema.String, comment: Schema.String, body: Schema.NullOr(Schema.String) })
+const Change = /* @__PURE__ */ Schema.Struct({ request: Schema.String, comment: Schema.String, body: Schema.NullOr(Schema.String) })
 
-export const CommentsModel = Schema.Struct({
+export const CommentsModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	/** a draft per box: a thread id, or ":new" */
@@ -88,7 +88,7 @@ export const CommentsModel = Schema.Struct({
 })
 export type CommentsModel = typeof CommentsModel.Type
 
-export const CommentsMessage = UiSchema.TaggedEnum({
+export const CommentsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedDraft: { box: Schema.String, text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { box: Schema.String, caret: Schema.NullOr(Schema.Number) },
 	PressedBoxKey: { box: Schema.String, key: Schema.String, mod: Schema.Boolean },
@@ -115,7 +115,7 @@ export const CommentsMessage = UiSchema.TaggedEnum({
 })
 export type CommentsMessage = typeof CommentsMessage.Type
 
-export const CommentsEvents = UiSchema.TaggedEnum({
+export const CommentsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a new comment (thread null: a new thread); answer through `outcomes` with the same request */
 	RequestedPost: {
 		request: Schema.String,
@@ -152,7 +152,7 @@ export const livePending = (model: CommentsModel, outcomes: ReadonlyArray<Outcom
 		(p) => !model.dismissed.includes(p.request) && outcomeFor(outcomes, p.request)?._tag !== "Accepted",
 	)
 
-const CommentsDefinition = Component.define({
+const CommentsDefinition = /* @__PURE__ */ Component.define({
 	name: "Comments",
 	props: CommentsProps,
 	model: CommentsModel,

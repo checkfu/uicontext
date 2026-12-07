@@ -12,7 +12,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 export const splitTags = (text: string): ReadonlyArray<string> =>
 	text.split(/[,;\n\r\t]+/u).map((t) => t.trim()).filter((t) => t !== "")
 
-export const TagInputProps = Schema.Struct({
+export const TagInputProps = /* @__PURE__ */ Schema.Struct({
 	/** What the tags are: "Labels", "Invite by email". */
 	label: Schema.String,
 	/** The tags so far. The caller keeps them and stores what `RequestedChange` asks for. */
@@ -34,7 +34,7 @@ export const TagInputProps = Schema.Struct({
 })
 export type TagInputProps = typeof TagInputProps.Type
 
-export const TagInputEvents = UiSchema.TaggedEnum({
+export const TagInputEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The tags asked for, all of them: store them and pass them back as `tags`. */
 	RequestedChange: { tags: Schema.Array(Schema.String) },
 })

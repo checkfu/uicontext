@@ -24,7 +24,7 @@ import { localeSource } from "../../Locale.ts"
 //     onEmit: { RequestedSignIn: ({ email, password, remember }) => Msg.RequestedSignIn({ ... }), ... },
 //   })
 
-export const SignInProps = Schema.Struct({
+export const SignInProps = /* @__PURE__ */ Schema.Struct({
 	brand: Brand,
 	/** sign-in methods above the form: a passkey, single sign-on */
 	providers: Schema.optional(Schema.Array(AuthProvider)),
@@ -42,7 +42,7 @@ export const SignInProps = Schema.Struct({
 })
 export type SignInProps = typeof SignInProps.Type
 
-export const SignInModel = Schema.Struct({
+export const SignInModel = /* @__PURE__ */ Schema.Struct({
 	email: Schema.String,
 	password: Schema.String,
 	shown: Schema.Boolean,
@@ -59,7 +59,7 @@ export const SignInModel = Schema.Struct({
 })
 export type SignInModel = typeof SignInModel.Type
 
-export const SignInMessage = UiSchema.TaggedEnum({
+export const SignInMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedEmail: { email: Schema.String },
 	UpdatedPassword: { password: Schema.Redacted(Schema.String) },
 	ToggledShown: {},
@@ -72,15 +72,15 @@ export const SignInMessage = UiSchema.TaggedEnum({
 	ClickedChangeEmail: {},
 })
 
-export const SignInEvents = UiSchema.TaggedEnum({
+export const SignInEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSignIn: { email: Schema.String, password: Schema.Redacted(Schema.String), remember: Schema.Boolean },
 	/** email a one-time sign-in link; answered the same whether or not the email has an account */
 	RequestedLink: { request: Schema.String, email: Schema.String },
 	RequestedProvider: { provider: Schema.String },
 })
 
-const EmailInput = Html.ref("SignIn.email", "input")
-const PasswordField = Html.ref("SignIn.password", "input")
+const EmailInput = /* @__PURE__ */ Html.ref("SignIn.email", "input")
+const PasswordField = /* @__PURE__ */ Html.ref("SignIn.password", "input")
 const silent = () => Component.noop
 
 const problems = (model: SignInModel) => ({
@@ -99,7 +99,7 @@ const styles = stylex.create({
 	sentActions: { display: "flex", flexDirection: "column", gap: space.md, alignItems: "center" },
 })
 
-export const SignIn = Html.component({
+export const SignIn = /* @__PURE__ */ Html.component({
 	name: "SignIn",
 	props: SignInProps,
 	model: SignInModel,

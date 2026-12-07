@@ -47,17 +47,17 @@ const { t } = labels(viewportLabels)
 // The app owns the scene, the selection and the tool: every change is a request it applies (with
 // `applyChanges` and `History` from Scene.ts and History.ts) and passes back through props.
 
-export const CanvasTool = Schema.Literals([
+export const CanvasTool = /* @__PURE__ */ Schema.Literals([
 	"select", "hand", "frame", "rect", "ellipse", "line", "arrow", "text", "sticky", "pen", "highlighter", "eraser", "comment", "laser",
 	"diamond", "image",
 ])
 export type CanvasTool = typeof CanvasTool.Type
 
-export const CanvasMode = Schema.Literals(["design", "prototype", "inspect"])
+export const CanvasMode = /* @__PURE__ */ Schema.Literals(["design", "prototype", "inspect"])
 export type CanvasMode = typeof CanvasMode.Type
 
 /** Someone else in the file: their cursor and what they have selected. */
-export const CanvasPeer = Schema.Struct({
+export const CanvasPeer = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** their color, as CSS: "#e5484d" */
@@ -69,7 +69,7 @@ export const CanvasPeer = Schema.Struct({
 export type CanvasPeer = typeof CanvasPeer.Type
 
 /** A comment thread pinned to the canvas. */
-export const CanvasPin = Schema.Struct({
+export const CanvasPin = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	x: Schema.Number,
 	y: Schema.Number,
@@ -87,7 +87,7 @@ export type CanvasPin = typeof CanvasPin.Type
 export { CanvasWire }
 
 /** How new strokes, shapes and notes look: the whiteboard's style panel sets it. */
-export const DrawStyle = Schema.Struct({
+export const DrawStyle = /* @__PURE__ */ Schema.Struct({
 	stroke: Schema.String,
 	/** null leaves shapes unfilled */
 	fill: Schema.NullOr(Schema.String),
@@ -108,7 +108,7 @@ export const DrawStyle = Schema.Struct({
 })
 export type DrawStyle = typeof DrawStyle.Type
 
-export const CanvasViewportProps = Schema.Struct({
+export const CanvasViewportProps = /* @__PURE__ */ Schema.Struct({
 	/** the canvas's accessible name: "Habit app — v2, Flows" */
 	label: Schema.String,
 	shapes: Schema.Array(Shape),
@@ -155,12 +155,12 @@ export type CanvasViewportProps = typeof CanvasViewportProps.Type
 
 // --- gestures -------------------------------------------------------------------------------------
 
-const P = Schema.Struct({ x: Schema.Number, y: Schema.Number })
-const B = Schema.Struct({ x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number })
-const GuideS = Schema.Struct({ axis: Schema.Literals(["x", "y"]), at: Schema.Number, from: Schema.Number, to: Schema.Number })
-const GapS = Schema.Struct({ axis: Schema.Literals(["x", "y"]), at: Schema.Number, from: Schema.Number, to: Schema.Number, size: Schema.Number })
+const P = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number })
+const B = /* @__PURE__ */ Schema.Struct({ x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number })
+const GuideS = /* @__PURE__ */ Schema.Struct({ axis: Schema.Literals(["x", "y"]), at: Schema.Number, from: Schema.Number, to: Schema.Number })
+const GapS = /* @__PURE__ */ Schema.Struct({ axis: Schema.Literals(["x", "y"]), at: Schema.Number, from: Schema.Number, to: Schema.Number, size: Schema.Number })
 
-const Gesture = Schema.Union([
+const Gesture = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Idle", {}),
 	Schema.TaggedStruct("Panning", { last: P }),
 	/** pressed on a shape; becomes a move past a few pixels */
@@ -182,7 +182,7 @@ const Gesture = Schema.Union([
 type Gesture = typeof Gesture.Type
 const idle: Gesture = { _tag: "Idle" }
 
-const CanvasViewportModel = Schema.Struct({
+const CanvasViewportModel = /* @__PURE__ */ Schema.Struct({
 	camera: Camera,
 	size: Schema.Struct({ w: Schema.Number, h: Schema.Number }),
 	gesture: Gesture,
@@ -208,7 +208,7 @@ type CanvasViewportModel = typeof CanvasViewportModel.Type
 
 const Modifiers = { shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean }
 
-const CanvasViewportMessage = UiSchema.TaggedEnum({
+const CanvasViewportMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PressedPointer: { x: Schema.Number, y: Schema.Number, button: Schema.Number, clicks: Schema.Number, target: Schema.NullOr(Schema.String), handle: Schema.NullOr(Schema.String), label: Schema.Boolean, ...Modifiers },
 	MovedPointer: { x: Schema.Number, y: Schema.Number, target: Schema.NullOr(Schema.String), pressed: Schema.Boolean, ...Modifiers },
 	ReleasedPointer: { x: Schema.Number, y: Schema.Number, target: Schema.NullOr(Schema.String), ...Modifiers },
@@ -240,7 +240,7 @@ const CanvasViewportMessage = UiSchema.TaggedEnum({
 })
 type CanvasViewportMessage = typeof CanvasViewportMessage.Type
 
-export const CanvasViewportEvents = UiSchema.TaggedEnum({
+export const CanvasViewportEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** select these shapes, in order (empty clears) */
 	RequestedSelect: { ids: Schema.Array(Schema.String) },
 	/** apply these changes as one undo step; edits sharing a `group` (a burst of nudges) may merge */
@@ -279,7 +279,7 @@ type TrackMessage = CanvasViewportMessage
  * heard sixty. It moves in canvas coordinates, so panning and zooming stay instant. With reduced
  * motion it jumps.
  */
-const GlideCursor = Mount.make(
+const GlideCursor = /* @__PURE__ */ Mount.make(
 	"CanvasViewport.GlideCursor",
 	{ args: { x: Schema.Number, y: Schema.Number, cx: Schema.Number, cy: Schema.Number, zoom: Schema.Number } },
 	(node: HTMLElement, first, changes) =>
@@ -342,7 +342,7 @@ const GlideCursor = Mount.make(
  * folded into one message per animation frame, so the Model changes at most once a frame however
  * fast the input arrives. The pointer is captured on press, so a drag keeps tracking outside.
  */
-const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =>
+const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =>
 	Stream.callback<TrackMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -511,7 +511,7 @@ const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =
 	),
 )
 
-const DraftRef = Html.ref("CanvasViewport.draft", "textarea")
+const DraftRef = /* @__PURE__ */ Html.ref("CanvasViewport.draft", "textarea")
 const silent = () => Component.noop
 
 // --- picking --------------------------------------------------------------------------------------
@@ -1755,7 +1755,7 @@ const CanvasViewportAgent = Agent.contract({
  *   CanvasViewport(h, { props: { label: "Flows", shapes, selection, tool },
  *     onEmit: { RequestedSelect: ..., RequestedChange: ..., RequestedTool: ..., RequestedCommand: ... } })
  */
-export const CanvasViewport = Html.component({
+export const CanvasViewport = /* @__PURE__ */ Html.component({
 	name: "CanvasViewport",
 	props: CanvasViewportProps,
 	model: CanvasViewportModel,

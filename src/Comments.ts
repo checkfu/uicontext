@@ -435,17 +435,17 @@ const excerpt = (text: string, max = 80) => {
 	return line.length <= max ? line : `${line.slice(0, max - 1)}…`
 }
 
-const Box = Html.ref("Comments.box", "textarea")
-const KeepButton = Html.ref("Comments.keep", "button")
-const EditBox = Html.ref("Comments.edit", "textarea")
+const Box = /* @__PURE__ */ Html.ref("Comments.box", "textarea")
+const KeepButton = /* @__PURE__ */ Html.ref("Comments.keep", "button")
+const EditBox = /* @__PURE__ */ Html.ref("Comments.edit", "textarea")
 /** Where focus goes back to when an edit or a delete is called off: the button that started it. */
-const EditButton = Html.ref("Comments.editButton", "button")
-const DeleteButton = Html.ref("Comments.deleteButton", "button")
+const EditButton = /* @__PURE__ */ Html.ref("Comments.editButton", "button")
+const DeleteButton = /* @__PURE__ */ Html.ref("Comments.deleteButton", "button")
 /** "Show N resolved": where focus goes when the thread it was in is resolved and leaves the list. */
-const ResolvedToggle = Html.ref("Comments.resolvedToggle", "button")
+const ResolvedToggle = /* @__PURE__ */ Html.ref("Comments.resolvedToggle", "button")
 const silent = () => Component.noop
 
-export const Comments = Html.component(CommentsLogic).make({
+export const Comments = /* @__PURE__ */ Html.component(CommentsLogic).make({
 	subscriptions: ($) => [CommentsAgent($)],
 	// the browser moves focus and the caret; the rules ran in the core first
 	update: {

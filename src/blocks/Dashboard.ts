@@ -16,10 +16,10 @@ import { localeOf, localeSource } from "../Locale.ts"
 // One range control above everything scopes every card, so the numbers always agree. The app owns
 // the range and the data; while new data loads, each card keeps the last one, dimmed.
 
-export const DashboardRange = Schema.Literals(["quarter", "half", "year"])
+export const DashboardRange = /* @__PURE__ */ Schema.Literals(["quarter", "half", "year"])
 export type DashboardRange = typeof DashboardRange.Type
 
-export const DashboardKpi = Schema.Struct({
+export const DashboardKpi = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	value: Schema.NullOr(Schema.Number),
@@ -32,7 +32,7 @@ export const DashboardKpi = Schema.Struct({
 })
 export type DashboardKpi = typeof DashboardKpi.Type
 
-export const DashboardProps = Schema.Struct({
+export const DashboardProps = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	range: DashboardRange,
 	kpis: Schema.Array(DashboardKpi),
@@ -44,14 +44,14 @@ export const DashboardProps = Schema.Struct({
 })
 export type DashboardProps = typeof DashboardProps.Type
 
-const DashboardMessage = UiSchema.TaggedEnum({
+const DashboardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedRange: { range: DashboardRange },
 	RetriedChart: {},
 	SelectedRevenueMonth: { x: Schema.Union([Schema.String, Schema.Number]) },
 	SelectedPlan: { id: Schema.String },
 })
 
-export const DashboardEvents = UiSchema.TaggedEnum({
+export const DashboardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedRange: { range: DashboardRange },
 	RequestedRetry: {},
 	/** a month on the revenue chart was clicked: open its report */
@@ -120,7 +120,7 @@ const Card = <M>(h: Html.H<M>, id: string, title: string, note: string, wide = f
 
 const rangeText: Record<DashboardRange, string> = { quarter: "Last 3 months", half: "Last 6 months", year: "Last 12 months" }
 
-export const Dashboard = Html.component({
+export const Dashboard = /* @__PURE__ */ Html.component({
 	name: "Dashboard",
 	props: DashboardProps,
 	model: Schema.Null,

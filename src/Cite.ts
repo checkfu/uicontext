@@ -44,7 +44,7 @@ const nearEnd = ":is([data-end])"
  * Escape hides a chip's source card while the pointer or focus is still on it, as a hover card must
  * allow; it shows again once the pointer leaves and comes back, or focus moves away and returns.
  */
-const DismissCard = Mount.makeStream("Cite.DismissCard", {}, (node: HTMLElement) =>
+const DismissCard = /* @__PURE__ */ Mount.makeStream("Cite.DismissCard", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

@@ -25,7 +25,7 @@ const { t } = labels(shortcutEditorLabels)
 // The value holds only what differs from the defaults; null means no shortcut. `shortcutOf` gives a
 // command's keys with it applied, and `normalizeShortcut` and `shortcutFromKey` work alone.
 
-export const ShortcutCommand = Schema.Struct({
+export const ShortcutCommand = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** Where it belongs: "Navigation", "Editing". */
@@ -36,7 +36,7 @@ export const ShortcutCommand = Schema.Struct({
 export type ShortcutCommand = typeof ShortcutCommand.Type
 
 /** By command id, keys that differ from its default; null for none. */
-export const ShortcutValue = Schema.Record(Schema.String, Schema.NullOr(Schema.String))
+export const ShortcutValue = /* @__PURE__ */ Schema.Record(Schema.String, Schema.NullOr(Schema.String))
 export type ShortcutValue = typeof ShortcutValue.Type
 
 const order = ["mod", "ctrl", "alt", "shift", "meta"]
@@ -99,7 +99,7 @@ export const shortcutClashes = (commands: ReadonlyArray<ShortcutCommand>, value:
 // keys set off by typing: a plain key, or Shift with one
 const typed = (keys: string) => !splitKeys(keys).some((k) => k === "mod" || k === "ctrl" || k === "alt" || k === "meta") && !/(^|\+)f\d{1,2}$/.test(keys)
 
-export const ShortcutEditorProps = Schema.Struct({
+export const ShortcutEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** What it sets: "Keyboard shortcuts". */
 	label: Schema.String,
 	commands: Schema.Array(ShortcutCommand),
@@ -113,14 +113,14 @@ export const ShortcutEditorProps = Schema.Struct({
 })
 export type ShortcutEditorProps = typeof ShortcutEditorProps.Type
 
-export const ShortcutEditorEvents = UiSchema.TaggedEnum({
+export const ShortcutEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The changes from the defaults, after a shortcut was set, taken away or reset. */
 	RequestedChange: { value: ShortcutValue },
 })
 
-const Problem = Schema.Struct({ id: Schema.String, keys: Schema.String, kind: Schema.Literals(["typed", "reserved", "clash"]), other: Schema.optional(Schema.String) })
+const Problem = /* @__PURE__ */ Schema.Struct({ id: Schema.String, keys: Schema.String, kind: Schema.Literals(["typed", "reserved", "clash"]), other: Schema.optional(Schema.String) })
 
-const ShortcutEditorMessage = UiSchema.TaggedEnum({
+const ShortcutEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	StartedRecording: { id: Schema.String },
 	StoppedRecording: { id: Schema.String },
@@ -134,7 +134,7 @@ const ShortcutEditorMessage = UiSchema.TaggedEnum({
 	ClickedResetAll: {},
 })
 
-const Keys = Html.ref("ShortcutEditor.keys", "button")
+const Keys = /* @__PURE__ */ Html.ref("ShortcutEditor.keys", "button")
 const silent = () => Component.noop
 
 const styles = stylex.create({
@@ -230,7 +230,7 @@ const tidy = (commands: ReadonlyArray<ShortcutCommand>, value: ShortcutValue): S
 }
 
 /** Every command's keyboard shortcut, to set by pressing the keys, with clashes asked about, reserved keys refused and defaults to go back to. */
-export const ShortcutEditor = Html.component({
+export const ShortcutEditor = /* @__PURE__ */ Html.component({
 	name: "ShortcutEditor",
 	props: ShortcutEditorProps,
 	model: Schema.Struct({

@@ -145,7 +145,7 @@ export const parsePhone = (text: string, current: PhoneCountry, countries: Reado
 	return { country: current, digits: nationalDigits(trimmed, current) }
 }
 
-const FieldAttrs = Schema.Struct({
+const FieldAttrs = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	"aria-describedby": Schema.UndefinedOr(Schema.String),
 	"aria-invalid": Schema.UndefinedOr(Schema.Literal("true")),
@@ -153,7 +153,7 @@ const FieldAttrs = Schema.Struct({
 	"aria-required": Schema.optional(Schema.UndefinedOr(Schema.Literal("true"))),
 })
 
-export const PhoneInputProps = Schema.Struct({
+export const PhoneInputProps = /* @__PURE__ */ Schema.Struct({
 	/** The attributes a Form Field hands its control: id, description and error wiring. */
 	field: Schema.optional(FieldAttrs),
 	/** The field's name when there's no Form Field: "Mobile number". */
@@ -170,12 +170,12 @@ export const PhoneInputProps = Schema.Struct({
 })
 export type PhoneInputProps = typeof PhoneInputProps.Type
 
-export const PhoneInputEvents = UiSchema.TaggedEnum({
+export const PhoneInputEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The number changed: as "+447700900123" ("" when empty), its country, and whether it has the right digits. */
 	RequestedChange: { value: Schema.String, country: Schema.String, valid: Schema.Boolean },
 })
 
-const PhoneInputMessage = UiSchema.TaggedEnum({
+const PhoneInputMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedText: { text: Schema.String },
 	PickedCountry: { code: Schema.String },
 	LeftField: {},
@@ -269,7 +269,7 @@ const styles = stylex.create({
 })
 
 /** A phone number with its country's flag and calling code, handed over as "+447700900123". */
-export const PhoneInput = Html.component({
+export const PhoneInput = /* @__PURE__ */ Html.component({
 	name: "PhoneInput",
 	props: PhoneInputProps,
 	// the number is the app's: drawn from `value`, changed only by asking. The model keeps the

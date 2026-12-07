@@ -23,7 +23,7 @@ import { localeSource } from "./Locale.ts"
 // moves between panels at once while one is open. The page showing is marked `aria-current="page"`,
 // on its group's link too. For a marketing site's header with a brand and a phone sheet, see Nav.
 
-export const NavigationMenuLink = Schema.Struct({
+export const NavigationMenuLink = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	href: Schema.String,
 	/** a line under the label in a panel: what's there */
@@ -31,7 +31,7 @@ export const NavigationMenuLink = Schema.Struct({
 })
 export type NavigationMenuLink = typeof NavigationMenuLink.Type
 
-export const NavigationMenuItem = Schema.Union([
+export const NavigationMenuItem = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Link", { label: Schema.String, href: Schema.String }),
 	Schema.TaggedStruct("Group", {
 		/** names the panel */
@@ -44,7 +44,7 @@ export const NavigationMenuItem = Schema.Union([
 ])
 export type NavigationMenuItem = typeof NavigationMenuItem.Type
 
-export const NavigationMenuProps = Schema.Struct({
+export const NavigationMenuProps = /* @__PURE__ */ Schema.Struct({
 	/** the landmark's name: "Main", "Docs" */
 	label: Schema.String,
 	items: Schema.Array(NavigationMenuItem),
@@ -53,7 +53,7 @@ export const NavigationMenuProps = Schema.Struct({
 })
 export type NavigationMenuProps = typeof NavigationMenuProps.Type
 
-const Message = UiSchema.TaggedEnum({ RequestedPanel: { value: Schema.String }, ClosedPanel: {} })
+const Message = /* @__PURE__ */ UiSchema.TaggedEnum({ RequestedPanel: { value: Schema.String }, ClosedPanel: {} })
 
 const styles = stylex.create({
 	nav: { minInlineSize: 0 },
@@ -152,7 +152,7 @@ const Chevron = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M3 4.5l3 3 3-3", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
 	)
 
-export const NavigationMenu = Html.component({
+export const NavigationMenu = /* @__PURE__ */ Html.component({
 	name: "NavigationMenu",
 	props: NavigationMenuProps,
 	model: Schema.Struct({ open: Schema.NullOr(Schema.String) }),

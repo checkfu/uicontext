@@ -7,7 +7,7 @@ import { themeSource } from "./theme/key.ts"
 // What a search list is, on any host: its items, how typing filters them, and what a pick asks
 // for. The browser's view is SearchList.ts, the phone's native/SearchList.ts.
 
-export const SearchListItem = Schema.Struct({
+export const SearchListItem = /* @__PURE__ */ Schema.Struct({
 	/** what a pick sends */
 	value: Schema.String,
 	label: Schema.String,
@@ -21,7 +21,7 @@ export const SearchListItem = Schema.Struct({
 })
 export type SearchListItem = typeof SearchListItem.Type
 
-export const SearchListProps = Schema.Struct({
+export const SearchListProps = /* @__PURE__ */ Schema.Struct({
 	/** names the box and the list for screen readers: "Find a ticket" */
 	label: Schema.String,
 	/** every item; the list shows those that match what's typed */
@@ -38,14 +38,14 @@ export const SearchListProps = Schema.Struct({
 })
 export type SearchListProps = typeof SearchListProps.Type
 
-export const SearchListEvents = UiSchema.TaggedEnum({
+export const SearchListEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the text in the box changed */
 	Searched: { query: Schema.String },
 	/** the person or an agent picked an item, by click or Enter */
 	Picked: { value: Schema.String },
 })
 
-export const SearchListMessage = UiSchema.TaggedEnum({ Typed: { query: Schema.String }, Picked: { value: Schema.String } })
+export const SearchListMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ Typed: { query: Schema.String }, Picked: { value: Schema.String } })
 
 /** The items whose key, label or detail hold the text, case ignored. */
 export const searchListMatches = (items: ReadonlyArray<SearchListItem>, query: string) => {
@@ -56,7 +56,7 @@ export const searchListMatches = (items: ReadonlyArray<SearchListItem>, query: s
 /** The items the list shows: all of them when the app filters, else those that match. */
 export const shownOf = (model: { readonly query: string }, props: SearchListProps) => (props.filter === "none" ? props.items : searchListMatches(props.items, model.query))
 
-const SearchListDefinition = Component.define({
+const SearchListDefinition = /* @__PURE__ */ Component.define({
 	name: "SearchList",
 	props: SearchListProps,
 	model: Schema.Struct({ query: Schema.String }),

@@ -115,7 +115,7 @@ const { t } = labels(tableLabels)
 // request, as in List: the cell shows the new value at once, and a refusal puts the old one back,
 // marks the cell, and posts a Toast through the nearest ToastProvider.
 
-export const DataGridProps = Schema.Struct({
+export const DataGridProps = /* @__PURE__ */ Schema.Struct({
 	/** the table's accessible name: "Tasks" */
 	label: Schema.String,
 	/** this table's id for agents, unique on the page; `table:<label>` by default */
@@ -177,14 +177,14 @@ export const DataGridProps = Schema.Struct({
 })
 export type DataGridProps = typeof DataGridProps.Type
 
-const Focus = Schema.Struct({ item: Schema.String, key: Schema.String })
+const Focus = /* @__PURE__ */ Schema.Struct({ item: Schema.String, key: Schema.String })
 
 /** One cell's change, kept so Mod+Z can put it back. */
-const Change = Schema.Struct({ item: Schema.String, key: Schema.String, before: Value, after: Value })
+const Change = /* @__PURE__ */ Schema.Struct({ item: Schema.String, key: Schema.String, before: Value, after: Value })
 type Change = typeof Change.Type
 const HISTORY = 50
 
-export const DataGridModel = Schema.Struct({
+export const DataGridModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	focus: Schema.NullOr(Focus),
@@ -232,7 +232,7 @@ export const DataGridModel = Schema.Struct({
 })
 export type DataGridModel = typeof DataGridModel.Type
 
-export const DataGridMessage = UiSchema.TaggedEnum({
+export const DataGridMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FocusedCell: { item: Schema.String, key: Schema.String },
 	PressedCell: { item: Schema.String, key: Schema.String, shift: Schema.optional(Schema.Boolean) },
 	ClickedCell: { item: Schema.String, key: Schema.String, shift: Schema.optional(Schema.Boolean) },
@@ -288,7 +288,7 @@ export const DataGridMessage = UiSchema.TaggedEnum({
 })
 export type DataGridMessage = typeof DataGridMessage.Type
 
-export const DataGridEvents = UiSchema.TaggedEnum({
+export const DataGridEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	...RecordViewEvents,
 	/** a cell's button: "Run agent", "Retry", a button field's press */
 	RequestedCellAction: { item: Schema.String, key: Schema.String, action: Schema.String },
@@ -590,14 +590,14 @@ const takesText = (property: Property): string => {
 
 /** Whether the device's pointer is a finger, measured once on the client. */
 /** Focuses a just-added record's first cell as its row appears. */
-const FocusAdded = Mount.make("DataGrid.FocusAdded", { args: { want: Schema.Boolean } }, (node: HTMLElement, { want }) =>
+const FocusAdded = /* @__PURE__ */ Mount.make("DataGrid.FocusAdded", { args: { want: Schema.Boolean } }, (node: HTMLElement, { want }) =>
 	Effect.sync(() => {
 		if (want) node.focus()
 		return Component.noop
 	}),
 )
 
-const MeasurePointer = Mount.make("DataGrid.MeasurePointer", {}, (node: HTMLElement) =>
+const MeasurePointer = /* @__PURE__ */ Mount.make("DataGrid.MeasurePointer", {}, (node: HTMLElement) =>
 	Effect.sync(() => node.ownerDocument.defaultView?.matchMedia("(pointer: coarse)").matches === true),
 )
 
@@ -622,9 +622,9 @@ const numeric = (property: Property) => valueKind(property) === "number"
 
 // --- commands and mounts ----------------------------------------------------------------------------
 
-const Cell = Html.ref("DataGrid.cell", "td")
-const Header = Html.ref("DataGrid.header", "th")
-const Editor = Html.ref("DataGrid.editor", "input")
+const Cell = /* @__PURE__ */ Html.ref("DataGrid.cell", "td")
+const Header = /* @__PURE__ */ Html.ref("DataGrid.header", "th")
+const Editor = /* @__PURE__ */ Html.ref("DataGrid.editor", "input")
 const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
 
 const focusCell = (item: string, key: string, retry = 0) =>
@@ -636,7 +636,7 @@ const focusCell = (item: string, key: string, retry = 0) =>
 
 const silent = () => Component.noop
 
-const CopyText = Command.make("DataGrid.CopyText", { args: { text: Schema.String } }, ({ text }) =>
+const CopyText = /* @__PURE__ */ Command.make("DataGrid.CopyText", { args: { text: Schema.String } }, ({ text }) =>
 	Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => "no clipboard" }).pipe(
 		Effect.ignore,
 		Effect.as(Component.noop),
@@ -650,7 +650,7 @@ const CopyText = Command.make("DataGrid.CopyText", { args: { text: Schema.String
  * no-op animation, which starts again each time the element is inserted, and this puts the offset
  * back, which also tells the list to draw the rows there.
  */
-const KeepScrollOnMove = Mount.makeStream("DataGrid.KeepScrollOnMove", {}, (viewport: HTMLElement) =>
+const KeepScrollOnMove = /* @__PURE__ */ Mount.makeStream("DataGrid.KeepScrollOnMove", {}, (viewport: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -687,7 +687,7 @@ const inserted = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 1 } })
 // the grid's end fades while there are more columns past it, and stops fading once scrolled there
 const edgeFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
 
-const RevealAddColumn = Mount.make(
+const RevealAddColumn = /* @__PURE__ */ Mount.make(
 	"DataGrid.RevealAddColumn",
 	{ args: { columns: Schema.Number } },
 	(button: HTMLElement, _args, changes) => {
@@ -1516,7 +1516,7 @@ const gridKey = ({ key, shift, alt, ctrl, meta, editable }: Html.KeyPayload) =>
 		? DataGridMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
 		: undefined
 
-export const DataGrid = Html.component({
+export const DataGrid = /* @__PURE__ */ Html.component({
 	name: "DataGrid",
 	props: DataGridProps,
 	model: DataGridModel,

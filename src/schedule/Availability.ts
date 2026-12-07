@@ -12,17 +12,17 @@ import { millis } from "./Events.ts"
 /** Minutes after midnight: 0 to 1440, where 1440 is the end of the day. */
 export const DayMinute = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })).annotate({ description: "Minutes after midnight, 0 to 1440" })
 
-export const HoursRange = Schema.Struct({ start: DayMinute, end: DayMinute }).annotate({ description: "One stretch of a day's hours" })
+export const HoursRange = /* @__PURE__ */ Schema.Struct({ start: DayMinute, end: DayMinute }).annotate({ description: "One stretch of a day's hours" })
 export type HoursRange = typeof HoursRange.Type
 
-export const DateOverride = Schema.Struct({
+export const DateOverride = /* @__PURE__ */ Schema.Struct({
 	date: IsoDate,
 	/** that day's hours instead of the weekday's; none for a day off */
 	ranges: Schema.Array(HoursRange),
 })
 export type DateOverride = typeof DateOverride.Type
 
-export const Availability = Schema.Struct({
+export const Availability = /* @__PURE__ */ Schema.Struct({
 	/** the zone the hours are in */
 	timeZone: TimeZoneId,
 	/** seven days of hours, Sunday first */
@@ -45,7 +45,7 @@ export interface Interval {
 }
 
 /** A time a booking page offers: two ISO instants. */
-export const Slot = Schema.Struct({ start: Schema.String, end: Schema.String })
+export const Slot = /* @__PURE__ */ Schema.Struct({ start: Schema.String, end: Schema.String })
 export type Slot = typeof Slot.Type
 
 const MINUTE = 60_000

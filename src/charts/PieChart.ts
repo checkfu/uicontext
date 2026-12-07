@@ -21,7 +21,7 @@ const { t } = labels(pieChartLabels)
 //
 //   PieChart(h, { props: { label: "Customers by plan", data, center: "customers" }, onEmit: { … } })
 
-export const PieChartProps = Schema.Struct({
+export const PieChartProps = /* @__PURE__ */ Schema.Struct({
 	label: Schema.String,
 	data: Schema.Array(ChartDatum),
 	format: Schema.optional(ChartFormat),
@@ -41,7 +41,7 @@ export const PieChartProps = Schema.Struct({
 })
 export type PieChartProps = typeof PieChartProps.Type
 
-const PieChartMessage = UiSchema.TaggedEnum({
+const PieChartMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	HoveredSlice: { id: Schema.String, x: Schema.Number, y: Schema.Number },
 	LeftChart: {},
 	PressedKey: { key: Schema.String },
@@ -53,7 +53,7 @@ const PieChartMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-export const PieChartEvents = UiSchema.TaggedEnum({
+export const PieChartEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	Highlighted: { id: Schema.NullOr(Schema.String) },
 	RequestedSelect: { id: Schema.String },
 	RequestedToggle: { id: Schema.String, hidden: Schema.Boolean },
@@ -61,7 +61,7 @@ export const PieChartEvents = UiSchema.TaggedEnum({
 })
 export type PieChartEvents = typeof PieChartEvents.Type
 
-const PieChartModel = Schema.Struct({
+const PieChartModel = /* @__PURE__ */ Schema.Struct({
 	active: Schema.NullOr(Schema.String),
 	keyboard: Schema.Boolean,
 	pointer: Schema.String,
@@ -115,7 +115,7 @@ const styles = stylex.create({
 
 const hiddenOf = (props: PieChartProps, model: typeof PieChartModel.Type) => props.hidden ?? model.hidden
 
-export const PieChart = Html.component({
+export const PieChart = /* @__PURE__ */ Html.component({
 	name: "PieChart",
 	props: PieChartProps,
 	model: PieChartModel,

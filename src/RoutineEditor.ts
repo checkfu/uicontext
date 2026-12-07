@@ -29,7 +29,7 @@ const { t } = labels(routineEditorLabels)
 // with the reason, which shows under the form. The routine's fields are the app's: pass the saved
 // values back once a save lands, and the draft is done.
 
-export const RoutineEditorProps = Schema.Struct({
+export const RoutineEditorProps = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** what the agent does when it runs, in its own words */
@@ -51,17 +51,17 @@ export const RoutineEditorProps = Schema.Struct({
 })
 export type RoutineEditorProps = typeof RoutineEditorProps.Type
 
-const Draft = Schema.Struct({ name: Schema.String, instruction: Schema.String, schedules: Schema.Array(Schema.String) })
+const Draft = /* @__PURE__ */ Schema.Struct({ name: Schema.String, instruction: Schema.String, schedules: Schema.Array(Schema.String) })
 type Draft = typeof Draft.Type
 
-const RoutineEditorModel = Schema.Struct({
+const RoutineEditorModel = /* @__PURE__ */ Schema.Struct({
 	/** what the person changed, until it's saved or discarded */
 	draft: Schema.NullOr(Draft),
 	confirmingDelete: Schema.Boolean,
 })
 type RoutineEditorModel = typeof RoutineEditorModel.Type
 
-export const RoutineEditorMessage = UiSchema.TaggedEnum({
+export const RoutineEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedName: { value: Schema.String },
 	UpdatedInstruction: { value: Schema.String },
 	UpdatedSchedule: { index: Schema.Number, value: Schema.String },
@@ -79,7 +79,7 @@ export const RoutineEditorMessage = UiSchema.TaggedEnum({
 	RequestedChange: { name: Schema.optional(Schema.String), instruction: Schema.optional(Schema.String), schedules: Schema.optional(Schema.Array(Schema.String)) },
 })
 
-export const RoutineEditorEvents = UiSchema.TaggedEnum({
+export const RoutineEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedSave: { id: Schema.String, name: Schema.String, instruction: Schema.String, schedules: Schema.Array(Schema.String) },
 	RequestedActive: { id: Schema.String, active: Schema.Boolean },
 	RequestedTestRun: { id: Schema.String },
@@ -103,7 +103,7 @@ const runWhen = (at: string, now: string, format: TimeFormat) => {
 	return stamp === time ? time : `${stamp}, ${time}`
 }
 
-const ScheduleInput = Html.ref("RoutineEditor.schedule", "input")
+const ScheduleInput = /* @__PURE__ */ Html.ref("RoutineEditor.schedule", "input")
 const silent = () => Component.noop
 
 const RoutineEditorAgent = Agent.contract({
@@ -187,7 +187,7 @@ const save = <S>($: { readonly model: RoutineEditorModel; readonly props: Routin
 	return emit(clean)
 }
 
-export const RoutineEditor = Html.component({
+export const RoutineEditor = /* @__PURE__ */ Html.component({
 	name: "RoutineEditor",
 	props: RoutineEditorProps,
 	model: RoutineEditorModel,

@@ -23,12 +23,12 @@ const { t } = labels(contextMeterLabels)
 //   ContextMeter(h, { props: { usage: { limit: 200_000, system: 2_100, files: 18_400, conversation: 54_000 } },
 //     onEmit: { RequestedSummary: () => Msg.ClickedSummarize() } })
 
-export const ContextMeterEvents = UiSchema.TaggedEnum({
+export const ContextMeterEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** start a new chat that begins with a summary of this one */
 	RequestedSummary: {},
 })
 
-const ContextMeterMessage = UiSchema.TaggedEnum({
+const ContextMeterMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledPanel: { open: Schema.Boolean },
 	ClickedSummary: {},
 })
@@ -97,7 +97,7 @@ export const percentText = (share: number) => {
 	return `${Math.round(percent)}%`
 }
 
-export const ContextMeter = Html.component({
+export const ContextMeter = /* @__PURE__ */ Html.component({
 	name: "ContextMeter",
 	props: Schema.Struct({
 		usage: ContextUsage,

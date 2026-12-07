@@ -24,10 +24,10 @@ type LabelKey = keyof typeof english
 // The search box keeps focus: the arrow keys move through the results, Enter opens an app or picks
 // an event, Escape clears the search, goes back to all apps, then asks to close.
 
-export const StepPickerEventKind = Schema.Literals(["trigger", "action", "search"])
+export const StepPickerEventKind = /* @__PURE__ */ Schema.Literals(["trigger", "action", "search"])
 export type StepPickerEventKind = typeof StepPickerEventKind.Type
 
-export const StepPickerEvent = Schema.Struct({
+export const StepPickerEvent = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** what it does, as a person says it: "New form response", "Send message" */
 	label: Schema.String,
@@ -39,7 +39,7 @@ export const StepPickerEvent = Schema.Struct({
 })
 export type StepPickerEvent = typeof StepPickerEvent.Type
 
-export const StepPickerApp = Schema.Struct({
+export const StepPickerApp = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** where it's listed: "Communication", "Sales and CRM" */
@@ -54,7 +54,7 @@ export const StepPickerApp = Schema.Struct({
 })
 export type StepPickerApp = typeof StepPickerApp.Type
 
-export const StepPickerProps = Schema.Struct({
+export const StepPickerProps = /* @__PURE__ */ Schema.Struct({
 	/** every app and built-in tool the workspace offers */
 	apps: Schema.Array(StepPickerApp),
 	/** a trigger starts the workflow; any later step is an action or a search */
@@ -72,7 +72,7 @@ export const StepPickerProps = Schema.Struct({
 })
 export type StepPickerProps = typeof StepPickerProps.Type
 
-const StepPickerModel = Schema.Struct({
+const StepPickerModel = /* @__PURE__ */ Schema.Struct({
 	query: Schema.String,
 	category: Schema.NullOr(Schema.String),
 	/** the app whose events are open */
@@ -82,7 +82,7 @@ const StepPickerModel = Schema.Struct({
 })
 type StepPickerModel = typeof StepPickerModel.Type
 
-const StepPickerMessage = UiSchema.TaggedEnum({
+const StepPickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
 	ClickedCategory: { category: Schema.NullOr(Schema.String) },
 	ClickedApp: { app: Schema.String },
@@ -93,7 +93,7 @@ const StepPickerMessage = UiSchema.TaggedEnum({
 })
 type StepPickerMessage = typeof StepPickerMessage.Type
 
-export const StepPickerEvents = UiSchema.TaggedEnum({
+export const StepPickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person chose what the step does */
 	RequestedChange: { app: Schema.String, event: Schema.String },
 	/** Escape with nothing left to clear: close the picker */
@@ -188,13 +188,13 @@ const activeOf = (m: StepPickerModel, p: StepPickerProps) => {
 }
 
 /** Focuses the search box as the picker appears. */
-const FocusSearch = Mount.make("StepPicker.FocusSearch", { args: { focus: Schema.Boolean } }, (node: HTMLInputElement, args) =>
+const FocusSearch = /* @__PURE__ */ Mount.make("StepPicker.FocusSearch", { args: { focus: Schema.Boolean } }, (node: HTMLInputElement, args) =>
 	Effect.sync(() => {
 		if (args.focus) node.focus({ preventScroll: true })
 	}).pipe(Effect.as(Component.noop)),
 )
-const OptionRef = Html.ref("StepPicker.option", "li")
-const SearchRef = Html.ref("StepPicker.search", "input")
+const OptionRef = /* @__PURE__ */ Html.ref("StepPicker.option", "li")
+const SearchRef = /* @__PURE__ */ Html.ref("StepPicker.search", "input")
 const silent = () => Component.noop
 const domId = (key: string) => key.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
 
@@ -413,7 +413,7 @@ const kindGlyph: Record<StepPickerEventKind, string> = { trigger: "⚡", action:
  *   StepPicker(h, { props: { apps, for: "action", recent: ["chat"] },
  *     onEmit: { RequestedChange: ({ app, event }) => Msg.PickedStep({ app, event }), RequestedClose: () => Msg.ClosedPicker() } })
  */
-export const StepPicker = Html.component({
+export const StepPicker = /* @__PURE__ */ Html.component({
 	name: "StepPicker",
 	props: StepPickerProps,
 	model: StepPickerModel,

@@ -65,7 +65,7 @@ const reveal = (node: HTMLElement) => {
 	}
 }
 
-const RevealCurrent = Mount.make(
+const RevealCurrent = /* @__PURE__ */ Mount.make(
 	"RouteNav.RevealCurrent",
 	{ args: { current: Schema.NullOr(Schema.String) } },
 	(node: HTMLElement, _args, changes) =>

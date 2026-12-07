@@ -128,7 +128,7 @@ const Grip = <M>(h: Html.H<M>) =>
 		[3.5, 7, 10.5].flatMap((y) => [h.circle.attrs({ cx: "5", cy: String(y), r: "1.1" }), h.circle.attrs({ cx: "9", cy: String(y), r: "1.1" })]),
 	)
 
-const Moved = Schema.Struct({ id: Schema.String, to: Schema.Number })
+const Moved = /* @__PURE__ */ Schema.Struct({ id: Schema.String, to: Schema.Number })
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -143,7 +143,7 @@ const movedText = (template: string, from: number, to: number, count: number) =>
 // what a move or removal says, in the reader's language: `moved` has {from}, {to} and {count}
 const Spoken = { removed: Schema.String, moved: Schema.String, first: Schema.String, last: Schema.String }
 
-const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: Spoken }, (node: HTMLElement, spoken) =>
+const ManageRows = /* @__PURE__ */ Mount.makeStream("RepeatingFields.ManageRows", { args: Spoken }, (node: HTMLElement, spoken) =>
 	Stream.callback<typeof Moved.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

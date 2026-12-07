@@ -146,7 +146,7 @@ const styles = stylex.create({
 })
 
 /** Settings as rows: on/off switches that say what stops when off, and choices as a native select. */
-export const SettingList = Html.component(SettingListLogic).make({
+export const SettingList = /* @__PURE__ */ Html.component(SettingListLogic).make({
 	subscriptions: ($) => [SettingListAgent($)],
 	view: (h) => {
 		const base = (h.props.agentId ?? h.props.label).replaceAll(/[^A-Za-z0-9_-]+/g, "-").toLowerCase()

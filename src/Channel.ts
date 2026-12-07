@@ -70,14 +70,14 @@ const { t } = labels(channelLabels)
 //     onEmit: { RequestedReaction: ..., RequestedOpenThread: ..., RequestedDismiss: ..., RequestedAction: ... },
 //     renderBody: (message) => message.id === "approve-1" ? Approval(h, { ... }) : undefined })
 
-const ChannelPopup = Schema.Literals(["react", "more", "sheet", "profile"])
+const ChannelPopup = /* @__PURE__ */ Schema.Literals(["react", "more", "sheet", "profile"])
 type ChannelPopup = typeof ChannelPopup.Type
 
 /** The stretch of a long history the reader scrolled back to: its oldest message, and its newest unless it runs into the newest page. */
-const Window = Schema.Struct({ from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) })
+const Window = /* @__PURE__ */ Schema.Struct({ from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) })
 type Window = typeof Window.Type
 
-const ChannelModel = Schema.Struct({
+const ChannelModel = /* @__PURE__ */ Schema.Struct({
 	/** the open popup: a message's emoji picker, its menu, or (on touch) its action sheet */
 	open: Schema.NullOr(Schema.Struct({ message: Schema.String, kind: ChannelPopup })),
 	/** what's typed in the emoji picker's search, and its category */
@@ -92,14 +92,14 @@ const ChannelModel = Schema.Struct({
 })
 type ChannelModel = typeof ChannelModel.Type
 
-const EditBox = Html.ref("Channel.editBox", "textarea")
+const EditBox = /* @__PURE__ */ Html.ref("Channel.editBox", "textarea")
 /** each message's Edit button: focus returns to it when an edit closes (a part, so the ref is the Channel's) */
-const EditButton = Html.ref("Channel.editButton", "button")
+const EditButton = /* @__PURE__ */ Html.ref("Channel.editButton", "button")
 /** each message's row: focus moves to a neighbour when a message goes away */
-const Row = Html.ref("Channel.row", "li")
+const Row = /* @__PURE__ */ Html.ref("Channel.row", "li")
 const silent = () => Component.noop
 
-export const ChannelMessages = UiSchema.TaggedEnum({
+export const ChannelMessages = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
 	ToggledPopup: { message: Schema.String, kind: ChannelPopup, open: Schema.Boolean },
 	ClickedOpenPicker: { message: Schema.String },
@@ -741,7 +741,7 @@ const scrollerOf = (node: Element): Element | null => {
  * Reports when a marker past the drawn messages comes within a screen of the view, so the next page is
  * drawn before the reader reaches it. The viewport keeps the row they're reading in place.
  */
-const NearEdge = Mount.makeStream("Channel.NearEdge", { args: { id: Schema.String, edge: Schema.Literals(["start", "end"]) } }, (node: HTMLElement, initial, changes) =>
+const NearEdge = /* @__PURE__ */ Mount.makeStream("Channel.NearEdge", { args: { id: Schema.String, edge: Schema.Literals(["start", "end"]) } }, (node: HTMLElement, initial, changes) =>
 	Stream.callback<true>(Effect.fnUntraced(function* (queue) {
 		const observer = yield* Effect.acquireRelease(
 			Effect.sync(() => {
@@ -769,7 +769,7 @@ const LONG_PRESS_SLOP = 10
  * Reports a long press on a touch screen: a finger held still for about half a second. A press that
  * moves (a scroll) is no long press, and the click and context menu that follow one are swallowed.
  */
-const LongPress = Mount.makeStream("Channel.LongPress", { args: {} }, (node: HTMLElement) =>
+const LongPress = /* @__PURE__ */ Mount.makeStream("Channel.LongPress", { args: {} }, (node: HTMLElement) =>
 	Stream.callback<true>(Effect.fnUntraced(function* (queue) {
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
@@ -837,7 +837,7 @@ const LongPress = Mount.makeStream("Channel.LongPress", { args: {} }, (node: HTM
 
 const closed = { open: null, pickerQuery: "", pickerCategory: "frequent" as const }
 
-const ChannelActions = Html.component({
+const ChannelActions = /* @__PURE__ */ Html.component({
 	name: "Channel",
 	props: ChannelProps,
 	model: ChannelModel,

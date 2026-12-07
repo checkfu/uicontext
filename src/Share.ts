@@ -35,7 +35,7 @@ const { t } = labels(shareLabels)
 
 export { RoleOption, ShareEntry }
 
-export const ShareCandidate = Schema.Struct({
+export const ShareCandidate = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	detail: Schema.optional(Schema.String),
@@ -43,7 +43,7 @@ export const ShareCandidate = Schema.Struct({
 })
 export type ShareCandidate = typeof ShareCandidate.Type
 
-export const GeneralOption = Schema.Struct({
+export const GeneralOption = /* @__PURE__ */ Schema.Struct({
 	value: Schema.String,
 	label: Schema.String,
 	description: Schema.optional(Schema.String),
@@ -52,7 +52,7 @@ export const GeneralOption = Schema.Struct({
 })
 export type GeneralOption = typeof GeneralOption.Type
 
-export const ShareProps = Schema.Struct({
+export const ShareProps = /* @__PURE__ */ Schema.Struct({
 	/** this share control's id for agents, unique on the page: "share-page-q3" */
 	agentId: Schema.optional(Schema.String),
 	/** what is shared: "Q3 plan" */
@@ -124,13 +124,13 @@ export type ShareProps = typeof ShareProps.Type
 export const INVITE_LINK = "invite-link"
 
 /** A chip in the add row: someone from `candidates`, or a typed email address. */
-export const SharePick = Schema.Struct({ kind: Schema.Literals(["candidate", "email"]), value: Schema.String })
+export const SharePick = /* @__PURE__ */ Schema.Struct({ kind: Schema.Literals(["candidate", "email"]), value: Schema.String })
 export type SharePick = typeof SharePick.Type
 
 /** Email invitations sent and not yet accepted. */
-const SentInvite = Schema.Struct({ request: Schema.String, emails: Schema.Array(Schema.String), role: Schema.String })
+const SentInvite = /* @__PURE__ */ Schema.Struct({ request: Schema.String, emails: Schema.Array(Schema.String), role: Schema.String })
 
-export const ShareModel = Schema.Struct({
+export const ShareModel = /* @__PURE__ */ Schema.Struct({
 	removing: Schema.NullOr(Schema.String),
 	widening: Schema.NullOr(Schema.String),
 	copied: Schema.NullOr(Schema.Boolean),
@@ -148,7 +148,7 @@ export const ShareModel = Schema.Struct({
 })
 export type ShareModel = typeof ShareModel.Type
 
-export const ShareMessage = UiSchema.TaggedEnum({
+export const ShareMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	AddedEntry: { id: Schema.String, role: Schema.String },
 	PickedRole: { id: Schema.String, role: Schema.String },
 	ClickedRemove: { id: Schema.String },
@@ -175,7 +175,7 @@ export const ShareMessage = UiSchema.TaggedEnum({
 	CompletedFocus: {},
 })
 
-export const ShareEvents = UiSchema.TaggedEnum({
+export const ShareEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** give this person or group access with this role */
 	RequestedAdd: { id: Schema.String, role: Schema.String },
 	/** change the role of someone who already has access */
@@ -193,7 +193,7 @@ export const ShareEvents = UiSchema.TaggedEnum({
 })
 
 /** Copies a link. Protect clipboard command arguments because an invitation link grants access. */
-export const CopyLink = Command.make(
+export const CopyLink = /* @__PURE__ */ Command.make(
 	"Share.copyLink",
 	{ args: { text: Schema.Redacted(Schema.String), which: Schema.Literals(["link", "invite"]) } },
 	({ text, which }) =>
@@ -207,7 +207,7 @@ export const CopyLink = Command.make(
 )
 
 /** Waits, then lets "Link copied" go. */
-const WaitAfterCopy = Command.make("Share.waitAfterCopy", { args: { copies: Schema.Number } }, ({ copies }) =>
+const WaitAfterCopy = /* @__PURE__ */ Command.make("Share.waitAfterCopy", { args: { copies: Schema.Number } }, ({ copies }) =>
 	Effect.sleep("2 seconds").pipe(Effect.as(ShareMessage.CompletedWait({ copies }))),
 )
 
@@ -723,18 +723,18 @@ const withTokens = (props: ShareProps, picked: ReadonlyArray<SharePick>, tokens:
 	return next
 }
 
-const KeepButton = Html.ref("Share.keep", "button")
+const KeepButton = /* @__PURE__ */ Html.ref("Share.keep", "button")
 /** Where focus goes back to when a removal is called off. */
-const RemoveButton = Html.ref("Share.remove", "button")
-const QueryInput = Html.ref("Share.query", "input")
-const PersonSelect = Html.ref("Share.person", "select")
-const GeneralSelect = Html.ref("Share.general", "select")
+const RemoveButton = /* @__PURE__ */ Html.ref("Share.remove", "button")
+const QueryInput = /* @__PURE__ */ Html.ref("Share.query", "input")
+const PersonSelect = /* @__PURE__ */ Html.ref("Share.person", "select")
+const GeneralSelect = /* @__PURE__ */ Html.ref("Share.general", "select")
 
 const focus = <N extends HTMLElement>(ref: Renderer.Ref<N>) =>
 	HtmlCommand.focus(ref, () => ShareMessage.CompletedFocus())
 
 /** Who has which role on one object, add people, change roles, and general access. */
-export const Share = Html.component({
+export const Share = /* @__PURE__ */ Html.component({
 	name: "Share",
 	props: ShareProps,
 	model: ShareModel,

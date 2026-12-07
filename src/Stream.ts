@@ -198,9 +198,9 @@ const styles = stylex.create({
 export const CODE_FOLD_LINES = 30
 const FOLDED_LINES = 16
 
-const CodeBlockMessage = UiSchema.TaggedEnum({ ToggledWrap: {}, ToggledFold: {}, ClickedRun: {} })
+const CodeBlockMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ToggledWrap: {}, ToggledFold: {}, ClickedRun: {} })
 
-export const CodeBlockEvents = UiSchema.TaggedEnum({
+export const CodeBlockEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person pressed the block's run button (`runLabel`): run or preview `code` */
 	RequestedRun: { code: Schema.String, language: Schema.NullOr(Schema.String) },
 })
@@ -210,7 +210,7 @@ export const CodeBlockEvents = UiSchema.TaggedEnum({
  * the app can run that language. Long code folds to its first lines with a button for the rest, and
  * wide lines scroll inside the block, or wrap.
  */
-export const CodeBlockView = Html.component({
+export const CodeBlockView = /* @__PURE__ */ Html.component({
 	name: "CodeBlock",
 	props: Schema.Struct({
 		code: Schema.String,

@@ -39,10 +39,10 @@ const { t } = labels(artifactLabels)
 
 // An artifact's status is the object's own lifecycle (is it there, can it be opened), not an
 // execution: the run that makes it has a RunStatus; this says what the file itself is now.
-export const ArtifactStatus = Schema.Literals(["generating", "ready", "draft", "failed", "blocked", "deleted", "unavailable"])
+export const ArtifactStatus = /* @__PURE__ */ Schema.Literals(["generating", "ready", "draft", "failed", "blocked", "deleted", "unavailable"])
 export type ArtifactStatus = typeof ArtifactStatus.Type
 
-export const ArtifactAction = Schema.Struct({
+export const ArtifactAction = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** destructive or outward (delete, publish, share publicly): agents name it and a person confirms */
@@ -51,7 +51,7 @@ export const ArtifactAction = Schema.Struct({
 })
 export type ArtifactAction = typeof ArtifactAction.Type
 
-export const ArtifactOrigin = Schema.Struct({ label: Schema.String, href: Schema.optional(Schema.String) })
+export const ArtifactOrigin = /* @__PURE__ */ Schema.Struct({ label: Schema.String, href: Schema.optional(Schema.String) })
 
 // Each kind's mark, drawn on a 16-pixel grid with a 1.5 stroke: a page, a slide, a grid, bars
 const PAGE = "M4 1.75h5.5l2.75 2.75v9.75H4z M9.5 1.75V4.5h2.75"
@@ -341,7 +341,7 @@ const gone = (s: ArtifactStatus) => s === "deleted" || s === "unavailable"
 // Card
 // ---------------------------------------------------------------------------
 
-export const ArtifactCardProps = Schema.Struct({
+export const ArtifactCardProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this card by; `artifact:<id>` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the artifact in the events it sends */
@@ -375,16 +375,16 @@ export const ArtifactCardProps = Schema.Struct({
 })
 export type ArtifactCardProps = typeof ArtifactCardProps.Type
 
-const CardModel = Schema.Struct({ menuOpen: Schema.Boolean })
+const CardModel = /* @__PURE__ */ Schema.Struct({ menuOpen: Schema.Boolean })
 type CardModel = typeof CardModel.Type
 
-export const ArtifactCardMessage = UiSchema.TaggedEnum({
+export const ArtifactCardMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedOpen: {},
 	ClickedAction: { action: Schema.String },
 	ToggledMenu: { open: Schema.Boolean },
 })
 
-export const ArtifactEvents = UiSchema.TaggedEnum({
+export const ArtifactEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person opened an artifact that has no `href` */
 	RequestedOpen: { id: Schema.String },
 	/** the person picked one of `actions` */
@@ -469,7 +469,7 @@ const actionMenu = <M>(
 const kindIcon = <M>(h: Html.H<M>, kind: string, small = false) =>
 	h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, small && styles.iconSmall) }).children(kindMark(h, kind, small ? 14 : 18))
 
-export const ArtifactCard = Html.component({
+export const ArtifactCard = /* @__PURE__ */ Html.component({
 	name: "ArtifactCard",
 	props: ArtifactCardProps,
 	model: CardModel,
@@ -567,7 +567,7 @@ export const ArtifactCard = Html.component({
 // Viewer
 // ---------------------------------------------------------------------------
 
-export const ArtifactContent = Schema.Union([
+export const ArtifactContent = /* @__PURE__ */ Schema.Union([
 	Schema.TaggedStruct("Image", { src: Schema.String, alt: Schema.String }),
 	Schema.TaggedStruct("Video", { src: Schema.String, poster: Schema.optional(Schema.String), captions: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("Markdown", { text: Schema.String }),
@@ -578,14 +578,14 @@ export const ArtifactContent = Schema.Union([
 ])
 export type ArtifactContent = typeof ArtifactContent.Type
 
-export const ArtifactNotice = Schema.Struct({
+export const ArtifactNotice = /* @__PURE__ */ Schema.Struct({
 	tone: Schema.Literals(["info", "warning", "danger"]),
 	text: Schema.String,
 	/** its choices, sent as `RequestedAction`: "Reload", "Keep editing" */
 	actions: Schema.optional(Schema.Array(ArtifactAction)),
 })
 
-export const ArtifactViewerProps = Schema.Struct({
+export const ArtifactViewerProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this viewer by; derived from `id` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the artifact in the events it sends */
@@ -617,16 +617,16 @@ export const ArtifactViewerProps = Schema.Struct({
 })
 export type ArtifactViewerProps = typeof ArtifactViewerProps.Type
 
-const ViewerModel = Schema.Struct({ menuOpen: Schema.Boolean })
+const ViewerModel = /* @__PURE__ */ Schema.Struct({ menuOpen: Schema.Boolean })
 type ViewerModel = typeof ViewerModel.Type
 
-export const ArtifactViewerMessage = UiSchema.TaggedEnum({
+export const ArtifactViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedAction: { action: Schema.String },
 	PickedVersion: { version: Schema.String },
 	ToggledMenu: { open: Schema.Boolean },
 })
 
-export const ArtifactViewerEvents = UiSchema.TaggedEnum({
+export const ArtifactViewerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person picked an action, a notice's action, Save or Discard */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 	/** the person picked another version from `versions` */
@@ -692,7 +692,7 @@ const ArtifactViewerAgent = contract({
 	},
 })
 
-export const ArtifactViewer = Html.component({
+export const ArtifactViewer = /* @__PURE__ */ Html.component({
 	name: "ArtifactViewer",
 	props: ArtifactViewerProps,
 	model: ViewerModel,
@@ -933,7 +933,7 @@ export const ArtifactLink = <M>(
 // ---------------------------------------------------------------------------
 
 /** How the panel previews an artifact: a sandboxed page, rendered Markdown, or the app's own view. */
-export const ArtifactPreview = Schema.Literals(["frame", "markdown", "slot", "none"])
+export const ArtifactPreview = /* @__PURE__ */ Schema.Literals(["frame", "markdown", "slot", "none"])
 export type ArtifactPreview = typeof ArtifactPreview.Type
 
 /** The preview a language gets when the app doesn't say: pages and pictures in a frame, Markdown as a document. */
@@ -978,7 +978,7 @@ export const codeRuns = (line: string, language: string | undefined): ReadonlyAr
 	return runs
 }
 
-export const ArtifactPanelProps = Schema.Struct({
+export const ArtifactPanelProps = /* @__PURE__ */ Schema.Struct({
 	/** the id agents see this panel by; derived from `id` when left out */
 	agentId: Schema.optional(Schema.String),
 	/** identifies the artifact in the events it sends */
@@ -1006,13 +1006,13 @@ export const ArtifactPanelProps = Schema.Struct({
 })
 export type ArtifactPanelProps = typeof ArtifactPanelProps.Type
 
-export const ArtifactPanelMessage = UiSchema.TaggedEnum({
+export const ArtifactPanelMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedView: { view: Schema.Literals(["preview", "code"]) },
 	ClickedVersion: { direction: Schema.Literals(["previous", "next"]) },
 	ClickedClose: {},
 })
 
-export const ArtifactPanelEvents = UiSchema.TaggedEnum({
+export const ArtifactPanelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** show the preview or the code */
 	RequestedView: { id: Schema.String, view: Schema.Literals(["preview", "code"]) },
 	/** show another version */
@@ -1028,7 +1028,7 @@ const versionAt = (p: ArtifactPanelProps) => {
 	return { versions, index: index < 0 ? versions.length - 1 : index }
 }
 
-const PanelModel = Schema.Struct({})
+const PanelModel = /* @__PURE__ */ Schema.Struct({})
 type PanelModel = typeof PanelModel.Type
 
 const ArtifactPanelAgent = contract({
@@ -1144,7 +1144,7 @@ const panelIcon = <M>(h: Html.H<M>, d: string, size = 16) =>
  * sandboxed frame that can't reach the app, Markdown as a document, and anything else through the
  * `preview` slot (a chart the app draws). The app keeps which side and which version show.
  */
-export const ArtifactPanel = Html.component({
+export const ArtifactPanel = /* @__PURE__ */ Html.component({
 	name: "ArtifactPanel",
 	props: ArtifactPanelProps,
 	model: PanelModel,

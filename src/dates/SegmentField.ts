@@ -159,7 +159,7 @@ const segmentWidth = stylex.create({
 	period: { inlineSize: { default: "2.6em", "@supports (field-sizing: content)": "auto" }, minInlineSize: { default: "2ch", "@media (pointer: coarse)": density.control } },
 })
 
-const SegmentFieldModel = Schema.Struct({
+const SegmentFieldModel = /* @__PURE__ */ Schema.Struct({
 	/** the parts being edited, or null to show the value */
 	draft: Schema.NullOr(Draft),
 	/** the value the draft started from: a new value from outside drops the draft */
@@ -174,7 +174,7 @@ const SegmentFieldModel = Schema.Struct({
 })
 type SegmentFieldModel = typeof SegmentFieldModel.Type
 
-export const SegmentFieldMessage = UiSchema.TaggedEnum({
+export const SegmentFieldMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	FocusedSegment: { segment: SegmentKind },
 	LeftField: {},
 	PressedKey: { segment: SegmentKind, key: Schema.String, shift: Schema.Boolean },
@@ -185,7 +185,7 @@ export const SegmentFieldMessage = UiSchema.TaggedEnum({
 })
 type SegmentFieldMessage = typeof SegmentFieldMessage.Type
 
-export const SegmentFieldEvents = UiSchema.TaggedEnum({
+export const SegmentFieldEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the parts make a new value (null when cleared): store it and pass it back as `value` */
 	Committed: { value: Schema.NullOr(Schema.String) },
 	/** Alt+ArrowDown: a picker around the field opens its calendar or list */
@@ -222,7 +222,7 @@ const shared = {
  * The props of a DateField and a TimeField. A date field takes days (YYYY-MM-DD), a time field
  * times (HH:mm, 24-hour); `unavailable` is for days, `hour12` and `minuteStep` for times.
  */
-export const SegmentFieldProps = Schema.Struct({
+export const SegmentFieldProps = /* @__PURE__ */ Schema.Struct({
 	/** the day as YYYY-MM-DD, or the time as HH:mm on a 24-hour clock; null for none */
 	value: Schema.NullOr(Schema.String),
 	/** the first day or time allowed */
@@ -245,7 +245,7 @@ export type TimeFieldProps = SegmentFieldProps
 
 type AnyProps = SegmentFieldProps
 
-const SegmentRef = Html.ref("SegmentField.segment", "input")
+const SegmentRef = /* @__PURE__ */ Html.ref("SegmentField.segment", "input")
 const silent = () => Component.noop
 
 const hour12Of = (kind: FieldKind, props: AnyProps) =>

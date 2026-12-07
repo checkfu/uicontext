@@ -30,10 +30,10 @@ const { t } = labels(channelHeaderLabels)
 //     notify: "all", muted: false, tab: "messages", files: 12, pins: 2, call: null },
 //     onEmit: { RequestedTab: ..., RequestedCall: ..., RequestedNotify: ..., RequestedMute: ..., RequestedMembers: ... } })
 
-export const ChannelTab = Schema.Literals(["messages", "canvas", "list", "files", "pins"])
+export const ChannelTab = /* @__PURE__ */ Schema.Literals(["messages", "canvas", "list", "files", "pins"])
 export type ChannelTab = typeof ChannelTab.Type
 
-export const ChannelHeaderProps = Schema.Struct({
+export const ChannelHeaderProps = /* @__PURE__ */ Schema.Struct({
 	/** the channel's name without "#", or the person's name */
 	name: Schema.String,
 	kind: ConversationKind,
@@ -64,7 +64,7 @@ export const ChannelHeaderProps = Schema.Struct({
 })
 export type ChannelHeaderProps = typeof ChannelHeaderProps.Type
 
-export const ChannelHeaderMessage = UiSchema.TaggedEnum({
+export const ChannelHeaderMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedTab: { tab: ChannelTab },
 	PressedTabKey: { key: Schema.String },
 	ClickedCall: {},
@@ -74,7 +74,7 @@ export const ChannelHeaderMessage = UiSchema.TaggedEnum({
 	PickedNotifyLevel: { group: Schema.String, value: Schema.String },
 })
 
-export const ChannelHeaderEvents = UiSchema.TaggedEnum({
+export const ChannelHeaderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedTab: { tab: ChannelTab },
 	/** start a call here, or join the one going on */
 	RequestedCall: {},
@@ -207,7 +207,7 @@ const defaultTabs: ReadonlyArray<ChannelTab> = ["messages", "files", "pins"]
 const tabsOf = (props: ChannelHeaderProps) => props.tabs ?? defaultTabs
 const tabId = (props: ChannelHeaderProps, tab: ChannelTab) => `channel-tab-${(props.agentId ?? props.id ?? props.name).replaceAll(/[^\w-]/gu, "-")}-${tab}`
 
-const Tab = Html.ref("ChannelHeader.tab", "button")
+const Tab = /* @__PURE__ */ Html.ref("ChannelHeader.tab", "button")
 
 const HeaderAgent = Agent.contract({
 	component: "ChannelHeader",
@@ -225,7 +225,7 @@ const HeaderAgent = Agent.contract({
 	},
 })
 
-export const ChannelHeader = Html.component({
+export const ChannelHeader = /* @__PURE__ */ Html.component({
 	name: "ChannelHeader",
 	props: ChannelHeaderProps,
 	model: Schema.Null,

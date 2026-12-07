@@ -175,7 +175,7 @@ export const FormActions = <M, C extends View.Children<M>>(h: Html.H<M>, childre
 // --- the error summary ----------------------------------------------------------------------------
 
 /** A link in the summary focuses its field and brings it into view, instead of only scrolling to it. */
-const FocusLinkedField = Mount.makeStream("Form.FocusLinkedField", { args: {} }, (node: HTMLElement) =>
+const FocusLinkedField = /* @__PURE__ */ Mount.makeStream("Form.FocusLinkedField", { args: {} }, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -295,7 +295,7 @@ export const SaveBar = <M>(
 	)
 }
 
-const LeaveRequest = Schema.Struct({ href: Schema.String })
+const LeaveRequest = /* @__PURE__ */ Schema.Struct({ href: Schema.String })
 
 /**
  * While it's mounted: closing the tab or reloading asks the browser's "Leave site?", and a press on a
@@ -303,7 +303,7 @@ const LeaveRequest = Schema.Struct({ href: Schema.String })
  * ask first and follow it after. Links that open elsewhere (a new tab, a download, a modifier key)
  * pass. Mount it only while there are unsaved changes.
  */
-const GuardLeaving = Mount.makeStream("Form.GuardLeaving", { args: { scope: Schema.Literals(["document", "parent"]) } }, (node: HTMLElement, { scope }) =>
+const GuardLeaving = /* @__PURE__ */ Mount.makeStream("Form.GuardLeaving", { args: { scope: Schema.Literals(["document", "parent"]) } }, (node: HTMLElement, { scope }) =>
 	Stream.callback<typeof LeaveRequest.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {

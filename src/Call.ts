@@ -24,10 +24,10 @@ const { t } = labels(callLabels)
 //   Call(h, { props: { layout: "bar", title: "#design-crit", participants, muted, video, sharing, startedAt, now },
 //     onEmit: { RequestedMute: ..., RequestedVideo: ..., RequestedShare: ..., RequestedLeave: ..., RequestedLayout: ... } })
 
-export const CallLayout = Schema.Literals(["bar", "stage"])
+export const CallLayout = /* @__PURE__ */ Schema.Literals(["bar", "stage"])
 export type CallLayout = typeof CallLayout.Type
 
-export const CallProps = Schema.Struct({
+export const CallProps = /* @__PURE__ */ Schema.Struct({
 	layout: CallLayout,
 	/** where the call is: "#design-crit", "Mira Patel" */
 	title: Schema.String,
@@ -46,7 +46,7 @@ export const CallProps = Schema.Struct({
 })
 export type CallProps = typeof CallProps.Type
 
-const CallMessage = UiSchema.TaggedEnum({
+const CallMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedMute: {},
 	ClickedVideo: {},
 	ClickedShare: {},
@@ -54,7 +54,7 @@ const CallMessage = UiSchema.TaggedEnum({
 	ClickedLayout: {},
 })
 
-export const CallEvents = UiSchema.TaggedEnum({
+export const CallEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedMute: { muted: Schema.Boolean },
 	RequestedVideo: { on: Schema.Boolean },
 	RequestedShare: { on: Schema.Boolean },
@@ -272,7 +272,7 @@ const Icon = <M>(h: Html.H<M>, d: string, size = 18) =>
 
 const BAR_FACES = 6
 
-export const Call = Html.component({
+export const Call = /* @__PURE__ */ Html.component({
 	name: "Call",
 	props: CallProps,
 	model: Schema.Null,

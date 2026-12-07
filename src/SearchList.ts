@@ -127,7 +127,7 @@ const searchIcon = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M10.5 10.5L14 14", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
 	)
 
-export const SearchList = Html.component(SearchListLogic).make({
+export const SearchList = /* @__PURE__ */ Html.component(SearchListLogic).make({
 	subscriptions: ($) => [SearchListAgent($)],
 	view: (h, model) => {
 		const props = h.props

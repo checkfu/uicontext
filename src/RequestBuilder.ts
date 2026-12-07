@@ -33,13 +33,13 @@ const { t } = labels(requestBuilderLabels)
 //
 // `toCurl`, `withQuery` and `resolveVariables` work alone, for a docs page or a test.
 
-export const HttpMethod = Schema.Literals(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])
+export const HttpMethod = /* @__PURE__ */ Schema.Literals(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])
 export type HttpMethod = typeof HttpMethod.Type
 
-export const KeyValue = Schema.Struct({ key: Schema.String, value: Schema.String, enabled: Schema.Boolean })
+export const KeyValue = /* @__PURE__ */ Schema.Struct({ key: Schema.String, value: Schema.String, enabled: Schema.Boolean })
 export type KeyValue = typeof KeyValue.Type
 
-export const HttpRequest = Schema.Struct({
+export const HttpRequest = /* @__PURE__ */ Schema.Struct({
 	method: HttpMethod,
 	/** With or without its query string; the params follow it. */
 	url: Schema.String,
@@ -48,7 +48,7 @@ export const HttpRequest = Schema.Struct({
 })
 export type HttpRequest = typeof HttpRequest.Type
 
-export const HttpResponse = Schema.Struct({
+export const HttpResponse = /* @__PURE__ */ Schema.Struct({
 	status: Schema.Number,
 	statusText: Schema.optional(Schema.String),
 	timeMs: Schema.Number,
@@ -121,7 +121,7 @@ const jsonProblem = (text: string): string | null => {
 	}
 }
 
-export const RequestBuilderProps = Schema.Struct({
+export const RequestBuilderProps = /* @__PURE__ */ Schema.Struct({
 	/** What the request is: "Create a customer". */
 	label: Schema.String,
 	/** The request; the app keeps it and hears each change. */
@@ -139,21 +139,21 @@ export const RequestBuilderProps = Schema.Struct({
 })
 export type RequestBuilderProps = typeof RequestBuilderProps.Type
 
-export const RequestBuilderEvents = UiSchema.TaggedEnum({
+export const RequestBuilderEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The request changed. */
 	RequestedChange: { value: HttpRequest },
 	/** Send was pressed: the request as it stands, variables not yet filled in. */
 	RequestedSend: { value: HttpRequest },
 })
 
-const Tab = Schema.Literals(["params", "headers", "body"])
+const Tab = /* @__PURE__ */ Schema.Literals(["params", "headers", "body"])
 type Tab = typeof Tab.Type
-const ResponseTab = Schema.Literals(["body", "headers"])
+const ResponseTab = /* @__PURE__ */ Schema.Literals(["body", "headers"])
 
-const List = Schema.Literals(["params", "headers"])
+const List = /* @__PURE__ */ Schema.Literals(["params", "headers"])
 type List = typeof List.Type
 
-const RequestBuilderMessage = UiSchema.TaggedEnum({
+const RequestBuilderMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedMethod: { method: Schema.String },
 	ChangedUrl: { url: Schema.String },
 	PickedTab: { tab: Tab },
@@ -296,7 +296,7 @@ const styles = stylex.create({
 
 const methods: ReadonlyArray<HttpMethod> = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 const tabs: ReadonlyArray<Tab> = ["params", "headers", "body"]
-const TabButton = Html.ref("RequestBuilder.tab", "button")
+const TabButton = /* @__PURE__ */ Html.ref("RequestBuilder.tab", "button")
 const silent = () => Component.noop
 const tabNames: Record<Tab, string> = { params: "Params", headers: "Headers", body: "Body" }
 
@@ -305,7 +305,7 @@ const withBlank = (rows: ReadonlyArray<KeyValue>) => (rows.length > 0 && rows.at
 const filled = (rows: ReadonlyArray<KeyValue>) => rows.filter((r) => r.key !== "" || r.value !== "")
 
 /** A switched-off param: not in the URL, kept here at its place in the list. */
-const OffParam = Schema.Struct({ at: Schema.Number, key: Schema.String, value: Schema.String })
+const OffParam = /* @__PURE__ */ Schema.Struct({ at: Schema.Number, key: Schema.String, value: Schema.String })
 type OffParam = typeof OffParam.Type
 
 const requestOf = (props: RequestBuilderProps): HttpRequest => ({ ...props.value, headers: filled(props.value.headers) })
@@ -339,7 +339,7 @@ const pretty = (body: string) => {
 }
 
 /** An HTTP request to edit and send, with its params in step with the URL, and the response the app passes back. */
-export const RequestBuilder = Html.component({
+export const RequestBuilder = /* @__PURE__ */ Html.component({
 	name: "RequestBuilder",
 	props: RequestBuilderProps,
 	model: Schema.Struct({

@@ -15,7 +15,7 @@ import { localeSource } from "../../Locale.ts"
 // hint doesn't trap focus or dim the page: the person can use the control it points at. Next takes
 // focus when a hint opens, Escape ends the tour, and the app decides when a tour runs.
 
-export const TourStep = Schema.Struct({
+export const TourStep = /* @__PURE__ */ Schema.Struct({
 	/** the id of the element the hint points at */
 	target: Schema.String,
 	title: Schema.String,
@@ -23,23 +23,23 @@ export const TourStep = Schema.Struct({
 })
 export type TourStep = typeof TourStep.Type
 
-export const TourHintProps = Schema.Struct({
+export const TourHintProps = /* @__PURE__ */ Schema.Struct({
 	steps: Schema.Array(TourStep),
 	/** the step showing, or null when no tour runs */
 	step: Schema.NullOr(Schema.Number),
 })
 export type TourHintProps = typeof TourHintProps.Type
 
-export const TourHintMessage = UiSchema.TaggedEnum({ ClickedNext: {}, ClickedBack: {}, ClickedEnd: {}, PressedKey: { key: Schema.String } })
+export const TourHintMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedNext: {}, ClickedBack: {}, ClickedEnd: {}, PressedKey: { key: Schema.String } })
 
-export const TourHintEvents = UiSchema.TaggedEnum({
+export const TourHintEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedStep: { step: Schema.Number },
 	/** the tour ended: `finished` when the last step's Done was pressed, otherwise skipped */
 	RequestedEnd: { finished: Schema.Boolean },
 })
 
 /** Scrolls the hint's target into view and gives the hint's main button (this node) focus. */
-const ShowTarget = Mount.make("TourHint.ShowTarget", { args: { target: Schema.String } }, (node: HTMLElement, args) =>
+const ShowTarget = /* @__PURE__ */ Mount.make("TourHint.ShowTarget", { args: { target: Schema.String } }, (node: HTMLElement, args) =>
 	Effect.sync(() => {
 		node.ownerDocument.getElementById(args.target)?.scrollIntoView({ block: "nearest", inline: "nearest" })
 		node.focus({ preventScroll: true })
@@ -104,7 +104,7 @@ const styles = stylex.create({
 	close: { marginInlineEnd: -6, marginTop: -6 },
 })
 
-export const TourHint = Html.component({
+export const TourHint = /* @__PURE__ */ Html.component({
 	name: "TourHint",
 	props: TourHintProps,
 	model: Schema.Null,

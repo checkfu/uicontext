@@ -22,7 +22,7 @@ const rtlLanguages = new Set(["ar", "dv", "fa", "he", "ku", "ps", "sd", "ug", "u
 /** The reading direction a language is written in. */
 export const directionOf = (locale: string): "ltr" | "rtl" => (rtlLanguages.has(locale.split("-")[0]!.toLowerCase()) ? "rtl" : "ltr")
 
-export const LocaleProviderProps = Schema.Struct({
+export const LocaleProviderProps = /* @__PURE__ */ Schema.Struct({
 	/** the BCP 47 tag: "de-DE", "ar-EG" */
 	locale: Schema.String,
 	/** the reading direction; the language's own by default */
@@ -42,7 +42,7 @@ const valueOf = (props: LocaleProviderProps): LocaleValue => ({
 	labels: props.labels ?? {},
 })
 
-const LocaleOwner = Html.component({
+const LocaleOwner = /* @__PURE__ */ Html.component({
 	name: "Locale",
 	props: LocaleProviderProps,
 	model: Schema.Struct({}),

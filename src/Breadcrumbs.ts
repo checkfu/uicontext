@@ -18,7 +18,7 @@ const { t } = labels(breadcrumbsLabels)
 //
 //   Breadcrumbs(h, { props: { trail: trailOf(pages, model.current) }, onEmit: { RequestedOpen: ({ id }) => ... } })
 
-export const BreadcrumbStep = Schema.Struct({
+export const BreadcrumbStep = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** an emoji */
@@ -27,7 +27,7 @@ export const BreadcrumbStep = Schema.Struct({
 })
 export type BreadcrumbStep = typeof BreadcrumbStep.Type
 
-export const BreadcrumbsProps = Schema.Struct({
+export const BreadcrumbsProps = /* @__PURE__ */ Schema.Struct({
 	/** the steps from the top to the current page, which is last */
 	trail: Schema.Array(BreadcrumbStep),
 	/** the landmark's name: "Breadcrumb" */
@@ -37,9 +37,9 @@ export const BreadcrumbsProps = Schema.Struct({
 })
 export type BreadcrumbsProps = typeof BreadcrumbsProps.Type
 
-const BreadcrumbsMessage = UiSchema.TaggedEnum({ ClickedStep: { id: Schema.String } })
+const BreadcrumbsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedStep: { id: Schema.String } })
 
-export const BreadcrumbsEvents = UiSchema.TaggedEnum({
+export const BreadcrumbsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a step without a link, or a folded one, was chosen */
 	RequestedOpen: { id: Schema.String },
 })
@@ -106,7 +106,7 @@ const styles = stylex.create({
 	sep: { flexShrink: 0, color: color.faint, opacity: 0.7, fontSize: font.sm, userSelect: "none" },
 })
 
-export const Breadcrumbs = Html.component({
+export const Breadcrumbs = /* @__PURE__ */ Html.component({
 	name: "Breadcrumbs",
 	props: BreadcrumbsProps,
 	model: Schema.Struct({}),

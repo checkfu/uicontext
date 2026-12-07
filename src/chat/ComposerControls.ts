@@ -165,7 +165,7 @@ export const effortLevels: ReadonlyArray<{ readonly id: Effort; readonly label: 
 	{ id: "high", label: "composerControls.high", hint: "composerControls.thinksLongestForHardProblems" },
 ]
 
-export const EffortPickerProps = Schema.Struct({
+export const EffortPickerProps = /* @__PURE__ */ Schema.Struct({
 	value: Effort,
 	disabled: Schema.optional(Schema.Boolean),
 	/** this picker's id for agents, unique on the page */
@@ -175,17 +175,17 @@ export const EffortPickerProps = Schema.Struct({
 })
 export type EffortPickerProps = typeof EffortPickerProps.Type
 
-const EffortPickerMessage = UiSchema.TaggedEnum({
+const EffortPickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpenMenu: {},
 	RequestedCloseMenu: {},
 	PickedEffort: { value: Schema.String },
 })
 
-export const EffortPickerEvents = UiSchema.TaggedEnum({
+export const EffortPickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedChange: { effort: Effort },
 })
 
-const EffortPickerModel = Schema.Struct({ open: Schema.Boolean })
+const EffortPickerModel = /* @__PURE__ */ Schema.Struct({ open: Schema.Boolean })
 type EffortPickerModel = typeof EffortPickerModel.Type
 
 const EffortPickerAgent = Agent.contract({
@@ -206,7 +206,7 @@ const EffortPickerAgent = Agent.contract({
 })
 
 /** "Medium", with three bars filled to the level; a menu of the levels, each with what it's for. */
-export const EffortPicker = Html.component({
+export const EffortPicker = /* @__PURE__ */ Html.component({
 	name: "EffortPicker",
 	props: EffortPickerProps,
 	model: EffortPickerModel,

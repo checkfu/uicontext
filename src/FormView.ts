@@ -66,7 +66,7 @@ const { t, tParts } = labels(formViewLabels)
 
 // --- props, model, messages ---------------------------------------------------------------------
 
-export const FormViewProps = Schema.Struct({
+export const FormViewProps = /* @__PURE__ */ Schema.Struct({
 	/** this form's id for agents, unique on the page; `form:<label>` by default */
 	agentId: Schema.optional(Schema.String),
 	/** the form's accessible name, and its title when the view has no form config */
@@ -85,7 +85,7 @@ export const FormViewProps = Schema.Struct({
 export type FormViewProps = typeof FormViewProps.Type
 
 /** What the form holds while it's being filled, as Effect UI's `Validation.State` keeps it. */
-export const FormState = Schema.Struct({
+export const FormState = /* @__PURE__ */ Schema.Struct({
 	values: Schema.Record(Schema.String, Value),
 	edited: Schema.Array(Schema.String),
 	touched: Schema.Array(Schema.String),
@@ -94,7 +94,7 @@ export const FormState = Schema.Struct({
 })
 export type FormState = typeof FormState.Type
 
-export const FormViewModel = Schema.Struct({
+export const FormViewModel = /* @__PURE__ */ Schema.Struct({
 	form: FormState,
 	/** what's typed but not yet a value: an attachment's link, a relation's search */
 	drafts: Schema.Record(Schema.String, Schema.String),
@@ -109,7 +109,7 @@ export const FormViewModel = Schema.Struct({
 })
 export type FormViewModel = typeof FormViewModel.Type
 
-export const FormViewMessage = UiSchema.TaggedEnum({
+export const FormViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a control's new value; agents fill fields with it too */
 	UpdatedField: { field: Schema.String, value: Value },
 	/** a choice chip or a relation's row, ticked or unticked */
@@ -126,7 +126,7 @@ export const FormViewMessage = UiSchema.TaggedEnum({
 })
 export type FormViewMessage = typeof FormViewMessage.Type
 
-export const FormViewEvents = UiSchema.TaggedEnum({
+export const FormViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	...RecordViewEvents,
 	/** one response: every asked value and the form's `defaults`; answer through `outcome` */
 	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
@@ -429,11 +429,11 @@ const initModel = (props: FormViewProps, nonce: string, sequence: number): FormV
 
 // --- focus ---------------------------------------------------------------------------------------
 
-const InputRef = Html.ref("FormView.input", "input")
-const TextareaRef = Html.ref("FormView.textarea", "textarea")
-const SelectRef = Html.ref("FormView.select", "select")
-const ChoiceRef = Html.ref("FormView.choice", "button")
-const FieldRef = Html.ref("FormView.field", "div")
+const InputRef = /* @__PURE__ */ Html.ref("FormView.input", "input")
+const TextareaRef = /* @__PURE__ */ Html.ref("FormView.textarea", "textarea")
+const SelectRef = /* @__PURE__ */ Html.ref("FormView.select", "select")
+const ChoiceRef = /* @__PURE__ */ Html.ref("FormView.choice", "button")
+const FieldRef = /* @__PURE__ */ Html.ref("FormView.field", "div")
 const silent = () => Component.noop
 
 /** The values a choice card group or a rating moves through with the arrows. */
@@ -472,7 +472,7 @@ const focusField = (asked: Asked, held: Value) => {
 
 // --- agents --------------------------------------------------------------------------------------
 
-const FormViewSnapshot = Schema.Struct({
+const FormViewSnapshot = /* @__PURE__ */ Schema.Struct({
 	title: Schema.String,
 	state: Schema.String,
 	records: Schema.Number,
@@ -1438,7 +1438,7 @@ const shownNow = (props: FormViewProps, model: FormViewModel) => questionsOf(pro
 /** A value from a control or an agent, as the field's control holds it. */
 const toHeld = (asked: Asked, value: Value): Value => heldValue(asked.field, value)
 
-export const FormView = Html.component({
+export const FormView = /* @__PURE__ */ Html.component({
 	name: "FormView",
 	props: FormViewProps,
 	model: FormViewModel,

@@ -230,15 +230,15 @@ const describe = (entry: AgentEntry, allow: AllowList) => ({
 		}),
 })
 
-const StepInput = Schema.Struct({
+const StepInput = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	action: Schema.String,
 	input: Schema.optional(Schema.Unknown),
 	target: Schema.optional(Schema.Json),
 })
-const ActInput = Schema.Struct({ steps: Schema.Array(StepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)) })
-const SnapshotInput = Schema.Struct({ cursor: Schema.optional(Schema.Int) })
-const QueryInput = Schema.Struct({
+const ActInput = /* @__PURE__ */ Schema.Struct({ steps: Schema.Array(StepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)) })
+const SnapshotInput = /* @__PURE__ */ Schema.Struct({ cursor: Schema.optional(Schema.Int) })
+const QueryInput = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	cursor: Schema.optional(Schema.Int),
 	action: Schema.optional(Schema.String),

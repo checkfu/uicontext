@@ -31,7 +31,7 @@ const { t } = labels(memoryLabels)
 
 export { MemoryAction, MemoryEntry, MemoryResetScope }
 
-export const MemoryViewerProps = Schema.Struct({
+export const MemoryViewerProps = /* @__PURE__ */ Schema.Struct({
 	/** identifies the memory in the events it sends */
 	id: Schema.String,
 	/** the list's heading: "What the agent remembers" */
@@ -76,7 +76,7 @@ export const MemoryViewerProps = Schema.Struct({
 })
 export type MemoryViewerProps = typeof MemoryViewerProps.Type
 
-const MemoryViewerModel = Schema.Struct({
+const MemoryViewerModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	editing: Schema.NullOr(
@@ -102,7 +102,7 @@ const MemoryViewerModel = Schema.Struct({
 })
 type MemoryViewerModel = typeof MemoryViewerModel.Type
 
-const MemoryViewerMessage = UiSchema.TaggedEnum({
+const MemoryViewerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedCorrect: { entry: Schema.String },
 	UpdatedDraft: { text: Schema.String },
 	SubmittedCorrection: {},
@@ -122,7 +122,7 @@ const MemoryViewerMessage = UiSchema.TaggedEnum({
 	PickedImport: { files: Schema.Array(Schema.instanceOf(File)) },
 })
 
-export const MemoryViewerEvents = UiSchema.TaggedEnum({
+export const MemoryViewerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person corrected an entry's text */
 	RequestedCorrect: {
 		id: Schema.String,
@@ -370,11 +370,11 @@ const styles = stylex.create({
 	},
 })
 
-const Heading = Html.ref("MemoryViewer.heading", "h3")
-const Search = Html.ref("MemoryViewer.search", "input")
+const Heading = /* @__PURE__ */ Html.ref("MemoryViewer.heading", "h3")
+const Search = /* @__PURE__ */ Html.ref("MemoryViewer.search", "input")
 
 /** What an agent remembers in one scope. */
-export const MemoryViewer = Html.component({
+export const MemoryViewer = /* @__PURE__ */ Html.component({
 	name: "MemoryViewer",
 	props: MemoryViewerProps,
 	model: MemoryViewerModel,

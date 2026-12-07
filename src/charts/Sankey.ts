@@ -24,10 +24,10 @@ const { t } = labels(sankeyLabels)
 //
 // `sankeyLayout` places the bars and bands, and works alone.
 
-export const SankeyNode = Schema.Struct({ id: Schema.String, label: Schema.String, color: Schema.optional(ChartColor) })
+export const SankeyNode = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String, color: Schema.optional(ChartColor) })
 export type SankeyNode = typeof SankeyNode.Type
 
-export const SankeyLink = Schema.Struct({ from: Schema.String, to: Schema.String, value: Schema.Number })
+export const SankeyLink = /* @__PURE__ */ Schema.Struct({ from: Schema.String, to: Schema.String, value: Schema.Number })
 export type SankeyLink = typeof SankeyLink.Type
 
 export interface PlacedNode {
@@ -118,7 +118,7 @@ export const sankeyLayout = (nodes: ReadonlyArray<SankeyNode>, links: ReadonlyAr
 	return { columns, nodes: [...placed.values()], links: bands, inOf, outOf }
 }
 
-export const SankeyChartProps = Schema.Struct({
+export const SankeyChartProps = /* @__PURE__ */ Schema.Struct({
 	/** What flows: "Trial signups, October". */
 	label: Schema.String,
 	nodes: Schema.Array(SankeyNode),
@@ -134,12 +134,12 @@ export const SankeyChartProps = Schema.Struct({
 })
 export type SankeyChartProps = typeof SankeyChartProps.Type
 
-export const SankeyChartEvents = UiSchema.TaggedEnum({
+export const SankeyChartEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A bar was pressed. */
 	RequestedOpen: { id: Schema.String },
 })
 
-const SankeyChartMessage = UiSchema.TaggedEnum({
+const SankeyChartMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PointedAt: { id: Schema.NullOr(Schema.String) },
 	PressedNode: { id: Schema.String },
 	ToggledTable: {},
@@ -220,7 +220,7 @@ const styles = stylex.create({
 const pct = (n: number) => `${Math.round(n * 100000) / 1000}%`
 
 /** Flows between stages as bands between bars, with the flows of the bar pointed at drawn out and a table of every flow. */
-export const SankeyChart = Html.component({
+export const SankeyChart = /* @__PURE__ */ Html.component({
 	name: "SankeyChart",
 	props: SankeyChartProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.String), table: Schema.Boolean }),

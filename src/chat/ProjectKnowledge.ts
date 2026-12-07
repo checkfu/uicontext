@@ -28,7 +28,7 @@ const { t } = labels(projectKnowledgeLabels)
 /** How long a project's instructions can be. */
 export const INSTRUCTIONS_LIMIT = 1_500
 
-export const ProjectKnowledgeProps = Schema.Struct({
+export const ProjectKnowledgeProps = /* @__PURE__ */ Schema.Struct({
 	files: Schema.Array(KnowledgeFile),
 	/** the project's custom instructions; empty for none */
 	instructions: Schema.String,
@@ -43,9 +43,9 @@ export const ProjectKnowledgeProps = Schema.Struct({
 })
 export type ProjectKnowledgeProps = typeof ProjectKnowledgeProps.Type
 
-const Files = Schema.Array(Schema.instanceOf(File))
+const Files = /* @__PURE__ */ Schema.Array(Schema.instanceOf(File))
 
-const ProjectKnowledgeMessage = UiSchema.TaggedEnum({
+const ProjectKnowledgeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedFiles: { files: Files },
 	DroppedFiles: { files: Files },
 	DraggedFilesIn: {},
@@ -57,7 +57,7 @@ const ProjectKnowledgeMessage = UiSchema.TaggedEnum({
 	ClickedRemoveFile: { id: Schema.String },
 })
 
-export const ProjectKnowledgeEvents = UiSchema.TaggedEnum({
+export const ProjectKnowledgeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** files picked or dropped, to add to the project */
 	RequestedAdd: { files: Files },
 	RequestedRemove: { id: Schema.String },
@@ -65,7 +65,7 @@ export const ProjectKnowledgeEvents = UiSchema.TaggedEnum({
 	RequestedInstructions: { instructions: Schema.String },
 })
 
-const ProjectKnowledgeModel = Schema.Struct({
+const ProjectKnowledgeModel = /* @__PURE__ */ Schema.Struct({
 	dropping: Schema.Boolean,
 	/** the instructions being written, or null */
 	draft: Schema.NullOr(Schema.String),
@@ -271,7 +271,7 @@ const icon = <M>(h: Html.H<M>, d: string, size = 16) =>
 		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
-const InstructionsField = Html.ref("ProjectKnowledge.instructions", "textarea")
+const InstructionsField = /* @__PURE__ */ Html.ref("ProjectKnowledge.instructions", "textarea")
 const silent = () => Component.noop
 
 const received = (r: Received) =>
@@ -280,7 +280,7 @@ const received = (r: Received) =>
 		: ProjectKnowledgeMessage.DroppedFiles({ files: r.files })
 
 /** The files and instructions an assistant reads in every chat of a project. */
-export const ProjectKnowledge = Html.component({
+export const ProjectKnowledge = /* @__PURE__ */ Html.component({
 	name: "ProjectKnowledge",
 	props: ProjectKnowledgeProps,
 	model: ProjectKnowledgeModel,

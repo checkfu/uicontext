@@ -24,7 +24,7 @@ const { t } = labels(resizableLabels)
 //
 // Sizes are percentages of the group. The group owns them: they're what the person chose, not data.
 
-export const ResizablePanel = Schema.Struct({
+export const ResizablePanel = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** What the panel holds, naming its handle for assistive technology: "Messages". */
 	label: Schema.String,
@@ -39,9 +39,9 @@ export const ResizablePanel = Schema.Struct({
 })
 export type ResizablePanel = typeof ResizablePanel.Type
 
-const Sizes = Schema.Array(Schema.Number)
+const Sizes = /* @__PURE__ */ Schema.Array(Schema.Number)
 
-const ResizableMessage = UiSchema.TaggedEnum({
+const ResizableMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** a drag moved handle `handle` to `at`, a percentage along the group */
 	DraggedHandle: { handle: Schema.Number, at: Schema.Number, done: Schema.Boolean },
 	PressedKey: { handle: Schema.Number, key: Schema.String, shift: Schema.Boolean },
@@ -49,7 +49,7 @@ const ResizableMessage = UiSchema.TaggedEnum({
 	RestoredSizes: { sizes: Sizes },
 })
 
-export const ResizableEvents = UiSchema.TaggedEnum({
+export const ResizableEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The sizes the person settled on, after a drag, a key or a fold: for an app that keeps them on its server. */
 	RequestedResize: { sizes: Sizes },
 })
@@ -96,7 +96,7 @@ const toggle = (panels: ReadonlyArray<ResizablePanel>, sizes: ReadonlyArray<numb
 const storageKey = (key: string) => `uicontext:resizable:${key}`
 
 // stores the sizes; a browser that refuses storage (private mode, quota) just doesn't remember
-const SaveSizes = Command.make("Resizable.SaveSizes", { args: { key: Schema.String, sizes: Sizes } }, ({ key, sizes }) =>
+const SaveSizes = /* @__PURE__ */ Command.make("Resizable.SaveSizes", { args: { key: Schema.String, sizes: Sizes } }, ({ key, sizes }) =>
 	Effect.sync(() => {
 		try {
 			localStorage.setItem(storageKey(key), JSON.stringify(sizes))
@@ -108,7 +108,7 @@ const SaveSizes = Command.make("Resizable.SaveSizes", { args: { key: Schema.Stri
 const decodeSizes = Schema.decodeUnknownOption(Schema.fromJsonString(Sizes))
 
 /** Reads the sizes kept for `key` once the group is on the page, and drags each handle. */
-const RestoreSizes = Mount.makeStream("Resizable.RestoreSizes", { args: { key: Schema.String, count: Schema.Number } }, (_node: HTMLElement, args) =>
+const RestoreSizes = /* @__PURE__ */ Mount.makeStream("Resizable.RestoreSizes", { args: { key: Schema.String, count: Schema.Number } }, (_node: HTMLElement, args) =>
 	Stream.callback<typeof ResizableMessage.Type>((queue) =>
 		Effect.sync(() => {
 			let stored: string | null = null
@@ -124,7 +124,7 @@ const RestoreSizes = Mount.makeStream("Resizable.RestoreSizes", { args: { key: S
 			}
 		})))
 
-const DragHandle = Mount.makeStream("Resizable.DragHandle", { args: { handle: Schema.Number, vertical: Schema.Boolean } }, (node: HTMLElement, args) =>
+const DragHandle = /* @__PURE__ */ Mount.makeStream("Resizable.DragHandle", { args: { handle: Schema.Number, vertical: Schema.Boolean } }, (node: HTMLElement, args) =>
 	Stream.callback<typeof ResizableMessage.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -174,7 +174,7 @@ const DragHandle = Mount.makeStream("Resizable.DragHandle", { args: { handle: Sc
  * The headless group: it keeps the sizes and draws nothing. Apply `root`, then `panel(builder, i)` and
  * `handle(builder, i)` (the handle after panel `i`) to your own markup.
  */
-export const ResizableParts = Html.component({
+export const ResizableParts = /* @__PURE__ */ Html.component({
 	name: "Resizable",
 	props: Schema.Struct({
 		/** What the group is: "Mail". */

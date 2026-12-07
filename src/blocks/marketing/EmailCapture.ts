@@ -17,7 +17,7 @@ import { localeSource } from "../../Locale.ts"
 // a line that says what happens next; refused, the reason shows under the field and the address
 // stays to fix. On a phone the button goes under the field, at full width.
 
-export const EmailCaptureProps = Schema.Struct({
+export const EmailCaptureProps = /* @__PURE__ */ Schema.Struct({
 	/** names the field for a screen reader: "Work email" */
 	label: Schema.String,
 	/** the button's words: "Start free", "Subscribe" */
@@ -36,13 +36,13 @@ export const EmailCaptureProps = Schema.Struct({
 })
 export type EmailCaptureProps = typeof EmailCaptureProps.Type
 
-export const EmailCaptureMessage = UiSchema.TaggedEnum({
+export const EmailCaptureMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedEmail: { email: Schema.String },
 	SubmittedForm: {},
 	ClickedChangeEmail: {},
 })
 
-export const EmailCaptureEvents = UiSchema.TaggedEnum({
+export const EmailCaptureEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** subscribe or sign up this address; answer with an Outcome for `request` */
 	RequestedSubscribe: { request: Schema.String, email: Schema.String },
 })
@@ -98,10 +98,10 @@ const styles = stylex.create({
 	},
 })
 
-const Field = Html.ref("EmailCapture.email", "input")
+const Field = /* @__PURE__ */ Html.ref("EmailCapture.email", "input")
 const silent = () => Component.noop
 
-export const EmailCapture = Html.component({
+export const EmailCapture = /* @__PURE__ */ Html.component({
 	name: "EmailCapture",
 	props: EmailCaptureProps,
 	model: Schema.Struct({ email: Schema.String, tried: Schema.Boolean, attempt: Schema.Number }),

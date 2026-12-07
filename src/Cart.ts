@@ -21,7 +21,7 @@ const { t } = labels(cartLabels)
 //   Cart(h, { props: { lines: model.cart, currency: "USD", freeShippingAt: 7500, shipping: 595 },
 //     onEmit: { RequestedQuantity: ({ id, quantity }) => Msg.UpdatedQuantity({ id, quantity }), … } })
 
-export const CartLine = Schema.Struct({
+export const CartLine = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	/** Size, color, plan: "Oat · Large". */
@@ -39,7 +39,7 @@ export const CartLine = Schema.Struct({
 })
 export type CartLine = typeof CartLine.Type
 
-export const CartProps = Schema.Struct({
+export const CartProps = /* @__PURE__ */ Schema.Struct({
 	lines: Schema.Array(CartLine),
 	/** ISO 4217: "USD", "EUR", "JPY". */
 	currency: Schema.String,
@@ -63,7 +63,7 @@ export const CartProps = Schema.Struct({
 })
 export type CartProps = typeof CartProps.Type
 
-export const CartEvents = UiSchema.TaggedEnum({
+export const CartEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedQuantity: { id: Schema.String, quantity: Schema.Number },
 	RequestedRemove: { id: Schema.String },
 	/** Undo a removal: put this line back at this place. */
@@ -73,9 +73,9 @@ export const CartEvents = UiSchema.TaggedEnum({
 	RequestedCheckout: {},
 })
 
-const Removed = Schema.Struct({ line: CartLine, index: Schema.Number })
+const Removed = /* @__PURE__ */ Schema.Struct({ line: CartLine, index: Schema.Number })
 
-const CartMessage = UiSchema.TaggedEnum({
+const CartMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedStep: { id: Schema.String, by: Schema.Number },
 	TypedQuantity: { id: Schema.String, text: Schema.String },
 	CommittedQuantity: { id: Schema.String },
@@ -88,8 +88,8 @@ const CartMessage = UiSchema.TaggedEnum({
 	ClickedCheckout: {},
 })
 
-const PromoRef = Html.ref("Cart.promo", "input")
-const UndoRef = Html.ref("Cart.undo", "button")
+const PromoRef = /* @__PURE__ */ Html.ref("Cart.promo", "input")
+const UndoRef = /* @__PURE__ */ Html.ref("Cart.undo", "button")
 const silent = () => Component.noop
 
 const money = (currency: string, locale?: string) => {
@@ -219,7 +219,7 @@ const icon = <M>(h: Html.H<M>, d: string) =>
 const capOf = (line: CartLine) => Math.max(1, Math.min(99, line.stock ?? 99))
 
 /** A cart to change before paying: quantities, removals with Undo, a promo code, free shipping and the totals. */
-export const Cart = Html.component({
+export const Cart = /* @__PURE__ */ Html.component({
 	name: "Cart",
 	props: CartProps,
 	model: Schema.Struct({

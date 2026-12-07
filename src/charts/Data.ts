@@ -4,12 +4,12 @@ import { Schema } from "effect"
 // a chart reports back. Charts take these as props and never copy them into their own state.
 
 /** A point's position along the x axis: a category name, or a time in epoch milliseconds or ISO. */
-export const ChartX = Schema.Union([Schema.String, Schema.Number]).annotate({
+export const ChartX = /* @__PURE__ */ Schema.Union([Schema.String, Schema.Number]).annotate({
 	description: "A category (\"Pro\"), or a time as epoch milliseconds or an ISO date when the x axis is time.",
 })
 export type ChartX = typeof ChartX.Type
 
-export const ChartPoint = Schema.Struct({
+export const ChartPoint = /* @__PURE__ */ Schema.Struct({
 	x: ChartX,
 	/** null: no reading here, so a line breaks instead of dropping to zero */
 	y: Schema.NullOr(Schema.Number),
@@ -17,13 +17,13 @@ export const ChartPoint = Schema.Struct({
 export type ChartPoint = typeof ChartPoint.Type
 
 /** One of the eight categorical colors, in their fixed order. */
-export const ChartColor = Schema.Literals([1, 2, 3, 4, 5, 6, 7, 8, "quiet"]).annotate({
+export const ChartColor = /* @__PURE__ */ Schema.Literals([1, 2, 3, 4, 5, 6, 7, 8, "quiet"]).annotate({
 	description: "A palette slot, 1–8 in its fixed order, or \"quiet\" for a series set back.",
 })
 export type ChartColor = typeof ChartColor.Type
 
 /** How values read: in tooltips, the table and the y axis. */
-export const ChartFormat = Schema.Struct({
+export const ChartFormat = /* @__PURE__ */ Schema.Struct({
 	style: Schema.Literals(["number", "compact", "currency", "percent", "unit"]),
 	/** ISO 4217 code for `currency`: "USD" */
 	currency: Schema.optional(Schema.String),
@@ -34,7 +34,7 @@ export const ChartFormat = Schema.Struct({
 })
 export type ChartFormat = typeof ChartFormat.Type
 
-export const ChartSeries = Schema.Struct({
+export const ChartSeries = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	points: Schema.Array(ChartPoint),
@@ -52,7 +52,7 @@ export const ChartSeries = Schema.Struct({
 export type ChartSeries = typeof ChartSeries.Type
 
 /** What the x axis holds. */
-export const ChartXAxis = Schema.Struct({
+export const ChartXAxis = /* @__PURE__ */ Schema.Struct({
 	kind: Schema.Literals(["category", "time"]),
 	/** how time labels read; picked from the span when left out */
 	unit: Schema.optional(Schema.Literals(["hour", "day", "week", "month", "quarter", "year"])),
@@ -62,13 +62,13 @@ export const ChartXAxis = Schema.Struct({
 export type ChartXAxis = typeof ChartXAxis.Type
 
 /** What a chart shows instead of data: still loading, failed, or nothing to show. */
-export const ChartStatus = Schema.Literals(["ready", "loading", "refreshing", "error"]).annotate({
+export const ChartStatus = /* @__PURE__ */ Schema.Literals(["ready", "loading", "refreshing", "error"]).annotate({
 	description: "ready: draw the data. loading: the first load, a quiet placeholder. refreshing: keep the last data, dimmed. error: say what failed and offer Retry.",
 })
 export type ChartStatus = typeof ChartStatus.Type
 
 /** One slice, ring, stage or cell: a label and a value. */
-export const ChartDatum = Schema.Struct({
+export const ChartDatum = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	value: Schema.Number,
@@ -77,7 +77,7 @@ export const ChartDatum = Schema.Struct({
 export type ChartDatum = typeof ChartDatum.Type
 
 /** A day's value for a calendar heatmap. */
-export const ChartDay = Schema.Struct({
+export const ChartDay = /* @__PURE__ */ Schema.Struct({
 	/** "2026-11-30" */
 	date: Schema.String,
 	value: Schema.Number,

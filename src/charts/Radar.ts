@@ -24,7 +24,7 @@ const { t } = labels(radarLabels)
 //
 // `radarPoint` places a value on a spoke, for a mark of your own.
 
-export const RadarAxis = Schema.Struct({
+export const RadarAxis = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** This spoke's top, when its scale isn't the chart's. */
@@ -32,7 +32,7 @@ export const RadarAxis = Schema.Struct({
 })
 export type RadarAxis = typeof RadarAxis.Type
 
-export const RadarSeries = Schema.Struct({
+export const RadarSeries = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	/** A value per axis id; a missing one sits at the center. */
@@ -54,7 +54,7 @@ export const radarPoint = (index: number, count: number, value: number, max: num
 	return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle), angle }
 }
 
-export const RadarChartProps = Schema.Struct({
+export const RadarChartProps = /* @__PURE__ */ Schema.Struct({
 	/** What's compared: "Plans compared". Names the chart. */
 	label: Schema.String,
 	axes: Schema.Array(RadarAxis),
@@ -70,7 +70,7 @@ export const RadarChartProps = Schema.Struct({
 })
 export type RadarChartProps = typeof RadarChartProps.Type
 
-const RadarChartMessage = UiSchema.TaggedEnum({
+const RadarChartMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PointedAt: { index: Schema.NullOr(Schema.Number) },
 	PressedKey: { key: Schema.String },
 	BlurredPlot: {},
@@ -111,7 +111,7 @@ const styles = stylex.create({
 })
 
 /** A few things scored on the same measures, each a shape round one center. */
-export const RadarChart = Html.component({
+export const RadarChart = /* @__PURE__ */ Html.component({
 	name: "RadarChart",
 	props: RadarChartProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.Number), keyed: Schema.Boolean, hidden: Schema.Array(Schema.String), table: Schema.Boolean }),

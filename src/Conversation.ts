@@ -557,7 +557,7 @@ interface RowExtras<M> {
 }
 
 /** each message's row, to put focus back on once its edit field closes */
-const MessageRow = Html.ref("Conversation.message", "li")
+const MessageRow = /* @__PURE__ */ Html.ref("Conversation.message", "li")
 
 const row = <M, R = never>(
 	h: Html.H<M>,
@@ -698,7 +698,7 @@ export const Conversation = <M, P extends View.Children<M> = []>(
 
 // --- ConversationView: a thread with per-message actions -------------------------------------------------
 
-const ThreadViewModel = Schema.Struct({
+const ThreadViewModel = /* @__PURE__ */ Schema.Struct({
 	/** the message whose text was just copied, for a moment */
 	copied: Schema.optional(Schema.NullOr(Schema.String)),
 	attempt: Schema.optional(Schema.Number),
@@ -711,7 +711,7 @@ const ThreadViewModel = Schema.Struct({
 })
 type ThreadViewModel = typeof ThreadViewModel.Type
 
-export const ConversationViewMessage = UiSchema.TaggedEnum({
+export const ConversationViewMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** `body`: an agent's new text for an "edit", which then needs no field */
 	ClickedMessageAction: { message: Schema.String, action: Schema.String, body: Schema.optional(Schema.String), choice: Schema.optional(Schema.String) },
 	PickedActionChoice: { message: Schema.String, action: Schema.String, choice: Schema.NullOr(Schema.String) },
@@ -827,7 +827,7 @@ const threadDefinition = {
 }
 
 // Copy works on its own: the message's Markdown goes on the clipboard, and the button says so.
-const CopyMessage = Command.make(
+const CopyMessage = /* @__PURE__ */ Command.make(
 	"Conversation.CopyMessage",
 	{ args: { text: Schema.String, message: Schema.String, attempt: Schema.Number }, mode: "switch" },
 	({ text, message, attempt }) =>
@@ -838,15 +838,15 @@ const CopyMessage = Command.make(
 			}),
 		),
 )
-const WaitBeforeCopyFeedbackEnds = Command.make(
+const WaitBeforeCopyFeedbackEnds = /* @__PURE__ */ Command.make(
 	"Conversation.WaitBeforeCopyFeedbackEnds",
 	{ args: { attempt: Schema.Number }, mode: "switch" },
 	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(ConversationViewMessage.CompletedCopyFeedback({ attempt }))),
 )
-const EditField = Html.ref("Conversation.edit", "textarea")
+const EditField = /* @__PURE__ */ Html.ref("Conversation.edit", "textarea")
 const silent = () => Component.noop
 
-const ThreadActionsDefinition = Html.component({ name: "ThreadActions", reads: { locale: localeSource }, ...threadDefinition })
+const ThreadActionsDefinition = /* @__PURE__ */ Html.component({ name: "ThreadActions", reads: { locale: localeSource }, ...threadDefinition })
 
 /** `editInPlace`: the reader's own "edit" opens a field in the bubble (ConversationView draws it). */
 const threadBehavior = (editInPlace: boolean) => ({
@@ -1072,7 +1072,7 @@ const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
 	)
 
 /** A thread whose messages have actions. */
-export const ConversationView = Html.component({
+export const ConversationView = /* @__PURE__ */ Html.component({
 	name: "ConversationView",
 	reads: { locale: localeSource },
 	...threadDefinition,

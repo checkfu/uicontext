@@ -7,10 +7,10 @@ import { themeSource } from "./theme/key.ts"
 // The property picker with no view: its choices, what it asks of the caller, and whether it's open
 // and what's typed. The browser's Combobox draws it as a filtered dropdown, native's as a sheet.
 
-export const ComboboxOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
+export const ComboboxOption = /* @__PURE__ */ Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type ComboboxOption = typeof ComboboxOption.Type
 
-export const ComboboxMessage = UiSchema.TaggedEnum({
+export const ComboboxMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedOpen: {},
 	RequestedClose: {},
 	RequestedQuery: { query: Schema.String },
@@ -18,12 +18,12 @@ export const ComboboxMessage = UiSchema.TaggedEnum({
 	PickedOption: { value: Schema.String },
 })
 
-export const ComboboxEvents = UiSchema.TaggedEnum({
+export const ComboboxEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person or an agent picked an option; store its value and pass it back as `selected` */
 	RequestedChange: { value: Schema.String },
 })
 
-export const ComboboxProps = Schema.Struct({
+export const ComboboxProps = /* @__PURE__ */ Schema.Struct({
 	/** this picker's id for agents, unique on the page: "issue-ENG-12-status" */
 	agentId: Schema.optional(Schema.String),
 	/**
@@ -56,7 +56,7 @@ export const matching = (options: ReadonlyArray<ComboboxOption>, query: string) 
 	return q === "" ? options : options.filter((o) => o.label.toLowerCase().includes(q))
 }
 
-const ComboboxDefinition = Component.define({
+const ComboboxDefinition = /* @__PURE__ */ Component.define({
 	name: "Picker",
 	props: ComboboxProps,
 	model: Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) }),

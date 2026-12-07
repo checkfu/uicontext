@@ -6,7 +6,7 @@ import { Glyph } from "./domain/Glyph.ts"
 // a key moves, and what a press asks for. The browser's view is TreeView.ts, the phone's
 // native/TreeView.ts.
 
-export const TreeNode = Schema.Struct({
+export const TreeNode = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** the folder it sits in, or null at the top */
 	parent: Schema.NullOr(Schema.String),
@@ -21,7 +21,7 @@ export const TreeNode = Schema.Struct({
 })
 export type TreeNode = typeof TreeNode.Type
 
-export const TreeViewProps = Schema.Struct({
+export const TreeViewProps = /* @__PURE__ */ Schema.Struct({
 	/** What the tree holds, for screen readers: "Files", "Categories". */
 	label: Schema.String,
 	/** Every row, flat, in order among its siblings. */
@@ -35,7 +35,7 @@ export const TreeViewProps = Schema.Struct({
 })
 export type TreeViewProps = typeof TreeViewProps.Type
 
-export const TreeViewEvents = UiSchema.TaggedEnum({
+export const TreeViewEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The open folders asked for: store them and pass them back as `expanded`. */
 	RequestedExpanded: { expanded: Schema.Array(Schema.String) },
 	/** A row was picked with a click, Enter or Space. */

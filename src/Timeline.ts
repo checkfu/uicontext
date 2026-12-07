@@ -68,7 +68,7 @@ export { TimelineDependency, TimelineEvents, TimelineMilestone, TimelineProps, t
 // in red where the second starts before the first ends.
 
 
-export const TimelineModel = Schema.Struct({
+export const TimelineModel = /* @__PURE__ */ Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
 	focus: Schema.NullOr(Schema.String),
@@ -86,7 +86,7 @@ export const TimelineModel = Schema.Struct({
 })
 export type TimelineModel = typeof TimelineModel.Type
 
-export const TimelineMessage = UiSchema.TaggedEnum({
+export const TimelineMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedToday: {},
 	ClickedShift: { by: Schema.Literals([1, -1]) },
 	PickedScale: { scale: TimelineScale },
@@ -131,8 +131,8 @@ const place = stylex.create({
 /** A box on the time axis, `left` and `width` in px. */
 const at = (left: number, width: number) => place.at(`${left}px`, `${width}px`)
 
-const Bar = Html.ref("Timeline.bar", "div")
-const ScaleButton = Html.ref("Timeline.scale", "button")
+const Bar = /* @__PURE__ */ Html.ref("Timeline.bar", "div")
+const ScaleButton = /* @__PURE__ */ Html.ref("Timeline.scale", "button")
 
 /** Scrolls the timeline sideways so today's line sits a third of the way in; again on each Today press. */
 const centerToday = (line: HTMLElement) => {
@@ -145,7 +145,7 @@ const centerToday = (line: HTMLElement) => {
 }
 
 /** Brings today's line into view when the timeline opens and on each Today press. */
-const RevealToday = Mount.make(
+const RevealToday = /* @__PURE__ */ Mount.make(
 	"Timeline.RevealToday",
 	{
 		args: { reveal: Schema.Number },
@@ -536,7 +536,7 @@ const styles = stylex.create({
 	lineViolated: { stroke: color.danger },
 })
 
-export const Timeline = Html.component({
+export const Timeline = /* @__PURE__ */ Html.component({
 	name: "Timeline",
 	props: TimelineProps,
 	model: TimelineModel,

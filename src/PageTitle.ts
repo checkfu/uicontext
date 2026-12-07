@@ -61,7 +61,7 @@ export const filterIcons = (icons: ReadonlyArray<string>, query: string): Readon
 /** The icon grid's columns: arrow keys move by one, Up and Down by a row. */
 const ICON_COLUMNS = 8
 
-export const PageTitleProps = Schema.Struct({
+export const PageTitleProps = /* @__PURE__ */ Schema.Struct({
 	/** unique on the page */
 	id: Schema.String,
 	/** the page's title; edits come back as `RequestedTitle` */
@@ -91,8 +91,8 @@ export const PageTitleProps = Schema.Struct({
 })
 export type PageTitleProps = typeof PageTitleProps.Type
 
-const Picker = Schema.Literals(["icon", "cover"])
-const PageTitleModel = Schema.Struct({
+const Picker = /* @__PURE__ */ Schema.Literals(["icon", "cover"])
+const PageTitleModel = /* @__PURE__ */ Schema.Struct({
 	picker: Schema.NullOr(Picker),
 	/** what's typed in the icon picker's filter */
 	iconQuery: Schema.String,
@@ -105,7 +105,7 @@ const PageTitleModel = Schema.Struct({
 	),
 })
 
-const PageTitleMessage = UiSchema.TaggedEnum({
+const PageTitleMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedTitle: { value: Schema.String },
 	PressedTitleKey: { key: Schema.String, atEnd: Schema.Boolean },
 	ClickedAddIcon: {},
@@ -129,7 +129,7 @@ const PageTitleMessage = UiSchema.TaggedEnum({
 	ClickedCancelPosition: {},
 })
 
-export const PageTitleEvents = UiSchema.TaggedEnum({
+export const PageTitleEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person changed the title */
 	RequestedTitle: { id: Schema.String, title: Schema.String },
 	/** the person picked an icon, or removed it (null) */
@@ -141,7 +141,7 @@ export const PageTitleEvents = UiSchema.TaggedEnum({
 const may = (props: PageTitleProps) => props.can === undefined || props.can.includes("edit")
 
 /** Puts the caret at the start of an editor's first line. */
-const FocusBody = Command.make("PageTitle.FocusBody", { args: { editor: Schema.String } }, ({ editor }) =>
+const FocusBody = /* @__PURE__ */ Command.make("PageTitle.FocusBody", { args: { editor: Schema.String } }, ({ editor }) =>
 	Effect.sync(() => {
 		const root = document.querySelector<HTMLElement>(`[data-editor="${CSS.escape(editor)}"]`)
 		if (root === null) return Component.noop
@@ -159,12 +159,12 @@ const FocusBody = Command.make("PageTitle.FocusBody", { args: { editor: Schema.S
 )
 
 /** Picks an icon at random: randomness belongs in a Command, not in `update`. */
-const PickRandomIcon = Command.make("PageTitle.PickRandomIcon", { args: { count: Schema.Number } }, ({ count }) =>
+const PickRandomIcon = /* @__PURE__ */ Command.make("PageTitle.PickRandomIcon", { args: { count: Schema.Number } }, ({ count }) =>
 	Random.nextIntBetween(0, Math.max(0, count - 1)).pipe(Effect.map((index) => PageTitleMessage.CompletedRandomIcon({ index }))),
 )
 
 /** Moves focus to an icon in the picker's grid. */
-const FocusIcon = Command.make("PageTitle.FocusIcon", { args: { grid: Schema.String, index: Schema.Number } }, ({ grid, index }) =>
+const FocusIcon = /* @__PURE__ */ Command.make("PageTitle.FocusIcon", { args: { grid: Schema.String, index: Schema.Number } }, ({ grid, index }) =>
 	Effect.sync(() => {
 		document.getElementById(grid)?.querySelectorAll<HTMLElement>("button")[index]?.focus()
 		return Component.noop
@@ -175,7 +175,7 @@ const FocusIcon = Command.make("PageTitle.FocusIcon", { args: { grid: Schema.Str
  * Moves focus into a picker once it's open, so typing filters at once: the icon filter, or the
  * cover in use (else the first cover).
  */
-const FocusPicker = Command.make("PageTitle.FocusPicker", { args: { target: Schema.String } }, ({ target }) =>
+const FocusPicker = /* @__PURE__ */ Command.make("PageTitle.FocusPicker", { args: { target: Schema.String } }, ({ target }) =>
 	Effect.promise(
 		() =>
 			new Promise<typeof Component.noop>((resolve) =>
@@ -192,12 +192,12 @@ const FocusPicker = Command.make("PageTitle.FocusPicker", { args: { target: Sche
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
 
 /** Takes focus as it appears: the cover, once "Reposition" turns it into a slider. */
-const FocusOnMount = Mount.make("PageTitle.FocusOnMount", { args: {} }, (node: HTMLElement) =>
+const FocusOnMount = /* @__PURE__ */ Mount.make("PageTitle.FocusOnMount", { args: {} }, (node: HTMLElement) =>
 	Effect.sync(() => node.focus({ preventScroll: true })).pipe(Effect.as(Component.noop)),
 )
 
 /** Keeps the field showing the title, also when the page was drawn on the server first. */
-const ShowTitle = Mount.make("PageTitle.ShowTitle", { args: { value: Schema.String } }, (node: HTMLTextAreaElement, { value }, changes) => {
+const ShowTitle = /* @__PURE__ */ Mount.make("PageTitle.ShowTitle", { args: { value: Schema.String } }, (node: HTMLTextAreaElement, { value }, changes) => {
 	const show = (next: string) => {
 		if (node.value !== next) node.value = next
 	}
@@ -499,7 +499,7 @@ const CoverView = <M>(h: Html.H<M>, cover: string, position: number) => {
 /** A drag of this many pixels moves an image cover by its whole height. */
 const DRAG_SPAN = 200
 
-export const PageTitle = Html.component({
+export const PageTitle = /* @__PURE__ */ Html.component({
 	name: "PageTitle",
 	props: PageTitleProps,
 	model: PageTitleModel,

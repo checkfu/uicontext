@@ -120,7 +120,7 @@ const popoverOf = (group: number | undefined, index: number) => (group === undef
 
 // --- the component ---------------------------------------------------------------------------------
 
-export const FilterBarProps = Schema.Struct({
+export const FilterBarProps = /* @__PURE__ */ Schema.Struct({
 	/** what the bar filters, for its accessible name: "Issues" */
 	label: Schema.String,
 	/** this bar's id for agents, unique on the page; `filter:<label>` by default */
@@ -153,7 +153,7 @@ export const FilterBarProps = Schema.Struct({
 })
 export type FilterBarProps = typeof FilterBarProps.Type
 
-export const FilterBarModel = Schema.Struct({
+export const FilterBarModel = /* @__PURE__ */ Schema.Struct({
 	/** the open popover: "add", "save", or a condition's index */
 	open: Schema.NullOr(Schema.String),
 	query: Schema.String,
@@ -166,7 +166,7 @@ export const FilterBarModel = Schema.Struct({
 })
 export type FilterBarModel = typeof FilterBarModel.Type
 
-export const FilterBarMessage = UiSchema.TaggedEnum({
+export const FilterBarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledPopover: { popover: Schema.String, open: Schema.Boolean },
 	UpdatedQuery: { query: Schema.String },
 	/** a condition on `key`, at the top or in the group at `group` */
@@ -196,7 +196,7 @@ export const FilterBarMessage = UiSchema.TaggedEnum({
 })
 export type FilterBarMessage = typeof FilterBarMessage.Type
 
-export const FilterBarEvents = UiSchema.TaggedEnum({
+export const FilterBarEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person changed the filter here; keep it as view state and pass it back as `filter` */
 	RequestedChangeFilter: { filter: Filter },
 	/** show this saved view; pass its id back as `view` */
@@ -531,7 +531,7 @@ const styles = stylex.create({
 	},
 })
 
-export const FilterBar = Html.component({
+export const FilterBar = /* @__PURE__ */ Html.component({
 	name: "FilterBar",
 	props: FilterBarProps,
 	model: FilterBarModel,
@@ -1026,7 +1026,7 @@ export const FilterBar = Html.component({
 //     layouts: ["table", "board", "calendar"], count: { shown: 12, total: 48 }, can: ["editFields"] },
 //     onEmit: { RequestedView: ({ view }) => ..., RequestedSelectView: ({ view }) => ..., ... } })
 
-export const ViewToolbarModel = Schema.Struct({
+export const ViewToolbarModel = /* @__PURE__ */ Schema.Struct({
 	/** the Save as new popover is open */
 	naming: Schema.Boolean,
 	name: Schema.String,
@@ -1047,9 +1047,9 @@ export const ViewToolbarModel = Schema.Struct({
 })
 export type ViewToolbarModel = typeof ViewToolbarModel.Type
 
-const SortDirection = Schema.Literals(["asc", "desc"])
+const SortDirection = /* @__PURE__ */ Schema.Literals(["asc", "desc"])
 
-export const ViewToolbarMessage = UiSchema.TaggedEnum({
+export const ViewToolbarMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedView: { view: Schema.String },
 	PickedLayout: { layout: ViewLayout },
 	PickedSortField: { key: Schema.String },
@@ -1477,8 +1477,8 @@ const directionLabel = (field: Property | undefined, direction: "asc" | "desc") 
 }
 
 
-const RenameInput = Html.ref("ViewToolbar.rename", "input")
-const ViewTab = Html.ref("ViewToolbar.tab", "button")
+const RenameInput = /* @__PURE__ */ Html.ref("ViewToolbar.rename", "input")
+const ViewTab = /* @__PURE__ */ Html.ref("ViewToolbar.tab", "button")
 const silent = () => Component.noop
 
 /** "Pipeline copy", then "Pipeline copy 2", so a duplicate never takes a name in use. */
@@ -1491,7 +1491,7 @@ export const copyName = (label: string, taken: ReadonlyArray<string>) => {
 	return `${base} ${n}`
 }
 
-export const ViewToolbar = Html.component({
+export const ViewToolbar = /* @__PURE__ */ Html.component({
 	name: "ViewToolbar",
 	props: ViewToolbarProps,
 	model: ViewToolbarModel,

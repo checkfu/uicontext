@@ -36,10 +36,10 @@ type LabelKey = keyof typeof english
  * is the one extra: an entry that records a fact (a setting was read, a policy applied) rather than
  * something that ran.
  */
-export const AuditStatus = Schema.Literals([...RunStatus.literals, "info"])
+export const AuditStatus = /* @__PURE__ */ Schema.Literals([...RunStatus.literals, "info"])
 export type AuditStatus = typeof AuditStatus.Type
 
-export const AuditEntry = Schema.Struct({
+export const AuditEntry = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** ISO timestamp */
 	at: Schema.String,
@@ -71,7 +71,7 @@ export const AuditEntry = Schema.Struct({
 })
 export type AuditEntry = typeof AuditEntry.Type
 
-export const AuditFilter = Schema.Struct({
+export const AuditFilter = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** "Person", "Kind", "Channel", "Outcome" */
 	label: Schema.String,
@@ -81,7 +81,7 @@ export const AuditFilter = Schema.Struct({
 })
 export type AuditFilter = typeof AuditFilter.Type
 
-export const AuditLogProps = Schema.Struct({
+export const AuditLogProps = /* @__PURE__ */ Schema.Struct({
 	/** this log's id for agents, unique on the page: "audit-admin" */
 	agentId: Schema.optional(Schema.String),
 	/** "Activity", "Audit log", "Network events" */
@@ -119,7 +119,7 @@ export const AuditLogProps = Schema.Struct({
 })
 export type AuditLogProps = typeof AuditLogProps.Type
 
-export const AuditLogMessage = UiSchema.TaggedEnum({
+export const AuditLogMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedFilter: { filter: Schema.String, value: Schema.String },
 	ClearedFilters: {},
 	ClickedMore: {},
@@ -128,7 +128,7 @@ export const AuditLogMessage = UiSchema.TaggedEnum({
 	ClickedExport: { format: Schema.Literals(["csv", "json"]) },
 })
 
-export const AuditLogEvents = UiSchema.TaggedEnum({
+export const AuditLogEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the whole selection after the change */
 	RequestedFilters: { selected: Schema.Record(Schema.String, Schema.String) },
 	/** load the entries past these */
@@ -483,7 +483,7 @@ const styles = stylex.create({
 const kindMark = { routine: "↻", integration: "⇄", system: "·" } as const
 
 /** A filterable table of who did what, for whom, where, and how it ended. */
-export const AuditLog = Html.component({
+export const AuditLog = /* @__PURE__ */ Html.component({
 	name: "AuditLog",
 	props: AuditLogProps,
 	model: Schema.Null,

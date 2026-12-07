@@ -23,7 +23,7 @@ import {
 // the same column and place, and the same request goes to the app.
 
 /** A field shown on each card: after the title, or in the card's top corner (an avatar). */
-export const BoardCardProperty = Schema.Struct({
+export const BoardCardProperty = /* @__PURE__ */ Schema.Struct({
 	/** the field to show */
 	key: Schema.String,
 	/** in the card's corner or its footer; the footer by default */
@@ -33,7 +33,7 @@ export const BoardCardProperty = Schema.Struct({
 })
 export type BoardCardProperty = typeof BoardCardProperty.Type
 
-export const BoardProps = Schema.Struct({
+export const BoardProps = /* @__PURE__ */ Schema.Struct({
 	/** the board's accessible name: "Issues" */
 	label: Schema.String,
 	/** this board's id for agents, unique on the page; `board:<label>` by default */
@@ -94,7 +94,7 @@ export const BoardProps = Schema.Struct({
 export type BoardProps = typeof BoardProps.Type
 
 /** The record-view events: a board never asks for a new view, so it never emits `RequestedView`. */
-export const BoardEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
+export const BoardEvents = /* @__PURE__ */ UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type BoardEvents = typeof BoardEvents.Type
 
 /** What a board keeps that the rules here read: edits asked for and not settled, and cards placed by hand. */

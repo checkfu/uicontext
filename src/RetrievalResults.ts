@@ -25,7 +25,7 @@ const { t, tParts } = labels(retrievalResultsLabels)
 //
 // `queryTerms` gives the words that get marked, for a server-side highlight.
 
-export const RetrievedChunk = Schema.Struct({
+export const RetrievedChunk = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	/** The document: "Refund policy.pdf". */
 	source: Schema.String,
@@ -45,7 +45,7 @@ const stop = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "can", "d
 export const queryTerms = (query: string): ReadonlyArray<string> =>
 	[...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter((w) => w.length > 2 && !stop.has(w))
 
-export const RetrievalResultsProps = Schema.Struct({
+export const RetrievalResultsProps = /* @__PURE__ */ Schema.Struct({
 	/** What the list is: "Sources for this answer". */
 	label: Schema.String,
 	/** The question the search ran for. */
@@ -63,12 +63,12 @@ export const RetrievalResultsProps = Schema.Struct({
 })
 export type RetrievalResultsProps = typeof RetrievalResultsProps.Type
 
-export const RetrievalResultsEvents = UiSchema.TaggedEnum({
+export const RetrievalResultsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** A passage was excluded or let back in: every excluded id. */
 	RequestedChange: { value: Schema.Array(Schema.String) },
 })
 
-const RetrievalResultsMessage = UiSchema.TaggedEnum({
+const RetrievalResultsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedSource: { source: Schema.NullOr(Schema.String) },
 	ToggledExcluded: { id: Schema.String },
 	ToggledOpen: { id: Schema.String },
@@ -165,7 +165,7 @@ const styles = stylex.create({
 })
 
 /** A search's passages for a question, ranked by score, with the cutoff, the words marked and what the answer used. */
-export const RetrievalResults = Html.component({
+export const RetrievalResults = /* @__PURE__ */ Html.component({
 	name: "RetrievalResults",
 	props: RetrievalResultsProps,
 	model: Schema.Struct({ source: Schema.NullOr(Schema.String), open: Schema.Array(Schema.String) }),

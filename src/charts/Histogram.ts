@@ -26,7 +26,7 @@ const { t, tParts } = labels(histogramLabels)
 //
 // `histogramBins` and `quantile` work alone, for a summary or a server.
 
-export const HistogramMarker = Schema.Struct({ value: Schema.Number, label: Schema.String })
+export const HistogramMarker = /* @__PURE__ */ Schema.Struct({ value: Schema.Number, label: Schema.String })
 export type HistogramMarker = typeof HistogramMarker.Type
 
 export interface HistogramBin {
@@ -78,7 +78,7 @@ export const quantile = (values: ReadonlyArray<number>, p: number): number | nul
 	return sorted[below]! + (sorted[Math.min(sorted.length - 1, below + 1)]! - sorted[below]!) * (at - below)
 }
 
-export const HistogramProps = Schema.Struct({
+export const HistogramProps = /* @__PURE__ */ Schema.Struct({
 	/** What the values are: "Response time, last hour". Names the chart. */
 	label: Schema.String,
 	values: Schema.Array(Schema.Number),
@@ -108,14 +108,14 @@ export const HistogramProps = Schema.Struct({
 })
 export type HistogramProps = typeof HistogramProps.Type
 
-export const HistogramEvents = UiSchema.TaggedEnum({
+export const HistogramEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The span moved, by the slider or a press on a bar; store it and pass it back as `range`. */
 	ChangedRange: { range: Schema.Tuple([Schema.Number, Schema.Number]) },
 	/** The person let go of the slider, or picked a bar: filter now. */
 	CommittedRange: { range: Schema.Tuple([Schema.Number, Schema.Number]) },
 })
 
-const HistogramMessage = UiSchema.TaggedEnum({
+const HistogramMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PointedAt: { index: Schema.NullOr(Schema.Number) },
 	PressedKey: { key: Schema.String },
 	BlurredPlot: {},
@@ -201,7 +201,7 @@ const styles = stylex.create({
 const pct = (f: number) => `${(Math.max(0, Math.min(1, f)) * 100).toFixed(3)}%`
 
 /** How a set of numbers is spread, in even bins, with markers, a range to pick and a second spread to compare. */
-export const Histogram = Html.component({
+export const Histogram = /* @__PURE__ */ Html.component({
 	name: "Histogram",
 	props: HistogramProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.Number), keyed: Schema.Boolean, table: Schema.Boolean }),

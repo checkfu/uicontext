@@ -29,10 +29,10 @@ type LabelKey = keyof typeof english
 //   StatusPicker(h, { props: { status, away, pausedUntil, now }, onEmit: { RequestedStatus: ..., ... } })
 //   ProfileCard(h, { person, presence: "active", status, now, message: dmHref, call: (button) => button.on("click", ...) })
 
-export const ClearAfter = Schema.Literals(["never", "30m", "1h", "4h", "today", "week"])
+export const ClearAfter = /* @__PURE__ */ Schema.Literals(["never", "30m", "1h", "4h", "today", "week"])
 export type ClearAfter = typeof ClearAfter.Type
 
-export const PauseFor = Schema.Literals(["30m", "1h", "2h", "tomorrow"])
+export const PauseFor = /* @__PURE__ */ Schema.Literals(["30m", "1h", "2h", "tomorrow"])
 export type PauseFor = typeof PauseFor.Type
 
 /** When a status set at `now` clears, or undefined for never. Pure: give it the time. */
@@ -71,7 +71,7 @@ const PRESETS: ReadonlyArray<{ readonly emoji: string; readonly text: LabelKey; 
 const afterLabels: Record<ClearAfter, string> = { never: "Don’t clear", "30m": "30 minutes", "1h": "1 hour", "4h": "4 hours", today: "Today", week: "This week" }
 const pauseLabels: Record<PauseFor, string> = { "30m": "30 minutes", "1h": "1 hour", "2h": "2 hours", tomorrow: "Until tomorrow" }
 
-export const StatusPickerProps = Schema.Struct({
+export const StatusPickerProps = /* @__PURE__ */ Schema.Struct({
 	/** the reader's status now, or null */
 	status: Schema.NullOr(UserStatus),
 	/** the reader set themselves away */
@@ -85,14 +85,14 @@ export const StatusPickerProps = Schema.Struct({
 })
 export type StatusPickerProps = typeof StatusPickerProps.Type
 
-const StatusPickerModel = Schema.Struct({
+const StatusPickerModel = /* @__PURE__ */ Schema.Struct({
 	/** what the reader is writing; null until they change something */
 	draft: Schema.NullOr(Schema.Struct({ emoji: Schema.String, text: Schema.String, after: ClearAfter })),
 	picking: Schema.Boolean,
 })
 type StatusPickerModel = typeof StatusPickerModel.Type
 
-const StatusPickerMessage = UiSchema.TaggedEnum({
+const StatusPickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	UpdatedText: { text: Schema.String },
 	PickedEmoji: { emoji: Schema.String },
 	ToggledEmojiPicker: { open: Schema.Boolean },
@@ -105,7 +105,7 @@ const StatusPickerMessage = UiSchema.TaggedEnum({
 	ClickedResume: {},
 })
 
-export const StatusPickerEvents = UiSchema.TaggedEnum({
+export const StatusPickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** set the reader's status; `until` is when it clears, worked out from their choice */
 	RequestedStatus: { emoji: Schema.String, text: Schema.String, until: Schema.optional(Schema.String) },
 	RequestedClearStatus: {},
@@ -277,7 +277,7 @@ const styles = stylex.create({
 	cardButton: { display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" },
 })
 
-export const StatusPicker = Html.component({
+export const StatusPicker = /* @__PURE__ */ Html.component({
 	name: "StatusPicker",
 	props: StatusPickerProps,
 	model: StatusPickerModel,

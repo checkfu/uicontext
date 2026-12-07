@@ -31,7 +31,7 @@ export { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
 
 
 
-export const BillingProps = Schema.Struct({
+export const BillingProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	currency: Schema.String,
@@ -57,14 +57,14 @@ export const cancelReasons = [
 	{ value: "other", label: "Something else" },
 ] as const
 
-export const BillingModel = Schema.Struct({
+export const BillingModel = /* @__PURE__ */ Schema.Struct({
 	cancelling: Schema.Boolean,
 	reason: Schema.NullOr(Schema.String),
 	note: Schema.String,
 })
 export type BillingModel = typeof BillingModel.Type
 
-export const BillingMessage = UiSchema.TaggedEnum({
+export const BillingMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedChangePlan: {},
 	ClickedCancel: {},
 	ClosedCancel: {},
@@ -76,7 +76,7 @@ export const BillingMessage = UiSchema.TaggedEnum({
 	ClickedEditEmail: {},
 })
 
-export const BillingEvents = UiSchema.TaggedEnum({
+export const BillingEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedChangePlan: {},
 	/** end the plan at the period's end; the reason and note are optional feedback */
 	RequestedCancel: { reason: Schema.NullOr(Schema.String), note: Schema.String },
@@ -145,7 +145,7 @@ const styles = stylex.create({
 	dialogBody: { display: "grid", gap: space.xl },
 })
 
-export const Billing = Html.component({
+export const Billing = /* @__PURE__ */ Html.component({
 	name: "Billing",
 	props: BillingProps,
 	model: BillingModel,

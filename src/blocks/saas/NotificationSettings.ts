@@ -16,17 +16,17 @@ import { localeSource } from "../../Locale.ts"
 // emails to owners) shows its value, stays put, and says why. Below, how often email arrives. On a
 // phone each row stacks: what it is, then its channels side by side, each named beside its box.
 
-export const NotificationChannel = Schema.Struct({ id: Schema.String, label: Schema.String })
-export const NotificationEvent = Schema.Struct({
+export const NotificationChannel = /* @__PURE__ */ Schema.Struct({ id: Schema.String, label: Schema.String })
+export const NotificationEvent = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	label: Schema.String,
 	description: Schema.optional(Schema.String),
 	/** channels the person can't change here, with the reason shown under the row */
 	locked: Schema.optional(Schema.Struct({ channels: Schema.Array(Schema.String), reason: Schema.String })),
 })
-export const NotificationGroup = Schema.Struct({ title: Schema.String, events: Schema.Array(NotificationEvent) })
+export const NotificationGroup = /* @__PURE__ */ Schema.Struct({ title: Schema.String, events: Schema.Array(NotificationEvent) })
 
-export const NotificationSettingsProps = Schema.Struct({
+export const NotificationSettingsProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	channels: Schema.Array(NotificationChannel),
@@ -40,13 +40,13 @@ export const NotificationSettingsProps = Schema.Struct({
 })
 export type NotificationSettingsProps = typeof NotificationSettingsProps.Type
 
-export const NotificationSettingsMessage = UiSchema.TaggedEnum({
+export const NotificationSettingsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ToggledCell: { event: Schema.String, channel: Schema.String, on: Schema.Boolean },
 	ToggledColumn: { channel: Schema.String, on: Schema.Boolean },
 	PickedDigest: { digest: Schema.String },
 })
 
-export const NotificationSettingsEvents = UiSchema.TaggedEnum({
+export const NotificationSettingsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** turn these `event:channel` pairs on or off */
 	RequestedChange: { keys: Schema.Array(Schema.String), on: Schema.Boolean },
 	RequestedDigest: { digest: Schema.String },
@@ -130,7 +130,7 @@ const styles = stylex.create({
 	hit: { position: "relative", "::after": { content: '""', position: "absolute", inset: -12 } },
 })
 
-export const NotificationSettings = Html.component({
+export const NotificationSettings = /* @__PURE__ */ Html.component({
 	name: "NotificationSettings",
 	props: NotificationSettingsProps,
 	model: Schema.Null,

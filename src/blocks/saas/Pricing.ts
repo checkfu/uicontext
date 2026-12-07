@@ -20,10 +20,10 @@ import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 // Signed in, it changes the plan: pass `current` and `period`, and each other plan offers a switch.
 // `bare` drops the headline and the page's padding, for a dialog that names itself.
 
-export const BillingPeriod = Schema.Literals(["monthly", "yearly"])
+export const BillingPeriod = /* @__PURE__ */ Schema.Literals(["monthly", "yearly"])
 export type BillingPeriod = typeof BillingPeriod.Type
 
-export const PricingPlan = Schema.Struct({
+export const PricingPlan = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	description: Schema.String,
@@ -43,10 +43,10 @@ export const PricingPlan = Schema.Struct({
 export type PricingPlan = typeof PricingPlan.Type
 
 /** A row of the comparison table: a check, a dash, or words per plan id. */
-export const ComparisonRow = Schema.Struct({ label: Schema.String, values: Schema.Record(Schema.String, Schema.Union([Schema.Boolean, Schema.String])) })
-export const ComparisonGroup = Schema.Struct({ title: Schema.String, rows: Schema.Array(ComparisonRow) })
+export const ComparisonRow = /* @__PURE__ */ Schema.Struct({ label: Schema.String, values: Schema.Record(Schema.String, Schema.Union([Schema.Boolean, Schema.String])) })
+export const ComparisonGroup = /* @__PURE__ */ Schema.Struct({ title: Schema.String, rows: Schema.Array(ComparisonRow) })
 
-export const PricingProps = Schema.Struct({
+export const PricingProps = /* @__PURE__ */ Schema.Struct({
 	/** the headline; left out with `bare` */
 	title: Schema.optional(Schema.String),
 	lede: Schema.optional(Schema.String),
@@ -67,9 +67,9 @@ export const PricingProps = Schema.Struct({
 })
 export type PricingProps = typeof PricingProps.Type
 
-export const PricingMessage = UiSchema.TaggedEnum({ PickedPeriod: { period: Schema.String }, ClickedPlan: { plan: Schema.String } })
+export const PricingMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ PickedPeriod: { period: Schema.String }, ClickedPlan: { plan: Schema.String } })
 
-export const PricingEvents = UiSchema.TaggedEnum({
+export const PricingEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** the person chose a plan, at the period showing */
 	RequestedPlan: { plan: Schema.String, period: BillingPeriod },
 })
@@ -206,7 +206,7 @@ const styles = stylex.create({
 	list: { margin: 0, padding: 0, listStyle: "none" },
 })
 
-export const Pricing = Html.component({
+export const Pricing = /* @__PURE__ */ Html.component({
 	name: "Pricing",
 	props: PricingProps,
 	model: Schema.Struct({ period: BillingPeriod }),

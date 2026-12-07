@@ -27,10 +27,10 @@ const { t } = labels(recurrenceEditorLabels)
 //
 // `describeRecurrence`, `nextRuns`, `toCron` and `fromCron` work alone, on a server too.
 
-export const Frequency = Schema.Literals(["hourly", "daily", "weekly", "monthly"])
+export const Frequency = /* @__PURE__ */ Schema.Literals(["hourly", "daily", "weekly", "monthly"])
 export type Frequency = typeof Frequency.Type
 
-export const Recurrence = Schema.Struct({
+export const Recurrence = /* @__PURE__ */ Schema.Struct({
 	frequency: Frequency,
 	/** Every so many hours, days, weeks or months. */
 	interval: Schema.Number,
@@ -247,7 +247,7 @@ export const fromCron = (line: string, base: Recurrence): { readonly rule: Recur
 	return { problem: "Give a day of the month or days of the week, not both." }
 }
 
-export const RecurrenceEditorProps = Schema.Struct({
+export const RecurrenceEditorProps = /* @__PURE__ */ Schema.Struct({
 	/** What repeats: "Weekly report". */
 	label: Schema.String,
 	/** The rule; the app keeps it and hears each change. */
@@ -269,12 +269,12 @@ export const RecurrenceEditorProps = Schema.Struct({
 })
 export type RecurrenceEditorProps = typeof RecurrenceEditorProps.Type
 
-export const RecurrenceEditorEvents = UiSchema.TaggedEnum({
+export const RecurrenceEditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** The rule changed. */
 	RequestedChange: { value: Recurrence },
 })
 
-const RecurrenceEditorMessage = UiSchema.TaggedEnum({
+const RecurrenceEditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	PickedFrequency: { frequency: Schema.String },
 	ChangedInterval: { text: Schema.String },
 	ToggledWeekday: { day: Schema.Number },
@@ -429,7 +429,7 @@ const runText = (run: string, locale: string | undefined) =>
 		.format(Date.UTC(Number(run.slice(0, 4)), Number(run.slice(5, 7)) - 1, Number(run.slice(8, 10)), Number(run.slice(11, 13)), Number(run.slice(14, 16))))
 
 /** A repeating schedule as a form, a sentence, the next runs and a cron line. */
-export const RecurrenceEditor = Html.component({
+export const RecurrenceEditor = /* @__PURE__ */ Html.component({
 	name: "RecurrenceEditor",
 	props: RecurrenceEditorProps,
 	// the cron line mid-edit, null when the field shows the rule's own

@@ -15,7 +15,7 @@ import { localeSource } from "../../Locale.ts"
 // changes roles, removes people after an inline confirm, and invites by email or link. Inviting past
 // the seat count is the app's call (add a seat, or refuse with a reason); the page says what happens.
 
-export const TeamSettingsProps = Schema.Struct({
+export const TeamSettingsProps = /* @__PURE__ */ Schema.Struct({
 	/** 2 when the block is part of a page with its own `h1`, such as one Settings page holding several */
 	headingLevel: Schema.optional(Schema.Literals([1, 2])),
 	people: Schema.NullOr(Schema.Array(Member)),
@@ -35,7 +35,7 @@ export const TeamSettingsProps = Schema.Struct({
 })
 export type TeamSettingsProps = typeof TeamSettingsProps.Type
 
-export const TeamSettingsMessage = UiSchema.TaggedEnum({
+export const TeamSettingsMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedInviteMembers: { email: Schema.String, role: Schema.String },
 	RequestedRoleMembers: { person: Schema.String, role: Schema.String },
 	RequestedRemoveMembers: { person: Schema.String },
@@ -44,7 +44,7 @@ export const TeamSettingsMessage = UiSchema.TaggedEnum({
 	ClickedAddSeats: {},
 })
 
-export const TeamSettingsEvents = UiSchema.TaggedEnum({
+export const TeamSettingsEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedInvite: { email: Schema.String, role: Schema.String },
 	RequestedRole: { person: Schema.String, role: Schema.String },
 	RequestedRemove: { person: Schema.String },
@@ -55,7 +55,7 @@ export const TeamSettingsEvents = UiSchema.TaggedEnum({
 
 const styles = stylex.create({ seats: { display: "grid", gap: space.md, paddingBlock: space.xl } })
 
-export const TeamSettings = Html.component({
+export const TeamSettings = /* @__PURE__ */ Html.component({
 	name: "TeamSettings",
 	props: TeamSettingsProps,
 	model: Schema.Null,
