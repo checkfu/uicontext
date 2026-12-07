@@ -9,8 +9,8 @@ import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
 import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivider, Testimonial, TextButton, TextLink } from "./AuthFrame.ts"
-import { AuthProvider, emailProblem, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
-import { Icon, PathIcon, mailIcon } from "./Icons.ts"
+import { AuthProvider, providerIcons, emailProblem, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
+import { PathIcon, mailIcon } from "./Icons.ts"
 import { PasswordInput } from "./Password.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -185,7 +185,7 @@ export const SignIn = Html.component({
 							.key(provider.id)
 							.disabled(busy)
 							.on("click", SignInMessage.ClickedProvider({ provider: provider.id }))
-							.children(Icon(h, provider.icon, 18), isPending(outcome, `provider:${provider.id}`) ? "Opening…" : provider.label),
+							.children(PathIcon(h, providerIcons[provider.icon], 18), isPending(outcome, `provider:${provider.id}`) ? "Opening…" : provider.label),
 					),
 				),
 				providers.length > 0 && OrDivider(h, "or use your email"),

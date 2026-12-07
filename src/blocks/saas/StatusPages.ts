@@ -10,7 +10,7 @@ import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
-import { Icon, type IconName, PathIcon, refreshIcon, searchIcon } from "./Icons.ts"
+import { PathIcon, refreshIcon, searchIcon, type IconPaths, alertIcon, compassIcon, lockIcon, offlineIcon, wrenchIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // The pages people meet when the thing they wanted isn't there: not found, a server error,
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	form: { display: "grid", gap: space.lg, inlineSize: "100%", textAlign: "start" },
 })
 
-const Badge = <M>(h: Html.H<M>, icon: IconName) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(Icon(h, icon, 26))
+const Badge = <M>(h: Html.H<M>, icon: IconPaths) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(PathIcon(h, icon, 26))
 
 /** The frame every page here shares: the product's mark at the top, the page's words in the middle. */
 const Frame = <M>(h: Html.H<M>, brand: Brand | undefined, column: View.Children<M, never>) =>
@@ -123,7 +123,7 @@ export const StatusPage = Html.component({
 			switch (props.kind) {
 				case "not-found":
 					return [
-						Badge(h, "compass"),
+						Badge(h, compassIcon),
 						h.div.attrs(sx(styles.text)).children(
 							h.p.attrs(sx(styles.code)).children("404"),
 							h.h1.attrs(sx(styles.title)).children("Page not found"),
@@ -138,7 +138,7 @@ export const StatusPage = Html.component({
 					]
 				case "server-error":
 					return [
-						Badge(h, "alert"),
+						Badge(h, alertIcon),
 						h.div.attrs(sx(styles.text)).children(
 							h.p.attrs(sx(styles.code)).children("500"),
 							h.h1.attrs(sx(styles.title)).children("Something went wrong on our side"),
@@ -154,7 +154,7 @@ export const StatusPage = Html.component({
 					]
 				case "maintenance":
 					return [
-						Badge(h, "wrench"),
+						Badge(h, wrenchIcon),
 						h.div.attrs(sx(styles.text)).children(
 							h.h1.attrs(sx(styles.title)).children("Down for maintenance"),
 							h.p.attrs(sx(styles.lede)).children(
@@ -168,7 +168,7 @@ export const StatusPage = Html.component({
 					]
 				case "offline":
 					return [
-						Badge(h, "offline"),
+						Badge(h, offlineIcon),
 						h.div.attrs(sx(styles.text)).children(
 							h.h1.attrs(sx(styles.title)).children("You’re offline"),
 							h.p.attrs(sx(styles.lede)).children("Check your Wi-Fi or network. Changes you made are saved on this device and sync when you’re back."),
@@ -225,7 +225,7 @@ export const NoAccess = Html.component({
 		const sent = answer?._tag === "Accepted" || (props.requested != null && answer === null)
 		const strong = (text: string) => h.strong.attrs(sx(styles.strong)).children(text)
 		return Frame(h, props.brand, [
-			Badge(h, "lock"),
+			Badge(h, lockIcon),
 			h.div.attrs(sx(styles.text)).children(
 				h.h1.attrs(sx(styles.title)).children(sent ? "Request sent" : `You don’t have access to ${props.resource}`),
 				h.p.attrs(sx(styles.lede)).children(

@@ -6,7 +6,7 @@ import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon, isIconName, PathIcon, arrowRightIcon, checkIcon, plusIcon } from "../saas/Icons.ts"
+import { PathIcon, arrowRightIcon, checkIcon, plusIcon, type IconPaths } from "../saas/Icons.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The sections between the features and the footer:
@@ -379,7 +379,7 @@ export interface Integration {
 	readonly description: string
 	readonly href: string
 	/** an icon's name from the blocks' set: "branch", "chat" */
-	readonly icon: string
+	readonly icon: IconPaths
 	/** a word after the name: "Beta" */
 	readonly tag?: string
 }
@@ -396,7 +396,7 @@ export const Integrations = <M>(h: Html.H<M>, options: Header & { readonly items
 				options.items.map((item) =>
 					h.li.key(item.name).children(
 						h.a.attrs({ href: item.href, ...sx(styles.card) }).children(
-							h.span.attrs(sx(styles.cardIcon)).children(isIconName(item.icon) && Icon(h, item.icon, 20)),
+							h.span.attrs(sx(styles.cardIcon)).children(PathIcon(h, item.icon, 20)),
 							h.span.attrs(sx(styles.cardName)).children(
 								item.name,
 								item.tag !== undefined && h.span.attrs(sx(styles.tag)).children(item.tag),

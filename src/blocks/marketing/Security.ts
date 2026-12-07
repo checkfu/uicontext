@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon, type IconName, PathIcon, checkIcon } from "../saas/Icons.ts"
+import { PathIcon, checkIcon, type IconPaths } from "../saas/Icons.ts"
 import { type Action, Actions, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // A security page for the people who sign off on a purchase: what the product does to keep data
@@ -10,7 +10,7 @@ import { type Action, Actions, Section, SectionHeader, sectionStyles } from "./S
 // where; and how to report a vulnerability, with how fast you'll hear back.
 
 export interface Practice {
-	readonly icon: IconName
+	readonly icon: IconPaths
 	readonly title: string
 	readonly text: string
 }
@@ -107,7 +107,7 @@ export const Security = <M>(h: Html.H<M>, options: SecurityOptions) =>
 				h.ul.key("practices").attrs({ "aria-label": "How we protect your data", ...sx(styles.practices) }).children(
 					options.practices.map((practice) =>
 						h.li.key(practice.title).attrs(sx(styles.practice)).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.practiceIcon) }).children(Icon(h, practice.icon, 18)),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.practiceIcon) }).children(PathIcon(h, practice.icon, 18)),
 							h.h2.attrs(sx(sectionStyles.heading)).children(practice.title),
 							h.p.attrs(sx(sectionStyles.body)).children(practice.text),
 						),

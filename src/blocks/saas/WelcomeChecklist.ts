@@ -6,7 +6,7 @@ import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight, typography, family } from "../../tokens.stylex.ts"
-import { Icon, type IconName, PathIcon, checkIcon } from "./Icons.ts"
+import { PathIcon, checkIcon, type IconPaths, fileIcon, compassIcon, chatIcon, folderIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // The first screen of an empty workspace: a short checklist that gets it useful, with how far along
@@ -204,7 +204,7 @@ const styles = stylex.create({
 /** The step open by default: the first not done. */
 export const firstOpen = (steps: ReadonlyArray<ChecklistStep>) => steps.find((s) => !s.done)?.id ?? null
 
-const helpIcons: Record<HelpLink["icon"], IconName> = { file: "file", compass: "compass", chat: "chat", folder: "folder" }
+const helpIcons: Record<HelpLink["icon"], IconPaths> = { file: fileIcon, compass: compassIcon, chat: chatIcon, folder: folderIcon }
 
 export const WelcomeChecklist = Html.component({
 	name: "WelcomeChecklist",
@@ -300,7 +300,7 @@ export const WelcomeChecklist = Html.component({
 						h.h2.attrs({ id: "welcome-help-title", ...sx(styles.sideTitle) }).children("Need a hand?"),
 						props.help.map((link) =>
 							h.a.key(link.id).attrs({ href: link.href, ...sx(styles.help) }).children(
-								h.span.attrs(sx(styles.helpIcon)).children(Icon(h, helpIcons[link.icon], 18)),
+								h.span.attrs(sx(styles.helpIcon)).children(PathIcon(h, helpIcons[link.icon], 18)),
 								h.span.attrs(sx(styles.helpText)).children(
 									h.span.attrs(sx(styles.helpTitle)).children(link.title),
 									h.span.attrs(sx(styles.helpDescription)).children(link.description),

@@ -12,6 +12,7 @@ import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
 import { IssueWorkspacePreview } from "../IssueWorkspace.ts"
 import { Settle } from "../saas/sample.ts"
 import { demo, start, still, worstCase } from "./sample.ts"
+import { buildingIcon, globeIcon, listIcon, lockIcon, shieldIcon, usersIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 // The pages a company's site links to from its header and footer, for Tidewater: its status, one
 // customer's story, careers, security and the terms.
@@ -153,12 +154,12 @@ export const SecurityPreview = still("SecurityPreview", (h) =>
 		primary: { label: "Request the SOC 2 report", href: "#soc2" },
 		secondary: { label: "Read the security overview", href: "#overview" },
 		practices: [
-			{ icon: "globe", title: "Your region", text: "Data stays in the region you pick when you create the workspace: the United States or the European Union. Backups stay there too." },
-			{ icon: "lock", title: "Encrypted everywhere", text: "TLS 1.2 or later in transit, AES-256 at rest. Keys sit in a managed key service and rotate every year." },
-			{ icon: "building", title: "Single sign-on and SCIM", text: "SAML 2.0 with any identity provider on the Business plan. People you remove there lose access within a minute." },
-			{ icon: "list", title: "Audit log", text: "Every sign-in, permission change and export, kept for a year. Download it as CSV or stream it to your own tools." },
-			{ icon: "users", title: "Staff access by permission", text: "Our support team sees your workspace only when you grant it, for 72 hours at most, and the audit log shows what they opened." },
-			{ icon: "shield", title: "Audited yearly", text: "SOC 2 Type II, most recently in September 2026. An outside firm tests the app and the API for weaknesses every spring." },
+			{ icon: globeIcon, title: "Your region", text: "Data stays in the region you pick when you create the workspace: the United States or the European Union. Backups stay there too." },
+			{ icon: lockIcon, title: "Encrypted everywhere", text: "TLS 1.2 or later in transit, AES-256 at rest. Keys sit in a managed key service and rotate every year." },
+			{ icon: buildingIcon, title: "Single sign-on and SCIM", text: "SAML 2.0 with any identity provider on the Business plan. People you remove there lose access within a minute." },
+			{ icon: listIcon, title: "Audit log", text: "Every sign-in, permission change and export, kept for a year. Download it as CSV or stream it to your own tools." },
+			{ icon: usersIcon, title: "Staff access by permission", text: "Our support team sees your workspace only when you grant it, for 72 hours at most, and the audit log shows what they opened." },
+			{ icon: shieldIcon, title: "Audited yearly", text: "SOC 2 Type II, most recently in September 2026. An outside firm tests the app and the API for weaknesses every spring." },
 		],
 		subprocessors: [
 			{ name: "Stratus Hosting", purpose: "Servers, databases and backups", location: "Your region: Frankfurt or Virginia" },

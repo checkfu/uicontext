@@ -8,6 +8,7 @@ import { Comparison, CtaBanner, Faq, Integrations, Newsletter, Team } from "../.
 import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
 import { Settle } from "../saas/sample.ts"
 import { brand, customers, demo, faq, footerColumns, legal, start, stats, still, testimonials, worstCase } from "./sample.ts"
+import { branchIcon, calendarIcon, chatIcon, codeIcon, fileIcon, mailIcon, shieldIcon, webhookIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 export const TestimonialGridPreview = still("TestimonialGridPreview", (h) =>
 	Testimonials(h, {
@@ -109,14 +110,14 @@ export const IntegrationsPreview = still("IntegrationsPreview", (h) =>
 		title: "Works with what you already use",
 		lede: "Connect once, and issues, runs and messages flow both ways.",
 		items: [
-			{ name: "Git", icon: "branch", description: "Link branches and pull requests. Issues close when the change merges.", href: "#git" },
-			{ name: "Team chat", icon: "chat", description: "Post updates to a channel, and file issues from a message.", href: "#chat" },
-			{ name: "Email", icon: "mail", description: "Forward a customer’s email and it becomes an issue with the thread.", href: "#email" },
-			{ name: "Calendar", icon: "calendar", description: "Due dates and cycles on your calendar, kept in step.", href: "#calendar" },
-			{ name: "Webhooks", icon: "webhook", description: "Send any change to your own service, signed and retried.", href: "#webhooks" },
-			{ name: "REST API", icon: "code", description: "Read and write everything you see, with typed clients.", href: "#api" },
-			{ name: "Single sign-on", icon: "shield", description: "SAML and SCIM for your identity provider.", href: "#sso" },
-			{ name: "Spreadsheet import", icon: "file", description: "Bring a CSV, map its columns, and keep your history.", href: "#import", tag: "Beta" },
+			{ name: "Git", icon: branchIcon, description: "Link branches and pull requests. Issues close when the change merges.", href: "#git" },
+			{ name: "Team chat", icon: chatIcon, description: "Post updates to a channel, and file issues from a message.", href: "#chat" },
+			{ name: "Email", icon: mailIcon, description: "Forward a customer’s email and it becomes an issue with the thread.", href: "#email" },
+			{ name: "Calendar", icon: calendarIcon, description: "Due dates and cycles on your calendar, kept in step.", href: "#calendar" },
+			{ name: "Webhooks", icon: webhookIcon, description: "Send any change to your own service, signed and retried.", href: "#webhooks" },
+			{ name: "REST API", icon: codeIcon, description: "Read and write everything you see, with typed clients.", href: "#api" },
+			{ name: "Single sign-on", icon: shieldIcon, description: "SAML and SCIM for your identity provider.", href: "#sso" },
+			{ name: "Spreadsheet import", icon: fileIcon, description: "Bring a CSV, map its columns, and keep your history.", href: "#import", tag: "Beta" },
 		],
 		request: { label: "Ask for an integration", href: "#request" },
 	}))

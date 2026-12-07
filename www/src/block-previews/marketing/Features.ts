@@ -8,6 +8,7 @@ import { AutomationRunsPreview } from "../AutomationRuns.ts"
 import { DashboardPreview } from "../Dashboard.ts"
 import { IssueWorkspacePreview } from "../IssueWorkspace.ts"
 import { still } from "./sample.ts"
+import { boltIcon, chartIcon, listIcon, searchIcon, shieldIcon, sparkleIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 // The app's real screens, framed: the issue list, automation runs, the dashboard and the agent.
 const issues = <M>(h: Html.H<M>, size: "desktop" | "laptop" = "laptop") =>
@@ -20,12 +21,12 @@ const agent = <M>(h: Html.H<M>, size: "desktop" | "laptop" = "laptop") =>
 	ProductShot(h, { label: "The agent proposing a change for review", size, children: AgentWorkspacePreview(h, { key: "agent" }) })
 
 export const features: ReadonlyArray<Feature> = [
-	{ icon: "list", title: "One list for every issue", body: "Bugs, requests and tasks in one place, with the fields your team actually uses." },
-	{ icon: "bolt", title: "Automations you can read", body: "When a status changes, assign, notify or open a follow-up. Every run is logged step by step." },
-	{ icon: "chart", title: "Numbers without a spreadsheet", body: "Cycle time, open work by owner and revenue by plan, updated as work moves." },
-	{ icon: "sparkle", title: "An agent for the first pass", body: "It labels new issues, finds duplicates and suggests an owner. You approve or undo." },
-	{ icon: "search", title: "Search that keeps up", body: "Find any issue, comment or run by its words, in under a tenth of a second." },
-	{ icon: "shield", title: "Controls for bigger teams", body: "Single sign-on, roles per project and an audit log you can export." },
+	{ icon: listIcon, title: "One list for every issue", body: "Bugs, requests and tasks in one place, with the fields your team actually uses." },
+	{ icon: boltIcon, title: "Automations you can read", body: "When a status changes, assign, notify or open a follow-up. Every run is logged step by step." },
+	{ icon: chartIcon, title: "Numbers without a spreadsheet", body: "Cycle time, open work by owner and revenue by plan, updated as work moves." },
+	{ icon: sparkleIcon, title: "An agent for the first pass", body: "It labels new issues, finds duplicates and suggests an owner. You approve or undo." },
+	{ icon: searchIcon, title: "Search that keeps up", body: "Find any issue, comment or run by its words, in under a tenth of a second." },
+	{ icon: shieldIcon, title: "Controls for bigger teams", body: "Single sign-on, roles per project and an audit log you can export." },
 ]
 
 export const FeatureGridPreview = still("FeatureGridPreview", (h) =>
@@ -71,8 +72,8 @@ export const FeatureBentoPreview = still("FeatureBentoPreview", (h) =>
 		lede: "From the first report to the changelog entry, the work stays in one workspace.",
 		cells: [
 			{ title: "Issues", body: "One list with the fields your team uses, and the details beside it.", media: issues(h) },
-			{ icon: "bolt", title: "Automations", body: "Rules that assign, notify and follow up when work changes." },
-			{ icon: "sparkle", title: "An agent that asks first", body: "It proposes labels, owners and replies. Nothing changes until you approve." },
+			{ icon: boltIcon, title: "Automations", body: "Rules that assign, notify and follow up when work changes." },
+			{ icon: sparkleIcon, title: "An agent that asks first", body: "It proposes labels, owners and replies. Nothing changes until you approve." },
 			{ title: "Reports", body: "Revenue, customers and tickets by week, without exporting anything.", media: dashboard(h, "laptop") },
 			{ title: "Runs", body: "Every automation run, step by step, with a replay button.", media: runs(h) },
 		],
@@ -95,10 +96,10 @@ export const FeatureTabsPreview = Html.component({
 			value: tab,
 			onChange: (value) => Message.SelectedTab({ value }),
 			tabs: [
-				{ value: "issues", label: "Issues", icon: "list", title: "Triage without losing your place", body: "Filter the list, open an issue beside it, change its status, and move to the next one.", action: { label: "Read the issues guide", href: "#issues" }, media: issues(h) },
-				{ value: "automations", label: "Automations", icon: "bolt", title: "Runs you can read and replay", body: "Every step’s input and output, the error in plain words, and a replay from the failed step.", media: runs(h) },
-				{ value: "reports", label: "Reports", icon: "chart", title: "The week on one screen", body: "Revenue, customers and support load, scoped by quarter, half or year.", media: dashboard(h, "laptop") },
-				{ value: "agent", label: "Agent", icon: "sparkle", title: "Hand off the first pass", body: "Ask in plain words. The agent proposes the change and waits for your approval.", media: agent(h) },
+				{ value: "issues", label: "Issues", icon: listIcon, title: "Triage without losing your place", body: "Filter the list, open an issue beside it, change its status, and move to the next one.", action: { label: "Read the issues guide", href: "#issues" }, media: issues(h) },
+				{ value: "automations", label: "Automations", icon: boltIcon, title: "Runs you can read and replay", body: "Every step’s input and output, the error in plain words, and a replay from the failed step.", media: runs(h) },
+				{ value: "reports", label: "Reports", icon: chartIcon, title: "The week on one screen", body: "Revenue, customers and support load, scoped by quarter, half or year.", media: dashboard(h, "laptop") },
+				{ value: "agent", label: "Agent", icon: sparkleIcon, title: "Hand off the first pass", body: "Ask in plain words. The agent proposes the change and waits for your approval.", media: agent(h) },
 			],
 		}),
 })

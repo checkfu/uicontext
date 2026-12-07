@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, plusIcon, folderIcon, searchIcon, xIcon, refreshIcon, arrowRightIcon, inboxIcon, checkIcon, fileIcon, usersIcon, receiptIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // An empty state with a next step: what isn't here, why, and the one or two things to do about it.
@@ -36,6 +36,9 @@ export type EmptyStateProps = typeof EmptyStateProps.Type
 
 export const EmptyStateMessage = UiSchema.TaggedEnum({ ClickedAction: { id: Schema.String }, ClickedSuggestion: {} })
 export const EmptyStateEvents = UiSchema.TaggedEnum({ RequestedAction: { id: Schema.String }, RequestedSuggestion: { query: Schema.String } })
+
+// the icons the props can name, so the block ships these and not the whole set
+const icons = { plus: plusIcon, folder: folderIcon, search: searchIcon, x: xIcon, refresh: refreshIcon, arrowRight: arrowRightIcon, inbox: inboxIcon, check: checkIcon, file: fileIcon, users: usersIcon, receipt: receiptIcon } as const
 
 const styles = stylex.create({
 	root: {
@@ -89,7 +92,7 @@ export const EmptyState = Html.component({
 		return h.div.attrs({ role: props.kind === "first-run" ? undefined : "status", ...sx(styles.root, !done && styles.framed) }).children(
 			h.div.attrs({ "aria-hidden": "true", ...sx(styles.art) }).children(
 				props.kind === "first-run" && [h.span.attrs(sx(styles.sheet, styles.sheetBack)), h.span.attrs(sx(styles.sheet, styles.sheetMid))],
-				h.span.attrs(sx(styles.iconTile, done && styles.doneTile)).children(Icon(h, icon, 26)),
+				h.span.attrs(sx(styles.iconTile, done && styles.doneTile)).children(PathIcon(h, icons[icon], 26)),
 			),
 			h.div.attrs(sx(styles.text)).children(
 				h.h2.attrs(sx(styles.title)).children(props.title),
@@ -103,7 +106,7 @@ export const EmptyState = Html.component({
 			props.actions !== undefined && props.actions.length > 0 && h.div.attrs(sx(styles.actions)).children(
 				props.actions.map((action) => {
 					const style = buttonStyle({ tone: action.primary === true ? "primary" : "neutral" })
-					const content = [action.icon !== undefined && Icon(h, action.icon, 14), action.label]
+					const content = [action.icon !== undefined && PathIcon(h, icons[action.icon], 14), action.label]
 					return action.href !== undefined
 						? h.a.key(action.id).attrs({ href: action.href, ...sx(...style) }).children(content)
 						: Button(h, { tone: action.primary === true ? "primary" : "neutral" }).key(action.id).on("click", EmptyStateMessage.ClickedAction({ id: action.id })).children(content)

@@ -4,7 +4,7 @@ import { Tabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon, isIconName, PathIcon, checkIcon } from "../saas/Icons.ts"
+import { PathIcon, checkIcon, type IconPaths } from "../saas/Icons.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // What the product does, four ways:
@@ -20,8 +20,8 @@ import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from ".
 export interface Feature {
 	readonly title: string
 	readonly body: string
-	/** an icon's name from the blocks' set: "bolt", "chart" */
-	readonly icon?: string
+	/** an icon from the blocks' set: `boltIcon`, `chartIcon` */
+	readonly icon?: IconPaths
 	readonly action?: Action
 }
 
@@ -183,8 +183,6 @@ const styles = stylex.create({
 	panelCopy: { display: "grid", gap: space.lg, justifyItems: "start" },
 })
 
-const iconOf = (name: string | undefined) => (name !== undefined && isIconName(name) ? name : undefined)
-
 const header = <M>(h: Html.H<M>, id: string, options: Header, center = true) =>
 	SectionHeader(h, {
 		id,
@@ -194,9 +192,8 @@ const header = <M>(h: Html.H<M>, id: string, options: Header, center = true) =>
 		...(options.lede === undefined ? {} : { lede: options.lede }),
 	})
 
-const FeatureIcon = <M>(h: Html.H<M>, name: string | undefined) => {
-	const icon = iconOf(name)
-	return icon === undefined ? null : h.span.attrs(sx(styles.icon)).children(Icon(h, icon, 18))
+const FeatureIcon = <M>(h: Html.H<M>, icon: IconPaths | undefined) => {
+	return icon === undefined ? null : h.span.attrs(sx(styles.icon)).children(PathIcon(h, icon, 18))
 }
 
 /** Short claims with an icon each: one column on a phone, two, then three. */
@@ -304,9 +301,9 @@ export const FeatureTabs = <M>(
 					tabs.root(h.div.attrs(sx(styles.tabsRoot))).children(
 						tabs.list(h.div.attrs({ "aria-label": options.title, ...sx(styles.tabList) })).children(
 							options.tabs.map((tab) => {
-								const icon = iconOf(tab.icon)
+								const icon = tab.icon
 								return tabs.tab({ element: h.button.attrs(sx(styles.tab)), value: tab.value }).children(
-									icon !== undefined && h.span.attrs(sx(styles.tabIcon)).children(Icon(h, icon, 16)),
+									icon !== undefined && h.span.attrs(sx(styles.tabIcon)).children(PathIcon(h, icon, 16)),
 									tab.label,
 								)
 							}),

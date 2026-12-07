@@ -1,6 +1,7 @@
 import { Command, Component } from "effect/ui"
 import { Effect, Schema } from "effect"
 import type { Outcome } from "../../domain/Outcome.ts"
+import { buildingIcon, globeIcon, keyIcon, passkeyIcon } from "./Icons.ts"
 
 // The checks the app screens' forms share. Each returns the sentence to show under the field, or
 // undefined when the value is fine. They run as the person types once a submit was tried, so a
@@ -45,6 +46,8 @@ export const AuthProvider = Schema.Struct({
 	icon: Schema.Literals(["passkey", "building", "key", "globe"]),
 })
 export type AuthProvider = typeof AuthProvider.Type
+/** Each provider's icon, so a sign-in screen ships these four and not the whole set. */
+export const providerIcons = { passkey: passkeyIcon, building: buildingIcon, key: keyIcon, globe: globeIcon } as const
 
 /** Waits one second: the beat of a resend countdown. Map it to the screen's `Ticked`. */
 export const WaitOneSecond = Command.make("saas/WaitOneSecond", { args: { left: Schema.Number }, mode: "switch" }, ({ left }) =>

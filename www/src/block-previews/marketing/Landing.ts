@@ -11,6 +11,7 @@ import { IssueWorkspacePreview } from "../IssueWorkspace.ts"
 import { plans } from "../saas/Billing.ts"
 import { features } from "./Features.ts"
 import { brand, customers, demo, faq, footerColumns, legal, signIn, start, stats, testimonials } from "./sample.ts"
+import { boltIcon, chartIcon, listIcon, sparkleIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 // Tidewater's whole landing page, from the sections, with its real screens.
 
@@ -60,10 +61,10 @@ export const LandingPagePreview = Html.component({
 				value: model.tab,
 				onChange: (value) => Message.SelectedTab({ value }),
 				tabs: [
-					{ value: "issues", label: "Issues", icon: "list", title: "Triage without losing your place", body: "Filter the list, open an issue beside it, change its status, and move to the next one.", media: ProductShot(h, { label: "The issue list beside an open issue’s details", size: "laptop", children: IssueWorkspacePreview(h, { key: "tour-issues" }) }) },
-					{ value: "automations", label: "Automations", icon: "bolt", title: "Runs you can read and replay", body: "Every step’s input and output, the error in plain words, and a replay from the failed step.", media: ProductShot(h, { label: "Automation runs, with a failed run’s steps open", size: "laptop", children: AutomationRunsPreview(h, { key: "tour-runs" }) }) },
-					{ value: "reports", label: "Reports", icon: "chart", title: "The week on one screen", body: "Revenue, customers and support load, scoped by quarter, half or year.", media: ProductShot(h, { label: "The dashboard", size: "laptop", children: DashboardPreview(h, { key: "tour-dashboard" }) }) },
-					{ value: "agent", label: "Agent", icon: "sparkle", title: "Hand off the first pass", body: "Ask in plain words. The agent proposes the change and waits for your approval.", media: ProductShot(h, { label: "The agent proposing a change for review", size: "laptop", children: AgentWorkspacePreview(h, { key: "tour-agent" }) }) },
+					{ value: "issues", label: "Issues", icon: listIcon, title: "Triage without losing your place", body: "Filter the list, open an issue beside it, change its status, and move to the next one.", media: ProductShot(h, { label: "The issue list beside an open issue’s details", size: "laptop", children: IssueWorkspacePreview(h, { key: "tour-issues" }) }) },
+					{ value: "automations", label: "Automations", icon: boltIcon, title: "Runs you can read and replay", body: "Every step’s input and output, the error in plain words, and a replay from the failed step.", media: ProductShot(h, { label: "Automation runs, with a failed run’s steps open", size: "laptop", children: AutomationRunsPreview(h, { key: "tour-runs" }) }) },
+					{ value: "reports", label: "Reports", icon: chartIcon, title: "The week on one screen", body: "Revenue, customers and support load, scoped by quarter, half or year.", media: ProductShot(h, { label: "The dashboard", size: "laptop", children: DashboardPreview(h, { key: "tour-dashboard" }) }) },
+					{ value: "agent", label: "Agent", icon: sparkleIcon, title: "Hand off the first pass", body: "Ask in plain words. The agent proposes the change and waits for your approval.", media: ProductShot(h, { label: "The agent proposing a change for review", size: "laptop", children: AgentWorkspacePreview(h, { key: "tour-agent" }) }) },
 				],
 			},
 			features: { title: "Less time on status, more on the work", lede: "One place for the tracker, the scripts and the weekly spreadsheet.", features },
