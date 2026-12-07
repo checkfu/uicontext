@@ -606,7 +606,7 @@ export const Landing = Html.component({
 						),
 					),
 					h.div.attrs({ "data-fit": "stage", ...sx(stage.window, onNative && stage.nativeWindow) }).onMount(LeaveOnEscape({})).children(
-						h.div.attrs({ hidden: onNative ? "" : undefined, ...sx(stage.scale) }).children(
+						h.div.attrs({ hidden: onNative, ...sx(stage.scale) }).children(
 							h.children.heroes(heroId(app.slug)),
 						),
 						onNative && PhoneStage(h, app.slug, "ltr", `/phone/templates/${app.slug}.html`),
