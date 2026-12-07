@@ -9,7 +9,7 @@ import { color, corner, density, font, motion, space, stroke, weight } from "./t
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { lineItemsLabels } from "./locale/en/lineItems.ts"
-import { EnterNew } from "./Motion.ts"
+import { EnterNew } from "./EnterNew.ts"
 
 const { t } = labels(lineItemsLabels)
 

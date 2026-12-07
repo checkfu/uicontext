@@ -8,7 +8,7 @@ import type { ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { round } from "./Scale.ts"
 import { localeOf } from "../Locale.ts"
-import { EnterNew } from "../Motion.ts"
+import { EnterNew } from "../EnterNew.ts"
 
 // K-GAUGE: one reading on a half dial between a floor and a ceiling, with the stretches that mean
 // something marked on the track: a latency budget, an SLO's error rate, a CSAT score, a CPU's load.

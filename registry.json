@@ -8630,6 +8630,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -10668,6 +10673,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -11614,6 +11624,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/FieldMessage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldMessage.ts"
@@ -11826,6 +11841,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -12238,6 +12258,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -12810,6 +12835,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -12909,6 +12939,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -13243,6 +13278,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/HoverCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/HoverCard.ts"
@@ -13321,6 +13361,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -13427,6 +13472,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -13777,6 +13827,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -14151,6 +14206,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -14642,6 +14702,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -15108,6 +15173,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -15594,6 +15664,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -16427,6 +16502,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/LineItems.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/LineItems.ts"
@@ -16435,11 +16515,6 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -16475,11 +16550,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -16712,6 +16782,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -16896,6 +16971,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -17637,6 +17717,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -17755,6 +17840,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Locale.ts",
@@ -19259,14 +19349,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/SwipeList.core.ts",
@@ -19322,11 +19412,6 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -19456,14 +19541,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19509,11 +19594,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -19546,14 +19626,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19599,11 +19679,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -19636,14 +19711,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19689,11 +19764,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -19807,14 +19877,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19862,11 +19932,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -19897,14 +19962,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19957,11 +20022,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -19992,14 +20052,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -20040,11 +20100,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -20232,14 +20287,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -20285,11 +20340,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -20888,14 +20938,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -20943,11 +20993,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -20978,14 +21023,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -21026,11 +21071,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -23019,6 +23059,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -23948,6 +23993,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
@@ -24062,6 +24112,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -24889,6 +24944,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -24984,6 +25044,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -25336,6 +25401,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -27947,6 +28017,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/InlineAi.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/InlineAi.ts"
@@ -28929,6 +29004,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -28937,11 +29017,6 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -29016,6 +29091,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/EvalCompare.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EvalCompare.ts"
@@ -29024,11 +29104,6 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -29098,14 +29173,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/RetrievalResults.ts",
@@ -29180,14 +29255,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/RunSummary.ts",
@@ -29233,11 +29308,6 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/tints.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -34431,6 +34501,11 @@
           "path": "src/EmptyNote.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EmptyNote.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/EnvEditor.ts",
@@ -47009,6 +47084,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -48394,6 +48474,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -53112,14 +53197,14 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/EnterNew.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Spoken.ts",
@@ -53959,9 +54044,9 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
-          "path": "src/Motion.ts",
+          "path": "src/EnterNew.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
+          "target": "~/src/ui/uicontext/components/EnterNew.ts"
         },
         {
           "path": "src/Spoken.ts",

@@ -11,7 +11,7 @@ import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, Legend, Me
 import { linear, niceTicks, round } from "./Scale.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { scatterLabels } from "../locale/en/scatter.ts"
-import { EnterNew } from "../Motion.ts"
+import { EnterNew } from "../EnterNew.ts"
 
 const { t } = labels(scatterLabels)
 

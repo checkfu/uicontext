@@ -15,7 +15,7 @@ import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
 import { localeOf } from "../../../Locale.ts"
-import { EnterNew } from "../../../Motion.ts"
+import { EnterNew } from "../../../EnterNew.ts"
 
 // A conversation with one bot or several, drawn like messaging a coworker: your messages in ink on
 // the end side, each bot's in a wash of its own color on the start side, under its face and name

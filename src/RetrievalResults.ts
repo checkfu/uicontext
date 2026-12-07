@@ -8,7 +8,7 @@ import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { retrievalResultsLabels } from "./locale/en/retrievalResults.ts"
-import { EnterNew } from "./Motion.ts"
+import { EnterNew } from "./EnterNew.ts"
 
 const { t, tParts } = labels(retrievalResultsLabels)
 

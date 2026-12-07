@@ -9,7 +9,7 @@ import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
 import { round } from "./Scale.ts"
 import { localeOf } from "../Locale.ts"
-import { EnterNew } from "../Motion.ts"
+import { EnterNew } from "../EnterNew.ts"
 
 // Progress Ring: progress toward a goal as a ring. `ProgressRing` is one, with its share in the middle;
 // `RadialChart` nests several, each named beside the rings with its value, so nothing hides behind a

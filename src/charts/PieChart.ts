@@ -11,7 +11,7 @@ import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry,
 import { arc, pieSlices } from "./Shapes.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { pieChartLabels } from "../locale/en/pieChart.ts"
-import { EnterNew } from "../Motion.ts"
+import { EnterNew } from "../EnterNew.ts"
 
 const { t } = labels(pieChartLabels)
 

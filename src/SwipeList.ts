@@ -8,7 +8,7 @@ import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { swipeListLabels } from "./locale/en/swipeList.ts"
-import { EnterNew } from "./Motion.ts"
+import { EnterNew } from "./EnterNew.ts"
 
 const { t } = labels(swipeListLabels)
 

@@ -5,7 +5,7 @@ import { color, corner, font, motion, space, stroke, density } from "./tokens.st
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { runSummaryLabels } from "./locale/en/runSummary.ts"
-import { EnterNew } from "./Motion.ts"
+import { EnterNew } from "./EnterNew.ts"
 
 const { t } = labels(runSummaryLabels)
 

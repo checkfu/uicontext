@@ -29,7 +29,7 @@ import {
 } from "./Frame.ts"
 import { labels, localeSource, withLocale } from "../Locale.ts"
 import { chartLabels } from "../locale/en/chart.ts"
-import { EnterNew } from "../Motion.ts"
+import { EnterNew } from "../EnterNew.ts"
 
 const { t } = labels(chartLabels)
 

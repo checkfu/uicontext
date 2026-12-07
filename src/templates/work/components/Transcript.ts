@@ -14,7 +14,7 @@ import { FrameIcon } from "../../../AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
 import { scheduledHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
-import { EnterNew } from "../../../Motion.ts"
+import { EnterNew } from "../../../EnterNew.ts"
 
 // One task's conversation: your request, the job said back, each stretch of work folded into
 // "Worked for 2m 30s", the file it made, its "Done —" reply, and anything waiting on you: an app it

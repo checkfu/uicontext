@@ -8,7 +8,7 @@ import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { evalCompareLabels } from "./locale/en/evalCompare.ts"
-import { EnterNew } from "./Motion.ts"
+import { EnterNew } from "./EnterNew.ts"
 
 const { t } = labels(evalCompareLabels)
 

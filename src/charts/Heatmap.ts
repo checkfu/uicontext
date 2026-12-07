@@ -10,7 +10,7 @@ import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { heatmapLabels } from "../locale/en/heatmap.ts"
-import { EnterNew } from "../Motion.ts"
+import { EnterNew } from "../EnterNew.ts"
 
 const { t } = labels(heatmapLabels)
 

@@ -11,7 +11,7 @@ import { choice, color, corner, density, font, motion, space, stroke, weight, fa
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { traceViewLabels } from "./locale/en/traceView.ts"
-import { EnterNew } from "./Motion.ts"
+import { EnterNew } from "./EnterNew.ts"
 
 const { t, tParts } = labels(traceViewLabels)
 
