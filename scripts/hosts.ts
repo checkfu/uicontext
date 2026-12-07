@@ -29,7 +29,14 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"command-menu": {
 		title: "Command Menu",
 		core: "src/CommandMenu.core.ts",
-		views: { tui: ["src/tui/CommandMenu.ts"] },
+		views: { tui: ["src/tui/CommandMenu.ts"], native: ["src/native/CommandMenu.ts"] },
+		props: "CommandMenuProps",
+		skips: {
+			native: {
+				shortcut: "a phone has no hardware keyboard for Mod+K",
+				agentId: "agents reach the browser's menu; a phone has no agent transport yet",
+			},
+		},
 	},
 	inbox: {
 		title: "Inbox",

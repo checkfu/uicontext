@@ -2,10 +2,11 @@ import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Glyph } from "./domain/Glyph.ts"
 import { localeSource } from "./locale/key.ts"
+import { themeSource } from "./theme/key.ts"
 
 // The command menu's core: what it lists, how a query finds commands, and what each key or pick
-// does. It runs on any host. The browser draws it in a modal dialog (./CommandMenu.ts) and the
-// terminal in a box (../tui/CommandMenu.ts); each host maps its own keys onto these messages and
+// does. It runs on any host. The browser draws it in a modal dialog (./CommandMenu.ts), the terminal
+// in a box (../tui/CommandMenu.ts) and a phone in a sheet (../native/CommandMenu.ts); each host maps its own keys onto these messages and
 // adds what only it can do, such as moving focus or scrolling a row into view.
 
 export const CommandItem = Schema.Struct({
@@ -366,12 +367,13 @@ const CommandMenuDefinition = Component.define({
 	model: CommandMenuModel,
 	message: CommandMenuMessage,
 	events: CommandMenuEvents,
-	reads: { locale: localeSource },
+	// the browser's styles come from the cascade; native reads the theme its provider shares
+	reads: { locale: localeSource, theme: themeSource },
 })
 
 /**
  * The command menu with no view. Hosts finish it with their own (`Html.component(CommandMenuLogic)`,
- * `OpenTui.component(CommandMenuLogic)`), and a `Story` tests every rule here with no host at all.
+ * `OpenTui.component(CommandMenuLogic)`, `Native.component(CommandMenuLogic)`), and a `Story` tests every rule here with no host at all.
  * Keys arrive by name ("ArrowDown", "Enter", "Backspace"), whatever the host calls them.
  */
 export const CommandMenuLogic = CommandMenuDefinition.logic({

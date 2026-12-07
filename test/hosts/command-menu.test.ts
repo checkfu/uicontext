@@ -1,9 +1,11 @@
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, Story, TestHost } from "effect/ui/testing"
+import { Locator, Play, Story, TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { type CommandItem, CommandMenuEvents, CommandMenuLogic, CommandMenuMessage } from "../../src/CommandMenu.core.ts"
+import { CommandMenu as NativeCommandMenu } from "../../src/native/CommandMenu.ts"
 import { CommandMenu } from "../../src/tui/CommandMenu.ts"
+import { role } from "./native.ts"
 
 const commands: ReadonlyArray<CommandItem> = [
 	{ id: "new", label: "New issue", group: "Issue", shortcut: ["C"] },
@@ -65,6 +67,49 @@ describe("command menu in the terminal", () => {
 				yield* play.pressKey("k", { ctrl: true })
 				yield* play.click("New issue")
 				expect(play.root.text()).not.toContain("New issue")
+			}),
+		))
+})
+
+describe("command menu on native", () => {
+	const press = { x: 0, y: 0 }
+
+	it("opens from its button, finds a command, opens a page, goes back, and runs one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(NativeCommandMenu, { commands, trigger: "Search", context: "ENG-12" })
+				yield* play.expect(Locator.text("New issue")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Search" }), "press", press)
+				yield* play.expect(Locator.text("ENG-12")).toExist()
+				yield* play.expect(role("button", { name: "Archive. Only admins" })).toExist()
+				yield* play.fire(Locator.testId("command-status"), "press", press)
+				yield* play.expect(Locator.text("Todo")).toExist()
+				yield* play.expect(Locator.text("New issue")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Back" }), "press", press)
+				yield* play.expect(Locator.text("New issue")).toExist()
+				yield* play.fire(role("button", { name: "Go to inbox" }), "press", press)
+				expect(play.root.model()?.open).toBe(false)
+				expect(play.root.emitted).toContainEqual(CommandMenuEvents.RequestedCommand({ id: "go-inbox" }))
+			}),
+		))
+
+	it("filters as you type, runs the first match on Return, and says when nothing matches", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(NativeCommandMenu, { commands })
+				play.root.send(CommandMenuMessage.PressedOpenShortcut())
+				yield* play.expect(Locator.text("New issue")).toExist()
+				yield* play.fire(Locator.testId("command-query"), "input", { value: "status" })
+				yield* play.expect(Locator.text("Go to inbox")).toBeAbsent()
+				// Return runs the highlighted match: Change status opens its page
+				yield* play.fire(Locator.testId("command-query"), "submit", { value: "status" })
+				yield* play.expect(Locator.text("Todo")).toExist()
+				expect(play.root.model()?.page).toEqual(["status"])
+				yield* play.fire(Locator.testId("command-query"), "input", { value: "zzz" })
+				yield* play.expect(Locator.text("Nothing matches “zzz”. Try fewer letters.")).toExist()
+				yield* play.fire(role("button", { name: "Close" }), "press", press)
+				yield* play.expect(Locator.text("Todo")).toBeAbsent()
+				expect(play.root.model()?.page).toEqual([])
 			}),
 		))
 })
