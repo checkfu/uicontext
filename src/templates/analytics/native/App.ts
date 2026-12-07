@@ -1,12 +1,12 @@
-import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import { Command, Component, Router, RouterStack, UiSchema, type View } from "effect/ui"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { addDays, DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, sidebarShows } from "../../../native/Layout.ts"
 import { SegmentedControl } from "../../../native/SegmentedControl.ts"
 import { ThemeProvider, themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -51,13 +51,10 @@ const AnalyticsModel = Schema.Struct({
 const ReportsMessage = UiSchema.TaggedEnum({
 	...narrowing,
 	Ticked: { now: Schema.String },
-	Resized: { width: Schema.Number },
 })
 
 const ReportsModel = Schema.Struct({
 	now: Schema.String,
-	/** the window's width in points; 0 off a device */
-	width: Schema.Number,
 	/** the last this many days, today included */
 	days: Schema.Number,
 	/** one day picked on a chart, in place of the period */
@@ -101,15 +98,15 @@ const styles = themed((t) => ({
 } as const))
 
 /** What the reports read, from the owner's model. */
-const reportOf = (model: typeof ReportsModel.Type): ReportValue => ({
+const reportOf = (model: typeof ReportsModel.Type, width: number): ReportValue => ({
 	days: model.days,
 	day: model.day,
 	range: periodOf(model.days, model.day, model.now),
 	compare: model.day === null,
 	segment: model.segment,
 	now: model.now,
-	// a phone is never narrower than this, off a device too
-	width: Math.max(320, model.width || 390),
+	// a phone is never narrower than this
+	width: Math.max(320, width),
 })
 
 const screen = (s: Native.H<never>, route: AnalyticsRoute) =>
@@ -126,21 +123,20 @@ const screen = (s: Native.H<never>, route: AnalyticsRoute) =>
 		NotFound: () => OverviewScreen(s, { key: "overview", props: {} }),
 	})
 
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
-// Keeps the period, the segment, the time and the window's width for every screen below it.
+// Keeps the period, the segment, the time and the page's width for every screen below it.
 const ReportsOwner = Native.component({
 	name: "AnalyticsReports",
-	props: Schema.Struct({}),
+	/** the page's width in points: the window's, less a sidebar beside it */
+	props: Schema.Struct({ width: Schema.Number }),
 	model: ReportsModel,
 	message: ReportsMessage,
-	shares: { key: ReportKey, value: ({ model }) => reportOf(model), schema: ReportValue, receives: ["PickedPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"] },
+	shares: { key: ReportKey, value: ({ props, model }) => reportOf(model, props.width), schema: ReportValue, receives: ["PickedPeriod", "DrilledToDay", "DrilledToValue", "RemovedFilter"] },
 }).make({
-	init: () => ({ now: sampleNow, width: 0, days: 30, day: null, segment: [] }),
+	init: () => ({ now: sampleNow, days: 30, day: null, segment: [] }),
 	update: {
 		Ticked: ($, { now }) => $.evolve({ now }),
-		Resized: ($, { width }) => $.evolve({ width }),
 		PickedPeriod: ($, { days }) => $.evolve({ days: Number(days), day: null }),
 		DrilledToDay: ($, { date }) => $.evolve({ day: date }),
 		DrilledToValue: ($, { dimension, value }) => $.evolve({ segment: (s) => [...s.filter((f) => f.dimension !== dimension), { dimension, values: [value] }] }),
@@ -148,9 +144,8 @@ const ReportsOwner = Native.component({
 	},
 	subscriptions: () => [
 		clock((now) => ReportsMessage.Ticked({ now })),
-		Dimensions.onChange(({ window }) => ReportsMessage.Resized({ width: window.width })),
 	],
-	parts: (_p, model) => reportOf(model),
+	parts: (p, model) => reportOf(model, p.props.width),
 })
 
 const AnalyticsShell = Native.component({
@@ -158,7 +153,7 @@ const AnalyticsShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(AnalyticsRoute) }),
 	model: AnalyticsModel,
 	message: AnalyticsMessage,
-	reads: { theme: themeSource, locale: localeSource, report: reportSource },
+	reads: { theme: themeSource, locale: localeSource, report: reportSource, layout: layoutSource },
 }).make({
 	init: ($) => ({ stack: $.props.stack, drawer: false }),
 	update: {
@@ -234,7 +229,18 @@ const AnalyticsNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => ReportsOwner(h, { props: {}, view: () => AnalyticsShell(h, { props: { stack: h.props.stack } }) }) }),
+	view: (h) =>
+		ThemeProvider(h, {
+			view: (t) =>
+				LayoutProvider(h, {
+					// charts fit the page: on a tablet the sidebar takes its share
+					view: (layout) =>
+						ReportsOwner(h, {
+							props: { width: layout.width - (sidebarShows(layout) ? t.density.sidebar : 0) },
+							view: () => AnalyticsShell(h, { props: { stack: h.props.stack } }),
+						}),
+				}),
+		}),
 })
 
 const services = Layer.mergeAll(GetOverview.layer, GetFunnels.layer, ListUsers.layer, GetUser.layer, ListEvents.layer, GetEvent.layer, GetWorkspace.layer)

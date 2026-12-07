@@ -1,6 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import type { ChartFormat } from "../../../charts/Data.ts"
 import { formatShort } from "../../../charts/Format.ts"
 import { Sparkline } from "../../../native/Sparkline.ts"
@@ -106,7 +105,7 @@ export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
 }
 
 /** A card with a heading. */
-export const Card = <M>(h: Native.H<M>, title: string | null, children: ReadonlyArray<View.Input<M, unknown>>, key?: string) => {
+export const Card = <M>(h: Native.H<M>, title: string | null, children: ReadonlyArray<Native.NoTextInput<M, unknown>>, key?: string) => {
 	const s = styles(themeOf(h))
 	const card = h.view.style(s.card).children(
 		title === null ? null : h.text.style(s.title).prop("role", "heading").children(title),

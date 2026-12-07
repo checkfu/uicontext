@@ -6,6 +6,10 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, it } from "vitest"
 import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
+import { themeFor } from "../../src/native/Theme.ts"
+import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
+import { chartWidth } from "../../src/templates/analytics/native/parts.ts"
+import { AnalyticsRoute } from "../../src/templates/analytics/routes.ts"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
@@ -249,4 +253,21 @@ describe("scheduling at each size", () => {
 				yield* play.expect(role("heading", { name: "Book a time" })).toExist()
 				yield* play.expect(Locator.testId("type-intro")).toExist()
 			})))
+})
+
+describe("analytics at each size", () => {
+	const theme = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
+	const chartAt = (width: number) =>
+		Locator.make(`chart ${width} wide`, (root) => Locator.elements(root).filter((node) => node.props?.["width"] === width || styleOf(node)["width"] === width)).pipe(
+			Locator.inside(Locator.testId("overview-chart")),
+		)
+
+	it("on a phone the chart fills the screen; on a tablet the page beside the sidebar", async () => {
+		await at("phone", AnalyticsNative, AnalyticsRoute, (play) => play.expect(chartAt(chartWidth(theme, sizes.phone.width))).toExist())
+		await at("tablet", AnalyticsNative, AnalyticsRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(chartAt(chartWidth(theme, sizes.tablet.width - theme.density.sidebar))).toExist()
+			}))
+	})
 })
