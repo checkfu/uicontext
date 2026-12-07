@@ -389,7 +389,7 @@ const sample = await Effect.gen(function* () {
 	const today = localDate(sampleNow)
 	const overview = yield* dashboard.overview({ start: addDays(today, -29), end: today })
 	const customers = yield* dashboard.customers
-	return { largest: [...customers].sort((a, b) => b.mrr - a.mrr)[0]!, day: overview.days[10]! }
+	return { largest: [...customers].sort((a, b) => b.mrr - a.mrr)[0]!, day: overview.days[10]!, customers }
 }).pipe(Effect.provide(Dashboard.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("saas dashboard on a phone", () => {
@@ -422,6 +422,19 @@ describe("saas dashboard on a phone", () => {
 				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
 				expect(Locator.all(play.root.container, Locator.text("Couldn't load this."))).toHaveLength(2)
 			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: DashboardRoute },
+		))
+
+	it("draws only the accounts in view", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DashboardNative, RouterStack.props(DashboardRoute))
+				yield* play.fire(role("tab", { name: /^Accounts/u }), "press", press)
+				const rows = Locator.make("account rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("customer-row-")))
+				const drawn = Locator.all(play.root.container, rows).length
+				expect(drawn).toBeGreaterThan(0)
+				expect(drawn).toBeLessThan(sample.customers.length)
+			}),
 			{ routes: DashboardRoute },
 		))
 

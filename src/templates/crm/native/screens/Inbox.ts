@@ -127,7 +127,8 @@ export const InboxScreen = Native.component({
 					? { title: "No emails logged yet", hint: "Emails you log on a deal or a person show here." }
 					: { title: "No emails match", hint: "Try another word, or show all emails." })
 				: VirtualList(h, {
-					key: `${model.folder}:${needle}`,
+					// a folder is its own list; a search narrows this one and keeps the rows still shown
+					key: model.folder,
 					props: { keys: shown.map((e) => e.id), itemSize: ROW, initialCount: 12 },
 					view: (list) =>
 						list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(

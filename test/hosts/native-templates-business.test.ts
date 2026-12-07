@@ -260,6 +260,23 @@ describe("crm on native", () => {
 			}),
 			{ routes: CrmRoute },
 		))
+
+	it("narrows the inbox as you type, keeping the rows still shown", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Inbox/u }), "press", press)
+				const host = (yield* TestHost.TestHost).host
+				host.clearOperations()
+				yield* play.fire(Locator.testId("inbox-search"), "input", { value: book.email.subject.slice(0, 1) })
+				yield* TestHost.settle
+				// no row is drawn again from scratch
+				expect(host.operations().filter((o) => o.startsWith("create"))).toEqual([])
+				yield* play.expect(Locator.testId(`email-row-${book.email.id}`)).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
 })
 
 /** The first company and contact, and an owner the company doesn't have, as the sample base starts. */

@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -98,7 +99,12 @@ export const Customers = Native.component({
 				ready: (customers) => {
 					const shown = shownCustomers(customers, model.query, model.filter)
 					if (shown.length === 0) return EmptyState(h, { title: "No accounts match", hint: "Try another name, or show every account." })
-					return h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).children(...shown.map(row))
+					// an account list grows past a screen's worth: only the rows in view are drawn
+					return VirtualList(h, {
+						key: model.filter,
+						props: { keys: shown.map((c) => c.id), itemSize: 52, initialCount: 16 },
+						view: (v) => v.list(h.scroll.style({ flex: 1 }).contentContainerStyle(s.content).prop("accessibilityLabel", "Accounts")).children(v.items.map((index) => v.item({ element: row(shown[index]!), index }))),
+					})
 				},
 			})
 		return h.view.style(s.screen).children(
