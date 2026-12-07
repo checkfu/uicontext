@@ -147,15 +147,15 @@ export interface ProductCardColor {
 	readonly value: string
 }
 
-export interface ProductCardOptions<M, C extends View.Children<M>> {
+export interface ProductCardOptions<M> {
 	/** the product's name; it names the card and links to the product */
 	readonly title: string
 	/** the product's page */
 	readonly href: string
 	/** the picture, filling a 4:5 box: an `img` with an empty alt, since the title names it */
-	readonly image: C
+	readonly image: View.Content<M>
 	/** a second view that fades in on hover */
-	readonly hoverImage?: C
+	readonly hoverImage?: View.Content<M>
 	/** a square picture instead of a 4:5 one */
 	readonly square?: boolean
 	/** the price, in the currency's whole units: 48 or 47.5 */
@@ -190,7 +190,7 @@ const plus = <M>(h: Html.H<M>) =>
 		.children(h.path.attrs({ d: "M12 5v14M5 12h14" }))
 
 /** A product in a grid: picture, marks, title, price, colors, rating, and Quick view and Add. */
-export const ProductCard = <M, C extends View.Children<M>>(h: Html.H<M>, options: ProductCardOptions<M, C>) => {
+export const ProductCard = <M>(h: Html.H<M>, options: ProductCardOptions<M>) => {
 	const locale = localeOf(h, options.locale)
 	const currency = currencyOf(h, options.currency) ?? "USD"
 	const money = (n: number) => formatMoney(n, currency, Number.isInteger(n) ? { maximumFractionDigits: 0 } : {}, locale)
