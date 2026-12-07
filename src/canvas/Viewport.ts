@@ -1385,6 +1385,9 @@ const styles = stylex.create({
 		boxShadow: elevation.raised,
 		pointerEvents: "auto",
 	},
+	// the level keeps one width from 10% to 999%, so the buttons beside it stay under a pointer
+	// that presses them again and again
+	zoomLevel: { display: "flex", justifyContent: "center", minInlineSize: "4.5rem", fontVariantNumeric: "tabular-nums" },
 	zoomButton: {
 		display: "grid",
 		placeItems: "center",
@@ -2078,7 +2081,7 @@ export const CanvasViewport = Html.component({
 					),
 				h.div.key("zoom").attrs({ role: "group", "aria-label": t(h, "viewport.zoom"), ...sx(styles.zoom) }).children(
 					h.button.attrs({ type: "button", "aria-label": t(h, "viewport.zoomOut"), title: t(h, "viewport.zoomOut"), ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomOut()).children("−"),
-					Menu(h, {
+					h.div.attrs(sx(styles.zoomLevel)).children(Menu(h, {
 						props: {
 							label: zoomLabel(camera.zoom),
 							emphasis: "ghost",
@@ -2097,7 +2100,7 @@ export const CanvasViewport = Html.component({
 							],
 						},
 						onEmit: (event) => (event._tag === "RequestedPick" ? CanvasViewportMessage.PickedZoom({ value: event.value }) : undefined),
-					}),
+					})),
 					h.button.attrs({ type: "button", "aria-label": t(h, "viewport.zoomIn"), title: t(h, "viewport.zoomIn"), ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomIn()).children("+"),
 				),
 			),
