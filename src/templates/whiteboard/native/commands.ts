@@ -1,10 +1,11 @@
 import { Command } from "effect/ui"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
+import { Shape } from "../../../canvas/Scene.ts"
 import { BoardNotFound, BoardsTag, BoardThread } from "../domain/Board.ts"
 import { Boards } from "../services/Boards.ts"
 
-// The one write the phone makes: a board's comment threads, over the same `Boards` service as the
-// browser's. The phone views a board; drawing stays in the browser.
+// The phone's writes, over the same `Boards` service as the browser's: a board's shapes as they're
+// drawn, and its comment threads.
 
 /** A board's threads, after a comment is added. */
 export class SaveThreads extends Command.Service<SaveThreads>()("whiteboard/native/SaveThreads", {
@@ -15,4 +16,14 @@ export class SaveThreads extends Command.Service<SaveThreads>()("whiteboard/nati
 	invalidates: () => [BoardsTag],
 }) {
 	static readonly layer = this.toLayer(Boards.useSync((boards) => ({ id, threads }) => boards.saveThreads(id, threads)))
+}
+
+/** A board's shapes, once a burst of edits settles; a newer save replaces one still waiting. */
+export class SaveShapes extends Command.Service<SaveShapes>()("whiteboard/native/SaveShapes", {
+	args: { id: Schema.String, shapes: Schema.Array(Shape) },
+	success: Schema.Void,
+	error: BoardNotFound,
+	mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Boards.useSync((boards) => ({ id, shapes }) => Effect.andThen(Effect.sleep("700 millis"), boards.saveShapes(id, shapes))))
 }

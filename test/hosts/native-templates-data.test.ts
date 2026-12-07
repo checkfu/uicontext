@@ -39,6 +39,14 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<Retur
 
 const press = { x: 0, y: 0 }
 
+/** Where a world point is on screen, from the layer the camera moves and scales. */
+const onScreen = (play: { readonly root: { readonly container: Locator.Node } }, x: number, y: number) => {
+	const t = Locator.testId("canvas-world").all(play.root.container)[0]!.props?.["transform"] as ReadonlyArray<Record<string, number>>
+	const z = t[2]!["scale"]!
+	return { x: t[0]!["translateX"]! + x * z, y: t[1]!["translateY"]! + y * z }
+}
+const touch = (at: { readonly x: number; readonly y: number }, dx: number) => ({ x0: at.x, y0: at.y, moveX: at.x + dx, moveY: at.y, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
+
 describe("design tool on a phone", () => {
 	it("says when the file can't load, and offers to try again", () =>
 		run(
@@ -300,15 +308,16 @@ describe("whiteboard on a phone", () => {
 				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
 				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
 				yield* play.expect(role("heading", { name: retro.name })).toExist()
-				// the board draws once the canvas knows its size, fitted to it
-				yield* play.fire(Locator.testId("board-canvas"), "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
-				yield* play.expect(Locator.testId("board-layer")).toExist()
-				const note = Locator.testId(`shape-${sticky.id}`)
-				yield* play.fire(note, "press", press)
-				expect(Locator.get(play.root.container, note).props?.accessibilityState).toEqual({ selected: true })
+				// the board fits the canvas once it knows its size
+				const canvas = Locator.testId("canvas")
+				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
+				yield* play.expect(Locator.testId(`shape-${sticky.id}`)).toExist()
+				// its middle: a vote dot sits near its top
+				const at = onScreen(play, sticky.x + sticky.w / 2, sticky.y + sticky.h / 2)
+				yield* play.fire(canvas, "panStart", touch(at, 0))
+				yield* play.fire(canvas, "panEnd", touch(at, 0))
 
 				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
-				yield* play.expect(Locator.text("View only. Edit this board in the browser.")).toExist()
 				yield* play.expect(Locator.text("Sticky")).toExist()
 				yield* play.expect(Locator.text(sticky.text!)).toExist()
 				yield* play.fire(role("button", { name: "Close" }), "press", press)
@@ -322,18 +331,37 @@ describe("whiteboard on a phone", () => {
 			{ routes: BoardRoute },
 		))
 
-	it("moves and zooms the board", () =>
+	it("draws a note with the tool, moves it, and undoes the move", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
 				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
-				yield* play.fire(Locator.testId("board-canvas"), "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
-				const transform = () => Locator.get(play.root.container, Locator.testId("board-layer")).props?.transform as ReadonlyArray<Record<string, number>>
-				const before = transform()
+				const canvas = Locator.testId("canvas")
+				yield* play.fire(canvas, "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
+				const before = Locator.testId("canvas-world").all(play.root.container)[0]!.props?.["transform"]
 				yield* play.fire(role("button", { name: "Zoom in" }), "press", press)
-				expect(transform()[2]!.scale).toBeGreaterThan(before[2]!.scale!)
-				yield* play.fire(role("button", { name: "Fit" }), "press", press)
-				expect(transform()).toEqual(before)
+				expect(Locator.testId("canvas-world").all(play.root.container)[0]!.props?.["transform"]).not.toEqual(before)
+				yield* play.fire(role("button", { name: "Sticky note" }), "press", press)
+				// a tap on empty board puts a note there and starts its text
+				const spot = { x: 30, y: 600 }
+				yield* play.fire(canvas, "panStart", touch(spot, 0))
+				yield* play.fire(canvas, "panEnd", touch(spot, 0))
+				yield* play.expect(Locator.testId("canvas-draft")).toExist()
+				yield* play.fire(Locator.testId("canvas-draft"), "input", { value: "Ship on Friday" })
+				yield* play.fire(Locator.testId("canvas-draft"), "blur", {})
+				yield* play.expect(Locator.text("Ship on Friday")).toExist()
+				// the note moves with a drag, and Undo puts it back
+				const left = () => {
+					const views = Locator.elements(play.root.container).filter((n) => typeof n.props?.["testID"] === "string" && (n.props["testID"] as string).startsWith("shape-") && Locator.textOf(n) === "Ship on Friday")
+					return views[0]!.props?.["left"] as number
+				}
+				const x0 = left()
+				yield* play.fire(canvas, "panStart", touch({ x: spot.x + 20, y: spot.y + 20 }, 0))
+				yield* play.fire(canvas, "pan", touch({ x: spot.x + 20, y: spot.y + 20 }, -10))
+				yield* play.fire(canvas, "panEnd", touch({ x: spot.x + 20, y: spot.y + 20 }, -10))
+				expect(left()).toBeLessThan(x0)
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				expect(left()).toBeCloseTo(x0)
 			}),
 			{ routes: BoardRoute },
 		))

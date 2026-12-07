@@ -1,6 +1,6 @@
 import { type ArrowHead, type CanvasChange, descendantsOf, type FillStyle, indexScene, isConnector, patch, type Shape, type ShapePatch } from "../../../canvas/Scene.ts"
 import { sketchFonts } from "../../../canvas/Sketch.ts"
-import type { DrawStyle } from "../../../canvas/Viewport.ts"
+import type { DrawStyle } from "../../../canvas/Viewport.core.ts"
 
 // The board's style: what the next shape takes, and what a pick in the Style panel changes on the
 // selection. Every pick sets the style and patches the selected shapes it fits, in one undo step, so

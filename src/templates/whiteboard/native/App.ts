@@ -13,12 +13,12 @@ import { GetBoard } from "../queries/GetBoard.ts"
 import { ListBoards } from "../queries/ListBoards.ts"
 import { BoardRoute, boardHref } from "../routes.ts"
 import { BoardsLive } from "../services/Boards.ts"
-import { SaveThreads } from "./commands.ts"
+import { SaveShapes, SaveThreads } from "./commands.ts"
 import { BoardList } from "./screens/BoardList.ts"
 import { BoardScreen } from "./screens/BoardScreen.ts"
 
-// The whiteboard on a phone is a viewer: the team's boards, and a board you pan and zoom around,
-// tap a shape to inspect it, and read and add comments. Drawing and editing stay in the browser.
+// The whiteboard on a phone or a tablet: the team's boards, and a board to draw on with the
+// browser's tools and rules, move around, inspect, and comment on.
 // Same routes, queries and Boards service as the browser's. On a tablet the boards sit in a sidebar
 // and a board keeps the rest of the width.
 
@@ -108,7 +108,7 @@ const WhiteboardNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => WhiteboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
-const services = Layer.mergeAll(ListBoards.layer, GetBoard.layer, SaveThreads.layer)
+const services = Layer.mergeAll(ListBoards.layer, GetBoard.layer, SaveShapes.layer, SaveThreads.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const WhiteboardNative = WhiteboardNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(BoardsLive))))

@@ -37,7 +37,6 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	/** what the canvas asked for, with the page as loaded for a first edit */
 	Answered: { event: CanvasViewportEvents, base: Schema.Array(Shape) },
-	PickedTool: { tool: CanvasTool },
 	PressedUndo: {},
 	PressedRedo: {},
 	Selected: { id: Schema.NullOr(Schema.String) },
@@ -127,7 +126,6 @@ export const CanvasScreen = Native.component({
 			})
 			return after.shapes === before.shapes ? step : step.run(save($.props, after.shapes))
 		},
-		PickedTool: ($, { tool }) => $.evolve({ tool }),
 		PressedUndo: ($) => {
 			if ($.model.canvas === null) return $.model
 			const canvas = undoCanvas($.model.canvas)
