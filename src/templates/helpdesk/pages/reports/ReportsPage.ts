@@ -5,10 +5,9 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Chart } from "../../../../charts/Chart.ts"
-import type { ChartSeries } from "../../../../charts/Data.ts"
 import { PieChart } from "../../../../charts/PieChart.ts"
 import { Stat } from "../../../../charts/Stat.ts"
-import { addDays, DateRange, daysBetween, epochDay, formatRange, fromEpochDay } from "../../../../dates/DateMath.ts"
+import { DateRange, formatRange } from "../../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
@@ -16,7 +15,8 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, duration, localDate } from "../../components/format.ts"
-import { ChannelId, channelLabels, type SlaPolicy, type TicketFact } from "../../domain/Helpdesk.ts"
+import { changeOf, defaultRange, reportOf } from "../../components/report.ts"
+import type { SlaPolicy } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListFacts } from "../../queries/ListFacts.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
@@ -45,34 +45,10 @@ const styles = stylex.create({
 	sections: { display: "grid", gap: space.md },
 })
 
-const median = (values: ReadonlyArray<number>) => {
-	if (values.length === 0) return null
-	const sorted = [...values].sort((a, b) => a - b)
-	const mid = Math.floor(sorted.length / 2)
-	return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
+const change = (now: number | null, before: number | null, period: string) => {
+	const value = changeOf(now, before)
+	return value === undefined ? undefined : { value, period }
 }
-const within = (iso: string | null, range: DateRange) => iso !== null && localDate(iso) >= range.start && localDate(iso) <= range.end
-const previous = (range: DateRange): DateRange => {
-	const days = daysBetween(range)
-	return { start: addDays(range.start, -days), end: addDays(range.start, -1) }
-}
-
-/** The numbers every card reads, for one period. */
-const summarize = (facts: ReadonlyArray<TicketFact>, range: DateRange) => {
-	const created = facts.filter((f) => within(f.createdAt, range))
-	const solved = facts.filter((f) => within(f.solvedAt, range))
-	const rated = solved.filter((f) => f.rating !== null)
-	return {
-		created,
-		solved,
-		firstReply: median(created.flatMap((f) => (f.firstReply === null ? [] : [f.firstReply]))),
-		resolution: median(solved.map((f) => (Date.parse(f.solvedAt!) - Date.parse(f.createdAt)) / 60_000)),
-		csat: rated.length === 0 ? null : rated.filter((f) => f.rating === "good").length / rated.length,
-		rated: rated.length,
-	}
-}
-const change = (now: number | null, before: number | null, period: string) =>
-	now === null || before === null || before === 0 ? undefined : { value: (now - before) / before, period }
 
 const ReportsPageAgent = Agent.contract({
 	component: "ReportsPage", message: ReportsPageMessage, id: () => "helpdesk-reports", label: () => "Reports",
@@ -98,51 +74,18 @@ export const ReportsPageNoDeps = Html.component({
 		const today = localDate(h.props.now)
 		const locale = localeOf(h, undefined) ?? "en-US"
 		// the last 30 days, today included, by default
-		const range = model.range ?? { start: addDays(today, -29), end: today }
+		const range = model.range ?? defaultRange(today)
 		const result = h.queries.facts
 		const facts = AsyncResult.getOrElse(result, () => [])
 		const loading = !AsyncResult.isSuccess(result)
 		const slas: ReadonlyArray<SlaPolicy> = AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.slas : []
-		const now = summarize(facts, range)
-		const before = summarize(facts, previous(range))
+		const { now, before, step, volume, mix, replyTimes, csat: csatSeries, backlog, target, inTarget, intake, x: xAxis } = reportOf(facts, range, slas)
 		const period = "vs the period before"
-		const days = Math.max(1, daysBetween(range))
-		// a long period reads better by week
-		const step = days > 45 ? 7 : 1
-		const buckets: Array<{ readonly start: string; readonly end: string }> = []
-		for (let d = epochDay(range.start); d <= epochDay(range.end); d += step) buckets.push({ start: fromEpochDay(d), end: fromEpochDay(Math.min(epochDay(range.end), d + step - 1)) })
-		const x = (b: { readonly start: string }) => Date.parse(`${b.start}T12:00:00Z`)
-		const inBucket = (iso: string | null, b: { readonly start: string; readonly end: string }) => iso !== null && localDate(iso) >= b.start && localDate(iso) <= b.end
-		const volume: ReadonlyArray<ChartSeries> = ChannelId.literals.map((c, i) => ({
-			id: c, label: channelLabels[c], color: ([1, 2, 4] as const)[i]!,
-			points: buckets.map((b) => ({ x: x(b), y: now.created.filter((f) => f.channel === c && inBucket(f.createdAt, b)).length })),
-		}))
-		const replyTimes: ReadonlyArray<ChartSeries> = [
-			{ id: "first", label: "First reply, median", color: 1, format: { style: "unit", unit: "hour", digits: 1 },
-				points: buckets.map((b) => { const m = median(now.created.filter((f) => inBucket(f.createdAt, b) && f.firstReply !== null).map((f) => f.firstReply!)); return { x: x(b), y: m === null ? null : m / 60 } }) },
-			{ id: "resolution", label: "Resolution, median", color: 3, format: { style: "unit", unit: "hour", digits: 1 },
-				points: buckets.map((b) => { const m = median(now.solved.filter((f) => inBucket(f.solvedAt, b)).map((f) => (Date.parse(f.solvedAt!) - Date.parse(f.createdAt)) / 60_000)); return { x: x(b), y: m === null ? null : m / 60 } }) },
-		]
-		const csatSeries: ReadonlyArray<ChartSeries> = [{ id: "csat", label: "Rated good", color: 3, points: buckets.map((b) => {
-			const rated = now.solved.filter((f) => inBucket(f.solvedAt, b) && f.rating !== null)
-			return { x: x(b), y: rated.length === 0 ? null : rated.filter((f) => f.rating === "good").length / rated.length }
-		}) }]
-		const backlog: ReadonlyArray<ChartSeries> = [{ id: "backlog", label: "Open at day’s end", color: 5, points: buckets.map((b) => {
-			const end = Date.parse(`${b.end}T23:59:59Z`)
-			return { x: x(b), y: facts.filter((f) => Date.parse(f.createdAt) <= end && (f.solvedAt === null || Date.parse(f.solvedAt) > end)).length }
-		}) }]
-		// the share of first replies inside the target, from each ticket's own priority being unknown here: the normal target
-		const target = slas.find((p) => p.priority === "normal")?.firstReply ?? null
-		const inTarget = target === null ? null : (() => {
-			const answered = now.created.filter((f) => f.firstReply !== null)
-			return answered.length === 0 ? null : answered.filter((f) => f.firstReply! <= target).length / answered.length
-		})()
 		const status = loading ? "loading" as const : "ready" as const
-		const xAxis = { kind: "time" as const, unit: step === 7 ? "week" as const : "day" as const }
 		const report = () => h.div.attrs(sx(styles.sections)).children(
 			h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
 				Stat(h, { label: "Tickets in", value: loading ? null : now.created.length, loading, change: change(now.created.length, before.created.length, period), good: "neither", locale: localeOf(h, undefined) ?? "en-US",
-					trend: volume[0] === undefined ? undefined : buckets.map((_, i) => volume.reduce((s, v) => s + (v.points[i]?.y ?? 0), 0)) }),
+					trend: intake }),
 				Stat(h, { label: "First reply, median", value: now.firstReply === null ? null : now.firstReply / 60, loading, format: { style: "unit", unit: "hour", digits: 1 }, good: "down", trend: replyTimes[0]!.points.map((pt) => pt.y),
 					change: change(now.firstReply, before.firstReply, period), locale: localeOf(h, undefined) ?? "en-US" }),
 				Stat(h, { label: "Resolution, median", value: now.resolution === null ? null : now.resolution / 60, loading, format: { style: "unit", unit: "hour", digits: 1 }, good: "down", trend: replyTimes[1]!.points.map((pt) => pt.y),
@@ -159,7 +102,7 @@ export const ReportsPageNoDeps = Html.component({
 				h.section.attrs({ "aria-labelledby": "report-mix", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-mix", ...sx(styles.cardTitle) }).children("Channel mix"),
 					h.p.attrs(sx(styles.cardHint)).children("Where customers wrote in"),
-					PieChart(h, { key: "mix", props: { label: "Channel mix", data: volume.map((s, i) => ({ id: s.id, label: s.label, color: ([1, 2, 4] as const)[i]!, value: now.created.filter((f) => f.channel === s.id).length })),
+					PieChart(h, { key: "mix", props: { label: "Channel mix", data: mix,
 						center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 				h.section.attrs({ "aria-labelledby": "report-times", ...sx(styles.card) }).children(

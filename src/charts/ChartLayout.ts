@@ -88,7 +88,9 @@ export interface Layout {
 }
 
 const charWidth = 6.6
-export const textWidth = (text: string) => text.length * charWidth
+// a tick's few wide glyphs, "%" above all, are near twice a digit's width
+const wide = /[%MW@]/gu
+export const textWidth = (text: string) => text.length * charWidth + (text.match(wide)?.length ?? 0) * 4
 
 export const fit = (text: string, room: number) => {
 	const max = Math.max(1, Math.floor(room / charWidth))

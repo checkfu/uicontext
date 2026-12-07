@@ -1,13 +1,8 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
-import type { ChartFormat } from "../../../charts/Data.ts"
-import { formatShort } from "../../../charts/Format.ts"
-import { Sparkline } from "../../../native/Sparkline.ts"
 import { type Theme, themed, themeOf } from "../../../native/Theme.ts"
-import { signedPercent } from "../components/format.ts"
 
-// What the analytics screens share on a phone: cards, a number with its change and trend, and a
-// pressable row.
+// What the analytics screens share on a phone: cards and a pressable row.
 
 export const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -17,12 +12,6 @@ export const styles = themed((t) => ({
 	cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	title: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
-	// TileRow sets its width
-	stat: { gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
-	statLabel: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
-	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
-	statFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.sm },
-	change: { ...t.type.meta, fontVariant: ["tabular-nums"] },
 	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control, paddingVertical: t.space.sm },
 	rowLine: { borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	rowPressed: { opacity: 0.6 },
@@ -33,36 +22,7 @@ export const styles = themed((t) => ({
 	loading: { padding: t.space.lg, gap: t.space.lg },
 } as const))
 
-/** Green when the change is good, red when it isn't: down is good for some numbers. */
-export const changeColor = (theme: Theme, change: number, good: "up" | "down" = "up") =>
-	change === 0 ? theme.color.muted : (change > 0) === (good === "up") ? theme.color.success : theme.color.danger
-
-export interface StatTileOptions {
-	readonly label: string
-	readonly value: number
-	readonly format?: ChartFormat
-	/** the change against the period before, as a fraction; none without a comparison */
-	readonly change?: number | undefined
-	readonly good?: "up" | "down"
-	readonly trend: ReadonlyArray<number | null>
-	readonly locale: string
-}
-
-/** One number that matters: its value, how it changed and its trend. */
-export const StatTile = <M>(h: Native.H<M>, o: StatTileOptions) => {
-	const theme = themeOf(h)
-	const s = styles(theme)
-	const value = formatShort(o.value, o.format, o.locale)
-	const change = o.change === undefined ? undefined : signedPercent(o.change, o.locale)
-	return h.view.key(o.label).style(s.stat).prop("accessible", true).prop("accessibilityLabel", `${o.label}, ${value}${change === undefined ? "" : `, ${change} vs the period before`}`).children(
-		h.text.style(s.statLabel).prop("numberOfLines", 1).children(o.label),
-		h.text.style(s.statValue).prop("numberOfLines", 1).prop("adjustsFontSizeToFit", true).children(value),
-		h.view.style(s.statFoot).children(
-			change === undefined ? h.view : h.text.style({ ...s.change, color: changeColor(theme, o.change ?? 0, o.good) }).children(change),
-			Sparkline(h, { label: o.label, values: o.trend, width: 56, height: 20 }),
-		),
-	)
-}
+export { changeColor, StatTile } from "../../../native/StatTile.ts"
 
 export interface RowOptions<M> {
 	readonly key: string

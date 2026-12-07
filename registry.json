@@ -52668,6 +52668,11 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/components/format.ts"
         },
         {
+          "path": "src/templates/helpdesk/components/report.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/components/report.ts"
+        },
+        {
           "path": "src/templates/helpdesk/domain/Helpdesk.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/domain/Helpdesk.ts"
@@ -58066,6 +58071,11 @@
           "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
         },
         {
+          "path": "src/native/StatTile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatTile.ts"
+        },
+        {
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
@@ -59354,6 +59364,31 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -59444,6 +59479,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -59479,6 +59524,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
@@ -59489,6 +59539,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
+          "path": "src/locale/en/pieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
+        },
+        {
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
@@ -59497,6 +59552,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -59542,6 +59602,16 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
         },
         {
           "path": "src/native/Checkbox.ts",
@@ -59599,6 +59669,11 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
+          "path": "src/native/PieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
@@ -59622,6 +59697,16 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/StatTile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatTile.ts"
         },
         {
           "path": "src/native/Switch.ts",
@@ -59654,6 +59739,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/TileRow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TileRow.ts"
+        },
+        {
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
@@ -59667,6 +59757,16 @@
           "path": "src/templates/helpdesk/components/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/components/commands.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/components/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/components/format.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/components/report.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/components/report.ts"
         },
         {
           "path": "src/templates/helpdesk/domain/Helpdesk.ts",
@@ -59707,6 +59807,11 @@
           "path": "src/templates/helpdesk/native/screens/Queue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Queue.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/native/screens/Reports.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Reports.ts"
         },
         {
           "path": "src/templates/helpdesk/native/screens/Settings.ts",
@@ -59754,6 +59859,11 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListCustomers.ts"
         },
         {
+          "path": "src/templates/helpdesk/queries/ListFacts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListFacts.ts"
+        },
+        {
           "path": "src/templates/helpdesk/queries/ListOrgs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListOrgs.ts"
@@ -59762,6 +59872,11 @@
           "path": "src/templates/helpdesk/queries/ListTickets.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListTickets.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/queries/ReloadDesk.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ReloadDesk.ts"
         },
         {
           "path": "src/templates/helpdesk/routes.ts",
@@ -59787,11 +59902,6 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/native/WebOnly.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",

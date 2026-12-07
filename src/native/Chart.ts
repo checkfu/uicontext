@@ -105,7 +105,10 @@ const box = 80
 const activeIndex = (layout: Layout, active: ChartX | null | undefined): number => {
 	const n = layout.keys.length
 	const at = active === undefined || active === null ? -1 : layout.keys.findIndex((k) => k === active)
-	return at >= 0 ? at : n - 1
+	if (at >= 0) return at
+	// unchosen, it reads the latest x that holds a value: a day with no ratings yet has nothing to say
+	for (let i = n - 1; i >= 0; i--) if (layout.marks.some((m) => m.tops[i] !== null && m.tops[i] !== undefined)) return i
+	return n - 1
 }
 
 /** A line, area, bar or combo chart, with the values at one x above it. */

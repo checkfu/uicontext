@@ -1,5 +1,5 @@
 import { TestDevice } from "@effect/ui-native/testing"
-import { RouterStack } from "effect/ui"
+import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
@@ -42,6 +42,19 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<Retur
 const press = { x: 0, y: 0 }
 
 describe("helpdesk on native", () => {
+	it("reports on the last month, and by week over a quarter", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				yield* (yield* Router.Router).navigate("/reports")
+				yield* play.expect(role("heading", { name: "Tickets by channel" })).toExist()
+				yield* play.expect(Locator.text("Tickets in")).toExist()
+				yield* play.fire(role("radio", { name: "90 days" }), "press", press)
+				yield* play.expect(Locator.make("by week", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).endsWith(", by week")).slice(-1))).toExist()
+			}),
+			{ routes: HelpdeskRoute },
+		))
+
 	/** the queue's first ticket, as the sample service starts */
 	const first = Effect.gen(function* () {
 		const desk = yield* Helpdesk
@@ -77,7 +90,7 @@ describe("helpdesk on native", () => {
 		)
 	})
 
-	it("reads an article, and sends reports to the web", () =>
+	it("reads an article, and opens the reports", () =>
 		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
@@ -90,8 +103,7 @@ describe("helpdesk on native", () => {
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
 				yield* play.fire(role("link", { name: /^Reports/u }), "press", press)
-				yield* play.expect(Locator.testId("web-only")).toExist()
-				yield* play.expect(role("link", { name: "Open Reports on the web" })).toExist()
+				yield* play.expect(Locator.testId("reports")).toExist()
 			}),
 			{ routes: HelpdeskRoute },
 		))
