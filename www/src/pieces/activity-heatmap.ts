@@ -10,7 +10,7 @@ export const piece: Piece = {
 		{ keys: ["escape"], does: "Clear the highlight" },
 	],
 	accessibility: [
-		"Tab to the calendar: Left and Right move a week, Up and Down a day, and each day is announced with its count.",
+		"Each day the keys reach is announced with its count.",
 		"The shade is never the only cue: the tooltip, the announcement and the table give every day's number.",
 	],
 	worstCase: "worst-case.ts",
