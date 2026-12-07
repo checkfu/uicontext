@@ -207,6 +207,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/contrast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/contrast.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -6442,6 +6447,11 @@
           "path": "src/ThemeSpec.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ThemeSpec.ts"
+        },
+        {
+          "path": "src/contrast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/contrast.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -35165,6 +35175,11 @@
           "path": "src/collection.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/collection.stylex.ts"
+        },
+        {
+          "path": "src/contrast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/contrast.ts"
         },
         {
           "path": "src/dates/CalendarParts.ts",

@@ -1,5 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
+import { contrastRatio } from "./contrast.ts"
 import { type ColorPair, colorValues } from "./tokenValues.ts"
 import { choice, color, font, priority, status } from "./tokens.stylex.ts"
 
@@ -65,22 +66,7 @@ const propertyOf = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1
 
 const HEX = /^#[0-9a-f]{6}$/iu
 
-const channel = (v: number) => {
-	const s = v / 255
-	return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-}
-
-const luminance = (hex: string) => {
-	const n = Number.parseInt(hex.slice(1), 16)
-	return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255)
-}
-
-/** The WCAG contrast ratio of two six-digit hex colors, from 1 to 21. */
-export const contrastRatio = (a: string, b: string): number => {
-	if (!HEX.test(a) || !HEX.test(b)) throw new Error(`contrastRatio takes six-digit hex colors, not ${a} and ${b}.`)
-	const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x) as [number, number]
-	return (hi + 0.05) / (lo + 0.05)
-}
+export { contrastRatio }
 
 const LIGHT_TEXT = "#ffffff"
 const DARK_TEXT = colorValues.fg.light
