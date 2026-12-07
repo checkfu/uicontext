@@ -18,10 +18,10 @@ import { GetThread } from "../queries/GetThread.ts"
 import { ListChannels } from "../queries/ListChannels.ts"
 import { channelHref, homeHref, settingsHref, TeamAssistantRoute } from "../routes.ts"
 import { TeamLive } from "../services/Team.ts"
-import { AnswerApproval, DismissMessage, PostMessage, PostReply, SaveSettings } from "./commands.ts"
 import { AskScout, ChannelScreen } from "./screens/ChannelScreen.ts"
 import { ChannelsScreen } from "./screens/ChannelsScreen.ts"
 import { SettingsScreen } from "./screens/SettingsScreen.ts"
+import { AnswerApproval, DismissMessage, PostMessage, PostReply, SaveSettings } from "../writes.ts"
 
 // The team assistant on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The channels are the first screen; a channel and a thread push over it, and Back

@@ -18,9 +18,9 @@ import { GetThread } from "../../queries/GetThread.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { TeamAssistantRoute } from "../../routes.ts"
 import { Team } from "../../services/Team.ts"
-import { AnswerApproval, DismissMessage, PostMessage, PostReply } from "../commands.ts"
 import { Loaded } from "../Loaded.ts"
 import { MessageRow } from "../MessageRow.ts"
+import { AnswerApproval, DismissMessage, PostMessage, PostReply } from "../../writes.ts"
 
 // A channel on a phone, or a thread in one: the messages, newest at the bottom, and the composer
 // under them. Mention @Scout and its answer streams in under a run status; Stop ends it. Scout's

@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
@@ -13,12 +13,13 @@ import { Switch } from "../../../../Switch.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
-import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
+import { type AssistantSettings, SettingSwitch, type TeamRefused } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
-import { Team, TeamLive } from "../../services/Team.ts"
+import { TeamLive } from "../../services/Team.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { SaveSettings } from "../../writes.ts"
 
 // `/settings`: what the team's agent is called, what it's told, and what it may do. A switch saves
 // at once; the name and instructions save together, with a bar that says what's unsaved.
@@ -33,19 +34,6 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	SucceededSaveSettings: { request: Schema.Number },
 	FailedSaveSettings: { request: Schema.Number, reason: Schema.String },
 })
-
-export class SaveSettings extends Command.Service<SaveSettings>()("team-assistant/SaveSettings", {
-	args: { request: Schema.Number, name: Schema.String, instructions: Schema.String, mentionsOnly: Schema.Boolean, askBeforeChanges: Schema.Boolean, privateReplies: Schema.Boolean },
-	success: SettingsPageMessage,
-	mode: "queue",
-	invalidates: () => [SettingsTag],
-}) {
-	static readonly layer = this.toLayer(Team.useSync((team) => ({ request, ...settings }) =>
-		team.saveSettings(settings).pipe(Effect.match({
-			onSuccess: () => SettingsPageMessage.SucceededSaveSettings({ request }),
-			onFailure: ({ reason }) => SettingsPageMessage.FailedSaveSettings({ request, reason }),
-		}))))
-}
 
 const SettingsPageModel = Schema.Struct({
 	/** the name and instructions as edited, before Save */
@@ -98,6 +86,12 @@ const effective = (model: SettingsPageModel, saved: AssistantSettings): Assistan
 	instructions: model.instructions ?? saved.instructions,
 })
 
+/** A save's answer, as the page's message for the request that made it. */
+const settled = (request: number) => Command.match({
+	onSuccess: () => SettingsPageMessage.SucceededSaveSettings({ request }),
+	onFailure: ({ reason }: TeamRefused) => SettingsPageMessage.FailedSaveSettings({ request, reason }),
+})
+
 export const SettingsPageNoDeps = Html.component({
 	name: "SettingsPage",
 	model: SettingsPageModel,
@@ -115,7 +109,7 @@ export const SettingsPageNoDeps = Html.component({
 			const request = $.model.request + 1
 			// a switch saves on its own, with the saved name and instructions
 			return $.evolve({ switches: (all) => ({ ...all, [field]: on }), request, notice: null })
-				.run(SaveSettings.make({ request, ...saved, ...$.model.switches, [field]: on }).pipe(Command.afterRefetch("3 seconds")))
+				.run(SaveSettings.make({ ...saved, ...$.model.switches, [field]: on }).pipe(settled(request), Command.afterRefetch("3 seconds")))
 		},
 		EditedName: ($, { text }) => $.evolve({ name: text, notice: null }),
 		EditedInstructions: ($, { text }) => $.evolve({ instructions: text, notice: null }),
@@ -125,7 +119,7 @@ export const SettingsPageNoDeps = Html.component({
 			if (!AsyncResult.isSuccess($.queries.settings) || $.model.saving !== null) return $.model
 			const request = $.model.request + 1
 			return $.evolve({ saving: request, request, notice: null })
-				.run(SaveSettings.make({ request, ...effective($.model, $.queries.settings.value) }).pipe(Command.afterRefetch("3 seconds")))
+				.run(SaveSettings.make(effective($.model, $.queries.settings.value)).pipe(settled(request), Command.afterRefetch("3 seconds")))
 		},
 		SucceededSaveSettings: ($, { request }) => $.model.saving === request
 			? $.evolve({ saving: null, name: null, instructions: null, notice: { tone: "saved" as const, text: "Saved. The agent uses these settings from its next reply." } })

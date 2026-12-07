@@ -1,15 +1,16 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { AssistantSettings, ChannelNotFound, MessagesTag, SettingsTag, TeamRefused } from "../domain/Team.ts"
-import { Team } from "../services/Team.ts"
+import { AssistantSettings, ChannelNotFound, MessagesTag, SettingsTag, TeamRefused } from "./domain/Team.ts"
+import { Team } from "./services/Team.ts"
 
-// The writes the phone's screens make, over the same `Team` service as the browser's. Each answers
-// with the service's own result; a screen maps it to its message with `Command.match`.
+// The writes both hosts make, over the template's service. Each answers with the service's own
+// result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
 
-const PostArgs = { channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String }
+/** What a post carries: its channel, its id, its words and when. */
+export const PostArgs = { channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String }
 
 /** Posts the person's message to a channel. */
-export class PostMessage extends Command.Service<PostMessage>()("team-assistant/native/PostMessage", {
+export class PostMessage extends Command.Service<PostMessage>()("team-assistant/PostMessage", {
 	args: PostArgs,
 	error: ChannelNotFound,
 	mode: "queue",
@@ -19,7 +20,7 @@ export class PostMessage extends Command.Service<PostMessage>()("team-assistant/
 }
 
 /** Replies in a thread; Scout answers there when it's mentioned. */
-export class PostReply extends Command.Service<PostReply>()("team-assistant/native/PostReply", {
+export class PostReply extends Command.Service<PostReply>()("team-assistant/PostReply", {
 	args: { ...PostArgs, parent: Schema.String },
 	error: ChannelNotFound,
 	mode: "queue",
@@ -29,7 +30,7 @@ export class PostReply extends Command.Service<PostReply>()("team-assistant/nati
 }
 
 /** Hides a message only the person can see. */
-export class DismissMessage extends Command.Service<DismissMessage>()("team-assistant/native/DismissMessage", {
+export class DismissMessage extends Command.Service<DismissMessage>()("team-assistant/DismissMessage", {
 	args: { message: Schema.String },
 	invalidates: () => [MessagesTag],
 }) {
@@ -37,7 +38,7 @@ export class DismissMessage extends Command.Service<DismissMessage>()("team-assi
 }
 
 /** Answers the approval a message holds; `id` names what Scout posts after. */
-export class AnswerApproval extends Command.Service<AnswerApproval>()("team-assistant/native/AnswerApproval", {
+export class AnswerApproval extends Command.Service<AnswerApproval>()("team-assistant/AnswerApproval", {
 	args: { message: Schema.String, digest: Schema.String, choice: Schema.String, id: Schema.String, at: Schema.String },
 	error: TeamRefused,
 	invalidates: () => [MessagesTag],
@@ -46,7 +47,7 @@ export class AnswerApproval extends Command.Service<AnswerApproval>()("team-assi
 }
 
 /** Saves Scout's name, instructions and switches together. */
-export class SaveSettings extends Command.Service<SaveSettings>()("team-assistant/native/SaveSettings", {
+export class SaveSettings extends Command.Service<SaveSettings>()("team-assistant/SaveSettings", {
 	args: AssistantSettings.fields,
 	success: AssistantSettings,
 	error: TeamRefused,

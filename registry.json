@@ -52717,6 +52717,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-assistant/services/seed.ts"
         },
         {
+          "path": "src/templates/team-assistant/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-assistant/writes.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -59534,11 +59539,6 @@
           "target": "~/src/ui/uicontext/components/templates/team-assistant/native/MessageRow.ts"
         },
         {
-          "path": "src/templates/team-assistant/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/team-assistant/native/commands.ts"
-        },
-        {
           "path": "src/templates/team-assistant/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-assistant/native/main.ts"
@@ -59597,6 +59597,11 @@
           "path": "src/templates/team-assistant/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-assistant/services/seed.ts"
+        },
+        {
+          "path": "src/templates/team-assistant/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-assistant/writes.ts"
         },
         {
           "path": "src/theme/key.ts",

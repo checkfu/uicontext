@@ -26,6 +26,7 @@ import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { AnswerApproval, DismissMessage, PostArgs, PostMessage, PostReply } from "../../writes.ts"
 
 // `/`, `/channels/:channel` and `/channels/:channel/threads/:thread`: a channel where the team and
 // Scout work together. Mention @Scout and its message appears at once with its run status, then
@@ -57,14 +58,6 @@ export const ChannelPageMessage = UiSchema.TaggedEnum({
 })
 type ChannelPageMessage = typeof ChannelPageMessage.Type
 
-const PostArgs = { channel: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String }
-
-export class PostMessage extends Command.Service<PostMessage>()("team-assistant/PostMessage", {
-	args: PostArgs, success: ChannelPageMessage, mode: "queue", invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Team.useSync((team) => (post) =>
-		Effect.as(Effect.ignore(team.post(post)), ChannelPageMessage.SettledPostMessage({ id: post.id }))))
-}
 
 /** Streams Scout's answer into the channel, a few words at a time. */
 export class AskScout extends Command.Service<AskScout>()("team-assistant/AskScout", {
@@ -77,36 +70,11 @@ export class AskScout extends Command.Service<AskScout>()("team-assistant/AskSco
 		)))
 }
 
-export class PostReply extends Command.Service<PostReply>()("team-assistant/PostReply", {
-	args: { ...PostArgs, parent: Schema.String }, success: ChannelPageMessage, mode: "queue", invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Team.useSync((team) => (reply) =>
-		Effect.as(Effect.ignore(team.reply(reply)), ChannelPageMessage.SettledPostReply({ id: reply.id }))))
-}
-
 export class React extends Command.Service<React>()("team-assistant/React", {
 	args: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean }, success: ChannelPageMessage, mode: "queue", invalidates: () => [MessagesTag],
 }) {
 	static readonly layer = this.toLayer(Team.useSync((team) => (reaction) =>
 		Effect.as(team.react(reaction), ChannelPageMessage.SettledReact({ message: reaction.message, emoji: reaction.emoji }))))
-}
-
-export class DismissMessage extends Command.Service<DismissMessage>()("team-assistant/DismissMessage", {
-	args: { message: Schema.String }, success: ChannelPageMessage, invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Team.useSync((team) => ({ message }) =>
-		Effect.as(team.dismiss(message), ChannelPageMessage.SettledDismiss({ message }))))
-}
-
-export class AnswerApproval extends Command.Service<AnswerApproval>()("team-assistant/AnswerApproval", {
-	args: { message: Schema.String, digest: Schema.String, choice: Schema.String, id: Schema.String, at: Schema.String },
-	success: ChannelPageMessage, invalidates: () => [MessagesTag],
-}) {
-	static readonly layer = this.toLayer(Team.useSync((team) => (answer) =>
-		team.answer(answer).pipe(Effect.match({
-			onSuccess: () => ChannelPageMessage.SucceededAnswerApproval(),
-			onFailure: ({ reason }) => ChannelPageMessage.FailedAnswerApproval({ reason }),
-		}))))
 }
 
 const Working = Schema.Struct({
@@ -188,7 +156,10 @@ const post = ($: { readonly model: ChannelPageModel; readonly props: ChannelPage
 			working: asks ? { channel: channel.id, id: reply, at, body: "", status: "running" as const } : $.model.working,
 		},
 		commands: [
-			PostMessage.make({ channel: channel.id, id, body: text, at }).pipe(Command.afterRefetch("3 seconds")),
+			PostMessage.make({ channel: channel.id, id, body: text, at }).pipe(
+				Command.match({ onSuccess: () => ChannelPageMessage.SettledPostMessage({ id }), onFailure: () => ChannelPageMessage.SettledPostMessage({ id }) }),
+				Command.afterRefetch("3 seconds"),
+			),
 			...(asks ? [AskScout.make({ channel: channel.id, id: reply, body: text, at })] : []),
 		],
 	}
@@ -233,7 +204,10 @@ export const ChannelPageNoDeps = Html.component({
 			if (body === "" || parent === null || !AsyncResult.isSuccess($.queries.detail)) return $.model
 			const id = `${$.props.channel}-${$.queries.detail.value.next}-${$.model.sent}`
 			return $.evolve({ sent: (n) => n + 1, replies: (all) => [...all, { parent, message: { id, actor: me, at: $.props.now, body } }] })
-				.run(PostReply.make({ channel: $.props.channel, parent, id, body, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
+				.run(PostReply.make({ channel: $.props.channel, parent, id, body, at: $.props.now }).pipe(
+					Command.match({ onSuccess: () => ChannelPageMessage.SettledPostReply({ id }), onFailure: () => ChannelPageMessage.SettledPostReply({ id }) }),
+					Command.afterRefetch("3 seconds"),
+				))
 		},
 		SettledPostReply: ($, { id }) => $.evolve({ replies: (all) => all.filter((r) => r.message.id !== id) }),
 		RequestedReactionChannel: ($, reaction) => $.evolve({ reactions: (all) => [...all, reaction] })
@@ -243,7 +217,7 @@ export const ChannelPageNoDeps = Html.component({
 			return index < 0 ? $.model : $.evolve({ reactions: (all) => all.filter((_, i) => i !== index) })
 		},
 		RequestedDismissChannel: ($, { message }) => $.evolve({ dismissed: (all) => [...all, message] })
-			.run(DismissMessage.make({ message }).pipe(Command.afterRefetch("3 seconds"))),
+			.run(DismissMessage.make({ message }).pipe(Command.map(() => ChannelPageMessage.SettledDismiss({ message })), Command.afterRefetch("3 seconds"))),
 		SettledDismiss: ($, { message }) => $.evolve({ dismissed: (all) => all.filter((m) => m !== message) }),
 		RequestedOpenThreadChannel: ($, { message }) =>
 			$.run(routeTo(TeamAssistantRoute.Thread({ params: { channel: $.props.channel, thread: message } }))),
@@ -252,7 +226,10 @@ export const ChannelPageNoDeps = Html.component({
 			if ($.model.answering || !AsyncResult.isSuccess($.queries.detail)) return $.model
 			const id = `${$.props.channel}-${$.queries.detail.value.next}-${$.model.sent}`
 			return $.evolve({ answering: true, error: null, sent: (n) => n + 1 })
-				.run(AnswerApproval.make({ message, digest, choice, id, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))
+				.run(AnswerApproval.make({ message, digest, choice, id, at: $.props.now }).pipe(
+					Command.match({ onSuccess: () => ChannelPageMessage.SucceededAnswerApproval(), onFailure: ({ reason }) => ChannelPageMessage.FailedAnswerApproval({ reason }) }),
+					Command.afterRefetch("3 seconds"),
+				))
 		},
 		SucceededAnswerApproval: ($) => $.evolve({ answering: false }),
 		FailedAnswerApproval: ($, { reason }) => $.evolve({ answering: false, error: reason }),

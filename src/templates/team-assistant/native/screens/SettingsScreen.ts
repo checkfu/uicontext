@@ -10,8 +10,8 @@ import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { type AssistantSettings, SettingSwitch } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
-import { SaveSettings } from "../commands.ts"
 import { Loaded } from "../Loaded.ts"
+import { SaveSettings } from "../../writes.ts"
 
 // Scout's settings on a phone: what it's called, what it's told, and what it may do. A switch
 // saves at once; the name and instructions save together with Save.
