@@ -1,3 +1,4 @@
+import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import type * as View from "effect/ui/View"
@@ -11,28 +12,37 @@ import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
+import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { me } from "../domain/Crm.ts"
 import { GetCompany } from "../queries/GetCompany.ts"
 import { GetDeal } from "../queries/GetDeal.ts"
 import { GetPerson } from "../queries/GetPerson.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
+import { ListEmails } from "../queries/ListEmails.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
+import { ListTasks } from "../queries/ListTasks.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { CrmRoute } from "../routes.ts"
 import { CrmLive } from "../services/Crm.ts"
-import { CreateDeal, EditRecord } from "./commands.ts"
+import { CreateDeal, CreateTask, EditRecord, SetTaskDone } from "./commands.ts"
+import { EmailScreen, InboxScreen } from "./screens/Inbox.ts"
 import { NewDeal } from "./screens/NewDeal.ts"
+import { PipelineScreen } from "./screens/Pipeline.ts"
 import { CompanyScreen, DealScreen, PersonScreen } from "./screens/Record.ts"
 import { Records } from "./screens/Records.ts"
+import { ReportsScreen } from "./screens/Reports.ts"
+import { TasksScreen } from "./screens/Tasks.ts"
 
 // The CRM on a phone: a stack of screens over the same routes, queries and service as the browser's.
-// The deals, companies and people are the tab bar; the drawer adds the deals' saved views. A record
-// pushes over its list, and its related records over it. New deal is on every screen's bar.
+// The pipeline, deals, companies, people and tasks are the tab bar; the drawer adds the inbox,
+// reports and the deals' saved views. A record pushes over its list, and its related records over
+// it. New deal is on every screen's bar. Import stays on the web, and says so.
 
 const CrmMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(CrmRoute) },
 	Ticked: { now: Schema.String },
+	Resized: { width: Schema.Number },
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
@@ -46,6 +56,8 @@ const CrmMessage = UiSchema.TaggedEnum({
 const CrmModel = Schema.Struct({
 	stack: RouterStack.Stack(CrmRoute),
 	now: Schema.String,
+	/** the window's width in points; 0 until it's known */
+	width: Schema.Number,
 	drawer: Schema.Boolean,
 	/** a count that names each opening of the new deal's sheet; null while it's closed */
 	creating: Schema.NullOr(Schema.Number),
@@ -56,30 +68,47 @@ const push = (route: CrmRoute) => Router.push(CrmRoute, route).pipe(Command.asNo
 
 const topOf = (stack: RouterStack.Stack<CrmRoute>) => stack[stack.length - 1]!.route
 
+/** A screen the tab bar or the drawer opens, rather than one pushed over a list. */
+const isPlace = (route: CrmRoute) => !(route._tag === "Deal" || route._tag === "Company" || route._tag === "Person" || route._tag === "Email")
+
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: CrmRoute): string | undefined => {
 	switch (route._tag) {
+		case "Pipeline": return "pipeline"
 		case "DealsView": return `view:${route.params.view}`
+		case "Deals": case "Deal": return "deals"
 		case "Companies": case "Company": return "companies"
 		case "People": case "Person": return "people"
-		default: return "deals"
+		case "Inbox": case "Email": return "inbox"
+		case "Tasks": return "tasks"
+		case "Reports": return "reports"
+		case "Import": return "import"
+		case "NotFound": return undefined
 	}
 }
 
 const titleOf = (route: CrmRoute): string => {
 	switch (route._tag) {
+		case "Pipeline": return "Pipeline"
+		case "Deals": case "DealsView": return "Deals"
 		case "Deal": return "Deal"
 		case "Companies": return "Companies"
 		case "Company": return "Company"
 		case "People": return "People"
 		case "Person": return "Person"
-		default: return "Deals"
+		case "Inbox": return "Inbox"
+		case "Email": return "Email"
+		case "Tasks": return "Tasks"
+		case "Reports": return "Reports"
+		case "Import": return "Import"
+		case "NotFound": return "Not found"
 	}
 }
 
 /** Each route's screen. */
-const screen = (s: Native.H<never>, route: CrmRoute, now: string) =>
+const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number) =>
 	CrmRoute.match(route, {
+		Pipeline: () => PipelineScreen(s, { key: "pipeline", props: { now } }),
 		Deals: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
 		DealsView: ({ params }) => Records(s, { key: "deals", props: { kind: "deal", view: params.view } }),
 		Deal: ({ params }) => DealScreen(s, { key: `deal:${params.id}`, props: { id: params.id, now } }),
@@ -87,15 +116,13 @@ const screen = (s: Native.H<never>, route: CrmRoute, now: string) =>
 		Company: ({ params }) => CompanyScreen(s, { key: `company:${params.id}`, props: { id: params.id, now } }),
 		People: () => Records(s, { key: "people", props: { kind: "person", view: null } }),
 		Person: ({ params }) => PersonScreen(s, { key: `person:${params.id}`, props: { id: params.id, now } }),
-		// the board, inbox, tasks, reports and import stay in the browser for now: a phone shows
-		// the deals, grouped by stage
-		Pipeline: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		Inbox: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		Email: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		Tasks: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		Reports: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		Import: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-		NotFound: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		Inbox: () => InboxScreen(s, { key: "inbox", props: { now } }),
+		Email: ({ params }) => EmailScreen(s, { key: `email:${params.id}`, props: { id: params.id, now } }),
+		Tasks: () => TasksScreen(s, { key: "tasks", props: { now } }),
+		Reports: () => ReportsScreen(s, { key: "reports", props: { now, width } }),
+		// a spreadsheet import needs a file and a wide table: it stays on the web
+		Import: () => WebOnly(s, { title: "Import contacts", href: webUrl("crm", CrmRoute.print(CrmRoute.Import())) }),
+		NotFound: () => WebOnly(s, { title: "This page isn't on the phone", href: webUrl("crm", CrmRoute.print(route)) }),
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
@@ -110,14 +137,19 @@ const CrmShell = Native.component({
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { views: { query: ListViews, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, width: 0, drawer: false, creating: null, opened: 0 }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(CrmRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
+		Resized: ($, { width }) => $.evolve({ width }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(CrmRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		// a place from the tab bar or the drawer takes the place of the one showing; over a record it pushes
+		Opened: ($, { href }) => Option.match(CrmRoute.parse(href), {
+			onNone: () => $.model,
+			onSome: (route) => $.evolve({ drawer: false }).run(isPlace(topOf($.model.stack)) ? Router.replace(CrmRoute, route).pipe(Command.asNoop) : push(route)),
+		}),
 		PressedNewDeal: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedNewDeal: ($) => $.evolve({ creating: null }),
 		CreatedDeal: ($) => $.evolve({ creating: null }),
@@ -126,25 +158,33 @@ const CrmShell = Native.component({
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(CrmRoute, model.stack, (navigation) => CrmMessage.Navigated({ navigation })),
 		clock((now) => CrmMessage.Ticked({ now })),
+		Dimensions.onChange(({ window }) => CrmMessage.Resized({ width: window.width })),
 	],
 	view: (h, model) => {
 		const top = topOf(model.stack)
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const link = (route: CrmRoute) => CrmRoute.print(route)
 		const places: FrameSection = { items: [
+			{ id: "pipeline", label: "Pipeline", href: link(CrmRoute.Pipeline()), icon: "board" },
 			{ id: "deals", label: "Deals", href: link(CrmRoute.Deals()), icon: "target" },
 			{ id: "companies", label: "Companies", href: link(CrmRoute.Companies()), icon: "building" },
 			{ id: "people", label: "People", href: link(CrmRoute.People()), icon: "people" },
+			{ id: "tasks", label: "Tasks", href: link(CrmRoute.Tasks()), icon: "flag" },
 		] }
 		const sections: ReadonlyArray<FrameSection> = [
 			places,
+			{ label: "More", items: [
+				{ id: "inbox", label: "Inbox", href: link(CrmRoute.Inbox()), icon: "inbox" },
+				{ id: "reports", label: "Reports", href: link(CrmRoute.Reports()), icon: "chart" },
+				{ id: "import", label: "Import", href: link(CrmRoute.Import()), icon: "upload" },
+			] },
 			{ label: "Deal views", items: views.slice(1).map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(CrmRoute.DealsView({ params: { view: v.id } })), icon: "grid" })) },
 		]
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: CrmMessage.PressedOpenDeal({ id: toast.id.slice("created:".length) }) } : undefined),
 			children: [
 				AppFrame(h, {
-					app: { name: "Ridgeline", mark: "R", href: link(CrmRoute.Deals()) },
+					app: { name: "Ridgeline", mark: "R", href: link(CrmRoute.Pipeline()) },
 					sections,
 					tabBar: places.items,
 					current: currentLink(top),
@@ -156,7 +196,7 @@ const CrmShell = Native.component({
 					actions: Button(h, { label: "New deal", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: CrmMessage.PressedNewDeal(), testID: "new-deal" }),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now, model.width),
 					}),
 				}),
 				model.creating !== null && NewDeal(h, {
@@ -181,9 +221,9 @@ const CrmNoDeps = Native.component({
 })
 
 const services = Layer.mergeAll(
-	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer,
+	ListDeals.layer, ListCompanies.layer, ListPeople.layer, ListViews.layer, ListEmails.layer, ListTasks.layer,
 	GetDeal.layer, GetCompany.layer, GetPerson.layer,
-	EditRecord.layer, CreateDeal.layer,
+	EditRecord.layer, CreateDeal.layer, CreateTask.layer, SetTaskDone.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

@@ -3,7 +3,7 @@ import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
-import { stageLabel } from "../../src/templates/crm/domain/Crm.ts"
+import { me as crmMe, stageLabel } from "../../src/templates/crm/domain/Crm.ts"
 import { CrmNative } from "../../src/templates/crm/native/App.ts"
 import { CrmRoute } from "../../src/templates/crm/routes.ts"
 import { Crm } from "../../src/templates/crm/services/Crm.ts"
@@ -74,7 +74,9 @@ const book = await Effect.gen(function* () {
 	const deals = yield* crm.deals
 	const company = companies.find((c) => deals.some((d) => d.company === c.id && d.stage !== "won" && d.stage !== "lost"))!
 	const deal = deals.find((d) => d.company === company.id && d.stage !== "won" && d.stage !== "lost")!
-	return { company, deal }
+	const mine = deals.find((d) => d.owner === crmMe.id && d.stage !== "won" && d.stage !== "lost")!
+	const email = (yield* crm.emails)[0]!
+	return { company, deal, mine, email }
 }).pipe(Effect.provide(Crm.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("crm on native", () => {
@@ -104,6 +106,54 @@ describe("crm on native", () => {
 				yield* play.fire(role("button", { name: "Open" }), "press", press)
 				yield* play.expect(role("button", { name: "Amount: $24,000" })).toExist()
 				yield* play.expect(role("link", { name: `${company.name}, ${company.industry}` })).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
+	it("moves a deal on the pipeline board and opens it, adds a task, and says Import is on the web", () =>
+		run(
+			Effect.gen(function* () {
+				const { mine } = book
+				const next = mine.stage === "proposal" ? "negotiation" : "proposal"
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.expect(role("heading", { name: "Pipeline" })).toExist()
+				yield* play.fire(Locator.testId(`card-${mine.id}`), "accessibilityAction", { actionName: "move" })
+				yield* play.fire(role("radio", { name: stageLabel(next) }), "press", press)
+				yield* play.expect(Locator.text(`Moved to ${stageLabel(next)}`)).toExist()
+				yield* play.fire(Locator.testId(`card-${mine.id}`), "press", press)
+				yield* play.expect(role("button", { name: `Stage: ${stageLabel(next)}` })).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+
+				yield* play.fire(role("tab", { name: /^Tasks/u }), "press", press)
+				yield* play.fire(Locator.testId("task-add"), "press", press)
+				yield* play.expect(Locator.text("Say what the task is.")).toExist()
+				yield* play.fire(Locator.testId("task-title"), "input", { value: "Send the security review" })
+				yield* play.fire(Locator.testId("task-add"), "press", press)
+				yield* play.expect(Locator.text("Send the security review")).toExist()
+
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Import/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Import contacts" })).toExist()
+				yield* play.expect(Locator.text("Open on the web")).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
+	it("reads an email and adds a follow-up, and shows the reports", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Inbox/u }), "press", press)
+				yield* play.fire(Locator.testId(`email-row-${book.email.id}`), "press", press)
+				yield* play.expect(role("heading", { name: book.email.subject })).toExist()
+				yield* play.fire(Locator.testId("email-follow-up"), "press", press)
+				yield* play.expect(Locator.text("Follow-up added for tomorrow")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Reports/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Won and lost by month" })).toExist()
+				yield* play.expect(role("heading", { name: "By teammate" })).toExist()
 			}),
 			{ routes: CrmRoute },
 		))
