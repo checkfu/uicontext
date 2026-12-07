@@ -17,8 +17,8 @@ const reply = [
 	"select sum(orders) over (order by day)",
 	"```",
 	"",
-	"1. Order by day",
-	"2. Add `partition by`",
+	"3. Order by day",
+	"4. Add `partition by`",
 	"",
 	"- [x] Written",
 	"- [ ] Reviewed",
@@ -62,8 +62,8 @@ describe("Prose on a phone", () => {
 				expect(all).not.toContain("```")
 				expect(all).toContain("select sum(orders) over (order by day)")
 				yield* p.expect(role("link", { name: "the docs" })).toExist()
-				yield* p.expect(Locator.text("1.")).toExist()
-				yield* p.expect(Locator.text("2.")).toExist()
+				yield* p.expect(Locator.text("3.")).toExist()
+				yield* p.expect(Locator.text("4.")).toExist()
 				yield* p.expect(Locator.make("done box", (r) => Locator.elements(r).filter((n) => n.props?.accessibilityLabel === "Done"))).toExist()
 				yield* p.expect(Locator.make("open box", (r) => Locator.elements(r).filter((n) => n.props?.accessibilityLabel === "Not done"))).toExist()
 				yield* p.expect(role("link", { name: "the docs" })).toExist()

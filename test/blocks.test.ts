@@ -276,6 +276,10 @@ describe("K-EDITOR's block model", () => {
 		expect(fromMarkdown("[x](javascript:void) <b>hi</b>", ids())[0]!.content).toEqual([{ text: "x <b>hi</b>" }])
 		expect(toMarkdown([p("a", "2 * 3 = 6 # not a heading")])).toBe(String.raw`2 \* 3 = 6 \# not a heading`)
 		expect(texts(fromText("plain\nlines", ids()))).toEqual(["paragraph:plain", "paragraph:lines"])
+		// an ordered list keeps the number it starts from
+		const steps = fromMarkdown("3. Deploy\n4. Watch\n\nThen\n\n1. Rest", ids())
+		expect([...numbering(steps).values()]).toEqual([3, 4, 1])
+		expect(toMarkdown(steps)).toBe("3. Deploy\n4. Watch\n\nThen\n\n1. Rest")
 	})
 
 	it("reads pasted HTML through an allow-list: text, marks, safe links and structure only", () => {

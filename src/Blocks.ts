@@ -94,6 +94,8 @@ export const Block = Schema.Struct({
 	indent: Schema.optional(Schema.Number),
 	/** to-do */
 	checked: Schema.optional(Schema.Boolean),
+	/** numbered: the number a list counts from, where it isn't 1 ("3. Deploy") */
+	start: Schema.optional(Schema.Int),
 	/** toggle: its children are hidden */
 	collapsed: Schema.optional(Schema.Boolean),
 	/** code */
@@ -820,7 +822,9 @@ export const numbering = (blocks: ReadonlyArray<Block>): ReadonlyMap<string, num
 		const depth = indentOf(block)
 		counts.length = depth + 1
 		if (block.type === "numbered") {
-			counts[depth] = (counts[depth] ?? 0) + 1
+			// a run begins at its first item's own number
+			const run = counts[depth] ?? 0
+			counts[depth] = run === 0 && block.start !== undefined ? block.start : run + 1
 			out.set(block.id, counts[depth]!)
 		} else counts[depth] = 0
 	}
@@ -1155,7 +1159,7 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		const pictureSrc = picture === null ? undefined : imageSrc(picture[2]!)
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
-		const numbered = /^\d+[.)]\s+(.*)$/u.exec(trimmed)
+		const numbered = /^(\d+)[.)]\s+(.*)$/u.exec(trimmed)
 		if (/^\[toc\]$/iu.test(trimmed)) {
 			flush()
 			out.push({ id: makeId(), type: "toc", content: [] })
@@ -1177,7 +1181,8 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 			out.push({ id: makeId(), type: "bulleted", content: parseInline(bullet[1]!), ...nest })
 		} else if (numbered !== null) {
 			flush()
-			out.push({ id: makeId(), type: "numbered", content: parseInline(numbered[1]!), ...nest })
+			const start = Number(numbered[1])
+			out.push({ id: makeId(), type: "numbered", content: parseInline(numbered[2]!), ...nest, ...(start === 1 ? {} : { start }) })
 		} else if (trimmed.startsWith(">")) {
 			flush()
 			const quoted: Array<string> = []
