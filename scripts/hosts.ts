@@ -93,6 +93,20 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	calendar: {
+		title: "Calendar",
+		core: "src/Calendar.core.ts",
+		views: { native: ["src/native/Calendar.ts"] },
+		props: "CalendarProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's calendar; a phone has no agent transport yet",
+				links: "a phone has no URLs to print; the arrows ask with RequestedMonth",
+				perDay: "a day shows dots, and the picked day lists every record",
+				density: "a phone's month has one size of day",
+			},
+		},
+	},
 	comments: {
 		title: "Comments",
 		core: "src/Comments.core.ts",

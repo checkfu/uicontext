@@ -2,7 +2,9 @@ import { Locator, Play } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { BoardEvents, type BoardProps } from "../../src/Board.core.ts"
+import { CalendarEvents, type CalendarProps } from "../../src/Calendar.core.ts"
 import { Board } from "../../src/native/Board.ts"
+import { Calendar } from "../../src/native/Calendar.ts"
 import { role, run } from "./native.ts"
 
 // The board on a phone: a long press picks a card up, a pan carries it, and the shared rules plan
@@ -93,6 +95,80 @@ describe("board on native", () => {
 				expect(play.root.emitted).toContainEqual(BoardEvents.RequestedOpen({ item: "t1" }))
 				yield* play.fire(role("button", { name: "New task in Doing" }), "press", press)
 				expect(play.root.emitted).toContainEqual(BoardEvents.RequestedCreate({ group: "doing" }))
+			}),
+		))
+})
+
+const calendar: CalendarProps = {
+	label: "Tasks",
+	month: "2026-12",
+	today: "2026-12-03",
+	locale: "en-US",
+	create: "New task",
+	fields: [
+		{ key: "due", label: "Due", kind: "date" },
+		{ key: "status", label: "Status", kind: "select", options: [{ value: "todo", label: "Todo" }] },
+	],
+	records: [
+		{ id: "a", title: "Write the brief", values: { due: "2026-12-03T09:30", status: "todo" } },
+		{ id: "b", title: "Review", values: { due: "2026-12-03" } },
+		{ id: "c", title: "Ship it", values: { due: "2026-12-10" }, locked: "Shipped" },
+	],
+}
+
+describe("calendar on native", () => {
+	it("lists today's records, and another day's when it's tapped", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Calendar, calendar)
+				yield* play.expect(Locator.text("December 2026")).toExist()
+				yield* play.expect(Locator.text("Write the brief")).toExist()
+				yield* play.expect(Locator.text("9:30 AM")).toExist()
+				yield* play.expect(Locator.text("Todo")).toExist()
+				yield* play.fire(Locator.testId("day-2026-12-10"), "press", press)
+				yield* play.expect(Locator.text("Ship it")).toExist()
+				yield* play.expect(Locator.text("Write the brief")).toBeAbsent()
+				yield* play.fire(Locator.testId("day-2026-12-11"), "press", press)
+				yield* play.expect(Locator.text("Nothing on this day")).toExist()
+				yield* play.fire(Locator.testId("create"), "press", press)
+				expect(play.root.emitted).toContainEqual(CalendarEvents.RequestedCreate({ values: { due: "2026-12-11" } }))
+				yield* play.fire(Locator.testId("day-2026-12-10"), "press", press)
+				yield* play.fire(Locator.testId("record-c"), "press", press)
+				expect(play.root.emitted).toContainEqual(CalendarEvents.RequestedOpen({ item: "c" }))
+			}),
+		))
+
+	it("moves a record to the next day tapped, keeping its time, and shows a refusal", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Calendar, calendar)
+				yield* play.fire(Locator.testId("record-a"), "longPress", press)
+				yield* play.expect(Locator.text("Pick a day for Write the brief")).toExist()
+				yield* play.fire(Locator.testId("day-2026-12-08"), "press", press)
+				const edit = play.root.emitted.find((e) => e._tag === "RequestedEdit")
+				expect(edit).toMatchObject({ item: "a", key: "due", value: "2026-12-08T09:30" })
+				yield* play.expect(Locator.text("Write the brief")).toExist()
+				if (edit?._tag !== "RequestedEdit") return
+				play.root.setProps({ ...calendar, outcomes: [{ _tag: "Refused", request: edit.request, reason: "Due dates are frozen" }] })
+				yield* play.expect(Locator.text("Write the brief: Due dates are frozen")).toExist()
+				yield* play.fire(role("button", { name: "Dismiss" }), "press", press)
+				yield* play.expect(Locator.text("Write the brief: Due dates are frozen")).toBeAbsent()
+			}),
+		))
+
+	it("leaves a locked record where it is, and asks for other months", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Calendar, calendar)
+				yield* play.fire(Locator.testId("day-2026-12-10"), "press", press)
+				yield* play.fire(Locator.testId("record-c"), "accessibilityAction", { actionName: "move" })
+				yield* play.expect(Locator.text("Pick a day for Ship it")).toBeAbsent()
+				yield* play.fire(Locator.testId("next-month"), "press", press)
+				yield* play.fire(Locator.testId("previous-month"), "press", press)
+				expect(play.root.emitted.filter((e) => e._tag === "RequestedMonth")).toEqual([
+					CalendarEvents.RequestedMonth({ month: "2027-01" }),
+					CalendarEvents.RequestedMonth({ month: "2026-11" }),
+				])
 			}),
 		))
 })

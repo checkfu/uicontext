@@ -40,6 +40,7 @@ import {
 	shiftDay,
 	shiftMonth,
 	shownDate,
+	shownRecords,
 	weeksOf,
 } from "./Calendar.core.ts"
 
