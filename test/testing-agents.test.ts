@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
-import { Picker, type PickerOption } from "../src/Picker.ts"
+import { Combobox, type ComboboxOption } from "../src/Picker.ts"
 import { SearchList } from "../src/SearchList.ts"
 import { testAgents } from "../src/testing/Agents.ts"
 import { run } from "./kit-harness.ts"
@@ -27,8 +27,8 @@ describe("testAgents", () => {
 	it("finds a piece by component and label, and says what's mounted when an id is wrong", () =>
 		run(Effect.gen(function* () {
 			const agents = testAgents({ timeout: 50 })
-			const options: ReadonlyArray<PickerOption> = [{ value: "todo", label: "Todo", glyph: { _tag: "Swatch", color: "gray" } }, { value: "done", label: "Done", glyph: { _tag: "Swatch", color: "green" } }]
-			yield* TestHost.mount(Picker, { name: "Status", options, selected: "todo", empty: options[0]! }).pipe(Effect.provide(agents.layer))
+			const options: ReadonlyArray<ComboboxOption> = [{ value: "todo", label: "Todo", glyph: { _tag: "Swatch", color: "gray" } }, { value: "done", label: "Done", glyph: { _tag: "Swatch", color: "green" } }]
+			yield* TestHost.mount(Combobox, { name: "Status", options, selected: "todo", empty: options[0]! }).pipe(Effect.provide(agents.layer))
 			yield* TestHost.settle
 			expect(yield* agents.find("Picker", "Status").snapshot).toEqual({ value: "todo", label: "Todo" })
 			const error = yield* Effect.flip(agents.piece("nope").snapshot)

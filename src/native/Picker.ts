@@ -2,21 +2,21 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { pickerLabels } from "../locale/en/picker.ts"
-import { matching, PickerLogic, PickerMessage } from "../Picker.core.ts"
+import { ComboboxLogic, ComboboxMessage, matching } from "../Picker.core.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Icon } from "./Icon.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 
-export { PickerEvents, PickerOption, PickerProps } from "../Picker.core.ts"
+export { ComboboxEvents, ComboboxOption, ComboboxProps, PickerEvents, PickerOption, PickerProps } from "../Picker.core.ts"
 
 const { t } = labels(pickerLabels)
 
-// Picker on a phone: a button showing the current value that opens the choices in a sheet from the
+// Combobox on a phone: a button showing the current value that opens the choices in a sheet from the
 // bottom, with a field on top to filter them by typing. A pick asks the caller to change the value
 // and closes the sheet. It takes the browser's props and emits the same `RequestedChange`:
 //
-//   Picker(h, { props: { name: "Status", options, selected: issue.status, empty }, onEmit: { RequestedChange: ({ value }) => ... } })
+//   Combobox(h, { props: { name: "Status", options, selected: issue.status, empty }, onEmit: { RequestedChange: ({ value }) => ... } })
 
 const styles = themed((t) => ({
 	trigger: {
@@ -50,7 +50,7 @@ const styles = themed((t) => ({
 	empty: { ...t.type.body, color: t.color.faint, paddingVertical: t.space.lg, textAlign: "center" },
 } as const))
 
-export const Picker = Native.component(PickerLogic).make({
+export const Combobox = Native.component(ComboboxLogic).make({
 	view: (h, model) => {
 		const props = h.props
 		const theme = themeOf(h)
@@ -65,7 +65,7 @@ export const Picker = Native.component(PickerLogic).make({
 		const shown = matching(options, model.query)
 		const lower = name.toLowerCase()
 		return h.view.children(
-			Pressable(h, { ...(disabled ? {} : { onPress: PickerMessage.RequestedOpen() }), props: { disabled, pressedStyle: s.pressed, hitSlop: 4 } })
+			Pressable(h, { ...(disabled ? {} : { onPress: ComboboxMessage.RequestedOpen() }), props: { disabled, pressedStyle: s.pressed, hitSlop: 4 } })
 				.style({ ...s.trigger, ...(iconOnly ? s.iconOnly : {}), ...(model.open ? s.pressed : {}), ...(disabled ? s.disabled : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${name}: ${current.label}`)
@@ -78,7 +78,7 @@ export const Picker = Native.component(PickerLogic).make({
 				key: "picker",
 				open: model.open,
 				title: name,
-				onOpenChange: (open) => (open ? undefined : PickerMessage.RequestedClose()),
+				onOpenChange: (open) => (open ? undefined : ComboboxMessage.RequestedClose()),
 				children: [
 					h.input
 						.style(s.input)
@@ -90,13 +90,13 @@ export const Picker = Native.component(PickerLogic).make({
 						.prop("autoCorrect", false)
 						.prop("returnKeyType", "search")
 						.prop("accessibilityLabel", t(h, "picker.filterName", { name: lower }))
-						.on("input", ({ value }) => PickerMessage.RequestedQuery({ query: value })),
+						.on("input", ({ value }) => ComboboxMessage.RequestedQuery({ query: value })),
 					shown.length === 0
 						? h.text.style(s.empty).prop("accessibilityLiveRegion", "polite").children(t(h, "picker.noNameMatchesQuery", { name: lower, query: model.query.trim() }))
 						: h.view.style(s.rows).prop("role", "radiogroup").prop("accessibilityLabel", name).children(
 								shown.map((o) => {
 									const checked = o.value === selected
-									return Pressable(h, { ...(readOnly ? {} : { onPress: PickerMessage.PickedOption({ value: o.value }) }), props: { disabled: readOnly, pressedStyle: s.pressed } })
+									return Pressable(h, { ...(readOnly ? {} : { onPress: ComboboxMessage.PickedOption({ value: o.value }) }), props: { disabled: readOnly, pressedStyle: s.pressed } })
 										.key(o.value)
 										.style(s.row)
 										.prop("role", "radio")
@@ -114,3 +114,6 @@ export const Picker = Native.component(PickerLogic).make({
 		)
 	},
 })
+
+/** @deprecated Use `Combobox`. */
+export const Picker = Combobox

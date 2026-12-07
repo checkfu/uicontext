@@ -10,17 +10,17 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 import { only } from "./Emit.ts"
 import { labels } from "./Locale.ts"
 import { pickerLabels } from "./locale/en/picker.ts"
-import { PickerLogic, PickerMessage, type PickerProps } from "./Picker.core.ts"
+import { ComboboxLogic, ComboboxMessage, type ComboboxProps } from "./Picker.core.ts"
 
-export { PickerEvents, PickerLogic, PickerOption, PickerProps } from "./Picker.core.ts"
+export { ComboboxEvents, ComboboxLogic, ComboboxOption, ComboboxProps, PickerEvents, PickerLogic, PickerOption, PickerProps } from "./Picker.core.ts"
 
 const { t } = labels(pickerLabels)
 
 /** Agents read the current value and the choices, and pick one by value, as a person would. */
 const PickerAgent = Agent.contract({
 	component: "Picker",
-	message: PickerMessage,
-	id: (props: PickerProps) => props.agentId ?? `picker:${props.name}`,
+	message: ComboboxMessage,
+	id: (props: ComboboxProps) => props.agentId ?? `picker:${props.name}`,
 	label: (_model: { readonly open: boolean }, props) => props.name,
 	snapshot: {
 		schema: Schema.Struct({ value: Schema.NullOr(Schema.String), label: Schema.NullOr(Schema.String) }),
@@ -120,7 +120,7 @@ const styles = stylex.create({
  * kit's `Menu`, which renders in the top layer). The caller owns the value and hears `RequestedChange`; the
  * picker owns only whether it's open, what's typed, and which row is highlighted.
  */
-export const Picker = Html.component(PickerLogic).make({
+export const Combobox = Html.component(ComboboxLogic).make({
 	subscriptions: ($) => ($.props.agent === false ? [] : [PickerAgent($)]),
 	view: (h, model) => {
 		const { name, options, selected, empty, disabled, readOnly } = h.props
@@ -137,11 +137,11 @@ export const Picker = Html.component(PickerLogic).make({
 				sideOffset: 4,
 			},
 			onEmit: only({
-				RequestedOpen: () => PickerMessage.RequestedOpen(),
-				RequestedClose: () => PickerMessage.RequestedClose(),
-				RequestedQuery: ({ query }) => PickerMessage.RequestedQuery({ query }),
-				Picked: ({ value }) => PickerMessage.PickedOption({ value }),
-				Highlighted: ({ value }) => PickerMessage.Highlighted({ value }),
+				RequestedOpen: () => ComboboxMessage.RequestedOpen(),
+				RequestedClose: () => ComboboxMessage.RequestedClose(),
+				RequestedQuery: ({ query }) => ComboboxMessage.RequestedQuery({ query }),
+				Picked: ({ value }) => ComboboxMessage.PickedOption({ value }),
+				Highlighted: ({ value }) => ComboboxMessage.Highlighted({ value }),
 			}),
 			view: (menu) =>
 				h.div.children(
@@ -192,3 +192,6 @@ export const Picker = Html.component(PickerLogic).make({
 		})
 	},
 })
+
+/** @deprecated Use `Combobox`. */
+export const Picker = Combobox

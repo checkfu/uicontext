@@ -7,7 +7,7 @@ import type { GalleryProps } from "../../src/Gallery.core.ts"
 import type { InboxProps } from "../../src/Inbox.core.ts"
 import type { LightboxProps } from "../../src/Lightbox.core.ts"
 import type { MenuEntry } from "../../src/Menu.core.ts"
-import type { PickerOption } from "../../src/Picker.core.ts"
+import type { ComboboxOption } from "../../src/Picker.core.ts"
 import type { SettingItem } from "../../src/SettingList.core.ts"
 import { Route } from "effect/ui"
 import type { ActivityItem } from "../../src/ActivityInbox.core.ts"
@@ -70,7 +70,7 @@ import { Meter, MeterBreakdown } from "../../src/native/Meter.ts"
 import { NumberInput } from "../../src/native/NumberInput.ts"
 import { OneTimeCode } from "../../src/native/OneTimeCode.ts"
 import { PieChart } from "../../src/native/PieChart.ts"
-import { Picker } from "../../src/native/Picker.ts"
+import { Combobox } from "../../src/native/Picker.ts"
 import { Popover } from "../../src/native/Popover.ts"
 import { Progress, ProgressCircle } from "../../src/native/Progress.ts"
 import { RadioGroup } from "../../src/native/RadioGroup.ts"
@@ -161,7 +161,7 @@ const entries: ReadonlyArray<MenuEntry> = [
 	{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
 ]
 
-const status = (value: string, label: string, progress: number): PickerOption => ({ value, label, glyph: { _tag: "Ring", color: "#5e6ad2", progress, label } })
+const status = (value: string, label: string, progress: number): ComboboxOption => ({ value, label, glyph: { _tag: "Ring", color: "#5e6ad2", progress, label } })
 
 const settings: ReadonlyArray<SettingItem> = [
 	{ id: "digest", label: "Weekly digest", description: "A summary every Monday", on: true },
@@ -529,7 +529,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => GlyphView(h, { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false, presence: "away" }, 24),
 		(h) => GlyphView(h, { _tag: "Swatch", color: "#e5484d" }, 24),
 	)),
-	combobox: padded((h) => Picker(h, { props: { name: "Status", options: [status("todo", "Todo", 0), status("doing", "In progress", 0.5), status("done", "Done", 1)], selected: "todo", empty: status("none", "No status", 0) } }), press("Status: Todo")),
+	combobox: padded((h) => Combobox(h, { props: { name: "Status", options: [status("todo", "Todo", 0), status("doing", "In progress", 0.5), status("done", "Done", 1)], selected: "todo", empty: status("none", "No status", 0) } }), press("Status: Todo")),
 	gallery: scene((h) => Gallery(h, { props: projects })),
 	lightbox: scene((h) => Lightbox(h, { props: photos }), press("Hall, open full size")),
 	"description-list": screen((h) => DescriptionList(h, {

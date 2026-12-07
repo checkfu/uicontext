@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Picker } from "../../../../src/Picker.ts"
+import { Combobox } from "../../../../src/Picker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { people, statuses, unassigned } from "./options.ts"
@@ -32,14 +32,14 @@ export const LockedProperties = Html.component({
 		h.div.attrs(sx(styles.panel)).children(
 			h.span.attrs(sx(styles.label)).children("Status"),
 			// a guest can open the list to see the choices, but not pick one
-			Picker(h, {
+			Combobox(h, {
 				key: "status",
 				props: { agentId: "locked-status", name: "Status", options: statuses, selected: "review", empty: statuses[0]!, readOnly: true },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Assignee"),
 			// the issue is archived: nothing to open
-			Picker(h, {
+			Combobox(h, {
 				key: "assignee",
 				props: { agentId: "locked-assignee", name: "Assignee", options: people, selected: "omar", empty: unassigned, disabled: true },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },

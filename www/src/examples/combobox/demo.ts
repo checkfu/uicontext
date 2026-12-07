@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Picker } from "../../../../src/Picker.ts"
+import { Combobox } from "../../../../src/Picker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { people, priorities, statuses, unassigned } from "./options.ts"
@@ -40,19 +40,19 @@ export const IssueProperties = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(styles.panel)).children(
 			h.span.attrs(sx(styles.label)).children("Status"),
-			Picker(h, {
+			Combobox(h, {
 				key: "status",
 				props: { agentId: "issue-eng-142-status", name: "Status", options: statuses, selected: model.status, empty: statuses[0]! },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Priority"),
-			Picker(h, {
+			Combobox(h, {
 				key: "priority",
 				props: { agentId: "issue-eng-142-priority", name: "Priority", options: priorities, selected: model.priority, empty: priorities[0]! },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedPriority({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Assignee"),
-			Picker(h, {
+			Combobox(h, {
 				key: "assignee",
 				props: { agentId: "issue-eng-142-assignee", name: "Assignee", options: people, selected: model.assignee, empty: unassigned },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedAssignee({ value }) },

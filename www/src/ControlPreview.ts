@@ -9,7 +9,7 @@ import { Table } from "../../src/Table.ts"
 import { FormField, Input, Select, Textarea } from "../../src/FormControls.ts"
 import { type Glyph, GlyphView } from "../../src/Glyph.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
-import { Picker } from "../../src/Picker.ts"
+import { Combobox } from "../../src/Picker.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
 import { StatusBadge } from "../../src/StatusBadge.ts"
 import * as stylex from "@stylexjs/stylex"
@@ -250,7 +250,7 @@ export const ControlPreview = Html.component({
 				)
 			case "combobox":
 				return h.div.attrs(sx(tokenStyles.overlayStage)).children(
-					Picker(h, {
+					Combobox(h, {
 						props: {
 							agentId: "gallery-status",
 							name: "Status",

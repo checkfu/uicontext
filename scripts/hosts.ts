@@ -198,7 +198,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		title: "Combobox",
 		core: "src/Picker.core.ts",
 		views: { native: ["src/native/Picker.ts"] },
-		props: "PickerProps",
+		props: "ComboboxProps",
 		skips: {
 			native: {
 				agentId: "agents reach the browser's picker; a phone has no agent transport yet",

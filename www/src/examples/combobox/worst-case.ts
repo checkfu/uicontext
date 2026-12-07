@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Picker, type PickerOption } from "../../../../src/Picker.ts"
+import { Combobox, type ComboboxOption } from "../../../../src/Picker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { germanLabel, longTitle, worstPeople } from "../_shared/worst-data.ts"
@@ -21,7 +21,7 @@ const styles = stylex.create({
 })
 
 // hard names first, then 1,284 people to filter through
-const everyone: ReadonlyArray<PickerOption> = [
+const everyone: ReadonlyArray<ComboboxOption> = [
 	...worstPeople,
 	...Array.from({ length: 1284 - worstPeople.length }, (_, i) => {
 		const name = `Member ${String(i + 1).padStart(4, "0")}`
@@ -30,14 +30,14 @@ const everyone: ReadonlyArray<PickerOption> = [
 ]
 
 // a label that wraps in its menu and cuts off on its button, one long German word, emoji, Chinese, Arabic
-const labels: ReadonlyArray<PickerOption> = [
+const labels: ReadonlyArray<ComboboxOption> = [
 	{ value: "long", label: longTitle, glyph: { _tag: "Text", text: "●" } },
 	{ value: "german", label: germanLabel, glyph: { _tag: "Text", text: "●" } },
 	{ value: "emoji", label: "🔥🔥🔥", glyph: { _tag: "Text", text: "●" } },
 	{ value: "cjk", label: "性能问题", glyph: { _tag: "Text", text: "●" } },
 	{ value: "rtl", label: "مشكلة في الأداء", glyph: { _tag: "Text", text: "●" } },
 ]
-const noLabel: PickerOption = { value: "", label: "No label", glyph: { _tag: "Text", text: "○" } }
+const noLabel: ComboboxOption = { value: "", label: "No label", glyph: { _tag: "Text", text: "○" } }
 
 const Message = UiSchema.TaggedEnum({
 	PickedAssignee: { value: Schema.String },
@@ -57,19 +57,19 @@ export const ComboboxWorstCase = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(styles.panel)).children(
 			h.span.attrs(sx(styles.label)).children("Assignee"),
-			Picker(h, {
+			Combobox(h, {
 				key: "assignee",
 				props: { name: "Assignee", options: everyone, selected: model.assignee, empty: unassigned },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedAssignee({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children(germanLabel),
-			Picker(h, {
+			Combobox(h, {
 				key: "label",
 				props: { name: "Label", options: labels, selected: model.label, empty: noLabel },
 				onEmit: { RequestedChange: ({ value }) => Message.PickedLabel({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Reviewer"),
-			Picker(h, {
+			Combobox(h, {
 				key: "reviewer",
 				props: { name: "Reviewer", options: [], selected: null, empty: unassigned },
 			}),

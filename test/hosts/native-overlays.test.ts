@@ -10,9 +10,9 @@ import { Button } from "../../src/native/Button.ts"
 import { ContextMenu, type ContextMenuOptions } from "../../src/native/ContextMenu.ts"
 import { Menu } from "../../src/native/Menu.ts"
 import { ConfirmDialog, type ConfirmDialogOptions, Dialog, type DialogOptions } from "../../src/native/Dialog.ts"
-import { PickerEvents, type PickerOption } from "../../src/Picker.core.ts"
+import { ComboboxEvents, type ComboboxOption } from "../../src/Picker.core.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
-import { Picker } from "../../src/native/Picker.ts"
+import { Combobox } from "../../src/native/Picker.ts"
 import { Popover, type PopoverOptions } from "../../src/native/Popover.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PopoverOptions as WebPopoverOptions } from "../../src/Popover.ts"
@@ -335,7 +335,7 @@ describe("native popover", () => {
 	})
 })
 
-const status = (value: string, label: string, progress: number): PickerOption => ({
+const status = (value: string, label: string, progress: number): ComboboxOption => ({
 	value,
 	label,
 	glyph: { _tag: "Ring", color: "#5e6ad2", progress, label },
@@ -347,7 +347,7 @@ describe("native combobox", () => {
 	it("its button names the value; the sheet filters by typing and a pick asks for the change and closes", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(Picker, pickerProps)
+				const play = yield* Play.make(Combobox, pickerProps)
 				yield* play.fire(role("button", { name: "Status: Todo" }), "press", press)
 				yield* play.expect(role("heading", { name: "Status" })).toExist()
 				yield* play.expect(role("radio", { name: "Done" })).toExist()
@@ -355,14 +355,14 @@ describe("native combobox", () => {
 				yield* play.expect(role("radio", { name: "Done" })).toBeAbsent()
 				yield* play.fire(role("radio", { name: "In progress" }), "press", press)
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
-				expect(play.root.emitted).toEqual([PickerEvents.RequestedChange({ value: "doing" })])
+				expect(play.root.emitted).toEqual([ComboboxEvents.RequestedChange({ value: "doing" })])
 			}),
 		))
 
 	it("says when nothing matches, and a read-only picker shows the choices without taking a pick", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(Picker, { ...pickerProps, readOnly: true })
+				const play = yield* Play.make(Combobox, { ...pickerProps, readOnly: true })
 				yield* play.fire(role("button", { name: "Status: Todo" }), "press", press)
 				yield* play.fire(Locator.tag("input"), "input", { value: "zzz" })
 				yield* play.expect(Locator.text("No status matches “zzz”")).toExist()

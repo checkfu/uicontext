@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Picker } from "../../../../src/Picker.ts"
+import { Combobox } from "../../../../src/Picker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { priorities, statuses } from "./options.ts"
@@ -54,13 +54,13 @@ export const IssueRows = Html.component({
 			model.issues.map((issue) =>
 				h.div.key(issue.id).attrs(sx(styles.row)).children(
 					// iconOnly: only the glyph shows; the name and value are its accessible name
-					Picker(h, {
+					Combobox(h, {
 						key: `priority:${issue.id}`,
 						props: { agentId: `priority:${issue.id}`, name: "Priority", options: priorities, selected: issue.priority, empty: priorities[0]!, iconOnly: true },
 						onEmit: { RequestedChange: ({ value }) => Message.PickedPriority({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.id)).children(issue.id),
-					Picker(h, {
+					Combobox(h, {
 						key: `status:${issue.id}`,
 						props: { agentId: `status:${issue.id}`, name: "Status", options: statuses, selected: issue.status, empty: statuses[0]!, iconOnly: true },
 						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ id: issue.id, value }) },

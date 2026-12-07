@@ -14,7 +14,7 @@ import { Edit } from "../../../../Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../RecordKeys.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { Picker } from "../../../../Picker.ts"
+import { Combobox } from "../../../../Picker.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
@@ -337,7 +337,7 @@ export const QueuePageNoDeps = Html.component({
 				size: "sm",
 				onOpenChange: () => QueuePageMessage.ClosedBulk(),
 				children: bulk === null ? [] : [DialogBody(h, [bulk.mode === "assign"
-						? Picker(h, {
+						? Combobox(h, {
 							key: "bulk-assignee",
 							props: { name: "Assignee", selected: bulk.assignee, empty: { value: "", label: "Pick someone", glyph: { _tag: "Ring", color: "#a1a1aa", progress: 0, dashed: true, label: "Nobody" } }, options: team.map((t) => ({ value: t.id, label: t.id === me.id ? `${t.name} (you)` : t.name, glyph: { _tag: "Person", id: t.id, name: t.name, agent: false } })) },
 							onEmit: { RequestedChange: ({ value }) => QueuePageMessage.PickedBulkAssignee({ value }) },
