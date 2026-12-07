@@ -1,11 +1,12 @@
 import { Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Value } from "../../../domain/Record.ts"
-import { HelpdeskTag, Status } from "../domain/Helpdesk.ts"
+import { HelpdeskNotFound, HelpdeskRefused, HelpdeskTag, NewPost, Post, Status } from "../domain/Helpdesk.ts"
 import { Helpdesk } from "../services/Helpdesk.ts"
 
 // The writes more than one screen makes: change a field, solve a batch, and take a batch back. Each
 // answers with a message every page that runs it includes, by spreading `writeMessages` into its own.
+// PostToTicket, which the phone makes too, answers with the service's result instead.
 
 export const writeMessages = {
 	SucceededWrite: { request: Schema.String },
@@ -114,4 +115,15 @@ export const undoOf = (toast: string) => {
 		return Schema.is(Status)(status) && id !== undefined ? { id, status, assignee: assignee === undefined || assignee === "" ? null : assignee } : undefined
 	})
 	return tickets.every((t) => t !== undefined) ? tickets : undefined
+}
+
+/** A public reply or an internal note, with the status it sets. */
+export class PostToTicket extends Command.Service<PostToTicket>()("helpdesk/PostToTicket", {
+	args: { post: NewPost },
+	success: Post,
+	error: Schema.Union([HelpdeskRefused, HelpdeskNotFound]),
+	mode: "queue",
+	invalidates: () => [HelpdeskTag],
+}) {
+	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ post }) => desk.post(post)))
 }

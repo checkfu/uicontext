@@ -58178,6 +58178,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/helpdesk/components/commands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/components/commands.ts"
+        },
+        {
           "path": "src/templates/helpdesk/domain/Helpdesk.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/domain/Helpdesk.ts"

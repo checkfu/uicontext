@@ -27,7 +27,7 @@ import { choice, color, corner, font, motion, space, stroke } from "../../../../
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { ChangeTickets, undoId, unmergeId, UpdateTicket, writeMessages } from "../../components/commands.ts"
+import { ChangeTickets, PostToTicket, undoId, unmergeId, UpdateTicket, writeMessages } from "../../components/commands.ts"
 import { Conversation } from "../../components/Conversation.ts"
 import { day, dueText, localDate } from "../../components/format.ts"
 import { TicketSide } from "../../components/TicketSide.ts"
@@ -101,19 +101,6 @@ export const TicketPageEvents = UiSchema.TaggedEnum({
 })
 
 // --- commands ----------------------------------------------------------------------------------------
-
-export class PostToTicket extends Command.Service<PostToTicket>()("helpdesk/PostToTicket", {
-	args: { request: Schema.String, post: NewPost },
-	success: TicketPageMessage,
-	mode: "queue",
-	invalidates: () => [HelpdeskTag],
-}) {
-	static readonly layer = this.toLayer(Helpdesk.useSync((desk) => ({ request, post }) =>
-		desk.post(post).pipe(Effect.match({
-			onSuccess: () => TicketPageMessage.SucceededPost({ request }),
-			onFailure: (error) => TicketPageMessage.FailedPost({ request, reason: error._tag === "HelpdeskRefused" ? error.reason : "This ticket no longer exists." }),
-		}))))
-}
 
 export class MergeTickets extends Command.Service<MergeTickets>()("helpdesk/MergeTickets", {
 	args: { from: Schema.String, into: Schema.String },
@@ -302,8 +289,14 @@ const send = ($: Step & { readonly emitDraft?: never }, text: string, files: Rea
 	const post: Post = { id: `sending-${request}`, ticket: detail.ticket.id, kind, actor: { id: me.id, name: me.name, kind: "person" }, body: text.trim(), at: $.props.now, attachments, via: null, mergedFrom: null }
 	return {
 		model: { ...$.model, send: pending(request), sending: post },
-		command: PostToTicket.make({ request, post: { ticket: detail.ticket.id, kind, body: text, attachments, status: after === "keep" ? null : after, tags: kind === "reply" ? $.model.macroTags : [] } })
-			.pipe(Command.afterRefetch("3 seconds")),
+		command: PostToTicket.make({ post: { ticket: detail.ticket.id, kind, body: text, attachments, status: after === "keep" ? null : after, tags: kind === "reply" ? $.model.macroTags : [] } })
+			.pipe(
+				Command.match({
+					onSuccess: () => TicketPageMessage.SucceededPost({ request }),
+					onFailure: (error) => TicketPageMessage.FailedPost({ request, reason: error._tag === "HelpdeskRefused" ? error.reason : "This ticket no longer exists." }),
+				}),
+				Command.afterRefetch("3 seconds"),
+			),
 	}
 }
 

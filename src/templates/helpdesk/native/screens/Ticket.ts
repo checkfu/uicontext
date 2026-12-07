@@ -18,7 +18,8 @@ import { knownTags, type Post, slaSentence, ticketFields, ticketItem } from "../
 import { GetTicket } from "../../queries/GetTicket.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { EditTicket, PostToTicket } from "../commands.ts"
+import { EditTicket } from "../commands.ts"
+import { PostToTicket } from "../../components/commands.ts"
 
 // One ticket on a phone, pushed over the queue: its subject and fields as rows, then the
 // conversation, then the reply box. A tap on a field edits it in a sheet; the new value shows at once,
