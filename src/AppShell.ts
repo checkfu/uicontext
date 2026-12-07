@@ -572,7 +572,9 @@ const styles = stylex.create({
 		position: { default: "relative", [narrowQuery]: "fixed" },
 		// above the page beside it, so the resize edge, which overhangs the page, takes the pointer
 		zIndex: { default: 1, [narrowQuery]: "auto" },
-		inset: { default: "auto", [narrowQuery]: "0 auto 0 0" },
+		insetBlock: { default: "auto", [narrowQuery]: 0 },
+		insetInlineStart: { default: "auto", [narrowQuery]: 0 },
+		insetInlineEnd: "auto",
 		width: { default: shellVars.sidebar, [narrowQuery]: "min(320px, 86vw)" },
 		height: "100%",
 		maxHeight: "none",
@@ -588,9 +590,11 @@ const styles = stylex.create({
 		outline: "none",
 		boxShadow: { default: "none", [narrowQuery]: elevation.menu },
 		// none on wide frames: a translate makes a stacking context, and the page would cover the edge
+		// off the start edge: the left, or the right in a right-to-left app
+		"--drawer-out": { default: "-100%", ":dir(rtl)": "100%" },
 		translate: {
 			default: "none",
-			[narrowQuery]: { default: "-100% 0", ":popover-open": { default: "0 0", "@starting-style": "-100% 0" } },
+			[narrowQuery]: { default: "var(--drawer-out) 0", ":popover-open": { default: "0 0", "@starting-style": "var(--drawer-out) 0" } },
 		},
 		// slides in like a drawer, out a little faster; with reduced motion it fades in where it is
 		opacity: { default: 1, "@media (prefers-reduced-motion: reduce)": { default: 1, ":popover-open": { default: 1, "@starting-style": 0 } } },
