@@ -326,7 +326,7 @@ const textContainer = (block: Block) => {
 
 /** Sets the block's own reading direction from its text, or lets it follow the page. */
 const readsIn = (node: HTMLElement, block: Block) => {
-	const dir = isTextBlock(block) ? textDirection(plainText(block.content)) : undefined
+	const dir = block.type === "code" ? "ltr" : isTextBlock(block) ? textDirection(plainText(block.content)) : undefined
 	if (dir === undefined) node.removeAttribute("dir")
 	else node.dir = dir
 }

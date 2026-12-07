@@ -774,7 +774,7 @@ export const BlocksView = <M>(
 					.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.calloutIcon) }).children("💡"), contentView(h, block))
 			case "code":
 				return h.pre
-					.attrs({ dir: "ltr", ...attrs, "data-language": block.language })
+					.attrs({ ...attrs, dir: "ltr", "data-language": block.language })
 					.children(
 						block.language !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(languageName(block.language)),
