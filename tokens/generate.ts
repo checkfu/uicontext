@@ -467,6 +467,9 @@ const data = (value: unknown, depth = 0): string => {
 	return `${open.trim()}\n${entries.map((e) => `${pad}${e},`).join("\n")}\n${"\t".repeat(depth)}${close.trim()}`
 }
 
+/** A weight React Native draws: a step of 100. A variable font's 510 is the system font's 500. */
+const nativeWeight = (weight: string) => String(Math.min(900, Math.max(100, Math.round(Number(weight) / 100) * 100)))
+
 const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
 	const values = roleValues(name)
 	const theme = name === "default" ? undefined : (themes[name] as unknown as Readonly<Record<string, Readonly<Record<string, string | Pair>> | undefined>>)
@@ -498,13 +501,13 @@ const nativeLanguage = (name: (typeof themeNames)[number] | "default") => {
 				return [role, {
 					family: r.family,
 					size,
-					weight: r.weight,
+					weight: nativeWeight(r.weight),
 					lineHeight: /px$/u.test(r.lineHeight) ? px(r.lineHeight) : Math.round(Number(r.lineHeight) * size),
 					tracking: px(r.tracking, size),
 				}]
 			}),
 		),
-		weight: values.weight,
+		weight: Object.fromEntries(Object.entries(values.weight).map(([k, v]) => [k, nativeWeight(v)])),
 		stroke: numbers(values.stroke),
 		corner: numbers(values.corner),
 		elevation: {
