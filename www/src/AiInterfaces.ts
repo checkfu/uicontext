@@ -12,8 +12,8 @@ export const patterns = [
 		links: [
 			["Conversation", componentHref("conversation"), "Saved messages and their actions."],
 			["Conversation Viewport", componentHref("conversation-viewport"), "Follows new replies, and brings people back to the latest."],
-			["Composer", componentHref("composer"), "Collect a message and its attachments."],
-			["Streaming Text", componentHref("streaming-text"), "Show the current reply and tool activity as it arrives."],
+			["Composer", componentHref("composer"), "Takes a message and its attachments."],
+			["Streaming Text", componentHref("streaming-text"), "The reply and its tool activity as they arrive."],
 			["Citations", componentHref("citations"), "Links claims in a reply to their sources."],
 		],
 	},
@@ -22,8 +22,8 @@ export const patterns = [
 		title: "Ask for a decision",
 		description: "Show what needs a person, the exact target and the choices. Keep the answer visible afterwards.",
 		links: [
-			["Question", componentHref("question"), "Collect an answer before the work continues."],
-			["Approval", componentHref("approval"), "Present a proposed action and show the recorded decision."],
+			["Question", componentHref("question"), "Asks for an answer before the work goes on."],
+			["Approval", componentHref("approval"), "A proposed action, then the decision on it."],
 			["Tool Confirmation", componentHref("tool-confirmation"), "Confirms an agent’s action before it changes anything."],
 			["Inbox", componentHref("inbox"), "Questions and approvals from background work, in one place."],
 		],
@@ -33,10 +33,10 @@ export const patterns = [
 		title: "Follow work and review outputs",
 		description: "Show whether work is queued, running, waiting or done, and what it changed.",
 		links: [
-			["Run History", componentHref("run-history"), "List runs and link to their details."],
+			["Run History", componentHref("run-history"), "Runs, each linking to its details."],
 			["AI Summary", componentHref("ai-summary"), "The result, with any follow-up actions."],
-			["Artifact", componentHref("artifact"), "Open a file or other output from the work."],
-			["Diff", componentHref("diff"), "Review added and removed lines before applying a change."],
+			["Artifact", componentHref("artifact"), "A file or other output from the work."],
+			["Diff", componentHref("diff"), "Added and removed lines, to review before a change applies."],
 		],
 	},
 	{
@@ -44,9 +44,9 @@ export const patterns = [
 		title: "Manage agent context",
 		description: "Let people see what an agent knows and correct it. Your app owns access, storage and outcomes.",
 		links: [
-			["Memory", componentHref("memory"), "Review, correct, forget, or reset saved context."],
-			["Agent Settings", componentHref("agent-settings"), "Edit an agent’s instructions and settings."],
-			["Agent Tools", componentHref("agent-tools"), "Let agents use the page actions your app allows."],
+			["Memory", componentHref("memory"), "Saved context to review, correct, forget or reset."],
+			["Agent Settings", componentHref("agent-settings"), "An agent’s instructions and settings."],
+			["Agent Tools", componentHref("agent-tools"), "The page actions your app lets agents take."],
 		],
 	},
 	{
@@ -54,10 +54,10 @@ export const patterns = [
 		title: "Start from a working screen",
 		description: "Blocks add the layout and working interactions around the pieces.",
 		links: [
-			["AI chat", blockHref("ai-chat"), "A complete chat app with streaming, files and sharing."],
-			["Agent workspace", blockHref("agent-workspace"), "Send instructions and review a proposed action in one place."],
-			["Agent development environment", blockHref("agent-studio"), "Run coding agents in parallel, then review and merge their changes."],
-			["Work", blockHref("work"), "Hand over an outcome, approve what goes out, and open the file it made."],
+			["Chat", blockHref("ai-chat"), "A chat app with streaming, files and sharing."],
+			["Agent workspace", blockHref("agent-workspace"), "Instructions and a proposed action to review, in one place."],
+			["Agent studio", blockHref("agent-studio"), "Coding agents in parallel, with their changes to review and merge."],
+			["Work", blockHref("work"), "Outcomes handed to an agent, with approvals and the files it makes."],
 		],
 	},
 ] as const
