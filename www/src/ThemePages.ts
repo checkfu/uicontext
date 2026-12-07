@@ -18,6 +18,7 @@ import { CodeBlock } from "./CodeBlock.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { PageActions } from "./PageActions.ts"
+import { prose } from "./prose.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 import { languagePresets } from "./theme-editor/languages.ts"
 import { encodeSpec } from "./theme-editor/spec.ts"
@@ -53,9 +54,9 @@ const schemeOf = (name: ThemeName) => {
 const styles = stylex.create({
 	page: { display: "grid", gap: space.xxl, maxInlineSize: "1200px", marginInline: "auto", paddingInline: { default: space.xxl, "@media (max-width: 639px)": space.lg }, paddingBlock: space.xxl, minWidth: 0 },
 	intro: { display: "grid", gap: space.md, maxInlineSize: "62ch" },
-	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },
-	lede: { margin: 0, color: color.muted, fontSize: font.lg, lineHeight: 1.5 },
-	install: { display: "grid", gap: space.xs, maxInlineSize: "42rem", marginBlockStart: space.sm },
+	title: { margin: 0, color: color.fg },
+	installs: { display: "grid", gap: space.md, maxInlineSize: "42rem", marginBlockStart: space.sm },
+	install: { display: "grid", gap: space.xs },
 	installLabel: { margin: 0, color: color.muted, fontSize: font.sm },
 	links: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "center" },
 	link: {
@@ -154,17 +155,21 @@ export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Sche
 	view: (h) =>
 		h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.intro)).children(
-				h.h1.attrs(sx(styles.title)).children("Themes"),
-				h.p.attrs(sx(styles.lede)).children(
+				h.h1.attrs(sx(prose.title, styles.title)).children("Themes"),
+				h.p.attrs(sx(prose.lede)).children(
 					"Eight design languages, each with its own type, shape and motion. Every component follows the one you pick.",
 				),
 				h.div.attrs(sx(styles.links)).children(h.a.attrs({ href: editorHref, ...sx(styles.link) }).children("Make your own in the editor")),
 				// the tokens and themes, and the spec sheet that shows one: what used to be their component pages
-				h.div.attrs(sx(styles.install)).children(
-					h.p.attrs(sx(styles.installLabel)).children("The tokens and themes"),
-					CommandBlock(h, installCommand("themes"), "Copy the themes install command"),
-					h.p.attrs(sx(styles.installLabel)).children("A sheet that shows a theme, as on these pages"),
-					CommandBlock(h, installCommand("theme-spec"), "Copy the theme spec install command"),
+				h.div.attrs(sx(styles.installs)).children(
+					h.div.attrs(sx(styles.install)).children(
+						h.p.attrs(sx(styles.installLabel)).children("The tokens and themes"),
+						CommandBlock(h, installCommand("themes"), "Copy the themes install command"),
+					),
+					h.div.attrs(sx(styles.install)).children(
+						h.p.attrs(sx(styles.installLabel)).children("A sheet that shows a theme, as on these pages"),
+						CommandBlock(h, installCommand("theme-spec"), "Copy the theme spec install command"),
+					),
 				),
 			),
 			h.div.attrs({ role: "list", "aria-label": "Design languages", ...sx(styles.grid) }).children(
