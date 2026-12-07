@@ -55490,6 +55490,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Board.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Board.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -55513,6 +55518,31 @@
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -55570,6 +55600,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/board.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
           "path": "src/locale/en/comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/comments.ts"
@@ -55588,6 +55628,11 @@
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
           "path": "src/locale/en/pageHeader.ts",
@@ -55630,9 +55675,34 @@
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
         },
         {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Board.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Board.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
         },
         {
           "path": "src/native/CountBadge.ts",
@@ -55710,6 +55780,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/crm/components/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/components/format.ts"
+        },
+        {
           "path": "src/templates/crm/domain/Crm.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/domain/Crm.ts"
@@ -55730,9 +55805,19 @@
           "target": "~/src/ui/uicontext/components/templates/crm/native/main.ts"
         },
         {
+          "path": "src/templates/crm/native/screens/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/native/screens/Inbox.ts"
+        },
+        {
           "path": "src/templates/crm/native/screens/NewDeal.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/native/screens/NewDeal.ts"
+        },
+        {
+          "path": "src/templates/crm/native/screens/Pipeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/native/screens/Pipeline.ts"
         },
         {
           "path": "src/templates/crm/native/screens/Record.ts",
@@ -55743,6 +55828,16 @@
           "path": "src/templates/crm/native/screens/Records.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/native/screens/Records.ts"
+        },
+        {
+          "path": "src/templates/crm/native/screens/Reports.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/native/screens/Reports.ts"
+        },
+        {
+          "path": "src/templates/crm/native/screens/Tasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/native/screens/Tasks.ts"
         },
         {
           "path": "src/templates/crm/queries/GetCompany.ts",
@@ -55770,9 +55865,19 @@
           "target": "~/src/ui/uicontext/components/templates/crm/queries/ListDeals.ts"
         },
         {
+          "path": "src/templates/crm/queries/ListEmails.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/queries/ListEmails.ts"
+        },
+        {
           "path": "src/templates/crm/queries/ListPeople.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/queries/ListPeople.ts"
+        },
+        {
+          "path": "src/templates/crm/queries/ListTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/queries/ListTasks.ts"
         },
         {
           "path": "src/templates/crm/queries/ListViews.ts",
@@ -55798,6 +55903,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/native/WebOnly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
