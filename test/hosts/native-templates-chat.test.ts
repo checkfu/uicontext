@@ -1,9 +1,9 @@
-import type { Router } from "effect/ui"
+import type { Route, Router } from "effect/ui"
 import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
 import * as RouterStack from "effect/ui/RouterStack"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Layer, type Route, type Scope } from "effect"
+import { Effect, Layer, type Scope } from "effect"
 import { TestClock } from "effect/testing"
 import { readFileSync } from "node:fs"
 import { dirname, join, relative } from "node:path"
@@ -23,9 +23,11 @@ const field = Locator.testId("composer-field")
 
 type Env = Scope.Scope | TestHost.TestHost | Router.Services | TestDevice.TestDevice
 
-// `latency` 0 answers at once; above it, the sample service waits on the clock, which a test moves
-const on = (routes: Route.AnyUnion, latency = 0, clocked = false) => <A, E>(effect: Effect.Effect<A, E, Env>) =>
-	effect.pipe(
+// `latency` 0 answers at once; above it, the sample service waits on the clock, which a test moves.
+// A screen whose content may need something the types can't see reads as needing `unknown`; this
+// gives a journey all it needs.
+const on = (routes: Route.AnyUnion, latency = 0, clocked = false) => <A, E>(effect: Effect.Effect<A, E, unknown>) =>
+	(effect as Effect.Effect<A, E, Env>).pipe(
 		Effect.scoped,
 		Effect.provide(
 			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, latency)).pipe(
