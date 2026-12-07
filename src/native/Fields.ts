@@ -16,6 +16,7 @@ const { t } = labels(propertyLabels)
 
 const styles = themed((t) => ({
 	text: { ...t.type.body, color: t.color.fg, flexShrink: 1 },
+	large: { fontSize: t.font.lg },
 	number: { fontVariant: ["tabular-nums"] },
 	computed: { color: t.color.muted },
 	empty: { color: t.color.faint },
@@ -28,8 +29,8 @@ const styles = themed((t) => ({
 	chip: { flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingHorizontal: t.space.sm, paddingVertical: 2, borderRadius: t.corner.tag, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel, maxWidth: "100%" },
 	chipText: { ...t.type.meta, color: t.color.fg, flexShrink: 1 },
 	mark: { ...t.type.meta, fontSize: 10, fontWeight: t.weight.semibold, color: t.color.muted },
-	star: { fontSize: 16, color: t.color.line },
-	starOn: { color: t.choice.yellow },
+	star: { fontSize: 16, color: t.color.lineStrong },
+	starOn: { color: t.color.caution },
 	ring: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.lineStrong },
 } as const))
 
@@ -42,6 +43,8 @@ export interface FieldValueOptions {
 	readonly locale?: string | undefined
 	/** an empty value shows its words ("No assignee"), as a detail screen does */
 	readonly labelEmpty?: boolean
+	/** Larger words, as a detail screen's values are; pills and chips keep their size. */
+	readonly size?: "md" | "lg"
 	/** The most chips a multi-select, relation or attachment shows before "+N"; 3 by default. */
 	readonly max?: number
 }
@@ -66,7 +69,8 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 	const s = styles(theme)
 	const locale = options.locale ?? localeRead(h)?.locale
 	const max = options.max ?? 3
-	const text = (words: string, style: object = {}) => h.text.style({ ...s.text, ...style }).prop("numberOfLines", 2).children(words)
+	const big = options.size === "lg" ? s.large : {}
+	const text = (words: string, style: object = {}) => h.text.style({ ...s.text, ...big, ...style }).prop("numberOfLines", 2).children(words)
 	const chips = (items: ReadonlyArray<Native.NoTextInput<M>>, total: number) =>
 		h.view.style(s.row).children(...items.slice(0, max), total > max && h.text.key(":more").style(s.mark).children(`+${total - max}`))
 
@@ -109,9 +113,9 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 			return text(formatValue(property, value, locale), s.number)
 		case "url":
 			// a link drops its scheme and keeps to one line, cut short rather than broken mid-word
-			return h.text.style({ ...s.text, ...s.link }).prop("numberOfLines", 1).children(String(value).replace(/^https?:\/\//u, "").replace(/\/$/u, ""))
+			return h.text.style({ ...s.text, ...big, ...s.link }).prop("numberOfLines", 1).children(String(value).replace(/^https?:\/\//u, "").replace(/\/$/u, ""))
 		case "email":
-			return h.text.style({ ...s.text, ...s.link }).prop("numberOfLines", 1).children(String(value))
+			return h.text.style({ ...s.text, ...big, ...s.link }).prop("numberOfLines", 1).children(String(value))
 		case "phone":
 			return text(String(value), { ...s.link, ...s.number })
 		case "relation": {

@@ -22,6 +22,9 @@ import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States
 import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
 import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
+import type { FactGridOptions as WebFactGridOptions } from "../../src/FactGrid.ts"
+import { FactGrid, type FactGridOptions } from "../../src/native/FactGrid.ts"
+import { FieldValue } from "../../src/native/Fields.ts"
 import { Chip, ChipList, type ChipListOptions, type ChipOptions } from "../../src/native/Chip.ts"
 import { Button } from "../../src/native/Button.ts"
 import { Callout, type CalloutOptions } from "../../src/native/Callout.ts"
@@ -65,6 +68,8 @@ parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
 parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
 // each state draws content of its own host: a phone's holds no bare text
 parity<Covers<QueryViewOptions<ReadonlyArray<string>, unknown, never>, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
+// a phone's fact is words, where the browser's may be any content; a phone sets the columns, not a tile's width in px
+parity<Covers<FactGridOptions, Omit<WebFactGridOptions<never>, "style" | "facts" | "minWidth">>>(true)
 // `controls` is the browser's aria-controls
 parity<Covers<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)
 
@@ -103,6 +108,16 @@ const draws = {
 			Chip(h, { label: "Remote", selected: true, onPress: Message.Toggled() }),
 		]),
 	ring: (h: Native.H<Message>) => ProgressCircle(h, { label: "Storage", value: 0.8, max: 1, testID: "ring" }),
+	facts: (h: Native.H<Message>) =>
+		FactGrid(h, { label: "Account", facts: [{ label: "Plan", value: "Business", hint: "Renews 1 March" }, { label: "Seats", value: "48 of 50", tone: "warning" }] }),
+	fields: (h: Native.H<Message>) =>
+		h.view.children(
+			FieldValue(h, { property: { key: "status", label: "Status", kind: "select", options: [{ value: "doing", label: "In progress", tone: "blue" }] }, value: "doing" }),
+			FieldValue(h, { property: { key: "labels", label: "Labels", kind: "multiSelect" }, value: ["a", "b", "c", "d", "e"] }),
+			FieldValue(h, { property: { key: "score", label: "Score", kind: "rating" }, value: 4 }),
+			FieldValue(h, { property: { key: "files", label: "Files", kind: "attachment" }, value: ["https://x.dev/contract.pdf"] }),
+			FieldValue(h, { property: { key: "owner", label: "Owner", kind: "person" }, value: undefined, labelEmpty: true }),
+		),
 } as const
 
 type Draw = keyof typeof draws
@@ -382,4 +397,24 @@ describe("copy button", () => {
 			yield* play.expect(role("alert", { name: "Couldn't copy. Select the text and copy it." })).toExist()
 			yield* play.expect(role("button", { name: "Copy API key" })).toExist()
 		})))
+})
+
+describe("facts and fields", () => {
+	it("FactGrid: a list of tiles, each one label and value to a screen reader", () => {
+		const s = start("facts")
+		expect(s.get(role("list", { name: "Account" }))).toBeDefined()
+		const tiles = Locator.elements(s.root).filter((n) => n.props?.["accessible"] === true).map((n) => n.props?.["accessibilityLabel"])
+		expect(tiles).toEqual(["Plan: Business, Renews 1 March", "Seats: 48 of 50"])
+	})
+
+	it("FieldValue: a choice as its label, chips up to +N, stars, a file by extension, and empty words", () => {
+		const s = start("fields")
+		const words = Locator.textOf(s.root)
+		expect(words).toContain("In progress")
+		expect(words).toContain("+2")
+		expect(words).toContain("PDF")
+		expect(words).toContain("contract.pdf")
+		expect(words).toContain("No owner")
+		expect(s.get(role("image", { name: "4 of 5" }))).toBeDefined()
+	})
 })

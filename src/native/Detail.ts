@@ -232,7 +232,7 @@ export const Detail = Native.component({
 							)
 							// a choice, chips, stars or files are drawn by kind, as the browser's panel does
 							: drawn.has(valueKind(property)) && !isEmpty(value)
-								? h.view.style(s.drawn).children(FieldValue(h, { property, value, locale }))
+								? h.view.style(s.drawn).children(FieldValue(h, { property, value, locale, size: "lg" }))
 							// a link drops its scheme and keeps to one line, cut short rather than broken mid-word
 							: property.kind === "url" && text !== ""
 								? h.text.style(s.value).prop("numberOfLines", 1).children(text.replace(/^https?:\/\//, "").replace(/\/$/, ""))
