@@ -9,6 +9,8 @@ const Message = UiSchema.TaggedEnum({
 	PickedCover: { cover: Schema.NullOr(Schema.String) },
 })
 
+// The body goes in the same column, so it lines up with the title:
+// h.div.attrs(sx(...pageColumn())).children(Editor(h, { … }))
 export const Title = (h: Html.H<typeof Message.Type>, page: { title: string; icon: string | null; cover: string | null }) =>
 	PageTitle(h, {
 		props: { id: "page-title", title: page.title, icon: page.icon, cover: page.cover },

@@ -25,8 +25,9 @@ const { t } = labels(pageTitleLabels)
 //     onEmit: { RequestedTitle: ({ title }) => ..., RequestedIcon: ({ icon }) => ..., RequestedCover: ({ cover }) => ... },
 //   })
 //
-// The cover spans the header's width; the rest sits in a column `width` wide, the same column the
-// body uses. A cover is an image address, or one of the built-in gradients ("gradient:dusk").
+// The cover spans the header's width; the rest sits in a column `width` wide. Put the body in the
+// same column, so the title and the text line up: `h.div.attrs(sx(...pageColumn())).children(Editor(h, …))`.
+// A cover is an image address, or one of the built-in gradients ("gradient:dusk").
 
 export const coverGradients = ["dusk", "meadow", "sand", "tide", "ember", "graphite"] as const
 export type CoverGradient = (typeof coverGradients)[number]
@@ -217,6 +218,22 @@ export const coverOf = (cover: string): { readonly gradient: CoverGradient } | {
 
 const values = stylex.create({ maxWidth: (width: string) => ({ maxWidth: width }) })
 
+const columnStyles = stylex.create({
+	column: {
+		boxSizing: "border-box",
+		width: "100%",
+		marginInline: "auto",
+		// narrower on a phone, or in a page squeezed by a side panel (a container 760px or less)
+		paddingInline: { default: 56, "@media (max-width: 640px)": space.xl, "@container (max-width: 760px)": space.xl },
+	},
+})
+
+/**
+ * The page's column: `width` wide (720 by default) and centered, with the title's side margins.
+ * PageTitle sits in it; put the body in it too, so they line up.
+ */
+export const pageColumn = (width = 720): ReadonlyArray<Style> => [columnStyles.column, values.maxWidth(`${width + 112}px`)]
+
 const gradients = stylex.create({
 	dusk: { backgroundImage: "linear-gradient(120deg, #f6d5c4 0%, #e8c3d8 45%, #b9c3ec 100%)" },
 	meadow: { backgroundImage: "linear-gradient(120deg, #d7ecd2 0%, #b9dcc9 50%, #a7c9d9 100%)" },
@@ -275,12 +292,6 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		whiteSpace: "nowrap",
 		pointerEvents: "none",
-	},
-	column: {
-		boxSizing: "border-box",
-		width: "100%",
-		marginInline: "auto",
-		paddingInline: { default: 56, "@media (max-width: 640px)": space.xl },
 	},
 	iconRow: { position: "relative", height: 0 },
 	icon: {
@@ -616,7 +627,7 @@ export const PageTitle = Html.component({
 		const iconPicker = h.id("icons")
 		const coverPicker = h.id("covers")
 		const linkError = h.id("cover-link-error")
-		const width = values.maxWidth(`${(p.width ?? 720) + 112}px`)
+		const column = pageColumn(p.width)
 		const icons = filterIcons(p.icons ?? pageIcons, model.iconQuery)
 		const covers = p.covers ?? coverGradients.map((g) => `gradient:${g}`)
 		return h.header.attrs({ ...sx(styles.header, stylex.defaultMarker()) }).children(
@@ -680,7 +691,7 @@ export const PageTitle = Html.component({
 										.children(t(h, "pageTitle.removeCover")),
 								),
 						)),
-			h.div.attrs(sx(styles.column, width)).children(
+			h.div.attrs(sx(...column)).children(
 				icon !== null &&
 					(cover !== null
 						? h.div.attrs(sx(styles.iconRow)).children(IconButton(h, icon, edit, iconPicker, styles.iconOnCover))

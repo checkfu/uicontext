@@ -729,10 +729,17 @@ const styles = stylex.create({
 		gap: space.xxs,
 		padding: space.xs,
 		borderRadius: `calc(${corner.control} + 4px)`,
-		// on a phone the toolbar scrolls sideways rather than running off the screen
+		// on a phone the toolbar scrolls sideways rather than running off the screen, its edges fading
+		// where more buttons wait (FadeHiddenEdges sets how far)
 		maxInlineSize: "100%",
 		overflowX: "auto",
+		overscrollBehaviorX: "contain",
 		scrollbarWidth: "none",
+		"::-webkit-scrollbar": { display: "none" },
+		maskImage: {
+			default: "linear-gradient(to right, transparent 0, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent 100%)",
+			":dir(rtl)": "linear-gradient(to left, transparent 0, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent 100%)",
+		},
 	},
 	tool: {
 		display: "inline-flex",
@@ -1127,6 +1134,26 @@ const caretLink = (model: EditorModel, props: EditorProps) =>
 	isCollapsed(model.selection)
 		? linkAt(props.blocks, model.selection.focus)
 		: undefined
+
+/** Fades a scrolling row's start or end while buttons are hidden past it, so the row reads as one that scrolls. */
+const FadeHiddenEdges = Mount.make("Editor.FadeHiddenEdges", {}, (node: HTMLElement) =>
+	Effect.acquireRelease(
+		Effect.sync(() => {
+			const edges = () => {
+				const room = node.scrollWidth - node.clientWidth
+				const start = Math.abs(node.scrollLeft)
+				node.style.setProperty("--fade-start", room > 1 && start > 1 ? "20px" : "0px")
+				node.style.setProperty("--fade-end", room > 1 && start < room - 1 ? "28px" : "0px")
+			}
+			const sizes = new ResizeObserver(edges)
+			sizes.observe(node)
+			node.addEventListener("scroll", edges, { passive: true })
+			edges()
+			return () => (sizes.disconnect(), node.removeEventListener("scroll", edges))
+		}),
+		(stop) => Effect.sync(stop),
+	).pipe(Effect.andThen(Effect.never), Effect.as(Component.noop)),
+)
 
 const showToolbar = (model: EditorModel, props: EditorProps) =>
 	model.live &&
@@ -1769,7 +1796,7 @@ export const Editor = Html.component({
 											.on("click", EditorMessage.ClickedRemoveLink())
 											.children(t(h, "editor.remove")),
 									)
-								: h.div.attrs(sx(styles.toolbar)).children(
+								: h.div.attrs(sx(styles.toolbar)).onMount(FadeHiddenEdges({})).children(
 									...(p.actions ?? []).map((action) =>
 										h.button
 											.key(action.id)

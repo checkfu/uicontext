@@ -16,7 +16,7 @@ import { Comments, type CommentThread } from "../../../../Comments.ts"
 import { Editor, type MentionOption } from "../../../../Editor.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { InlineDatabase } from "../../../../InlineDatabase.ts"
-import { PageTitle } from "../../../../PageTitle.ts"
+import { pageColumn, PageTitle } from "../../../../PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../PageTree.ts"
 import { Share } from "../../../../Share.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -479,10 +479,7 @@ const styles = stylex.create({
 	split: { position: "relative", display: "flex", flexGrow: 1, minHeight: 0, minWidth: 0 },
 	doc: { minWidth: 0, paddingBottom: 120 },
 	row: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1fr) minmax(0, 832px) minmax(0, 1fr)" }, alignItems: "start" },
-	column: {
-		gridColumn: { default: "1", [wide]: "2" }, boxSizing: "border-box", width: "100%", maxWidth: 832, marginInline: "auto",
-		paddingInline: { default: 56, "@container (max-width: 760px)": space.xl }, paddingTop: space.md,
-	},
+	column: { gridColumn: { default: "1", [wide]: "2" }, paddingTop: space.md },
 	toc: {
 		display: { default: "none", [wide]: "block" }, gridColumn: "3", position: "sticky", top: space.xxl, alignSelf: "start",
 		maxWidth: 220, paddingTop: space.xxl, paddingInlineEnd: space.xl,
@@ -795,7 +792,7 @@ export const PagePageNoDeps = Html.component({
 						},
 					}),
 					h.div.attrs(sx(styles.row)).children(
-						h.div.attrs(sx(styles.column)).onMount(RevealBlock({ block: h.props.block ?? "", restored: model.restored })).children(
+						h.div.attrs(sx(...pageColumn(), styles.column)).onMount(RevealBlock({ block: h.props.block ?? "", restored: model.restored })).children(
 							(wiki || page.verification !== undefined) && VerifiedBadge(h, {
 								key: page.id,
 								props: { page: page.id, owner: page.owner ?? page.author ?? me.id, now, ...(page.verification === undefined ? {} : { verification: page.verification }) },
