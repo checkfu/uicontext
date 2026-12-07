@@ -54,6 +54,7 @@ const localeExample = `import { LocaleProvider, localeSource } from "./ui/uicont
 import { de } from "./ui/uicontext/components/locale/de.ts"
 
 // an app from createApp takes it as an option: the page's lang and dir follow
+// (give index.html the same <html lang="de-DE">, or development warns that they disagree)
 export const app = createApp({
   routes: AppRoute,
   locale: { locale: "de-DE", currency: "EUR", timeZone: "Europe/Berlin", labels: de },
@@ -74,8 +75,9 @@ import { directionOf, LocaleProvider } from "./ui/uicontext/components/Locale.ts
 import { de } from "./ui/uicontext/components/locale/de.ts"
 
 const Language = Schema.Literals(["en", "de"])
+// "en" as in index.html's <html lang="en">, so the first load agrees with it
 const languages = {
-  en: { locale: "en-US", currency: "USD" },
+  en: { locale: "en", currency: "USD" },
   de: { locale: "de-DE", currency: "EUR", labels: de },
 } as const
 
