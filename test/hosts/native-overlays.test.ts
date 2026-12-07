@@ -11,6 +11,8 @@ import { ContextMenu, type ContextMenuOptions } from "../../src/native/ContextMe
 import { Menu } from "../../src/native/Menu.ts"
 import { ConfirmDialog, type ConfirmDialogOptions, Dialog, type DialogOptions } from "../../src/native/Dialog.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import { closeToast, showToast, ToastProvider, Toaster, type ToasterOptions } from "../../src/native/Toast.ts"
+import type { ToasterOptions as WebToasterOptions } from "../../src/Toast.ts"
 import { role, styleOf } from "./native.ts"
 
 // The native overlays, drawn on the test host: they open over the screen in a native modal, say what
@@ -26,6 +28,9 @@ parity<Covers<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDial
 
 // a long press stands in for the right click; the sheet needs a heading the browser's menu doesn't
 parity<Covers<ContextMenuOptions<never>, Omit<WebContextMenuOptions<never, never>, "view">>>(true)
+
+// the body takes native views, and StyleX is the browser's
+parity<Covers<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "children" | "style">>>(true)
 
 const press = { x: 0, y: 0 }
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
@@ -214,4 +219,74 @@ describe("native menus", () => {
 		expect(heard(s)).toBe("delete RequestedPick")
 		s.expect(Locator.tag("modal")).toBeAbsent()
 	})
+})
+
+const Poster = Native.component({
+	name: "Poster",
+	model: Schema.Struct({}),
+	message: UiSchema.TaggedEnum({ Archived: {}, Saved: {}, Withdrew: {} }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({}),
+	update: {
+		Archived: ($) => $.send(ToastProvider, showToast({ id: "archived:1", title: "Issue archived", variant: "success", timeout: 0 })),
+		Saved: ($) => $.send(ToastProvider, showToast({ id: "saved", title: "Saved", description: "Everyone sees it now." })),
+		Withdrew: ($) => $.send(ToastProvider, closeToast("archived:1")),
+	},
+	view: (h) =>
+		h.view.children(
+			Button(h, { label: "Archive", onPress: { _tag: "Archived" } }),
+			Button(h, { label: "Save", onPress: { _tag: "Saved" } }),
+			Button(h, { label: "Withdraw", onPress: { _tag: "Withdrew" } }),
+		),
+})
+
+const App = Native.component({
+	name: "ToastApp",
+	model: Schema.Struct({ undone: Schema.Array(Schema.String), dismissed: Schema.Array(Schema.String) }),
+	message: UiSchema.TaggedEnum({ Undid: { id: Schema.String }, Dismissed: { id: Schema.String } }),
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ undone: [], dismissed: [] }),
+	update: {
+		Undid: ($, { id }) => $.evolve({ undone: (u) => [...u, id] }),
+		Dismissed: ($, { id }) => $.evolve({ dismissed: (d) => [...d, id] }),
+	},
+	view: (h) =>
+		Toaster(h, {
+			children: [Poster(h, {})],
+			action: (toast) => (toast.id.startsWith("archived:") ? { label: "Undo", message: { _tag: "Undid", id: toast.id } as const } : undefined),
+			onDismissed: (id) => ({ _tag: "Dismissed", id }) as const,
+		}),
+})
+
+describe("native toast", () => {
+	it("a component posts a toast to the provider; its action closes it and reaches the Toaster's caller", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, {})
+				yield* play.expect(Locator.testId("toast-archived:1")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Archive" }), "press", press)
+				yield* play.expect(Locator.text("Issue archived")).toExist()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(Locator.text("Issue archived")).toBeAbsent()
+				expect(play.root.model()?.undone).toEqual(["archived:1"])
+			}),
+		))
+
+	it("the close button dismisses and reports it; closeToast withdraws one without a report", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(App, {})
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(Locator.text("Everyone sees it now.")).toExist()
+				yield* play.fire(role("button", { name: "Dismiss notification" }), "press", press)
+				yield* play.expect(Locator.text("Saved")).toBeAbsent()
+				expect(play.root.model()?.dismissed).toEqual(["saved"])
+				yield* play.fire(role("button", { name: "Archive" }), "press", press)
+				yield* play.fire(role("button", { name: "Withdraw" }), "press", press)
+				yield* play.expect(Locator.text("Issue archived")).toBeAbsent()
+				expect(play.root.model()?.dismissed).toEqual(["saved"])
+			}),
+		))
 })

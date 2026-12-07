@@ -93,6 +93,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		},
 	},
 	"context-menu": { title: "Context Menu", views: { native: ["src/native/ContextMenu.ts"] } },
+	toast: { title: "Toast", views: { native: ["src/native/Toast.ts"] } },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
