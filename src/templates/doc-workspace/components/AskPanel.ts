@@ -20,6 +20,7 @@ import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
+import { ClearChat } from "../writes.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -55,13 +56,6 @@ export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/A
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) =>
 		Effect.map(docs.ask(input), (turn) => AskPanelMessage.SucceededAskQuestion({ turn: turn.id }))))
-}
-
-export class ClearChat extends Command.Service<ClearChat>()("doc-workspace/ClearChat", {
-	invalidates: () => [ChatTag],
-	optimistic: () => [GetChat.patch({}, () => [])],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.clearChat))
 }
 
 const CopyAnswer = Command.make("doc-workspace/CopyAnswer", { args: { turn: Schema.String, text: Schema.String } }, ({ turn, text }) =>

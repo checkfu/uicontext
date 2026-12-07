@@ -13,7 +13,7 @@ import { since } from "../../../shared/clock.ts"
 import type { Notice } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
 import { DashboardRoute } from "../../routes.ts"
-import { MarkRead } from "../commands.ts"
+import { MarkRead } from "../../writes.ts"
 
 // What happened, newest first, on a phone: all, unread or mentions. Opening one marks it read and
 // follows its link; Mark all read clears the count.

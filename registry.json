@@ -48371,6 +48371,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/services/seed.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/writes.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -48959,6 +48964,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
         },
         {
+          "path": "src/templates/issue-tracker/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/writes.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -49326,6 +49336,11 @@
           "path": "src/templates/doc-workspace/services/worst.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/worst.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/writes.ts"
         },
         {
           "path": "src/templates/shared/RowMenu.ts",
@@ -50806,6 +50821,11 @@
           "path": "src/templates/email/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/services/seed.ts"
+        },
+        {
+          "path": "src/templates/email/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/writes.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -54131,6 +54151,11 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/services/seed.ts"
         },
         {
+          "path": "src/templates/saas-dashboard/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/writes.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -54870,6 +54895,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/services/seed.ts"
         },
         {
+          "path": "src/templates/issue-tracker/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/writes.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -55305,6 +55335,11 @@
           "path": "src/templates/doc-workspace/services/worst.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/worst.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/writes.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -57150,6 +57185,11 @@
           "path": "src/templates/email/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/services/seed.ts"
+        },
+        {
+          "path": "src/templates/email/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/writes.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",

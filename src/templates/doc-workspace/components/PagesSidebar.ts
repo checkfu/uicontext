@@ -16,6 +16,7 @@ import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
+import { FavoritePage } from "../writes.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
@@ -60,16 +61,6 @@ export class MovePage extends Command.Service<MovePage>()("doc-workspace/MovePag
 	optimistic: (move) => [GetWorkspace.patchAll((w) => ({ ...w, pages: movePage(w.pages, move) }))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => (move) => docs.movePage(move)))
-}
-
-export class FavoritePage extends Command.Service<FavoritePage>()("doc-workspace/FavoritePage", {
-	args: { page: Schema.String, favorite: Schema.Boolean },
-	mode: "queue",
-	optimistic: ({ page, favorite }) => [GetWorkspace.patchAll((w) => ({
-		...w, favorites: favorite ? [...w.favorites.filter((f) => f !== page), page] : w.favorites.filter((f) => f !== page),
-	}))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, favorite }) => docs.favoritePage(page, favorite)))
 }
 
 export class DuplicatePage extends Command.Service<DuplicatePage>()("doc-workspace/DuplicatePage", {

@@ -13,7 +13,8 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type AskTurn, everywhere } from "../../domain/Brain.ts"
 import { GetChat } from "../../queries/GetChat.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
-import { AskQuestion, ClearChat } from "../commands.ts"
+import { AskQuestion } from "../commands.ts"
+import { ClearChat } from "../../writes.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
 // Ask on a phone: a question to the whole workspace, answered from its pages with numbered sources.

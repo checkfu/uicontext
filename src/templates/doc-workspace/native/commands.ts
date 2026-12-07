@@ -5,7 +5,6 @@ import { formatTime } from "../../../domain/Time.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { AskScope } from "../domain/Brain.ts"
 import { ChatTag, me, NewComment, PagePatch, PagesTag, TrashTag, TreeTag } from "../domain/Doc.ts"
-import { GetChat } from "../queries/GetChat.ts"
 import { GetPage } from "../queries/GetPage.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListTrash } from "../queries/ListTrash.ts"
@@ -13,14 +12,6 @@ import { Docs } from "../services/Docs.ts"
 
 // The writes the phone's screens make, over the same `Docs` service as the browser's. Each answers
 // with the service's own result; a screen maps it to its message with `Command.match`.
-
-/** Counts the view and puts the page first among recent pages. */
-export class ViewPage extends Command.Service<ViewPage>()("doc-workspace/native/ViewPage", {
-	args: { id: Schema.String },
-	invalidates: () => [TreeTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.viewPage(id)))
-}
 
 /** Saves a change to a page's title or blocks; the page shows it at once. */
 export class EditPage extends Command.Service<EditPage>()("doc-workspace/native/EditPage", {
@@ -64,16 +55,6 @@ export class RestorePage extends Command.Service<RestorePage>()("doc-workspace/n
 	optimistic: ({ page }) => [ListTrash.patchAll((trash) => trash.filter((t) => t.page.id !== page))],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.restorePage(page).pipe(Effect.orElseSucceed(() => page))))
-}
-
-export class FavoritePage extends Command.Service<FavoritePage>()("doc-workspace/native/FavoritePage", {
-	args: { page: Schema.String, favorite: Schema.Boolean },
-	mode: "queue",
-	optimistic: ({ page, favorite }) => [GetWorkspace.patchAll((w) => ({
-		...w, favorites: favorite ? [...w.favorites.filter((f) => f !== page), page] : w.favorites.filter((f) => f !== page),
-	}))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, favorite }) => docs.favoritePage(page, favorite)))
 }
 
 /** Verifies a page until a time (null: with no end), or removes its verification. */
@@ -137,13 +118,6 @@ export class AskQuestion extends Command.Service<AskQuestion>()("doc-workspace/n
 	invalidates: () => [ChatTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => (input) => Effect.map(docs.ask(input), (turn) => turn.id)))
-}
-
-export class ClearChat extends Command.Service<ClearChat>()("doc-workspace/native/ClearChat", {
-	invalidates: () => [ChatTag],
-	optimistic: () => [GetChat.patch({}, () => [])],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => () => docs.clearChat))
 }
 
 /** Today's note, made the first time; answers its id. */

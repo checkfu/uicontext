@@ -63,6 +63,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -169,14 +170,6 @@ export class EditPage extends Command.Service<EditPage>()("doc-workspace/EditPag
 }) {
 	// a save outlives the page: leaving right after typing (the blur saves) mustn't cancel it
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id, patch }) => Effect.uninterruptible(Effect.ignore(docs.editPage(id, patch)))))
-}
-
-/** Counts the view and puts the page first among recent pages. */
-export class ViewPage extends Command.Service<ViewPage>()("doc-workspace/ViewPage", {
-	args: { id: Schema.String },
-	invalidates: () => [TreeTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ id }) => docs.viewPage(id)))
 }
 
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */

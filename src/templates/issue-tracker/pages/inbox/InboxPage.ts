@@ -13,7 +13,7 @@ import { FocusInside } from "../../../shared/focus.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { InboxTag, type Notification, snoozeChoices } from "../../domain/Inbox.ts"
+import { type Notification, snoozeChoices } from "../../domain/Inbox.ts"
 import { statusGlyph } from "../../domain/Issue.ts"
 import { personName, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -22,10 +22,11 @@ import { ListNotifications } from "../../queries/ListNotifications.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
-import { Issues, IssuesLive } from "../../services/Issues.ts"
+import { IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { ChangeNotifications } from "../../writes.ts"
 
 export { snoozeChoices }
 
@@ -44,21 +45,6 @@ export const InboxPageMessage = UiSchema.TaggedEnum({
 	PressedMoveKey: {},
 	ClickedRetry: {},
 })
-
-/** Writes to the inbox; the service doesn't refuse them, so they report nothing. */
-export class ChangeNotifications extends Command.Service<ChangeNotifications>()("issue-tracker/ChangeNotifications", {
-	args: {
-		change: Schema.Union([
-			Schema.TaggedStruct("Read", { ids: Schema.Array(Schema.String), read: Schema.Boolean }),
-			Schema.TaggedStruct("Snooze", { id: Schema.String, until: Schema.NullOr(Schema.String) }),
-			Schema.TaggedStruct("Archive", { id: Schema.String }),
-		]),
-	},
-	invalidates: () => [InboxTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ change }) =>
-		change._tag === "Read" ? issues.markRead(change.ids, change.read) : change._tag === "Snooze" ? issues.snooze(change.id, change.until) : issues.archive(change.id)))
-}
 
 const InboxPageModel = Schema.Struct({
 	/** what the person did, shown over the list until the list agrees */

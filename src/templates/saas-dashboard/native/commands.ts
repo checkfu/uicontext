@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { CustomersTag, DashboardRefused, Note, NoticesTag } from "../domain/Dashboard.ts"
+import { CustomersTag, DashboardRefused, Note } from "../domain/Dashboard.ts"
 import { Dashboard } from "../services/Dashboard.ts"
 
 // The writes the phone's screens make, over the same `Dashboard` service as the browser's. Each
@@ -15,15 +15,6 @@ export class AddNote extends Command.Service<AddNote>()("saas-dashboard/native/A
 	invalidates: () => [CustomersTag],
 }) {
 	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ customer, body }) => dashboard.addNote(customer, body)))
-}
-
-/** Notifications read or unread. */
-export class MarkRead extends Command.Service<MarkRead>()("saas-dashboard/native/MarkRead", {
-	args: { ids: Schema.Array(Schema.String), read: Schema.Boolean },
-	mode: "queue",
-	invalidates: () => [NoticesTag],
-}) {
-	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ ids, read }) => dashboard.markRead(ids, read)))
 }
 
 /** Charges failed payments again: which went through, and why the rest didn't. */

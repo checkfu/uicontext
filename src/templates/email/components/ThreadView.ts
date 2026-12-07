@@ -41,6 +41,7 @@ import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { MarkRead } from "../writes.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -103,14 +104,6 @@ export class Unsubscribe extends Command.Service<Unsubscribe>()("email/Unsubscri
 	invalidates: () => [MailTag],
 }) {
 	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ thread }) => Effect.ignore(mail.unsubscribe(thread))))
-}
-
-/** Marks the conversation read as it opens. */
-export class MarkRead extends Command.Service<MarkRead>()("email/MarkRead", {
-	args: { id: Schema.String },
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ id }) => mail.markRead(id)))
 }
 
 const narrow = "@container (max-width: 640px)"

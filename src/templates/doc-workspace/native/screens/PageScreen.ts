@@ -22,7 +22,8 @@ import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
-import { CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../commands.ts"
+import { CreatePage, DeleteComment, EditComment, EditPage, PostComment, ResolveThread, TrashPage, VerifyPage } from "../commands.ts"
+import { FavoritePage, ViewPage } from "../../writes.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
 // pages that link here. Star, Comments and Edit sit under the title. In edit mode a tap on a block

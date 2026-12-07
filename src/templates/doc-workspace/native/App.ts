@@ -21,9 +21,8 @@ import { ListTrash } from "../queries/ListTrash.ts"
 import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, inboxHref, pageHref, pageRoute, teamspaceHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
-import {
-	AskQuestion, ClearChat, CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage,
-} from "./commands.ts"
+import { AskQuestion, CreatePage, DeleteComment, EditComment, EditPage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage } from "./commands.ts"
+import { ClearChat, FavoritePage, ViewPage } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
 import { PageScreen } from "./screens/PageScreen.ts"

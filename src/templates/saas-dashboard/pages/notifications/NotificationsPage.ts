@@ -1,4 +1,4 @@
-import { Command, Component, UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -15,12 +15,13 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { company, type Notice, NoticesTag } from "../../domain/Dashboard.ts"
+import { company, type Notice } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute, settingsHref } from "../../routes.ts"
-import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
+import { DashboardLive } from "../../services/Dashboard.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { MarkRead } from "../../writes.ts"
 
 // `/notifications`: what happened that the team should know, grouped by day. Opening one marks it
 // read and follows its link; its dot marks it read or unread without opening it.
@@ -32,15 +33,6 @@ const NotificationsPageMessage = UiSchema.TaggedEnum({
 	ClickedMarkAll: {},
 	ClickedRetry: {},
 })
-
-/** Marks notices read or unread. */
-export class MarkRead extends Command.Service<MarkRead>()("dashboard/MarkRead", {
-	args: { ids: Schema.Array(Schema.String), read: Schema.Boolean },
-	mode: "queue",
-	invalidates: () => [NoticesTag],
-}) {
-	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ ids, read }) => dashboard.markRead(ids, read)))
-}
 
 const Filter = Schema.Literals(["all", "unread", "mentions"])
 type Filter = typeof Filter.Type

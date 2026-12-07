@@ -17,14 +17,6 @@ export class ChangeThreads extends Command.Service<ChangeThreads>()("email/nativ
 	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ ids, change }) => mail.change(ids, change)))
 }
 
-/** Marks a conversation read as it opens. */
-export class MarkRead extends Command.Service<MarkRead>()("email/native/MarkRead", {
-	args: { id: Schema.String },
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ id }) => mail.markRead(id)))
-}
-
 /** Queues a message: it goes after the undo window. */
 export class SendDraft extends Command.Service<SendDraft>()("email/native/SendDraft", {
 	args: { draft: Draft },

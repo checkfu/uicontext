@@ -13,7 +13,7 @@ import { personName } from "../../domain/Workspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListNotifications } from "../../queries/ListNotifications.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
-import { ChangeNotifications } from "../commands.ts"
+import { ChangeNotifications } from "../../writes.ts"
 
 // What happened on the issues you're part of, on the native Inbox: a tap opens the issue over the
 // inbox and marks it read; Read, Done and Snooze sit on each row. Each change shows at once, over
