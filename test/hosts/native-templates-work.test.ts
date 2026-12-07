@@ -1,5 +1,5 @@
 import { TestDevice } from "@effect/ui-native/testing"
-import { RouterStack } from "effect/ui"
+import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
@@ -85,9 +85,27 @@ describe("email on native", () => {
 				yield* play.fire(role("switch", { name: "Reply while away" }), "change", { checked: true })
 				yield* play.fire(role("button", { name: "Save changes" }), "press", press)
 				yield* play.expect(Locator.text("Settings saved")).toExist()
-				// filters are written on the web
-				yield* play.fire(role("radio", { name: "Filters" }), "press", press)
-				yield* play.expect(Locator.text("Open on the web")).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("writes a filter in a sheet, drops a blank one, and saves", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* (yield* Router.Router).navigate("/settings/filters")
+				// a new filter closed with no search goes
+				yield* play.fire(Locator.testId("add-filter"), "press", press)
+				yield* play.fire(Locator.testId("filter-done"), "press", press)
+				yield* play.expect(role("button", { name: /^New filter/u })).toBeAbsent()
+				yield* play.fire(Locator.testId("add-filter"), "press", press)
+				yield* play.fire(Locator.testId("filter-query"), "input", { value: "from:billing" })
+				yield* play.expect(Locator.text("Matches 2 conversations in your mail now.")).toExist()
+				yield* play.fire(role("radio", { name: "Star it" }), "press", press)
+				yield* play.fire(Locator.testId("filter-done"), "press", press)
+				yield* play.expect(role("button", { name: "from:billing, Star it" })).toExist()
+				yield* play.fire(role("button", { name: "Save changes" }), "press", press)
+				yield* play.expect(Locator.text("Settings saved")).toExist()
 			}),
 			{ routes: MailRoute },
 		))

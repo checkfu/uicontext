@@ -90,8 +90,8 @@ const screen = (s: Native.H<never>, route: MailRoute, now: string) =>
 		Thread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: params.box, id: params.id, query: null, now } }),
 		LabelThread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: `label:${params.label}`, id: params.id, query: null, now } }),
 		SearchThread: ({ params, search }) => ThreadScreen(s, { key: "thread", props: { box: "all", id: params.id, query: search.q ?? "", now } }),
-		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null } }),
-		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null, now } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab, now } }),
 		NotFound: () => NotFound(s, { key: "missing" }),
 	})
 

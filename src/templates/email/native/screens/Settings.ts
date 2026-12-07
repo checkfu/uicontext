@@ -1,25 +1,31 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Icon } from "../../../../native/Icon.ts"
+import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../native/Settings.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { WebOnly, webUrl } from "../../../shared/native/WebOnly.ts"
-import { filterActions, Settings } from "../../domain/Mail.ts"
+import { localDay } from "../../components/format.ts"
+import { count, type Filter, FilterAction, filterActions, inBox, matches, parseSearch, Settings } from "../../domain/Mail.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
+import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute } from "../../routes.ts"
 import { SaveSettings } from "../../writes.ts"
 
 // Mail settings on a phone: the vacation reply, signatures and filters, one tab at a time as in the
-// browser. Changes collect in a draft and save together from the bar at the bottom. Filters are
-// listed here; writing them stays on the web, where there's room for the search they match.
+// browser. Changes collect in a draft and save together from the bar at the bottom. A filter opens
+// in a sheet: the search it matches, how much mail that is now, and what happens to it.
 
 const tabs = [
 	{ value: "vacation", label: "Vacation" },
@@ -32,6 +38,7 @@ const tabOf = (tab: string | null): Tab => tabs.find((t) => t.value === tab)?.va
 const SettingsProps = Schema.Struct({
 	/** the tab in the route, or null for `/settings` */
 	tab: Schema.NullOr(Schema.String),
+	now: Schema.String,
 })
 
 const SettingsModel = Schema.Struct({
@@ -39,6 +46,9 @@ const SettingsModel = Schema.Struct({
 	edit: Schema.NullOr(Settings),
 	saving: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
+	/** the filter open in the sheet */
+	filter: Schema.NullOr(Schema.String),
+	seq: Schema.Number,
 })
 
 const SettingsMessage = UiSchema.TaggedEnum({
@@ -47,6 +57,11 @@ const SettingsMessage = UiSchema.TaggedEnum({
 	PickedChoice: { id: Schema.String, value: Schema.String },
 	EditedVacation: { field: Schema.Literals(["subject", "body"]), value: Schema.String },
 	EditedSignature: { id: Schema.String, field: Schema.Literals(["name", "body"]), value: Schema.String },
+	PressedFilter: { id: Schema.String },
+	PressedAddFilter: {},
+	EditedFilter: { id: Schema.String, field: Schema.Literals(["query", "action", "label"]), value: Schema.String },
+	PressedRemoveFilter: { id: Schema.String },
+	ClosedFilter: {},
 	PressedSave: {},
 	PressedDiscard: {},
 	Saved: {},
@@ -56,7 +71,16 @@ const SettingsMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	fields: { gap: t.space.md, padding: t.space.md },
-	filter: { paddingVertical: t.space.md, gap: t.space.xxs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	filter: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
+	filterFirst: { borderTopWidth: 0 },
+	filterPressed: { backgroundColor: t.color.hover },
+	filterText: { flex: 1, minWidth: 0, gap: t.space.xxs },
+	add: { padding: t.space.md, alignItems: "flex-start" },
+	empty: { ...t.type.body, color: t.color.muted, padding: t.space.md },
+	sheet: { gap: t.space.lg },
+	match: { ...t.type.meta, color: t.color.muted },
+	matchNone: { color: t.color.caution },
+	footer: { flexDirection: "row", justifyContent: "space-between", gap: t.space.sm },
 	filterQuery: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	filterAction: { ...t.type.body, color: t.color.muted },
 	loading: { gap: t.space.md },
@@ -71,9 +95,10 @@ export const SettingsScreen = Native.component({
 	queries: {
 		settings: { query: GetSettings, args: () => ({}) },
 		labels: { query: ListLabels, args: () => ({}) },
+		threads: { query: ListThreads, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ edit: null, saving: false, error: null }),
+	init: () => ({ edit: null, saving: false, error: null, filter: null, seq: 0 }),
 	update: {
 		PickedTab: ($, { tab }) => $.run(Router.replace(MailRoute, MailRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Switched: ($, { id, on }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, vacation: id === "vacation-on" ? { ...s.vacation, on } : { ...s.vacation, contactsOnly: on } }))),
@@ -81,6 +106,26 @@ export const SettingsScreen = Native.component({
 		EditedVacation: ($, { field, value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, vacation: { ...s.vacation, [field]: value } }))),
 		EditedSignature: ($, { id, field, value }) =>
 			$.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, signatures: s.signatures.map((sig) => (sig.id === id ? { ...sig, [field]: value } : sig)) }))),
+		PressedFilter: ($, { id }) => $.evolve({ filter: id }),
+		PressedAddFilter: ($) => {
+			const id = `fl-${Date.parse($.props.now).toString(36)}-${$.model.seq}`
+			return $.evolve({ ...editing($.model.edit, $.queries.settings, (s) => ({ ...s, filters: [...s.filters, { id, query: "", action: "skipInbox", label: null }] })), filter: id, seq: $.model.seq + 1 })
+		},
+		EditedFilter: ($, { id, field, value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({
+			...s,
+			filters: s.filters.map((f) => (f.id !== id ? f
+				: field === "action" ? { ...f, action: Schema.is(FilterAction)(value) ? value : f.action, label: value === "label" ? f.label : null }
+					: field === "label" ? { ...f, label: value }
+						: { ...f, query: value })),
+		}))),
+		PressedRemoveFilter: ($, { id }) => $.evolve({ ...editing($.model.edit, $.queries.settings, (s) => ({ ...s, filters: s.filters.filter((f) => f.id !== id) })), filter: null }),
+		// a filter closed with no search matches nothing, so it goes
+		ClosedFilter: ($) => {
+			const open = ($.model.edit ?? AsyncResult.getOrElse($.queries.settings, () => null))?.filters.find((f) => f.id === $.model.filter)
+			return open !== undefined && open.query.trim() === ""
+				? $.evolve({ ...editing($.model.edit, $.queries.settings, (s) => ({ ...s, filters: s.filters.filter((f) => f.id !== open.id) })), filter: null })
+				: $.evolve({ filter: null })
+		},
 		PressedSave: ($) =>
 			$.model.edit === null || $.model.saving
 				? $.model
@@ -95,10 +140,13 @@ export const SettingsScreen = Native.component({
 		Refused: ($, { reason }) => $.evolve({ saving: false, error: reason }),
 	},
 	view: (h, model) => {
-		const s = styles(themeOf(h))
+		const theme = themeOf(h)
+		const s = styles(theme)
 		const tab = tabOf(h.props.tab)
 		const result = h.queries.settings
 		const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
+		const actionText = (f: Filter) =>
+			f.action === "label" ? `Label ${labels.find((l) => l.id === f.label)?.name ?? "it"}` : (filterActions.find((a) => a.value === f.action)?.label ?? f.action)
 		// under the title, like the browser's tabs under its heading
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
 		if (!AsyncResult.isSuccess(result)) {
@@ -172,24 +220,71 @@ export const SettingsScreen = Native.component({
 					})
 					: SettingsSection(h, {
 						title: "Filters",
-						description: "What happens to mail that matches a search.",
-						children: [
-							...settings.filters.map((f) =>
-								h.view.key(f.id).style(s.filter).children(
-									h.text.style(s.filterQuery).prop("numberOfLines", 1).children(f.query),
-									h.text.style(s.filterAction).children(
-										f.action === "label"
-											? `Label ${labels.find((l) => l.id === f.label)?.name ?? "it"}`
-											: (filterActions.find((a) => a.value === f.action)?.label ?? f.action),
-									),
-								),
-							),
-							h.view.key("web").children(WebOnly(h, { title: "Edit filters", href: webUrl("email", MailRoute.print(MailRoute.SettingsTab({ params: { tab: "filters" } }))) })),
-						],
+						description: "What happens to new mail that matches a search.",
+						card: "flush",
+						children: h.view.children(
+							settings.filters.length === 0 && h.text.key("none").style(s.empty).children("No filters. Add one to label, star or file mail as it arrives."),
+							...settings.filters.map((f, i) =>
+								Pressable(h, { onPress: SettingsMessage.PressedFilter({ id: f.id }), props: { pressedStyle: s.filterPressed } })
+									.key(f.id)
+									.style({ ...s.filter, ...(i === 0 ? s.filterFirst : {}) })
+									.prop("role", "button")
+									.prop("accessibilityLabel", `${f.query || "New filter"}, ${actionText(f)}`)
+									.prop("testID", `filter-${f.id}`)
+									.children(
+										h.view.style(s.filterText).children(
+											h.text.style(s.filterQuery).prop("numberOfLines", 1).children(f.query || "New filter"),
+											h.text.style(s.filterAction).prop("numberOfLines", 1).children(actionText(f)),
+										),
+										Icon(h, "forward", { size: 16, color: theme.color.faint }),
+									)),
+							h.view.key("add").style(s.add).children(Button(h, { label: "Add a filter", size: "sm", icon: Icon(h, "plus", 16), onPress: SettingsMessage.PressedAddFilter(), testID: "add-filter" })),
+						),
 					})
+
+		const open = settings.filters.find((f) => f.id === model.filter)
+		const matching = open === undefined || open.query.trim() === "" ? null : (() => {
+			const parsed = parseSearch(open.query)
+			const names = new Map(labels.map((l) => [l.id, l.name]))
+			const now = h.props.now
+			return AsyncResult.getOrElse(h.queries.threads, () => []).filter((t) => inBox(t, "all", now) && matches(t, parsed, { now, labels: names, localDay })).length
+		})()
+		const sheet = Sheet(h, {
+			key: "filter",
+			open: open !== undefined && tab === "filters",
+			title: open === undefined || open.query === "" ? "New filter" : "Filter",
+			onOpenChange: (on) => (on ? undefined : SettingsMessage.ClosedFilter()),
+			children: open === undefined ? [] : [h.view.style(s.sheet).children(
+				TextField(h, {
+					label: "Matches",
+					value: open.query,
+					placeholder: "from:newsletter@example.com",
+					autoCapitalize: "none",
+					keyboard: "email-address",
+					...(open.query.trim() === "" ? { hint: "A search, as from:billing@example.com" } : {}),
+					onChange: (value) => SettingsMessage.EditedFilter({ id: open.id, field: "query", value }),
+					testID: "filter-query",
+				}),
+				matching !== null && h.text.style({ ...s.match, ...(matching === 0 ? s.matchNone : {}) }).prop("accessibilityLiveRegion", "polite").children(
+					matching === 0 ? "Matches nothing in your mail yet." : `Matches ${count(matching, "conversation")} in your mail now.`,
+				),
+				RadioGroup(h, { label: "Then", value: open.action, options: filterActions, onChange: (value) => SettingsMessage.EditedFilter({ id: open.id, field: "action", value }) }),
+				open.action === "label" && RadioGroup(h, {
+					label: "Label",
+					value: open.label,
+					options: labels.map((l) => ({ value: l.id, label: l.name })),
+					onChange: (value) => SettingsMessage.EditedFilter({ id: open.id, field: "label", value }),
+				}),
+			)],
+			footer: open === undefined ? undefined : h.view.style(s.footer).children(
+				Button(h, { label: "Remove filter", emphasis: "ghost", tone: "danger", onPress: SettingsMessage.PressedRemoveFilter({ id: open.id }), testID: "remove-filter" }),
+				Button(h, { label: "Done", tone: "primary", onPress: SettingsMessage.ClosedFilter(), testID: "filter-done" }),
+			),
+		})
 
 		return h.view.style(s.screen).children(
 			SettingsBody(h, { title: "Settings", children: [header, section] }),
+			sheet,
 			SettingsSaveBar(h, {
 				state: model.saving ? "saving" : model.error !== null ? "failed" : model.edit !== null ? "dirty" : "clean",
 				...(model.error === null ? {} : { error: model.error }),
