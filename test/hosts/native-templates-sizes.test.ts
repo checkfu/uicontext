@@ -58,14 +58,16 @@ const sizes = {
 	phoneSideways: { width: 844, height: 390 },
 	tablet: { width: 1180, height: 820 },
 	spanned: { width: 1114, height: 705 },
+	// a smaller foldable open across its hinge: a medium width, but two screens
+	foldable: { width: 900, height: 705 },
 } as const
-const hinge: Hinge = { start: 540, width: 34 }
+const hinges: Partial<Record<keyof typeof sizes, Hinge>> = { spanned: { start: 540, width: 34 }, foldable: { start: 433, width: 34 } }
 const tap = { x: 0, y: 0 }
 
 type AnyRoot = (h: Native.H<never>, options: { readonly key: string; readonly props: { readonly stack: never } }) => unknown
 
 /** The app under a layout provider, as its main.ts mounts it. */
-const sized = (App: unknown, routes: Route.AnyUnion, spans: boolean) =>
+const sized = (App: unknown, routes: Route.AnyUnion, hinge: Hinge | null) =>
 	Native.component({
 		name: "Sized",
 		props: Schema.Struct({ stack: RouterStack.Stack(routes as never) }),
@@ -74,14 +76,14 @@ const sized = (App: unknown, routes: Route.AnyUnion, spans: boolean) =>
 	}).make({
 		init: () => ({}),
 		update: ($) => $.model,
-		view: (h) => LayoutProvider(h, { props: { hinge: spans ? hinge : null }, view: () => (App as AnyRoot)(h, { key: "app", props: { stack: h.props.stack as never } }) as never }),
+		view: (h) => LayoutProvider(h, { props: { hinge }, view: () => (App as AnyRoot)(h, { key: "app", props: { stack: h.props.stack as never } }) as never }),
 	})
 
 const at = (size: keyof typeof sizes, App: unknown, routes: Route.AnyUnion, journey: (play: Play.Play<any, any, any, any>) => Effect.Effect<void, unknown, unknown>) =>
 	Effect.gen(function* () {
 		const device = yield* TestDevice.TestDevice
 		device.resize(sizes[size])
-		const play = yield* Play.make(sized(App, routes, size === "spanned"), RouterStack.props(routes as never) as never)
+		const play = yield* Play.make(sized(App, routes, hinges[size] ?? null), RouterStack.props(routes as never) as never)
 		yield* journey(play as never)
 	}).pipe(
 		(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
@@ -187,6 +189,19 @@ describe("crm at each size", () => {
 				const opened = router.location().index
 				yield* play.fire(Locator.testId(`record-${other.id}`), "press", tap)
 				yield* play.expect(role("heading", { name: "Company" })).toExist()
+				expect(router.location().url).toContain(other.id)
+				expect(router.location().index).toBe(opened)
+			})))
+
+	it("across a foldable's two screens, a second company takes the first one's place too", () =>
+		at("foldable", CrmNative, CrmRoute, (play) =>
+			Effect.gen(function* () {
+				const router = yield* Router.Router
+				yield* play.fire(role("link", { name: "Companies" }), "press", tap)
+				yield* play.fire(row, "press", tap)
+				yield* play.expect(role("heading", { name: "Company" })).toExist()
+				const opened = router.location().index
+				yield* play.fire(Locator.testId(`record-${other.id}`), "press", tap)
 				expect(router.location().url).toContain(other.id)
 				expect(router.location().index).toBe(opened)
 			})))

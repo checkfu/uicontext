@@ -2,8 +2,8 @@ import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import { Stack, type StackOptions } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
-import { Router, UiSchema } from "effect/ui"
-import { Effect, Schema } from "effect"
+import { Router, Subscription, UiSchema } from "effect/ui"
+import { Effect, Schema, Stream } from "effect"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
 export { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack }
@@ -37,6 +37,24 @@ const LayoutModel = Schema.Struct({ width: Schema.Number, height: Schema.Number 
 const valueOf = (props: LayoutProviderProps, model: typeof LayoutModel.Type, outer: LayoutValue | undefined): LayoutValue =>
 	layoutFor(model.width, model.height, props.hinge ?? outer?.hinge ?? null)
 
+// The hinge the innermost provider reports, for `splitPush`, which runs outside any view. A provider
+// sets it while it's mounted and puts back the one before it when it goes.
+const reported: { hinge: Hinge | null } = { hinge: null }
+
+const reporting = (hinge: Hinge | null) =>
+	Stream.scoped(
+		Stream.fromEffect(
+			Effect.acquireRelease(
+				Effect.sync(() => {
+					const before = reported.hinge
+					reported.hinge = hinge
+					return before
+				}),
+				(before) => Effect.sync(() => { reported.hinge = before }),
+			),
+		).pipe(Stream.flatMap(() => Stream.never)),
+	)
+
 const LayoutOwner = Native.component({
 	name: "Layout",
 	props: LayoutProviderProps,
@@ -50,7 +68,10 @@ const LayoutOwner = Native.component({
 		// off a device the window is 0 by 0: keep the phone's size
 		Resized: ($, { width, height }) => (width === 0 ? $.model : $.set({ width, height })),
 	},
-	subscriptions: () => [Dimensions.onChange(({ window }) => LayoutMessage.Resized({ width: window.width, height: window.height }))],
+	subscriptions: ($) => [
+		Dimensions.onChange(({ window }) => LayoutMessage.Resized({ width: window.width, height: window.height })),
+		$.props.hinge !== undefined && Subscription.make("hinge", $.props.hinge, reporting),
+	],
 	parts: (p, model) => valueOf(p.props, model, p.reads.outer),
 })
 
@@ -137,7 +158,7 @@ export const splitPush = (isRecord: (route: never) => boolean) =>
 	Router.Push.toLayer(
 		Effect.map(Router.Router, (router) => ({ route }: { readonly route: { readonly _tag: string } }) =>
 			Effect.flatMap(Dimensions.get, ({ window }) =>
-				splits(layoutFor(window.width, window.height)) && isRecord(route as never) && isRecord(router.location().route as never)
+				splits(layoutFor(window.width, window.height, reported.hinge)) && isRecord(route as never) && isRecord(router.location().route as never)
 					? router.replace(route)
 					: router.push(route),
 			),
