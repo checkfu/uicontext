@@ -379,7 +379,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		height: 22,
 		lineHeight: "22px",
-		paddingInline: { default: space.sm, "@media (max-width: 560px)": space.xs },
+		paddingInline: { default: space.sm, [NARROW]: space.xs },
 		paddingBlock: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -404,8 +404,8 @@ const styles = stylex.create({
 	chipRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
 	chipTime: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	// on a phone a day is too narrow for glyphs: the title alone
-	chipMark: { display: { default: "inline-flex", "@media (max-width: 560px)": "none" }, flexShrink: 0, alignItems: "center" },
+	// in a narrow calendar a day is too narrow for glyphs: the title alone
+	chipMark: { display: { default: "inline-flex", [NARROW]: "none" }, flexShrink: 0, alignItems: "center" },
 	agendaMark: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
 	more: {
 		height: 20,
