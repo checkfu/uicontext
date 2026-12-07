@@ -150,7 +150,7 @@ export const ConversationView = Native.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const ask = (body: Omit<typeof ConversationViewEvents.RequestedAction.Type, "_tag">) => ConversationViewEvents.RequestedAction(body)
+		const ask = (body: Parameters<typeof ConversationViewEvents.RequestedAction>[0]) => ConversationViewEvents.RequestedAction(body)
 		return ConversationViewMessage.match(message, {
 			LongPressed: ({ message: id }) => ((messageOf(props, id)?.actions ?? []).length === 0 ? $.model : $.evolve({ sheet: id, choosing: null })),
 			ClosedSheet: () => $.evolve({ sheet: null, choosing: null }),
