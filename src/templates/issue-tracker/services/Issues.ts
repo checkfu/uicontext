@@ -37,6 +37,8 @@ import {
 	seedViews,
 } from "./seed.ts"
 import { issueValues } from "../domain/IssueValues.ts"
+import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
+import type { DelegationSession } from "../../../Delegation.core.ts"
 
 // Every read and write the issue tracker makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Issues` (over HTTP, a
@@ -72,6 +74,13 @@ export class Issues extends Context.Service<Issues, {
 	readonly snooze: (id: string, until: string | null) => Effect.Effect<void>
 	/** clears it from the inbox */
 	readonly archive: (id: string) => Effect.Effect<void>
+	/** the agent's latest session on the issue, or null when it was never delegated */
+	readonly agentWork: (id: string) => Effect.Effect<DelegationSession | null, IssueNotFound>
+	/** hands the issue to the agent; the assignee stays who it was */
+	readonly delegate: (id: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	/** a message to the agent while it works */
+	readonly promptAgent: (id: string, body: string) => Effect.Effect<void, IssueRefused>
+	readonly stopAgent: (id: string) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -89,6 +98,16 @@ export class Issues extends Context.Service<Issues, {
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
+		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
+		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
+			"WEB-40": { session: "run-web40", startedAt: yield* sampleClock, said: [], stoppedAt: null, pull: 312 },
+		})
+		const working = (id: string, at: number) => Effect.map(Ref.get(runs), (all) => {
+			const run = all[id]
+			if (run === undefined) return false
+			const status = sessionAt(id, run, at).status
+			return status === "queued" || status === "running" || status === "waiting"
+		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const find = (id: string) => Effect.flatMap(Ref.get(issues), (all) => {
@@ -284,6 +303,31 @@ export class Issues extends Context.Service<Issues, {
 				return until === null ? rest : { ...rest, snoozedUntil: until }
 			}))),
 			archive: (id) => roundTrip(Ref.update(inbox, (all) => all.filter((n) => n.id !== id))),
+			agentWork: (id) => roundTrip(Effect.gen(function* () {
+				const issue = yield* find(id)
+				const run = (yield* Ref.get(runs))[issue.id]
+				return run === undefined ? null : sessionAt(issue.id, run, yield* sampleClock)
+			})),
+			delegate: (id) => roundTrip(Effect.gen(function* () {
+				const issue = yield* find(id)
+				const at = yield* sampleClock
+				if (yield* working(issue.id, at)) return yield* Effect.fail(new IssueRefused({ reason: `${agent.name} is already working on ${issue.id}.` }))
+				const pull = 313 + Object.keys(yield* Ref.get(runs)).length
+				const session = yield* freshId("run")
+				yield* Ref.update(runs, (all) => ({ ...all, [issue.id]: { session, startedAt: at, said: [], stoppedAt: null, pull } }))
+				yield* record(issue.id, { action: "delegated the issue to", to: { label: agent.name } })
+			})),
+			promptAgent: (id, body) => roundTrip(Effect.gen(function* () {
+				const at = yield* sampleClock
+				if (!(yield* working(id, at))) return yield* Effect.fail(new IssueRefused({ reason: `${agent.name} has finished. Delegate again to give it more.` }))
+				yield* Ref.update(runs, (all) => ({ ...all, [id]: { ...all[id]!, said: [...all[id]!.said, { at, body }] } }))
+			})),
+			stopAgent: (id) => roundTrip(Effect.gen(function* () {
+				const at = yield* sampleClock
+				if (!(yield* working(id, at))) return yield* Effect.fail(new IssueRefused({ reason: `${agent.name} has already finished.` }))
+				yield* Ref.update(runs, (all) => ({ ...all, [id]: { ...all[id]!, stoppedAt: at } }))
+				yield* record(id, { action: "stopped", to: { label: agent.name } })
+			})),
 		})
 	}))
 }

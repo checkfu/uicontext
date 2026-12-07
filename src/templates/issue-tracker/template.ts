@@ -12,7 +12,7 @@ export const template = {
 		{ path: "/views/:view", title: "Saved view", description: "Any saved view as a list, board or timeline, with its filter and Display options: grouping, sub-grouping, ordering and properties." },
 		{ path: "/my-issues", title: "My issues", description: "Issues assigned to you, created by you, and ones you subscribe to." },
 		{ path: "/teams/:team", title: "Team", description: "One team's issues, in any saved view." },
-		{ path: "/issues/:id", title: "Issue", description: "One issue: properties and relations edited in place, sub-issues, the description, activity and comments." },
+		{ path: "/issues/:id", title: "Issue", description: "One issue: properties and relations edited in place, sub-issues, the description, an agent to hand it to, activity and comments." },
 		{ path: "/inbox", title: "Inbox", description: "Notifications on your issues: mark read, clear, snooze." },
 		{ path: "/triage", title: "Triage", description: "Incoming issues to accept (1), merge as a duplicate (2) or decline (3)." },
 		{ path: "/cycles", title: "Cycles", description: "The current and upcoming cycles, with capacity and the current burn-up." },

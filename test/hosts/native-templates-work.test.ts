@@ -210,6 +210,18 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("hands an issue to the agent, which starts on it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(Locator.testId(`issue-row-${firstIssue.id}`), "press", press)
+				yield* play.fire(role("button", { name: "Delegate to Scout" }), "press", press)
+				yield* play.expect(role("button", { name: "Stop" })).toExist()
+				yield* play.expect(Locator.testId(`delegation-${firstIssue.id}-message`)).toExist()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("files a new issue from the bar: asks for a title, then offers to open it", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,11 +1,15 @@
 import * as Native from "@effect/ui-native/Native"
-import { Command, UiSchema } from "effect/ui"
-import { Schema } from "effect"
+import { Command, Subscription, UiSchema } from "effect/ui"
+import { Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Comments } from "../../../../native/Comments.ts"
+import { Delegation } from "../../../../native/Delegation.ts"
+import { working } from "../../../../Delegation.core.ts"
+import { agent } from "../../domain/Agent.ts"
+import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { Prose } from "../../../../native/Prose.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
@@ -17,12 +21,12 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeComment, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, EditIssue } from "../../writes.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
 // sheet; the new value shows at once, and a refusal (Done needs an estimate) puts the old one back
-// and says why.
+// and says why. Under the description, the agent: hand it the issue, watch it work, write to it or stop it.
 
 const IssueMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -32,6 +36,9 @@ const IssueMessage = UiSchema.TaggedEnum({
 	RequestedComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
 	RequestedEditComment: { request: Schema.String, comment: Schema.String, body: Schema.String },
 	RequestedDeleteComment: { request: Schema.String, comment: Schema.String },
+	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
+	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	TickedAgent: {},
 })
 
 const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) =>
@@ -62,16 +69,22 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), agentOutcome: Schema.NullOr(Outcome) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
 		detail: { query: GetIssue, args: ({ props }) => ({ id: props.id }) },
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 	},
 }).make({
-	init: () => ({ outcomes: [] }),
+	init: () => ({ outcomes: [], agentOutcome: null }),
+	// the agent reports as it works: read its session every couple of seconds until it ends
+	subscriptions: ({ queries }) => [
+		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
+			Stream.tick("2 seconds").pipe(Stream.drop(1), Stream.map(() => IssueMessage.TickedAgent()))),
+	],
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
@@ -85,6 +98,18 @@ export const IssueScreen = Native.component({
 		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedComment: ($, { request, thread, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Post", thread, body } }))),
 		RequestedEditComment: ($, { request, comment, body }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Edit", comment, body } }))),
+		RequestedAgentWork: ($, { request, change, body }) =>
+			$.evolve({ agentOutcome: pending(request) }).run(
+				ChangeAgentWork.make({ issue: $.props.id, change: change === "Prompt" ? { _tag: "Prompt", body } : { _tag: change } }).pipe(
+					Command.match({
+						onSuccess: () => IssueMessage.AnsweredAgentWork({ request, reason: null }),
+						onFailure: (e) => IssueMessage.AnsweredAgentWork({ request, reason: reasonOf(e) }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
 	view: (h, model) => {
@@ -119,6 +144,15 @@ export const IssueScreen = Native.component({
 						text === "" ? h.text.style(s.empty).children("No description.") : Prose(h, { key: `description:${issue.id}`, props: { text, size: "reading" } }),
 					),
 					activity: h.view.style(s.section).children(
+						Delegation(h, {
+							key: `agent:${issue.id}`,
+							props: { id: issue.id, agent, session: AsyncResult.getOrElse(h.queries.agent, () => null), can: ["delegate", "prompt", "stop"], outcome: model.agentOutcome },
+							onEmit: {
+								RequestedDelegate: ({ request }) => IssueMessage.RequestedAgentWork({ request, change: "Delegate", body: "" }),
+								RequestedPrompt: ({ request, body }) => IssueMessage.RequestedAgentWork({ request, change: "Prompt", body }),
+								RequestedStop: ({ request }) => IssueMessage.RequestedAgentWork({ request, change: "Stop", body: "" }),
+							},
+						}),
 						activity.length > 0 && h.text.style(s.heading).prop("role", "heading").children("Activity"),
 						...activity.slice(-6).map((entry) =>
 							h.text.key(entry.id).style(s.entry).children(

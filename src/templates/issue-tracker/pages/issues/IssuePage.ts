@@ -38,8 +38,11 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ChangeComment, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, EditIssue } from "../../writes.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
+import { Delegation, working } from "../../../../Delegation.ts"
+import { agent } from "../../domain/Agent.ts"
+import { GetAgentWork, RefreshAgentWork } from "../../queries/GetAgentWork.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -73,6 +76,10 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	SucceededTriageIssue: {},
 	FailedTriageIssue: { reason: Schema.String },
 	ClickedRetry: {},
+	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
+	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	/** the agent is working: time to read its session again */
+	TickedAgent: {},
 })
 type IssuePageMessage = typeof IssuePageMessage.Type
 
@@ -193,6 +200,8 @@ const IssuePageModel = Schema.Struct({
 	subError: Schema.NullOr(Schema.String),
 	/** sub-issues created here and not yet listed */
 	subPending: Schema.Array(Schema.String),
+	/** the answer to the agent panel's last request */
+	agentOutcome: Schema.NullOr(Outcome),
 })
 
 const IssuePageProps = Schema.Struct({
@@ -227,14 +236,18 @@ export const IssuePageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [], subPending: [] }),
+	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [], subPending: [], agentOutcome: null }),
 }).make({
-	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [] }),
+	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
-	subscriptions: ({ model }) => [
+	subscriptions: ({ model, queries }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
 			Stream.fromEffect(Effect.as(Effect.sleep("1 second"), IssuePageMessage.BlurredDescription()))),
+		// the agent reports as it works: read its session every couple of seconds until it ends
+		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssuePage/agent", null, () =>
+			Stream.tick("2 seconds").pipe(Stream.drop(1), Stream.map(() => IssuePageMessage.TickedAgent()))),
 	],
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) =>
@@ -284,6 +297,18 @@ export const IssuePageNoDeps = Html.component({
 				.run(EditIssue.make({ id: issue.id, key: "subscribers", value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
 		},
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		RequestedAgentWork: ($, { request, change, body }) =>
+			$.evolve({ agentOutcome: pending(request) }).run(
+				ChangeAgentWork.make({ issue: $.props.id, change: change === "Prompt" ? { _tag: "Prompt", body } : { _tag: change } }).pipe(
+					Command.match({
+						onSuccess: () => IssuePageMessage.AnsweredAgentWork({ request, reason: null }),
+						onFailure: (error) => IssuePageMessage.AnsweredAgentWork({ request, reason: reasonOf(error) }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
@@ -382,6 +407,23 @@ export const IssuePageNoDeps = Html.component({
 							),
 							model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
 						),
+						h.div.attrs(sx(styles.section)).children(
+							Delegation(h, {
+								key: `agent:${issue.id}`,
+								props: {
+									id: issue.id,
+									agent,
+									session: AsyncResult.getOrElse(h.queries.agent, () => null),
+									can: ["delegate", "prompt", "stop"],
+									outcome: model.agentOutcome,
+								},
+								onEmit: {
+									RequestedDelegate: ({ request }) => IssuePageMessage.RequestedAgentWork({ request, change: "Delegate", body: "" }),
+									RequestedPrompt: ({ request, body }) => IssuePageMessage.RequestedAgentWork({ request, change: "Prompt", body }),
+									RequestedStop: ({ request }) => IssuePageMessage.RequestedAgentWork({ request, change: "Stop", body: "" }),
+								},
+							}),
+						),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(
 								h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
@@ -467,5 +509,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item) => {
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer).pipe(Layer.provide(IssuesLive)),
 ))

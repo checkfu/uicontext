@@ -8,6 +8,7 @@ import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValue
 import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
+import { sessionAt, STEP_MS } from "../../src/templates/issue-tracker/domain/Agent.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
 // The issue tracker's sample service: what a backend must do for the template to work, checked
@@ -129,6 +130,37 @@ describe("issue tracker: cycles and projects", () => {
 			expect(progress.issues).toBeGreaterThan(0)
 			expect(progress.share).toBeGreaterThanOrEqual(0)
 			expect(progress.share).toBeLessThanOrEqual(1)
+		})))
+})
+
+describe("issue tracker: delegating to the agent", () => {
+	it("plays the agent's session step by step, with the person's messages in among its steps", () => {
+		const run = { session: "r", startedAt: 0, said: [{ at: STEP_MS * 1.5, body: "Keep the old API" }], stoppedAt: null, pull: 400 }
+		expect(sessionAt("WEB-1", run, 0).status).toBe("queued")
+		const midway = sessionAt("WEB-1", run, STEP_MS * 3)
+		expect(midway).toMatchObject({ status: "running", now: "Changing the code" })
+		expect(midway.steps.map((s) => s.title)).toEqual(["Read WEB-1 and its comments", "Keep the old API", "Found where it happens", "Wrote a failing test"])
+		expect(midway.plan.map((p) => p.status)).toEqual(["done", "in-progress", "not-started"])
+		const done = sessionAt("WEB-1", run, STEP_MS * 10)
+		expect(done).toMatchObject({ status: "succeeded", answer: expect.stringContaining("#400") })
+		expect(done.plan.every((p) => p.status === "done")).toBe(true)
+		expect(sessionAt("WEB-1", { ...run, stoppedAt: STEP_MS * 2 }, STEP_MS * 10)).toMatchObject({ status: "stopped", steps: expect.any(Array) })
+	})
+
+	it("delegates once at a time, takes messages while it works, and stops it", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			expect(yield* issues.agentWork("WEB-41")).toBeNull()
+			yield* issues.delegate("WEB-41")
+			expect((yield* issues.agentWork("WEB-41"))?.status).toMatch(/^(queued|running)$/u)
+			expect((yield* Effect.flip(issues.delegate("WEB-41"))).reason).toBe("Scout is already working on WEB-41.")
+			yield* issues.promptAgent("WEB-41", "Keep the old API")
+			yield* issues.stopAgent("WEB-41")
+			expect((yield* issues.agentWork("WEB-41"))?.status).toBe("stopped")
+			expect((yield* Effect.flip(issues.promptAgent("WEB-41", "More"))).reason).toBe("Scout has finished. Delegate again to give it more.")
+			expect((yield* issues.get("WEB-41")).activity.at(-1)).toMatchObject({ action: "stopped", to: { label: "Scout" } })
+			// WEB-40 was handed over as the workspace opened
+			expect(yield* issues.agentWork("WEB-40")).not.toBeNull()
 		})))
 })
 

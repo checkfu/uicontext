@@ -123,6 +123,19 @@ describe("issue tracker template", () => {
 		await until(() => (root.querySelector('section[aria-labelledby="issue-WEB-40-activity"]')?.textContent ?? "").includes("In Review"), "the change shows in the history")
 	})
 
+	it("delegates an issue to the agent, which reports its steps, takes a message and stops", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-41" } }))
+		const panel = () => root.querySelector<HTMLElement>('section[aria-labelledby="delegation-WEB-41"]')?.textContent ?? ""
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Delegate to Scout"), "the agent panel"))
+		await until(() => panel().includes("Read WEB-41 and its comments"), "the agent reports its first step")
+		await userEvent.type(await find(root, 'textarea[aria-label="Message Scout"]'), "Keep the old API")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Send"), "Send"))
+		await until(() => panel().includes("You: Keep the old API"), "the message shows among the steps")
+		await userEvent.click(await found(() => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Stop"), "Stop"))
+		await until(() => panel().includes("Nothing was pushed"), "it stops")
+		expect(panel()).toContain("Delegate again")
+	})
+
 	it("moves a cycle's unfinished issues to the next cycle", async () => {
 		const root = start(IssueTrackerRoute.Cycle({ params: { id: "c24" } }))
 		const move = await found(() => [...root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Move unfinished issues")), "the cycle loads")

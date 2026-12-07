@@ -1,5 +1,6 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
+import { AgentWorkTag } from "./domain/Agent.ts"
 import { InboxTag } from "./domain/Inbox.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
@@ -74,4 +75,21 @@ export class ChangeComment extends Command.Service<ChangeComment>()("issue-track
 			? issues.comment({ issue, thread: change.thread, body: change.body })
 			: change._tag === "Edit" ? issues.editComment(issue, change.comment, change.body) : issues.deleteComment(issue, change.comment)
 		).pipe(Effect.asVoid)))
+}
+
+/** Hands an issue to the agent, writes to it while it works, or stops it: either host's agent panel. */
+export class ChangeAgentWork extends Command.Service<ChangeAgentWork>()("issue-tracker/ChangeAgentWork", {
+	args: {
+		issue: Schema.String,
+		change: Schema.Union([
+			Schema.TaggedStruct("Delegate", {}),
+			Schema.TaggedStruct("Prompt", { body: Schema.String }),
+			Schema.TaggedStruct("Stop", {}),
+		]),
+	},
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	invalidates: () => [AgentWorkTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
+		change._tag === "Delegate" ? issues.delegate(issue) : change._tag === "Prompt" ? issues.promptAgent(issue, change.body) : issues.stopAgent(issue)))
 }

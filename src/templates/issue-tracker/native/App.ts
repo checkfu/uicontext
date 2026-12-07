@@ -22,7 +22,8 @@ import { ListNotifications } from "../queries/ListNotifications.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueTrackerRoute, MINE } from "../routes.ts"
 import { IssuesLive } from "../services/Issues.ts"
-import { ChangeComment, ChangeNotifications, CreateIssue, EditIssue, TriageIssue } from "../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeNotifications, CreateIssue, EditIssue, TriageIssue } from "../writes.ts"
+import { GetAgentWork } from "../queries/GetAgentWork.ts"
 import { InboxScreen } from "./screens/Inbox.ts"
 import { IssueScreen } from "./screens/Issue.ts"
 import { IssueList } from "./screens/IssueList.ts"
@@ -237,6 +238,7 @@ const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, ListNotifications.layer,
 	EditIssue.layer, CreateIssue.layer, TriageIssue.layer, ChangeNotifications.layer, ChangeComment.layer,
+	GetAgentWork.layer, ChangeAgentWork.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
