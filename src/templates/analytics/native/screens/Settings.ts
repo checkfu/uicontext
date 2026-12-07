@@ -272,7 +272,7 @@ export const SettingsScreen = Native.component({
 								}),
 								h.view.key("access").style(s.group).children(
 									h.text.style(s.label).children("Access"),
-									SegmentedControl(h, { value: draft.access, label: "Access", fullWidth: true, options: accessOptions, onChange: (access) => SettingsMessage.EditedKey({ draft: { ...draft, access } }) }),
+									SegmentedControl(h, { value: draft.access, label: "Access", fullWidth: true, options: accessOptions, onChange: (value) => SettingsMessage.EditedKey({ draft: { ...draft, access: Schema.is(ApiAccess)(value) ? value : draft.access } }) }),
 								),
 								h.view.key("expires").style(s.group).children(
 									h.text.style(s.label).children("Expires after"),
