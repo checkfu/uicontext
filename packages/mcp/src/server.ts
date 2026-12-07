@@ -54,9 +54,13 @@ export const createServer = (index: McpIndex): McpServer => {
 	server.registerTool("get_app", {
 		title: "Get an app template",
 		description: "A complete app template: its install command, screens, file structure, the pieces it's built from, where the backend plugs in and how to adapt it. Leave slug empty to list every template.",
-		inputSchema: z.object({ slug: z.string().optional().describe("The template's slug, such as issue-tracker or team-chat") }),
+		inputSchema: z.object({
+			slug: z.string().optional().describe("The template's slug, such as issue-tracker or team-chat"),
+			name: z.string().optional().describe("The same as slug, as get_piece takes it"),
+		}),
 		annotations: readOnly,
-	}, ({ slug }) => {
+	}, ({ slug: given, name }) => {
+		const slug = given ?? name
 		if (slug === undefined || slug.trim() === "") {
 			return text(index.apps.map((app) => `- \`${app.slug}\`: ${app.title}${app.flagship ? " (flagship)" : ""}. ${app.description}`).join("\n"))
 		}

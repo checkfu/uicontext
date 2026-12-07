@@ -172,6 +172,8 @@ describe("the MCP server", () => {
 		const app = textOf(await client.callTool({ name: "get_app", arguments: { slug: "issue-tracker" } }))
 		expect(app).toContain("npx shadcn@latest add https://uicontext.com/r/issue-tracker.json")
 		expect(app).toContain("services/Issues.ts")
+		// `name`, as get_piece takes it, finds the template too
+		expect(textOf(await client.callTool({ name: "get_app", arguments: { name: "issue-tracker" } }))).toBe(app)
 		expect(textOf(await client.callTool({ name: "list_categories", arguments: {} }))).toContain("## Chat")
 		expect(textOf(await client.callTool({ name: "get_setup", arguments: { framework: "new" } }))).toContain("https://uicontext.com/r/app-setup.json")
 
