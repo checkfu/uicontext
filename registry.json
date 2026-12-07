@@ -34082,6 +34082,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -34417,6 +34422,11 @@
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
           "path": "src/canvas/ToolPalette.ts",
@@ -39849,6 +39859,11 @@
           "path": "src/canvas/Snap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
           "path": "src/canvas/StylePanel.ts",
@@ -53983,6 +53998,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -54063,6 +54083,11 @@
           "path": "src/canvas/Snap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
           "path": "src/canvas/Viewport.core.ts",
@@ -66683,6 +66708,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -75854,6 +75884,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
         },
         {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -76324,6 +76359,11 @@
           "path": "src/canvas/Snap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Snap.ts"
+        },
+        {
+          "path": "src/canvas/Spacing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
           "path": "src/canvas/Viewport.core.ts",
