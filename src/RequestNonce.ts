@@ -1,5 +1,10 @@
+/** The platform's random source, where it has one: a phone's JavaScript engine may not. */
+const random = (globalThis as { readonly crypto?: { readonly getRandomValues?: (bytes: Uint8Array) => Uint8Array } }).crypto
+
 /** A request prefix for a new instance or a history snapshot. Updates can derive IDs from the Model. */
 export const makeRequestNonce = () => {
-	const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))
+	const bytes = new Uint8Array(16)
+	if (random?.getRandomValues !== undefined) random.getRandomValues(bytes)
+	else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256)
 	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
 }

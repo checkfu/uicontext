@@ -54,6 +54,8 @@ export const EmptyState = <M, C extends Native.NoTextInput<M> = never>(h: Native
 				.prop("role", heading ? "heading" : undefined)
 				.children(options.title),
 			options.hint !== undefined && h.text.style({ ...s.hint, ...(compact ? s.compactHint : {}) }).children(options.hint),
-			options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+			// widened, so an older TypeScript doesn't chase the generic through children
+			options.actions !== undefined &&
+				h.view.style(s.actions).children(options.actions as Native.NoTextInput<M>),
 		)
 }
