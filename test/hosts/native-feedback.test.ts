@@ -1,8 +1,9 @@
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Locator, Play, Scene } from "effect/ui/testing"
 import { Cause, Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
 import type { BadgeOptions as WebBadgeOptions } from "../../src/Badge.ts"
 import type { CountBadgeOptions as WebCountBadgeOptions } from "../../src/CountBadge.ts"
@@ -31,6 +32,8 @@ import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type 
 import type { LoadMoreOptions as WebLoadMoreOptions, QueryViewOptions as WebQueryViewOptions } from "../../src/QueryView.ts"
 import { LoadMore, type LoadMoreOptions, QueryView, type QueryViewOptions } from "../../src/native/QueryView.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
+import { clipboardLayer } from "../../src/CopyButton.core.ts"
+import { CopyButton } from "../../src/native/CopyButton.ts"
 import { role, run, styleOf } from "./native.ts"
 
 // Feedback and display pieces on a phone: what each says to a screen reader and that it draws in the
@@ -353,5 +356,30 @@ describe("avatar group", () => {
 		run(Effect.gen(function* () {
 			const play = yield* Play.make(AvatarGroup, { label: "Pair", people: people.slice(0, 2) })
 			yield* play.expect(Locator.text("+1")).toBeAbsent()
+		})))
+})
+
+describe("copy button", () => {
+	const copied: Array<string> = []
+	const Works = CopyButton.pipe(Component.provide(clipboardLayer((text) => Promise.resolve(copied.push(text)))))
+	const Refuses = CopyButton.pipe(Component.provide(clipboardLayer(() => Promise.reject(new Error("denied")))))
+	const props = { value: "sk_live_4eC3", label: "Copy", accessibleName: "Copy API key" }
+
+	it("copies, then says so for a moment", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(Works, props)
+			yield* play.fire(role("button", { name: "Copy API key" }), "press", { x: 0, y: 0 })
+			yield* play.expect(role("button", { name: "Copied" })).toExist()
+			expect(copied).toEqual(["sk_live_4eC3"])
+			yield* TestClock.adjust("2 seconds")
+			yield* play.expect(role("button", { name: "Copy API key" })).toExist()
+		}).pipe(Effect.provide(TestClock.layer()))))
+
+	it("says when the clipboard refuses", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(Refuses, props)
+			yield* play.fire(role("button", { name: "Copy API key" }), "press", { x: 0, y: 0 })
+			yield* play.expect(role("alert", { name: "Couldn't copy. Select the text and copy it." })).toExist()
+			yield* play.expect(role("button", { name: "Copy API key" })).toExist()
 		})))
 })

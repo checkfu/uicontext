@@ -1,44 +1,14 @@
-import { Command, Component, UiSchema } from "effect/ui"
+import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { copyButtonLabels } from "./locale/en/copyButton.ts"
+import { clipboardLayer, CopyButtonLogic, CopyButtonMessage } from "./CopyButton.core.ts"
 
 const { t } = labels(copyButtonLabels)
-
-const Message = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedCopy: {},
-	CompletedCopy: { attempt: Schema.Number, copied: Schema.Boolean },
-	CompletedFeedbackDelay: { attempt: Schema.Number },
-})
-
-class WriteClipboard extends Command.Service<WriteClipboard>()("uicontext/WriteClipboard", {
-	args: { value: Schema.String, attempt: Schema.Number },
-	success: Message,
-	mode: "switch",
-}) {
-	static readonly layer = this.toLayer(({ value, attempt }) =>
-		Effect.tryPromise({
-			try: () => navigator.clipboard.writeText(value),
-			catch: () => "ClipboardUnavailable" as const,
-		}).pipe(
-			Effect.match({
-				onSuccess: () => Message.CompletedCopy({ attempt, copied: true }),
-				onFailure: () => Message.CompletedCopy({ attempt, copied: false }),
-			}),
-		),
-	)
-}
-
-const WaitForFeedback = /* @__PURE__ */ Command.make(
-	"uicontext/WaitForCopyFeedback",
-	{ args: { attempt: Schema.Number }, mode: "switch" },
-	({ attempt }) => Effect.sleep(1600).pipe(Effect.as(Message.CompletedFeedbackDelay({ attempt }))),
-)
 
 const styles = stylex.create({
 	root: { display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
@@ -51,43 +21,13 @@ const styles = stylex.create({
 	failed: { color: color.danger, fontSize: font.sm },
 })
 
-export const CopyButton = /* @__PURE__ */ Html.component({
-	name: "CopyButton",
-	props: Schema.Struct({
-		/** The text that goes on the clipboard. */
-		value: Schema.String,
-		/** The button's visible text, such as "Copy". */
-		label: Schema.String,
-		/** A fuller name for assistive technology when several copy buttons share a label: "Copy API key". */
-		accessibleName: Schema.optionalKey(Schema.String),
-	}),
-	model: Schema.Struct({
-		attempt: Schema.Number,
-		feedback: Schema.Literals(["idle", "copied", "failed"]),
-	}),
-	message: Message,
-	reads: { locale: localeSource },
-	restore: false,
-}).make({
-	init: () => ({ attempt: 0, feedback: "idle" }),
-	update: {
-		ClickedCopy: ($) => {
-			const attempt = $.model.attempt + 1
-			return $.evolve({ attempt, feedback: "idle" }).run(WriteClipboard.make({ value: $.props.value, attempt }))
-		},
-		CompletedCopy: ($, { attempt, copied }) =>
-			attempt !== $.model.attempt ? $.model
-				: copied ? $.evolve({ feedback: "copied" }).run(WaitForFeedback.make({ attempt }))
-					: $.evolve({ feedback: "failed" }),
-		CompletedFeedbackDelay: ($, { attempt }) =>
-			attempt === $.model.attempt ? $.evolve({ feedback: "idle" }) : $.model,
-	},
+export const CopyButton = /* @__PURE__ */ Html.component(CopyButtonLogic).make({
 	view: (h, { feedback }) => {
 		const copied = feedback === "copied"
 		return h.span.attrs(sx(styles.root)).children(
 			Button(h, { size: "sm", emphasis: "outline" })
 				.attr("aria-label", h.props.accessibleName)
-				.on("click", Message.ClickedCopy())
+				.on("click", CopyButtonMessage.ClickedCopy())
 				.children(
 					h.span.attrs(sx(styles.labels)).children(
 						h.span.attrs({ "aria-hidden": copied ? "true" : undefined, ...sx(styles.label, copied && styles.hidden) }).children(h.props.label),
@@ -104,4 +44,4 @@ export const CopyButton = /* @__PURE__ */ Html.component({
 			),
 		)
 	},
-}).pipe(Component.provide(WriteClipboard.layer))
+}).pipe(Component.provide(clipboardLayer((text) => navigator.clipboard.writeText(text))))

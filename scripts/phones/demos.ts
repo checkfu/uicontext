@@ -1,5 +1,5 @@
 import * as Native from "@effect/ui-native/Native"
-import { UiSchema } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Locator, type Play } from "effect/ui/testing"
 import { Cause, type Effect, Redacted, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -31,6 +31,8 @@ import { Comments } from "../../src/native/Comments.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
+import { clipboardLayer } from "../../src/CopyButton.core.ts"
+import { CopyButton } from "../../src/native/CopyButton.ts"
 import { ChatScreen, ConversationView } from "../../src/native/Conversation.ts"
 import { QueryView } from "../../src/native/QueryView.ts"
 import { StatTile } from "../../src/native/StatTile.ts"
@@ -136,6 +138,9 @@ const padded = (view: Draw, act?: Demo["act"]): Demo => scene((h) => h.view.styl
 
 const press = (name: string): Demo["act"] => (play) =>
 	play.fire(Locator.make(name, (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === name)), "press", { x: 0, y: 0 })
+
+// a clipboard that always takes the text
+const PreviewCopyButton = CopyButton.pipe(Component.provide(clipboardLayer(() => Promise.resolve())))
 
 // ---- data ---------------------------------------------------------------------------------------
 
@@ -546,6 +551,15 @@ export const demos: Readonly<Record<string, Demo>> = {
 				size: "md",
 			},
 		}),
+	),
+	// pressed, so it shows the moment after a copy
+	"copy-button": padded(
+		(h) =>
+			h.view.style({ flexDirection: "row", alignItems: "center", gap: 12 }).children(
+				h.text.style({ flex: 1, color: themeOf(h).color.muted }).prop("numberOfLines", 1).prop("selectable", true).children("acme.app/invite/7Fq2"),
+				PreviewCopyButton(h, { props: { value: "https://acme.app/invite/7Fq2", label: "Copy link", accessibleName: "Copy invite link" } }),
+			),
+		press("Copy invite link"),
 	),
 	stat: screen((h) =>
 		h.view.style({ flexDirection: "row", gap: 12 }).children(
