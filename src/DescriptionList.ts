@@ -59,7 +59,6 @@ const styles = stylex.create({
 		fontSize: font.base,
 		lineHeight: 1.4,
 		color: color.fg,
-		fontVariantNumeric: "tabular-nums",
 		overflowWrap: "anywhere",
 	},
 	// a hairline between rows, on both cells so it spans the row
