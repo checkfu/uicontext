@@ -5,7 +5,8 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, space } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { labels, localeSource } from "../Locale.ts"
+import { formatNumber } from "../domain/Format.ts"
+import { labels, localeOf, localeSource, timeZoneOf } from "../Locale.ts"
 import { versionHistoryLabels } from "../locale/en/versionHistory.ts"
 
 const { t } = labels(versionHistoryLabels)
@@ -29,17 +30,26 @@ export type FileVersion = typeof FileVersion.Type
 const minute = 60_000
 const dayMs = 24 * 60 * minute
 
-/** "Just now", "12 min ago", "Yesterday, 4:10 PM", then a date after a week. */
-export const versionTime = (at: string, now: string, timeZone = "UTC") => {
+/**
+ * "Just now", "12 min ago", "Yesterday, 4:10 PM", then a date after a week: in the locale's words
+ * and the reader's time zone, or the ones given.
+ */
+export const versionTime = (
+	at: string,
+	now: string,
+	options: { readonly locale?: string | undefined; readonly timeZone?: string | undefined; readonly from?: object } = {},
+) => {
+	const { locale, timeZone } = options
+	const from = options.from ?? {}
 	const diff = Date.parse(now) - Date.parse(at)
-	const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(at))
-	if (diff < minute) return "Just now"
-	if (diff < 60 * minute) return `${Math.floor(diff / minute)} min ago`
+	const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(at))
+	if (diff < minute) return t(from, "versionHistory.justNow")
+	if (diff < 60 * minute) return t(from, "versionHistory.minutesAgo", { count: formatNumber(Math.floor(diff / minute), locale) })
 	const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(iso))
-	if (day(at) === day(now)) return `Today, ${time}`
-	if (day(at) === day(new Date(Date.parse(now) - dayMs).toISOString())) return `Yesterday, ${time}`
-	if (diff < 7 * dayMs) return `${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone }).format(new Date(at))}, ${time}`
-	return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone }).format(new Date(at))
+	if (day(at) === day(now)) return t(from, "versionHistory.todayAt", { time })
+	if (day(at) === day(new Date(Date.parse(now) - dayMs).toISOString())) return t(from, "versionHistory.yesterdayAt", { time })
+	if (diff < 7 * dayMs) return t(from, "versionHistory.weekdayAt", { weekday: new Intl.DateTimeFormat(locale, { weekday: "long", timeZone }).format(new Date(at)), time })
+	return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric", timeZone }).format(new Date(at))
 }
 
 const styles = stylex.create({
@@ -128,7 +138,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.rail) }).children(h.span.attrs(sx(styles.dot, v.name !== null && styles.dotNamed, on && styles.dotCurrent))),
 				h.span.children(
 					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(latest ? t(h, "versionHistory.currentVersion") : (v.name ?? t(h, "versionHistory.autosave"))),
-					h.div.attrs(sx(styles.meta)).children(`${v.author} · ${versionTime(v.at, options.now)}`),
+					h.div.attrs(sx(styles.meta)).children(`${v.author} · ${versionTime(v.at, options.now, { locale: localeOf(h, undefined), timeZone: timeZoneOf(h, undefined), from: h })}`),
 					v.note !== undefined && h.div.attrs(sx(styles.note)).children(v.note),
 				),
 			),
@@ -145,7 +155,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 				options.open.includes(item.first)
 					? item.items.map((v) => row(v, false))
 					: h.button.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) }).on("click", options.onToggleRun(item.first)).children(
-						t(h, "versionHistory.formatAutosaves", { format: new Intl.NumberFormat("en-US").format(item.items.length) }),
+						t(h, "versionHistory.formatAutosaves", { format: formatNumber(item.items.length, localeOf(h, undefined)) }),
 					),
 			)),
 	)

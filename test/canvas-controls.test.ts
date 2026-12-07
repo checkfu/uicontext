@@ -81,10 +81,14 @@ describe("handoff and history", () => {
 
 	it("says when a version was saved, switching to a date after a week", () => {
 		const now = "2026-11-30T13:45:00.000Z"
-		expect(versionTime("2026-11-30T13:44:40.000Z", now)).toBe("Just now")
-		expect(versionTime("2026-11-30T13:13:00.000Z", now)).toBe("32 min ago")
-		expect(versionTime("2026-11-29T11:45:00.000Z", now)).toBe("Yesterday, 11:45 AM")
-		expect(versionTime("2026-11-02T09:00:00.000Z", now)).toBe("Nov 2, 2026")
+		const utc = { locale: "en-US", timeZone: "UTC" }
+		expect(versionTime("2026-11-30T13:44:40.000Z", now, utc)).toBe("Just now")
+		expect(versionTime("2026-11-30T13:13:00.000Z", now, utc)).toBe("32 min ago")
+		expect(versionTime("2026-11-29T11:45:00.000Z", now, utc)).toBe("Yesterday, 11:45 AM")
+		expect(versionTime("2026-11-02T09:00:00.000Z", now, utc)).toBe("Nov 2, 2026")
+		// the reader's language and time zone
+		expect(versionTime("2026-11-02T09:00:00.000Z", now, { locale: "ja-JP", timeZone: "Asia/Tokyo" })).toBe("2026年11月2日")
+		expect(versionTime("2026-11-29T16:00:00.000Z", now, { locale: "en-US", timeZone: "Asia/Tokyo" })).toBe("Today, 1:00 AM")
 	})
 })
 
