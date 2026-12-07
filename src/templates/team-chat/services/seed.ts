@@ -290,6 +290,17 @@ export const threads: Readonly<Record<string, ReadonlyArray<Seed>>> = {
 	],
 }
 
+/**
+ * How far the others have read, where it's known: person id to the last message they read. Anyone
+ * who wrote has read up to what they wrote, so they need no entry.
+ */
+export const seen: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+	"design-crit": { theo: "design-crit-3", dana: "design-crit-6", priya: "design-crit-6" },
+	"dm-mira": { mira: "dm-mira-2" },
+	"group-review": { dana: "group-review-2" },
+	general: { ben: "general-3", dana: "general-3" },
+}
+
 /** The last message the reader has read in each conversation; the rest are unread. */
 export const lastRead: Readonly<Record<string, string | null>> = {
 	general: "general-3",

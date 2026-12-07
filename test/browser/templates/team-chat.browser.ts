@@ -50,6 +50,7 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Can you mock the sticky header"), "design-crit loads")
 		expect(root.querySelector('[role="separator"][aria-label="3 new messages"]')).not.toBeNull()
 		expect(root.querySelector('li[aria-label*="mentions you"]')).not.toBeNull()
+		expect(text(root)).toContain("Seen by")
 		await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}")
 		await until(() => text(root).includes("Press embargo lifts"), "Alt+Down opens #launch-q3")
 	})

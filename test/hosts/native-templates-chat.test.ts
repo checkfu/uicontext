@@ -49,6 +49,8 @@ describe("team chat on a phone", () => {
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
 
 				const channel = Locator.testId("conversation-design-crit")
+				// how far the others have read
+				yield* play.expect(Locator.text("Seen by").pipe(Locator.inside(channel))).toExist()
 				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Shipping the new pricing page today" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", tap)
 				yield* play.expect(Locator.text("Shipping the new pricing page today")).toExist()

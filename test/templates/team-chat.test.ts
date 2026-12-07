@@ -35,6 +35,16 @@ describe("team chat: the sample workspace", () => {
 			expect((yield* chat.activity).items.filter((i) => i.kind === "thread" && i.unread)).toHaveLength(0)
 		})))
 
+	it("knows how far the others have read: their mark, or what they last wrote", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			const detail = yield* chat.conversation("design-crit", 60)
+			const at = Object.fromEntries(detail.readers.map((r) => [r.actor.id, r.lastRead]))
+			expect(at).toMatchObject({ theo: "design-crit-3", mira: "design-crit-5", dana: "design-crit-6", priya: "design-crit-6" })
+			expect(at).not.toHaveProperty("maya")
+			expect((yield* chat.conversation("dm-mira", 60)).readers).toEqual([{ actor: { id: "mira", name: "Mira Patel", kind: "person" }, lastRead: "dm-mira-2" }])
+		})))
+
 	it("sends a thread reply to the channel too, and marks it read", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

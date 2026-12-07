@@ -70,6 +70,8 @@ export const ConversationDetail = Schema.Struct({
 	more: Schema.Boolean,
 	/** the last message the reader read, or null for all of them */
 	lastRead: Schema.NullOr(Schema.String),
+	/** how far the others have read, among these messages: "Seen by" sits under each one's last */
+	readers: Schema.Array(Schema.Struct({ actor: Actor, lastRead: Schema.String })),
 	notify: NotifyLevel,
 	muted: Schema.Boolean,
 	draft: Schema.String,

@@ -298,6 +298,21 @@ const make = (initial: State, persist: boolean) => {
 	}
 	const personByName = (name: string) => state.people.find((p) => p.name === name)
 
+	/** How far each other person has read among `list`: their known mark, or their own latest message, whichever is later. */
+	const readersOf = (conversation: string, list: ReadonlyArray<ChannelMessage>) => {
+		const index = new Map(list.map((m, i) => [m.id, i] as const))
+		const furthest = new Map<string, number>()
+		const reach = (person: string, at: number | undefined) => {
+			if (at !== undefined && person !== me.id && at > (furthest.get(person) ?? -1)) furthest.set(person, at)
+		}
+		for (const [person, message] of Object.entries(seed.seen[conversation] ?? {})) reach(person, index.get(message))
+		list.forEach((m, i) => m.actor.kind === "person" && reach(m.actor.id, i))
+		return [...furthest].flatMap(([id, at]) => {
+			const person = state.people.find((p) => p.id === id && p.kind === "person")
+			return person === undefined ? [] : [{ actor: { id: person.id, name: person.name, kind: "person" as const }, lastRead: list[at]!.id }]
+		})
+	}
+
 	/** A message as the reader sees it: their reactions, its thread, whether it mentions them, saved, links. */
 	const view = (m: ChannelMessage): ChannelMessage => {
 		const replies = state.threads[m.id] ?? []
@@ -553,11 +568,13 @@ const make = (initial: State, persist: boolean) => {
 		conversation: (id, limit) => read(Effect.gen(function* () {
 			const conversation = yield* info(id)
 			const list = (state.messages[id] ?? []).filter((m) => !(m.deleted === true && (state.threads[m.id] ?? []).length === 0))
+			const shown = list.slice(-limit)
 			return {
 				conversation,
-				messages: list.slice(-limit).map(view),
+				messages: shown.map(view),
 				more: list.length > limit,
 				lastRead: state.lastRead[id] ?? null,
+				readers: readersOf(id, shown),
 				notify: state.notify[id] ?? (isDirect(conversation) ? "all" : "all"),
 				muted: state.muted.includes(id),
 				draft: state.drafts[id] ?? "",

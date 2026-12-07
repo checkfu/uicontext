@@ -863,6 +863,7 @@ export const ConversationPageNoDeps = Html.component({
 								typing,
 								can: ["react", "reply", "edit", "delete", "save"],
 								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
+								...(model.tab === "pins" || detail.readers.length === 0 ? {} : { readers: detail.readers }),
 								...(model.editRequest === null ? {} : { editRequest: model.editRequest }),
 								...(channelLike && conversation !== undefined ? { start: `This is the very beginning of #${conversation.name}. ${conversation.topic ?? ""}`.trim() } : { start: `This is the beginning of your conversation with ${label}.` }),
 							},

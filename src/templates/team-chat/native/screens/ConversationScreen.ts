@@ -10,7 +10,7 @@ import { Composer } from "../../../../native/Composer.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { agentsIn, type Conversation, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, type Conversation, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { GetThread } from "../../queries/GetThread.ts"
@@ -193,7 +193,7 @@ export const ConversationScreen = Native.component({
 			const toggles = model.toggles.filter((t) => t.message === m.id)
 			return toggles.length === 0 ? m : { ...m, reactions: toggles.reduce((all, t) => toggleReaction(all, t.emoji, t.on, me?.name), m.reactions ?? []) }
 		}
-		const timeline = (conversation: Conversation, messages: ReadonlyArray<ChannelMessage>, lastRead: string | null) => {
+		const timeline = (conversation: Conversation, messages: ReadonlyArray<ChannelMessage>, lastRead: string | null, readers: ConversationDetail["readers"]) => {
 			const gone = new Set(model.gone)
 			const all = [
 				...messages.filter((m) => !sending.has(m.id) && !gone.has(m.id)),
@@ -216,6 +216,7 @@ export const ConversationScreen = Native.component({
 					can: thread === null ? ["react", "reply", "edit", "delete", "save"] : ["react", "edit", "delete", "save"],
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
+					...(thread === null && readers.length > 0 ? { readers } : {}),
 					...(thread === null ? {} : { thread: true }),
 				},
 				onEmit: only({
@@ -254,14 +255,14 @@ export const ConversationScreen = Native.component({
 					if (thread === null) {
 						const field = isDm(detail.conversation) || detail.conversation.kind === "app" ? `Message ${detail.conversation.name}` : `Message ${name}`
 						return readOnly
-							? timeline(detail.conversation, detail.messages, detail.lastRead)
-							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead), composer: composer(field) })
+							? timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers)
+							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers), composer: composer(field) })
 					}
 					return Loaded(h, h.queries.thread, {
 						label: "Loading replies",
 						failed: "Couldn't load this thread.",
 						retry: ConversationScreenMessage.PressedRetry(),
-						ready: ({ parent, replies }) => ChatScreen(h, { thread: timeline(detail.conversation, [parent, ...replies], null), composer: composer("Reply") }),
+						ready: ({ parent, replies }) => ChatScreen(h, { thread: timeline(detail.conversation, [parent, ...replies], null, []), composer: composer("Reply") }),
 					})
 				},
 			}),
