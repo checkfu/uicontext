@@ -185,7 +185,7 @@ export const RadarChart = Html.component({
 						.on("blur", RadarChartMessage.BlurredPlot())
 						.on("pointerleave", RadarChartMessage.PointedAt({ index: null }))
 						.children(
-							h.svg.attrs({ viewBox: `-80 -10 ${size + 160} ${size + 20}`, "aria-hidden": "true", ...sx(styles.svg) }).children(
+							h.svg.attrs({ direction: "ltr", viewBox: `-80 -10 ${size + 160} ${size + 20}`, "aria-hidden": "true", ...sx(styles.svg) }).children(
 								Array.from({ length: rings }, (_, r) => h.polygon.key(`r${r}`).attrs({ points: ring((r + 1) / rings), ...sx(styles.ring) })),
 								axes.map((a, i) => {
 									const end = radarPoint(i, n, 1, 1)

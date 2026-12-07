@@ -280,7 +280,7 @@ export const Heatmap = Html.component({
 					.on("pointerleave", HeatmapMessage.LeftGrid())
 					.on("blur", HeatmapMessage.BlurredGrid())
 					.children(
-						h.svg.attrs({ width: String(grid.width), height: String(grid.height), viewBox: `0 0 ${grid.width} ${grid.height}`, "aria-hidden": "true", ...sx(styles.svg, frameStyles.enterFade) }).children(
+						h.svg.attrs({ direction: "ltr", width: String(grid.width), height: String(grid.height), viewBox: `0 0 ${grid.width} ${grid.height}`, "aria-hidden": "true", ...sx(styles.svg, frameStyles.enterFade) }).children(
 							...months.map((m) => h.svgText.key(`m${m.x}`).attrs({ x: String(m.x), y: "11", ...sx(frameStyles.tick) }).children(m.label)),
 							...weekdays,
 							...cells,

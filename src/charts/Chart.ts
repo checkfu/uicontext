@@ -809,6 +809,8 @@ const drawPlot = <M>(h: Html.H<M>, props: ChartProps, layout: Layout, active: nu
 	return h.svg
 		.attrs({
 			"aria-hidden": "true",
+			// the plot runs left to right in every direction, so "start" and "end" anchor its labels the same way
+			direction: "ltr",
 			width: measured ? String(width) : "100%",
 			height: String(height),
 			...(measured ? { viewBox: `0 0 ${width} ${height}` } : { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none" }),
