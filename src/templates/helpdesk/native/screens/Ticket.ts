@@ -5,16 +5,16 @@ import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
-import { Button } from "../../../../native/Button.ts"
+import { Composer } from "../../../../native/Composer.ts"
 import { Detail } from "../../../../native/Detail.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
-import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
-import { knownTags, type Post, slaSentence, ticketFields, ticketItem } from "../../domain/Helpdesk.ts"
+import { knownTags, me, type Post, slaSentence, team, ticketFields, ticketItem } from "../../domain/Helpdesk.ts"
+import { only } from "../../../../Emit.ts"
 import { GetTicket } from "../../queries/GetTicket.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
@@ -22,8 +22,9 @@ import { EditTicket } from "../commands.ts"
 import { PostToTicket } from "../../components/commands.ts"
 
 // One ticket on a phone, pushed over the queue: its subject and fields as rows, then the
-// conversation, then the reply box. A tap on a field edits it in a sheet; the new value shows at once,
-// and a refusal puts the old one back and says why. A note goes to the team only.
+// conversation, then the composer. A tap on a field edits it in a sheet; the new value shows at once,
+// and a refusal puts the old one back and says why. A note goes to the team only, and @ mentions a
+// teammate in it.
 
 const Kind = Schema.Literals(["reply", "note"])
 
@@ -31,11 +32,10 @@ const TicketMessage = UiSchema.TaggedEnum({
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
-	ChangedDraft: { text: Schema.String },
 	PickedKind: { kind: Kind },
-	PressedSend: {},
-	SucceededPost: { kind: Kind },
-	FailedPost: { reason: Schema.String },
+	Sent: { text: Schema.String, request: Schema.String },
+	SucceededPost: { kind: Kind, request: Schema.String },
+	FailedPost: { request: Schema.String, reason: Schema.String },
 })
 
 const TicketProps = Schema.Struct({ id: Schema.String, now: Schema.String })
@@ -55,14 +55,13 @@ const styles = themed((t) => ({
 	when: { ...t.type.meta, color: t.color.muted },
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	composer: { gap: t.space.md },
-	composerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md },
 	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const TicketScreen = Native.component({
 	name: "TicketScreen",
 	props: TicketProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), draft: Schema.String, kind: Kind, sending: Schema.Boolean, error: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), kind: Kind, send: Schema.NullOr(Outcome) }),
 	message: TicketMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -71,7 +70,7 @@ export const TicketScreen = Native.component({
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], draft: "", kind: "reply" as const, sending: false, error: null }),
+	init: () => ({ outcomes: [], kind: "reply" as const, send: null }),
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
@@ -82,22 +81,20 @@ export const TicketScreen = Native.component({
 			),
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
-		ChangedDraft: ($, { text }) => $.evolve({ draft: text, error: null }),
 		PickedKind: ($, { kind }) => $.evolve({ kind }),
-		PressedSend: ($) => {
-			const body = $.model.draft.trim()
-			if (body === "" || $.model.sending) return $.model
+		// the composer keeps the words until the post lands, and says why if it doesn't
+		Sent: ($, { text, request }) => {
 			const kind = $.model.kind
-			return $.evolve({ sending: true, error: null }).run(
-				PostToTicket.make({ post: { ticket: $.props.id, kind, body, attachments: [], status: null, tags: [] } }).pipe(Command.match({
-					onSuccess: () => TicketMessage.SucceededPost({ kind }),
-					onFailure: (e) => TicketMessage.FailedPost({ reason: e._tag === "HelpdeskRefused" ? e.reason : "This ticket no longer exists." }),
+			return $.evolve({ send: pending(request) }).run(
+				PostToTicket.make({ post: { ticket: $.props.id, kind, body: text, attachments: [], status: null, tags: [] } }).pipe(Command.match({
+					onSuccess: () => TicketMessage.SucceededPost({ kind, request }),
+					onFailure: (e) => TicketMessage.FailedPost({ request, reason: e._tag === "HelpdeskRefused" ? e.reason : "This ticket no longer exists." }),
 				})),
 			)
 		},
-		SucceededPost: ($, { kind }) =>
-			$.evolve({ sending: false, draft: "" }).send(ToastProvider, showToast({ id: `posted:${$.props.id}`, title: kind === "note" ? "Note added" : "Reply sent", variant: "success" })),
-		FailedPost: ($, { reason }) => $.evolve({ sending: false, error: reason }),
+		SucceededPost: ($, { kind, request }) =>
+			$.evolve({ send: accepted(request) }).send(ToastProvider, showToast({ id: `posted:${$.props.id}`, title: kind === "note" ? "Note added" : "Reply sent", variant: "success" })),
+		FailedPost: ($, { request, reason }) => $.evolve({ send: refused(request, reason) }),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -153,31 +150,22 @@ export const TicketScreen = Native.component({
 						...posts.map(post),
 					),
 					...(merged === null ? { footer: h.view.style(s.composer).children(
-						h.view.style(s.composerRow).children(
-							SegmentedControl(h, {
-								label: "Send as",
-								value: model.kind,
-								options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Note" }],
-								onChange: (kind) => TicketMessage.PickedKind({ kind: kind === "note" ? "note" : "reply" }),
-								size: "sm",
-							}),
-							Button(h, {
-								label: model.kind === "note" ? "Add note" : "Send",
-								tone: "primary",
-								onPress: TicketMessage.PressedSend(),
-								disabled: model.draft.trim() === "",
-								busy: model.sending,
-								testID: "send-reply",
-							}),
-						),
-						TextField(h, {
-							label: model.kind === "note" ? "Note to the team" : `Reply to ${requester.name}`,
-							value: model.draft,
-							onChange: (text) => TicketMessage.ChangedDraft({ text }),
-							multiline: true,
-							placeholder: model.kind === "note" ? "Only the team sees this" : "Write a reply",
-							...(model.error === null ? {} : { error: model.error }),
-							testID: "reply-field",
+						SegmentedControl(h, {
+							label: "Send as",
+							value: model.kind,
+							options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Note" }],
+							onChange: (kind) => TicketMessage.PickedKind({ kind: kind === "note" ? "note" : "reply" }),
+							size: "sm",
+						}),
+						Composer(h, {
+							key: `reply:${h.props.id}`,
+							props: {
+								label: model.kind === "note" ? "Note to the team" : `Reply to ${requester.name}`,
+								placeholder: model.kind === "note" ? "Only the team sees this. @ to mention." : "Write a reply",
+								outcome: model.send,
+								...(model.kind === "note" ? { mentionables: team.filter((t) => t.id !== me.id).map((t) => ({ id: t.id, name: t.name, kind: "person" as const })) } : {}),
+							},
+							onEmit: only({ RequestedSend: ({ text, request }) => (request === undefined ? undefined : TicketMessage.Sent({ text, request })) }),
 						}),
 					) } : {}),
 				},

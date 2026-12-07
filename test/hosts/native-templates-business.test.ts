@@ -60,10 +60,18 @@ describe("helpdesk on native", () => {
 				yield* play.fire(Locator.testId("detail-status"), "press", press)
 				yield* play.fire(role("radio", { name: "Pending" }), "press", press)
 				yield* play.expect(role("button", { name: "Status: Pending" })).toExist()
-				yield* play.fire(Locator.testId("reply-field"), "input", { value: "Thanks, looking into it now." })
-				yield* play.fire(Locator.testId("send-reply"), "press", press)
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "Thanks, looking into it now." })
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
 				yield* play.expect(Locator.text("Reply sent")).toExist()
 				yield* play.expect(Locator.text("Thanks, looking into it now.")).toExist()
+
+				// a note mentions a teammate with @
+				yield* play.fire(role("radio", { name: "Note" }), "press", press)
+				yield* play.fire(Locator.testId("composer-field"), "input", { value: "@The" })
+				yield* play.fire(Locator.testId("composer-field"), "selectionChange", { selection: { start: 4, end: 4 } })
+				yield* play.fire(role("button", { name: /^Theo Park/u }), "press", press)
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("Note added")).toExist()
 			}),
 			{ routes: HelpdeskRoute },
 		)
