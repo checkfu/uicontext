@@ -33,7 +33,7 @@ import { day, dueText, localDate } from "../../components/format.ts"
 import { TicketSide } from "../../components/TicketSide.ts"
 import { ChannelMark, SlaBadge, StatusMark } from "../../components/Tickets.ts"
 import {
-	articleUrl, fillMacro, firstName, HelpdeskTag, me, NewPost, Post, priorityLabel, queueOrder, QueueView, queueViews, Status, statusLabel,
+	appendReply, articleUrl, fillMacro, firstName, HelpdeskTag, me, NewPost, Post, priorityLabel, queueOrder, QueueView, queueViews, Status, statusLabel,
 	team, type Ticket, type TicketDetail, Viewer, knownTags,
 } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -275,7 +275,7 @@ const neighbours = (props: TicketPageProps, tickets: ReadonlyArray<Ticket>) => {
 	return { index, count: order.length, previous: index > 0 ? order[index - 1]! : null, next: index >= 0 ? order[index + 1] ?? null : order[0] ?? null }
 }
 
-const append = (current: string, addition: string) => (current.trim() === "" ? addition : `${current.trimEnd()}\n\n${addition}`)
+const append = appendReply
 
 const push = (route: HelpdeskRoute) => Router.push(HelpdeskRoute, route).pipe(Command.asNoop)
 

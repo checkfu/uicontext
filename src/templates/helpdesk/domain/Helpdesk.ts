@@ -226,6 +226,9 @@ export const macroVariables: ReadonlyArray<{ readonly name: string; readonly des
 ]
 
 /** Fills a macro's variables; a variable it doesn't know stays as written, so it's caught before sending. */
+/** A macro's or an article's words after what's typed, a blank line between. */
+export const appendReply = (current: string, addition: string) => (current.trim() === "" ? addition : `${current.trimEnd()}\n\n${addition}`)
+
 export const fillMacro = (body: string, context: { readonly customer: string; readonly org: string | null; readonly agent: string; readonly ticket: string }) =>
 	body.replace(/\{\{\s*([a-z_.]+)\s*\}\}/gu, (whole, name: string) => {
 		switch (name) {

@@ -102,6 +102,35 @@ describe("helpdesk on native", () => {
 		)
 	})
 
+	it("answers with a macro, adds an article, and solves the ticket as the reply goes", async () => {
+		const ticket = await first
+		const { macro, article } = await Effect.gen(function* () {
+			const desk = yield* Helpdesk
+			const settings = yield* desk.settings
+			return { macro: settings.macros[0]!, article: (yield* desk.articles).find((a) => a.status === "published")! }
+		}).pipe(Effect.provide(Helpdesk.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+		await run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				yield* play.fire(Locator.testId(`ticket-row-${ticket.id}`), "press", press)
+				yield* play.fire(role("button", { name: "Macros" }), "press", press)
+				yield* play.fire(role("menuitem", { name: macro.name }), "press", press)
+				const field = Locator.testId("composer-field")
+				const filled = String(Locator.get(play.root.container, field).props?.["value"] ?? "")
+				expect(filled.length).toBeGreaterThan(0)
+				yield* play.fire(role("button", { name: "Article" }), "press", press)
+				yield* play.fire(role("menuitem", { name: article.title }), "press", press)
+				expect(String(Locator.get(play.root.container, field).props?.["value"] ?? "")).toContain(article.title)
+				yield* play.fire(role("button", { name: /^Then: / }), "press", press)
+				yield* play.fire(role("radio", { name: "Solved" }), "press", press)
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				yield* play.expect(Locator.text("Reply sent, ticket solved")).toExist()
+				yield* play.expect(role("button", { name: "Status: Solved" })).toExist()
+			}),
+			{ routes: HelpdeskRoute },
+		)
+	})
+
 	it("reads an article, and opens the reports", () =>
 		run(
 			Effect.gen(function* () {
