@@ -13967,6 +13967,11 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
+          "path": "src/Nav.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Nav.core.ts"
+        },
+        {
           "path": "src/Nav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Nav.ts"
@@ -13985,6 +13990,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -33460,6 +33470,11 @@
           "target": "~/src/ui/uicontext/components/MultiSelect.ts"
         },
         {
+          "path": "src/Nav.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Nav.core.ts"
+        },
+        {
           "path": "src/Nav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Nav.ts"
@@ -39942,6 +39957,124 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-core",
+      "type": "registry:item",
+      "title": "Sidebar core",
+      "description": "The sidebar's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Nav.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Nav.core.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-native",
+      "type": "registry:item",
+      "title": "Sidebar for the native",
+      "description": "The sidebar on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Nav.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Nav.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/nav.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Nav.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },

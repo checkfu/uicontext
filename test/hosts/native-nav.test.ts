@@ -7,6 +7,8 @@ import { Locator, Play, Scene, TestHost } from "effect/ui/testing"
 import { Effect, Option, Schema, type Scope } from "effect"
 import type { AppFrameOptions as WebAppFrameOptions } from "../../src/AppFrame.ts"
 import { AppFrame, type AppFrameOptions, type FrameSection } from "../../src/native/AppFrame.ts"
+import { Nav } from "../../src/native/Nav.ts"
+import type { NavSection } from "../../src/Nav.core.ts"
 import { describe, expect, it } from "vitest"
 import { PageHeader, type PageHeaderOptions } from "../../src/native/PageHeader.ts"
 import { ScrollArea, type ScrollAreaOptions } from "../../src/native/ScrollArea.ts"
@@ -292,6 +294,88 @@ describe("native app frame", () => {
 				yield* play.expect(role("heading", { name: "Settings" })).toExist()
 				yield* play.expect(Locator.text("settings screen")).toExist()
 				expect(play.root.model()?.drawer).toBe(false)
+			}),
+		))
+})
+
+// ---- The sidebar, in a drawer ----------------------------------------------------------------------
+
+const navSections: ReadonlyArray<NavSection> = [
+	{ id: "top", items: [{ id: "inbox", label: "Inbox", href: "/inbox", count: 3, countLabel: "unread" }] },
+	{
+		id: "teams",
+		title: "Teams",
+		add: "New team",
+		items: [
+			{ id: "eng", label: "Engineering", hasChildren: true, attention: true, actions: [{ id: "leave", label: "Leave team", consequential: true }, { id: "archive", label: "Archive", disabled: "Only owners can archive" }] },
+			{ id: "web", label: "Web", parent: "eng", badge: "Guest" },
+			{ id: "design", label: "Design", muted: true },
+		],
+	},
+]
+
+const SideMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
+
+const Side = Native.component({
+	name: "Side",
+	props: Schema.Struct({ current: Schema.optional(Schema.String) }),
+	model: Schema.Array(Schema.String),
+	message: SideMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => [],
+	update: { Heard: ($, { event }) => $.set([...$.model, event]) },
+	view: (h, heard) =>
+		h.view.children(
+			Nav(h, {
+				props: { label: "Workspace", sections: navSections, ...(h.props.current === undefined ? {} : { current: h.props.current }) },
+				onEmit: (event) => SideMessage.Heard({ event: "action" in event ? `${event._tag} ${event.id} ${event.action}` : "id" in event ? `${event._tag} ${event.id}` : `${event._tag} ${event.section}` }),
+			}),
+			h.text.children(`heard ${heard.join("; ")}`),
+		),
+})
+
+const propsOf = (node: unknown) => (node as { readonly props: Readonly<Record<string, unknown>> }).props
+
+describe("native sidebar", () => {
+	it("draws a named navigation: links with their counts, titled sections, and an item's state", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Side, { current: "web" })
+				yield* play.expect(role("navigation", { name: "Workspace" })).toExist()
+				yield* play.expect(role("link", { name: "Inbox, 3 unread" })).toExist()
+				// the current item's parent opens, so the current item shows
+				expect(stateOf(play.root.get(role("button", { name: "Web, Guest" })))).toEqual({ selected: true })
+				expect(stateOf(play.root.get(role("button", { name: "Engineering, needs you" })))).toEqual({ selected: false, expanded: true })
+				yield* play.expect(role("button", { name: "New team" })).toExist()
+			}),
+		))
+
+	it("opens and closes an item, folds a section, and reports what the app does", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Side, {})
+				yield* play.expect(role("button", { name: "Web, Guest" })).toBeAbsent()
+				yield* play.fire(role("button", { name: "Engineering" }), "press", tap)
+				yield* play.expect(role("button", { name: "Web, Guest" })).toExist()
+				yield* play.fire(role("button", { name: "Web, Guest" }), "press", tap)
+				yield* play.fire(role("button", { name: "New team" }), "press", tap)
+				yield* play.expect(Locator.text("heard RequestedExpand eng; RequestedOpen web; RequestedAdd teams")).toExist()
+				yield* play.fire(role("button", { name: "Teams" }), "press", tap)
+				yield* play.expect(role("button", { name: "Design" })).toBeAbsent()
+			}),
+		))
+
+	it("a long press lists an item's actions in a sheet; a disabled one says why", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Side, {})
+				yield* play.fire(role("button", { name: "Engineering, needs you" }), "longPress", tap)
+				yield* play.expect(role("heading", { name: "Engineering" })).toExist()
+				expect(propsOf(play.root.get(role("menuitem", { name: "Archive" }))).accessibilityHint).toBe("Only owners can archive")
+				yield* play.fire(role("menuitem", { name: "Leave team" }), "press", tap)
+				yield* play.expect(Locator.text("heard RequestedAction eng leave")).toExist()
+				yield* play.expect(role("menuitem", { name: "Leave team" })).toBeAbsent()
 			}),
 		))
 })

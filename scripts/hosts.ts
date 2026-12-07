@@ -186,6 +186,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	sidebar: {
+		title: "Sidebar",
+		core: "src/Nav.core.ts",
+		views: { native: ["src/native/Nav.ts"] },
+		props: "NavProps",
+		skips: { native: { agentId: "agents reach the browser's sidebar; a phone has no agent transport yet" } },
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",

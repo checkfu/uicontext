@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Glyph, GlyphView } from "./Glyph.ts"
+import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -13,10 +13,13 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
+import { ancestorsOf, childrenOf, currentAncestors, findItem, isCurrent, linkOf, NavAction, NavEvents, NavItem, NavProps, NavSection, type Row, rowsOf } from "./Nav.core.ts"
 import { navLabels } from "./locale/en/nav.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(navLabels)
+
+export { NavAction, NavEvents, NavItem, NavProps, NavSection }
 
 // Sidebar: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -39,81 +42,6 @@ const { t } = labels(navLabels)
 // shows `loading` until the app adds them. The app owns the data and every change: actions and drops
 // are requests (`RequestedAction`, `RequestedMove`), and a refused move simply leaves the tree as it
 // was, with the app's notice.
-
-export const NavAction = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	/** destructive (delete, leave): agents name the item, and a person confirms */
-	consequential: Schema.optional(Schema.Boolean),
-	/** why it can't be done now: shown, and the action is skipped */
-	disabled: Schema.optional(Schema.String),
-})
-export type NavAction = typeof NavAction.Type
-
-export const NavItem = Schema.Struct({
-	/** this placement's id, unique in the whole navigation */
-	id: Schema.String,
-	label: Schema.String,
-	/** what it stands for, when the same thing is placed more than once (a favorite of a page in the tree); events carry it */
-	link: Schema.optional(Schema.String),
-	/** a real link; without one, activating the item reports RequestedOpen */
-	href: Schema.optional(Schema.String),
-	/** the item it nests under, in the same section */
-	parent: Schema.optional(Schema.String),
-	glyph: Schema.optional(Glyph),
-	/** a number to show: unread, open issues */
-	count: Schema.optional(Schema.Number),
-	/** what the count counts, for screen readers: "unread" */
-	countLabel: Schema.optional(Schema.String),
-	/** something here needs the person: a dot */
-	attention: Schema.optional(Schema.Boolean),
-	/** a short tag: "Guest", "Off", "★" */
-	badge: Schema.optional(Schema.String),
-	/** it has children that aren't loaded yet */
-	hasChildren: Schema.optional(Schema.Boolean),
-	/** its children are loading */
-	loading: Schema.optional(Schema.Boolean),
-	/** archived, hidden or paused: dimmed */
-	muted: Schema.optional(Schema.Boolean),
-	actions: Schema.optional(Schema.Array(NavAction)),
-	/** it can be dragged onto an item that `accepts`, or a section */
-	movable: Schema.optional(Schema.Boolean),
-	/** it takes moved items as children */
-	accepts: Schema.optional(Schema.Boolean),
-})
-export type NavItem = typeof NavItem.Type
-
-export const NavSection = Schema.Struct({
-	id: Schema.String,
-	/** without a title, the section is just its items (the top links) */
-	title: Schema.optional(Schema.String),
-	items: Schema.Array(NavItem),
-	/** the add button beside the title: "New page" */
-	add: Schema.optional(Schema.String),
-	/** shown when it has no items */
-	empty: Schema.optional(Schema.String),
-	/** moved items may be dropped on the title, to the section's top level */
-	accepts: Schema.optional(Schema.Boolean),
-	/** its movable items may be put in order among their siblings, by drag or Alt+Up/Down */
-	reorderable: Schema.optional(Schema.Boolean),
-})
-export type NavSection = typeof NavSection.Type
-
-export const NavProps = Schema.Struct({
-	/** the navigation's accessible name: "Workspace" */
-	label: Schema.String,
-	/** the sidebar's sections, each a titled tree of items */
-	sections: Schema.Array(NavSection),
-	/** the item for the page shown now */
-	current: Schema.optional(Schema.NullOr(Schema.String)),
-	/** items open at first (the current item's parents always are) */
-	expanded: Schema.optional(Schema.Array(Schema.String)),
-	/** sections closed at first */
-	closed: Schema.optional(Schema.Array(Schema.String)),
-	/** this navigation's id for agents, unique on the page */
-	agentId: Schema.optional(Schema.String),
-})
-export type NavProps = typeof NavProps.Type
 
 const NavModel = Schema.Struct({
 	/** items the person opened, and closed: over the app's `expanded` and the current item's parents */
@@ -163,103 +91,6 @@ export const NavMessage = UiSchema.TaggedEnum({
 	DroppedOnItem: { id: Schema.String, dragged: Schema.String, y: Schema.Number, height: Schema.Number },
 	EndedDrag: {},
 })
-
-// Every event about an item names the placement (`id`) and what it stands for (`link`: the item's
-// `link`, or its id when it has none).
-export const NavEvents = UiSchema.TaggedEnum({
-	/** an item without a link was activated, or an agent opened one */
-	RequestedOpen: { id: Schema.String, link: Schema.String },
-	/** an action from an item's menu was chosen: the app does it */
-	RequestedAction: { id: Schema.String, action: Schema.String, link: Schema.String },
-	/** a section's add button was pressed: the app creates an item there */
-	RequestedAdd: { section: Schema.String },
-	/**
-	 * `into` an item (or null: the section's top level). `before` is set only in a reorderable section:
-	 * the sibling (an item id) it goes before, or null for last. Without it, the app picks the place.
-	 */
-	RequestedMove: {
-		id: Schema.String,
-		link: Schema.String,
-		into: Schema.NullOr(Schema.String),
-		section: Schema.String,
-		before: Schema.optional(Schema.NullOr(Schema.String)),
-	},
-	/** opened: load its children (for `link`) if they aren't there yet */
-	RequestedExpand: { id: Schema.String, link: Schema.String },
-	/** an item was closed */
-	RequestedCollapse: { id: Schema.String, link: Schema.String },
-})
-
-const linkOf = (item: NavItem) => item.link ?? item.id
-
-// --- the tree ----------------------------------------------------------------------------------------
-
-interface Row {
-	readonly item: NavItem
-	readonly section: NavSection
-	readonly level: number
-	readonly expandable: boolean
-	readonly expanded: boolean
-	readonly parent: string | null
-}
-
-const childrenOf = (section: NavSection) => {
-	const ids = new Set(section.items.map((i) => i.id))
-	const byParent = new Map<string | null, Array<NavItem>>()
-	for (const item of section.items) {
-		const parent = item.parent !== undefined && ids.has(item.parent) ? item.parent : null
-		byParent.set(parent, [...(byParent.get(parent) ?? []), item])
-	}
-	return byParent
-}
-
-/** The rows a section shows, in order: the open items' children after them. */
-const rowsOf = (section: NavSection, expanded: ReadonlyArray<string>): ReadonlyArray<Row> => {
-	const byParent = childrenOf(section)
-	const rows: Array<Row> = []
-	const walk = (parent: string | null, level: number) => {
-		for (const item of byParent.get(parent) ?? []) {
-			const hasKids = (byParent.get(item.id)?.length ?? 0) > 0
-			const expandable = hasKids || item.hasChildren === true
-			const open = expandable && expanded.includes(item.id)
-			rows.push({ item, section, level, expandable, expanded: open, parent })
-			if (open) walk(item.id, level + 1)
-		}
-	}
-	walk(null, 1)
-	return rows
-}
-
-const findItem = (props: NavProps, id: string) => {
-	for (const section of props.sections) {
-		const item = section.items.find((i) => i.id === id)
-		if (item !== undefined) return { item, section }
-	}
-	return undefined
-}
-
-const ancestorsOf = (props: NavProps, id: string | null | undefined): ReadonlyArray<string> => {
-	const found = id === null || id === undefined ? undefined : findItem(props, id)
-	if (found === undefined) return []
-	const chain: Array<string> = []
-	let parent = found.item.parent
-	while (parent !== undefined && !chain.includes(parent)) {
-		chain.push(parent)
-		parent = found.section.items.find((i) => i.id === parent)?.parent
-	}
-	return chain
-}
-
-/** `current` names a placement, or a link: then every placement of it is current. */
-const isCurrent = (props: NavProps, item: NavItem) =>
-	props.current !== undefined && props.current !== null && (props.current === item.id || props.current === item.link)
-
-const currentAncestors = (props: NavProps): ReadonlyArray<string> =>
-	props.current === undefined || props.current === null
-		? []
-		: props.sections.flatMap((section) =>
-				section.items.flatMap((item) => (isCurrent(props, item) ? ancestorsOf(props, item.id) : [])),
-			)
 
 /** The open items: the app's `expanded` and the current item's parents, as they are now, then the person's own opening and closing. */
 const openItems = (props: NavProps, model: NavModel): ReadonlyArray<string> =>
