@@ -58,8 +58,12 @@ export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, St
 }
 
 const styles = themed((t) => ({
-	// the safe area's padding shows the bars' color above the bar and below the tab bar
+	// the safe area's padding shows the bar's color above the bar, and below the page the tab bar's
+	// color, or the page's own when there's no tab bar
 	root: { flex: 1, backgroundColor: t.color.panel },
+	bare: { backgroundColor: t.color.app },
+	// behind the top inset: the bar's color, whatever the root's
+	backdrop: { position: "absolute", top: 0, left: 0, right: 0, height: "50%", backgroundColor: t.color.panel },
 	row: { flex: 1, minHeight: 0, flexDirection: "row" },
 	column: { flex: 1, minWidth: 0, minHeight: 0 },
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },
@@ -91,9 +95,10 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	// pane fills the width; split, the page is a list's width, or across a hinge one screen's.
 	const first = detail === undefined ? s.column : hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }
 	return SafeArea(h)
-		.style(s.root)
+		.style({ ...s.root, ...(tabs ? {} : s.bare) })
 		.prop("testID", options.testID)
 		.children(
+			!tabs && h.view.key("backdrop").style(s.backdrop).prop("pointerEvents", "none").prop("importantForAccessibility", "no-hide-descendants"),
 			h.view.key("frame").style(s.row).children(
 				beside !== undefined &&
 					h.view.key("sidebar").style(s.sidebar).prop("role", "navigation").children(
