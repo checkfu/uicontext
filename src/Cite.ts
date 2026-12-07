@@ -8,9 +8,9 @@ import { color, corner, elevation, font, motion, space, stroke, weight } from ".
 import { citeHost, citeTouch } from "./cite.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { citeLabels } from "./locale/en/cite.ts"
-import { Citation } from "./Conversation.core.ts"
+import { Citation, citationName, sourceHost, splitCitations } from "./Conversation.core.ts"
 
-export { Citation }
+export { Citation, citationName, sourceHost, splitCitations }
 
 const { t } = labels(citeLabels)
 
@@ -205,9 +205,6 @@ const styles = stylex.create({
 	itemSource: { flexShrink: 0, color: color.faint },
 })
 
-/** What a screen reader hears for a citation. */
-export const citationName = (c: Citation) =>
-	`Source ${c.label}: ${c.title}${c.source === undefined ? "" : ` (${c.source})`}${c.unavailable === true ? ", no longer available" : ""}`
 
 export interface CiteOptions<M> {
 	/** the app opens the source itself (a side panel, a row); otherwise the chip follows `href` */
@@ -291,22 +288,6 @@ export const CiteList = <M>(
 		),
 	)
 
-const MARKER = /\[(\d+)\]/gu
-
-/** Splits text on `[n]` markers, where n is a citation's label. */
-export const splitCitations = (text: string, citations: ReadonlyArray<Citation>): ReadonlyArray<string | Citation> => {
-	const parts: Array<string | Citation> = []
-	let last = 0
-	for (const match of text.matchAll(MARKER)) {
-		const citation = citations.find((c) => c.label === match[1])
-		if (citation === undefined) continue
-		if (match.index > last) parts.push(text.slice(last, match.index))
-		parts.push(citation)
-		last = match.index + match[0].length
-	}
-	if (last < text.length) parts.push(text.slice(last))
-	return parts
-}
 
 /**
  * Markdown from an agent, rendered by Prose (its elements and styles), with each `[n]` marker that names a
@@ -354,8 +335,6 @@ const sourceStyles = stylex.create({
 	snippet: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" },
 })
 
-/** Where a source lives, for its line: its `source`, or its link's host ("docs.example.dev"). */
-export const sourceHost = (c: Citation) => c.source ?? /^https?:\/\/(?:www\.)?([^/?#]+)/iu.exec(c.href ?? "")?.[1]
 
 /**
  * An answer's sources in full, for a panel beside it: each one's number, where it lives, its title

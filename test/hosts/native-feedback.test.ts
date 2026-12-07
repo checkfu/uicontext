@@ -22,6 +22,8 @@ import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States
 import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
 import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
+import { CitedText, SourceList } from "../../src/native/Cite.ts"
+import { Stream } from "../../src/native/Stream.ts"
 import type { FactGridOptions as WebFactGridOptions } from "../../src/FactGrid.ts"
 import { FactGrid, type FactGridOptions } from "../../src/native/FactGrid.ts"
 import { FieldValue } from "../../src/native/Fields.ts"
@@ -76,6 +78,11 @@ parity<Covers<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls"
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 
+const citations = [
+	{ id: "c1", label: "1", title: "Q3 forecast", source: "Drive", snippet: "Revenue up 12%." },
+	{ id: "c2", label: "2", title: "Old pricing", source: "Notion", unavailable: true },
+]
+
 const Message = UiSchema.TaggedEnum({ Removed: {}, Toggled: {} })
 type Message = typeof Message.Type
 
@@ -109,6 +116,14 @@ const draws = {
 			Chip(h, { label: "Remote", selected: true, onPress: Message.Toggled() }),
 		]),
 	ring: (h: Native.H<Message>) => ProgressCircle(h, { label: "Storage", value: 0.8, max: 1, testID: "ring" }),
+	cited: (h: Native.H<Message>) =>
+		h.view.children(
+			CitedText(h, { text: "Up 12% [1], see [3] and [2].", citations, onOpen: () => Message.Toggled() }),
+			SourceList(h, { citations, onOpen: () => Message.Removed() }),
+		),
+	waiting: (h: Native.H<Message>) => Stream(h, { status: "waiting", text: "", onStop: Message.Removed() }),
+	writing: (h: Native.H<Message>) => Stream(h, { status: "streaming", text: "The cookie is set for", onStop: Message.Removed() }),
+	failed: (h: Native.H<Message>) => Stream(h, { status: "failed", text: "Checking", failure: "the logs timed out", onRetry: Message.Toggled() }),
 	facts: (h: Native.H<Message>) =>
 		FactGrid(h, { label: "Account", facts: [{ label: "Plan", value: "Business", hint: "Renews 1 March" }, { label: "Seats", value: "48 of 50", tone: "warning" }] }),
 	fields: (h: Native.H<Message>) =>
@@ -447,4 +462,28 @@ describe("activity feed", () => {
 			yield* play.fire(role("button", { name: "Show 2 earlier · 5 more" }), "press", { x: 0, y: 0 })
 			yield* play.expect(Locator.text("set field 4")).toExist()
 		})))
+describe("citations and streaming text", () => {
+	it("CitedText: a marker names its source and opens it; one that names none stays text", () => {
+		const s = start("cited")
+		expect(Locator.textOf(s.root)).toContain("[3]")
+		s.fire(role("link", { name: "Source 1: Q3 forecast (Drive)" }), "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 0, toggled 1")).toExist()
+		// a source that's gone can't be opened, from the text or the list
+		s.expect(role("link", { name: /Old pricing/ })).toBeAbsent()
+		s.fire(role("link", { name: "Source 1: Q3 forecast (Drive). Revenue up 12%." }), "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
+		s.expect(Locator.text("Notion · No longer available")).toExist()
+	})
+
+	it("Stream: thinking before words, Stop while it runs, and a failure said once with Retry", () => {
+		const waiting = start("waiting")
+		waiting.expect(Locator.text("Thinking…")).toExist()
+		waiting.fire(role("button", { name: "Stop" }), "press", { x: 0, y: 0 })
+		waiting.expect(Locator.text("Removed 1, toggled 0")).toExist()
+		const failed = start("failed")
+		failed.expect(role("alert", { name: "Failed: the logs timed out" })).toExist()
+		failed.expect(role("button", { name: "Stop" })).toBeAbsent()
+		failed.fire(role("button", { name: "Retry" }), "press", { x: 0, y: 0 })
+		failed.expect(Locator.text("Removed 0, toggled 1")).toExist()
+	})
 })

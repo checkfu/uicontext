@@ -27,6 +27,30 @@ export const Citation = /* @__PURE__ */ Schema.Struct({
 })
 export type Citation = typeof Citation.Type
 
+/** What a screen reader hears for a citation. */
+export const citationName = (c: Citation) =>
+	`Source ${c.label}: ${c.title}${c.source === undefined ? "" : ` (${c.source})`}${c.unavailable === true ? ", no longer available" : ""}`
+
+const MARKER = /\[(\d+)\]/gu
+
+/** Splits text on `[n]` markers, where n is a citation's label. */
+export const splitCitations = (text: string, citations: ReadonlyArray<Citation>): ReadonlyArray<string | Citation> => {
+	const parts: Array<string | Citation> = []
+	let last = 0
+	for (const match of text.matchAll(MARKER)) {
+		const citation = citations.find((c) => c.label === match[1])
+		if (citation === undefined) continue
+		if (match.index > last) parts.push(text.slice(last, match.index))
+		parts.push(citation)
+		last = match.index + match[0].length
+	}
+	if (last < text.length) parts.push(text.slice(last))
+	return parts
+}
+
+/** Where a source lives, for its line: its `source`, or its link's host ("docs.example.dev"). */
+export const sourceHost = (c: Citation) => c.source ?? /^https?:\/\/(?:www\.)?([^/?#]+)/iu.exec(c.href ?? "")?.[1]
+
 /** One call to a tool: a web search, a page read, a calendar lookup, code that ran. */
 export const ToolCall = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
