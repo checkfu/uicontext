@@ -79,7 +79,7 @@ export const Records = Native.component({
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
-		const shownResult = kind === "deal" ? h.queries.deals : kind === "company" ? h.queries.companies : h.queries.people
+		const shownResult: AsyncResult.AsyncResult<unknown, unknown> = kind === "deal" ? h.queries.deals : kind === "company" ? h.queries.companies : h.queries.people
 		const loading = AsyncResult.isInitial(shownResult)
 		// a failure says so, where an empty list would otherwise show
 		if (AsyncResult.isFailure(shownResult)) return h.view.style(s.screen).children(QueryView(h, shownResult, { label: "Loading records", fill: true, retry: RecordsMessage.PressedRetry(), ready: () => null }))

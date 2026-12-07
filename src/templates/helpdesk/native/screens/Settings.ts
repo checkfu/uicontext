@@ -166,7 +166,7 @@ export const SettingsScreen = Native.component({
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header,
-				QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null }),
+				h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
 			] }))
 		}
 		const settings = result.value
