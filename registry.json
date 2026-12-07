@@ -1086,6 +1086,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
         },
         {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
+        },
+        {
           "path": "src/locale/en/routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/routine.ts"
@@ -2263,6 +2268,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
         },
         {
           "path": "src/locale/en/routine.ts",
@@ -3449,6 +3459,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
         },
         {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
+        },
+        {
           "path": "src/locale/en/routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/routine.ts"
@@ -4631,6 +4646,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
         },
         {
           "path": "src/locale/en/routine.ts",
@@ -5820,6 +5840,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
         },
         {
           "path": "src/locale/en/routine.ts",
@@ -9297,6 +9322,77 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "review-summary",
+      "type": "registry:item",
+      "title": "Review Summary",
+      "description": "The average stars, a bar for each star that filters, and the reviews under them, a page at a time.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/rating"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/ReviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewSummary.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -30869,6 +30965,11 @@
           "target": "~/src/ui/uicontext/components/RetrievalResults.ts"
         },
         {
+          "path": "src/ReviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ReviewSummary.ts"
+        },
+        {
           "path": "src/RouteNav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RouteNav.ts"
@@ -32527,6 +32628,11 @@
           "path": "src/locale/en/retrievalResults.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/retrievalResults.ts"
+        },
+        {
+          "path": "src/locale/en/reviewSummary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reviewSummary.ts"
         },
         {
           "path": "src/locale/en/routine.ts",

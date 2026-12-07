@@ -150,6 +150,7 @@ import { repeatingFieldsLabels } from "./en/repeatingFields.ts"
 import { requestBuilderLabels } from "./en/requestBuilder.ts"
 import { resizableLabels } from "./en/resizable.ts"
 import { retrievalResultsLabels } from "./en/retrievalResults.ts"
+import { reviewSummaryLabels } from "./en/reviewSummary.ts"
 import { routineLabels } from "./en/routine.ts"
 import { routineEditorLabels } from "./en/routineEditor.ts"
 import { rulesLabels } from "./en/rules.ts"
@@ -382,6 +383,7 @@ export const en = {
 	...requestBuilderLabels,
 	...resizableLabels,
 	...retrievalResultsLabels,
+	...reviewSummaryLabels,
 	...routineLabels,
 	...routineEditorLabels,
 	...rulesLabels,
