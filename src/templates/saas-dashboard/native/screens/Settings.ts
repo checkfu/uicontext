@@ -111,7 +111,7 @@ export const SettingsScreen = Native.component({
 					titleInBar: true,
 					children: [
 						header,
-						QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null }),
+						h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
 					],
 				}),
 			)
