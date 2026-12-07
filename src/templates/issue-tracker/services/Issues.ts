@@ -3,7 +3,7 @@ import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { Comment, CommentThread } from "../../../domain/Comment.ts"
-import { toggleReaction } from "../../../Reactions.ts"
+import { toggleReaction } from "../../../Channel.core.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import {

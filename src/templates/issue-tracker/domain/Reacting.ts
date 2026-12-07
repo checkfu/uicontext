@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import type { CommentThread } from "../../../domain/Comment.ts"
-import { toggleReaction } from "../../../Reactions.ts"
+import { toggleReaction } from "../../../Channel.core.ts"
 
 // The reader's reactions on their way to the service: they show at once, and fall away once the
 // refetch has them (or the write failed).
