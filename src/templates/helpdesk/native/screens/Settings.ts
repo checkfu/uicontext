@@ -69,6 +69,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	loading: { gap: t.space.md },
+	slas: { gap: t.space.xxl },
 	sla: { gap: t.space.md, padding: t.space.md },
 	slaFields: { flexDirection: "row", gap: t.space.sm },
 	slaField: { flex: 1, minWidth: 0 },
@@ -162,14 +163,12 @@ export const SettingsScreen = Native.component({
 		const tab = tabOf(h.props.tab)
 		const result = h.queries.settings
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
-		const screen = (...children: ReadonlyArray<Native.NoTextInput<typeof SettingsMessage.Type>>) =>
-			h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, ...children] }))
 		if (!AsyncResult.isSuccess(result)) {
-			return screen(
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, 
 				AsyncResult.isFailure(result)
 					? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
 					: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
-			)
+			] }))
 		}
 		const settings = result.value
 		const outcome = model.outcome
@@ -177,7 +176,7 @@ export const SettingsScreen = Native.component({
 		const refusal = (request: string) => (outcome?._tag === "Refused" && outcome.request === request ? outcome.reason : null)
 
 		if (tab === "slas") {
-			return screen(...settings.slas.map((policy) => {
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, h.view.style(s.slas).children(settings.slas.map((policy) => {
 				const request = `sla:${policy.priority}`
 				const changedAny = targets.some((t) => model.slas[slaKey(policy.priority, t.key)] !== undefined)
 				const error = refusal(request)
@@ -207,7 +206,7 @@ export const SettingsScreen = Native.component({
 						),
 					),
 				}))
-			}))
+			}))] }))
 		}
 
 		if (tab === "macros") {
@@ -283,7 +282,7 @@ export const SettingsScreen = Native.component({
 
 		if (tab === "team") {
 			const others = settings.team.filter((t) => t.id !== me.id).map((t) => t.id)
-			return screen(SettingsSection(h, {
+			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, SettingsSection(h, {
 				title: "Team",
 				description: `${settings.team.length} of 10 seats used.`,
 				card: false,
@@ -310,10 +309,10 @@ export const SettingsScreen = Native.component({
 						RequestedRevoke: ({ invitation }) => ask(invitation, { _tag: "RevokeInvitation", id: invitation }),
 					}),
 				}),
-			}))
+			})] }))
 		}
 
-		return screen(SettingsSection(h, {
+		return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", children: [header, SettingsSection(h, {
 			title: "Channels",
 			description: "Where customers can reach you. Each one opens tickets in the same queue.",
 			children: SettingList(h, {
@@ -330,7 +329,7 @@ export const SettingsScreen = Native.component({
 				},
 				onEmit: only({ RequestedSwitch: ({ id, on }) => ask(id, { _tag: "SetChannel", id, on }) }),
 			}),
-		}))
+		})] }))
 	},
 })
 
