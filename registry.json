@@ -6677,6 +6677,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
+        },
+        {
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
@@ -8295,6 +8300,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -15225,6 +15235,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
+        },
+        {
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
@@ -16310,6 +16325,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -33412,6 +33432,11 @@
           "path": "src/TreeView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeView.ts"
+        },
+        {
+          "path": "src/Truncated.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Truncated.ts"
         },
         {
           "path": "src/TurnFooter.ts",
