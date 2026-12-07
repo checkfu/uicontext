@@ -3,6 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { Toaster } from "../../../native/Toast.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
@@ -113,7 +114,7 @@ const TablesShell = Native.component({
 			{ label: `${table} views`, items: views.map((v) => ({ id: `view:${v.id}`, label: v.label, href: link(viewRoute(table, v.id, views[0]?.id)), icon: "grid" as const })) },
 		]
 		const current = top._tag === "View" ? `view:${top.params.view}` : top._tag === "Record" ? table : views[0] === undefined ? table : `view:${views[0].id}`
-		return AppFrame(h, {
+		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {
 			app: { name: "Fieldnotes", mark: "F", href: link(TablesRoute.Home()) },
 			sections,
 			// a tab's badge asks for attention; a table's size doesn't, so it stays in the sidebar
@@ -132,7 +133,7 @@ const TablesShell = Native.component({
 				entries: model.stack,
 				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route),
 			}),
-		})
+		})) })
 	},
 })
 

@@ -232,7 +232,10 @@ const base = await Effect.gen(function* () {
 	const company = (yield* base.records("Companies"))[0]!
 	const contact = (yield* base.records("Contacts"))[0]!
 	const owner = (yield* base.fields("Companies")).find((f) => f.key === "owner")!.options!.find((o) => o.value !== company.values["owner"])!
-	return { company, contact, owner }
+	const companies = yield* base.records("Companies")
+	// one with no contract on file, which can't be Won
+	const bare = companies.find((c) => c.values["stage"] !== "won" && c.values["stage"] !== "proposal" && ((c.values["contracts"] as ReadonlyArray<string> | undefined) ?? []).length === 0)!
+	return { company, contact, owner, bare }
 }).pipe(Effect.provide(Base.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("tables on native", () => {
@@ -252,6 +255,22 @@ describe("tables on native", () => {
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.fire(Locator.testId("new-record"), "press", press)
 				yield* play.expect(role("button", { name: "Title: New company. Edit" })).toExist()
+			}),
+			{ routes: TablesRoute },
+		))
+
+	it("changes a stage from the list's chip, and puts it back when the stage is refused", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				const chip = Locator.testId(`chip-${base.bare.id}-stage`)
+				yield* play.fire(chip, "press", press)
+				yield* play.fire(role("radio", { name: "Proposal" }), "press", press)
+				yield* play.expect(role("button", { name: "Stage: Proposal" }).pipe(Locator.inside(Locator.testId(`record-${base.bare.id}`)))).toExist()
+				yield* play.fire(chip, "press", press)
+				yield* play.fire(role("radio", { name: "Won" }), "press", press)
+				yield* play.expect(Locator.text(`Attach a signed contract to ${base.bare.title} before moving it to Won.`)).toExist()
+				yield* play.expect(role("button", { name: "Stage: Proposal" }).pipe(Locator.inside(Locator.testId(`record-${base.bare.id}`)))).toExist()
 			}),
 			{ routes: TablesRoute },
 		))
