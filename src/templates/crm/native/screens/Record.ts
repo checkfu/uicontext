@@ -18,6 +18,7 @@ import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { companyHref, CrmRoute, dealHref, personHref } from "../../routes.ts"
 import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { EditRecord } from "../../writes.ts"
+import { RecordActions } from "../components/RecordActions.ts"
 
 // A deal, a company or a person on a phone, pushed over its list: the name and the fields as rows,
 // then what it's about and its history. A tap on a field edits it in a sheet; the new value shows at
@@ -71,6 +72,14 @@ const relatedRow = <M>(h: Native.H<M>, s: ReturnType<typeof styles>, key: string
 
 const section = <M, R>(h: Native.H<M>, s: ReturnType<typeof styles>, title: string, rows: ReadonlyArray<Native.NoTextInput<M, R>>) =>
 	h.view.style(s.section).children(rows.length > 0 && h.text.style(s.heading).prop("role", "heading").children(title), ...rows)
+
+/** What's been logged, newest first, under the actions that add to it. */
+const history = <M, A>(h: Native.H<M>, s: ReturnType<typeof styles>, touches: ReadonlyArray<Touch>, now: string, actions: Native.NoTextInput<M, A>) =>
+	h.view.style(s.section).children(
+		h.text.style(s.heading).prop("role", "heading").children("History"),
+		actions,
+		...touches.slice(0, 8).map((t) => touchLine(h, s, t, now)),
+	)
 
 /** A record's query until it arrives: placeholders, then the failure with Try again, or that it's gone. */
 const loadingOrGone = <A, E>(h: Native.H<RecordMessage>, theme: Theme, result: AsyncResult.AsyncResult<A, E>, noun: string) =>
@@ -146,7 +155,7 @@ export const DealScreen = Native.component({
 				...(company === null ? [] : [relatedRow(h, s, company.id, company.name, company.industry, RecordMessage.PressedRelated({ href: companyHref(company.id) }))]),
 				...contacts.map((p) => relatedRow(h, s, p.id, p.name, p.title, RecordMessage.PressedRelated({ href: personHref(p.id) }))),
 			]),
-			activity: section(h, s, "History", touches.slice(0, 8).map((t) => touchLine(h, s, t, h.props.now))),
+			activity: history(h, s, touches, h.props.now, RecordActions(h, { key: `actions:${deal.id}`, props: { deal: deal.id, company: deal.company, people: contacts.map((p) => p.id), tasks: true, now: h.props.now } })),
 		})
 	},
 })
@@ -193,7 +202,7 @@ export const CompanyScreen = Native.component({
 				section(h, s, "Deals", deals.map((d) => dealRow(h, s, d, RecordMessage.PressedRelated({ href: dealHref(d.id) })))),
 				section(h, s, "People", people.map((p) => relatedRow(h, s, p.id, p.name, p.title, RecordMessage.PressedRelated({ href: personHref(p.id) })))),
 			),
-			activity: section(h, s, "History", touches.slice(0, 8).map((t) => touchLine(h, s, t, h.props.now))),
+			activity: history(h, s, touches, h.props.now, RecordActions(h, { key: `actions:${company.id}`, props: { deal: null, company: company.id, people: [], tasks: false, now: h.props.now } })),
 		})
 	},
 })
@@ -240,7 +249,7 @@ export const PersonScreen = Native.component({
 				company !== null && section(h, s, "Works at", [relatedRow(h, s, company.id, company.name, company.industry, RecordMessage.PressedRelated({ href: companyHref(company.id) }))]),
 				section(h, s, "Deals", deals.map((d) => dealRow(h, s, d, RecordMessage.PressedRelated({ href: dealHref(d.id) })))),
 			),
-			activity: section(h, s, "History", touches.slice(0, 8).map((t) => touchLine(h, s, t, h.props.now))),
+			activity: history(h, s, touches, h.props.now, RecordActions(h, { key: `actions:${person.id}`, props: { deal: null, company: person.company, people: [person.id], tasks: true, now: h.props.now } })),
 		})
 	},
 })

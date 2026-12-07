@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { Value } from "../../domain/Record.ts"
-import { CrmNotFound, CrmRefused, CrmTag, Deal, NewDeal, RecordKind } from "./domain/Crm.ts"
+import { CrmNotFound, CrmRefused, CrmTag, Deal, NewDeal, NewTouch, RecordKind, Touch } from "./domain/Crm.ts"
 import { Crm } from "./services/Crm.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -35,4 +35,14 @@ export class SetTaskDone extends Command.Service<SetTaskDone>()("crm/SetTaskDone
 	invalidates: () => [CrmTag],
 }) {
 	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ id, done }) => crm.setTaskDone(id, done)))
+}
+
+/** A call, a meeting, an email or a note on a deal, a company or the people in it. */
+export class LogTouch extends Command.Service<LogTouch>()("crm/LogTouch", {
+	args: { touch: NewTouch },
+	success: Touch,
+	error: CrmRefused,
+	invalidates: () => [CrmTag],
+}) {
+	static readonly layer = this.toLayer(Crm.useSync((crm) => ({ touch }) => crm.log(touch)))
 }

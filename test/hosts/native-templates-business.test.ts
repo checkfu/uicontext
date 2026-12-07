@@ -242,6 +242,36 @@ describe("crm on native", () => {
 			{ routes: CrmRoute },
 		))
 
+	it("logs a call on a deal, and adds a task to follow it up", () =>
+		run(
+			Effect.gen(function* () {
+				const { mine } = book
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.fire(Locator.testId(`card-${mine.id}`), "press", press)
+				yield* play.fire(Locator.testId("log-activity"), "press", press)
+				yield* play.fire(role("radio", { name: "Call" }), "press", press)
+				yield* play.fire(Locator.testId("save-log"), "press", press)
+				yield* play.expect(Locator.text("Say what happened.")).toExist()
+				yield* play.fire(Locator.testId("log-subject"), "input", { value: "Pricing review" })
+				yield* play.fire(Locator.testId("log-body"), "input", { value: "They want a two-year term." })
+				yield* play.fire(Locator.testId("log-minutes"), "input", { value: "25" })
+				yield* play.fire(Locator.testId("save-log"), "press", press)
+				yield* play.expect(Locator.text("Call logged")).toExist()
+				yield* play.expect(Locator.make("the logged call", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).includes("called: Pricing review")).slice(-1))).toExist()
+
+				yield* play.fire(Locator.testId("add-task"), "press", press)
+				yield* play.fire(Locator.testId("save-task"), "press", press)
+				yield* play.expect(Locator.text("Say what the task is.")).toExist()
+				yield* play.fire(Locator.testId("task-title"), "input", { value: "Send the two-year quote" })
+				yield* play.fire(Locator.testId("save-task"), "press", press)
+				yield* play.expect(Locator.text("Task added")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(role("tab", { name: /^Tasks/u }), "press", press)
+				yield* play.expect(Locator.text("Send the two-year quote")).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
+
 	it("reads an email and adds a follow-up, and shows the reports", () =>
 		run(
 			Effect.gen(function* () {
