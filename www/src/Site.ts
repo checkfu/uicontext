@@ -83,6 +83,14 @@ const shell = stylex.create({
 	},
 })
 
+// the page for an address with nothing at it
+const notFound = stylex.create({
+	root: { display: "grid", justifyItems: "center", textAlign: "center", width: "min(100% - 2 * var(--gutter), var(--shell))", marginInline: "auto", gap: "1rem", paddingBlock: "6rem" },
+	code: { color: color.muted, fontFamily: family.mono, fontSize: "0.875rem", fontWeight: weight.medium, lineHeight: "normal" },
+	title: { fontSize: "2rem", lineHeight: 1.2, letterSpacing: "-0.025em", fontWeight: weight.semibold },
+	text: { color: color.muted },
+})
+
 const MEDIUM = "@media (max-width: 70rem)"
 const PHONE = "@media (max-width: 48rem)"
 const HOVER = "@media (hover: hover) and (pointer: fine)"
@@ -565,10 +573,10 @@ const SiteNoDeps = Html.component({
 					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug, at: `/${route.params["*"]}` }, fallback })
 					break
 			}
-			return h.div.attr("class", "not-found").children(
-				h.p.attr("class", "not-found-code").children("404"),
-				h.h1.children("Page not found"),
-				h.p.children("The page you’re looking for moved or never existed."),
+			return h.div.attrs(sx(notFound.root)).children(
+				h.p.attrs(sx(notFound.code)).children("404"),
+				h.h1.attrs(sx(notFound.title)).children("Page not found"),
+				h.p.attrs(sx(notFound.text)).children("The page you’re looking for moved or never existed."),
 				h.div.attrs(sx(pill.row)).children(
 					h.a.attrs({ href: componentIndex, ...sx(pill.root, pill.primary) }).children("Browse components"),
 					h.a.attrs({ href: "/", ...sx(pill.root) }).children("Home"),

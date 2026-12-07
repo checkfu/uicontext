@@ -3,7 +3,9 @@ import { Html, HtmlSubscription } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { starters } from "../../../scripts/starters.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../src/Sx.ts"
+import { color } from "../../../src/tokens.stylex.ts"
 import { templateRoot } from "../templateRoots.ts"
 import { previewProps, themeStyles } from "./apps.ts"
 import { appKeys } from "./keys.ts"
@@ -202,6 +204,14 @@ const islandLayer = ({ id, slug, wake }: typeof Props.Type) =>
 			),
 		)
 
+const styles = stylex.create({
+	// the app fills the island: one track each way
+	island: { width: "100%", height: "100%", outline: "none", display: "grid", gridTemplateRows: "minmax(0, 1fr)", gridTemplateColumns: "minmax(0, 1fr)" },
+	// a still of the app's first screen, painted only near the viewport
+	still: { contentVisibility: "auto", containIntrinsicWidth: "1200px", containIntrinsicHeight: "750px", overflow: "hidden" },
+	wait: { display: "grid", placeItems: "center", height: "100%", color: color.muted, fontSize: "0.875rem" },
+})
+
 const AppIslandMessage = UiSchema.TaggedEnum({ StartedLive: {} })
 
 /** Runs once the card is near: its live app takes the still's place. */
@@ -221,12 +231,12 @@ const AppIslandNoDeps = Html.component({
 		const template = starters[slug]
 		if (template === undefined) return h.p.children(`No template is named ${slug}.`)
 		const Root = templateRoot(slug)
-		const theme = sx(...themeStyles(template))
+		const island = sx(styles.island, ...themeStyles(template))
 		return h.div
 			.attrs({
 				[ISLAND]: id,
-				class: theme.class === undefined ? "app-island" : `app-island ${theme.class}`,
-				style: theme.style,
+				class: island.class,
+				style: island.style,
 				tabindex: "-1",
 				"aria-label": template.title,
 				role: "region",
@@ -234,11 +244,11 @@ const AppIslandNoDeps = Html.component({
 				inert: onServer ? "" : undefined,
 			})
 			.children(!live
-				? h.div.attrs({ "data-app-still": slug, class: "app-still", "aria-hidden": "true", inert: "" }).onMount(StartLive({}))
+				? h.div.attrs({ "data-app-still": slug, "aria-hidden": "true", inert: "", ...sx(styles.still) }).onMount(StartLive({}))
 				: Root(h, {
 				key: slug,
 				props: previewProps(template),
-				fallback: (result) => h.p.attrs({ role: "status", class: "app-wait" }).children(result._tag === "Failure" ? "Couldn’t load this app. Reload to retry." : ""),
+				fallback: (result) => h.p.attrs({ role: "status", "data-app-wait": "", ...sx(styles.wait) }).children(result._tag === "Failure" ? "Couldn’t load this app. Reload to retry." : ""),
 			}))
 	},
 })

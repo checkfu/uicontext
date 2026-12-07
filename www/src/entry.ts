@@ -53,7 +53,7 @@ const fitStages = () => {
 	}
 	const sized = new ResizeObserver((entries) => {
 		for (const entry of entries) {
-			const selector = entry.target.matches(".stage-window") ? ".stage-window" : ".app-card-window"
+			const selector = entry.target.matches('[data-fit="stage"]') ? '[data-fit="stage"]' : '[data-fit="card"]'
 			const width = entry.contentBoxSize[0]?.inlineSize ?? entry.contentRect.width
 			if (width > 0) fits.set(selector, width / 1200)
 		}
@@ -61,7 +61,7 @@ const fitStages = () => {
 	})
 	const seen = new WeakSet<Element>()
 	const scan = () => {
-		for (const node of document.querySelectorAll(".stage-window, .app-card-window")) {
+		for (const node of document.querySelectorAll("[data-fit]")) {
 			if (seen.has(node)) continue
 			seen.add(node)
 			sized.observe(node)

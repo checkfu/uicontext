@@ -22,7 +22,7 @@ it("the hero's app answers at once, and the tabs and keys move between apps", { 
 	dispose = mounted.dispose
 	const first = await find(mounted.root, hero(flagships[0]!.slug))
 	expect(first.hasAttribute("inert")).toBe(false)
-	expect(first.querySelector(".app-wait")).toBeNull()
+	expect(first.querySelector("[data-app-wait]")).toBeNull()
 
 	// create an issue
 	const newIssue = () => Array.from(first.querySelectorAll("button")).find((b) => /new issue/i.test(b.textContent ?? ""))

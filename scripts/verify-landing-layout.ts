@@ -17,8 +17,8 @@ const widths = [
 ] as const
 
 /** Blocks that span the column, and the headline, which starts on it. */
-const spans = { header: "[data-site-header]", tabs: ".stage-tabs", stage: ".stage-frame", grid: ".app-grid" } as const
-const starts = { headline: ".hero h1", actions: ".hero-actions" } as const
+const spans = { header: "[data-site-header]", tabs: "[data-landing=tabs]", stage: "[data-landing=stage]", grid: "[data-landing=grid]" } as const
+const starts = { headline: "[data-landing=hero] h1", actions: "[data-landing=actions]" } as const
 
 type Edges = Record<string, { readonly left: number; readonly right: number } | null>
 type Tabs = { readonly scrollable: boolean; readonly fadeStart: number; readonly fadeEnd: number; readonly clipped: ReadonlyArray<{ readonly name: string; readonly side: "start" | "end" }> }
@@ -56,7 +56,7 @@ const check = async (browser: Browser, origin: string, viewport: (typeof widths)
 		// every tab is in view, or the row scrolls and fades on the side where it's cut
 		const tabs = async (): Promise<Tabs> =>
 			page.evaluate(() => {
-				const row = document.querySelector<HTMLElement>(".stage-tabs")!
+				const row = document.querySelector<HTMLElement>("[data-landing=tabs]")!
 				const box = row.getBoundingClientRect()
 				const style = getComputedStyle(row)
 				const rtl = style.direction === "rtl"
@@ -85,12 +85,12 @@ const check = async (browser: Browser, origin: string, viewport: (typeof widths)
 		affordance(await tabs(), "on load")
 
 		// the keys keep the selected tab in full view
-		await page.locator('.stage-tab[aria-selected="true"]').focus()
+		await page.locator('[data-landing=tabs] [aria-selected="true"]').focus()
 		await page.keyboard.press("End")
 		await page.waitForTimeout(300)
 		const last = await page.evaluate(() => {
-			const row = document.querySelector(".stage-tabs")!.getBoundingClientRect()
-			const tab = document.querySelector('.stage-tab[aria-selected="true"]')!.getBoundingClientRect()
+			const row = document.querySelector("[data-landing=tabs]")!.getBoundingClientRect()
+			const tab = document.querySelector('[data-landing=tabs] [aria-selected="true"]')!.getBoundingClientRect()
 			return tab.left >= row.left - 0.5 && tab.right <= row.right + 0.5
 		})
 		if (!last) failures.push(`${label}: End selected the last tab but left it out of view.`)

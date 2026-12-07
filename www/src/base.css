@@ -139,7 +139,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 .doc-heading { display: grid; gap: .75rem; }
 .doc-title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.doc-heading h1, .not-found > h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -.025em; font-weight: 600; }
+.doc-heading h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -.025em; font-weight: 600; }
 
 /* Copy as Markdown, and the Open in… menu: a popover that grows from its button. */
 .page-actions { display: flex; align-items: center; gap: .375rem; flex-shrink: 0; }
@@ -177,156 +177,15 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 .catalog-empty { color: var(--muted); border: 1px dashed var(--line); border-radius: .75rem; padding: 1.5rem; }
 
-/* ---- Landing ----------------------------------------------------------------------------------- */
-
-/* One column for the whole page, the header's: every block below starts and ends on its edges. */
-.landing { width: min(100% - 2 * var(--gutter), var(--shell)); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 2rem; }
-.landing > * { min-width: 0; }
-.hero { display: grid; justify-items: start; padding-top: clamp(3rem, 7vw, 5rem); }
-.hero h1 { max-width: 40rem; font-size: clamp(2.125rem, 5vw, 3.25rem); line-height: 1.04; letter-spacing: -.04em; font-weight: 600; text-wrap: balance; }
-.hero-sub { max-width: 34rem; margin-top: 1rem; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.0625rem); line-height: 1.6; text-wrap: pretty; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-width: 0; max-width: 100%; margin-top: 2rem; }
-.hero-install { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; max-width: 100%; padding: .1875rem .1875rem .1875rem .875rem; border: 1px solid var(--line); border-radius: 999px; background: var(--subtle); }
-.hero-install code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: .8125rem; }
-.hero-install-prompt { margin-inline-end: .5rem; color: var(--faint); user-select: none; }
-.hero-install .copy-icon { flex-shrink: 0; border-radius: 999px; }
-
-/* The stage: a tab per flagship over one app in a window. The app lays out at the window's width, at
-   least 1200px, and 720px tall; a narrower window scales it down. On a phone it fills the width and
-   shows its phone layout. */
-.landing .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-top: clamp(2.5rem, 5vw, 3.5rem); }
-
-/* Tabs that don't fit scroll sideways, fading at each edge that has more. The fades follow the scroll
-   where the browser can tie an animation to it, so a row that fits has none. */
+/* The landing's app tabs fade at each edge that has more, tied to their scroll (Landing.ts). */
 @property --tabs-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --tabs-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.stage-tabs {
-	display: flex; gap: .25rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 3rem;
-	-webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tabs-fade-start), #000 calc(100% - var(--tabs-fade-end)), transparent);
-	mask-image: linear-gradient(to right, transparent, #000 var(--tabs-fade-start), #000 calc(100% - var(--tabs-fade-end)), transparent);
-}
-.stage-tabs:dir(rtl) {
-	-webkit-mask-image: linear-gradient(to left, transparent, #000 var(--tabs-fade-start), #000 calc(100% - var(--tabs-fade-end)), transparent);
-	mask-image: linear-gradient(to left, transparent, #000 var(--tabs-fade-start), #000 calc(100% - var(--tabs-fade-end)), transparent);
-}
-.stage-tabs::-webkit-scrollbar { display: none; }
-@supports (animation-timeline: scroll()) {
-	.stage-tabs { animation: stage-tabs-fade linear both; animation-timeline: scroll(self inline); }
-}
-/* without scroll-linked fades, a thin scrollbar says there is more */
-@supports not (animation-timeline: scroll()) {
-	.stage-tabs { scrollbar-width: thin; padding-bottom: .25rem; }
-}
 @keyframes stage-tabs-fade {
 	from { --tabs-fade-start: 0px; --tabs-fade-end: 3rem; }
 	4% { --tabs-fade-start: 3rem; }
 	96% { --tabs-fade-end: 3rem; }
 	to { --tabs-fade-start: 3rem; --tabs-fade-end: 0px; }
 }
-.stage-tab {
-	display: inline-flex; flex-shrink: 0; align-items: center; gap: .4375rem; height: 2.25rem; padding-inline: .8125rem;
-	border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted);
-	font: 500 .8125rem/1 var(--sans); white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-	transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease), scale var(--fast) var(--ease-out);
-}
-.stage-tab > svg { flex-shrink: 0; }
-.stage-tab[aria-selected="true"] { border-color: var(--line); background: var(--raised); color: var(--ink); }
-.stage-tab:active { scale: var(--press); }
-/* inset, so the scrolling row never clips it */
-.stage-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-/* arrow keys move the selection at once */
-.stage-tabs:has(:focus-visible) .stage-tab { transition: none; }
-@media (hover: hover) and (pointer: fine) { .stage-tab:hover { color: var(--ink); } }
-
-.stage-frame { container-type: inline-size; min-width: 0; border: 1px solid var(--line); border-radius: .875rem; background: var(--surface); box-shadow: var(--shadow-lift); overflow: clip; }
-.stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; padding-block: .5rem; padding-inline: 1rem .5rem; border-bottom: 1px solid var(--line); background: var(--subtle); }
-.stage-title { display: flex; align-items: baseline; gap: .625rem; min-width: 0; font-size: .8125rem; }
-.stage-title strong { flex-shrink: 0; color: var(--ink); font-weight: 600; }
-.stage-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.stage-actions { display: flex; flex-shrink: 0; align-items: center; gap: .25rem; }
-.stage-action {
-	display: inline-flex; align-items: center; gap: .375rem; height: 2rem; padding-inline: .625rem; border: 1px solid transparent; border-radius: .5rem;
-	background: transparent; color: var(--text); font: 500 .8125rem/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer;
-	user-select: none; -webkit-user-select: none; touch-action: manipulation;
-	transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), scale var(--fast) var(--ease-out);
-}
-.stage-action:active { scale: var(--press); }
-.stage-action--primary { border-color: var(--line); background: var(--surface); color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .stage-action:hover { background: var(--hover); color: var(--ink); } }
-.stage-count { min-width: 1.25rem; padding: .125rem .3125rem; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: .6875rem; font-variant-numeric: tabular-nums; text-align: center; }
-/* the line about the app gives way on a narrow window */
-@container (max-width: 44rem) { .stage-title span { display: none; } }
-.pieces-head { padding: .5rem .625rem .375rem; color: var(--muted); font-size: .75rem; }
-.pieces-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .125rem; margin: 0; padding: 0 .125rem .25rem; list-style: none; }
-.pieces-list a { display: block; padding: .375rem .5rem; border-radius: .375rem; color: var(--text); font-size: .8125rem; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pieces-list a:focus-visible { background: var(--hover); color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .pieces-list a:hover { background: var(--hover); color: var(--ink); } }
-#app-pieces { width: min(92vw, 26rem); max-width: min(92vw, 26rem); }
-
-/* the window: 720px tall once it is 1200px wide, the app's proportions below that */
-.stage-window { container-type: inline-size; contain: strict; position: relative; height: min(720px, 60cqi); overflow: hidden; background: var(--page); }
-/* --fit is the window's width over the app's, set by fitStages in entry.ts. CSS can't divide two lengths
-   in every engine: the tangent-of-atan2 trick gives Safari 26 a negative scale. */
-.stage-scale { width: max(1200px, 100cqi); height: 720px; transform-origin: 0 0; transform: scale(min(1, var(--fit, 1))); }
-.stage-scale:dir(rtl) { transform-origin: 100% 0; margin-inline-start: auto; }
-.app-island { width: 100%; height: 100%; outline: none; }
-.app-island > * { height: 100%; }
-.app-wait { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: .875rem; }
-.stage-hint { color: var(--faint); font-size: .75rem; }
-.stage-hint kbd { padding: .0625rem .3125rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--subtle); color: var(--muted); font: 500 .6875rem/1.2 var(--sans); }
-
-/* Every app: a live card each, the app laid out at 1200×750 and scaled to the card */
-.every-app { display: grid; gap: 1.5rem; margin-top: clamp(4rem, 8vw, 6rem); }
-.every-app h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; }
-.section-sub { max-width: 36rem; color: var(--muted); font-size: 1rem; line-height: 1.6; }
-.section-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-.section-head > div { display: grid; gap: .5rem; }
-.app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.app-card { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; border: 1px solid var(--line); border-radius: .875rem; overflow: clip; background: var(--surface); transition: border-color var(--fast) var(--ease), box-shadow 200ms var(--ease-out); }
-@media (hover: hover) and (pointer: fine) { .app-card:hover { border-color: var(--strong-line); box-shadow: var(--shadow-lift); } }
-.app-card-bar { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding-block: .375rem; padding-inline: .875rem .625rem; border-bottom: 1px solid var(--line); background: var(--subtle); color: var(--ink); text-decoration: none; touch-action: manipulation; }
-/* a long name wraps rather than losing its end */
-.app-card-bar h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .875rem; font-weight: 600; line-height: 1.3; }
-.app-card-bar > svg { flex-shrink: 0; color: var(--muted); }
-.app-card-open { display: inline-flex; flex-shrink: 0; align-items: center; gap: .25rem; padding: .25rem .5rem; border-radius: .375rem; color: var(--muted); font-size: .75rem; transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease); }
-.app-card-open > svg:dir(rtl) { scale: -1 1; }
-@media (hover: hover) and (pointer: fine) { .app-card-bar:hover .app-card-open { background: var(--hover); color: var(--ink); } }
-.app-card-bar:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-/* each card lays out and paints on its own */
-.app-card-window { container-type: inline-size; contain: strict; aspect-ratio: 1200 / 750; overflow: hidden; background: var(--page); border-bottom: 1px solid var(--line); }
-.app-card-scale { width: 1200px; height: 750px; transform-origin: 0 0; transform: scale(var(--fit, .375)); }
-.app-card-scale:dir(rtl) { transform-origin: 100% 0; margin-inline-start: auto; }
-.app-card-scale [inert] { pointer-events: none; }
-/* a still of the app's first screen, painted only near the viewport */
-.app-still { content-visibility: auto; contain-intrinsic-size: 1200px 750px; overflow: hidden; }
-.app-card-docs { justify-self: start; display: inline-flex; align-items: center; gap: .25rem; margin: 0 .875rem .875rem; color: var(--ink); font-size: .8125rem; font-weight: 500; text-decoration: none; }
-.app-card-docs > svg:dir(rtl) { scale: -1 1; }
-@media (hover: hover) and (pointer: fine) { .app-card-docs:hover { text-decoration: underline; } }
-.app-card-docs:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .25rem; }
-.app-card-description { align-self: start; margin: .75rem .875rem .875rem; color: var(--muted); font-size: .8125rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-/* a fingertip gets 44px targets */
-@media (pointer: coarse) {
-	.stage-tab, .stage-action { height: 2.75rem; }
-	.hero-actions .pill-link { min-height: 2.75rem; }
-	.hero-install .copy-icon { min-width: 2.75rem; height: 2.75rem; }
-}
-
-@media (max-width: 70rem) {
-	.app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-/* phones: the stage shows the app's own phone layout, at the screen's width */
-@media (max-width: 40rem) {
-	.stage-action--primary { display: none; }
-	.stage-window { height: min(42rem, 100svh - 9rem); }
-	.stage-scale { width: 100%; height: 100%; transform: none; }
-	.stage-hint { display: none; }
-	.app-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-.not-found { display: grid; justify-items: center; text-align: center; width: min(100% - 2 * var(--gutter), var(--shell)); margin-inline: auto; gap: 1rem; padding-block: 6rem; }
-.not-found p { color: var(--muted); }
-.not-found-code { font: 500 .875rem var(--mono); }
 
 /* ---- Blocks ------------------------------------------------------------------------------------ */
 

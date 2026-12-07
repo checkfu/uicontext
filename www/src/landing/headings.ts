@@ -7,7 +7,7 @@ const level = (heading: Element) => {
 
 /** Keeps the apps' h1s at level 2 as they render. */
 export const nestAppHeadings = (root: HTMLElement): (() => void) => {
-	const sweep = () => root.querySelectorAll(".app-island h1").forEach(level)
+	const sweep = () => root.querySelectorAll("[data-app-island] h1").forEach(level)
 	sweep()
 	const observer = new MutationObserver(sweep)
 	observer.observe(root, { childList: true, subtree: true })

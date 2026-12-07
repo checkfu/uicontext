@@ -25,7 +25,7 @@ describe("landing page", () => {
 		expect(textOf(hero)).toContain("New issue")
 		for (const app of moreApps) {
 			const card = islandHtml(html, `card:${app.slug}`)
-			expect(card, app.slug).not.toContain("app-wait")
+			expect(card, app.slug).not.toContain("data-app-wait")
 			// the app with its sample data, not a loading state
 			expect(card, app.slug).not.toContain('aria-busy="true"')
 			expect(textOf(card).length, app.slug).toBeGreaterThan(200)

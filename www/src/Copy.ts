@@ -5,7 +5,6 @@ import { Icon } from "./icons.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
 import { color, family, motion, weight } from "../../src/tokens.stylex.ts"
-import { withClass } from "./prose.ts"
 
 // The docs' copy button: an icon that turns into a check once the text is on the clipboard. With
 // `page`, it copies the page's Markdown twin (the head's `rel="alternate"` link) instead of a fixed
@@ -102,6 +101,8 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, [HOVER]: { default: color.panel, ":hover": color.hover } },
 		color: { default: "var(--text)", ":is([data-state=copied])": color.fg, [HOVER]: { default: "var(--text)", ":is([data-state=copied])": color.fg, ":hover": color.fg } },
 	},
+	// round, beside a command in a pill; a fingertip gets 44px
+	round: { flexShrink: 0, borderRadius: "999px", minWidth: { default: "2rem", [COARSE]: "2.75rem" }, height: { default: "2rem", [COARSE]: "2.75rem" } },
 	glyphs: { position: "relative", display: "grid", width: 15, height: 15 },
 	// the copy icon turns into a check
 	glyph: {
@@ -125,6 +126,8 @@ export const CopyIcon = Html.component({
 		text: Schema.optional(Schema.String),
 		/** copy the page's Markdown instead of `value`: as it is, or for an AI chat */
 		page: Schema.optional(Page),
+		/** round, for a command in a pill */
+		round: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({ attempt: Schema.Number, feedback: Schema.Literals(["idle", "copied", "failed"]) }),
 	message: Message,
@@ -143,14 +146,12 @@ export const CopyIcon = Html.component({
 		CompletedFeedbackDelay: ($, { attempt }) => (attempt === $.model.attempt ? $.evolve({ feedback: "idle" }) : $.model),
 	},
 	view: (h, { feedback }) => {
-		const { label, text } = h.props
+		const { label, text, round = false } = h.props
 		const copied = feedback === "copied"
-		// the class: the landing page's install line rounds and sizes it
-		const look = withClass(sx(styles.button, text !== undefined && styles.text), "copy-icon")
 		return h.button
 			.attrs({
 				type: "button",
-				...look,
+				...sx(styles.button, text !== undefined && styles.text, round && styles.round),
 				"aria-label": text === undefined ? label : undefined,
 				title: text === undefined ? label : undefined,
 				"data-state": feedback,

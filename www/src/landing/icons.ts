@@ -1,4 +1,6 @@
 import type { Html } from "effect/ui/html"
+import { sx } from "../../../src/Sx.ts"
+import type { Style } from "../../../src/Sx.ts"
 
 // One glyph per app on the landing page, drawn on the site icons' 24px grid and stroke.
 const paths = {
@@ -25,9 +27,10 @@ const paths = {
 
 export type AppIconName = keyof typeof paths
 
-export const AppIcon = <M>(h: Html.H<M>, name: AppIconName, size = 16) =>
+export const AppIcon = <M>(h: Html.H<M>, name: AppIconName, size = 16, style?: Style) =>
 	h.svg.attrs({
 		viewBox: "0 0 24 24", width: String(size), height: String(size), fill: "none",
 		stroke: "currentColor", "stroke-width": "1.65", "stroke-linecap": "round",
 		"stroke-linejoin": "round", "aria-hidden": "true",
+		...(style === undefined ? {} : sx(style)),
 	}).children(h.path.attr("d", paths[name]))

@@ -22,7 +22,7 @@ async () => {
 	const label = (node) => node.getAttribute("data-app-island") ?? node.className.toString().split(" ")[0] ?? node.tagName.toLowerCase()
 
 	// each live app and the window it is drawn in; a card showing a still of its app isn't live
-	const windows = [...document.querySelectorAll(".stage-window, .app-card-window, .starter-viewport")]
+	const windows = [...document.querySelectorAll("[data-fit], .starter-viewport")]
 	const measure = () => windows.flatMap((frame) => {
 		const app = frame.querySelector("[data-app-island]") ?? frame.firstElementChild
 		if (app === null || frame.querySelector("[data-app-still]") !== null) return []
