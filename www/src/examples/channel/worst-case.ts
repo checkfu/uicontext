@@ -72,6 +72,8 @@ export const ChannelWorstCase = <M>(h: Html.H<M>) =>
 				timeZone: "UTC",
 				maxHeight: 480,
 				lastRead: "old9999",
+				// everyone but one has read to the end; one name has nowhere to break
+				readers: [christopher, xiuying, ngocHan, konstantin, fox, jo, j, bot].map((actor) => ({ actor, lastRead: actor === jo ? "wch3" : "w-deleted" })),
 				typing: [christopher, xiuying, ngocHan, konstantin, bot],
 				messages: [...history, ...worstChannel, ...latest],
 			},

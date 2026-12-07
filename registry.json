@@ -887,6 +887,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
         },
         {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
+        },
+        {
           "path": "src/locale/en/meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
@@ -2064,6 +2069,11 @@
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
         },
         {
           "path": "src/locale/en/meter.ts",
@@ -3250,6 +3260,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
         },
         {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
+        },
+        {
           "path": "src/locale/en/meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
@@ -4432,6 +4447,11 @@
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
         },
         {
           "path": "src/locale/en/meter.ts",
@@ -5621,6 +5641,11 @@
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
         },
         {
           "path": "src/locale/en/meter.ts",
@@ -21491,6 +21516,7 @@
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/messaging",
         "checkfu/uicontext/reactions",
         "checkfu/uicontext/streaming-text"
       ],
@@ -21849,6 +21875,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice"
       ],
       "files": [
@@ -21883,6 +21910,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -21891,6 +21923,11 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -32329,6 +32366,11 @@
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/messaging.ts"
         },
         {
           "path": "src/locale/en/meter.ts",

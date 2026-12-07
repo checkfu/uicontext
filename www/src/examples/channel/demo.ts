@@ -8,7 +8,7 @@ import { Composer } from "../../../../src/Composer.ts"
 import { toggleReaction } from "../../../../src/Reactions.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { ada, ben, members, now, scout } from "../_shared/team.ts"
+import { ada, ben, members, mira, now, scout } from "../_shared/team.ts"
 import { channel, moveApproval } from "../_shared/triage.ts"
 import { only } from "../../../../src/Emit.ts"
 
@@ -90,7 +90,7 @@ export const TeamChannel = Html.component({
 			Channel(h, {
 				key: "triage",
 				// Ada last read Scout's question: what came after it is marked New
-				props: { label: "#triage", messages, me: ada.id, lastRead, now, timeZone: "UTC", typing: [ben], can: ["react", "reply", "edit", "delete"], ...(editRequest === null ? {} : { editRequest }) },
+				props: { label: "#triage", messages, me: ada.id, lastRead, readers: [{ actor: ben, lastRead: "c7" }, { actor: mira, lastRead: "c7" }], now, timeZone: "UTC", typing: [ben], can: ["react", "reply", "edit", "delete"], ...(editRequest === null ? {} : { editRequest }) },
 				onEmit: only({
 					RequestedReaction: ({ message, emoji, on }) => Message.ReactedChannel({ message, emoji, on }),
 					RequestedDismiss: ({ message }) => Message.DismissedChannelMessage({ message }),

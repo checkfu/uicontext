@@ -19,6 +19,7 @@ import { Prose } from "./Prose.ts"
 import { AddReactionIcon, addReactionStyle, Reaction, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
+import { SeenBy } from "./Messaging.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeOf, localeSource, withNotes } from "./Locale.ts"
@@ -120,6 +121,11 @@ export const ChannelProps = Schema.Struct({
 	 * start, unless the reader wrote them.
 	 */
 	lastRead: Schema.optional(Schema.String),
+	/**
+	 * How far the others have read: each one's faces and "Seen by" sit under the last message they
+	 * have read. The reader, and anyone whose message it is, are left out.
+	 */
+	readers: Schema.optional(Schema.Array(Schema.Struct({ actor: Actor, lastRead: Schema.String }))),
 	/** a thread, not a channel: the first message is the parent, and a divider counts the replies */
 	thread: Schema.optional(Schema.Boolean),
 	/** the time "Today" is measured from (ISO); the reader's clock when left out */
@@ -756,6 +762,9 @@ const canEdit = (props: ChannelProps, m: ChannelMessage) =>
 	!(m.actions ?? []).some((a) => a.id === "edit")
 const canDelete = (props: ChannelProps, m: ChannelMessage) =>
 	mine(props, m) && m.deleted !== true && (m.delivery === "failed" || props.can?.includes("delete") === true)
+/** who has read up to `m` and no further: not the reader, nor whoever wrote it */
+const readersAt = (props: ChannelProps, m: ChannelMessage) =>
+	(props.readers ?? []).filter((r) => r.lastRead === m.id && r.actor.id !== props.me && r.actor.id !== m.actor.id).map((r) => r.actor)
 /** a message the reader can act on: stored, not deleted, not private */
 const actionable = (m: ChannelMessage) => m.ephemeral !== true && m.deleted !== true && m.delivery === undefined
 const actionsOf = (m: ChannelMessage): ReadonlyArray<{ readonly id: string; readonly consequential?: boolean | undefined }> =>
@@ -1345,6 +1354,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
 				channel.replies(h.button.attrs({ type: "button", ...sx(styles.replies) }), m.id)
 					.children(...RepliesLine(h, m.replies, { ...format, now: ctx.now })),
+			m.delivery === undefined && m.ephemeral !== true && SeenBy(h, { people: readersAt(props, m), start: true, ...(props.locale === undefined ? {} : { locale: props.locale }) }),
 		),
 		actionable(m) && editing === null && h.div.attrs({ role: "group", "aria-label": t(h, "channel.actionsForNameS", { name: m.actor.name }), ...sx(styles.tools, open !== null && open !== "sheet" && styles.toolsOpen) }).children(
 			reactAllowed && [
