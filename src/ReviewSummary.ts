@@ -225,13 +225,14 @@ export const ReviewSummary = <M>(h: Html.H<M>, options: ReviewSummaryOptions<M>)
 							type: "button",
 							"aria-pressed": on ? "true" : "false",
 							"aria-controls": `${base}-list`,
-							"aria-label": t(h, "reviewSummary.bar", { stars: starText, count: countLabel(h, n, "review", locale) }),
 							...sx(styles.bar, on && styles.barOn),
 						})
 						.disabled(n === 0 && !on)
 						.on("click", options.onFilter(on ? null : stars))
 						.children(
+							// named by its text, not a label, so what's read starts with what's seen
 							h.span.attrs({ "aria-hidden": "true" }).children(starText),
+							h.span.attrs(sx(styles.hidden)).children(t(h, "reviewSummary.bar", { stars: starText, count: countLabel(h, n, "review", locale) })),
 							// bars are drawn against the most common score, so the shape reads at a glance
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.track) }).children(
 								h.span.attrs(sx(styles.fill, values.share(String(highest === 0 ? 0 : Math.round((n / highest) * 100) / 100)))),

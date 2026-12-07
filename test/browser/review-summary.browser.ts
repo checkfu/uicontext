@@ -18,7 +18,7 @@ it("filters by a bar, shows more, and shows all again", async () => {
 	await until(() => items() === 4, "a page of reviews")
 	await userEvent.click(m.root.querySelector("button[aria-label^='Show more'], button[aria-controls]:not([aria-pressed])")!)
 	await until(() => items() === 8, "Show more adds a page")
-	const five = m.root.querySelector<HTMLButtonElement>("button[aria-label='5 stars: 4 reviews']")!
+	const five = m.root.querySelector<HTMLButtonElement>("button[aria-pressed]")!
 	await userEvent.click(five)
 	await until(() => five.getAttribute("aria-pressed") === "true" && text().includes("4 reviews with 5 stars"), "a bar filters")
 	expect([...m.root.querySelectorAll("li")].every((li) => li.textContent?.includes("5 of 5 stars"))).toBe(true)
