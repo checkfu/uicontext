@@ -76,6 +76,11 @@ const styles = stylex.create({
 		transitionDuration: {
 			default: motion.drawer,
 			":is([data-ending-style])": { default: motion.slow, "@media (prefers-reduced-motion: reduce)": motion.exit },
+			// a fast fling finishes sooner: the drawer reports how hard it was thrown, from 0.1 to 1
+			":is([data-ending-style][data-swipe-dismiss])": {
+				default: `calc(var(--drawer-swipe-strength, 1) * ${motion.slow})`,
+				"@media (prefers-reduced-motion: reduce)": motion.exit,
+			},
 			":is([data-swiping])": "0s",
 			"@media (prefers-reduced-motion: reduce)": motion.enter,
 		},
