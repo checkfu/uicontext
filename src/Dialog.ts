@@ -41,7 +41,7 @@ const styles = stylex.create({
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "opacity",
-		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
+		transitionDuration: { default: motion.enter, ":is([data-ending-style]:not([data-instant]))": motion.exit, ":is([data-instant])": "0s" },
 		transitionTimingFunction: motion.easeOut,
 	},
 	// centers the window; presses beside it fall through to the backdrop. On a phone the window sits
@@ -87,7 +87,8 @@ const styles = stylex.create({
 			},
 		},
 		transitionProperty: "opacity, transform",
-		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
+		// opened or closed from the keyboard, it shows and leaves at once (data-instant)
+		transitionDuration: { default: motion.enter, ":is([data-ending-style]:not([data-instant]))": motion.exit, ":is([data-instant])": "0s" },
 		transitionTimingFunction: { default: motion.easeOut, "@media (max-width: 640px)": motion.easeDrawer },
 	},
 	sm: { width: { default: "min(100%, 400px)", "@media (max-width: 640px)": "100%" } },
@@ -180,12 +181,17 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.C
  * Escape pressed in a popup opened inside the dialog (a menu, a combobox, a popover) belongs to that
  * popup: it closes it, and the dialog stays open. The dialog asks to close only on an Escape nothing
  * took, so this marks one aimed at a nested popup as taken before the dialog hears it.
+ *
+ * It also marks a dialog the keyboard opened or closed (a shortcut, Escape) with `data-instant`, so
+ * it shows and leaves at once, as the command menu does; one opened by a click or tap animates.
  */
 const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
+				let keyed = false
 				const keydown = (event: KeyboardEvent) => {
+					keyed = true
 					if (event.key !== "Escape" || event.isComposing) return
 					const target = event.target
 					if (!(target instanceof Element) || !node.contains(target)) return
@@ -195,8 +201,34 @@ const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HT
 						event.preventDefault()
 					}
 				}
-				node.ownerDocument.addEventListener("keydown", keydown, { capture: true })
-				return () => node.ownerDocument.removeEventListener("keydown", keydown, { capture: true })
+				const pointerdown = () => {
+					keyed = false
+				}
+				// as the window and backdrop start to enter or leave, before they paint
+				const mark = (el: Element) => {
+					if (!el.matches("[data-starting-style], [data-ending-style]")) return
+					if (keyed) el.setAttribute("data-instant", "")
+					else el.removeAttribute("data-instant")
+				}
+				const observer = new MutationObserver((records) => {
+					for (const record of records) {
+						if (record.type === "attributes" && record.target instanceof Element) mark(record.target)
+						for (const added of record.addedNodes) {
+							if (!(added instanceof Element)) continue
+							mark(added)
+							for (const el of added.querySelectorAll("[data-starting-style]")) mark(el)
+						}
+					}
+				})
+				observer.observe(node, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-starting-style", "data-ending-style"] })
+				const doc = node.ownerDocument
+				doc.addEventListener("keydown", keydown, { capture: true })
+				doc.addEventListener("pointerdown", pointerdown, { capture: true })
+				return () => {
+					observer.disconnect()
+					doc.removeEventListener("keydown", keydown, { capture: true })
+					doc.removeEventListener("pointerdown", pointerdown, { capture: true })
+				}
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),

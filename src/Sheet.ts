@@ -1,7 +1,8 @@
-import type { View } from "effect/ui"
+import { Mount, type View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Drawer } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
+import { Effect, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
@@ -24,6 +25,32 @@ const { t } = labels(sheetLabels)
 //     children: [...], footer: [...] })
 
 
+const STRENGTH = "--drawer-swipe-strength"
+
+/**
+ * The sheet reports how hard it was thrown on itself, and the backdrop beside it can't read that;
+ * this copies it to the backdrop, so a flung sheet's backdrop fades out as quickly as the sheet goes.
+ */
+const FollowFling = Mount.makeStream("Sheet.FollowFling", {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const around = node.parentElement ?? node
+				const copy = () => {
+					const value = around.querySelector<HTMLElement>(`[style*="${STRENGTH}"]:not([data-follow-fling])`)?.style.getPropertyValue(STRENGTH) ?? ""
+					if (value === node.style.getPropertyValue(STRENGTH)) return
+					if (value === "") node.style.removeProperty(STRENGTH)
+					else node.style.setProperty(STRENGTH, value)
+				}
+				const observer = new MutationObserver(copy)
+				observer.observe(around, { subtree: true, attributes: true, attributeFilter: ["style"] })
+				return () => observer.disconnect()
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	),
+)
+
 const styles = stylex.create({
 	backdrop: {
 		position: "fixed",
@@ -40,7 +67,13 @@ const styles = stylex.create({
 			":is([data-starting-style], [data-ending-style])": 0,
 		},
 		transitionProperty: "opacity",
-		transitionDuration: { default: motion.drawer, ":is([data-ending-style])": motion.slow, ":is([data-swiping])": "0s" },
+		transitionDuration: {
+			default: motion.drawer,
+			":is([data-ending-style])": motion.slow,
+			// fades out as fast as the sheet was thrown (FollowFling copies how hard)
+			":is([data-ending-style][data-swipe-dismiss])": `calc(var(--drawer-swipe-strength, 1) * ${motion.slow})`,
+			":is([data-swiping])": "0s",
+		},
 		transitionTimingFunction: motion.easeDrawer,
 	},
 	viewport: {
@@ -355,7 +388,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 			h.div.children(
 				options.trigger?.(drawer),
 				drawer.portal(h.div)?.children(
-					drawer.backdrop(h.div)?.attrs(sx(styles.backdrop)),
+					drawer.backdrop(h.div)?.attrs({ "data-follow-fling": "", ...sx(styles.backdrop) }).onMount(FollowFling({})),
 					drawer
 						.viewport(h.div)
 						.attrs(
