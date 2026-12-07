@@ -72,6 +72,12 @@ const defaultOf = (description: string): string | null => {
 	return null
 }
 
+/** The description without a closing "; `x` by default", once the Default column shows it. */
+const withoutDefault = (description: string): string => {
+	const cut = description.replace(/[;,]\s*(?:`[^`]+`|-?[\w."'-]+) by default\.?$/u, "")
+	return cut === "" ? description : cut
+}
+
 const memberName = (node: T.Node): string | null =>
 	node.type === "Identifier" ? node.name : node.type === "StringLiteral" ? node.value : null
 
@@ -167,7 +173,8 @@ const propsFrom = (object: T.ObjectExpression, source: string, spread: Spread = 
 		if (name === null) return []
 		const description = commentOf(p)
 		const required = !isOptional(p.value)
-		return [{ name, type: schemaType(p.value, source), required, default: required ? null : defaultOf(description), description }]
+		const value = required ? null : defaultOf(description)
+		return [{ name, type: schemaType(p.value, source), required, default: value, description: value === null ? description : withoutDefault(description) }]
 	})
 
 const eventsFrom = (object: T.ObjectExpression, source: string, spread: Spread = noSpreads): ReadonlyArray<ApiRow> =>
@@ -301,7 +308,8 @@ const interfaceRows = (body: T.TSInterfaceBody, source: string, context: TypeCon
 		const type = typeText(annotation, source, context).replace(/ \| undefined$/u, "")
 		const description = commentOf(member)
 		const required = member.optional !== true
-		return [{ name, type, required, default: required ? null : defaultOf(description), description }]
+		const value = required ? null : defaultOf(description)
+		return [{ name, type, required, default: value, description: value === null ? description : withoutDefault(description) }]
 	})
 
 /** Another file's top-level declarations and what it imports, for spreads that import what they spread. */
@@ -637,8 +645,10 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 }
 
 // a var left unset ("initial") falls back to a token where it's drawn; its comment names which
-const varOf = (name: string, value: string, description: string) =>
-	({ name, default: value === "initial" ? (defaultOf(description) ?? value) : value, description })
+const varOf = (name: string, value: string, description: string) => {
+	const said = value === "initial" ? defaultOf(description) : null
+	return { name, default: said ?? value, description: said === null ? description : withoutDefault(description) }
+}
 
 /** The `@styling` var groups a `.stylex.ts` file exports: the piece's documented styling surface. */
 const stylingOf = (file: string): ReadonlyArray<ApiStyleGroup> => {

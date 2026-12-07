@@ -24,7 +24,9 @@ import {
 
 /** A field shown on each card: after the title, or in the card's top corner (an avatar). */
 export const BoardCardProperty = Schema.Struct({
+	/** the field to show */
 	key: Schema.String,
+	/** in the card's corner or its footer; the footer by default */
 	at: Schema.optional(Schema.Literals(["corner", "footer"])),
 	/** only the value's glyph */
 	iconOnly: Schema.optional(Schema.Boolean),
