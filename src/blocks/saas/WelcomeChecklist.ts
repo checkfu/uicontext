@@ -6,7 +6,7 @@ import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight, typography, family } from "../../tokens.stylex.ts"
-import { Icon, type IconName } from "./Icons.ts"
+import { Icon, type IconName, PathIcon, checkIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // The first screen of an empty workspace: a short checklist that gets it useful, with how far along
@@ -254,7 +254,7 @@ export const WelcomeChecklist = Html.component({
 						}).children(h.span.attrs(sx(styles.meterBar, styles.meterFill(total === 0 ? 0 : done / total)))),
 						all
 							? h.div.attrs(sx(styles.doneCard)).children(
-									h.span.attrs(sx(styles.doneIcon)).children(Icon(h, "check", 24)),
+									h.span.attrs(sx(styles.doneIcon)).children(PathIcon(h, checkIcon, 24)),
 									h.p.attrs(sx(styles.stepTitle)).children("All done"),
 									h.p.attrs(sx(styles.description)).children("Find these steps again under Help whenever you need them."),
 								)
@@ -273,7 +273,7 @@ export const WelcomeChecklist = Html.component({
 														...sx(styles.tick),
 													})
 													.on("click", WelcomeChecklistMessage.ClickedTick({ id: step.id, done: !step.done }))
-													.children(step.done && Icon(h, "check", 14)),
+													.children(step.done && PathIcon(h, checkIcon, 14)),
 												h.div.attrs(sx(styles.main)).children(
 													h.button
 														.attrs({ type: "button", "aria-expanded": expanded ? "true" : "false", "aria-controls": panel, ...sx(styles.summary) })

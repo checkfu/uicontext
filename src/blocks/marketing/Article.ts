@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
-import { Icon } from "../saas/Icons.ts"
+import { PathIcon, arrowLeftIcon, infoIcon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 import { Action, sectionStyles } from "./Section.ts"
@@ -239,7 +239,7 @@ export const BlogPost = Html.component({
 			h.div.attrs(sx(styles.inner)).children(
 				h.header.attrs(sx(styles.header)).children(
 					props.back !== undefined && h.a.attrs({ href: props.back.href, ...sx(styles.back, sectionStyles.focus) }).children(
-						h.span.attrs(sx(sectionStyles.arrowFlip)).children(Icon(h, "arrowLeft", 14)),
+						h.span.attrs(sx(sectionStyles.arrowFlip)).children(PathIcon(h, arrowLeftIcon, 14)),
 						props.back.label,
 					),
 					props.category !== undefined && h.a.attrs({ href: props.category.href, ...sx(styles.category, sectionStyles.focus) }).children(props.category.label),
@@ -281,7 +281,7 @@ export const BlogPost = Html.component({
 							case "Code":
 								return h.pre.key(`${i}`).attrs({ tabindex: "0", "aria-label": block.language === undefined ? "Code" : `${block.language} code`, ...sx(styles.pre) }).children(h.code.children(block.code))
 							case "Note":
-								return h.p.key(`${i}`).attrs(sx(styles.note)).children(h.span.attrs(sx(styles.noteIcon)).children(Icon(h, "info", 18)), h.span.children(inline(block.text)))
+								return h.p.key(`${i}`).attrs(sx(styles.note)).children(h.span.attrs(sx(styles.noteIcon)).children(PathIcon(h, infoIcon, 18)), h.span.children(inline(block.text)))
 							case "Figure":
 								return h.figure.key(`${i}`).attrs(sx(styles.figure)).children(
 									h.img.attrs({ src: block.src, width: String(block.width), height: String(block.height), alt: block.alt, loading: "lazy", decoding: "async", ...sx(styles.img) }),

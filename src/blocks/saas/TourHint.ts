@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "../../Anchor.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, xIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // A product tour: one hint at a time, pointing at a real control on the page by its id. The hint
@@ -143,7 +143,7 @@ export const TourHint = Html.component({
 					Button(h, { emphasis: "ghost", size: "sm", iconOnly: true, style: styles.close })
 						.attr("aria-label", "End tour")
 						.on("click", TourHintMessage.ClickedEnd())
-						.children(Icon(h, "x", 14)),
+						.children(PathIcon(h, xIcon, 14)),
 				),
 				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(current.title),
 				h.p.attrs({ id: `tour-body-${step}`, ...sx(styles.body) }).children(current.body),

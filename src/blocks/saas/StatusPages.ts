@@ -10,7 +10,7 @@ import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
-import { Icon, type IconName } from "./Icons.ts"
+import { Icon, type IconName, PathIcon, refreshIcon, searchIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // The pages people meet when the thing they wanted isn't there: not found, a server error,
@@ -117,7 +117,7 @@ export const StatusPage = Html.component({
 			Button(h, { tone: "primary", size: "lg" })
 				.attr("aria-disabled", props.retrying === true ? "true" : undefined)
 				.on("click", StatusPageMessage.ClickedRetry())
-				.children(Icon(h, "refresh", 16), props.retrying === true ? "Trying…" : label)
+				.children(PathIcon(h, refreshIcon, 16), props.retrying === true ? "Trying…" : label)
 		const link = (href: string | undefined, label: string) => href !== undefined && h.a.attrs({ href, ...sx(...buttonStyle({ size: "lg", emphasis: "outline" })) }).children(label)
 		const body = (() => {
 			switch (props.kind) {
@@ -132,7 +132,7 @@ export const StatusPage = Html.component({
 						h.form.attrs({ role: "search", "aria-label": "Search the workspace", ...sx(styles.search) }).on("submit", StatusPageMessage.SubmittedSearch()).children(
 							h.label.attrs({ for: "status-search", ...sx(visuallyHidden) }).children("Search the workspace"),
 							Input(h).attrs({ id: "status-search", type: "search", name: "q", placeholder: "Search projects and pages" }).value(query).on("input", ({ value }) => StatusPageMessage.UpdatedQuery({ query: value })),
-							Button(h, { type: "submit" }).children(Icon(h, "search", 14), "Search"),
+							Button(h, { type: "submit" }).children(PathIcon(h, searchIcon, 14), "Search"),
 						),
 						h.div.attrs(sx(styles.actions)).children(home),
 					]

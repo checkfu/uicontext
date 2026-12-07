@@ -10,7 +10,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextLink } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, alertIcon, checkIcon, logOutIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // An invitation, opened from its email: who invited you, to which workspace, with which role, and
@@ -93,7 +93,7 @@ export const AcceptInvite = Html.component({
 		if (props.status === "expired") {
 			return AuthFrame(h, {
 				...frame,
-				children: [AuthHeader(h, { icon: "alert", title: "This invitation has expired", lede: ["Invitations work for 7 days. Ask ", strong(inviter.name), " to send a new one to ", strong(props.invitedEmail), "."] })],
+				children: [AuthHeader(h, { icon: alertIcon, title: "This invitation has expired", lede: ["Invitations work for 7 days. Ask ", strong(inviter.name), " to send a new one to ", strong(props.invitedEmail), "."] })],
 			})
 		}
 		if (decline?._tag === "Accepted") {
@@ -103,7 +103,7 @@ export const AcceptInvite = Html.component({
 			return AuthFrame(h, {
 				...frame,
 				children: [
-					AuthHeader(h, { icon: "check", title: `You joined ${workspace.name}`, lede: `Your role is ${props.role}.` }),
+					AuthHeader(h, { icon: checkIcon, title: `You joined ${workspace.name}`, lede: `Your role is ${props.role}.` }),
 					h.a.attrs({ href: props.links.workspace, ...sx(...buttonStyle({ tone: "primary", size: "lg", style: authStyles.full })) }).children(`Open ${workspace.name}`),
 				],
 			})
@@ -136,7 +136,7 @@ export const AcceptInvite = Html.component({
 						)
 					: mismatch
 						? h.div.attrs(sx(styles.actions)).children(
-								Button(h, { tone: "primary", size: "lg", style: authStyles.full }).on("click", AcceptInviteMessage.ClickedSwitchAccount()).children(Icon(h, "logOut", 16), `Sign in as ${props.invitedEmail}`),
+								Button(h, { tone: "primary", size: "lg", style: authStyles.full }).on("click", AcceptInviteMessage.ClickedSwitchAccount()).children(PathIcon(h, logOutIcon, 16), `Sign in as ${props.invitedEmail}`),
 								Button(h, { emphasis: "outline", size: "lg", style: authStyles.full })
 									.attr("aria-disabled", busy ? "true" : undefined)
 									.on("click", AcceptInviteMessage.ClickedAccept())

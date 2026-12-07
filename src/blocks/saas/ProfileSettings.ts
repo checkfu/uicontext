@@ -12,7 +12,7 @@ import { TimeZonePicker } from "../../TimeZonePicker.ts"
 import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, plusIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // Profile settings: a photo, the name and title teammates see, the time zone dates are shown in,
@@ -197,7 +197,7 @@ export const ProfileSettings = Html.component({
 										.disabled(uploading)
 										.value("")
 										.on("change", ({ files }) => ProfileSettingsMessage.PickedFiles({ files })),
-									Icon(h, "plus", 14),
+									PathIcon(h, plusIcon, 14),
 									uploading ? "Uploading…" : profile.photo === undefined ? "Upload photo" : "Replace photo",
 								),
 								profile.photo !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).disabled(uploading).on("click", ProfileSettingsMessage.ClickedRemovePhoto()).children("Remove"),

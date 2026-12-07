@@ -9,6 +9,7 @@ import { TwoFactorChallenge, TwoFactorSetup } from "../../../../src/blocks/saas/
 import { VerifyEmail } from "../../../../src/blocks/saas/VerifyEmail.ts"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
 import { brand, legal, previewState, providers, sampleQrCode as sampleQr, Settle, testimonial, worstCase } from "./sample.ts"
+import { checkIcon, shieldIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 // The account screens' previews, each with a stand-in server: a short wait, then the answer a real
 // one would give. Codes ending in 0 are refused, so the error states are one keystroke away.
@@ -46,7 +47,7 @@ export const SignUpPreview = Html.component({
 	},
 	view: (h, { outcome, email }) =>
 		outcome?._tag === "Accepted" && outcome.request === "sign-up"
-			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: "check", title: "Account created", lede: `Next, your app asks ${email} to verify the address.` })] })
+			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: checkIcon, title: "Account created", lede: `Next, your app asks ${email} to verify the address.` })] })
 			: SignUp(h, {
 					props: { brand, legal, providers, links: { signIn: "#sign-in" }, outcome, ...(previewState("") === "split" ? { testimonial } : {}) },
 					onEmit: {
@@ -122,7 +123,7 @@ export const TwoFactorSetupPreview = Html.component({
 	},
 	view: (h, { outcome, codes }) =>
 		outcome?._tag === "Accepted" && outcome.request === "finish"
-			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: "shield", title: "Two-step verification is on", lede: "Next time you sign in, have your phone ready." })] })
+			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: shieldIcon, title: "Two-step verification is on", lede: "Next time you sign in, have your phone ready." })] })
 			: TwoFactorSetup(h, {
 					props: { brand, qrCode: sampleQr, secret: "JBSWY3DPEHPK3PXPKL4Q", links: { cancel: "#settings" }, outcome, ...(codes || previewState("") === "codes" ? { recoveryCodes } : {}) },
 					onEmit: {
@@ -156,7 +157,7 @@ export const TwoFactorChallengePreview = Html.component({
 	},
 	view: (h, { outcome }) =>
 		outcome?._tag === "Accepted"
-			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: "check", title: "You’re signed in", lede: "Your app takes over from here." })] })
+			? AuthFrame(h, { brand, children: [AuthHeader(h, { icon: checkIcon, title: "You’re signed in", lede: "Your app takes over from here." })] })
 			: TwoFactorChallenge(h, {
 					props: { brand, outcome, links: { signIn: "#sign-in", help: "#help" } },
 					onEmit: { RequestedVerify: ({ request, code }) => ChallengeMessage.RequestedVerify({ request, code }) },

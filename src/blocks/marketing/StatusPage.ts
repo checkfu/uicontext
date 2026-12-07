@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { tint } from "../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon } from "../saas/Icons.ts"
+import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { longDate } from "./Content.ts"
 import { Section, SectionHeader, sectionStyles } from "./Section.ts"
 
@@ -187,7 +187,7 @@ export const StatusPage = <M>(h: Html.H<M>, options: StatusPageOptions<M>) => {
 		children: h.div.attrs(sx(styles.column)).children(
 			SectionHeader(h, { id: "status-title", headingLevel: 1, title: options.title ?? "System status" }),
 			h.div.attrs(sx(styles.group)).children(h.div.attrs({ role: "status", ...sx(styles.banner, ok ? styles.bannerOk : styles.bannerBad) }).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.bannerIcon, ok ? styles.iconOk : styles.iconBad) }).children(Icon(h, ok ? "check" : "alert", 18)),
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.bannerIcon, ok ? styles.iconOk : styles.iconBad) }).children(PathIcon(h, ok ? checkIcon : alertIcon, 18)),
 				h.div.attrs(sx(styles.bannerText)).children(
 					h.p.attrs(sx(styles.bannerTitle)).children(ok ? "Everything is running normally" : worst === "outage" ? "Part of the product is down" : "Part of the product is slower than usual"),
 					h.p.attrs(sx(styles.bannerMeta)).children(`Checked every minute. Last check ${options.checked}.`),

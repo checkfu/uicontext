@@ -6,7 +6,7 @@ import { Accordion } from "../../Accordion.ts"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon, isIconName } from "../saas/Icons.ts"
+import { Icon, isIconName, PathIcon, arrowRightIcon, checkIcon, plusIcon } from "../saas/Icons.ts"
 import { type Action, ActionLink, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The sections between the features and the footer:
@@ -336,7 +336,7 @@ export const Comparison = <M>(
 	const id = options.id ?? "comparison-title"
 	const cell = (value: boolean | string | undefined) =>
 		value === true
-			? h.span.attrs({ role: "img", "aria-label": "Yes", ...sx(styles.yes) }).children(Icon(h, "check", 18))
+			? h.span.attrs({ role: "img", "aria-label": "Yes", ...sx(styles.yes) }).children(PathIcon(h, checkIcon, 18))
 			: value === false || value === undefined
 				? h.span.attrs({ role: "img", "aria-label": "No", ...sx(styles.no) }).children("—")
 				: value
@@ -400,7 +400,7 @@ export const Integrations = <M>(h: Html.H<M>, options: Header & { readonly items
 							h.span.attrs(sx(styles.cardName)).children(
 								item.name,
 								item.tag !== undefined && h.span.attrs(sx(styles.tag)).children(item.tag),
-								h.span.attrs(sx(styles.cardArrow, sectionStyles.arrowFlip)).children(Icon(h, "arrowRight", 14)),
+								h.span.attrs(sx(styles.cardArrow, sectionStyles.arrowFlip)).children(PathIcon(h, arrowRightIcon, 14)),
 							),
 							h.span.attrs(sx(styles.cardText)).children(item.description),
 						),
@@ -408,7 +408,7 @@ export const Integrations = <M>(h: Html.H<M>, options: Header & { readonly items
 				),
 				options.request !== undefined && h.li.key("request").children(
 					h.a.attrs({ href: options.request.href, ...sx(styles.card, styles.cardAsk) }).children(
-						h.span.attrs(sx(styles.cardIcon)).children(Icon(h, "plus", 20)),
+						h.span.attrs(sx(styles.cardIcon)).children(PathIcon(h, plusIcon, 20)),
 						h.span.attrs(sx(styles.cardName)).children(options.request.label),
 						h.span.attrs(sx(styles.cardText)).children("Tell us what you use. We build the most asked for first."),
 					),

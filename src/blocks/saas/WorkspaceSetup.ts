@@ -11,7 +11,7 @@ import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert } from "./AuthFrame.ts"
 import { errorOf, FocusById, isEmail, isPending, refusal, requiredProblem } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, arrowLeftIcon, arrowRightIcon, plusIcon, xIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // A new workspace in three short steps: its name and address, what it's for, and who else should
@@ -305,7 +305,7 @@ export const WorkspaceSetup = Html.component({
 									.on("keydown", ({ key }) => WorkspaceSetupMessage.PressedDraftKey({ key })),
 								Button(h, { emphasis: "outline" })
 									.on("click", WorkspaceSetupMessage.ClickedAddInvite())
-									.children(Icon(h, "plus", 14), "Add"),
+									.children(PathIcon(h, plusIcon, 14), "Add"),
 							),
 						),
 						model.invites.length > 0 && h.ul.attrs({ "aria-label": `${formatCount(model.invites.length, "person", "people")} to invite`, ...sx(styles.chips) }).children(
@@ -315,7 +315,7 @@ export const WorkspaceSetup = Html.component({
 									h.button
 										.attrs({ type: "button", "aria-label": `Remove ${email}`, ...sx(styles.chipRemove) })
 										.on("click", WorkspaceSetupMessage.ClickedRemoveInvite({ email }))
-										.children(Icon(h, "x", 12)),
+										.children(PathIcon(h, xIcon, 12)),
 								),
 							),
 						),
@@ -352,13 +352,13 @@ export const WorkspaceSetup = Html.component({
 					.children(
 						body,
 						h.div.attrs(sx(styles.footer)).children(
-							index > 0 && Button(h, { emphasis: "ghost" }).on("click", WorkspaceSetupMessage.ClickedBack()).children(Icon(h, "arrowLeft", 14), "Back"),
+							index > 0 && Button(h, { emphasis: "ghost" }).on("click", WorkspaceSetupMessage.ClickedBack()).children(PathIcon(h, arrowLeftIcon, 14), "Back"),
 							h.div.attrs(sx(styles.footEnd)).children(
 								last && count > 0 && Button(h, { emphasis: "ghost" }).on("click", WorkspaceSetupMessage.ClickedClear()).children("Clear"),
 								Button(h, { tone: "primary", type: "submit" })
 									.attr("aria-disabled", busy ? "true" : undefined)
 									.children(
-										!last ? ["Continue", Icon(h, "arrowRight", 14)]
+										!last ? ["Continue", PathIcon(h, arrowRightIcon, 14)]
 											: busy ? "Creating workspace…"
 												: count === 0 ? "Skip and create workspace"
 													: `Create and invite ${formatCount(count, "person", "people")}`,

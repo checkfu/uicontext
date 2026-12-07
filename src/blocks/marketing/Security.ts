@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon, type IconName } from "../saas/Icons.ts"
+import { Icon, type IconName, PathIcon, checkIcon } from "../saas/Icons.ts"
 import { type Action, Actions, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // A security page for the people who sign off on a purchase: what the product does to keep data
@@ -151,7 +151,7 @@ export const Security = <M>(h: Html.H<M>, options: SecurityOptions) =>
 				),
 				h.ul.attrs({ "aria-label": "What happens next", ...sx(styles.promises) }).children(
 					options.report.promises.map((promise) =>
-						h.li.key(promise).attrs(sx(styles.promise)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children(Icon(h, "check", 16)), promise),
+						h.li.key(promise).attrs(sx(styles.promise)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children(PathIcon(h, checkIcon, 16)), promise),
 					),
 				),
 			),

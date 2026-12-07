@@ -8,7 +8,7 @@ import { Input } from "../../FormControls.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { emailProblem, isPending, outcomeOf } from "../saas/form.ts"
-import { Icon } from "../saas/Icons.ts"
+import { PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // One email and a button: a hero's sign-up, a newsletter, a waitlist. The field checks the address
@@ -130,7 +130,7 @@ export const EmailCapture = Html.component({
 			const [before, after = ""] = props.done.split("{email}")
 			return h.div.attrs(sx(styles.root, center && styles.center)).children(
 				h.p.attrs({ role: "status", ...sx(styles.done) }).children(
-					h.span.attrs(sx(styles.doneIcon)).children(Icon(h, "check", 18)),
+					h.span.attrs(sx(styles.doneIcon)).children(PathIcon(h, checkIcon, 18)),
 					h.span.children(
 						before,
 						props.done.includes("{email}") && h.strong.children(model.email.trim()),
@@ -168,7 +168,7 @@ export const EmailCapture = Html.component({
 						.children(pending ? "Sending…" : props.button),
 				),
 				h.p.attrs({ id: `${id}-error`, role: "status", ...sx(error === undefined ? visuallyHidden : styles.error, center && styles.errorCenter) }).children(
-					error !== undefined && [Icon(h, "alert", 14), error],
+					error !== undefined && [PathIcon(h, alertIcon, 14), error],
 				),
 				props.note !== undefined && h.p.attrs({ id: `${id}-note`, ...sx(styles.note) }).children(props.note),
 			),

@@ -6,6 +6,7 @@ import { SignIn } from "../../../../src/blocks/saas/SignIn.ts"
 import { Button } from "../../../../src/Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
 import { brand, legal, providers, Settle, testimonial } from "./sample.ts"
+import { checkIcon } from "../../../../src/blocks/saas/Icons.ts"
 
 // Any password of 8 or more characters signs in; a shorter one is refused, as a server would.
 
@@ -49,7 +50,7 @@ const make = (name: string, split: boolean) =>
 				? AuthFrame(h, {
 						brand,
 						children: [
-							AuthHeader(h, { icon: "check", title: "You’re signed in", lede: `Signed in as ${model.signedIn ?? ""}. Your app takes over from here.` }),
+							AuthHeader(h, { icon: checkIcon, title: "You’re signed in", lede: `Signed in as ${model.signedIn ?? ""}. Your app takes over from here.` }),
 							Button(h, { emphasis: "outline", size: "lg" }).on("click", Message.ClickedSignOut()).children("Back to sign in"),
 						],
 					})

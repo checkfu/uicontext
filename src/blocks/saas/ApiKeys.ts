@@ -14,7 +14,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, keyIcon, plusIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 import { ApiAccess, ApiKey } from "../../domain/Saas.ts"
 
@@ -145,11 +145,11 @@ export const ApiKeys = Html.component({
 					headingLevel: sectionLevel(props.headingLevel),
 						title: "Keys",
 						description: "Send a key in the Authorization header. Keep keys out of code you share.",
-						aside: [Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(Icon(h, "plus", 14), "Create key")],
+						aside: [Button(h, { size: "sm", tone: "primary" }).on("click", ApiKeysMessage.ClickedCreate()).children(PathIcon(h, plusIcon, 14), "Create key")],
 						children:
 							[props.keys.length === 0
 								? h.div.attrs(sx(styles.empty)).children(
-										h.span.attrs(sx(styles.icon)).children(Icon(h, "key", 18)),
+										h.span.attrs(sx(styles.icon)).children(PathIcon(h, keyIcon, 18)),
 										h.p.attrs(sx(styles.emptyTitle)).children("No API keys"),
 										h.p.attrs(sx(styles.emptyHint)).children("Create one for each script or service, so you can revoke one without breaking the others."),
 									)
@@ -157,7 +157,7 @@ export const ApiKeys = Html.component({
 										props.keys.map((key, i) => {
 											const busy = isPending(props.outcome, `revoke:${key.id}`)
 											return h.li.key(key.id).attrs(sx(styles.row, i > 0 && styles.rowBorder)).children(
-												h.span.attrs(sx(styles.icon)).children(Icon(h, "key", 18)),
+												h.span.attrs(sx(styles.icon)).children(PathIcon(h, keyIcon, 18)),
 												h.div.attrs(sx(styles.text)).children(
 													h.span.attrs(sx(styles.main)).children(
 														key.name,

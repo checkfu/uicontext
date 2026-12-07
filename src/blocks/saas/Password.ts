@@ -5,7 +5,7 @@ import type { FieldControlAttrs } from "../../FormControls.ts"
 import { Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, motion, space, weight } from "../../tokens.stylex.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, eyeIcon, eyeOffIcon } from "./Icons.ts"
 
 // A password field with a Show button inside it, and a strength meter for new passwords. The meter
 // is advice, not a gate: the app's own rule (8 characters here) decides what's accepted. The score
@@ -123,7 +123,7 @@ export const PasswordInput = <M>(h: Html.H<M>, options: PasswordInputOptions<M>)
 				...sx(styles.show),
 			})
 			.on("click", options.onToggleShown)
-			.children(Icon(h, options.shown ? "eyeOff" : "eye", 16)),
+			.children(PathIcon(h, options.shown ? eyeOffIcon : eyeIcon, 16)),
 	)
 }
 

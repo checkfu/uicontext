@@ -5,7 +5,7 @@ import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
-import { Icon } from "../saas/Icons.ts"
+import { PathIcon, arrowRightIcon } from "../saas/Icons.ts"
 import { Brand, brandLetter } from "../Brand.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 
@@ -313,7 +313,7 @@ export const Actions = <M>(h: Html.H<M>, options: { readonly primary?: Action | 
 export const ArrowLink = <M>(h: Html.H<M>, action: Action, style?: Style) =>
 	h.a.attrs({ href: action.href, ...sx(sectionStyles.textLink, sectionStyles.focus, style) }).children(
 		action.label,
-		h.span.attrs(sx(sectionStyles.arrow)).children(h.span.attrs(sx(sectionStyles.arrowFlip)).children(Icon(h, "arrowRight", 16))),
+		h.span.attrs(sx(sectionStyles.arrow)).children(h.span.attrs(sx(sectionStyles.arrowFlip)).children(PathIcon(h, arrowRightIcon, 16))),
 	)
 
 /** The product's mark and name, linking home. */

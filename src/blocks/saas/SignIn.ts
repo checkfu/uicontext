@@ -10,7 +10,7 @@ import { sx, liveRegion } from "../../Sx.ts"
 import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivider, Testimonial, TextButton, TextLink } from "./AuthFrame.ts"
 import { AuthProvider, emailProblem, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { Icon, PathIcon, mailIcon } from "./Icons.ts"
 import { PasswordInput } from "./Password.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -151,7 +151,7 @@ export const SignIn = Html.component({
 				...frame,
 				children: [
 					AuthHeader(h, {
-						icon: "mail",
+						icon: mailIcon,
 						title: "Check your email",
 						lede: ["We sent a sign-in link to ", h.strong.attrs(sx(authStyles.strong)).children(model.email.trim()), ". It works once, for 15 minutes."],
 					}),

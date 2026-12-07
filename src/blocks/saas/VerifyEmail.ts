@@ -10,6 +10,7 @@ import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton } from 
 import { CodeField, CodeInputRef } from "./CodeField.ts"
 import { clock, isPending, outcomeOf, WaitOneSecond } from "./form.ts"
 import { localeSource } from "../../Locale.ts"
+import { checkIcon, mailIcon } from "./Icons.ts"
 
 // Verify an email: the code from the email (or its link, which the app handles on its own route),
 // typed here and checked as soon as six digits are in. "Send a new code" waits out a countdown that
@@ -104,7 +105,7 @@ export const VerifyEmail = Html.component({
 		if (verify?._tag === "Accepted") {
 			return AuthFrame(h, {
 				brand: props.brand,
-				children: [AuthHeader(h, { icon: "check", title: "Email verified", lede: ["Thanks. ", h.strong.attrs(sx(authStyles.strong)).children(props.email), " is confirmed."] })],
+				children: [AuthHeader(h, { icon: checkIcon, title: "Email verified", lede: ["Thanks. ", h.strong.attrs(sx(authStyles.strong)).children(props.email), " is confirmed."] })],
 			})
 		}
 		const short = model.tried && model.last === "verify" && model.code.length < 6
@@ -113,7 +114,7 @@ export const VerifyEmail = Html.component({
 			brand: props.brand,
 			children: [
 				AuthHeader(h, {
-					icon: "mail",
+					icon: mailIcon,
 					title: "Verify your email",
 					lede: ["We sent a 6-digit code to ", h.strong.attrs(sx(authStyles.strong)).children(props.email), ". Enter it below, or open the link in the email."],
 				}),

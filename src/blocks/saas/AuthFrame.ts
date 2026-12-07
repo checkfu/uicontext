@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
-import { Icon, type IconName } from "./Icons.ts"
+import { PathIcon, alertIcon, checkIcon, infoIcon, type IconPaths } from "./Icons.ts"
 import { type Brand, brandLetter } from "../Brand.ts"
 
 // The frame every sign-in screen shares: the product's mark above a card, and the legal line under
@@ -270,13 +270,13 @@ export const AuthHeader = <M>(
 	options: {
 		readonly title: string
 		readonly lede?: View.Input<M, never>
-		readonly icon?: IconName
+		readonly icon?: IconPaths
 		readonly id?: string
 		readonly align?: "center" | "start"
 	},
 ) =>
 	h.header.attrs(sx(authStyles.head, options.align === "start" && authStyles.headStart)).children(
-		options.icon !== undefined && h.span.attrs(sx(authStyles.badge)).children(Icon(h, options.icon, 22)),
+		options.icon !== undefined && h.span.attrs(sx(authStyles.badge)).children(PathIcon(h, options.icon, 22)),
 		h.h1.attrs({ id: options.id, ...sx(authStyles.title) }).children(options.title),
 		options.lede !== undefined && h.p.attrs(sx(authStyles.lede)).children(options.lede),
 	)
@@ -299,7 +299,7 @@ export const FormAlert = <M>(
 			),
 		})
 		.children(
-			h.span.attrs(sx(authStyles.alertIcon)).children(Icon(h, options.tone === "danger" ? "alert" : options.tone === "success" ? "check" : "info", 16)),
+			h.span.attrs(sx(authStyles.alertIcon)).children(PathIcon(h, options.tone === "danger" ? alertIcon : options.tone === "success" ? checkIcon : infoIcon, 16)),
 			h.span.children(options.text),
 		)
 

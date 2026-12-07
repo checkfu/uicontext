@@ -12,7 +12,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { isPending } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, globeIcon, laptopIcon, lockIcon, passkeyIcon, phoneIcon, plusIcon, shieldIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // Account security: the password, two-step verification, passkeys, and every device signed in.
@@ -91,6 +91,8 @@ export const SecuritySettingsEvents = UiSchema.TaggedEnum({
 /** Sessions shown before "Show all". */
 export const SESSIONS_SHOWN = 5
 
+const deviceIcons = { laptop: laptopIcon, phone: phoneIcon, globe: globeIcon } as const
+
 const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
 	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
@@ -164,7 +166,7 @@ export const SecuritySettings = Html.component({
 						title: "Sign-in",
 						children: [
 							h.div.attrs(sx(styles.row)).children(
-								h.span.attrs(sx(styles.icon)).children(Icon(h, "lock", 18)),
+								h.span.attrs(sx(styles.icon)).children(PathIcon(h, lockIcon, 18)),
 								h.div.attrs(sx(styles.text)).children(
 									h.span.attrs(sx(styles.main)).children("Password"),
 									h.span.attrs(sx(styles.sub)).children(props.passwordChanged ?? "Not set. You sign in with a passkey or a link."),
@@ -174,7 +176,7 @@ export const SecuritySettings = Html.component({
 								),
 							),
 							h.div.attrs(sx(styles.row, styles.rowBorder)).children(
-								h.span.attrs(sx(styles.icon)).children(Icon(h, "shield", 18)),
+								h.span.attrs(sx(styles.icon)).children(PathIcon(h, shieldIcon, 18)),
 								h.div.attrs(sx(styles.text)).children(
 									h.span.attrs(sx(styles.main)).children(
 										"Two-step verification",
@@ -207,7 +209,7 @@ export const SecuritySettings = Html.component({
 						aside: [Button(h, { size: "sm" })
 							.attr("aria-disabled", isPending(props.outcome, "add-passkey") ? "true" : undefined)
 							.on("click", SecuritySettingsMessage.ClickedAddPasskey())
-							.children(Icon(h, "plus", 14), isPending(props.outcome, "add-passkey") ? "Waiting for your device…" : "Add passkey")],
+							.children(PathIcon(h, plusIcon, 14), isPending(props.outcome, "add-passkey") ? "Waiting for your device…" : "Add passkey")],
 						children:
 							[props.passkeys.length === 0
 								? h.p.attrs(sx(styles.empty)).children("No passkeys yet. Add one on each device you use.")
@@ -216,7 +218,7 @@ export const SecuritySettings = Html.component({
 											const key = `passkey:${passkey.id}`
 											const removing = isPending(props.outcome, `remove-passkey:${passkey.id}`)
 											return h.li.key(passkey.id).attrs(sx(styles.row, i > 0 && styles.rowBorder)).children(
-												h.span.attrs(sx(styles.icon)).children(Icon(h, "passkey", 18)),
+												h.span.attrs(sx(styles.icon)).children(PathIcon(h, passkeyIcon, 18)),
 												h.div.attrs(sx(styles.text)).children(h.span.attrs(sx(styles.main)).children(passkey.name), h.span.attrs(sx(styles.sub)).children(passkey.detail)),
 												model.confirming === key
 													? confirmRow(key, "Remove this passkey?", "Remove")
@@ -245,7 +247,7 @@ export const SecuritySettings = Html.component({
 									const key = `session:${session.id}`
 									const leaving = isPending(props.outcome, `sign-out:${session.id}`)
 									return h.li.key(session.id).attrs(sx(styles.row, i > 0 && styles.rowBorder)).children(
-										h.span.attrs(sx(styles.icon)).children(Icon(h, session.device, 18)),
+										h.span.attrs(sx(styles.icon)).children(PathIcon(h, deviceIcons[session.device], 18)),
 										h.div.attrs(sx(styles.text)).children(
 											h.span.attrs(sx(styles.main)).children(session.name, session.current === true && Badge(h, { tone: "success" }).children("This device")),
 											h.span.attrs(sx(styles.sub)).children(`${session.where} · ${session.lastActive}`),

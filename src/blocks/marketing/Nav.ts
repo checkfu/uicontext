@@ -8,7 +8,7 @@ import { motionStyles } from "../../Motion.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
-import { Icon, isIconName } from "../saas/Icons.ts"
+import { Icon, isIconName, PathIcon, arrowRightIcon, chevronDownIcon, menuIcon } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
 import { only } from "../../Emit.ts"
@@ -278,7 +278,7 @@ export const SiteNav = Html.component({
 										item._tag === "Group"
 											? menu.trigger({ element: h.button.attrs(sx(styles.barLink)), value: item.value }).children(
 													item.label,
-													h.span.attrs(sx(styles.chevron)).children(Icon(h, "chevronDown", 14)),
+													h.span.attrs(sx(styles.chevron)).children(PathIcon(h, chevronDownIcon, 14)),
 												)
 											: menu.link({ element: h.a.attrs({ href: item.href, ...sx(styles.barLink) }), active: item.href === props.current }).children(item.label),
 									),
@@ -306,7 +306,7 @@ export const SiteNav = Html.component({
 													h.p.attrs(sx(styles.featureText)).children(openGroup.feature.description),
 													menu.link({ element: h.a.attrs({ href: openGroup.feature.action.href, ...sx(sectionStyles.textLink, sectionStyles.focus, styles.featureLink) }), closeOnClick: true }).children(
 														openGroup.feature.action.label,
-														h.span.attrs(sx(sectionStyles.arrowFlip)).children(Icon(h, "arrowRight", 14)),
+														h.span.attrs(sx(sectionStyles.arrowFlip)).children(PathIcon(h, arrowRightIcon, 14)),
 													),
 												),
 											),
@@ -334,7 +334,7 @@ export const SiteNav = Html.component({
 							type: "button",
 							"aria-label": "Menu",
 							...sx(...buttonStyle({ emphasis: "ghost", iconOnly: true }), styles.menuButton, compact ? styles.compactShow : styles.narrow),
-						}).children(Icon(h, "menu", 20)),
+						}).children(PathIcon(h, menuIcon, 20)),
 					children: [h.div.attrs(sx(styles.sheetGroups)).children(
 						links.length > 0 && h.nav.attrs({ "aria-label": "Main", ...sx(styles.sheetGroup) }).children(
 							h.ul.attrs(sx(styles.sheetLinks)).children(links.map((link) => h.li.key(link.href).children(SheetLink(h, link, props.current)))),

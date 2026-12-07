@@ -11,7 +11,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, minusIcon, plusIcon, tagIcon } from "./Icons.ts"
 import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 
 // Checkout for a seat-based plan: the order on one side (plan, period, a seats stepper, a promo
@@ -429,7 +429,7 @@ export const Checkout = Html.component({
 								.attr("aria-label", "Remove a seat")
 								.disabled(model.seats <= props.minSeats)
 								.on("click", CheckoutMessage.ClickedSeatsDown())
-								.children(Icon(h, "minus", 14)),
+								.children(PathIcon(h, minusIcon, 14)),
 							Input(h, { style: styles.seats })
 								.attrs({ id: "checkout-seats", inputmode: "numeric", "aria-describedby": "checkout-seats-hint" })
 								.value(model.seatsText)
@@ -439,7 +439,7 @@ export const Checkout = Html.component({
 								.attr("aria-label", "Add a seat")
 								.disabled(model.seats >= props.maxSeats)
 								.on("click", CheckoutMessage.ClickedSeatsUp())
-								.children(Icon(h, "plus", 14)),
+								.children(PathIcon(h, plusIcon, 14)),
 						),
 					),
 					h.span.attrs({ id: "checkout-seats-hint", ...sx(styles.stepHint) }).children(
@@ -459,9 +459,9 @@ export const Checkout = Html.component({
 										),
 									),
 								)
-							: Button(h, { emphasis: "ghost", size: "sm", style: styles.linkish }).on("click", CheckoutMessage.ClickedAddPromo()).children(Icon(h, "tag", 14), "Add a promo code")
+							: Button(h, { emphasis: "ghost", size: "sm", style: styles.linkish }).on("click", CheckoutMessage.ClickedAddPromo()).children(PathIcon(h, tagIcon, 14), "Add a promo code")
 						: h.div.attrs(sx(styles.promoApplied)).children(
-								h.span.attrs(sx(styles.promoTag)).children(Icon(h, "tag", 14), `${props.promo.code} · ${props.promo.label}`),
+								h.span.attrs(sx(styles.promoTag)).children(PathIcon(h, tagIcon, 14), `${props.promo.code} · ${props.promo.label}`),
 								Button(h, { emphasis: "ghost", size: "sm" }).attr("aria-label", `Remove promo code ${props.promo.code}`).on("click", CheckoutMessage.ClickedRemovePromo()).children("Remove"),
 							),
 					h.dl.attrs(sx(styles.lines)).children(

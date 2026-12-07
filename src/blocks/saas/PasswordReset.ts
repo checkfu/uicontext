@@ -9,7 +9,7 @@ import { sx, liveRegion } from "../../Sx.ts"
 import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { clock, emailProblem, errorOf, isPending, outcomeOf, refusal, WaitOneSecond } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, alertIcon, arrowLeftIcon, checkIcon, keyIcon, lockIcon, mailIcon } from "./Icons.ts"
 import { MIN_PASSWORD, PasswordInput, StrengthMeter } from "./Password.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -32,7 +32,7 @@ const styles = stylex.create({
 
 /** "Back to sign in", under the card. */
 const BackToSignIn = <M>(h: Html.H<M>, href: string) =>
-	h.p.attrs(sx(authStyles.foot)).children(TextLink(h, href, true, true, styles.back).children(Icon(h, "arrowLeft", 14), "Back to sign in"))
+	h.p.attrs(sx(authStyles.foot)).children(TextLink(h, href, true, true, styles.back).children(PathIcon(h, arrowLeftIcon, 14), "Back to sign in"))
 
 // ---------------------------------------------------------------------------
 // ForgotPassword
@@ -117,7 +117,7 @@ export const ForgotPassword = Html.component({
 				footer: BackToSignIn(h, props.links.signIn),
 				children: [
 					AuthHeader(h, {
-						icon: "mail",
+						icon: mailIcon,
 						title: "Check your email",
 						lede: ["If ", h.strong.attrs(sx(authStyles.strong)).children(model.email.trim()), " has an account, a link to reset its password is on its way. It works for one hour."],
 					}),
@@ -143,7 +143,7 @@ export const ForgotPassword = Html.component({
 			brand: props.brand,
 			footer: BackToSignIn(h, props.links.signIn),
 			children: [
-				AuthHeader(h, { icon: "key", title: "Reset your password", lede: "Enter the email you sign in with. We’ll send you a link to choose a new password." }),
+				AuthHeader(h, { icon: keyIcon, title: "Reset your password", lede: "Enter the email you sign in with. We’ll send you a link to choose a new password." }),
 				h.form
 					.attrs({ novalidate: "", "aria-label": "Reset your password", ...sx(authStyles.form) })
 					.on("submit", ForgotPasswordMessage.SubmittedForm())
@@ -231,7 +231,7 @@ export const ResetPassword = Html.component({
 				brand: props.brand,
 				footer: BackToSignIn(h, props.links.signIn),
 				children: [
-					AuthHeader(h, { icon: "alert", title: "This link has expired", lede: "Reset links work once, for one hour. Ask for a new one and use it from the newest email." }),
+					AuthHeader(h, { icon: alertIcon, title: "This link has expired", lede: "Reset links work once, for one hour. Ask for a new one and use it from the newest email." }),
 					h.a.attrs({ href: props.links.forgotPassword, ...sx(...buttonStyle({ tone: "primary", size: "lg", style: authStyles.full })) }).children("Send a new link"),
 				],
 			})
@@ -240,7 +240,7 @@ export const ResetPassword = Html.component({
 			return AuthFrame(h, {
 				brand: props.brand,
 				children: [
-					AuthHeader(h, { icon: "check", title: "Password changed", lede: "Use your new password the next time you sign in. Other devices were signed out." }),
+					AuthHeader(h, { icon: checkIcon, title: "Password changed", lede: "Use your new password the next time you sign in. Other devices were signed out." }),
 					h.a.attrs({ href: props.links.signIn, ...sx(...buttonStyle({ tone: "primary", size: "lg", style: authStyles.full })) }).children("Continue to sign in"),
 				],
 			})
@@ -251,7 +251,7 @@ export const ResetPassword = Html.component({
 			brand: props.brand,
 			footer: BackToSignIn(h, props.links.signIn),
 			children: [
-				AuthHeader(h, { icon: "lock", title: "Choose a new password", lede: ["For ", h.strong.attrs(sx(authStyles.strong)).children(props.email), ". Other devices will be signed out."] }),
+				AuthHeader(h, { icon: lockIcon, title: "Choose a new password", lede: ["For ", h.strong.attrs(sx(authStyles.strong)).children(props.email), ". Other devices will be signed out."] }),
 				h.form
 					.attrs({ novalidate: "", "aria-label": "Choose a new password", ...sx(authStyles.form) })
 					.on("submit", ResetPasswordMessage.SubmittedForm())

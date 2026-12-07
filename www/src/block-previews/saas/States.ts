@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { EmptyState, type EmptyStateProps } from "../../../../src/blocks/saas/EmptyState.ts"
-import { Icon } from "../../../../src/blocks/saas/Icons.ts"
+import { PathIcon, userIcon } from "../../../../src/blocks/saas/Icons.ts"
 import { type Notice, NotificationCenter } from "../../../../src/blocks/saas/NotificationCenter.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
@@ -63,7 +63,7 @@ export const NotificationCenterPreview = Html.component({
 					props: { notices: base.map((n) => ({ ...n, read: model.read[n.id] ?? n.read })), now, timeZone: "UTC", settingsHref: "#settings", initialOpen: true },
 					onEmit: { RequestedRead: ({ ids, read }) => NoticeMessage.RequestedRead({ ids, read }) },
 				}),
-				h.span.attrs({ "aria-hidden": "true", ...sx(app.avatar) }).children(Icon(h, "user", 16)),
+				h.span.attrs({ "aria-hidden": "true", ...sx(app.avatar) }).children(PathIcon(h, userIcon, 16)),
 			),
 			h.div.attrs({ "aria-hidden": "true", ...sx(app.page) }).children(h.div.attrs(sx(app.line)), h.div.attrs(sx(app.line, app.short)), h.div.attrs(sx(app.line))),
 		)

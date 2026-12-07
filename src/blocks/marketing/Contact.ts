@@ -8,7 +8,7 @@ import { FormField, Input, Select, Textarea } from "../../FormControls.ts"
 import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
-import { Icon, isIconName } from "../saas/Icons.ts"
+import { Icon, isIconName, PathIcon, alertIcon, checkIcon } from "../saas/Icons.ts"
 import { Section, SectionHeader } from "./Section.ts"
 import { localeOf, localeSource } from "../../Locale.ts"
 
@@ -172,13 +172,13 @@ export const ContactForm = Html.component({
 		const field = (name: "name" | "email" | "company" | "message") => ({ value: model[name], input: ({ value }: { readonly value: string }) => ContactFormMessage.UpdatedField({ field: name, value }) })
 		const form = outcome?._tag === "Accepted"
 			? h.div.attrs(sx(styles.card, styles.done)).children(
-					h.span.attrs(sx(styles.doneIcon)).children(Icon(h, "check", 20)),
+					h.span.attrs(sx(styles.doneIcon)).children(PathIcon(h, checkIcon, 20)),
 					h.h3.attrs(sx(styles.doneTitle)).children(`Thanks, ${model.name.trim().split(/\s+/u)[0]}.`),
 					h.p.attrs(sx(styles.doneText)).children(`We’ll reply to ${model.email.trim()} ${props.reply}.`),
 					Button(h, { emphasis: "outline" }).on("click", ContactFormMessage.ClickedSendAnother()).children("Send another message"),
 				)
 			: h.form.attrs({ novalidate: "", "aria-labelledby": "contact-title", ...sx(styles.card) }).on("submit", ContactFormMessage.SubmittedForm()).children(
-					outcome?._tag === "Refused" && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(Icon(h, "alert", 16), outcome.reason),
+					outcome?._tag === "Refused" && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(PathIcon(h, alertIcon, 16), outcome.reason),
 					h.div.attrs(sx(styles.pair)).children(
 						FormField(h, { id: "contact-name", label: "Name", required: true, ...errorOf(problems.name) }, (attrs) =>
 							Input(h, { invalid: problems.name !== undefined, style: styles.big }).ref(Name).attrs({ ...attrs, name: "name", autocomplete: "name" }).value(field("name").value).on("input", field("name").input)),

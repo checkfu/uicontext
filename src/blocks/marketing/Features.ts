@@ -4,7 +4,7 @@ import { Tabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon, isIconName } from "../saas/Icons.ts"
+import { Icon, isIconName, PathIcon, checkIcon } from "../saas/Icons.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // What the product does, four ways:
@@ -238,7 +238,7 @@ export const FeatureRows = <M>(h: Html.H<M>, options: Partial<Header> & { readon
 							(options.title === undefined ? h.h2 : h.h3).attrs({ id: `${id}-${i}`, ...sx(styles.rowTitle) }).children(row.title),
 							h.p.attrs(sx(sectionStyles.body, styles.rowBody)).children(row.body),
 							row.points !== undefined && row.points.length > 0 && h.ul.attrs(sx(styles.points)).children(
-								row.points.map((point) => h.li.key(point).attrs(sx(styles.point)).children(h.span.attrs(sx(styles.check)).children(Icon(h, "check", 16)), point)),
+								row.points.map((point) => h.li.key(point).attrs(sx(styles.point)).children(h.span.attrs(sx(styles.check)).children(PathIcon(h, checkIcon, 16)), point)),
 							),
 							row.action !== undefined && ArrowLink(h, row.action),
 						),

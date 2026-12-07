@@ -9,7 +9,7 @@ import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, checkIcon } from "./Icons.ts"
 import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 
 // A pricing page: a monthly or yearly switch that says what a year saves, the plans side by side
@@ -286,7 +286,7 @@ export const Pricing = Html.component({
 								plan.features.map((feature, i) =>
 									i === 0 && feature.endsWith(", plus")
 										? h.li.key(feature).attrs(sx(styles.feature, styles.featureLead)).children(feature)
-										: h.li.key(feature).attrs(sx(styles.feature)).children(h.span.attrs(sx(styles.check)).children(Icon(h, "check", 16)), feature),
+										: h.li.key(feature).attrs(sx(styles.feature)).children(h.span.attrs(sx(styles.check)).children(PathIcon(h, checkIcon, 16)), feature),
 								),
 							),
 						)
@@ -312,7 +312,7 @@ export const Pricing = Html.component({
 												const value = row.values[plan.id]
 												return h.td.key(plan.id).attrs(sx(styles.td)).children(
 													value === true
-														? h.span.attrs({ role: "img", "aria-label": "Included", ...sx(styles.yes) }).children(Icon(h, "check", 16))
+														? h.span.attrs({ role: "img", "aria-label": "Included", ...sx(styles.yes) }).children(PathIcon(h, checkIcon, 16))
 														: value === false || value === undefined
 															? h.span.attrs({ role: "img", "aria-label": "Not included" }).children("—")
 															: value,

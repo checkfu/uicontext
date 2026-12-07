@@ -15,7 +15,7 @@ import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, cardIcon, downloadIcon, mailIcon, receiptIcon } from "./Icons.ts"
 import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 import { BillingPlan, BillingUsage, Invoice } from "../../domain/Saas.ts"
 
@@ -252,7 +252,7 @@ export const Billing = Html.component({
 						title: "Payment method",
 						children: [
 							h.div.attrs(sx(styles.cardRow)).children(
-								h.span.attrs(sx(styles.cardIcon)).children(Icon(h, "card", 18)),
+								h.span.attrs(sx(styles.cardIcon)).children(PathIcon(h, cardIcon, 18)),
 								h.div.attrs(sx(styles.cardText)).children(
 									props.card === null
 										? [h.span.attrs(sx(styles.cardMain)).children("No card on file"), h.span.attrs(sx(styles.cardSub)).children("Add one before your trial ends to keep your plan.")]
@@ -262,7 +262,7 @@ export const Billing = Html.component({
 							),
 							h.div.attrs(sx(styles.divider)),
 							h.div.attrs(sx(styles.cardRow)).children(
-								h.span.attrs(sx(styles.cardIcon)).children(Icon(h, "mail", 18)),
+								h.span.attrs(sx(styles.cardIcon)).children(PathIcon(h, mailIcon, 18)),
 								h.div.attrs(sx(styles.cardText)).children(
 									h.span.attrs(sx(styles.cardMain)).children(props.billingEmail),
 									h.span.attrs(sx(styles.cardSub)).children("Invoices and receipts go here."),
@@ -278,7 +278,7 @@ export const Billing = Html.component({
 						children:
 							[props.invoices.length === 0
 								? h.div.attrs(sx(styles.empty)).children(
-										h.span.attrs(sx(styles.emptyIcon)).children(Icon(h, "receipt", 24)),
+										h.span.attrs(sx(styles.emptyIcon)).children(PathIcon(h, receiptIcon, 24)),
 										h.p.attrs(sx(styles.emptyTitle)).children("No invoices yet"),
 										h.p.attrs(sx(styles.emptyHint)).children(props.firstInvoice === undefined ? "Invoices show here after each payment." : `Your first invoice arrives on ${props.firstInvoice}.`),
 									)
@@ -303,7 +303,7 @@ export const Billing = Html.component({
 													h.td.attrs(td(styles.num)).children(money(invoice.amount)),
 													h.td.attrs(td()).children(Badge(h, { tone, dot: true }).children(label)),
 													h.td.attrs(td(styles.num)).children(
-														h.a.attrs({ href: invoice.href, download: "", "aria-label": `PDF of invoice ${invoice.number}`, ...sx(styles.download) }).children(Icon(h, "download", 14), h.span.attrs(sx(styles.pdfWord)).children("PDF")),
+														h.a.attrs({ href: invoice.href, download: "", "aria-label": `PDF of invoice ${invoice.number}`, ...sx(styles.download) }).children(PathIcon(h, downloadIcon, 14), h.span.attrs(sx(styles.pdfWord)).children("PDF")),
 													),
 												)
 											}),

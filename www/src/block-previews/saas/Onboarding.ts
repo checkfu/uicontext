@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { AuthFrame, AuthHeader } from "../../../../src/blocks/saas/AuthFrame.ts"
-import { Icon } from "../../../../src/blocks/saas/Icons.ts"
+import { PathIcon, checkIcon, compassIcon, plusIcon, usersIcon } from "../../../../src/blocks/saas/Icons.ts"
 import { TourHint, tourTarget, type TourStep } from "../../../../src/blocks/saas/TourHint.ts"
 import { ChecklistStep, WelcomeChecklist } from "../../../../src/blocks/saas/WelcomeChecklist.ts"
 import { WorkspaceSetup } from "../../../../src/blocks/saas/WorkspaceSetup.ts"
@@ -45,7 +45,7 @@ export const WorkspaceSetupPreview = Html.component({
 					brand,
 					children: [
 						AuthHeader(h, {
-							icon: "check",
+							icon: checkIcon,
 							title: `${model.name} is ready`,
 							lede: model.invited === 0 ? `Find it at tidewater.app/${model.slug}.` : `Find it at tidewater.app/${model.slug}. We emailed ${formatCount(model.invited, "invitation")}.`,
 						}),
@@ -192,13 +192,13 @@ export const TourHintPreview = Html.component({
 			h.main.attrs(sx(app.main)).children(
 				h.div.attrs(sx(app.bar)).children(
 					Input(h, { style: [app.search, showing("tour-search")] }).attrs({ id: "tour-search", type: "search", placeholder: "Search", "aria-label": "Search" }),
-					Button(h, { tone: "primary", size: "sm", style: showing("tour-new") }).attr("id", "tour-new").children(Icon(h, "plus", 14), "New project"),
-					Button(h, { emphasis: "outline", size: "sm", style: showing("tour-share") }).attr("id", "tour-share").children(Icon(h, "users", 14), "Share"),
+					Button(h, { tone: "primary", size: "sm", style: showing("tour-new") }).attr("id", "tour-new").children(PathIcon(h, plusIcon, 14), "New project"),
+					Button(h, { emphasis: "outline", size: "sm", style: showing("tour-share") }).attr("id", "tour-share").children(PathIcon(h, usersIcon, 14), "Share"),
 				),
 				h.h1.attrs(sx(app.h1)).children("Home"),
 				h.div.attrs(sx(app.empty)).children(
 					h.p.attrs(sx(app.muted)).children(model.step === null ? (model.finished ? "That’s the tour. Start your first project when you’re ready." : "Tour skipped.") : "Your projects show up here."),
-					model.step === null && Button(h, { emphasis: "outline", size: "sm" }).on("click", TourMessage.ClickedStart()).children(Icon(h, "compass", 14), "Take the tour"),
+					model.step === null && Button(h, { emphasis: "outline", size: "sm" }).on("click", TourMessage.ClickedStart()).children(PathIcon(h, compassIcon, 14), "Take the tour"),
 				),
 			),
 			TourHint(h, {

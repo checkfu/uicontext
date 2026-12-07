@@ -12,7 +12,7 @@ import { color, corner, font, space, stroke, weight, family } from "../../tokens
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
 import { errorOf, FocusById, isPending, outcomeOf } from "./form.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, checkIcon, downloadIcon, keyIcon, shieldIcon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
 // Two-step verification with an authenticator app, both ends:
@@ -109,7 +109,7 @@ const Steps = <M>(h: Html.H<M>, current: 1 | 2) =>
 		([[1, "Connect app"], [2, "Save codes"]] as const).flatMap(([n, label], i) => [
 			i > 0 && h.li.key(`rule-${n}`).attrs({ "aria-hidden": "true", ...sx(styles.stepRule) }),
 			h.li.key(String(n)).attrs({ "aria-current": n === current ? "step" : undefined, ...sx(styles.step, n === current && styles.stepCurrent) }).children(
-				h.span.attrs(sx(styles.stepNumber, n === current && styles.stepNumberCurrent, n < current && styles.stepNumberDone)).children(n < current ? Icon(h, "check", 12) : String(n)),
+				h.span.attrs(sx(styles.stepNumber, n === current && styles.stepNumberCurrent, n < current && styles.stepNumberDone)).children(n < current ? PathIcon(h, checkIcon, 12) : String(n)),
 				label,
 			),
 		]),
@@ -208,7 +208,7 @@ export const TwoFactorSetup = Html.component({
 					h.ul.attrs({ "aria-label": "Recovery codes", ...sx(styles.codes) }).children(codes.map((code) => h.li.key(code).children(code))),
 					h.div.attrs(sx(styles.codeActions)).children(
 						CopyButton(h, { props: { value: codes.join("\n"), label: "Copy codes", accessibleName: "Copy recovery codes" } }),
-						Button(h, { size: "sm", emphasis: "outline" }).on("click", TwoFactorSetupMessage.ClickedDownload()).children(Icon(h, "download", 14), "Download .txt"),
+						Button(h, { size: "sm", emphasis: "outline" }).on("click", TwoFactorSetupMessage.ClickedDownload()).children(PathIcon(h, downloadIcon, 14), "Download .txt"),
 					),
 					finish?._tag === "Refused" && FormAlert(h, { tone: "danger", text: finish.reason }),
 					h.div.attrs(sx(styles.saved)).children(
@@ -359,8 +359,8 @@ export const TwoFactorChallenge = Html.component({
 			),
 			children: [
 				app
-					? AuthHeader(h, { icon: "shield", title: "Two-step verification", lede: "Enter the 6-digit code from your authenticator app." })
-					: AuthHeader(h, { icon: "key", title: "Use a recovery code", lede: "Enter one of the codes you saved when you turned on two-step verification. Each works once." }),
+					? AuthHeader(h, { icon: shieldIcon, title: "Two-step verification", lede: "Enter the 6-digit code from your authenticator app." })
+					: AuthHeader(h, { icon: keyIcon, title: "Use a recovery code", lede: "Enter one of the codes you saved when you turned on two-step verification. Each works once." }),
 				h.form
 					.attrs({ novalidate: "", "aria-label": "Two-step verification", ...sx(authStyles.form) })
 					.on("submit", TwoFactorChallengeMessage.SubmittedForm())

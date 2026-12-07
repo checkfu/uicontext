@@ -10,7 +10,7 @@ import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
 import { tint } from "../../tints.stylex.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon } from "./Icons.ts"
+import { PathIcon, atIcon, bellIcon, checkIcon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
 import { Notice } from "../../domain/Saas.ts"
 
@@ -220,7 +220,7 @@ export const NotificationCenter = Html.component({
 		return h.div.attrs(sx(styles.bell)).children(
 			PopoverTrigger(h, { target: "notification-center", style: buttonStyle({ emphasis: "ghost", iconOnly: true }) })
 				.attrs({ "aria-label": label, "aria-expanded": open ? "true" : "false" })
-				.children(Icon(h, "bell", 18), unread > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(unread > 99 ? "99+" : String(unread))),
+				.children(PathIcon(h, bellIcon, 18), unread > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(unread > 99 ? "99+" : String(unread))),
 			Popover(h, {
 				id: "notification-center",
 				open,
@@ -232,7 +232,7 @@ export const NotificationCenter = Html.component({
 					h.div.attrs(sx(styles.head)).children(
 						h.div.attrs(sx(styles.headTop)).children(
 							h.h2.attrs(sx(styles.title)).children("Notifications"),
-							Button(h, { size: "sm", emphasis: "ghost" }).disabled(unread === 0).on("click", NotificationCenterMessage.ClickedMarkAll()).children(Icon(h, "check", 14), "Mark all read"),
+							Button(h, { size: "sm", emphasis: "ghost" }).disabled(unread === 0).on("click", NotificationCenterMessage.ClickedMarkAll()).children(PathIcon(h, checkIcon, 14), "Mark all read"),
 						),
 						SegmentedControl(h, {
 							label: "Show",
@@ -245,7 +245,7 @@ export const NotificationCenter = Html.component({
 					),
 					h.div.attrs({ tabindex: "-1", ...sx(styles.body) }).children(
 						h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(
-									shown.length === 0 ? [h.span.attrs(sx(styles.emptyIcon)).children(Icon(h, tab === "unread" ? "check" : tab === "mentions" ? "at" : "bell", 20)),
+									shown.length === 0 ? [h.span.attrs(sx(styles.emptyIcon)).children(PathIcon(h, tab === "unread" ? checkIcon : tab === "mentions" ? atIcon : bellIcon, 20)),
 									h.p.attrs(sx(styles.emptyTitle)).children(emptyTitle),
 									h.p.attrs(sx(styles.emptyHint)).children(emptyHint)] : null,
 								),

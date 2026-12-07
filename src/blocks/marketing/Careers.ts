@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
-import { Icon } from "../saas/Icons.ts"
+import { PathIcon, arrowRightIcon } from "../saas/Icons.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // A careers page: how the team works, what it offers in plain numbers, and the open roles by team,
@@ -144,7 +144,7 @@ export const Careers = <M>(h: Html.H<M>, options: CareersOptions) => {
 												h.a.attrs({ href: role.href, ...sx(styles.role, sectionStyles.focus) }).children(
 													h.span.attrs(sx(styles.roleTitle)).children(role.title),
 													h.span.attrs(sx(styles.roleWhere)).children(role.location),
-													h.span.attrs({ "aria-hidden": "true", ...sx(styles.roleArrow) }).children(Icon(h, "arrowRight", 16)),
+													h.span.attrs({ "aria-hidden": "true", ...sx(styles.roleArrow) }).children(PathIcon(h, arrowRightIcon, 16)),
 												),
 											),
 										),
