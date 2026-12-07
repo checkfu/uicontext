@@ -5,7 +5,7 @@ import * as StackTransition from "@effect/ui-native/kit/StackTransition"
 import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
 import { Router, Subscription, UiSchema } from "effect/ui"
-import { Effect, Schema, Stream } from "effect"
+import { Context, Effect, Layer, Ref, Schema, Stream } from "effect"
 import { themeOf } from "./Theme.ts"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
@@ -31,31 +31,43 @@ export const LayoutProviderProps = Schema.Struct({
 })
 export type LayoutProviderProps = typeof LayoutProviderProps.Type
 
-const LayoutMessage = UiSchema.TaggedEnum({ Resized: { width: Schema.Number, height: Schema.Number } })
+const LayoutMessage = UiSchema.TaggedEnum({
+	Resized: { width: Schema.Number, height: Schema.Number },
+	ChangedHinge: { hinge: Schema.NullOr(Hinge) },
+})
 
-const LayoutModel = Schema.Struct({ width: Schema.Number, height: Schema.Number })
+const LayoutModel = Schema.Struct({ width: Schema.Number, height: Schema.Number, hinge: Schema.NullOr(Hinge) })
 
 // a provider inside another, such as a template's inside the app's, keeps the hinge the outer one
 // was told: only the app's root hears from the device's fold
 const valueOf = (props: LayoutProviderProps, model: typeof LayoutModel.Type, outer: LayoutValue | undefined): LayoutValue =>
-	layoutFor(model.width, model.height, props.hinge ?? outer?.hinge ?? null)
+	layoutFor(model.width, model.height, props.hinge === undefined ? (outer?.hinge ?? null) : model.hinge)
 
-// The hinge the innermost provider reports, for `splitPush`, which runs outside any view. A provider
-// sets it while it's mounted and puts back the one before it when it goes.
-const reported: { hinge: Hinge | null } = { hinge: null }
+/**
+ * The hinge the app's root provider was told, for `splitPush`, which runs outside any view.
+ * `splitPush` provides it, keeping one already provided above the app; a provider in an app with
+ * neither reports to nothing.
+ */
+export class LayoutReport extends Context.Service<LayoutReport, Ref.Ref<Hinge | null>>()("uicontext/LayoutReport") {
+	static readonly layer = Layer.effect(
+		LayoutReport,
+		Effect.flatMap(Effect.serviceOption(LayoutReport), (above) => (above._tag === "Some" ? Effect.succeed(above.value) : Ref.make<Hinge | null>(null))),
+	)
+}
 
-const reporting = (hinge: Hinge | null) =>
+// tells the model the hinge, and the report while the provider is mounted, putting back the one
+// before it when it goes
+const following = (hinge: Hinge | null) =>
 	Stream.scoped(
 		Stream.fromEffect(
-			Effect.acquireRelease(
-				Effect.sync(() => {
-					const before = reported.hinge
-					reported.hinge = hinge
-					return before
-				}),
-				(before) => Effect.sync(() => { reported.hinge = before }),
+			Effect.serviceOption(LayoutReport).pipe(
+				Effect.flatMap((report) =>
+					report._tag === "None"
+						? Effect.void
+						: Effect.acquireRelease(Ref.getAndSet(report.value, hinge), (before) => Ref.set(report.value, before)),
+				),
 			),
-		).pipe(Stream.flatMap(() => Stream.never)),
+		).pipe(Stream.flatMap(() => Stream.concat(Stream.make(LayoutMessage.ChangedHinge({ hinge })), Stream.never))),
 	)
 
 const LayoutOwner = Native.component({
@@ -66,17 +78,18 @@ const LayoutOwner = Native.component({
 	reads: { outer: layoutSource },
 	shares: { key: LayoutKey, value: ({ props, model, reads }) => valueOf(props, model, reads.outer), schema: LayoutValue },
 }).make({
-	init: () => ({ width: compactLayout.width, height: compactLayout.height }),
+	init: ($) => ({ width: compactLayout.width, height: compactLayout.height, hinge: $.props.hinge ?? null }),
 	update: {
 		// off a device the window is 0 by 0: keep the phone's size
-		Resized: ($, { width, height }) => (width === 0 ? $.model : $.set({ width, height })),
+		Resized: ($, { width, height }) => (width === 0 ? $.model : $.evolve({ width, height })),
+		ChangedHinge: ($, { hinge }) => $.evolve({ hinge }),
 	},
 	subscriptions: ($) => [
 		Dimensions.onChange(({ window }) => LayoutMessage.Resized({ width: window.width, height: window.height })),
 		// keyed by where the hinge sits, so a move swaps the report
 		$.props.hinge !== undefined &&
 			Subscription.make("hinge", $.props.hinge === null ? null : [$.props.hinge.start, $.props.hinge.width], (at) =>
-				reporting(Array.isArray(at) ? { start: at[0] as number, width: at[1] as number } : null)),
+				following(Array.isArray(at) ? { start: at[0] as number, width: at[1] as number } : null)),
 	],
 	parts: (p, model) => valueOf(p.props, model, p.reads.outer),
 })
@@ -172,11 +185,14 @@ export const stackPanes = <M, A, R, E = never>(h: Native.H<M>, options: {
  */
 export const splitPush = (isRecord: (route: never) => boolean) =>
 	Router.Push.toLayer(
-		Effect.map(Router.Router, (router) => ({ route }: { readonly route: { readonly _tag: string } }) =>
-			Effect.flatMap(Dimensions.get, ({ window }) =>
-				splits(layoutFor(window.width, window.height, reported.hinge)) && isRecord(route as never) && isRecord(router.location().route as never)
-					? router.replace(route)
-					: router.push(route),
-			),
-		),
-	)
+		Effect.gen(function* () {
+			const router = yield* Router.Router
+			const report = yield* LayoutReport
+			return ({ route }: { readonly route: { readonly _tag: string } }) =>
+				Effect.flatMap(Effect.zip(Dimensions.get, Ref.get(report)), ([{ window }, hinge]) =>
+					splits(layoutFor(window.width, window.height, hinge)) && isRecord(route as never) && isRecord(router.location().route as never)
+						? router.replace(route)
+						: router.push(route),
+				)
+		}),
+	).pipe(Layer.provideMerge(LayoutReport.layer))

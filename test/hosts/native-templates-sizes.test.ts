@@ -19,7 +19,7 @@ import { TeamAssistantNative } from "../../src/templates/team-assistant/native/A
 import { TeamAssistantRoute } from "../../src/templates/team-assistant/routes.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
-import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
+import { type Hinge, LayoutProvider, LayoutReport } from "../../src/native/Layout.ts"
 import { themeFor } from "../../src/native/Theme.ts"
 import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
 import { chartWidth } from "../../src/templates/analytics/native/parts.ts"
@@ -89,7 +89,7 @@ const at = (size: keyof typeof sizes, App: unknown, routes: Route.AnyUnion, jour
 		(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
 		Effect.scoped,
 		Effect.provide(
-			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, 0)).pipe(
+			Layer.mergeAll(NativeRouter.layer({ routes }), Layer.succeed(SampleLatency, 0), LayoutReport.layer).pipe(
 				Layer.provideMerge(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
 			),
 		),
