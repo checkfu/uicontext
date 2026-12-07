@@ -1,0 +1,169 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import { formatNumber } from "../domain/Format.ts"
+import { themed, themeOf } from "./Theme.ts"
+
+// Tabs on a phone: a row of tabs over their panels, the current one a lifted chip on a quiet well, or
+// marked by a bar under it along a rule. The row scrolls sideways when the tabs outgrow the screen.
+// A press picks; the caller keeps `value`. Only the current panel is drawn, unless a tab keeps its
+// panel mounted.
+//
+//   Tabs(h, { label: "Views", value: model.tab, onChange: (tab) => Msg.ChangedTab({ tab }),
+//     items: [{ value: "open", label: "Open", count: 4 }, { value: "done", label: "Done" }],
+//     panel: (tab) => IssueList(h, { filter: tab }) })
+
+export interface TabItem<V extends string> {
+	readonly value: V
+	readonly label: string
+	/** a short glyph before the label, such as "☰"; hidden from screen readers */
+	readonly glyph?: string | undefined
+	/** How many it holds, after the label: unread mail, open runs. None shows for 0. */
+	readonly count?: number | undefined
+	readonly disabled?: boolean | undefined
+	/** Keep this tab's panel mounted while another tab is selected. */
+	readonly keepMounted?: boolean | undefined
+}
+
+export interface TabsOptions<M, V extends string> {
+	/** names the tabs among others in the same view; needed for more than one */
+	readonly key?: string
+	/** The tab list's accessible name: "Views". */
+	readonly label: string
+	/** The selected tab's value, or null for none. The caller keeps it. */
+	readonly value: V | null
+	/** The tabs, each with a value, a label and an optional glyph. */
+	readonly items: ReadonlyArray<TabItem<V>>
+	/** The message for a tab the person picked. */
+	readonly onChange: (value: V) => M
+	/** Draws the panel for a tab's value. */
+	readonly panel: (value: V) => Native.NoTextInput<M, unknown>
+	/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
+	readonly panelMode?: "shared" | undefined
+	/** Controls at the end of the tab row, such as a filter or a New button. */
+	readonly actions?: Native.NoTextInput<M, unknown>
+	/** Content between the tab row and the panels, such as a toolbar. */
+	readonly beforePanels?: Native.NoTextInput<M, unknown>
+	/** `segmented` by default: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections. */
+	readonly variant?: "segmented" | "underline" | undefined
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+const styles = themed((t) => ({
+	root: { flex: 1, minHeight: 0, gap: t.space.md },
+	toolbar: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	underToolbar: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	scroller: { flexGrow: 0, flexShrink: 1 },
+	list: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.xxs,
+		padding: 2,
+		borderWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		borderRadius: t.corner.control + 4,
+		backgroundColor: t.color.raised,
+	},
+	underList: { gap: t.space.xl, padding: 0, borderWidth: 0, borderRadius: 0, backgroundColor: "transparent" },
+	tab: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.sm,
+		minHeight: t.density.control - 4,
+		paddingHorizontal: t.space.lg,
+		borderWidth: t.stroke.hairline,
+		borderColor: "transparent",
+		borderRadius: t.corner.control - 2,
+	},
+	current: { backgroundColor: t.color.panel, borderColor: t.color.line, ...t.shadow.control },
+	underTab: { minHeight: t.density.control, paddingHorizontal: 0, borderWidth: 0, borderRadius: 0, borderBottomWidth: 2, borderBottomColor: "transparent" },
+	underCurrent: { borderBottomColor: t.color.fg },
+	pressed: { transform: [{ scale: t.motion.press }] },
+	underPressed: { opacity: 0.6 },
+	disabled: { opacity: 0.5 },
+	label: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted },
+	labelCurrent: { color: t.color.fg },
+	glyph: { fontSize: t.font.sm, color: t.color.muted },
+	count: {
+		minWidth: 18,
+		height: 18,
+		paddingHorizontal: 5,
+		alignItems: "center",
+		justifyContent: "center",
+		borderRadius: t.corner.pill,
+		backgroundColor: t.color.hover,
+	},
+	countCurrent: { backgroundColor: t.color.fg },
+	countText: { fontSize: t.font.xs, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	countTextCurrent: { color: t.color.panel },
+	actions: { flexDirection: "row", alignItems: "center", gap: t.space.sm, marginStart: "auto" },
+	panel: { flex: 1, minHeight: 0 },
+	hidden: { display: "none" },
+} as const))
+
+export const Tabs = <M, V extends string>(h: Native.H<M>, options: TabsOptions<M, V>) => {
+	const s = styles(themeOf(h))
+	const under = options.variant === "underline"
+	const shared = options.panelMode === "shared"
+	const tab = (item: TabItem<V>) => {
+		const current = item.value === options.value
+		const disabled = item.disabled === true
+		const counted = item.count !== undefined && item.count > 0
+		// a disabled Pressable would replace the state with its own, so an inert tab just has no press
+		return Pressable(h, disabled || current ? {} : { onPress: options.onChange(item.value), props: { pressedStyle: under ? s.underPressed : s.pressed } })
+			.key(item.value)
+			.style({
+				...s.tab,
+				...(under ? s.underTab : {}),
+				...(current ? (under ? s.underCurrent : s.current) : {}),
+				...(disabled ? s.disabled : {}),
+			})
+			.prop("role", "tab")
+			.prop("accessibilityState", disabled ? { selected: current, disabled: true } : { selected: current })
+			.prop("accessibilityLabel", counted ? `${item.label} ${formatNumber(item.count!)}` : item.label)
+			.children(
+				item.glyph !== undefined && h.text.style(s.glyph).prop("importantForAccessibility", "no").children(item.glyph),
+				h.text.style({ ...s.label, ...(current ? s.labelCurrent : {}) }).prop("numberOfLines", 1).children(item.label),
+				counted &&
+					h.view.style({ ...s.count, ...(current ? s.countCurrent : {}) }).prop("importantForAccessibility", "no-hide-descendants").children(
+						h.text.style({ ...s.countText, ...(current ? s.countTextCurrent : {}) }).children(formatNumber(item.count!)),
+					),
+			)
+	}
+	const panels = shared
+		? options.value === null
+			? null
+			: h.view.key("shared-panel").style(s.panel).prop("role", "tabpanel").prop("accessibilityLabel", options.items.find((item) => item.value === options.value)?.label).children(options.panel(options.value))
+		: options.items
+				.filter((item) => item.value === options.value || item.keepMounted === true)
+				.map((item) => {
+					const current = item.value === options.value
+					return h.view
+						.key(`panel:${item.value}`)
+						.style(current ? s.panel : { ...s.panel, ...s.hidden })
+						.prop("role", "tabpanel")
+						.prop("accessibilityLabel", item.label)
+						.prop("importantForAccessibility", current ? "auto" : "no-hide-descendants")
+						.prop("accessibilityElementsHidden", !current)
+						.children(options.panel(item.value))
+				})
+	const root = h.view
+		.style(s.root)
+		.prop("testID", options.testID)
+		.children(
+			h.view.style({ ...s.toolbar, ...(under ? s.underToolbar : {}) }).children(
+				h.scroll
+					.horizontal()
+					.style(s.scroller)
+					.prop("showsHorizontalScrollIndicator", false)
+					.contentContainerStyle({ ...s.list, ...(under ? s.underList : {}) })
+					.prop("role", "tablist")
+					.prop("accessibilityLabel", options.label)
+					.children(options.items.map(tab)),
+				options.actions !== undefined && h.view.style(s.actions).children(options.actions),
+			),
+			options.beforePanels,
+			panels,
+		)
+	return options.key === undefined ? root : root.key(options.key)
+}

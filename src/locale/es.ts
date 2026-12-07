@@ -1869,6 +1869,7 @@ export const es: Translation = {
 	"orgChart.searchLabel": "Buscar {label}",
 	"orgChart.searchPeopleTitlesTeams": "Buscar personas, cargos, equipos",
 	"orgChart.showReports": "Mostrar subordinados",
+	"pageHeader.back": "Volver a {screen}",
 	"pageHeader.breadcrumb": "Ruta de navegación",
 	"pageTitle.addCover": "Añadir portada",
 	"pageTitle.addIcon": "Añadir icono",

@@ -1,0 +1,51 @@
+import type * as Native from "@effect/ui-native/Native"
+import { themed, themeOf } from "./Theme.ts"
+
+// ScrollArea on a phone: a box that scrolls, with the platform's own thin scroll bar, which shows
+// while it moves. Taps on its controls go through while the keyboard is up. Each way it can scroll
+// is one box; `both` nests a sideways one in a downward one.
+//
+//   ScrollArea(h, { label: "Members", children: members.map((m) => MemberRow(h, m)) })
+
+export interface ScrollAreaOptions<M> {
+	/** Names the area among others in the same view; needed for more than one. */
+	readonly key?: string
+	/** What the area holds, for screen readers: "Members". */
+	readonly label?: string
+	/** Which way it scrolls; `vertical` by default. */
+	readonly orientation?: "vertical" | "horizontal" | "both"
+	/** Fade the edges where there's more to scroll to; on by default. Android fades them; iOS shows its scroll bar. */
+	readonly fade?: boolean
+	readonly children: Native.NoTextInput<M, unknown>
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+const styles = themed(() => ({
+	root: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
+} as const))
+
+/** The width of the fade at an edge with more, in points. */
+const FADE = 24
+
+/** A box that scrolls, with the platform's scroll bar and faded edges. */
+export const ScrollArea = <M>(h: Native.H<M>, options: ScrollAreaOptions<M>) => {
+	const s = styles(themeOf(h))
+	const orientation = options.orientation ?? "vertical"
+	const fade = options.fade === false ? 0 : FADE
+	const box = (horizontal: boolean) =>
+		h.scroll
+			.horizontal(horizontal)
+			.style(s.root)
+			.keyboardShouldPersistTaps("handled")
+			.prop("fadingEdgeLength", fade)
+			.prop(horizontal ? "showsVerticalScrollIndicator" : "showsHorizontalScrollIndicator", false)
+	// `both`: a sideways box inside the downward one
+	const content = orientation === "both" ? box(true).children(options.children) : options.children
+	const named = box(orientation === "horizontal")
+		.prop("role", options.label === undefined ? undefined : "region")
+		.prop("accessibilityLabel", options.label)
+		.prop("testID", options.testID)
+		.children(content)
+	return options.key === undefined ? named : named.key(options.key)
+}

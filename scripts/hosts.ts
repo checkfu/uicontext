@@ -148,6 +148,9 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "TimePickerProps",
 		skips: { native: { id: "a form's ids mean nothing on a phone; the label names the field", name: "a phone has no form to submit the time in" } },
 	},
+	tabs: { title: "Tabs", views: { native: ["src/native/Tabs.ts"] } },
+	"page-header": { title: "Page Header", views: { native: ["src/native/PageHeader.ts"] } },
+	"scroll-area": { title: "Scroll Area", views: { native: ["src/native/ScrollArea.ts"] } },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
@@ -167,6 +170,8 @@ export const webOnly: Readonly<Record<string, string>> = {
 	menubar: "a phone has no menu bar",
 	"hover-card": "a phone has no hover",
 	tooltip: "a phone has no hover; the hint belongs in the control's label",
+	breadcrumbs: "a phone shows one screen at a time; PageHeader's back button names the screen under it",
+	pagination: "a phone scrolls a long list and loads more at the end",
 }
 
 /** Folders whose files load only on their host: the browser's "all" item leaves them out. */

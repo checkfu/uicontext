@@ -1869,6 +1869,7 @@ export const ja: Translation = {
 	"orgChart.searchLabel": "{label}を検索",
 	"orgChart.searchPeopleTitlesTeams": "人、役職、チームを検索",
 	"orgChart.showReports": "部下を表示",
+	"pageHeader.back": "{screen} に戻る",
 	"pageHeader.breadcrumb": "パンくずリスト",
 	"pageTitle.addCover": "カバーを追加",
 	"pageTitle.addIcon": "アイコンを追加",

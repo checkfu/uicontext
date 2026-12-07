@@ -2158,6 +2158,7 @@ export const ar: Translation = {
 	"orgChart.searchLabel": "البحث في {label}",
 	"orgChart.searchPeopleTitlesTeams": "البحث عن أشخاص ومسميات وفرق",
 	"orgChart.showReports": "إظهار المرؤوسين",
+	"pageHeader.back": "العودة إلى {screen}",
 	"pageHeader.breadcrumb": "مسار التنقل",
 	"pageTitle.addCover": "إضافة غلاف",
 	"pageTitle.addIcon": "إضافة أيقونة",
