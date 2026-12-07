@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { RecordChart } from "../../../../src/RecordChart.ts"
-import { RecordChartConfig } from "../../../../src/domain/RecordChart.ts"
+import { RecordChartConfig } from "../../../../src/domain/RecordChartConfig.ts"
 import type { Item, Property } from "../../../../src/domain/Record.ts"
 import { only } from "../../../../src/Emit.ts"
 
