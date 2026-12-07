@@ -69,6 +69,7 @@ export const moved = (values: ReadonlyArray<number>, index: number, to: number, 
 	values.length < 2 ? [to] : index === 0 ? [Math.min(to, values[1]! - gap), values[1]!] : [values[0]!, Math.max(to, values[0]! + gap)]
 
 const percent = (value: number, min: number, max: number) => (max === min ? 0 : ((value - min) / (max - min)) * 100)
+const at = (n: number): `${number}%` => `${n}%`
 
 // ---- The track ------------------------------------------------------------------------------------
 
@@ -189,7 +190,7 @@ export const SliderTrack = Native.component({
 				onCancel: TrackMessage.Released(),
 			})
 				.key(String(index))
-				.style({ ...s.thumb, start: `${percent(value, p.min, p.max)}%` })
+				.style({ ...s.thumb, start: at(percent(value, p.min, p.max)) })
 				.prop("role", "slider")
 				.prop("accessibilityLabel", range ? `${p.label}, ${index === 0 ? "minimum" : "maximum"}` : p.label)
 				.prop("accessibilityValue", { min: p.min, max: p.max, now: value, text: p.texts[index] ?? String(value) })
@@ -211,9 +212,9 @@ export const SliderTrack = Native.component({
 				.on("layout", ({ layout }) => TrackMessage.Measured({ width: layout.width }))
 				.children(
 					h.view.style(s.track).children(
-						h.view.style({ ...s.indicator, start: `${percent(low, p.min, p.max)}%`, width: `${percent(high, p.min, p.max) - percent(low, p.min, p.max)}%` }),
+						h.view.style({ ...s.indicator, start: at(percent(low, p.min, p.max)), width: at(percent(high, p.min, p.max) - percent(low, p.min, p.max)) }),
 						p.marks.map((mark) =>
-							h.view.key(`tick-${mark.value}`).style({ ...s.tick, ...(mark.value >= low && mark.value <= high ? s.tickIn : {}), start: `${percent(mark.value, p.min, p.max)}%` }),
+							h.view.key(`tick-${mark.value}`).style({ ...s.tick, ...(mark.value >= low && mark.value <= high ? s.tickIn : {}), start: at(percent(mark.value, p.min, p.max)) }),
 						),
 					),
 					p.values.map(thumb),
@@ -221,7 +222,7 @@ export const SliderTrack = Native.component({
 			p.marks.some((mark) => mark.label !== undefined) &&
 				h.view.style(s.marks).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
 					p.marks.map((mark) =>
-						mark.label === undefined ? null : h.text.key(`label-${mark.value}`).style({ ...s.markLabel, start: `${percent(mark.value, p.min, p.max)}%` }).children(mark.label),
+						mark.label === undefined ? null : h.text.key(`label-${mark.value}`).style({ ...s.markLabel, start: at(percent(mark.value, p.min, p.max)) }).children(mark.label),
 					),
 				),
 		)
