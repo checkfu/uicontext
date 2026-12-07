@@ -77,7 +77,8 @@ export const stage = stylex.create({
 	phoneFrame: {
 		position: "relative",
 		width: "360px",
-		maxWidth: "100%",
+		// the frame's ring sits outside it, so it stays clear of the stage's edges on a phone
+		maxWidth: "calc(100% - 18px)",
 		height: "640px",
 		borderRadius: "44px",
 		overflow: "hidden",

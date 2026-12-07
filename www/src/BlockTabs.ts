@@ -14,11 +14,12 @@ import { detail, heading } from "./blockStyles.ts"
 import { sx } from "../../src/Sx.ts"
 import { color } from "../../src/tokens.stylex.ts"
 
-export const BlockMode = Schema.Literals(["Preview", "Code"])
+export const BlockMode = Schema.Literals(["Preview", "Code", "Native"])
 type BlockMode = typeof BlockMode.Type
 const items = [
 	{ value: "Preview", label: "Preview", keepMounted: true },
 	{ value: "Code", label: "Code" },
+	{ value: "Native", label: "Native" },
 ] as const
 
 const styles = stylex.create({
@@ -44,12 +45,14 @@ export const BlockTabs = <M>(
 		readonly actions: View.Content<M>
 		readonly preview: View.Content<M>
 		readonly source: () => View.Content<M>
+		/** the native app, drawn on a phone, for a template that has one */
+		readonly native?: (() => View.Content<M>) | undefined
 	},
 ) => h.div.attrs(prerenderedPreviewAttrs).children(
 	Tabs(h, {
 		label: "Block view",
 		value: options.mode,
-		items,
+		items: items.filter((item) => item.value !== "Native" || options.native !== undefined),
 		onChange: options.select,
 		actions: options.actions,
 		style: styles.root,
@@ -57,7 +60,7 @@ export const BlockTabs = <M>(
 		listStyle: styles.list,
 		tabStyle: styles.tab,
 		currentStyle: styles.current,
-		panel: (value) => value === "Preview" ? options.preview : options.source(),
+		panel: (value) => value === "Preview" ? options.preview : value === "Native" && options.native !== undefined ? options.native() : options.source(),
 	}),
 )
 

@@ -16,9 +16,14 @@ const phoneScreen = stylex.create({ half: { position: "absolute", inset: 0 } })
 
 const listed = import.meta.glob<ReadonlyArray<string>>("./generated/phones.json", { eager: true, import: "default" })
 const phones = new Set(Object.values(listed)[0] ?? [])
+const listedTemplates = import.meta.glob<ReadonlyArray<string>>("./generated/phone-templates.json", { eager: true, import: "default" })
+const templatePhones = new Set(Object.values(listedTemplates)[0] ?? [])
 
 /** Whether the build drew `slug` on a phone. */
 export const hasPhone = (slug: string) => phones.has(slug)
+
+/** Whether the build drew template `slug`'s native app. */
+export const hasTemplatePhone = (slug: string) => templatePhones.has(slug)
 
 /** Fills the phone with its drawing, again when the theme changes: its light and dark screens each in their own half. */
 const ShowPhone = Mount.make("Phone.Show", { args: { src: Schema.String } }, (node: HTMLElement, { src }, changes) => {
@@ -41,9 +46,9 @@ const ShowPhone = Mount.make("Phone.Show", { args: { src: Schema.String } }, (no
 })
 
 /** The stage with the phone on it. */
-export const PhoneStage = <M>(h: Html.H<M>, slug: string, direction: PreviewDirection) =>
+export const PhoneStage = <M>(h: Html.H<M>, slug: string, direction: PreviewDirection, src = `/phone/${slug}.html`) =>
 	h.div.attrs({ "data-copy-skip": "", ...sx(stage.root, stage.top, stage.phone) }).children(
 		h.div.key(`phone:${slug}`).attrs({ dir: direction, role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame) })
-			.onMount(ShowPhone({ src: `/phone/${slug}.html` }))
+			.onMount(ShowPhone({ src }))
 			.children(h.div.attrs(sx(whenAppearance.light, phoneScreen.half)), h.div.attrs(sx(whenAppearance.dark, phoneScreen.half))),
 	)

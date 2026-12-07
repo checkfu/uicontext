@@ -66,6 +66,51 @@ for (const slug of slugs) {
 	await writeFile(`${out}${slug}.html`, `<!--phone-->${drawn.join("")}`)
 }
 
+// Each template's native app at its first screen, over its sample services, in both schemes:
+// www/public/phone/templates/<slug>.html. Its entry, native/main.ts, names the app and the routes.
+const { readFile } = await import("node:fs/promises")
+const { starters } = await import("./starters.ts")
+const { LayoutProvider } = await import("../src/native/Layout.ts")
+const { SampleLatency } = await import("../src/templates/shared/sample.ts")
+const templates: Array<string> = []
+await mkdir(`${out}templates`, { recursive: true })
+for (const [slug, { dir }] of Object.entries(starters)) {
+	const entry = await readFile(new URL(`../src/templates/${dir}/native/main.ts`, import.meta.url), "utf8").catch(() => undefined)
+	const appName = entry?.match(/import \{ (\w+) \} from "\.\/App\.ts"/u)?.[1]
+	const routesName = entry?.match(/import \{ (\w+) \} from "\.\.\/routes\.ts"/u)?.[1]
+	if (appName === undefined || routesName === undefined) continue
+	const App = (await import(`../src/templates/${dir}/native/App.ts`))[appName]
+	const routes = (await import(`../src/templates/${dir}/routes.ts`))[routesName]
+	const Root = Native.component({ name: "TemplatePhone", props: Schema.Struct({ stack: RouterStack.Stack(routes) }), model: Schema.Struct({}), message: Schema.Never }).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => App(h, { key: "app", props: { stack: h.props.stack } }) }) }),
+	})
+	const drawTemplate = (scheme: "light" | "dark") =>
+		Effect.gen(function* () {
+			;(yield* TestDevice.TestDevice).setColorScheme(scheme)
+			const play = yield* Play.make(Root, RouterStack.props(routes))
+			// the sample services answer at once; let the queries land
+			for (let i = 0; i < 50; i++) yield* Effect.yieldNow
+			yield* Effect.promise(() => new Promise((done) => setTimeout(done, 300)))
+			for (let i = 0; i < 50; i++) yield* Effect.yieldNow
+			const t = themeFor({ name: "default", scheme, reduceMotion: false, fonts: {} })
+			return screen(play.root.container, t.color.app, t.color.fg)
+		}).pipe(
+			Effect.scoped,
+			Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer({ routes }), Layer.succeed(SampleLatency, 0))),
+			(run) => Effect.runPromise(run as Run.Effect<string, unknown>),
+		)
+	try {
+		const drawn = [`<div class="when-light">${await drawTemplate("light")}</div>`, `<div class="when-dark">${await drawTemplate("dark")}</div>`]
+		await writeFile(`${out}templates/${slug}.html`, `<!--phone-->${drawn.join("")}`)
+		templates.push(slug)
+	} catch (error) {
+		console.warn(`Couldn't draw the ${slug} template's native app: ${String(error).slice(0, 200)}`)
+	}
+}
+
 await mkdir(generated, { recursive: true })
 await writeFile(`${generated}phones.json`, `${JSON.stringify(slugs)}\n`)
-console.log(`Drew ${slugs.length} pieces on a phone.`)
+await writeFile(`${generated}phone-templates.json`, `${JSON.stringify(templates)}\n`)
+console.log(`Drew ${slugs.length} pieces and ${templates.length} templates on a phone.`)

@@ -9,6 +9,7 @@ import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
+import { hasTemplatePhone, PhoneStage } from "./Phone.ts"
 import { insetFree, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { catalog, detail, heading, source as code, standalone, template as t } from "./blockStyles.ts"
 import { type Style, sx } from "../../src/Sx.ts"
@@ -156,6 +157,7 @@ export const StarterDetail = Html.component({
 				),
 				preview: h.div.attrs({ "data-width": compact ? "phone" : "full", ...sx(t.preview) })
 					.children(h.div.attrs({ ...viewportAttrs(theme, compact && t.phone), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
+				native: hasTemplatePhone(slug) ? () => PhoneStage(h, slug, direction, `/phone/templates/${slug}.html`) : undefined,
 				source: () => h.div.attrs(sx(detail.codePane, t.codeLayout)).children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attrs(sx(t.file)).children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file), tree: true } })),
