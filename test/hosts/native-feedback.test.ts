@@ -13,7 +13,7 @@ import { mix, themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { SeparatorOptions as WebSeparatorOptions } from "../../src/Separator.ts"
 import type { StatusBadge as WebStatusBadge } from "../../src/StatusBadge.ts"
 import type { SkeletonGroupOptions as WebSkeletonGroupOptions, SkeletonListOptions as WebSkeletonListOptions, SkeletonOptions as WebSkeletonOptions } from "../../src/Skeleton.ts"
-import type { ProgressOptions as WebProgressOptions } from "../../src/Progress.ts"
+import type { ProgressCircleOptions as WebProgressCircleOptions, ProgressOptions as WebProgressOptions } from "../../src/Progress.ts"
 import type { MeterBreakdownOptions as WebMeterBreakdownOptions, MeterOptions as WebMeterOptions } from "../../src/Meter.ts"
 import type { CalloutOptions as WebCalloutOptions } from "../../src/Callout.ts"
 import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States.ts"
@@ -25,7 +25,7 @@ import { Button } from "../../src/native/Button.ts"
 import { Callout, type CalloutOptions } from "../../src/native/Callout.ts"
 import { EmptyState, type EmptyStateOptions } from "../../src/native/EmptyState.ts"
 import { Meter, MeterBreakdown, type MeterBreakdownOptions, type MeterOptions } from "../../src/native/Meter.ts"
-import { Progress, type ProgressOptions } from "../../src/native/Progress.ts"
+import { Progress, ProgressCircle, type ProgressCircleOptions, type ProgressOptions } from "../../src/native/Progress.ts"
 import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type SkeletonListOptions, type SkeletonOptions } from "../../src/native/Skeleton.ts"
 import { role, styleOf } from "./native.ts"
 
@@ -47,6 +47,7 @@ parity<Covers<SkeletonOptions, Omit<WebSkeletonOptions, "style">>>(true)
 parity<Covers<SkeletonGroupOptions, Omit<WebSkeletonGroupOptions, "style">>>(true)
 parity<Covers<SkeletonListOptions, Omit<WebSkeletonListOptions, "style">>>(true)
 parity<Covers<ProgressOptions, Omit<WebProgressOptions, "style">>>(true)
+parity<Covers<ProgressCircleOptions, Omit<WebProgressCircleOptions, "style">>>(true)
 parity<Covers<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
 parity<Covers<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
 // a chip's `icon` is any content on either host, each its own kind
@@ -90,6 +91,7 @@ const draws = {
 			Chip(h, { label: "Status: Open", onRemove: Message.Removed() }),
 			Chip(h, { label: "Remote", selected: true, onPress: Message.Toggled() }),
 		]),
+	ring: (h: Native.H<Message>) => ProgressCircle(h, { label: "Storage", value: 0.8, max: 1, testID: "ring" }),
 } as const
 
 type Draw = keyof typeof draws
@@ -231,5 +233,12 @@ describe("native feedback pieces", () => {
 		expect(styleOf(s.get(remote)).height).toBeGreaterThanOrEqual(44)
 		s.fire(remote, "press", { x: 0, y: 0 })
 		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
+	})
+
+	it("ProgressCircle: a named ring with its value inside, a track and an arc", () => {
+		const s = start("ring")
+		expect(styleOf(s.get(role("progressbar", { name: "Storage" }))).accessibilityValue).toEqual({ min: 0, max: 1, now: 0.8, text: "80%" })
+		s.expect(Locator.text("80%")).toExist()
+		s.expect(Locator.tag("svgIcon")).toHaveCount(2)
 	})
 })
