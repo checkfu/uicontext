@@ -7,7 +7,7 @@ import { Outcome } from "../../src/domain/Outcome.ts"
 import { MemoryViewer } from "../../src/Memory.ts"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, spokenName, until } from "./harness.ts"
 
 const Correction = Schema.Struct({
 	entry: Schema.String,
@@ -118,7 +118,7 @@ it.each(["light", "dark"] as const)("retains the same correction draft on a stal
 		expect(document.activeElement).toBe(save)
 		await userEvent.keyboard("{Enter}")
 		await answer(root, "#stale-success")
-		await until(() => save.textContent === "Saving…", "an unrelated success keeps this attempt pending")
+		await until(() => spokenName(save) === "Saving…", "an unrelated success keeps this attempt pending")
 		expect(read()).toHaveLength(1)
 		await answer(root, "#refuse")
 		await expect.element(page.getByRole("alert")).toHaveTextContent("This memory changed.")
@@ -204,7 +204,7 @@ it.each(["light", "dark"] as const)("confirms the full reset scope with native k
 	try {
 		const action = page.getByRole("button", { name: "Reset memory", exact: true })
 		await expect.element(action).toBeVisible()
-		const opener = [...root.querySelectorAll("button")].find((button) => button.textContent === "Reset memory")
+		const opener = [...root.querySelectorAll("button")].find((button) => spokenName(button) === "Reset memory")
 		expect(opener).toBeDefined()
 		await action.click()
 		const questions = page.getByRole("dialog", { name: "Reset all memory?" })

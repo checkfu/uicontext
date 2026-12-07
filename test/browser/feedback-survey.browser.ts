@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { AskForFeedback } from "../../www/src/examples/feedback-survey/demo.ts"
-import { mount, until } from "./harness.ts"
+import { mount, spokenName, until } from "./harness.ts"
 
 // Feedback survey by real input: arrow through the scores, answer the follow-up, send, and close.
 
@@ -20,7 +20,7 @@ it("picks a score, answers why, sends, thanks, and closes with Escape", async ()
 	await userEvent.keyboard("{ArrowRight}")
 	await until(() => m.root.querySelector<HTMLInputElement>("input[value='9']")!.checked && document.activeElement === m.root.querySelector("input[value='9']"), "the arrows move through the scores")
 	await userEvent.type(m.root.querySelector("textarea")!, "Faster exports")
-	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.textContent === "Send")!)
+	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => spokenName(b) === "Send")!)
 	await until(() => text().includes("Thanks for telling us.") && text().includes("from 9 answers"), "Send thanks and counts the answer")
 	expect(m.root.querySelector("textarea")).toBeNull()
 	m.root.querySelector<HTMLButtonElement>("button[aria-label=Close]")!.focus()

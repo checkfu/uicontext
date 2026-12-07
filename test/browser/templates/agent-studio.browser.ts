@@ -6,7 +6,7 @@ import { StudioRoute, workspaceRoute } from "../../../src/templates/agent-studio
 import { models, setModels } from "../../../src/templates/agent-studio/domain/Workspace.ts"
 import { SampleConnectHref, Workspaces, WorkspacesBackend, WorkspacesFixture } from "../../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
-import { find, mount, until } from "../harness.ts"
+import { find, mount, spokenName, until } from "../harness.ts"
 
 // The agent studio as a whole app on its in-memory Router: the sidebar opens workspaces and moves
 // between them with Alt+arrows, a new workspace starts from the keyboard, a line comment goes back
@@ -73,7 +73,7 @@ describe("agent studio template", () => {
 		await userEvent.type(box, "Log each retry")
 		await userEvent.click([...root.querySelectorAll("button")].find((b) => b.textContent === "Add comment")!)
 		await until(() => text(root).includes("not sent yet"), "the draft waits in the review bar")
-		const send = [...root.querySelectorAll("button")].find((b) => b.textContent === "Send to agent")!
+		const send = [...root.querySelectorAll("button")].find((b) => spokenName(b) === "Send to agent")!
 		await userEvent.click(send)
 		await until(() => text(root).includes("Addressed your comment"), "the agent answers")
 		// the thread's marker goes quiet; opened, it shows the agent's answer
@@ -84,7 +84,7 @@ describe("agent studio template", () => {
 	it("merges a ready pull request", async () => {
 		const root = start(workspaceRoute("webhook-retries"))
 		await until(() => heading(root) === "Retry webhook deliveries", "the workspace loads")
-		const merge = [...root.querySelectorAll("button")].find((b) => b.textContent === "Merge")!
+		const merge = [...root.querySelectorAll("button")].find((b) => spokenName(b) === "Merge")!
 		await userEvent.click(merge)
 		await until(() => text(root).includes("Merged #509"), "the row says merged")
 	})
@@ -110,7 +110,7 @@ describe("agent studio template", () => {
 })
 
 describe("agent studio template: Conductor parity", () => {
-	const button = (root: HTMLElement, label: string) => [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === label || b.getAttribute("aria-label") === label)
+	const button = (root: HTMLElement, label: string) => [...root.querySelectorAll("button")].find((b) => spokenName(b) === label || b.textContent?.trim() === label)
 	const composer = (root: HTMLElement) => find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message the agent"]')
 
 	it("opens a second chat in the workspace, talks to its agent, switches back, and closes it", async () => {

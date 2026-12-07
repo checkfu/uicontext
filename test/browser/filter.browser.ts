@@ -7,7 +7,7 @@ import { Outcome } from "../../src/domain/Outcome.ts"
 import { encodeView, Property, View, viewOf } from "../../src/domain/Record.ts"
 import { FieldEditor } from "../../src/FieldEditor.ts"
 import { emptyFilter, FilterBar, type Filter, ViewToolbar } from "../../src/Filter.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, spokenName, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({
 	Saved: { label: Schema.String, request: Schema.optional(Schema.String) },
@@ -280,7 +280,7 @@ it("creates a field: checks the name, is busy while pending, shows a refusal, cl
 	await userEvent.fill(name, "Region")
 	await userEvent.keyboard("{Enter}")
 	await until(() => output.textContent === "region:text", "the host gets the field")
-	await until(() => submit.textContent === "Saving…", "busy while pending")
+	await until(() => spokenName(submit) === "Saving…", "busy while pending")
 	await until(() => dialog.querySelector('[role="alert"]')?.textContent === "Someone just added Region.", "the refusal shows")
 	expect(dialog.matches(":popover-open")).toBe(true)
 	expect(name.value).toBe("Region")
