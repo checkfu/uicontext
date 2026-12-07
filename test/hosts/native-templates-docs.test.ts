@@ -103,6 +103,19 @@ describe("bot console on a phone", () => {
 			}),
 			{ routes: BotsRoute },
 		))
+
+	it("makes a bot and says so", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.fire(Locator.testId("new-bot"), "press", press)
+				yield* play.fire(Locator.testId("new-bot-sentence"), "input", { value: "Every Monday at 9, check competitor prices and post a summary in #pricing" })
+				yield* play.fire(Locator.testId("new-bot-draft"), "press", press)
+				yield* play.fire(Locator.testId("new-bot-create"), "press", press)
+				yield* play.expect(Locator.text("Made ")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
 })
 
 describe("agent studio on a phone", () => {

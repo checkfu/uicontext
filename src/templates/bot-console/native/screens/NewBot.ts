@@ -6,6 +6,7 @@ import { Button } from "../../../../native/Button.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { BotDraft, draftFrom, tools } from "../../domain/Bot.ts"
 import { CreateBot } from "../../writes.ts"
 
@@ -71,7 +72,9 @@ export const NewBot = Native.component({
 				})),
 			)
 		},
-		SucceededCreate: ($, { bot, name }) => $.emit(NewBotEvents.Created({ bot, name })),
+		// the toast goes from here, inside the Toaster the shell draws
+		SucceededCreate: ($, { bot, name }) =>
+			$.emit(NewBotEvents.Created({ bot, name })).send(ToastProvider, showToast({ id: `created:${bot}`, title: `Made ${name}`, variant: "success" })),
 		FailedCreate: ($, { reason }) => $.evolve({ creating: false, error: reason }),
 		RequestedClose: ($) => $.emit(NewBotEvents.Closed()),
 	},

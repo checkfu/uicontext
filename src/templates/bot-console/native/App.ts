@@ -9,7 +9,7 @@ import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, splitPush, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
-import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { Toaster } from "../../../native/Toast.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, me } from "../domain/Bot.ts"
@@ -42,7 +42,7 @@ const BotsMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	PressedNewBot: {},
 	ClosedNewBot: {},
-	CreatedBot: { bot: Schema.String, name: Schema.String },
+	CreatedBot: {},
 	/** the toast's Open, on a new bot */
 	PressedOpenBot: { bot: Schema.String },
 })
@@ -116,8 +116,7 @@ const BotsShell = Native.component({
 		Opened: ($, { href }) => Option.match(BotsRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
 		PressedNewBot: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
 		ClosedNewBot: ($) => $.evolve({ creating: null }),
-		CreatedBot: ($, { bot, name }) =>
-			$.evolve({ creating: null }).send(ToastProvider, showToast({ id: `created:${bot}`, title: `Made ${name}`, variant: "success" })),
+		CreatedBot: ($) => $.evolve({ creating: null }),
 		PressedOpenBot: ($, { bot }) => $.run(push(BotsRoute.Bot({ params: { bot } }))),
 	},
 	subscriptions: ({ model }) => [
@@ -177,7 +176,7 @@ const BotsShell = Native.component({
 				model.creating !== null && NewBot(h, {
 					key: `new:${model.creating}`,
 					props: {},
-					onEmit: { Created: ({ bot, name }) => BotsMessage.CreatedBot({ bot, name }), Closed: () => BotsMessage.ClosedNewBot() },
+					onEmit: { Created: () => BotsMessage.CreatedBot(), Closed: () => BotsMessage.ClosedNewBot() },
 				}),
 			),
 		})
