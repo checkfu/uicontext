@@ -5,7 +5,6 @@ import { fromMarkdown, toMarkdown } from "../../../../Blocks.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Address, Draft, Outgoing, parseAddresses, validEmail } from "../../domain/Mail.ts"
 import { SaveDraft, SendDraft } from "../commands.ts"
@@ -69,7 +68,7 @@ export const Compose = Native.component({
 	model: ComposeModel,
 	message: ComposeMessage,
 	events: ComposeEvents,
-	reads: { theme: themeSource, layout: layoutSource },
+	reads: { theme: themeSource },
 }).make({
 	init: ($) => ({ to: addressText($.props.draft.to), subject: $.props.draft.subject, body: toMarkdown($.props.draft.body), error: null, sending: false }),
 	update: {

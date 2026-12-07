@@ -4,7 +4,7 @@ import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { sheetLabels } from "../locale/en/sheet.ts"
-import { layoutOf } from "./Layout.ts"
+import { type LayoutValue, WithLayout } from "./Layout.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(sheetLabels)
@@ -13,8 +13,8 @@ const { t } = labels(sheetLabels)
 // modal window. Back on Android, a press on the dimmed screen and the close button ask to close. The
 // caller owns whether it's open: pass `open`, and store what `onOpenChange` asks for.
 //
-// From a medium window up (its component reads `layout: layoutSource`), a sheet from the bottom is
-// a dialog in the middle of the screen, and one from an edge keeps a width a hand can reach across.
+// From a medium window up, a sheet from the bottom is a dialog in the middle of the screen, and one
+// from an edge keeps a width a hand can reach across. It reads the window's size itself.
 //
 //   Sheet(h, { open: model.filters, title: "Filters", onOpenChange: (open) => Msg.ChangedFilters({ open }),
 //     children: [...], footer: [...] })
@@ -85,10 +85,12 @@ const styles = themed((t) => ({
 	},
 } as const))
 
-export const Sheet = <M, R = never>(h: Native.H<M>, options: SheetOptions<M, R>) => {
-	if (!options.open) return null
+export const Sheet = <M, R = never>(h: Native.H<M>, options: SheetOptions<M, R>) =>
+	options.open ? WithLayout(h, { key: options.key, view: (layout) => panelFor(h, options, layout) }) : null
+
+const panelFor = <M, R>(h: Native.H<M>, options: SheetOptions<M, R>, layout: LayoutValue) => {
 	const s = styles(themeOf(h))
-	const wide = layoutOf(h).size !== "compact"
+	const wide = layout.size !== "compact"
 	const side = options.side === "right" ? "end" : options.side === "left" ? "start" : (options.side ?? "bottom")
 	// on a tablet a sheet from the bottom stands in the middle, as a dialog
 	const center = side === "bottom" && wide
@@ -138,5 +140,5 @@ export const Sheet = <M, R = never>(h: Native.H<M>, options: SheetOptions<M, R>)
 					.children(panel),
 			),
 	)
-	return options.key === undefined ? modal : modal.key(options.key)
+	return modal
 }

@@ -26,6 +26,7 @@ const Msg = UiSchema.TaggedEnum({ ChangedDrawer: { open: Schema.Boolean }, Opene
 
 const inbox = { id: "inbox", label: "Inbox", href: "/inbox", icon: "inbox" as const }
 const issues = { id: "issues", label: "Issues", href: "/issues", icon: "issues" as const }
+const tap = { x: 0, y: 0 }
 const sections: ReadonlyArray<FrameSection> = [{ items: [issues] }, { label: "Teams", items: [{ id: "web", label: "Web", href: "/web" }] }]
 
 const Shell = Native.component({
@@ -192,6 +193,43 @@ describe("a sheet at each size", () => {
 				expect(play.root.all(dialog)).toHaveLength(1)
 				expect(play.root.all(handle)).toHaveLength(0)
 			}), { sheet: true }))
+
+	// a screen that reads nothing of the layout still gets a dialog on a tablet, and a phone's sheet
+	// with no provider at all
+	const Plain = Native.component({ name: "Plain", props: Schema.Struct({}), model: Schema.Struct({ open: Schema.Boolean }), message: Msg }).make({
+		init: () => ({ open: true }),
+		update: { ClosedSheet: ($) => $.set({ open: false }), ChangedDrawer: ($) => $.model, Opened: ($) => $.model },
+		view: (h, model) => h.view.children(Sheet(h, { open: model.open, title: "New issue", onOpenChange: () => Msg.ClosedSheet(), children: h.text.children("form") })),
+	})
+	const plainAt = (provided: boolean) =>
+		Native.component({ name: "PlainApp", props: Schema.Struct({}), model: Schema.Struct({}), message: Schema.Never }).make({
+			init: () => ({}),
+			update: ($) => $.model,
+			view: (h) => (provided ? LayoutProvider(h, { view: () => Plain(h, { props: {} }) }) : Plain(h, { props: {} })),
+		})
+	const mount = (size: { readonly width: number; readonly height: number }, provided: boolean) =>
+		Effect.gen(function* () {
+			const device = yield* TestDevice.TestDevice
+			device.resize(size)
+			return yield* Play.make(plainAt(provided), {})
+		})
+
+	it.each([
+		["a tablet, with a provider", tablet, true, 1],
+		["a tablet, without one", tablet, false, 0],
+	] as const)("reads the layout itself: %s", (_, size, provided, dialogs) =>
+		mount(size, provided).pipe(
+			Effect.flatMap((play) => Effect.gen(function* () {
+				yield* play.expect(panel).toExist()
+				expect(play.root.all(dialog)).toHaveLength(dialogs)
+				// its close button still reaches the screen that owns it
+				yield* play.fire(role("button", { name: "Close" }), "press", tap)
+				yield* play.expect(panel).toBeAbsent()
+			})),
+			Effect.scoped,
+			Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+			Effect.runPromise,
+		))
 })
 
 describe("one set of widths for every host", () => {

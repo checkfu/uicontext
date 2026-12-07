@@ -11,7 +11,6 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { type Availability, commonFreeTimes, type Slot } from "../../../../schedule/Availability.ts"
@@ -108,7 +107,7 @@ export const FindTime = Native.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: FindTimeModel,
 	message: FindTimeMessage,
-	reads: { theme: themeSource, layout: layoutSource },
+	reads: { theme: themeSource },
 	queries: {
 		events: { query: ListEvents, args: () => ({}) },
 		people: { query: ListPeople, args: () => ({}) },

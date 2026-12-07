@@ -3,7 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Button } from "./Button.ts"
-import { LayoutProvider, layoutSource } from "./Layout.ts"
+import { LayoutProvider } from "./Layout.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { TextField } from "./TextField.ts"
@@ -33,7 +33,7 @@ const Screen = Native.component({
 	name: "Screen",
 	model: Schema.Struct({ name: Schema.String, digest: Schema.Boolean, sheet: Schema.Boolean }),
 	message: Message,
-	reads: { theme: themeSource, layout: layoutSource },
+	reads: { theme: themeSource },
 }).make({
 	init: () => ({ name: "", digest: true, sheet: false }),
 	update: {

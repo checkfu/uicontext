@@ -13,7 +13,6 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
@@ -113,7 +112,7 @@ export const PageScreen = Native.component({
 	props: PageProps,
 	model: PageModel,
 	message: PageMessage,
-	reads: { theme: themeSource, layout: layoutSource },
+	reads: { theme: themeSource },
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

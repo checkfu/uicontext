@@ -69,6 +69,28 @@ export const LayoutProvider = <M, R = never>(h: Native.H<M>, options: {
 		view: options.view,
 	}) as View.Content<M, R>
 
+const LayoutReader = Native.component({
+	name: "LayoutReader",
+	props: Schema.Struct({}),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	reads: { layout: layoutSource },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	parts: (p) => p.reads.layout ?? compactLayout,
+})
+
+/**
+ * Draws `view` with the layout, for a piece whose caller needn't read it, such as Sheet. Without a
+ * provider it gets a phone held upright.
+ */
+export const WithLayout = <M, R = never>(h: Native.H<M>, options: {
+	readonly key?: string | undefined
+	readonly view: (layout: LayoutValue) => View.Content<M, R>
+}): View.Child<M, R> =>
+	LayoutReader(h, { ...(options.key === undefined ? {} : { key: options.key }), props: {}, view: options.view }) as unknown as View.Child<M, R>
+
 /**
  * What a stack's screens need together, from the function that draws each:
  * `ServicesOf<ReturnType<typeof screen>>`. A screen may be a component or a view around one.

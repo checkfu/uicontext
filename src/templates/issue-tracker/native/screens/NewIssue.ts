@@ -7,7 +7,6 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { TextField } from "../../../../native/TextField.ts"
-import { layoutSource } from "../../../../native/Layout.ts"
 import { themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Issue.ts"
@@ -54,7 +53,7 @@ export const NewIssue = Native.component({
 	model: NewIssueModel,
 	message: NewIssueMessage,
 	events: NewIssueEvents,
-	reads: { theme: themeSource, layout: layoutSource },
+	reads: { theme: themeSource },
 }).make({
 	init: ($) => ({
 		title: "",

@@ -6,7 +6,6 @@ import { Button } from "../../../../native/Button.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { layoutSource } from "../../../../native/Layout.ts"
 import { BotDraft, draftFrom, tools } from "../../domain/Bot.ts"
 import { CreateBot } from "../commands.ts"
 
@@ -51,7 +50,7 @@ export const NewBot = Native.component({
 	model: NewBotModel,
 	message: NewBotMessage,
 	events: NewBotEvents,
-	reads: { theme: themeSource, layout: layoutSource },
+	reads: { theme: themeSource },
 }).make({
 	init: () => ({ sentence: "", draft: null, error: null, creating: false }),
 	update: {
