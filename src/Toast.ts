@@ -67,6 +67,9 @@ export const closeToast = (id: string) => ({ _tag: "RequestedClose" as const, id
 export const variantOf = (toast: { readonly type?: string | undefined }): ToastVariant =>
 	toast.type === "success" || toast.type === "danger" ? toast.type : "neutral"
 
+// how far a toast rises: the heights of the newer toasts in front of it, and a gap for each
+const place = `(var(--toast-offset-y, 0px) + var(--toast-index, 0) * ${space.md})`
+
 const styles = stylex.create({
 	// the browser's popover box, reset and placed at the bottom right
 	viewport: {
@@ -79,9 +82,10 @@ const styles = stylex.create({
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
 		boxSizing: "border-box",
-		display: "flex",
-		flexDirection: "column-reverse",
-		gap: space.md,
+		// every toast sits in one cell at the bottom, and rises by the heights of the newer ones in front
+		// of it (the provider's --toast-offset-y), so the stack glides when one arrives or leaves
+		display: "grid",
+		alignItems: "end",
 		width: { default: 360, "@media (max-width: 640px)": "100%" },
 		maxWidth: "100vw",
 		margin: 0,
@@ -114,21 +118,32 @@ const styles = stylex.create({
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
+		gridRow: "1",
+		gridColumn: "1",
 		// rises and fades in, and leaves the same way, faster: transitions, so a toast that arrives while
-		// another is still moving picks up from where it is
+		// another is still moving picks up from where it is. A closing toast stops counting at once, so
+		// the ones behind it close the gap while it fades.
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		translate: {
-			default: "0 0",
+			default: `0 calc(${place} * -1)`,
 			":is([data-starting-style])": `0 calc(${motion.shift} * 3)`,
-			":is([data-ending-style])": `0 calc(${motion.shift} * 1.5)`,
+			":is([data-ending-style])": `0 calc(${place} * -1 + ${motion.shift} * 1.5)`,
 		},
 		scale: { default: 1, ":is([data-ending-style])": motion.pop },
-		transitionProperty: { default: "opacity, translate, scale, transform", ":is([data-swiping])": "none" },
-		transitionDuration: { default: motion.drawer, ":is([data-ending-style])": motion.slow },
+		// a swipe follows the pointer; let go short and it springs back quickly, past the line and it
+		// carries on off the edge it was thrown toward
+		transform: {
+			default: "translateX(var(--toast-swipe-movement-x, 0px))",
+			":is([data-ending-style][data-swipe-direction=right])": `translateX(calc(100% + ${space.xl}))`,
+			":is([data-ending-style][data-swipe-direction=left])": `translateX(calc(-100% - ${space.xl}))`,
+		},
+		// the provider turns transitions off inline while a finger drags it
+		transitionProperty: "opacity, translate, scale, transform",
+		transitionDuration: {
+			default: `${motion.drawer}, ${motion.move}, ${motion.drawer}, ${motion.enter}`,
+			":is([data-ending-style])": `${motion.slow}, ${motion.move}, ${motion.slow}, ${motion.slow}`,
+		},
 		transitionTimingFunction: motion.easeOut,
-		// a sideways swipe moves it, and fades it as it goes
-		transform: `translateX(${toastVars.swipe})`,
-		touchAction: "pan-y",
 		cursor: { default: null, ":is([data-swiping])": "grabbing" },
 	},
 	// past the limit: kept, inert and hidden until newer ones close
@@ -149,15 +164,6 @@ const styles = stylex.create({
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: icon.stroke, strokeLinecap: "round", strokeLinejoin: "round" },
 })
 
-/** How far a toast travels sideways before letting go dismisses it, in pixels. */
-const SWIPE_DISMISS = 56
-
-/**
- * Lets a toast be swiped away sideways. It follows the pointer through a CSS variable set with the
- * CSSOM (no inline style attribute), and past the threshold, or on a quick flick, it slides out and
- * presses its own close button, so the provider hears an ordinary dismissal. Presses on its buttons
- * aren't swipes.
- */
 /**
  * Keeps the stack clear of what sits at the bottom of the screen: an open bottom sheet, a phone's
  * dialog, a compose window's footer. Anything marked `data-toast-avoid` that reaches the bottom
@@ -223,75 +229,6 @@ const LiftOverBottomLayers = Mount.makeStream("Toast.LiftOverBottomLayers", {}, 
 	),
 )
 
-const SwipeToDismiss = Mount.makeStream("Toast.SwipeToDismiss", {}, (text: HTMLElement) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				// mounted on the text, as the provider measures the toast itself with its own mount
-				const node = text.parentElement
-				if (node === null) return () => {}
-				let start: { readonly x: number; readonly y: number; readonly t: number; readonly id: number } | null = null
-				let dx = 0
-				const set = (x: number) => node.style.setProperty(varName(toastVars.swipe), `${x}px`)
-				const down = (event: PointerEvent) => {
-					// a second finger mid-swipe doesn't restart it
-					if (start !== null) return
-					if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button, a, input") !== null)) return
-					start = { x: event.clientX, y: event.clientY, t: event.timeStamp, id: event.pointerId }
-					dx = 0
-				}
-				const move = (event: PointerEvent) => {
-					if (start === null || event.pointerId !== start.id) return
-					const x = event.clientX - start.x
-					// a mostly vertical drag is a scroll, not a swipe
-					if (dx === 0 && Math.abs(event.clientY - start.y) > Math.abs(x)) {
-						start = null
-						return
-					}
-					if (dx === 0 && Math.abs(x) < 4) return
-					if (dx === 0) {
-						node.setPointerCapture(event.pointerId)
-						node.dataset["swiping"] = ""
-					}
-					dx = x
-					set(x)
-				}
-				const up = (event: PointerEvent) => {
-					if (start === null || event.pointerId !== start.id) return
-					const speed = Math.abs(dx) / Math.max(1, event.timeStamp - start.t)
-					start = null
-					delete node.dataset["swiping"]
-					// far enough, or a quick flick: speed is in pixels per millisecond
-					if (Math.abs(dx) >= SWIPE_DISMISS || (Math.abs(dx) > 8 && speed > 0.11)) {
-						set(Math.sign(dx) * (node.offsetWidth + 32))
-						node.querySelector<HTMLButtonElement>("[data-toast-close]")?.click()
-					} else {
-						set(0)
-					}
-					dx = 0
-				}
-				const cancel = () => {
-					start = null
-					dx = 0
-					delete node.dataset["swiping"]
-					set(0)
-				}
-				node.addEventListener("pointerdown", down)
-				node.addEventListener("pointermove", move)
-				node.addEventListener("pointerup", up)
-				node.addEventListener("pointercancel", cancel)
-				return () => {
-					node.removeEventListener("pointerdown", down)
-					node.removeEventListener("pointermove", move)
-					node.removeEventListener("pointerup", up)
-					node.removeEventListener("pointercancel", cancel)
-				}
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
-
 const Icon = <M>(h: Html.H<M>, variant: ToastVariant) =>
 	variant === "neutral"
 		? null
@@ -328,6 +265,7 @@ export interface ToasterOptions<M, C extends View.Children<M>> {
 export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: ToasterOptions<M, C>) =>
 	ToastProvider(h, {
 		props: {
+			swipeDirections: ["left", "right"],
 			...(options.timeout === undefined ? {} : { timeout: options.timeout }),
 			...(options.limit === undefined ? {} : { limit: options.limit }),
 		},
@@ -347,7 +285,7 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 								.attrs(sx(styles.toast, variant === "neutral" && styles.noIcon, toast.limited && styles.limited))
 								.children(
 									Icon(h, variant),
-									h.div.attrs(sx(styles.text)).onMount(SwipeToDismiss({}).pipe(Mount.map(() => Component.noop))).children(
+									h.div.attrs(sx(styles.text)).children(
 										toast.title !== undefined &&
 											toastProvider.title({ element: h.p, toast }).attrs(sx(styles.title)).children(toast.title),
 										toast.description !== undefined &&
