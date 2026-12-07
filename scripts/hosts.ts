@@ -283,6 +283,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	},
 	question: { title: "Question", core: "src/Ask.core.ts", views: { native: ["src/native/Ask.ts"] }, props: "AskProps" },
 	delegation: { title: "Delegation", core: "src/Delegation.core.ts", views: { native: ["src/native/Delegation.ts"] }, props: "DelegationProps" },
+	suggestions: {
+		title: "Suggestions",
+		core: "src/Suggest.core.ts",
+		views: { native: ["src/native/Suggest.ts"] },
+		props: "SuggestProps",
+		skips: { native: { agentId: "agents reach the browser's suggestion; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
+	},
 	"tree-view": { title: "Tree View", core: "src/TreeView.core.ts", views: { native: ["src/native/TreeView.ts"] }, props: "TreeViewProps" },
 	"search-list": {
 		title: "Search List",

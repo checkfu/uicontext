@@ -25,6 +25,7 @@ import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Approval } from "../../src/native/Approval.ts"
 import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
+import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
@@ -888,6 +889,11 @@ export const demos: Readonly<Record<string, Demo>> = {
 		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
 	})),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
+	suggestions: padded((h) => h.view.style({ gap: 16 }).children(
+		Suggest(h, { key: "assignee", props: { id: "s1", field: "Assignee", value: { value: "priya", label: "Priya Das", glyph: { _tag: "Person", id: "priya", name: "Priya Das", agent: false } }, status: "pending", reason: "Priya fixed the last three checkout bugs.", source: "Triage" } }),
+		Suggest(h, { key: "label", props: { id: "s2", field: "Label", value: { value: "bug", label: "Bug" }, status: "auto-applied", source: "Triage" } }),
+		Suggest(h, { key: "duplicate", props: { id: "s3", field: "Duplicate of", value: { value: "WEB-31", label: "WEB-31" }, status: "pending", layout: "card", title: "Looks like a duplicate of WEB-31", reason: "Same steps, same browser, filed a day apart.", acceptLabel: "Mark as duplicate" } }),
+	)),
 	delegation: padded((h) => Delegation(h, {
 		props: {
 			id: "ENG-42",

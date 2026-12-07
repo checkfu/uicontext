@@ -87,7 +87,7 @@ describe("native parity", () => {
 				showEmptyGroup: /\blayoutOf\([^)]*props\)/u,
 				reorderable: /\bplanMove\(/u,
 				// what the reader may do is the comments core's rule
-				can: /\b(?:may|canReact|canReply|canSave|showsRestore|showsFork|canEdit)\(props\b/u,
+				can: /\b(?:may|canReact|canReply|canSave|showsRestore|showsFork|canEdit|acceptable)\(props\b/u,
 				// who has read up to a message is the channel core's rule
 				readers: /\breadersAt\(props\b/u,
 				// who may be removed is the core's rule
