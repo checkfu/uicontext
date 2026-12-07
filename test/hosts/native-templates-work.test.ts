@@ -1,0 +1,71 @@
+import { TestDevice } from "@effect/ui-native/testing"
+import { RouterStack } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import { isImportant } from "../../src/templates/email/components/listing.ts"
+import { inBox, sortTime } from "../../src/templates/email/domain/Mail.ts"
+import { EmailNative } from "../../src/templates/email/native/App.ts"
+import { MailRoute } from "../../src/templates/email/routes.ts"
+import { Mail } from "../../src/templates/email/services/Mail.ts"
+import { sampleClock } from "../../src/templates/shared/clock.ts"
+import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { role } from "./native.ts"
+
+// The work templates on a phone, driven as a person would: the screens over the browser's routes,
+// queries and sample services, on a native stack.
+
+const fast = Layer.succeed(SampleLatency, 0)
+
+const layers = (routes: Parameters<typeof RouterStack.layer>[0]) => Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"), RouterStack.layer(routes), fast)
+
+const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<ReturnType<typeof layers>>>, routes: Parameters<typeof RouterStack.layer>[0]) =>
+	effect.pipe(Effect.scoped, Effect.provide(layers(routes)), Effect.runPromise)
+
+const press = { x: 0, y: 0 }
+
+/** The newest conversation in the inbox's Important tab, as the sample service starts. */
+const firstImportant = await Effect.gen(function* () {
+	const mail = yield* Mail
+	const now = new Date(yield* sampleClock).toISOString()
+	const rows = (yield* mail.threads).filter((t) => inBox(t, "inbox", now) && isImportant(t))
+	return [...rows].sort((a, b) => sortTime(b, now).localeCompare(sortTime(a, now)))[0]!
+}).pipe(Effect.provide(Mail.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("email on native", () => {
+	it("opens a conversation, archives it with Undo, and comes back to the list", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				const row = Locator.testId(`mail-row-${firstImportant.id}`)
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.fire(row, "press", press)
+				yield* play.expect(role("heading", { name: firstImportant.subject })).toExist()
+				yield* play.fire(role("button", { name: "Archive" }), "press", press)
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.expect(row).toBeAbsent()
+				yield* play.expect(Locator.text("Archived")).toExist()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(row).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("writes a new message: asks for an address, then sends it with Undo", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(role("button", { name: "Compose" }), "press", press)
+				yield* play.fire(Locator.testId("compose-send"), "press", press)
+				yield* play.expect(Locator.text("Add someone to send it to.")).toExist()
+				yield* play.fire(Locator.testId("compose-to"), "input", { value: "ada@example.com" })
+				yield* play.fire(Locator.testId("compose-subject"), "input", { value: "Lunch" })
+				yield* play.fire(Locator.testId("compose-body"), "input", { value: "Thursday at noon?" })
+				yield* play.fire(Locator.testId("compose-send"), "press", press)
+				yield* play.expect(Locator.text("Sending…")).toExist()
+				yield* play.expect(Locator.testId("compose-to")).toBeAbsent()
+				expect(play.root.model()?.stack.length).toBe(1)
+			}),
+			{ routes: MailRoute },
+		))
+})

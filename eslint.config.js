@@ -553,11 +553,11 @@ export default [
 	},
 	{
 		// terminal and native renderers style through their own `.style()`
-		files: ["src/tui/**/*.ts", "src/native/**/*.ts"],
+		files: ["src/tui/**/*.ts", "src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "styles/no-style-call": "off" },
 	},
 	{
-		files: ["src/native/**/*.ts"],
+		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, NATIVE_SIDES] },
 	},
 	{

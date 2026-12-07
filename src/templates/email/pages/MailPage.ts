@@ -28,19 +28,18 @@ import {
 	type Label,
 	leavesBox,
 	MailTag,
-	matches,
 	parseSearch,
 	searchOperators,
 	searchWords,
 	snippetOf,
-	sortTime,
 	systemBoxes,
 	ThreadChange,
 	type ThreadSummary,
 	displayName,
 } from "../domain/Mail.ts"
 import { ReplyMode, ReplySource, replyDraft } from "../components/drafts.ts"
-import { laterPresets, laterTime, listTime, localDay } from "../components/format.ts"
+import { isImportant, listMail, Split } from "../components/listing.ts"
+import { laterPresets, laterTime, listTime } from "../components/format.ts"
 import { listStyle, MailRow, MessageRows, type RowGroup } from "../components/MessageList.ts"
 import { IconButton, MailIcon } from "../components/parts.ts"
 import { SwipeRows } from "../components/SwipeRows.ts"
@@ -66,8 +65,7 @@ import { localeOf, localeSource } from "../../../Locale.ts"
 // searches, x selects and z undoes. Every change shows at once, settles from the service, and
 // offers Undo; archiving the open conversation opens the next one, so inbox zero is a run of `e`.
 
-export const Split = Schema.Literals(["important", "other"])
-export type Split = typeof Split.Type
+export { Split }
 
 const RowAction = Schema.Literals(["archive", "delete", "read", "unread", "snooze", "inbox"])
 
@@ -242,45 +240,9 @@ interface Listing {
 	readonly all: ReadonlyArray<ThreadSummary>
 }
 
-const bucketOf = (iso: string, now: string) => {
-	const day = localDay(iso)
-	const today = localDay(now)
-	if (day === today) return { key: "today", label: "Today" }
-	const back = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000)
-	if (back === 1) return { key: "yesterday", label: "Yesterday" }
-	if (back < 7) return { key: "week", label: "Previous 7 days" }
-	if (day.slice(0, 7) === today.slice(0, 7)) return { key: "month", label: "Earlier this month" }
-	return { key: "older", label: "Older" }
-}
-
-/** Where a search result lives, for its group. */
-const whereOf = (t: ThreadSummary, now: string) =>
-	t.trash ? "Trash" : t.spam ? "Spam" : inBox(t, "inbox", now) ? "Inbox" : inBox(t, "snoozed", now) ? "Snoozed" : t.sent && t.senders.length === 1 ? "Sent" : "Archived"
-
-const isImportant = (t: ThreadSummary) => t.kind === "person"
-
 const listingOf = (model: MailPageModel, props: MailPageProps, threads: ReadonlyArray<ThreadSummary>, labels: ReadonlyArray<Label>): Listing => {
-	const { now, box, query } = props
 	const all = threads.map((t) => model.pending.reduce((acc, p) => (p.ids.includes(acc.id) ? applyChange(acc, p.change) : acc), t))
-	const byTime = (a: ThreadSummary, b: ThreadSummary) => sortTime(b, now).localeCompare(sortTime(a, now))
-	if (query !== null) {
-		const parsed = parseSearch(query)
-		const names = new Map(labels.map((l) => [l.id, l.name]))
-		const found = all.filter((t) => matches(t, parsed, { now, labels: names, localDay })).sort(byTime)
-		const order = ["Inbox", "Snoozed", "Sent", "Archived", "Spam", "Trash"]
-		const groups = order.map((where) => ({ key: where, label: where, rows: found.filter((t) => whereOf(t, now) === where) })).filter((g) => g.rows.length > 0)
-		return { groups, flat: groups.flatMap((g) => g.rows), all }
-	}
-	const inThisBox = all.filter((t) => inBox(t, box, now))
-	const shown = (box === "inbox" ? inThisBox.filter((t) => (model.split === "important") === isImportant(t)) : inThisBox).sort(byTime)
-	const groups: Array<{ key: string; label: string; rows: Array<ThreadSummary> }> = []
-	for (const t of shown) {
-		const bucket = box === "snoozed" ? { key: "snoozed", label: "Coming back" } : bucketOf(sortTime(t, now), now)
-		const last = groups[groups.length - 1]
-		if (last?.key === bucket.key) last.rows.push(t)
-		else groups.push({ ...bucket, rows: [t] })
-	}
-	return { groups, flat: shown, all }
+	return { ...listMail(all, { box: props.box, query: props.query, split: model.split, now: props.now, labels }), all }
 }
 
 /** Which conversations an action is about: the selection, else the open one, else the cursor's. */

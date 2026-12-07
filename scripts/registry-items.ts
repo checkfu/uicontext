@@ -253,10 +253,16 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	))
 	// A template installs every file in its folder (pages, services, the browser entry), and what they
 	// import, but not template.ts, which registers it with this site.
-	const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`).filter((path) => path !== `src/templates/${dir}/template.ts`)
+	// Its phone screens, in `native/`, are their own item, `<name>-native`: the screens and what they
+	// import (the same domain, queries, services and routes), with no browser pages.
+	const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`).filter((path) => path !== `src/templates/${dir}/template.ts` && !path.startsWith(`src/templates/${dir}/native/`))
 	items.push(...Object.entries(starters).map(([name, { title, description, dir }]) =>
 		makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"]),
 	))
+	for (const [name, { title, dir }] of Object.entries(starters)) {
+		if (!existsSync(`src/templates/${dir}/native`)) continue
+		items.push(makeItem(`${name}-native`, `${title} for the native`, `The ${title.toLowerCase()} template on a phone: its screens on a native stack, over the same domain, queries and services.`, sourceFilesIn(`src/templates/${dir}/native`), { standalone: true }))
+	}
 	const names = items.map((item) => item.name)
 	if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")
 	for (const item of items) {

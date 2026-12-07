@@ -178,6 +178,8 @@ export const buildIndex = (): McpIndex => {
 		const files = readdirSync(folder, { recursive: true, withFileTypes: true })
 			.filter((file) => file.isFile() && file.name.endsWith(".ts") && !(file.parentPath === folder && file.name === "template.ts"))
 			.map((file) => posix.relative(folder, posix.join(file.parentPath, file.name)))
+			// the phone's screens install with `<slug>-native`
+			.filter((file) => !file.startsWith("native/"))
 			.sort()
 		return {
 			slug: template.slug,

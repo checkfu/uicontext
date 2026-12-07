@@ -46734,6 +46734,11 @@
           "target": "~/src/ui/uicontext/components/templates/email/components/format.ts"
         },
         {
+          "path": "src/templates/email/components/listing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/components/listing.ts"
+        },
+        {
           "path": "src/templates/email/components/mail.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/components/mail.stylex.ts"
@@ -49545,6 +49550,248 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "email-native",
+      "type": "registry:item",
+      "title": "Email for the native",
+      "description": "The email template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/Toast.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/pageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/PageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PageHeader.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/email/components/drafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/components/drafts.ts"
+        },
+        {
+          "path": "src/templates/email/components/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/components/format.ts"
+        },
+        {
+          "path": "src/templates/email/components/listing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/components/listing.ts"
+        },
+        {
+          "path": "src/templates/email/domain/Mail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/domain/Mail.ts"
+        },
+        {
+          "path": "src/templates/email/native/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/native/App.ts"
+        },
+        {
+          "path": "src/templates/email/native/commands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/native/commands.ts"
+        },
+        {
+          "path": "src/templates/email/native/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/native/main.ts"
+        },
+        {
+          "path": "src/templates/email/native/screens/Compose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/native/screens/Compose.ts"
+        },
+        {
+          "path": "src/templates/email/native/screens/MailList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/native/screens/MailList.ts"
+        },
+        {
+          "path": "src/templates/email/native/screens/Thread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/native/screens/Thread.ts"
+        },
+        {
+          "path": "src/templates/email/queries/GetThread.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/GetThread.ts"
+        },
+        {
+          "path": "src/templates/email/queries/ListLabels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/ListLabels.ts"
+        },
+        {
+          "path": "src/templates/email/queries/ListThreads.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/ListThreads.ts"
+        },
+        {
+          "path": "src/templates/email/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/routes.ts"
+        },
+        {
+          "path": "src/templates/email/services/Mail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/services/Mail.ts"
+        },
+        {
+          "path": "src/templates/email/services/seed.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     }
