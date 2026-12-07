@@ -5,7 +5,6 @@ import { touchArea } from "./touch.stylex.ts"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
-import { Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
@@ -18,15 +17,34 @@ import { AppCardView, AttachmentCards, LinkCard } from "./MessageCards.ts"
 import { Prose } from "./Prose.ts"
 import { AddReactionIcon, addReactionStyle, ReactionChips, reactionBarStyle, reactionPopoverStyle } from "./Reactions.ts"
 import { Reasoning, Thinking } from "./Stream.ts"
-import { groupMessages, type Grouped } from "./Conversation.ts"
+import { groupMessages, type Grouped } from "./Conversation.core.ts"
 import { SeenBy } from "./ReadReceipts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeOf, localeSource, withNotes } from "./Locale.ts"
 import { channelLabels } from "./locale/en/channel.ts"
-import { ChannelStatus, ChannelMessage } from "./Channel.core.ts"
+import {
+	actionable,
+	actionsOf,
+	canDelete,
+	canEdit,
+	canReact,
+	canReply,
+	canSave,
+	ChannelEvents,
+	ChannelMessage,
+	ChannelProps,
+	ChannelStatus,
+	channelDays,
+	findMessage as find,
+	firstUnread,
+	isMine as mine,
+	readersAt,
+	uniqueMessages,
+} from "./Channel.core.ts"
 
 export { ChannelStatus, ChannelMessage }
+export { ChannelEvents, ChannelProps, channelDays, dayKey, dayLabel, firstUnread, uniqueMessages } from "./Channel.core.ts"
 
 const { t } = labels(channelLabels)
 
@@ -49,55 +67,6 @@ const { t } = labels(channelLabels)
 //   Channel(h, { key: "triage", props: { label: "#triage", messages, me: me.id, typing: [scout] },
 //     onEmit: { RequestedReaction: ..., RequestedOpenThread: ..., RequestedDismiss: ..., RequestedAction: ... },
 //     renderBody: (message) => message.id === "approve-1" ? Approval(h, { ... }) : undefined })
-
-export const ChannelProps = Schema.Struct({
-	/** the id agents see this channel by; derived from `label` when left out */
-	agentId: Schema.optional(Schema.String),
-	/** the channel's name, and the timeline's accessible name: "#triage" */
-	label: Schema.String,
-	/** the timeline's messages, oldest first */
-	messages: Schema.Array(ChannelMessage),
-	/** the reader's id: their reactions are theirs, and only their ephemeral messages show */
-	me: Schema.optional(Schema.String),
-	/** who is writing right now */
-	typing: Schema.optional(Schema.Array(Actor)),
-	/**
-	 * what the reader may do: react, open threads to reply (both by default), and opt-in: edit and
-	 * delete their own messages, save messages for later
-	 */
-	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save"])),
-	/** the emoji a hovered message offers in one press; three common ones by default */
-	quickReactions: Schema.optional(Schema.Array(Schema.String)),
-	/**
-	 * Opens one of the reader's own messages for editing, as Up in an empty composer does: a new
-	 * `request` opens `message`, or opens it once it's stored if it's still sending. A remount with
-	 * the same request opens it again, so clear it after.
-	 */
-	editRequest: Schema.optional(Schema.Struct({ message: Schema.String, request: Schema.String })),
-	/** shown at the very top once there's nothing older: "This is the start of #general." */
-	start: Schema.optional(Schema.String),
-	/**
-	 * The id of the last message the reader has seen. A "New" line marks where the unread ones
-	 * start, unless the reader wrote them.
-	 */
-	lastRead: Schema.optional(Schema.String),
-	/**
-	 * How far the others have read: each one's faces and "Seen by" sit under the last message they
-	 * have read. The reader, and anyone whose message it is, are left out.
-	 */
-	readers: Schema.optional(Schema.Array(Schema.Struct({ actor: Actor, lastRead: Schema.String }))),
-	/** a thread, not a channel: the first message is the parent, and a divider counts the replies */
-	thread: Schema.optional(Schema.Boolean),
-	/** the time "Today" is measured from (ISO); the reader's clock when left out */
-	now: Schema.optional(Schema.String),
-	/** a fixed height for the timeline, in CSS pixels; otherwise a constrained parent sizes it */
-	maxHeight: Schema.optional(Schema.Number),
-	/** formats times and days; the reader's own when left out */
-	locale: Schema.optional(Schema.String),
-	/** the time zone for times and days; the reader's own when left out */
-	timeZone: Schema.optional(Schema.String),
-})
-export type ChannelProps = typeof ChannelProps.Type
 
 const ChannelPopup = Schema.Literals(["react", "more", "sheet", "profile"])
 type ChannelPopup = typeof ChannelPopup.Type
@@ -154,82 +123,6 @@ export const ChannelMessages = UiSchema.TaggedEnum({
 	/** Escape, or the Cancel button */
 	CancelledEdit: {},
 })
-
-export const ChannelEvents = UiSchema.TaggedEnum({
-	/** add (`on`) or take back the reader's reaction */
-	RequestedReaction: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
-	/** the person opened a message's replies */
-	RequestedOpenThread: { message: Schema.String },
-	/** hide an ephemeral message */
-	RequestedDismiss: { message: Schema.String },
-	/** the person picked an action on a message */
-	RequestedAction: { message: Schema.String, action: Schema.String },
-	/** the reader saved a new text for their own message; show it with `edited: true` */
-	RequestedEdit: { message: Schema.String, body: Schema.String },
-	/** save a message for later (`on`), or take it off the list */
-	RequestedSave: { message: Schema.String, on: Schema.Boolean },
-	/** delete the reader's own message, or discard one that failed to send */
-	RequestedDelete: { message: Schema.String },
-	/** send a failed message again */
-	RequestedRetry: { message: Schema.String },
-	/** move the reader's last-read mark to just before this message */
-	RequestedMarkUnread: { message: Schema.String },
-})
-export type ChannelEvents = typeof ChannelEvents.Type
-
-/**
- * Messages without repeated ids: the first of each id stays. An optimistic message and its echo
- * from the server can briefly share one, and two rows with one key would fail the timeline.
- */
-export const uniqueMessages = <T extends { readonly id: string }>(messages: ReadonlyArray<T>): ReadonlyArray<T> => {
-	const seen = new Set<string>()
-	let repeated = false
-	const kept = messages.filter((m) => {
-		if (seen.has(m.id)) {
-			repeated = true
-			return false
-		}
-		seen.add(m.id)
-		return true
-	})
-	return repeated ? kept : messages
-}
-
-/** The index of the first unread message after `lastRead`, skipping the reader's own; -1 if none. */
-export const firstUnread = (messages: ReadonlyArray<ChannelMessage>, lastRead: string | undefined, me: string | undefined) => {
-	if (lastRead === undefined) return -1
-	const read = messages.findIndex((m) => m.id === lastRead)
-	if (read === -1) return -1
-	return messages.findIndex((m, i) => i > read && m.actor.id !== me)
-}
-
-// --- days ------------------------------------------------------------------------------------------
-
-const dayFormat: Intl.DateTimeFormatOptions = { year: "numeric", month: "2-digit", day: "2-digit" }
-
-/** The calendar day an ISO time falls on, in the reader's time zone: a key to group by. */
-export const dayKey = (at: string, format: TimeFormat = {}) => formatTime(at, { locale: "en-CA", timeZone: format.timeZone }, dayFormat)
-
-/** A day's separator: "Today", "Yesterday", or the weekday and date. */
-export const dayLabel = (at: string, now: string, format: TimeFormat = {}) => {
-	const day = dayKey(at, format)
-	if (day === dayKey(now, format)) return "Today"
-	const yesterday = new Date(new Date(now).getTime() - 24 * 60 * 60 * 1000).toISOString()
-	if (day === dayKey(yesterday, format)) return "Yesterday"
-	return formatTime(at, format, { weekday: "long", month: "long", day: "numeric" })
-}
-
-/** Messages split into days, oldest first, each day's messages grouped by actor. */
-export const channelDays = <T extends ChannelMessage>(messages: ReadonlyArray<T>, now: string, format: TimeFormat = {}) => {
-	const days: Array<{ key: string; label: string; messages: Array<T> }> = []
-	for (const message of messages) {
-		const key = dayKey(message.at, format)
-		const last = days.at(-1)
-		if (last?.key === key) last.messages.push(message)
-		else days.push({ key, label: dayLabel(message.at, now, format), messages: [message] })
-	}
-	return days.map((day) => ({ key: day.key, label: day.label, messages: groupMessages(day.messages) }))
-}
 
 // --- styles ----------------------------------------------------------------------------------------
 
@@ -699,7 +592,6 @@ export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage
 const SNAPSHOT_MESSAGES = 12
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text)
 const visible = (props: ChannelProps) => uniqueMessages(props.messages)
-const find = (props: ChannelProps, id: string) => props.messages.find((m) => m.id === id)
 /** the message after `id`, or before it when it's the last: where focus goes once `id` is removed */
 const neighbour = (props: ChannelProps, id: string) => {
 	const all = visible(props).filter((m) => m.ephemeral !== true || props.me !== undefined)
@@ -711,24 +603,6 @@ const focusNeighbour = (props: ChannelProps, id: string) => {
 	const next = neighbour(props, id)
 	return next === undefined ? [] : [HtmlCommand.focus(Row.at(next), silent)]
 }
-const canReact = (props: ChannelProps) => props.can === undefined || props.can.includes("react")
-const canReply = (props: ChannelProps) => props.thread !== true && (props.can === undefined || props.can.includes("reply"))
-const canSave = (props: ChannelProps) => props.can?.includes("save") === true
-const mine = (props: ChannelProps, m: ChannelMessage) => props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true
-/** the reader's own, shared message, when `can` has "edit" and the app offers no "edit" action of its own */
-const canEdit = (props: ChannelProps, m: ChannelMessage) =>
-	mine(props, m) && m.deleted !== true && m.delivery === undefined &&
-	props.can?.includes("edit") === true &&
-	!(m.actions ?? []).some((a) => a.id === "edit")
-const canDelete = (props: ChannelProps, m: ChannelMessage) =>
-	mine(props, m) && m.deleted !== true && (m.delivery === "failed" || props.can?.includes("delete") === true)
-/** who has read up to `m` and no further: not the reader, nor whoever wrote it */
-const readersAt = (props: ChannelProps, m: ChannelMessage) =>
-	(props.readers ?? []).filter((r) => r.lastRead === m.id && r.actor.id !== props.me && r.actor.id !== m.actor.id).map((r) => r.actor)
-/** a message the reader can act on: stored, not deleted, not private */
-const actionable = (m: ChannelMessage) => m.ephemeral !== true && m.deleted !== true && m.delivery === undefined
-const actionsOf = (m: ChannelMessage): ReadonlyArray<{ readonly id: string; readonly consequential?: boolean | undefined }> =>
-	[...(m.actions ?? []), ...(m.card?.actions ?? [])]
 const unreadCount = (props: ChannelProps) => {
 	const messages = uniqueMessages(props.messages)
 	const start = firstUnread(messages, props.lastRead, props.me)
