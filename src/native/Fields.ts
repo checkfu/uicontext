@@ -78,7 +78,7 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 	if (property.kind === "rating") {
 		const most = ratingMax(property)
 		const n = typeof value === "number" ? Math.max(0, Math.min(most, Math.round(value))) : 0
-		return h.view.style(s.row).prop("role", "image").prop("accessibilityLabel", formatValue(property, value, locale) || t(h, "property.noRating")).children(
+		return h.view.style(s.row).prop("role", "img").prop("accessibilityLabel", formatValue(property, value, locale) || t(h, "property.noRating")).children(
 			...Array.from({ length: most }, (_, i) => h.text.key(String(i)).style({ ...s.star, ...(i < n ? s.starOn : {}) }).children("★")),
 		)
 	}

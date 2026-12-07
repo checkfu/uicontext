@@ -415,6 +415,6 @@ describe("facts and fields", () => {
 		expect(words).toContain("PDF")
 		expect(words).toContain("contract.pdf")
 		expect(words).toContain("No owner")
-		expect(s.get(role("image", { name: "4 of 5" }))).toBeDefined()
+		expect(s.get(role("img", { name: "4 of 5" }))).toBeDefined()
 	})
 })
