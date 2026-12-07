@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
@@ -410,7 +410,7 @@ export const UsageLimit = Html.component({
 							),
 							Button(h, { tone: "primary", type: "submit" })
 								.disabled(pending)
-								.children(pending ? t(h, "usage.saving") : t(h, "usage.save")),
+								.children(ButtonLabel(h, pending, t(h, "usage.save"), t(h, "usage.saving"))),
 							Button(h, { emphasis: "ghost" }).on("click", UsageLimitMessage.ClickedCancel()).children(t(h, "usage.cancel")),
 							model.error !== null &&
 								h.p.attrs({ id: errorId, role: "alert", ...sx(field.error) }).children(model.error),

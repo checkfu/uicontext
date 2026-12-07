@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ShowText } from "./ShowText.ts"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { formatStamp, formatTime, type TimeFormat } from "./domain/Time.ts"
@@ -255,7 +255,7 @@ export const RoutineEditor = Html.component({
 				can("delete") && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", RoutineEditorMessage.ClickedDelete()).children(t(h, "routineEditor.delete")),
 				can("test") && Button(h, { size: "sm", tone: "primary" }).disabled(busy !== null || changed)
 					.attrs({ title: changed ? t(h, "routineEditor.saveFirst") : undefined })
-					.on("click", RoutineEditorMessage.ClickedTestRun()).children(busy === "test" ? t(h, "routineEditor.running") : t(h, "routineEditor.testRun")),
+					.on("click", RoutineEditorMessage.ClickedTestRun()).children(ButtonLabel(h, busy === "test", t(h, "routineEditor.testRun"), t(h, "routineEditor.running"))),
 			),
 			h.div.attrs(sx(styles.field)).children(
 				h.label.attrs({ for: id("name"), ...sx(styles.label) }).children(t(h, "routineEditor.name")),
@@ -301,7 +301,7 @@ export const RoutineEditor = Html.component({
 			(changed || refusal !== null) && h.div.attrs(sx(styles.save)).children(
 				(invalid ?? refusal) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(invalid ?? refusal),
 				changed && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy === "save").on("click", RoutineEditorMessage.ClickedDiscard()).children(t(h, "routineEditor.discard")),
-				changed && Button(h, { size: "sm", tone: "primary" }).disabled(busy === "save" || invalid !== null).on("click", RoutineEditorMessage.ClickedSave()).children(busy === "save" ? t(h, "routineEditor.saving") : t(h, "routineEditor.save")),
+				changed && Button(h, { size: "sm", tone: "primary" }).disabled(busy === "save" || invalid !== null).on("click", RoutineEditorMessage.ClickedSave()).children(ButtonLabel(h, busy === "save", t(h, "routineEditor.save"), t(h, "routineEditor.saving"))),
 			),
 			ConfirmDialog(h, {
 				key: `delete-${props.id}`,

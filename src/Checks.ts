@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
@@ -243,7 +243,7 @@ export const Checks = Html.component({
 						.attrs({ type: "button", "aria-label": t(h, "checks.reRunName", { name: check.name }), ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 						.disabled(pending !== null)
 						.on("click", ChecksMessage.ClickedRerun({ check: check.name }))
-						.children(pending === `rerun:${check.name}` ? t(h, "checks.starting") : t(h, "checks.reRun")),
+						.children(ButtonLabel(h, pending === `rerun:${check.name}`, t(h, "checks.reRun"), t(h, "checks.starting"))),
 				))),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 			(props.autoFix !== undefined || props.autoMerge !== undefined) && h.div.attrs(sx(styles.toggles)).children(

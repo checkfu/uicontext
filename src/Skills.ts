@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button, buttonStyle } from "./Button.ts"
+import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -555,7 +555,7 @@ export const SkillLibrary = Html.component({
 						.children(
 							Button(h, { size: "sm", tone: "primary", type: "submit" })
 								.disabled(!idle(p))
-								.children(pending === "save" ? t(h, "skills.saving") : t(h, "skills.save")),
+								.children(ButtonLabel(h, pending === "save", t(h, "skills.save"), t(h, "skills.saving"))),
 							Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedCancelEdit()).children(t(h, "skills.cancel")),
 						),
 				)
@@ -611,7 +611,7 @@ export const SkillLibrary = Html.component({
 								Button(h, { size: "sm", tone: "primary" })
 									.disabled(!may(p, "accept", s.id))
 									.on("click", SkillLibraryMessage.ClickedAccept({ skill: s.id }))
-									.children(busy("accept", s.id) ? t(h, "skills.accepting") : t(h, "skills.accept")),
+									.children(ButtonLabel(h, busy("accept", s.id), t(h, "skills.accept"), t(h, "skills.accepting"))),
 							s.draft === true &&
 								p.can.includes("accept") &&
 								Button(h, { size: "sm" })
@@ -631,7 +631,7 @@ export const SkillLibrary = Html.component({
 									.attrs({ "aria-label": t(h, "skills.syncName", { name: s.name }) })
 									.disabled(!may(p, "sync", s.id))
 									.on("click", SkillLibraryMessage.ClickedSync({ skill: s.id }))
-									.children(busy("sync", s.id) ? t(h, "skills.syncing") : t(h, "skills.syncChanges")),
+									.children(ButtonLabel(h, busy("sync", s.id), t(h, "skills.syncChanges"), t(h, "skills.syncing"))),
 							s.published !== undefined &&
 								s.draft !== true &&
 								p.can.includes("publish") &&
@@ -639,7 +639,7 @@ export const SkillLibrary = Html.component({
 									.attrs({ "aria-label": `${(s.published ? t(h, "skills.unpublish") : t(h, "skills.publish"))} ${s.name}` })
 									.disabled(!may(p, "publish", s.id))
 									.on("click", SkillLibraryMessage.ClickedPublish({ skill: s.id, publish: !s.published }))
-									.children(busy("publish", s.id) ? t(h, "skills.publishing") : (s.published ? t(h, "skills.unpublish") : t(h, "skills.publish"))),
+									.children(ButtonLabel(h, busy("publish", s.id), (s.published ? t(h, "skills.unpublish") : t(h, "skills.publish")), t(h, "skills.publishing"))),
 							s.draft !== true &&
 								p.can.includes("default") &&
 								Button(h, { size: "sm", emphasis: "ghost" })

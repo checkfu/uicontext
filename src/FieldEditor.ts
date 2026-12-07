@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
@@ -1345,7 +1345,7 @@ export const FieldEditor = Html.component({
 										...sx(...buttonStyle({ size: "md", tone: "danger" })),
 									})
 									.on("click", FieldEditorMessage.ClickedConfirmDelete())
-									.children(busy ? t(h, "fieldEditor.deleting") : t(h, "fieldEditor.deleteField")),
+									.children(ButtonLabel(h, busy, t(h, "fieldEditor.deleteField"), t(h, "fieldEditor.deleting"))),
 							)
 						: h.div.attrs(sx(styles.footer)).children(
 								editing &&
@@ -1369,7 +1369,7 @@ export const FieldEditor = Html.component({
 										"aria-disabled": busy ? "true" : undefined,
 										...sx(...buttonStyle({ size: "md", tone: "primary" })),
 									})
-									.children(busy ? t(h, "fieldEditor.saving") : (editing ? t(h, "fieldEditor.saveField") : t(h, "fieldEditor.createField"))),
+									.children(ButtonLabel(h, busy, (editing ? t(h, "fieldEditor.saveField") : t(h, "fieldEditor.createField")), t(h, "fieldEditor.saving"))),
 							),
 		]
 		if (props.inline === true) {

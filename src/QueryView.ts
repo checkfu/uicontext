@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { EmptyState, type RejectionCopy, rejectionTag } from "./States.ts"
 import { sx } from "./Sx.ts"
@@ -95,5 +95,5 @@ export const LoadMore = <M>(h: Html.H<M>, options: LoadMoreOptions<M>) =>
 			.attrs({ "aria-controls": options.controls, "aria-busy": options.loadingMore === true ? "true" : undefined })
 			.disabled(options.loadingMore === true)
 			.on("click", options.onMore)
-			.children(options.loadingMore === true ? t(h, "queryView.loading") : (options.label ?? t(h, "queryView.loadMore"))),
+			.children(ButtonLabel(h, options.loadingMore === true, (options.label ?? t(h, "queryView.loadMore")), t(h, "queryView.loading"))),
 	)

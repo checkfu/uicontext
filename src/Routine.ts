@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
@@ -506,7 +506,7 @@ export const RoutineCard = Html.component({
 		const dateOptions = { year: p.showYear === true }
 		const titleId = `routine-${p.id}-title`
 		const pending = pendingOf(p.outcome)
-		const busy = (action: RoutineAction, label: string, busyLabel: string) => (pending === action ? busyLabel : label)
+		const busy = (action: RoutineAction, label: string, busyLabel: string) => ButtonLabel(h, pending === action, label, busyLabel)
 		const preview = previewFor(p, model)
 		const deleteLabel = p.labels?.delete ?? "Delete"
 		return h.article

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
@@ -219,7 +219,7 @@ export const AgentCreate = Html.component({
 						.on("input", ({ value }) => AgentCreateMessage.UpdatedName({ value })),
 				),
 				refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
-				Button(h, { tone: "primary", type: "submit" }).disabled(name === "" || busy).children(busy ? t(h, "agentCreate.creating") : t(h, "agentCreate.getStarted")),
+				Button(h, { tone: "primary", type: "submit" }).disabled(name === "" || busy).children(ButtonLabel(h, busy, t(h, "agentCreate.getStarted"), t(h, "agentCreate.creating"))),
 			),
 			props.suggestions.length > 0 && h.section.attrs({ "aria-labelledby": `${uid}-suggestions`, ...sx(styles.suggestions) }).children(
 				h.h2.attrs({ id: `${uid}-suggestions`, ...sx(styles.heading) }).children(t(h, "agentCreate.suggestions")),

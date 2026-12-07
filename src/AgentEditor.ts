@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ShowText } from "./ShowText.ts"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { ConfirmDialog, DialogBody } from "./Dialog.ts"
 import { sx, liveRegion } from "./Sx.ts"
@@ -317,7 +317,7 @@ export const AgentCard = Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canAsk(p))
 							.on("click", AgentCardMessage.ClickedRequestAccess())
-							.children(pendingOf(p.outcome) === "access" ? t(h, "agentEditor.asking") : t(h, "agentEditor.requestAccess")),
+							.children(ButtonLabel(h, pendingOf(p.outcome) === "access", t(h, "agentEditor.requestAccess"), t(h, "agentEditor.asking"))),
 					),
 				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, cardStyles.asked) }).children(p.access === "requested" ? t(h, "agentEditor.accessRequested") : null),
 				// why the star is off, in view: a disabled button takes no focus and a title never showed on touch
@@ -1039,7 +1039,7 @@ export const AgentEditor = Html.component({
 								.disabled(!canPublish(model, p))
 								.attrs({ "aria-describedby": dirty.length > 0 ? `${base}-publish-why` : undefined })
 								.on("click", AgentEditorMessage.ClickedPublish())
-								.children(pending === "publish" ? t(h, "agentEditor.publishing") : t(h, "agentEditor.publish")),
+								.children(ButtonLabel(h, pending === "publish", t(h, "agentEditor.publish"), t(h, "agentEditor.publishing"))),
 					),
 			),
 			h.div
@@ -1235,7 +1235,7 @@ export const AgentEditor = Html.component({
 										Button(h, { size: "sm" })
 											.disabled(busy)
 											.on("click", AgentEditorMessage.ClickedAddKnowledge())
-											.children(pending === "knowledge" ? t(h, "agentEditor.adding") : p.knowledge.addLabel),
+											.children(ButtonLabel(h, pending === "knowledge", p.knowledge.addLabel, t(h, "agentEditor.adding"))),
 									),
 							),
 					),
@@ -1265,7 +1265,7 @@ export const AgentEditor = Html.component({
 								Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
 									.disabled(!canDelete(p))
 									.on("click", AgentEditorMessage.ClickedDelete())
-									.children(pending === "delete" ? t(h, "agentEditor.deleting") : deleteLabel),
+									.children(ButtonLabel(h, pending === "delete", deleteLabel, t(h, "agentEditor.deleting"))),
 							),
 					),
 			ConfirmDialog(h, {

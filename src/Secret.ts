@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
@@ -404,7 +404,7 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 				.children(
 					Button(h, { tone: "primary", type: "submit" })
 						.disabled(options.pending)
-						.children(options.pending ? t(h, "secret.saving") : options.saveLabel),
+						.children(ButtonLabel(h, options.pending, options.saveLabel, t(h, "secret.saving"))),
 					options.onCancel !== undefined &&
 						Button(h, { emphasis: "ghost" }).on("click", options.onCancel.message).children(options.onCancel.label),
 					options.expires !== undefined &&

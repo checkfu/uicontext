@@ -2,6 +2,7 @@ import { Component, UiSchema, type View } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { ButtonLabel } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
@@ -466,7 +467,7 @@ export const RequestBuilder = Html.component({
 					.attrs({ type: "button", "aria-keyshortcuts": "Control+Enter Meta+Enter", ...sx(styles.send) })
 					.disabled(sending)
 					.on("click", RequestBuilderMessage.ClickedSend())
-					.children(sending ? t(h, "requestBuilder.sending") : t(h, "requestBuilder.send")),
+					.children(ButtonLabel(h, sending, t(h, "requestBuilder.send"), t(h, "requestBuilder.sending"))),
 			),
 			h.p.attrs({ id: `${base}-resolved`, ...sx(styles.resolved, missing.length > 0 && styles.unknown) }).children(
 				missing.length > 0 ? t(h, "requestBuilder.noValueForJoin", { join: missing.map((n) => `{{${n}}}`).join(", ") }) : (resolved === req.url ? "" : resolved),

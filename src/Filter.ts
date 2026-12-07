@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import {
 	Condition,
@@ -1180,7 +1180,7 @@ export const FilterBar = Html.component({
 														"aria-disabled": saving ? "true" : undefined,
 														...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 													})
-													.children(saving ? t(h, "filter.saving") : t(h, "filter.saveView")),
+													.children(ButtonLabel(h, saving, t(h, "filter.saveView"), t(h, "filter.saving"))),
 											),
 									),
 							],
@@ -2147,7 +2147,7 @@ export const ViewToolbar = Html.component({
 											"aria-disabled": saving ? "true" : undefined,
 											...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 										})
-										.children(saving ? t(h, "filter.saving") : t(h, "filter.saveView")),
+										.children(ButtonLabel(h, saving, t(h, "filter.saveView"), t(h, "filter.saving"))),
 								),
 							),
 					],

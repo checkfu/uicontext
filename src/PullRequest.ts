@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { formatNumber, initials } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -577,7 +577,7 @@ export const PullRequestCard = Html.component({
 								Button(h, { size: "sm", tone: blockers.length === 0 ? "success" : "neutral" })
 									.disabled(!canMerge(p))
 									.on("click", PullRequestCardMessage.ClickedMerge())
-									.children(waitingOn === "merge" ? t(h, "pullRequest.merging") : (p.mergeLabel ?? t(h, "pullRequest.merge"))),
+									.children(ButtonLabel(h, waitingOn === "merge", (p.mergeLabel ?? t(h, "pullRequest.merge")), t(h, "pullRequest.merging"))),
 						),
 						blockers.length > 0 &&
 							h.ul.attrs(sx(styles.blockers)).children(
@@ -614,7 +614,7 @@ export const PullRequestCard = Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canReview(p))
 							.on("click", PullRequestCardMessage.ClickedReview())
-							.children(waitingOn === "review" ? t(h, "pullRequest.requesting") : (p.reviewLabel ?? t(h, "pullRequest.requestReview"))),
+							.children(ButtonLabel(h, waitingOn === "review", (p.reviewLabel ?? t(h, "pullRequest.requestReview")), t(h, "pullRequest.requesting"))),
 				),
 		)
 	},

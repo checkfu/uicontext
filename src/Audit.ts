@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { formatTime } from "./domain/Time.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
@@ -657,7 +657,7 @@ export const AuditLog = Html.component({
 							.attrs({ "aria-label": t(h, "audit.exportFormatValue", { format: format.toUpperCase(), value: (filtering ? t(h, "audit.theMatchingEntries") : t(h, "audit.theWholeLog")) }) })
 							.disabled(props.exporting === true)
 							.on("click", AuditLogMessage.ClickedExport({ format }))
-							.children(props.exporting === true ? t(h, "audit.exporting") : t(h, "audit.exportFormat", { format: format.toUpperCase() })),
+							.children(ButtonLabel(h, props.exporting === true, t(h, "audit.exportFormat", { format: format.toUpperCase() }), t(h, "audit.exporting"))),
 					),
 				),
 			props.entries.length === 0

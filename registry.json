@@ -28327,6 +28327,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/input"
       ],

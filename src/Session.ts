@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { AsyncResult } from "effect/reactivity"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { ActorKind, Member } from "./domain/Actor.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
@@ -577,7 +577,7 @@ export const AuthScreenNoDeps = Html.component({
 							.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
 							.disabled(busy)
 							.on("click", AuthMessage.ClickedSendAgain())
-							.children(busy ? t(h, "session.sending") : t(h, "session.sendTheLinkAgain")),
+							.children(ButtonLabel(h, busy, t(h, "session.sendTheLinkAgain"), t(h, "session.sending"))),
 						h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AuthMessage.ClickedChangeEmail()).children(t(h, "session.useADifferentEmail")),
 					),
 				),

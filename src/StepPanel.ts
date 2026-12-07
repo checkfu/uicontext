@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ShowText } from "./ShowText.ts"
 import { Option, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { field as fieldStyles } from "./FormControls.ts"
 import { Popover } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
@@ -1962,7 +1962,7 @@ export const StepPanel = Html.component({
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(busy)
 										.on("click", StepPanelMessage.ClickedReconnect())
-										.children(pendingOf(p.outcome) === "connect" ? t(h, "stepPanel.reconnecting") : t(h, "stepPanel.reconnect")),
+										.children(ButtonLabel(h, pendingOf(p.outcome) === "connect", t(h, "stepPanel.reconnect"), t(h, "stepPanel.reconnecting"))),
 							),
 						p.can.includes("connect") &&
 							account.reconnect === undefined &&

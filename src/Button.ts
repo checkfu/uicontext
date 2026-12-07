@@ -167,3 +167,22 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
  */
 export const ButtonLink = <M>(h: Html.H<M>, href: string, options: Omit<ButtonOptions, "type"> = {}) =>
 	h.a.attrs({ href, ...sx(...buttonStyle(options)) })
+
+const labelStyles = stylex.create({
+	// the other label sits under this one with no height, so the button is as wide as the wider of the two
+	label: {
+		display: "inline-flex",
+		flexDirection: "column",
+		alignItems: "center",
+		"::after": { content: "attr(data-other)", blockSize: 0, overflow: "hidden", visibility: "hidden" },
+	},
+})
+
+/**
+ * A label that changes while the button works, such as Save and Saving…: the button keeps the width
+ * of the wider one, so it doesn't jump under the pointer and the buttons beside it stay put.
+ *
+ *   Button(h, { tone: "primary" }).disabled(saving).children(ButtonLabel(h, saving, "Save", "Saving…"))
+ */
+export const ButtonLabel = <M>(h: Pick<Html.H<M>, "span">, busy: boolean, label: string, busyLabel: string) =>
+	h.span.attrs({ "data-other": busy ? label : busyLabel, ...sx(labelStyles.label) }).children(busy ? busyLabel : label)

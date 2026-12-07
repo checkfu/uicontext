@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button, buttonStyle } from "./Button.ts"
+import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
@@ -560,7 +560,7 @@ export const MemoryViewer = Html.component({
 											Button(h, { size: "sm", tone: "primary", type: "submit" })
 												.attrs({ "aria-disabled": saving ? "true" : undefined })
 												.disabled(!saving && !canSubmit(model, p))
-												.children(saving ? t(h, "memory.saving") : t(h, "memory.save")),
+												.children(ButtonLabel(h, saving, t(h, "memory.save"), t(h, "memory.saving"))),
 											Button(h, { size: "sm", emphasis: "ghost" })
 												.disabled(saving)
 												.on("click", MemoryViewerMessage.ClickedCancelCorrection())
@@ -588,7 +588,7 @@ export const MemoryViewer = Html.component({
 								.attrs({ "aria-label": t(h, "memory.approveText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedApprove({ entry: e.id }))
-								.children(busy("approve", e.id) ? t(h, "memory.approving") : t(h, "memory.approve")),
+								.children(ButtonLabel(h, busy("approve", e.id), t(h, "memory.approve"), t(h, "memory.approving"))),
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm" })
@@ -604,7 +604,7 @@ export const MemoryViewer = Html.component({
 								.attrs({ "aria-label": t(h, "memory.correctText", { text: e.text }) })
 								.disabled(!canStartCorrection(model, p, e.id))
 								.on("click", MemoryViewerMessage.ClickedCorrect({ entry: e.id }))
-								.children(busy("correct", e.id) ? t(h, "memory.saving") : t(h, "memory.correct")),
+								.children(ButtonLabel(h, busy("correct", e.id), t(h, "memory.correct"), t(h, "memory.saving"))),
 						e.state === "remembered" &&
 							e.readOnly === undefined &&
 							p.can.includes("forget") &&
@@ -612,7 +612,7 @@ export const MemoryViewer = Html.component({
 								.attrs({ "aria-label": t(h, "memory.forgetText", { text: e.text }) })
 								.disabled(!may(p, "forget", e.id))
 								.on("click", MemoryViewerMessage.ClickedForget({ entry: e.id }))
-								.children(busy("forget", e.id) ? t(h, "memory.forgetting") : t(h, "memory.forget")),
+								.children(ButtonLabel(h, busy("forget", e.id), t(h, "memory.forget"), t(h, "memory.forgetting"))),
 						),
 					),
 				)
@@ -719,7 +719,7 @@ export const MemoryViewer = Html.component({
 						Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
 							.disabled(!canReset(p))
 							.on("click", MemoryViewerMessage.ClickedReset())
-							.children(pending?.action === "reset" ? t(h, "memory.resetting") : t(h, "memory.resetMemory")),
+							.children(ButtonLabel(h, pending?.action === "reset", t(h, "memory.resetMemory"), t(h, "memory.resetting"))),
 					),
 			ConfirmDialog(h, {
 				open: forgetting !== undefined || model.resetting > 0,

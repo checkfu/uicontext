@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -895,7 +895,7 @@ export const FileEditor = Html.component({
 						.attrs({ "aria-keyshortcuts": "Meta+S Control+S" })
 						.disabled(!canSave(model, p))
 						.on("click", FileEditorMessage.SubmittedSave())
-						.children(pendingOf(p.outcome) === "save" ? t(h, "shell.saving") : (p.saveLabel ?? t(h, "shell.save"))),
+						.children(ButtonLabel(h, pendingOf(p.outcome) === "save", (p.saveLabel ?? t(h, "shell.save")), t(h, "shell.saving"))),
 			),
 			refusalOf(p.outcome) !== null &&
 				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
@@ -555,13 +555,13 @@ export const ComputerView = Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canRecord(p, true))
 							.on("click", ComputerViewMessage.ClickedStartRecording())
-							.children(pending === "record" ? t(h, "computer.starting") : t(h, "computer.recordATask")),
+							.children(ButtonLabel(h, pending === "record", t(h, "computer.recordATask"), t(h, "computer.starting"))),
 					p.can.includes("record") &&
 						recording?.state === "recording" &&
 						Button(h, { size: "sm", tone: "danger", emphasis: "soft" })
 							.disabled(!canRecord(p, false))
 							.on("click", ComputerViewMessage.ClickedStopRecording())
-							.children(pending === "record" ? t(h, "computer.stopping") : t(h, "computer.stopRecording")),
+							.children(ButtonLabel(h, pending === "record", t(h, "computer.stopRecording"), t(h, "computer.stopping"))),
 					// an action that's off says why beside it, not in a title that touch and focus never show
 					...(p.actions ?? []).flatMap((a) => {
 						const whyId = h.id(`action-${a.id}-why`)
@@ -635,7 +635,7 @@ export const ComputerView = Html.component({
 											Button(h, { size: "sm" })
 												.disabled(!canReconnect(p))
 												.on("click", ComputerViewMessage.ClickedReconnect())
-												.children(pending === "reconnect" ? t(h, "computer.reconnecting") : t(h, "computer.reconnect")),
+												.children(ButtonLabel(h, pending === "reconnect", t(h, "computer.reconnect"), t(h, "computer.reconnecting"))),
 									),
 						),
 					p.control === "offered" &&

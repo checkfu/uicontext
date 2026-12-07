@@ -3,7 +3,7 @@ import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
@@ -258,7 +258,7 @@ export const DiffReview = Html.component({
 				props.can.includes("send") && h.button
 					.attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 					.on("click", DiffReviewMessage.ClickedSend())
-					.children(busy ? t(h, "diffReview.sending") : (props.sendLabel ?? t(h, "diffReview.sendToAgent"))),
+					.children(ButtonLabel(h, busy, (props.sendLabel ?? t(h, "diffReview.sendToAgent")), t(h, "diffReview.sending"))),
 			),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 			ChangedFiles(h, {

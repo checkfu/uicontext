@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
-import { buttonStyle } from "./Button.ts"
+import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
@@ -411,7 +411,7 @@ export const Ask = Html.component({
 			h.button
 				.attrs({ type: "submit", "aria-busy": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "md", tone: "primary" })) })
 				.disabled(busy)
-				.children(busy ? t(h, "ask.sending") : label)
+				.children(ButtonLabel(h, busy, label, t(h, "ask.sending")))
 		const body = () => {
 			if (answer !== null && answer !== undefined) {
 				return h.p.attrs({ role: "status", ...sx(styles.result) }).children(

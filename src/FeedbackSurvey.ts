@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { Textarea } from "./FormControls.ts"
 import { liveRegion, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -249,7 +249,7 @@ export const FeedbackSurvey = Html.component({
 									h.div.attrs(sx(styles.actions)).children(
 										Button(h, { tone: "primary", type: "submit" })
 											.attrs({ "aria-disabled": props.busy === true ? "true" : undefined })
-											.children(props.busy === true ? t(h, "feedbackSurvey.sending") : t(h, "feedbackSurvey.send")),
+											.children(ButtonLabel(h, props.busy === true, t(h, "feedbackSurvey.send"), t(h, "feedbackSurvey.sending"))),
 									),
 								),
 						),

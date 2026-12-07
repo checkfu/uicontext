@@ -2,7 +2,7 @@ import { Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Clock, Schema, Stream } from "effect"
-import { Button } from "./Button.ts"
+import { Button, ButtonLabel } from "./Button.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { sx } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
@@ -159,7 +159,7 @@ export const SessionTimeout = Html.component({
 				Button(h, { tone: "primary" })
 					.attrs({ "aria-disabled": props.busy === true ? "true" : undefined })
 					.on("click", SessionTimeoutMessage.ClickedStay())
-					.children(props.busy === true ? t(h, "sessionTimeout.staying") : t(h, "sessionTimeout.staySignedIn")),
+					.children(ButtonLabel(h, props.busy === true, t(h, "sessionTimeout.staySignedIn"), t(h, "sessionTimeout.staying"))),
 			],
 		})
 	},
