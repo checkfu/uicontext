@@ -3,19 +3,16 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Inbox, type InboxItem } from "../../../../Inbox.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { timeZone } from "../../../shared/clock.ts"
 import { FocusInside } from "../../../shared/focus.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
+import { Notifications } from "../../components/Notifications.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { type Notification, snoozeChoices } from "../../domain/Inbox.ts"
-import { statusGlyph } from "../../domain/Issue.ts"
-import { personName, type Workspace } from "../../domain/Workspace.ts"
+import type { Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListNotifications } from "../../queries/ListNotifications.ts"
@@ -24,22 +21,14 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
-import { only } from "../../../../Emit.ts"
-import { localeOf, localeSource } from "../../../../Locale.ts"
 import { ChangeNotifications } from "../../writes.ts"
-
-export { snoozeChoices }
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
-// and s snoozes it until a time you pick. Every change shows at once: the page keeps what you did
-// over the list until the backend's answer comes back the same.
+// and s snoozes it until a time you pick. The list and what it does are `Notifications`, shared
+// with the phone; the page adds its bar, loading and the command menu.
 
 export const InboxPageMessage = UiSchema.TaggedEnum({
-	RequestedOpen: { item: Schema.String },
-	RequestedRead: { items: Schema.Array(Schema.String), read: Schema.Boolean },
-	RequestedDone: { item: Schema.String },
-	RequestedSnooze: { item: Schema.String, until: Schema.NullOr(Schema.String) },
 	RequestedCommand: { id: Schema.String },
 	/** j or k with focus outside the list: move into it */
 	PressedMoveKey: {},
@@ -47,10 +36,6 @@ export const InboxPageMessage = UiSchema.TaggedEnum({
 })
 
 const InboxPageModel = Schema.Struct({
-	/** what the person did, shown over the list until the list agrees */
-	read: Schema.Record(Schema.String, Schema.Boolean),
-	snoozed: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
-	cleared: Schema.Array(Schema.String),
 	/** counts move keys pressed outside the list, each of which brings focus to its current row */
 	focusAsked: Schema.Number,
 })
@@ -66,7 +51,6 @@ export const InboxPageNoDeps = Html.component({
 	model: InboxPageModel,
 	message: InboxPageMessage,
 	events: PageEvents,
-	reads: { locale: localeSource },
 	queries: {
 		inbox: { query: ListNotifications, args: () => ({}) },
 		issues: { query: ListIssues, args: () => ({}) },
@@ -74,26 +58,12 @@ export const InboxPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ read: {}, snoozed: {}, cleared: [], focusAsked: 0 }),
+	init: () => ({ focusAsked: 0 }),
 	subscriptions: () => [pageKeys("IssueInbox", [
 		{ key: "j", message: InboxPageMessage.PressedMoveKey() },
 		{ key: "k", message: InboxPageMessage.PressedMoveKey() },
 	])],
 	update: {
-		RequestedOpen: ($, { item }) => {
-			const found = AsyncResult.getOrElse($.queries.inbox, () => []).find((n) => n.id === item)
-			if (found === undefined) return $.model
-			return $.evolve({ read: (r) => ({ ...r, [item]: true }) })
-				.run(ChangeNotifications.make({ change: { _tag: "Read", ids: [item], read: true } }))
-				.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: found.issue } })).pipe(Command.asNoop))
-		},
-		RequestedRead: ($, { items, read }) =>
-			$.evolve({ read: (r) => ({ ...r, ...Object.fromEntries(items.map((id) => [id, read])) }) })
-				.run(ChangeNotifications.make({ change: { _tag: "Read", ids: items, read } })),
-		RequestedDone: ($, { item }) =>
-			$.evolve({ cleared: (c) => [...c, item] }).run(ChangeNotifications.make({ change: { _tag: "Archive", id: item } })),
-		RequestedSnooze: ($, { item, until }) =>
-			$.evolve({ snoozed: (s) => ({ ...s, [item]: until }) }).run(ChangeNotifications.make({ change: { _tag: "Snooze", id: item, until } })),
 		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
@@ -108,25 +78,8 @@ export const InboxPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const { now } = h.props
-		const notifications = AsyncResult.getOrElse(h.queries.inbox, () => [])
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
-		const byId = new Map(issues.map((i) => [i.id, i]))
-		const items = notifications
-			.filter((n) => !model.cleared.includes(n.id))
-			.map((n): InboxItem => itemOf(n, byId.get(n.issue), model))
-		const list = (loading: boolean) => Inbox(h, {
-			key: "inbox",
-			props: {
-				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: localeOf(h, undefined) ?? "en-US", timeZone,
-				loading, empty: "You’re all caught up.", preview: "two-lines",
-			},
-			onEmit: only({
-				RequestedOpen: ({ item }) => InboxPageMessage.RequestedOpen({ item }),
-				RequestedRead: ({ items, read }) => InboxPageMessage.RequestedRead({ items, read }),
-				RequestedDone: ({ item }) => InboxPageMessage.RequestedDone({ item }),
-				RequestedSnooze: ({ item, until }) => InboxPageMessage.RequestedSnooze({ item, until }),
-			}),
-		})
+		const list = (loading: boolean) => Notifications(h, { key: "notifications", props: { now, loading } })
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
 			h.div.attrs(sx(styles.body)).onMount(FocusInside({ asked: model.focusAsked, target: '[tabindex="0"]' })).children(QueryView(h, h.queries.inbox, {
@@ -144,24 +97,6 @@ export const InboxPageNoDeps = Html.component({
 		)
 	},
 })
-
-/** A notification as the Inbox lists it: the issue, what happened, by whom, with the issue's status. */
-const itemOf = (n: Notification, issue: { readonly title: string; readonly values: Readonly<Record<string, unknown>> } | undefined, model: typeof InboxPageModel.Type): InboxItem => {
-	const glyph = statusGlyph((issue?.values["status"] ?? null) as never)
-	const snoozedUntil = n.id in model.snoozed ? model.snoozed[n.id] : n.snoozedUntil
-	return {
-		id: n.id,
-		title: issue?.title ?? n.issue,
-		prefix: n.issue,
-		summary: n.text,
-		actor: { id: n.actor, name: personName(n.actor), kind: "person" },
-		href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: n.issue } })),
-		at: n.at,
-		read: model.read[n.id] ?? n.read,
-		...(glyph === undefined ? {} : { glyph }),
-		...(snoozedUntil == null ? {} : { snoozedUntil }),
-	}
-}
 
 export const InboxPage = InboxPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(ListNotifications.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, ChangeNotifications.layer).pipe(Layer.provide(IssuesLive)),

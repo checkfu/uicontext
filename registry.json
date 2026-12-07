@@ -48739,6 +48739,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Inbox.core.ts"
+        },
+        {
           "path": "src/RecordKeys.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordKeys.ts"
@@ -48819,6 +48824,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
         },
         {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/App.ts"
@@ -48842,6 +48852,11 @@
           "path": "src/templates/issue-tracker/components/NewIssueDialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/NewIssueDialog.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/Notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/Notifications.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/ProjectParts.ts",
@@ -48882,6 +48897,11 @@
           "path": "src/templates/issue-tracker/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/main.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/notifications.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/IssuesPage.ts",
@@ -49007,6 +49027,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -54535,6 +54560,11 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/Inbox.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Inbox.core.ts"
@@ -54853,6 +54883,11 @@
           "path": "src/templates/issue-tracker/native/screens/rows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/rows.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/notifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/notifications.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
