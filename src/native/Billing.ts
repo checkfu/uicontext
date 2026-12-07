@@ -100,9 +100,9 @@ export const Billing = Native.component({
 				title: "Billing",
 				...(props.headingLevel === undefined ? {} : { headingLevel: props.headingLevel }),
 				children: h.view.style({ gap: theme.space.xl }).children(
-					refused !== null && Callout(h, { tone: "danger", title: refused }),
-					changed && Callout(h, { tone: "success", title: `You’re on ${plan.name}, billed ${plan.period === "yearly" ? "yearly" : "monthly"}.` }),
-					plan.status === "past_due" && Callout(h, { tone: "danger", title: billingCan(props, "updateCard") ? "The last payment failed. Update the card to keep the plan." : "The last payment failed." }),
+					refused !== null && Callout(h, { tone: "danger" }, refused),
+					changed && Callout(h, { tone: "success" }, `You’re on ${plan.name}, billed ${plan.period === "yearly" ? "yearly" : "monthly"}.`),
+					plan.status === "past_due" && Callout(h, { tone: "danger" }, billingCan(props, "updateCard") ? "The last payment failed. Update the card to keep the plan." : "The last payment failed."),
 					SettingsSection(h, {
 						title: "Plan",
 						card: "flush",

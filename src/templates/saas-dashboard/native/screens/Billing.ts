@@ -2,6 +2,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { only } from "../../../../Emit.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Billing } from "../../../../native/Billing.ts"
 import { Button } from "../../../../native/Button.ts"
@@ -119,10 +120,10 @@ export const BillingScreen = Native.component({
 				outcome: model.outcome,
 				can: [],
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedCancel: () => BillingMessage.Requested({ request: "cancel", cancelled: true }),
 				RequestedResume: () => BillingMessage.Requested({ request: "resume", cancelled: false }),
-			},
+			}),
 		}))
 	},
 })
