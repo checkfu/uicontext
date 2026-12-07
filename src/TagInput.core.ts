@@ -82,3 +82,21 @@ export const admit = (props: TagInputProps, tags: ReadonlyArray<string>, candida
 	return { tags: next, error }
 }
 
+
+/**
+ * Adding `candidates`, typed, pasted or picked: the change to ask for, or undefined when none was
+ * added, and why any were refused. Each host clears its text when there's a change.
+ */
+export const adding = (props: TagInputProps, candidates: ReadonlyArray<string>) => {
+	const { tags, error } = admit(props, props.tags, candidates)
+	return { error, change: tags.length === props.tags.length ? undefined : TagInputEvents.RequestedChange({ tags }) }
+}
+
+/** The text up to the last comma, semicolon or new line goes in as tags; typing goes on after it. */
+export const splitTyped = (text: string) => {
+	const parts = text.split(/[,;\n]/u)
+	return { done: splitTags(parts.slice(0, -1).join(",")), rest: (parts.at(-1) ?? "").trimStart() }
+}
+
+/** A picked row: a suggestion, or the "Add" row for the typed text. */
+export const pickedTag = (value: string) => (value.startsWith(CREATE) ? value.slice(CREATE.length) : value)

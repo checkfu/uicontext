@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { localeSource } from "../locale/key.ts"
 import { labels } from "../locale/labels.ts"
 import { tagInputLabels } from "../locale/en/tagInput.ts"
-import { admit, CREATE, shownOf, splitTags, TagInputEvents, TagInputProps } from "../TagInput.core.ts"
+import { adding, CREATE, pickedTag, shownOf, splitTyped, TagInputEvents, TagInputProps } from "../TagInput.core.ts"
 import { Icon } from "./Icon.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 
@@ -76,20 +76,19 @@ export const TagInput = Native.component({
 		Typed: ($, { text }) => {
 			// a comma or a paste of several adds what's before it, and keeps typing after it
 			if (!/[,;\n]/u.test(text)) return $.set({ text, error: text === "" ? $.model.error : null })
-			const parts = text.split(/[,;\n]/u)
-			const rest = parts.at(-1) ?? ""
-			const { tags, error } = admit($.props, $.props.tags, splitTags(parts.slice(0, -1).join(",")))
-			const out = $.set({ text: rest.trimStart(), error })
-			return tags.length === $.props.tags.length ? out : out.emit(TagInputEvents.RequestedChange({ tags }))
+			const { done, rest } = splitTyped(text)
+			const { change, error } = adding($.props, done)
+			const out = $.set({ text: rest, error })
+			return change === undefined ? out : out.emit(change)
 		},
 		Submitted: ($) => {
 			if ($.model.text.trim() === "") return $.model
-			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.set({ ...$.model, error }) : $.set({ text: "", error }).emit(TagInputEvents.RequestedChange({ tags }))
+			const { change, error } = adding($.props, [$.model.text])
+			return change === undefined ? $.set({ ...$.model, error }) : $.set({ text: "", error }).emit(change)
 		},
 		Picked: ($, { value }) => {
-			const { tags, error } = admit($.props, $.props.tags, [value.startsWith(CREATE) ? value.slice(CREATE.length) : value])
-			return tags.length === $.props.tags.length ? $.set({ ...$.model, error }) : $.set({ text: "", error }).emit(TagInputEvents.RequestedChange({ tags }))
+			const { change, error } = adding($.props, [pickedTag(value)])
+			return change === undefined ? $.set({ ...$.model, error }) : $.set({ text: "", error }).emit(change)
 		},
 		Removed: ($, { tag }) => $.set({ ...$.model, error: null }).emit(TagInputEvents.RequestedChange({ tags: $.props.tags.filter((t) => t !== tag) })),
 	},

@@ -12,7 +12,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { tagInputLabels } from "./locale/en/tagInput.ts"
-import { admit, CREATE, shownOf, splitTags, TagInputEvents, TagInputProps } from "./TagInput.core.ts"
+import { adding, admit, CREATE, shownOf, splitTags, TagInputEvents, TagInputProps } from "./TagInput.core.ts"
 
 const { t, tParts } = labels(tagInputLabels)
 
@@ -188,8 +188,8 @@ export const TagInput = /* @__PURE__ */ Html.component({
 			const added = [...created.map((t) => CREATE + t), ...kept.filter((t) => !$.props.tags.includes(t))]
 			if (added.some((t) => !rows.includes(t))) {
 				if ($.model.text.trim() === "") return $.model
-				const { tags: next, error } = admit($.props, $.props.tags, [$.model.text])
-				return next.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags: next }))
+				const { change, error } = adding($.props, [$.model.text])
+				return change === undefined ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(change)
 			}
 			// the kit removed a chip, or added a suggestion; a "create" row adds the typed text
 			if (created.length === 0) {
@@ -203,13 +203,13 @@ export const TagInput = /* @__PURE__ */ Html.component({
 		PressedEnter: ($) => {
 			// decided here, on the text as it is now: the view that heard the key can lag fast typing
 			if ($.model.text.trim() === "" || ($.model.open && shownOf($.props, $.model.text).length > 0 && $.model.highlighted !== null)) return $.model
-			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags }))
+			const { change, error } = adding($.props, [$.model.text])
+			return change === undefined ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(change)
 		},
 		PressedComma: ($) => {
 			if ($.model.text.trim() === "") return $.model
-			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags }))
+			const { change, error } = adding($.props, [$.model.text])
+			return change === undefined ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(change)
 		},
 		PastedText: ($, { text }) => {
 			const { tags, error } = admit($.props, $.props.tags, splitTags($.model.text + text))
