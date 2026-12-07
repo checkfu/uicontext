@@ -107,12 +107,14 @@ export const ActivityInbox = Native.component(ActivityInboxLogic).make({
 
 		const row = (item: ActivityItem) => {
 			const what = verb(item)
-			const when = relativeTime(item.at, props.now, { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) })
+			const format = { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) }
+			// "5m ago" fits beside the row; a screen reader says it in full
+			const when = relativeTime(item.at, props.now, format, "narrow")
 			return h.view.key(item.id).style({ ...s.item, ...(item.unread ? s.unread : {}) }).children(
 				Link(h, { href: item.href, onPress: ActivityInboxMessage.ClickedItem({ id: item.id }), props: { pressedStyle: s.pressed } })
 					.style(s.open)
 					.prop("role", "link")
-					.prop("accessibilityLabel", `${item.unread ? `${t(h, "activityInbox.unread")}: ` : ""}${what}. ${item.snippet}. ${when}`)
+					.prop("accessibilityLabel", `${item.unread ? `${t(h, "activityInbox.unread")}: ` : ""}${what}. ${item.snippet}. ${relativeTime(item.at, props.now, format)}`)
 					.prop("testID", `activity-${item.id}`)
 					.children(
 						h.view.style(s.face).children(

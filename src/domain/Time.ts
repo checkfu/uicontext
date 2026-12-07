@@ -73,9 +73,9 @@ const yearOf = (date: Date, timeZone: string | undefined) =>
 /**
  * How long ago (or until) `iso` is from `now`: "2 hours ago", "in 3 days". From a week away it's a
  * date instead ("Nov 3", or "Nov 3, 2024" in another year), since "47 days ago" makes people count.
- * Without `now`, the date and time.
+ * Without `now`, the date and time. `narrow` says it as a phone's row has room for: "2h ago".
  */
-export const relativeTime = (iso: string, now: string | undefined, format: TimeFormat = {}) => {
+export const relativeTime = (iso: string, now: string | undefined, format: TimeFormat = {}, style: "long" | "narrow" = "long") => {
 	const date = new Date(iso)
 	if (Number.isNaN(date.getTime())) return iso
 	const reference = new Date(now ?? "")
@@ -90,7 +90,7 @@ export const relativeTime = (iso: string, now: string | undefined, format: TimeF
 				: { dateStyle: "medium" },
 		)
 	}
-	const rtf = new Intl.RelativeTimeFormat(format.locale, { numeric: "auto" })
+	const rtf = new Intl.RelativeTimeFormat(format.locale, { numeric: "auto", style })
 	for (const [unit, size] of UNITS) {
 		if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
 	}

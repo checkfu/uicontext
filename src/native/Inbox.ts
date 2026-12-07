@@ -14,6 +14,7 @@ import {
 import { labels, localeRead } from "../locale/labels.ts"
 import { inboxLabels } from "../locale/en/inbox.ts"
 import { Button } from "./Button.ts"
+import { Icon } from "./Icon.ts"
 import { themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(inboxLabels)
@@ -99,7 +100,7 @@ export const Inbox = Native.component(InboxLogic).make({
 										.style({ ...s.title, ...(item.read ? {} : s.titleUnread), ...(closed ? s.titleClosed : {}) })
 										.prop("numberOfLines", 1)
 										.children(item.prefix === undefined ? item.title : `${item.prefix}  ${item.title}`),
-									h.text.style(s.time).children(relativeTime(item.at, props.now, { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) })),
+									h.text.style(s.time).children(relativeTime(item.at, props.now, { ...(locale === undefined ? {} : { locale }), ...(timeZone === undefined ? {} : { timeZone }) }, "narrow")),
 								),
 								h.text
 									.style({ ...s.summary, ...(needs ? s.needs : {}) })
@@ -107,11 +108,13 @@ export const Inbox = Native.component(InboxLogic).make({
 									.children(needs ? `${t(h, "inbox.needsYou2")} · ${item.summary}` : (item.closed ?? item.summary)),
 							),
 							canDone(props) &&
+								// a check, not the word: on a phone the title needs the width
 								Button(h, {
 									label: t(h, "inbox.done"),
+									iconOnly: true,
 									size: "sm",
 									emphasis: "ghost",
-									tone: "accent",
+									icon: Icon(h, "check", { size: 18, color: themeOf(h).color.muted }),
 									onPress: InboxCoreMessage.ClickedDone({ item: item.id }),
 								}),
 						),
