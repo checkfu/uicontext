@@ -5,17 +5,18 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { accessOptions, nameOf, roles, teamspaceRoles } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
 // A teamspace on a phone: what it's for, who may find it, what members may do with its pages, and
 // its members. Changing them stays in the browser.
 
-const TeamspaceMessage = UiSchema.TaggedEnum({ PressedPages: { page: Schema.String } })
+const TeamspaceMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedPages: { page: Schema.String } })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -29,7 +30,6 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	member: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control },
 	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const TeamspaceScreen = Native.component({
@@ -42,12 +42,13 @@ export const TeamspaceScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedPages: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.workspace
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 4 })))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the teamspace", fill: true, retry: TeamspaceMessage.PressedRetry(), ready: () => null }))
 		const space = AsyncResult.isSuccess(result) ? result.value.teamspaces.find((t) => t.id === h.props.id) : undefined
 		if (space === undefined) return h.view.style(s.screen).children(EmptyState(h, { title: "Teamspace not found", hint: "It may have been removed, or you aren't a member." }))
 		const access = accessOptions.find((a) => a.value === space.access)

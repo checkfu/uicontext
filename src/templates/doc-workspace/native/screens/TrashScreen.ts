@@ -4,8 +4,8 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
@@ -13,12 +13,14 @@ import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 
 import { listStyles, PageRow } from "../rows.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { RestorePage } from "../../writes.ts"
 
 // The trash: pages moved there, newest first, each with Restore. Restoring says so in a toast with
 // Open. Deleting for good stays in the browser.
 
 const TrashMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedPage: { page: Schema.String },
 	PressedRestore: { page: Schema.String },
 	Restored: { page: Schema.String, title: Schema.String },
@@ -34,6 +36,7 @@ export const TrashScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		PressedRestore: ($, { page }) => {
 			const title = AsyncResult.getOrElse($.queries.trash, () => []).find((t) => t.page.id === page)?.page.title || "Untitled"
@@ -44,8 +47,7 @@ export const TrashScreen = Native.component({
 	view: (h) => {
 		const s = listStyles(themeOf(h))
 		const result = h.queries.trash
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 4 })))
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: "Couldn't load the trash", hint: "Check your connection and try again." }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the trash", fill: true, retry: TrashMessage.PressedRetry(), ready: () => null }))
 		if (result.value.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "The trash is empty", hint: "Pages you delete wait here.", headingLevel: 2 }))
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			...result.value.map(({ page, children, deletedAt }) => PageRow(h, {

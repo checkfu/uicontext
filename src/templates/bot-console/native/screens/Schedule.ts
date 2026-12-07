@@ -5,18 +5,20 @@ import { AsyncResult } from "effect/reactivity"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { nextRunOf, routineLine, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
+import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ChangeRoutine } from "../../writes.ts"
 
 // Every routine on a phone, under the bot that runs it: when it runs, when it runs next, a switch
 // to turn it off, and Run now. A refusal says why in a toast.
 
 const ScheduleMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	ToggledRoutine: { routine: Schema.String, active: Schema.Boolean },
 	PressedRunNow: { routine: Schema.String, name: Schema.String },
 	Completed: { routine: Schema.String, ran: Schema.NullOr(Schema.String) },
@@ -33,7 +35,6 @@ const styles = themed((t) => ({
 	line: { ...t.type.body, color: t.color.muted },
 	foot: { flexDirection: "row", alignItems: "center", gap: t.space.md },
 	next: { ...t.type.meta, color: t.color.faint, flex: 1 },
-	loading: { padding: t.space.xl },
 } as const))
 
 export const ScheduleScreen = Native.component({
@@ -49,6 +50,7 @@ export const ScheduleScreen = Native.component({
 }).make({
 	init: () => ({ busy: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadBots.make()),
 		ToggledRoutine: ($, { routine, active }) => $.evolve({ busy: (b) => [...b, routine] }).run(
 			ChangeRoutine.make({ routine, change: { _tag: "Active", active } }).pipe(Command.match({
 				onSuccess: () => ScheduleMessage.Completed({ routine, ran: null }),
@@ -70,7 +72,7 @@ export const ScheduleScreen = Native.component({
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.routines)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 5 })))
+		if (!AsyncResult.isSuccess(h.queries.routines)) return h.view.style(s.screen).children(QueryView(h, h.queries.routines, { label: "Loading the schedule", fill: true, retry: ScheduleMessage.PressedRetry(), ready: () => null }))
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const routines = AsyncResult.getOrElse(h.queries.routines, () => [])
 		if (routines.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No routines yet", hint: "Ask a bot to do something every day or every week." }))

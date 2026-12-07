@@ -1,12 +1,14 @@
 import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import type { MemoryEntry, Skill } from "../../domain/Bot.ts"
 import { ListMemory } from "../../queries/ListMemory.ts"
+import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
 
 // What a bot has learned, on a phone: its memory grouped as the browser groups it, or its skills.
@@ -22,7 +24,6 @@ const styles = themed((t) => ({
 	text: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	desc: { ...t.type.body, color: t.color.muted },
 	meta: { ...t.type.meta, color: t.color.faint },
-	loading: { padding: t.space.xl },
 } as const))
 
 const groupsOf = <A>(items: ReadonlyArray<A>, key: (a: A) => string) => {
@@ -31,11 +32,13 @@ const groupsOf = <A>(items: ReadonlyArray<A>, key: (a: A) => string) => {
 	return [...out]
 }
 
+const LearnedMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
+
 export const Learned = Native.component({
 	name: "Learned",
 	props: Schema.Struct({ bot: Schema.String, show: Schema.Literals(["memory", "skills"]) }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: LearnedMessage,
 	reads: { theme: themeSource },
 	queries: {
 		memory: { query: ListMemory, args: ({ props }) => ({ bot: props.bot }) },
@@ -43,13 +46,12 @@ export const Learned = Native.component({
 	},
 }).make({
 	init: () => ({}),
-	update: ($) => $.model,
+	update: { PressedRetry: ($) => $.run(ReloadBots.make()) },
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const memory = h.props.show === "memory"
 		const result: AsyncResult.AsyncResult<unknown, unknown> = memory ? h.queries.memory : h.queries.skills
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 5 })))
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: memory ? "Couldn't load its memory" : "Couldn't load its skills", hint: "Check your connection and go back." }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: memory ? "Loading its memory" : "Loading its skills", fill: true, retry: LearnedMessage.PressedRetry(), ready: () => null }))
 
 		const memoryRow = (e: MemoryEntry) => h.view.key(e.id).style(s.row).prop("accessible", true).prop("accessibilityLabel", [e.state === "proposed" ? "Proposed" : undefined, e.text, e.author].filter((x) => x !== undefined).join(". ")).children(
 			h.view.style(s.top).children(

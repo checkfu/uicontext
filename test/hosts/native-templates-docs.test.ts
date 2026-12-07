@@ -9,7 +9,7 @@ import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
 import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
 import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
@@ -84,6 +84,18 @@ describe("team assistant on a phone", () => {
 })
 
 describe("bot console on a phone", () => {
+	it("says when today, the bots or the routines can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				for (const path of ["/", "/bots", "/routines"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: BotsRoute },
+		))
+
 	it("opens a card that needs you from Today, answers it, and finds the routines", () =>
 		run(
 			Effect.gen(function* () {
@@ -168,6 +180,18 @@ describe("agent studio on a phone", () => {
 })
 
 describe("doc workspace on a phone", () => {
+	it("says when the home page, the inbox or the trash can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				for (const path of ["/", "/inbox", "/trash"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: DocWorkspaceRoute },
+		))
+
 	it("finds a page with search, edits a line, stars it, and goes back to the wiki", () =>
 		run(
 			Effect.gen(function* () {

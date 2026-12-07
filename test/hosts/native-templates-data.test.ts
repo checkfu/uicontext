@@ -40,6 +40,18 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<Retur
 const press = { x: 0, y: 0 }
 
 describe("design tool on a phone", () => {
+	it("says when the file can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				for (const path of ["/"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: DesignRoute },
+		))
+
 	it("opens a page from the drawer, picks a layer from the list, and reads its properties", () =>
 		run(
 			Effect.gen(function* () {

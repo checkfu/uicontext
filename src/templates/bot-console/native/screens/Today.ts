@@ -3,23 +3,23 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatTime, relativeTime } from "../../../../domain/Time.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { nextRunOf, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchReports, WatchRoutines, WatchWaiting } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
+import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { Empty, Heading, Row } from "../Row.ts"
 
 // What needs you today, on a phone: cards waiting on your OK, reports you haven't read, the bots at
 // work, and what runs in the next day. Each row opens where you act on it.
 
-const TodayMessage = UiSchema.TaggedEnum({ PressedRow: { route: BotsRoute } })
+const TodayMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedRow: { route: BotsRoute } })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { paddingBottom: t.space.xxl },
 	summary: { ...t.type.body, color: t.color.muted, paddingHorizontal: t.space.xl, paddingTop: t.space.lg },
-	loading: { padding: t.space.xl },
 } as const))
 
 export const Today = Native.component({
@@ -37,14 +37,14 @@ export const Today = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadBots.make()),
 		PressedRow: ($, { route }) => $.run(Router.push(BotsRoute, route).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const { now } = h.props
-		if (AsyncResult.isInitial(h.queries.bots) || AsyncResult.isInitial(h.queries.waiting)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 5 })))
-		}
+		const loaded = AsyncResult.all([h.queries.bots, h.queries.waiting])
+		if (!AsyncResult.isSuccess(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading today", fill: true, retry: TodayMessage.PressedRetry(), ready: () => null }))
 		const format = { timeZone, locale: "en-US" }
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const waiting = AsyncResult.getOrElse(h.queries.waiting, () => [])

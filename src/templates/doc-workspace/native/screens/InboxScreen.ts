@@ -3,19 +3,20 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { type InboxItem, nameOf } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { listStyles, PageRow } from "../rows.ts"
 
 // What waits on you: your pages whose verification runs out, then mentions of you. A row opens the
 // page, at the mention.
 
-const InboxMessage = UiSchema.TaggedEnum({ PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String) } })
+const InboxMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedItem: { page: Schema.String, block: Schema.NullOr(Schema.String) } })
 
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
@@ -30,14 +31,14 @@ export const InboxScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedItem: ($, { page, block }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page, block)).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = listStyles(themeOf(h))
 		const { now } = h.props
 		const result = h.queries.inbox
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 4 })))
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: "Couldn't load your inbox", hint: "Check your connection and try again." }))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading your inbox", fill: true, retry: InboxMessage.PressedRetry(), ready: () => null }))
 		const items = result.value
 		if (items.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here.", headingLevel: 2 }))
 		const tree = AsyncResult.getOrElse(h.queries.workspace, () => null)?.pages ?? []

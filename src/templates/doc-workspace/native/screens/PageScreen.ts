@@ -1,7 +1,7 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type Block, linkMentions, type MentionRef, mentionRef, parseInline, plainText, toMarkdown } from "../../../../Blocks.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
@@ -13,9 +13,9 @@ import { only } from "../../../../Emit.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { me, nameOf, people, verificationLabel, verificationState } from "../../domain/Doc.ts"
@@ -25,6 +25,7 @@ import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
 import { CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
 // pages that link here. Star, Comments and Edit sit under the title. In edit mode a tap on a block
@@ -32,6 +33,7 @@ import { CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, PostCom
 // subpage and Move to trash.
 
 const PageMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedOpen: { page: Schema.String },
 	PressedFavorite: { favorite: Schema.Boolean },
 	PressedEdit: {},
@@ -129,7 +131,6 @@ const styles = themed((t) => ({
 	linkTitle: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	excerpt: { ...t.type.meta, color: t.color.muted },
 	emoji: { fontSize: t.font.lg, width: 24, textAlign: "center" },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const PageScreen = Native.component({
@@ -145,6 +146,7 @@ export const PageScreen = Native.component({
 }).make({
 	init: ($) => $.set({ editing: false, open: [], draft: null, sheet: null, outcomes: [], seq: 0 }).run(ViewPage.make({ id: $.props.id })),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
 		PressedFavorite: ($, { favorite }) => $.run(FavoritePage.make({ page: $.props.id, favorite })),
 		PressedEdit: ($) => $.evolve({ editing: true }),
@@ -214,13 +216,9 @@ export const PageScreen = Native.component({
 		const s = styles(theme)
 		const { id, now } = h.props
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 200 })))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "PageNotFound")
 			return h.view.style(s.screen).children(
-				EmptyState(h, missing ? { title: "This page is gone", hint: "It may be in the trash." } : { title: "Couldn't load this page", hint: "Check your connection and go back." }),
+				QueryView(h, result, { label: "Loading the page", fill: true, retry: PageMessage.PressedRetry(), copy: { PageNotFound: { sentence: "This page is gone.", nextStep: "It may be in the trash." } }, ready: () => null }),
 			)
 		}
 		const { page, collections, threads, linkedFrom, editedAt } = result.value

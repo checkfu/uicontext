@@ -1,12 +1,14 @@
 import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatTime } from "../../../../domain/Time.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchReports } from "../../queries/WatchBots.ts"
+import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { MarkReportRead } from "../../writes.ts"
 
 // A report on a phone: what the bot found, its numbers, then each section. Opening it marks it read.
@@ -27,14 +29,15 @@ const styles = themed((t) => ({
 	section: { gap: t.space.xs },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	body: { ...t.type.body, color: t.color.fg },
-	loading: { padding: t.space.xl },
 } as const))
+
+const ReportScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
 
 export const ReportScreen = Native.component({
 	name: "ReportScreen",
 	props: Schema.Struct({ report: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: ReportScreenMessage,
 	reads: { theme: themeSource },
 	queries: {
 		reports: { query: WatchReports, args: () => ({}) },
@@ -42,10 +45,10 @@ export const ReportScreen = Native.component({
 	},
 }).make({
 	init: ($) => $.set({}).run(MarkReportRead.make({ report: $.props.report })),
-	update: ($) => $.model,
+	update: { PressedRetry: ($) => $.run(ReloadBots.make()) },
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.reports)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", count: 4 })))
+		if (!AsyncResult.isSuccess(h.queries.reports)) return h.view.style(s.screen).children(QueryView(h, h.queries.reports, { label: "Loading reports", fill: true, retry: ReportScreenMessage.PressedRetry(), ready: () => null }))
 		const report = AsyncResult.getOrElse(h.queries.reports, () => []).find((r) => r.id === h.props.report)
 		if (report === undefined) return h.view.style(s.screen).children(EmptyState(h, { title: "This report is gone", hint: "It may have been deleted with its bot." }))
 		const bot = AsyncResult.getOrElse(h.queries.bots, () => []).find((b) => b.id === report.bot)

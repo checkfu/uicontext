@@ -2,7 +2,7 @@ import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { AsyncResult } from "effect/reactivity"
@@ -15,10 +15,11 @@ import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Drawing, Icon, Shape } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { type DesignFile, layerFacts, layerKind, PinnedThread, resolveTokens } from "../../domain/Design.ts"
 import { GetFile } from "../../queries/GetFile.ts"
+import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { SaveThread } from "../commands.ts"
 
 // A page of the file on a phone: a viewer, not an editor. Drag to pan, zoom with the buttons, tap a
@@ -29,6 +30,7 @@ import { SaveThread } from "../commands.ts"
 const Sheets = Schema.Literals(["none", "layers", "inspect", "comments"])
 
 const CanvasMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	Resized: { w: Schema.Number, h: Schema.Number },
 	StartedPan: { camera: Camera },
 	Panned: { dx: Schema.Number, dy: Schema.Number },
@@ -87,7 +89,6 @@ const styles = themed((t) => ({
 	rowKind: { ...t.type.meta, color: t.color.faint },
 	section: { gap: t.space.sm, paddingBottom: t.space.lg },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const r1 = (n: number) => Math.round(n * 10) / 10
@@ -237,6 +238,7 @@ export const CanvasScreen = Native.component({
 }).make({
 	init: ($) => ({ camera: null, start: null, size: fallback, selected: $.props.node, sheet: "none", outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadFile.make()),
 		Resized: ($, { w, h }) => (w > 0 && h > 0 && (w !== $.model.size.w || h !== $.model.size.h) ? $.evolve({ size: { w, h } }) : $.model),
 		StartedPan: ($, { camera }) => $.evolve({ start: camera, camera }),
 		Panned: ($, { dx, dy }) => ($.model.start === null ? $.model : $.evolve({ camera: { ...$.model.start, x: $.model.start.x - dx / $.model.start.zoom, y: $.model.start.y - dy / $.model.start.zoom } })),
@@ -260,10 +262,10 @@ export const CanvasScreen = Native.component({
 		const t = themeOf(h)
 		const s = styles(t)
 		const result = h.queries.file
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { shape: "rect", height: 320 }), Skeleton(h, { lines: 2 })))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "FileNotFound")
-			return h.view.style(s.screen).children(EmptyState(h, missing ? { title: "This file is gone", hint: "It may have been deleted." } : { title: "Couldn't load this file", hint: "Check your connection and try again." }))
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the file", fill: true, retry: CanvasMessage.PressedRetry(), copy: { FileNotFound: { sentence: "This file is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
+			)
 		}
 		const file: DesignFile = result.value
 		const page = file.pages.find((p) => p.id === h.props.page) ?? file.pages[0]

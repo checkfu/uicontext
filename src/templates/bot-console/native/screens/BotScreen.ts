@@ -1,7 +1,7 @@
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
 import { relativeTime } from "../../../../domain/Time.ts"
@@ -10,12 +10,13 @@ import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { type Bot, type Entry, mentionedIn, timeZone } from "../../domain/Bot.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { WatchBots } from "../../queries/WatchBots.ts"
 import { BotsRoute } from "../../routes.ts"
+import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "../commands.ts"
 
 // A bot's conversation on a phone: your messages on the end side, the bot's replies and what it
@@ -23,6 +24,7 @@ import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "../commands.ts
 // place; a reply's report opens over the conversation. Memory and Skills open from the top.
 
 const BotScreenMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	Sent: { text: Schema.String, mentions: Schema.Array(Schema.String) },
 	SucceededSend: {},
 	PressedStop: {},
@@ -54,7 +56,6 @@ const styles = themed((t) => ({
 	event: { ...t.type.meta, color: t.color.faint, textAlign: "center" },
 	error: { ...t.type.meta, color: t.color.danger, paddingHorizontal: t.space.xl },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md },
-	loading: { padding: t.space.xl },
 } as const))
 
 export const BotScreen = Native.component({
@@ -70,6 +71,7 @@ export const BotScreen = Native.component({
 }).make({
 	init: ($) => $.set({ answering: [], refused: {}, error: null }).run(MarkBotRead.make({ bot: $.props.bot })),
 	update: {
+		PressedRetry: ($) => $.run(ReloadBots.make()),
 		Sent: ($, { text, mentions }) =>
 			$.evolve({ error: null }).run(
 				MessageBot.make({ bot: $.props.bot, text, mentions }).pipe(Command.match({
@@ -95,10 +97,10 @@ export const BotScreen = Native.component({
 		const s = styles(themeOf(h))
 		const t = themeOf(h)
 		const result = h.queries.session
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 4 })))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "BotNotFound")
-			return h.view.style(s.screen).children(EmptyState(h, missing ? { title: "This bot doesn't exist", hint: "It may have been deleted." } : { title: "Couldn't load this bot", hint: "Check your connection and go back." }))
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the bot", fill: true, retry: BotScreenMessage.PressedRetry(), copy: { BotNotFound: { sentence: "This bot doesn't exist.", nextStep: "It may have been deleted." } }, ready: () => null }),
+			)
 		}
 		const session = result.value
 		const bots = AsyncResult.getOrElse(h.queries.bots, (): ReadonlyArray<Bot> => [])

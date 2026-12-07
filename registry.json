@@ -58814,6 +58814,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/ReloadBots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/WatchBots.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchBots.ts"
@@ -60883,6 +60888,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -60951,6 +60961,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/reactions.ts",
@@ -61046,6 +61061,11 @@
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/Reactions.ts",
@@ -61153,6 +61173,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/native/screens/TrashScreen.ts"
         },
         {
+          "path": "src/templates/doc-workspace/queries/GetAnalytics.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetAnalytics.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/queries/GetChat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetChat.ts"
@@ -61168,6 +61193,11 @@
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetPage.ts"
         },
         {
+          "path": "src/templates/doc-workspace/queries/GetVersions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetVersions.ts"
+        },
+        {
           "path": "src/templates/doc-workspace/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/GetWorkspace.ts"
@@ -61176,6 +61206,11 @@
           "path": "src/templates/doc-workspace/queries/ListTrash.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/ListTrash.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/queries/ReloadDocs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/queries/ReloadDocs.ts"
         },
         {
           "path": "src/templates/doc-workspace/queries/SearchPages.ts",
@@ -66694,6 +66729,11 @@
           "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Routine.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Routine.ts"
@@ -66767,6 +66807,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -66857,6 +66902,11 @@
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -66967,6 +67017,11 @@
           "path": "src/templates/bot-console/queries/ListSkills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ReloadBots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
         },
         {
           "path": "src/templates/bot-console/queries/WatchBots.ts",
@@ -67151,6 +67206,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -67204,6 +67264,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/reactions.ts",
@@ -67281,6 +67346,11 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
+        },
+        {
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
@@ -67339,6 +67409,11 @@
           "path": "src/templates/design-tool/queries/GetFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/design-tool/queries/GetFile.ts"
+        },
+        {
+          "path": "src/templates/design-tool/queries/ReloadFile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/design-tool/queries/ReloadFile.ts"
         },
         {
           "path": "src/templates/design-tool/routes.ts",
