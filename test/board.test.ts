@@ -445,7 +445,7 @@ describe("Board on the server", () => {
 		expect(html).toContain('aria-roledescription="card"')
 		expect(html).toContain('aria-label="T-1 Task 1"')
 		expect(html).toMatch(/<h3 id="[^"]+"[^>]*>Todo<\/h3>/u)
-		expect(html).toContain('draggable="true"')
+		expect(html).toContain("data-drag-item=")
 		expect(html).not.toContain('aria-label="T-298 Task 298"')
 		expect(html.match(/tabindex="0"/gu)?.length ?? 0).toBe(1)
 	})

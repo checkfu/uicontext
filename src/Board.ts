@@ -20,6 +20,7 @@ import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
+import { dragSort, dragSortAttrs } from "./DragSort.ts"
 import { ToastProvider } from "./Toast.ts"
 import { boardCard, boardVars } from "./board.stylex.ts"
 import { slot } from "./Slot.ts"
@@ -157,8 +158,6 @@ export const BoardProps = Schema.Struct({
 })
 export type BoardProps = typeof BoardProps.Type
 
-const DropAt = Schema.Struct({ group: Schema.String, before: Schema.NullOr(Schema.String) })
-
 export const BoardModel = Schema.Struct({
 	nonce: Schema.String,
 	seq: Schema.Number,
@@ -172,7 +171,6 @@ export const BoardModel = Schema.Struct({
 	/** where cards moved here sit until the app's order shows them there */
 	placed: Schema.Array(Schema.Struct({ item: Schema.String, before: Schema.NullOr(Schema.String) })),
 	dragging: Schema.NullOr(Schema.String),
-	over: Schema.NullOr(DropAt),
 	scroll: Schema.NullOr(Schema.Struct({ group: Schema.String, to: VirtualListScrollTo })),
 	/** a sentence for screen readers about the last move */
 	said: Schema.String,
@@ -211,7 +209,6 @@ export const BoardMessage = UiSchema.TaggedEnum({
 	ClickedDismissRefusal: { request: Schema.String },
 	StartedDrag: { item: Schema.String },
 	EndedDrag: {},
-	DraggedOver: { group: Schema.String, item: Schema.NullOr(Schema.String), below: Schema.Boolean },
 	DroppedCard: { item: Schema.String, group: Schema.String, on: Schema.NullOr(Schema.String), below: Schema.Boolean },
 	PickedShortcutMenuChoice: { value: Schema.String, checked: Schema.optional(Schema.Boolean) },
 	RequestedCloseShortcutMenu: {},
@@ -229,7 +226,6 @@ export type BoardMessage = typeof BoardMessage.Type
 export const BoardEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type BoardEvents = typeof BoardEvents.Type
 
-const DRAG_TYPE = "application/x-board-card"
 const NONE = ":none"
 
 // --- layout ----------------------------------------------------------------------------------------
@@ -405,6 +401,15 @@ const FollowFocus = Mount.make(
 			Effect.andThen(Stream.runForEach(changes, (next) => Effect.sync(() => follow(node, next.want)))),
 			Effect.as(Component.noop),
 		),
+)
+
+/** A card dragged by pointer: picked up, dropped in a column (and a place in it), or put back. */
+const BoardDrag = dragSort("Board.Drag", (event) =>
+	event.phase === "start"
+		? BoardMessage.StartedDrag({ item: event.item })
+		: event.phase === "drop"
+			? BoardMessage.DroppedCard({ item: event.item, group: event.zone, on: event.before, below: false })
+			: BoardMessage.EndedDrag(),
 )
 
 const focusCard = (item: string, retry = 0) =>
@@ -640,9 +645,10 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
+	// the column a dragged card is over
 	columnOver: {
-		backgroundColor: color.hover,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
+		backgroundColor: { default: null, ":is([data-drag-over])": color.hover },
+		boxShadow: { default: null, ":is([data-drag-over])": `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
 	},
 	header: {
 		display: "flex",
@@ -786,7 +792,8 @@ const styles = stylex.create({
 		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		boxShadow: `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	},
-	cardDragging: { opacity: 0.4 },
+	// a finger resting on a card picks it up rather than selecting its text
+	cardMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },
 	cardPending: { opacity: 0.75 },
 	cardRefused: { borderColor: { default: color.danger, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } } },
 	cardLocked: { cursor: "not-allowed" },
@@ -903,16 +910,6 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	indicator: {
-		position: "absolute",
-		insetInline: 0,
-		top: -5,
-		height: 2,
-		borderRadius: corner.pill,
-		backgroundColor: color.accent,
-		pointerEvents: "none",
-	},
-	indicatorEnd: { position: "relative", top: 0, marginTop: 2 },
 	empty: {
 		marginInline: space.xs,
 		paddingBlock: space.xl,
@@ -1005,7 +1002,6 @@ export const Board = Html.component({
 		...model,
 		nonce: makeRequestNonce(),
 		dragging: null,
-		over: null,
 		scroll: null,
 		picking: null,
 		query: "",
@@ -1024,7 +1020,6 @@ export const Board = Html.component({
 		toasted: [],
 		placed: [],
 		dragging: null,
-		over: null,
 		scroll: null,
 		said: "",
 		following: null,
@@ -1069,7 +1064,7 @@ export const Board = Html.component({
 			const item = layout.byId.get(itemId)
 			const column = layout.columns.find((c) => c.group.value === to)
 			if (item === undefined || column === undefined || lockedReason(props, item, groupBy) !== undefined) {
-				return $.evolve({ dragging: null, over: null })
+				return $.evolve({ dragging: null })
 			}
 			const current = shownValue(model, props, item, groupBy)
 			const sameColumn = groupValue(current) === to
@@ -1077,11 +1072,10 @@ export const Board = Html.component({
 			const placing = target === undefined || target === itemId ? [] : [{ item: itemId, before: target }]
 			const base = {
 				dragging: null,
-				over: null,
 				placed: [...placed.filter((p) => p.item !== itemId), ...placing].slice(-20),
 			}
 			if (sameColumn) {
-				if (target === undefined) return $.evolve({ dragging: null, over: null })
+				if (target === undefined) return $.evolve({ dragging: null })
 				const step = $.evolve({
 					...base,
 					said: `Moved ${recordName(item)}.`,
@@ -1361,17 +1355,9 @@ export const Board = Html.component({
 				}),
 			StartedDrag: ({ item }) => $.evolve({ dragging: item, focus: item }),
 			EndedDrag: () =>
-				model.dragging === null && model.over === null ? $.model : $.evolve({ dragging: null, over: null }),
-			DraggedOver: ({ group, item, below }) => {
-				const column = layout.columns.find((c) => c.group.value === group)
-				if (column === undefined) return $.model
-				const others = column.items.filter((i) => i.id !== model.dragging)
-				const at = item === null ? others.length : others.findIndex((i) => i.id === item) + (below ? 1 : 0)
-				const over = { group, before: props.reorderable === true ? (others[at]?.id ?? null) : null }
-				return model.over?.group === over.group && model.over.before === over.before ? $.model : $.evolve({ over })
-			},
+				model.dragging === null ? $.model : $.evolve({ dragging: null }),
 			DroppedCard: ({ item, group, on, below }) => {
-				if (item === on) return $.evolve({ dragging: null, over: null })
+				if (item === on) return $.evolve({ dragging: null })
 				const column = layout.columns.find((c) => c.group.value === group)
 				const others = (column?.items ?? []).filter((i) => i.id !== item)
 				const at = on === null ? others.length : others.findIndex((i) => i.id === on) + (below ? 1 : 0)
@@ -1576,6 +1562,7 @@ export const Board = Html.component({
 								"aria-busy": pendingAny ? "true" : undefined,
 								"aria-disabled": locked === undefined ? undefined : "true",
 								"data-card": "",
+								...(draggable ? dragSortAttrs.item(item.id, locked !== undefined) : {}),
 								tabindex: isFocus ? "0" : "-1",
 								...sx(
 									...cellHintHost,
@@ -1584,7 +1571,7 @@ export const Board = Html.component({
 									isSelected && styles.cardSelected,
 									item.attention && styles.cardAttention,
 									model.peek === item.id && styles.cardPeeked,
-									model.dragging === item.id && styles.cardDragging,
+									draggable && styles.cardMovable,
 									moving._tag === "Pending" && styles.cardPending,
 									cardRefusals.length > 0 && styles.cardRefused,
 									locked !== undefined && draggable && styles.cardLocked,
@@ -1662,19 +1649,13 @@ export const Board = Html.component({
 										}),
 								lockHint !== undefined && lockNote !== undefined && CellHint(h, lockHint, lockNote),
 							)
-						return draggable && locked === undefined
-							? card
-									.draggable({ [DRAG_TYPE]: item.id })
-									.on("dragstart", BoardMessage.StartedDrag({ item: item.id }))
-									.on("dragend", BoardMessage.EndedDrag())
-							: card
+						return card
 					}
 
 					const totalField = props.total === undefined ? undefined : props.fields.find((f) => f.key === props.total)
 					const columnView = (column: Column) => {
 						const { group, items } = column
 						const headingId = h.id("column", group.value)
-						const over = model.dragging !== null && model.over?.group === group.value
 						const scrollTo = model.scroll?.group === group.value ? model.scroll.to : undefined
 						const sized = { keys: items.map((i) => i.id), itemSize: compact ? 80 : 96, initialCount: 24, overscan: 4 }
 						const limit = props.limits?.[group.value]
@@ -1688,23 +1669,11 @@ export const Board = Html.component({
 						const drop = () =>
 							h.section
 								.key(group.value || ":none")
-								.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-								.on("dragover", () => BoardMessage.DraggedOver({ group: group.value, item: null, below: true }))
-								.on("drop", ({ data }) =>
-									data[DRAG_TYPE] === undefined
-										? undefined
-										: BoardMessage.DroppedCard({
-												item: data[DRAG_TYPE],
-												group: group.value,
-												on:
-													over && model.over?.before !== null && model.over?.before !== undefined ? model.over.before : null,
-												below: false,
-											}),
-								)
+								.attrs(draggable ? dragSortAttrs.zone(group.value, props.reorderable === true) : {})
 						// a folded column is a narrow strip that still takes drops; pressing it opens the column
 						if (collapsed) {
 							return drop()
-								.attrs({ "aria-labelledby": headingId, ...sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow, styles.columnCollapsed, over && styles.columnOver) })
+								.attrs({ "aria-labelledby": headingId, ...sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow, styles.columnCollapsed, draggable && styles.columnOver) })
 								.children(
 									h.button
 										.attrs({
@@ -1745,7 +1714,7 @@ export const Board = Html.component({
 										.on("blur", BoardMessage.BlurredQuickAdd()),
 								)
 						return drop()
-							.attrs({ "aria-labelledby": headingId, ...sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow, over && styles.columnOver) })
+							.attrs({ "aria-labelledby": headingId, ...sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow, draggable && styles.columnOver) })
 							.children(
 								h.header.attrs(sx(styles.header)).children(
 									group.glyph !== undefined && GlyphView(h, group.glyph),
@@ -1801,44 +1770,22 @@ export const Board = Html.component({
 													.children(
 														virtualList
 															.list(h.div)
-															.attrs({ role: "list", "aria-labelledby": headingId, ...sx(styles.list, compact && styles.listCompact) })
+															.attrs({ role: "list", "aria-labelledby": headingId, ...dragSortAttrs.list, ...sx(styles.list, compact && styles.listCompact) })
 															.children(
 																...virtualList.items.map((index) => {
 																	const item = items[index]!
-																	const showLine = over && model.over?.before === item.id
 																	return virtualList
 																		.item({ element: h.div.key(item.id), index })
 																		.attrs({ role: "listitem", ...sx(styles.slot) })
-																		.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-																		.on("dragover", ({ y, height }) =>
-																			BoardMessage.DraggedOver({ group: group.value, item: item.id, below: y > height / 2 }),
-																		)
-																		.on("drop", ({ data, y, height }) =>
-																			data[DRAG_TYPE] === undefined
-																				? undefined
-																				: BoardMessage.DroppedCard({
-																						item: data[DRAG_TYPE],
-																						group: group.value,
-																						on: item.id,
-																						below: y > height / 2,
-																					}),
-																		)
-																		.children(showLine && h.div.attrs(sx(styles.indicator)), cardView(item, column))
+																		.children(cardView(item, column))
 																}),
 															),
-														over &&
-															props.reorderable === true &&
-															model.over?.before === null &&
-															h.div.attrs(sx(styles.indicator, styles.indicatorEnd)),
 													),
 										}),
 							)
 					}
 
-					return h.div.attrs(sx(styles.menuHost)).children(
-						// with no card to show, the caller's own empty state, when it passes `slots.empty`, replaces the columns
-						layout.order.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
-						h.div.attrs(sx(slot.fallback)).children(h.div
+					const columns = h.div
 							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board, compact && styles.boardCompact) })
 							.on(
 								"keydown",
@@ -1848,8 +1795,11 @@ export const Board = Html.component({
 										: undefined,
 								{ preventDefault: true },
 							)
-							.on("dragend", BoardMessage.EndedDrag())
-							.children(...layout.columns.map(columnView))),
+							.children(...layout.columns.map(columnView))
+					return h.div.attrs(sx(styles.menuHost)).children(
+						// with no card to show, the caller's own empty state, when it passes `slots.empty`, replaces the columns
+						layout.order.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
+						h.div.attrs(sx(slot.fallback)).children(draggable ? columns.onMount(BoardDrag({})) : columns),
 						menu
 							.positioner(h.div)
 							.attrs(sx(styles.positioner))
