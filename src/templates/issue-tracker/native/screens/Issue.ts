@@ -15,7 +15,7 @@ import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
-import { EditIssue } from "../commands.ts"
+import { EditIssue } from "../../writes.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened. A tap on a field edits it in a sheet; the new value shows at once, and a

@@ -16,7 +16,7 @@ import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { teamOf } from "../../domain/Workspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
-import { TriageIssue } from "../commands.ts"
+import { TriageIssue } from "../../writes.ts"
 
 // The triage queue on a phone: incoming issues, newest first, each with where it came from and its
 // three answers. Accept moves it to the team's Todo, Duplicate closes it into another issue picked

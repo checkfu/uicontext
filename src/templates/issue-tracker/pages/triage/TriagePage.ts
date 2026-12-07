@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
@@ -22,7 +22,7 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { IssuesTag, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -34,6 +34,7 @@ import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { TriageIssue } from "../../writes.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -57,21 +58,6 @@ export const TriagePageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 type TriagePageMessage = typeof TriagePageMessage.Type
-
-export class TriageIssue extends Command.Service<TriageIssue>()("issue-tracker/TriageIssue", {
-	args: { id: Schema.String, decision: TriageDecision },
-	success: TriagePageMessage,
-	mode: "queue",
-	invalidates: () => [IssuesTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, decision }) =>
-		issues.triage(id, decision).pipe(Effect.match({
-			onSuccess: () => TriagePageMessage.SucceededTriage({
-				id, text: decision._tag === "Accept" ? `Accepted ${id}` : decision._tag === "Decline" ? `Declined ${id}` : `Merged ${id} into ${decision.into}`,
-			}),
-			onFailure: (error) => TriagePageMessage.FailedTriage({ id, reason: error._tag === "IssueRefused" ? error.reason : "This issue no longer exists." }),
-		}))))
-}
 
 const TriagePageModel = Schema.Struct({
 	focus: Schema.NullOr(Schema.String),
@@ -196,7 +182,15 @@ export const TriagePageNoDeps = Html.component({
 			// the next issue takes focus, or the one above when this was the last
 			const next = queue[at + 1] ?? queue[at - 1]
 			return $.evolve({ handled: (h) => [...h, id], focus: next?.id ?? null, merge: null })
-				.run(TriageIssue.make({ id, decision }).pipe(Command.afterRefetch("3 seconds")))
+				.run(TriageIssue.make({ id, decision }).pipe(
+					Command.match({
+						onSuccess: () => TriagePageMessage.SucceededTriage({
+							id, text: decision._tag === "Accept" ? `Accepted ${id}` : decision._tag === "Decline" ? `Declined ${id}` : `Merged ${id} into ${decision.into}`,
+						}),
+						onFailure: (error) => TriagePageMessage.FailedTriage({ id, reason: error._tag === "IssueRefused" ? error.reason : "This issue no longer exists." }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				))
 		},
 		RequestedMerge: ($, { id }) => $.evolve({ merge: { id, query: "" } }),
 		UpdatedMergeQuery: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
@@ -319,7 +313,6 @@ export const TriagePageNoDeps = Html.component({
 		)] }))
 	},
 })
-
 
 export const TriagePage = TriagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, TriageIssue.layer).pipe(Layer.provide(IssuesLive)),

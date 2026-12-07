@@ -27,7 +27,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { type IssueDetail, issueFieldsFor, issuePanel, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { type IssueDetail, issueFieldsFor, type IssueNotFound, issuePanel, type IssueRefused, IssuesTag, issueShortcuts, me, meActor, members, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -38,6 +38,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { EditIssue } from "../../writes.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -76,20 +77,6 @@ type IssuePageMessage = typeof IssuePageMessage.Type
 
 const reasonOf = (error: { readonly _tag: string; readonly reason?: string }) =>
 	error._tag === "IssueRefused" && error.reason !== undefined ? error.reason : "This issue no longer exists."
-
-/** The issue page's own write; it shares `Issues.update` with the list's UpdateIssue. */
-export class EditIssue extends Command.Service<EditIssue>()("issue-tracker/EditIssue", {
-	args: { request: Schema.String, id: Schema.String, key: Schema.String, value: Value },
-	success: IssuePageMessage,
-	mode: "queue",
-	invalidates: () => [IssuesTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, id, key, value }) =>
-		issues.update({ id, key, value }).pipe(Effect.match({
-			onSuccess: () => IssuePageMessage.SucceededEditIssue({ request }),
-			onFailure: (error) => IssuePageMessage.FailedEditIssue({ request, reason: reasonOf(error) }),
-		}))))
-}
 
 /** A sub-issue: a new issue whose parent is this one, in its team, cycle and project. */
 export class CreateSubIssue extends Command.Service<CreateSubIssue>()("issue-tracker/CreateSubIssue", {
@@ -237,6 +224,12 @@ const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 
 const editRequest = (model: { readonly outcomes: ReadonlyArray<unknown> }, key: string, value: Value) => `page:${model.outcomes.length}:${key}:${String(value)}`
 
+/** An edit's answer, as the page's message for the request that made it. */
+const edited = (request: string) => Command.match({
+	onSuccess: () => IssuePageMessage.SucceededEditIssue({ request }),
+	onFailure: (error: IssueRefused | IssueNotFound) => IssuePageMessage.FailedEditIssue({ request, reason: reasonOf(error) }),
+})
+
 export const IssuePageNoDeps = Html.component({
 	name: "IssuePage",
 	props: IssuePageProps,
@@ -261,7 +254,7 @@ export const IssuePageNoDeps = Html.component({
 	update: {
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-				.run(EditIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+				.run(EditIssue.make({ id: item, key, value }).pipe(edited(request), Command.afterRefetch("3 seconds"))),
 		SucceededEditIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		EditedDescription: ($, { blocks }) => $.evolve({ description: blocks, unsaved: true, saveError: null, edits: (n) => n + 1 }),
@@ -303,7 +296,7 @@ export const IssuePageNoDeps = Html.component({
 			const value = subscribed ? [...current.filter((p) => p !== me.id), me.id] : current.filter((p) => p !== me.id)
 			const request = editRequest($.model, "subscribers", value.join(","))
 			return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-				.run(EditIssue.make({ request, id: issue.id, key: "subscribers", value }).pipe(Command.afterRefetch("3 seconds")))
+				.run(EditIssue.make({ id: issue.id, key: "subscribers", value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
 		},
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
@@ -314,7 +307,7 @@ export const IssuePageNoDeps = Html.component({
 				// a command's request id only has to be unique among this page's edits
 				const request = editRequest($.model, key, Array.isArray(value) ? value.join(",") : value)
 				return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
-					.run(EditIssue.make({ request, id: issue.id, key, value }).pipe(Command.afterRefetch("3 seconds")))
+					.run(EditIssue.make({ id: issue.id, key, value }).pipe(edited(request), Command.afterRefetch("3 seconds")))
 			}
 			switch (command?._tag) {
 				case "go": return $.run(push(command.route))

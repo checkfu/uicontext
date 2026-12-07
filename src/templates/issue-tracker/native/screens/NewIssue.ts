@@ -11,7 +11,7 @@ import { themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Issue.ts"
 import { teams } from "../../domain/Workspace.ts"
-import { CreateIssue } from "../commands.ts"
+import { CreateIssue } from "../../writes.ts"
 
 // A new issue, in a sheet over any screen: a title, its team, a few words of description, and
 // whether it's yours. Create files it in Todo and says so in a toast with a way to open it.

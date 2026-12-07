@@ -54875,11 +54875,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/App.ts"
         },
         {
-          "path": "src/templates/issue-tracker/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/commands.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"

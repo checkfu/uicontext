@@ -19,7 +19,7 @@ import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
-import { issueFieldsFor, IssuesTag, me } from "./domain/Issue.ts"
+import { issueFieldsFor, me } from "./domain/Issue.ts"
 import { teams, type Workspace } from "./domain/Workspace.ts"
 import { CyclePage } from "./pages/cycles/CyclePage.ts"
 import { CyclesPage } from "./pages/cycles/CyclesPage.ts"
@@ -37,6 +37,7 @@ import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./r
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { labels, localeOf, localeSource } from "../../Locale.ts"
+import { CreateIssue } from "./writes.ts"
 
 // The issue tracker's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -71,18 +72,6 @@ export const IssueTrackerMessage = UiSchema.TaggedEnum({
 	PressedGoKeys: { to: Schema.String },
 })
 type IssueTrackerMessage = typeof IssueTrackerMessage.Type
-
-export class CreateIssue extends Command.Service<CreateIssue>()("issue-tracker/CreateIssue", {
-	args: { title: Schema.String, values: Schema.Record(Schema.String, Value), description: Schema.optional(Schema.String) },
-	success: IssueTrackerMessage,
-	invalidates: () => [IssuesTag],
-}) {
-	static readonly layer = this.toLayer(Issues.useSync((issues) => (issue) =>
-		issues.create(issue).pipe(Effect.match({
-			onSuccess: ({ id }) => IssueTrackerMessage.SucceededCreateIssue({ id }),
-			onFailure: ({ reason }) => IssueTrackerMessage.FailedCreateIssue({ reason }),
-		}))))
-}
 
 const Origin = Schema.Struct({ label: Schema.String, ids: Schema.Array(Schema.String) })
 
@@ -244,7 +233,10 @@ export const IssueTrackerNoDeps = Html.component({
 			opened: (n) => n + 1,
 		}),
 		RequestedCreateIssue: ($, { title, ...values }) =>
-			$.run(CreateIssue.make({ title, values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) as Record<string, string> })),
+			$.run(CreateIssue.make({ issue: { title, values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) as Record<string, string> } }).pipe(Command.match({
+				onSuccess: ({ id }) => IssueTrackerMessage.SucceededCreateIssue({ id }),
+				onFailure: ({ reason }) => IssueTrackerMessage.FailedCreateIssue({ reason }),
+			}))),
 		RequestedCloseNewIssue: ($) => $.evolve({ creating: null }),
 		CreatedNewIssue: ($, { id, more }) => $.evolve({ fresh: id, creating: (c) => (more ? c : null) }),
 		SucceededCreateIssue: ($, { id }) => $.evolve({ fresh: id }),
