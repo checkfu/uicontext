@@ -44,13 +44,20 @@ export type AuthPathsShape = typeof AuthPathsSchema.Type
 
 /** Some of the session routes, to replace the defaults. `base` moves them all under one path. */
 export const AuthPathOverrides = Schema.Struct({
+	/** the path the others sit under, `/api/auth` by default */
 	base: Schema.optional(Schema.String),
+	/** who is signed in */
 	me: Schema.optional(Schema.String),
+	/** email and password in, a session out */
 	signIn: Schema.optional(Schema.String),
+	/** a new account, from a claim or an invitation */
 	signUp: Schema.optional(Schema.String),
 	signOut: Schema.optional(Schema.String),
+	/** checks an invitation's id and code */
 	invitation: Schema.optional(Schema.String),
+	/** emails a link that signs in */
 	signInLink: Schema.optional(Schema.String),
+	/** a passkey's challenge and its signed answer */
 	passkey: Schema.optional(Schema.String),
 })
 export type AuthPathOverrides = typeof AuthPathOverrides.Type
@@ -377,11 +384,14 @@ export class SignInWithPasskey extends Command.Service<SignInWithPasskey>()("ses
 	)
 }
 
+/** A heading and the line under it. */
 const Words = Schema.Struct({ title: Schema.optional(Schema.String), lede: Schema.optional(Schema.String) })
 
 /** The screen's words per arrival; each falls back to the neutral default. */
 export const AuthCopy = Schema.Struct({
+	/** the owner's first visit, from the claim link */
 	claim: Schema.optional(Words),
+	/** someone arriving from an invitation */
 	join: Schema.optional(Words),
 	signIn: Schema.optional(
 		Schema.Struct({
@@ -391,6 +401,7 @@ export const AuthCopy = Schema.Struct({
 			unclaimed: Schema.optional(Schema.String),
 		}),
 	),
+	/** the email field's example address */
 	emailPlaceholder: Schema.optional(Schema.String),
 })
 export type AuthCopy = typeof AuthCopy.Type
