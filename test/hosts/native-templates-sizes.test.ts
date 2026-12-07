@@ -6,6 +6,8 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, it } from "vitest"
 import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
+import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
+import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { CrmNative } from "../../src/templates/crm/native/App.ts"
 import { CrmRoute } from "../../src/templates/crm/routes.ts"
 import { Crm } from "../../src/templates/crm/services/Crm.ts"
@@ -198,5 +200,19 @@ describe("whiteboard at each size", () => {
 				yield* play.fire(role("button", { name: /^Comments/u }), "press", tap)
 				yield* play.expect(role("heading", { name: /^Comments/u })).toExist()
 				yield* play.expect(sidePanel).toBeAbsent()
+			})))
+})
+
+describe("bot console at each size", () => {
+	it("on a tablet: a card that needs you opens beside Today, which stays in view", () =>
+		at("tablet", BotConsoleNative, BotsRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(Locator.text("No bot open")).toExist()
+				yield* play.fire(Locator.testId("waiting-mae-refund"), "press", tap)
+				yield* play.expect(Locator.testId("approval-mae-refund")).toExist()
+				yield* play.expect(role("heading", { name: "Mae" })).toExist()
+				yield* play.expect(role("heading", { name: "Today" })).toExist()
+				yield* play.expect(role("button", { name: /^Back/u })).toBeAbsent()
 			})))
 })

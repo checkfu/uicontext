@@ -1,13 +1,13 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
-import type * as View from "effect/ui/View"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -29,7 +29,8 @@ import { Today } from "./screens/Today.ts"
 
 // Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes
-// over a list, and its report, memory and skills over it. New bot is on every screen's bar.
+// over a list, and its report, memory and skills over it. New bot is on every screen's bar. On a
+// tablet the places sit in a sidebar, and held sideways a bot opens beside the list it came from.
 
 const BotsMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(BotsRoute) },
@@ -54,7 +55,7 @@ const BotsModel = Schema.Struct({
 })
 
 const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
-const topOf = (stack: RouterStack.Stack<BotsRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<BotsRoute>>) => stack[stack.length - 1]!.route
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: BotsRoute): string | undefined => {
@@ -88,7 +89,6 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const BotsShell = Native.component({
@@ -96,7 +96,7 @@ const BotsShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(BotsRoute) }),
 	model: BotsModel,
 	message: BotsMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		bots: { query: WatchBots, args: () => ({}) },
 		waiting: { query: WatchWaiting, args: () => ({}) },
@@ -121,21 +121,28 @@ const BotsShell = Native.component({
 		clock((now) => BotsMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const now = model.now
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => route._tag === "Bot" || route._tag === "Routine" || route._tag === "Report" || route._tag === "Memory" || route._tag === "Skills",
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, now),
+			empty: EmptyState(h, { title: "No bot open", hint: "Pick a bot or a report from the list." }),
+		})
+		const top = topOf(panes.list)
 		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
 		const waiting = AsyncResult.getOrElse(h.queries.waiting, () => []).length
 		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
-		const title = (() => {
-			switch (top._tag) {
+		const titleOf = (route: BotsRoute) => {
+			switch (route._tag) {
 				case "Directory": return "Bots"
 				case "Schedule": return "Routines"
-				case "Bot": case "Routine": return nameOf(top.params.bot)
+				case "Bot": case "Routine": return nameOf(route.params.bot)
 				case "Report": return "Report"
-				case "Memory": return `${nameOf(top.params.bot)}'s memory`
-				case "Skills": return `${nameOf(top.params.bot)}'s skills`
+				case "Memory": return `${nameOf(route.params.bot)}'s memory`
+				case "Skills": return `${nameOf(route.params.bot)}'s skills`
 				default: return "Today"
 			}
-		})()
+		}
 		const places: FrameSection = { items: [
 			{ id: "today", label: "Today", href: todayHref(), icon: "sun", ...(waiting > 0 ? { count: waiting } : {}) },
 			{ id: "bots", label: "Bots", href: directoryHref(), icon: "bot" },
@@ -145,32 +152,30 @@ const BotsShell = Native.component({
 			places,
 			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
 		]
-		const now = model.now
 		return Toaster(h, {
 			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: BotsMessage.PressedOpenBot({ bot: toast.id.slice("created:".length) }) } : undefined),
-			children: [
+			// one view around the frame and the sheet, so the toaster sees what both need
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: company, mark: "B", href: todayHref() },
 					sections,
 					tabBar: places.items,
-					current: currentLink(top),
-					title,
+					current: currentLink(topOf(model.stack)),
+					title: titleOf(top),
 					account: { name: me.name, meta: company },
 					navigate: (href) => BotsMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BotsMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: BotsMessage.PressedBack() } } : {}),
+					...(panes.list.length > 1 ? { back: { onPress: BotsMessage.PressedBack() } } : {}),
 					actions: Button(h, { label: "New bot", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: BotsMessage.PressedNewBot(), testID: "new-bot" }),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, now),
-					}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
 				model.creating !== null && NewBot(h, {
 					key: `new:${model.creating}`,
 					props: {},
 					onEmit: { Created: ({ bot, name }) => BotsMessage.CreatedBot({ bot, name }), Closed: () => BotsMessage.ClosedNewBot() },
 				}),
-			],
+			),
 		})
 	},
 })
@@ -183,7 +188,7 @@ const BotsNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => BotsShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => BotsShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(
