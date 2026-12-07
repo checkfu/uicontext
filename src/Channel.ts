@@ -1418,6 +1418,14 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 	)
 }
 
+// the corner it really grows from once placed, flipped or not (Anchor.ts marks it)
+const placed = {
+	":is([data-origin=top-left])": "top left",
+	":is([data-origin=top-right])": "top right",
+	":is([data-origin=bottom-left])": "bottom left",
+	":is([data-origin=bottom-right])": "bottom right",
+} as const
+
 // a popover's own look, anchored above its button; a sheet from the bottom on touch screens
 const pickerStyles = stylex.create({
 	popover: {
@@ -1439,7 +1447,7 @@ const pickerStyles = stylex.create({
 		color: color.fg,
 		boxShadow: elevation.menu,
 		positionTryFallbacks: "flip-block",
-		transformOrigin: "bottom right",
+		transformOrigin: { default: "bottom right", ...placed },
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: { default: `scale(${motion.pop})`, ":popover-open": { default: "none", "@starting-style": `scale(${motion.pop})` } },
 		transitionProperty: "opacity, transform, display, overlay",
@@ -1451,7 +1459,7 @@ const pickerStyles = stylex.create({
 	// a person's card opens below their name
 	profile: { bottom: { default: "auto", "@media (pointer: coarse)": 0 }, top: { default: "anchor(bottom)", "@media (pointer: coarse)": "auto" },
 		insetInlineStart: { default: "anchor(self-start)", "@media (pointer: coarse)": 0 }, insetInlineEnd: { default: "auto", "@media (pointer: coarse)": 0 },
-		marginTop: space.xs, transformOrigin: { default: "top left", ":dir(rtl)": "top right" } },
+		marginTop: space.xs, transformOrigin: { default: "top left", ":dir(rtl)": "top right", ...placed } },
 })
 
 const menuStyles = stylex.create({

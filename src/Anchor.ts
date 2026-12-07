@@ -1,7 +1,7 @@
 import { Component, Mount } from "effect/ui"
 import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Schema, Stream } from "effect"
+import { Effect, Schema, Stream } from "effect"
 
 // CSS anchor positioning ties a popup to the element it belongs to. The anchor's view names it
 // (`anchorName(id)`) and the popup's view points at the name (`anchoredTo(id)`), so both are in the
@@ -30,13 +30,48 @@ export const withAttr = (name: string, value: string) => `[${name}="${value.repl
 
 const supported = () => typeof CSS !== "undefined" && CSS.supports("anchor-name: --a")
 
+/** The popup's corner nearest its anchor, as `data-origin` (`top-left`, `bottom-right`…), for `transform-origin`. */
+const markOrigin = (popup: HTMLElement, selector: string) => {
+	const anchor = popup.ownerDocument.querySelector(selector)
+	if (anchor === null) return
+	const p = popup.getBoundingClientRect()
+	const a = anchor.getBoundingClientRect()
+	if (p.width === 0 || a.width === 0) return
+	const block =
+		p.top >= a.bottom - 2 ? "top" : p.bottom <= a.top + 2 ? "bottom" : Math.abs(p.top - a.top) <= Math.abs(p.bottom - a.bottom) ? "top" : "bottom"
+	const inline =
+		p.left >= a.right - 2 ? "left" : p.right <= a.left + 2 ? "right" : Math.abs(p.left - a.left) <= Math.abs(p.right - a.right) ? "left" : "right"
+	popup.setAttribute("data-origin", `${block}-${inline}`)
+}
+
+/**
+ * Marks which corner the popup grows from each time it opens or closes, so one that flipped above
+ * its trigger (or to its other side) grows from the edge it's really on.
+ */
+const followOrigin = (node: HTMLElement, selector: string) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				// once the browser has placed it, before it paints
+				const toggle = () => requestAnimationFrame(() => markOrigin(node, selector))
+				node.addEventListener("beforetoggle", toggle)
+				if (node.matches(":popover-open")) markOrigin(node, selector)
+				return () => node.removeEventListener("beforetoggle", toggle)
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	)
+
 const Follow = Mount.makeStream(
 	"Anchor.Follow",
 	{ args: { track: Positioning.TrackPositionArgs, unless: Schema.optional(Schema.String) } },
 	(node: HTMLElement, args, changes) =>
-		supported() || (args.unless !== undefined && matchMedia(args.unless).matches)
-			? Stream.empty
-			: Positioning.trackPosition(node, args.track, Stream.map(changes, (next) => next.track)).pipe(Stream.drain),
+		Stream.merge(
+			followOrigin(node, args.track.anchorSelector),
+			supported() || (args.unless !== undefined && matchMedia(args.unless).matches)
+				? Stream.empty
+				: Positioning.trackPosition(node, args.track, Stream.map(changes, (next) => next.track)).pipe(Stream.drain),
+		),
 )
 
 /**

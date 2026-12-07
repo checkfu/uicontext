@@ -17,6 +17,14 @@ export const fromCalendarDay = (day: DateTime.DateTime): IsoDate => DateTime.for
 
 const phone = "@media (max-width: 640px)"
 
+// the corner it really grows from once placed, flipped or not (Anchor.ts marks it)
+const placed = {
+	":is([data-origin=top-left])": "top left",
+	":is([data-origin=top-right])": "top right",
+	":is([data-origin=bottom-left])": "bottom left",
+	":is([data-origin=bottom-right])": "bottom right",
+} as const
+
 export const pickerStyles = stylex.create({
 	popover: {
 		boxSizing: "border-box",
@@ -43,7 +51,7 @@ export const pickerStyles = stylex.create({
 		boxShadow: elevation.menu,
 		fontSize: font.base,
 		// a dropdown grows from the field; a sheet rises from the bottom edge
-		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right", ...placed },
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: {
 			default: `scale(${motion.pop})`,

@@ -26,6 +26,14 @@ const below = stylex.positionTry({
 	marginInlineStart: 0,
 })
 
+// the corner it really grows from once placed, flipped or not (Anchor.ts marks it)
+const placed = {
+	":is([data-origin=top-left])": "top left",
+	":is([data-origin=top-right])": "top right",
+	":is([data-origin=bottom-left])": "bottom left",
+	":is([data-origin=bottom-right])": "bottom right",
+} as const
+
 const styles = stylex.create({
 	popover: {
 		boxSizing: "border-box",
@@ -58,15 +66,15 @@ const styles = stylex.create({
 	// page, whose direction may differ from the region it opened in.
 	bottomStart: {
 		inset: "auto", top: "anchor(bottom)", insetInlineStart: "anchor(self-start)", marginTop: space.xs,
-		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right", ...placed },
 	},
 	bottomEnd: {
 		inset: "auto", top: "anchor(bottom)", insetInlineEnd: "anchor(self-end)", marginTop: space.xs,
-		transformOrigin: { default: "top right", ":dir(rtl)": "top left" },
+		transformOrigin: { default: "top right", ":dir(rtl)": "top left", ...placed },
 	},
 	topStart: {
 		inset: "auto", bottom: "anchor(top)", insetInlineStart: "anchor(self-start)", marginBottom: space.xs,
-		transformOrigin: { default: "bottom left", ":dir(rtl)": "bottom right" },
+		transformOrigin: { default: "bottom left", ":dir(rtl)": "bottom right", ...placed },
 	},
 	// beside its trigger, on the reading direction's far side: a submenu
 	rightStart: {
@@ -74,7 +82,7 @@ const styles = stylex.create({
 		top: "anchor(top)",
 		insetInlineStart: "anchor(self-end)",
 		marginInlineStart: space.xs,
-		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
+		transformOrigin: { default: "top left", ":dir(rtl)": "top right", ...placed },
 		positionTryFallbacks: `flip-inline, ${below}`,
 	},
 })

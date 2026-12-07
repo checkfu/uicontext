@@ -34,6 +34,14 @@ const PHONE = "@media (max-width: 599px)"
 
 const below = stylex.positionTry({ top: "anchor(bottom)", bottom: "auto", left: "anchor(left)", right: "auto", marginTop: space.xs, marginLeft: 0 })
 
+// the corner it really grows from once placed, flipped or not (Anchor.ts marks it)
+const placed = {
+	":is([data-origin=top-left])": "top left",
+	":is([data-origin=top-right])": "top right",
+	":is([data-origin=bottom-left])": "bottom left",
+	":is([data-origin=bottom-right])": "bottom right",
+} as const
+
 const pop = stylex.create({
 	popover: {
 		boxSizing: "border-box",
@@ -58,7 +66,7 @@ const pop = stylex.create({
 		boxShadow: elevation.menu,
 		positionTryFallbacks: `flip-inline, ${below}`,
 		outline: "none",
-		transformOrigin: "top left",
+		transformOrigin: { default: "top left", ...placed },
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: {
 			default: `scale(${motion.pop})`,
