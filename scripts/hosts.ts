@@ -286,6 +286,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "DiffReviewProps",
 		skips: { native: { id: "the core puts it in the events", layout: "a phone has room for one column, so it always shows the change unified", agentId: "agents reach the browser's review; a phone has no WebMCP" } },
 	},
+	"plan-review": {
+		title: "Plan Review",
+		core: "src/PlanReview.core.ts",
+		views: { native: ["src/native/PlanReview.ts"] },
+		props: "PlanReviewProps",
+		skips: { native: { id: "the core puts it in the events", agentId: "agents reach the browser's plan; a phone has no WebMCP" } },
+	},
 	checkpoints: { title: "Checkpoints", core: "src/Checkpoints.core.ts", views: { native: ["src/native/Checkpoints.ts"] }, props: "CheckpointsProps", skips: { native: { id: "the core puts it in the events" } } },
 	approval: {
 		title: "Approval",

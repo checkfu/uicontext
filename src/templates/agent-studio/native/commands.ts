@@ -12,6 +12,7 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("Send", { text: Schema.String, mode: Mode, model: Model, effort: Effort }),
 	Schema.TaggedStruct("Stop", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
+	Schema.TaggedStruct("AnswerPlan", { approve: Schema.Boolean, note: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("CreatePullRequest", {}),
 	Schema.TaggedStruct("RerunCheck", { check: Schema.String }),
 	Schema.TaggedStruct("SetAutoFix", { on: Schema.Boolean }),
@@ -48,6 +49,7 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "Send": return Effect.asVoid(ws.send({ id, text: action.text, mode: action.mode, model: action.model, effort: action.effort }))
 	case "Stop": return Effect.asVoid(ws.stop(id))
 	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
+	case "AnswerPlan": return ws.answerPlan === undefined ? missing : Effect.asVoid(ws.answerPlan({ id, approve: action.approve, note: action.note }))
 	case "CreatePullRequest": return Effect.asVoid(ws.createPullRequest(id))
 	case "RerunCheck": return Effect.asVoid(ws.rerunCheck({ id, check: action.check }))
 	case "SetAutoFix": return Effect.asVoid(ws.setAutoFix({ id, on: action.on }))

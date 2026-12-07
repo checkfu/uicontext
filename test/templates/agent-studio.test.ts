@@ -115,6 +115,31 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(reasonOf(yield* Effect.flip(ws.answerGate({ id: "audit-export", approve: true })))).toBe("The agent isn’t waiting on an answer.")
 		})))
 
+	it("plans first in Plan mode: waits for an OK, plans again on a note, then carries the plan out", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const w0 = (yield* until("webhook-retries", idle))!
+			const files = w0.files.length
+			yield* ws.send({ id: "webhook-retries", text: "Add a settings page for retries", mode: "plan", model: w0.model, effort: w0.effort })
+			const proposed = (yield* until("webhook-retries", (w) => idle(w) && w.turns.at(-1)?.plan !== undefined))!
+			expect(proposed.turns.at(-1)?.plan?.state).toBe("proposed")
+			expect(statusOf(proposed)).toBe("waiting")
+			expect(proposed.files.length).toBe(files)
+			// nothing else goes until the plan is answered
+			expect(reasonOf(yield* Effect.flip(ws.send({ id: "webhook-retries", text: "Also log it", mode: "code", model: w0.model, effort: w0.effort })))).toBe("Approve the plan or ask for changes first.")
+			expect(reasonOf(yield* Effect.flip(ws.answerPlan!({ id: "webhook-retries", approve: false, note: " " })))).toBe("Say what should change.")
+			yield* ws.answerPlan!({ id: "webhook-retries", approve: false, note: "Read the limit from config" })
+			const second = (yield* until("webhook-retries", (w) => idle(w) && w.turns.at(-1)?.plan?.state === "proposed" && w.turns.length === proposed.turns.length + 1))!
+			expect(second.turns.at(-2)?.plan?.state).toBe("revised")
+			expect(second.turns.at(-1)?.plan?.steps).toContain("Then: Read the limit from config")
+			yield* ws.answerPlan!({ id: "webhook-retries", approve: true })
+			const done = (yield* until("webhook-retries", (w) => idle(w) && w.turns.length === second.turns.length + 1))!
+			expect(done.turns.at(-2)?.plan?.state).toBe("approved")
+			expect(done.turns.at(-1)?.mode).toBe("code")
+			expect(done.files.length).toBeGreaterThan(files)
+			expect(reasonOf(yield* Effect.flip(ws.answerPlan!({ id: "webhook-retries", approve: true })))).toBe("There’s no plan waiting for an answer.")
+		})))
+
 	it("fixes a failing check, and the checks pass", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

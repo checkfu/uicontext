@@ -95,8 +95,8 @@ export const NewWorkspace = Native.component({
 					key: "mode",
 					label: "Mode",
 					value: model.mode,
-					options: [{ value: "code", label: "Code" }, { value: "ask", label: "Ask" }],
-					onChange: (value) => NewWorkspaceMessage.PickedMode({ mode: value === "ask" ? "ask" : "code" }),
+					options: [{ value: "code", label: "Code" }, { value: "plan", label: "Plan" }, { value: "ask", label: "Ask" }],
+					onChange: (value) => NewWorkspaceMessage.PickedMode({ mode: value === "ask" || value === "plan" ? value : "code" }),
 				}),
 				RadioGroup(h, {
 					key: "model",

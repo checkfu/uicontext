@@ -63,6 +63,7 @@ export interface KitContracts {
 	readonly PageTree: "MovedPage" | "OpenedPage"
 	readonly Picker: "PickedOption"
 	readonly PlainRules: "ClickedRemove" | "SubmittedRule"
+	readonly PlanReview: "ClickedApprove"
 	readonly ProjectKnowledge: "ClickedRemoveFile" | "SubmittedInstructions"
 	readonly PullRequestCard: "ClickedMerge" | "ClickedRerun" | "ClickedReview"
 	readonly RecordList: "ActivatedRow" | "ClickedAction" | "ClickedPeek" | "CommittedEdit" | "MovedRow" | "RequestedSelection" | "ToggledGroup"

@@ -31,7 +31,7 @@ import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
-import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -62,6 +62,7 @@ export const WorkspaceAction = Schema.Union([
 	Schema.TaggedStruct("Rename", { title: Schema.String }),
 	Schema.TaggedStruct("ReviewWithAi", {}),
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
+	Schema.TaggedStruct("AnswerPlan", { approve: Schema.Boolean, note: Schema.optional(Schema.String) }),
 	Schema.TaggedStruct("AddComment", { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String }),
 	Schema.TaggedStruct("DeleteComment", { comment: Schema.String }),
 	Schema.TaggedStruct("SendReview", {}),
@@ -139,6 +140,7 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	PickedModel: { model: Schema.String },
 	PickedEffort: { effort: Schema.String },
 	AnsweredGate: { approve: Schema.Boolean },
+	AnsweredPlan: { approve: Schema.Boolean, note: Schema.optional(Schema.String) },
 	OpenedTurnFile: { path: Schema.String },
 	ReviewedTurn: {},
 	ToggledChecks: { open: Schema.Boolean },
@@ -178,6 +180,7 @@ export class ApplyWorkspaceAction extends Command.Service<ApplyWorkspaceAction>(
 				case "Rename": return ws.renameWorkspace === undefined ? missing : ws.renameWorkspace({ id, title: action.title })
 				case "ReviewWithAi": return ws.reviewWithAi === undefined ? missing : ws.reviewWithAi(id)
 				case "AnswerGate": return ws.answerGate({ id, approve: action.approve })
+				case "AnswerPlan": return ws.answerPlan === undefined ? missing : ws.answerPlan({ id, approve: action.approve, note: action.note })
 				case "AddComment": return ws.addComment({ id, path: action.path, side: action.side, line: action.line, body: action.body })
 				case "DeleteComment": return ws.deleteComment({ id, comment: action.comment })
 				case "SendReview": return ws.sendReview(id)
@@ -279,7 +282,7 @@ const WorkspaceAgent = Agent.contract({
 		ClickedAiReview: { description: "Ask an AI to review the change; its comments land as drafts in Changes" },
 		RequestedPane: { description: "Show a pane beside the conversation: changes, checks, terminal, browser, files or history (checkpoints)" },
 		SentComposer: { description: "Send the agent a message; it queues while the agent works" },
-		PickedMode: { description: "Code (the agent edits files) or Ask (it reads and answers)" },
+		PickedMode: { description: "Code (the agent edits files), Plan (it proposes a plan and waits) or Ask (it reads and answers)" },
 		RequestedStopComposer: { description: "Stop the agent where it is" },
 		ClickedAction: {
 			description: "Ask for a step of the ship loop: CreatePullRequest, EditPullRequest, Rename, ReviewWithAi, Merge, UpdateBranch, FixChecks, SendReview, SetAutoMerge, Archive",
@@ -627,6 +630,8 @@ export const WorkspacePageNoDeps = Html.component({
 		PickedEffort: ($, { effort }) => (Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model),
 		AnsweredGate: ($, { approve }) => $.evolve({ outcomes: (o) => ({ ...o, AnswerGate: pending("AnswerGate") }) })
 			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AnswerGate", approve } })),
+		AnsweredPlan: ($, { approve, note }) => $.evolve({ outcomes: (o) => ({ ...o, AnswerPlan: pending(approve ? "approve" : "revise") }) })
+			.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AnswerPlan", approve, note } })),
 		OpenedTurnFile: ($, { path }) => $.evolve({ file: path, paneHidden: false }).run(push(workspaceRoute($.props.id, "changes"))),
 		ReviewedTurn: ($) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, "changes"))),
 		RequestedPane: ($, { pane }) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, pane))),
@@ -751,6 +756,8 @@ export const WorkspacePageNoDeps = Html.component({
 					: Conversation(h, {
 					workspace: w, chat, now: props.now, timeZone: timeZoneOf(h, props.timeZone), gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
+					planOutcome: outcome("AnswerPlan"),
+					answeredPlan: (approve, note) => WorkspacePageMessage.AnsweredPlan({ approve, ...(note === undefined ? {} : { note }) }),
 					openedFile: (path) => WorkspacePageMessage.OpenedTurnFile({ path }),
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),
 					...(can.files || can.readFiles ? { mentionedFile: (path: string) => WorkspacePageMessage.OpenedMention({ path }) } : {}),
@@ -789,7 +796,7 @@ export const WorkspacePageNoDeps = Html.component({
 					props: {
 						label: "Message the agent",
 						agentId: `agent-studio-composer:${w.id}`,
-						placeholder: w.archived ? "Restore the workspace to keep working" : onMain && w.gate !== null ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
+						placeholder: w.archived ? "Restore the workspace to keep working" : onMain && (w.gate !== null || planWaiting(w)) ? "Answer the agent above first" : chatBusy ? "Queue another message…" : mode === "ask" ? "Ask about the code…" : "Tell the agent what to do next…",
 						busy: chatBusy,
 						running: chatBusy,
 						disabledReason: w.archived ? "This workspace is archived." : null,
@@ -808,7 +815,7 @@ export const WorkspacePageNoDeps = Html.component({
 					},
 					slots: {
 						tools: h.span.attrs(sx(styles.tools)).children(
-							chat.mode === undefined && ModeSwitch(h, { value: mode, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
+							chat.mode === undefined && ModeSwitch(h, { value: mode, plan: onMain, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
 							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
 						),

@@ -5,7 +5,7 @@ import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
@@ -132,6 +132,8 @@ export interface WorkspacesShape {
 	/** the slash commands a repository's composer offers: its saved prompts and the runner's own */
 	readonly commands?: (repo: string) => Effect.Effect<ReadonlyArray<SlashCommand>, Unreachable>
 	/** puts the worktree back to one of `checkpoints`; later ones stay, so a restore can be undone */
+	/** answers the plan a Plan turn proposed: approve, and the agent carries it out; or a note, and it plans again */
+	readonly answerPlan?: (input: { readonly id: string; readonly approve: boolean; readonly note?: string | undefined }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	readonly restoreCheckpoint?: (input: { readonly id: string; readonly checkpoint: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
 	/** starts a new workspace, on a new branch, with the files of one of `checkpoints`; answers with the new workspace */
 	readonly forkWorkspace?: (input: { readonly id: string; readonly checkpoint: string }) => Effect.Effect<Workspace, WorkspaceRefused | WorkspaceNotFound>
@@ -329,7 +331,8 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			working.delete(workKey(id, chat))
 			const c = chatIn(w, chat)
 			const [next, ...rest] = c?.queued ?? []
-			if (c !== undefined && next !== undefined) {
+			// a plan waiting for an answer holds the queue until it's approved or sent back
+			if (c !== undefined && next !== undefined && !(chat === MAIN_CHAT && planWaiting(w))) {
 				yield* change(id, (x) => withChat(x, chat, (k) => ({ ...k, queued: rest })))
 				yield* beginTurn(id, next, c.mode ?? c.turns.at(-1)?.mode ?? "code", w.model, chat)
 			}
@@ -351,7 +354,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			const w = yield* startTurn(id, text, mode, model, extras, chat)
 			const mentions = extras.mentions ?? []
 			const attachments = extras.attachments ?? []
-			yield* background(workKey(id, chat), play(id, mode === "ask" ? askSteps(w, text, mentions, attachments) : codeSteps(w, text, mentions, attachments), chat))
+			yield* background(workKey(id, chat), play(id, stepsFor(mode, w, text, mentions, attachments), chat))
 		})
 
 		/** The agent opens what the message pointed it at first: the attached files, then the "@" files. */
@@ -371,6 +374,26 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				say(answerFor(w.repo, question, read)),
 			]
 		}
+
+		/** Plan reads what the task touches, then proposes the steps it would take and waits. */
+		const planSteps = (w: Workspace, task: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = [], note?: string): ReadonlyArray<Step> => {
+			const { file, test, read } = taskEdit(w.repo, task)
+			const steps = [
+				`Read the code around \`${file.path}\``,
+				`${file.before === null ? "Create" : "Change"} \`${file.path}\` to ${titleFor(task).charAt(0).toLowerCase()}${titleFor(task).slice(1)}`,
+				...(note === undefined ? [] : [`Then: ${note}`]),
+				`Write \`${test.path}\``,
+				"Run the typecheck and the test",
+			]
+			return [
+				...pointedAt(mentions, attachments),
+				...read.map((path) => doCall({ kind: "read", target: path }, 400)),
+				say(note === undefined ? "Here’s how I’d do it. Approve the plan and I’ll start, or tell me what to change." : "I changed the plan. Approve it and I’ll start."),
+				{ _tag: "Do", apply: (x) => lastTurn(x, (turn) => ({ ...turn, plan: { summary: titleFor(task), steps, state: "proposed" } })) },
+			]
+		}
+		const stepsFor = (mode: Mode, w: Workspace, text: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []) =>
+			mode === "ask" ? askSteps(w, text, mentions, attachments) : mode === "plan" ? planSteps(w, text, mentions, attachments) : codeSteps(w, text, mentions, attachments)
 
 		const codeSteps = (w: Workspace, task: string, mentions: ReadonlyArray<string> = [], attachments: ReadonlyArray<Attachment> = []): ReadonlyArray<Step> => {
 			const { file, test, read, web } = taskEdit(w.repo, task)
@@ -543,7 +566,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 						}))
 					}
 				})
-				yield* background(id, setup.pipe(Effect.andThen(Effect.suspend(() => play(id, input.mode === "ask" ? askSteps(workspace, task) : codeSteps(workspace, task))))))
+				yield* background(id, setup.pipe(Effect.andThen(Effect.suspend(() => play(id, stepsFor(input.mode, workspace, task))))))
 				return workspace
 			})),
 			send: ({ id, text, mode, model, effort, chat = MAIN_CHAT, attachments = [], mentions = [] }) => roundTrip(Effect.gen(function* () {
@@ -554,6 +577,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (body === "" && attachments.length === 0) return yield* refuse("Write a message first.")
 				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
 				if (chat === MAIN_CHAT && w.gate !== null) return yield* refuse("Answer the agent’s question first.")
+				if (chat === MAIN_CHAT && planWaiting(w)) return yield* refuse("Approve the plan or ask for changes first.")
 				const tree = treeOf(w)
 				const unknown = mentions.find((p) => !tree.includes(p))
 				if (unknown !== undefined) return yield* refuse(`${unknown} isn’t in this worktree.`)
@@ -562,7 +586,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (busy && attachments.length > 0) return yield* refuse("Files can’t wait in the queue. Send them when the agent is done.")
 				if (busy) return yield* change(id, (x) => withChat({ ...x, model, effort }, chat, (k) => ({ ...k, queued: [...k.queued, prompt] })))
 				yield* change(id, (x) => ({ ...x, model, effort }))
-				yield* beginTurn(id, prompt, c.mode ?? mode, model, chat, { attachments, mentions })
+				// only the first chat's agent plans: a plan waits on the branch, and another chat works beside it
+				const picked = c.mode ?? mode
+				yield* beginTurn(id, prompt, picked === "plan" && chat !== MAIN_CHAT ? "code" : picked, model, chat, { attachments, mentions })
 				return yield* find(id)
 			})),
 			stop: (id) => roundTrip(Effect.gen(function* () {
@@ -782,6 +808,20 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (next === "") return yield* refuse("A workspace needs a name.")
 				if (next.length > 120) return yield* refuse("Keep the name under 120 characters.")
 				return yield* change(id, (x) => ({ ...x, title: next }))
+			})),
+			answerPlan: ({ id, approve, note }) => roundTrip(Effect.gen(function* () {
+				const w = yield* find(id)
+				const turn = w.turns.at(-1)
+				if (turn?.plan?.state !== "proposed") return yield* refuse("There’s no plan waiting for an answer.")
+				if (w.archived) return yield* refuse("This workspace is archived. Restore it to keep working.")
+				const text = note?.trim() ?? ""
+				if (!approve && text === "") return yield* refuse("Say what should change.")
+				const task = turn.prompt
+				yield* change(id, (x) => lastTurn(x, (t) => (t.plan === undefined ? t : { ...t, plan: { ...t.plan, state: approve ? "approved" : "revised" } })))
+				// the next turn works on the task the plan was for, in Code once approved
+				const started = yield* startTurn(id, approve ? "Go ahead with the plan." : text, approve ? "code" : "plan", w.model)
+				yield* background(id, play(id, approve ? codeSteps(started, task) : planSteps(started, task, [], [], text)))
+				return yield* find(id)
 			})),
 			restoreCheckpoint: ({ id, checkpoint }) => roundTrip(Effect.gen(function* () {
 				const w = yield* find(id)

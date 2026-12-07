@@ -1,0 +1,16 @@
+export const planReviewLabels = {
+	"planReview.plan": "Plan",
+	"planReview.waiting": "Waiting for your OK",
+	"planReview.approved": "Approved",
+	"planReview.revised": "Changes asked",
+	"planReview.approve": "Approve plan",
+	"planReview.approving": "Starting…",
+	"planReview.revise": "Ask for changes",
+	"planReview.note": "What should change?",
+	"planReview.notePlaceholder": "Skip the migration; keep the old column for now…",
+	"planReview.send": "Send",
+	"planReview.sending": "Sending…",
+	"planReview.cancel": "Cancel",
+	"planReview.toSend": " to send",
+	"planReview.onlyOwner": "Only the person who started this can answer.",
+} as const

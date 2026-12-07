@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Outcome } from "../../../domain/Outcome.ts"
 import { Approval } from "../../../Approval.ts"
+import { PlanReview } from "../../../PlanReview.ts"
 import { ChangeSummary } from "../../../ChangeSummary.ts"
 import { Prose } from "../../../Prose.ts"
 import { type ToolCall, ToolCallGroup } from "../../../ToolCallGroup.ts"
@@ -81,6 +82,9 @@ export interface ConversationOptions<M> {
 	readonly timeZone: string
 	readonly gateOutcome: Outcome | null
 	readonly answeredGate: (approve: boolean) => M
+	readonly planOutcome?: Outcome | null
+	/** the plan was approved, or sent back with a note */
+	readonly answeredPlan?: (approve: boolean, note?: string) => M
 	readonly openedFile: (path: string) => M
 	readonly reviewed: () => M
 	/** a file the prompt named with "@" was pressed: show it */
@@ -112,8 +116,9 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 			const last = turn === lastTurn
 			return h.article.key(turn.id).attrs({ "aria-label": `Turn: ${turn.prompt.split("\n")[0]}`, ...sx(styles.turn) }).children(
 				h.div.attrs({ "data-anchor": "", ...sx(styles.prompt) }).children(
-					(turn.mode === "ask" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
+					(turn.mode !== "code" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
 						turn.mode === "ask" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Ask"),
+						turn.mode === "plan" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Plan"),
 						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${formatCount(turn.comments, "comment")}`),
 					),
 					turn.comments === undefined
@@ -146,6 +151,23 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						can: ["answer"], state: { _tag: "Pending" }, timeZone: o.timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: o.gateOutcome,
 					},
 					onEmit: { RequestedPick: ({ choice }) => o.answeredGate(choice === "approve") },
+				})),
+				turn.plan !== undefined && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(PlanReview(h, {
+					key: `${w.id}:${turn.id}:plan`,
+					props: {
+						id: `${w.id}:${turn.id}`,
+						steps: turn.plan.steps,
+						...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
+						state: turn.plan.state,
+						// only the first chat's newest plan can still be answered
+						can: last && main && o.answeredPlan !== undefined ? ["answer"] : [],
+						outcome: last && main ? o.planOutcome ?? null : null,
+						agentId: `agent-studio-plan:${w.id}:${turn.id}`,
+					},
+					onEmit: o.answeredPlan === undefined ? {} : {
+						RequestedApprove: () => o.answeredPlan!(true),
+						RequestedRevise: ({ note }) => o.answeredPlan!(false, note),
+					},
 				})),
 				turn.state !== "running" && files.length > 0 && ChangeSummary(h, {
 					key: `${turn.id}:changes`,

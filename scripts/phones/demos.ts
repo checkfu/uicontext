@@ -27,6 +27,7 @@ import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
 import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
+import { PlanReview } from "../../src/native/PlanReview.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
 import { SkillLibrary } from "../../src/native/Skills.ts"
 import { ComputerView } from "../../src/native/Computer.ts"
@@ -1034,6 +1035,15 @@ export const demos: Readonly<Record<string, Demo>> = {
 			],
 			comments: [{ id: "c1", path: "src/webhooks/send.ts", side: "after", line: 5, body: "Read the limit from config.", author: "Rohan Mehta", state: "draft" }],
 			can: ["comment", "send"],
+		},
+	})),
+	"plan-review": padded((h) => PlanReview(h, {
+		props: {
+			id: "export-retry",
+			summary: "Make the nightly export survive a slow storage call.",
+			steps: ["Read how the export job calls storage today", "Retry a timed-out upload three times, waiting longer each time", "Add a test for the third failure", "Run the typecheck and the export tests"],
+			state: "proposed",
+			can: ["answer"],
 		},
 	})),
 	checkpoints: padded((h) => Checkpoints(h, {

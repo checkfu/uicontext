@@ -7,6 +7,7 @@ import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
+import { PlanReview } from "../../../../native/PlanReview.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
 import { Checks } from "../../../../native/Checks.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
@@ -97,7 +98,7 @@ export const WorkspaceScreen = Native.component({
 			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
-			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag
+			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag === "AnswerPlan" ? (action.approve ? "approve" : "revise") : action._tag
 			return $.evolve({ busy }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
 				onSuccess: (opened) => WorkspaceScreenMessage.Succeeded({ what, opened }),
 				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
@@ -134,6 +135,21 @@ export const WorkspaceScreen = Native.component({
 				...turn.items.map((item) => item._tag === "Text"
 					? h.text.key(item.id).style(s.answer).prop("selectable", true).children(item.body)
 					: ToolCallGroup(h, { key: item.id, props: { id: item.id, calls: item.calls } })),
+				turn.plan !== undefined && PlanReview(h, {
+					key: `${w.id}:${turn.id}:plan`,
+					props: {
+						id: `${w.id}:${turn.id}`,
+						steps: turn.plan.steps,
+						...(turn.plan.summary === undefined ? {} : { summary: turn.plan.summary }),
+						state: turn.plan.state,
+						can: turn === w.turns.at(-1) ? ["answer"] : [],
+						outcome: model.busy === "approve" || model.busy === "revise" ? { _tag: "Pending", request: model.busy } : null,
+					},
+					onEmit: only({
+						RequestedApprove: () => act({ _tag: "AnswerPlan", approve: true }),
+						RequestedRevise: ({ note }) => act({ _tag: "AnswerPlan", approve: false, note }),
+					}),
+				}),
 				turn.state !== "running" && turnFiles(turn).length > 0 && ChangeSummary(h, {
 					key: `${turn.id}:changes`,
 					props: { id: `${w.id}:${turn.id}`, files: turnFiles(turn) },
@@ -180,10 +196,10 @@ export const WorkspaceScreen = Native.component({
 					label: "Message the agent",
 					placeholder: chatRunning(w) ? "Queue a follow-up" : "Ask for a change",
 					running: chatRunning(w),
-					modes: [{ id: "code", label: "Code" }, { id: "ask", label: "Ask" }],
+					modes: [{ id: "code", label: "Code" }, { id: "plan", label: "Plan" }, { id: "ask", label: "Ask" }],
 				},
 				onEmit: only({
-					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: mode === "ask" ? "ask" : "code", model: w.model, effort: w.effort }),
+					RequestedSend: ({ text, mode }) => act({ _tag: "Send", text, mode: mode === "ask" || mode === "plan" ? mode : "code", model: w.model, effort: w.effort }),
 					RequestedStop: () => act({ _tag: "Stop" }),
 				}),
 			})),

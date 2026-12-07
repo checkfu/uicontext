@@ -2,6 +2,7 @@ import { Effect, Schema, SubscriptionRef } from "effect"
 import { CheckRun, checksSummary } from "../../../domain/Checks.ts"
 import { Checkpoint } from "../../../domain/Checkpoint.ts"
 import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
+import { PlanState } from "../../../domain/Plan.ts"
 import { TerminalEntry } from "../../../domain/Terminal.ts"
 import { ToolCall } from "../../../domain/ToolCall.ts"
 import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
@@ -46,8 +47,8 @@ export const Effort = /* @__PURE__ */ Schema.Literals(["low", "medium", "high"])
 export type Effort = typeof Effort.Type
 export const effortName: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High" }
 
-/** Code changes files; Ask only reads and answers. */
-export const Mode = /* @__PURE__ */ Schema.Literals(["code", "ask"])
+/** Code changes files; Ask only reads and answers; Plan reads, proposes a plan and waits for an OK. */
+export const Mode = /* @__PURE__ */ Schema.Literals(["code", "ask", "plan"])
 export type Mode = typeof Mode.Type
 
 export const Repo = /* @__PURE__ */ Schema.Struct({
@@ -81,6 +82,14 @@ export const Attachment = /* @__PURE__ */ Schema.Struct({
 })
 export type Attachment = typeof Attachment.Type
 
+/** A plan the agent proposed in Plan mode: its steps in order, waiting for the person or answered. */
+export const TurnPlan = /* @__PURE__ */ Schema.Struct({
+	summary: Schema.optional(Schema.String),
+	steps: Schema.Array(Schema.String),
+	state: PlanState,
+})
+export type TurnPlan = typeof TurnPlan.Type
+
 /** One ask and what the agent did with it. */
 /** One item of the agent's own plan for a turn (its TodoWrite or update_plan): to do, under way, or done. */
 export const Todo = /* @__PURE__ */ Schema.Struct({
@@ -103,6 +112,8 @@ export const Turn = /* @__PURE__ */ Schema.Struct({
 	items: Schema.Array(TurnItem),
 	/** the agent's latest plan for the turn, as it last wrote it */
 	todos: Schema.optional(Schema.Array(Todo)),
+	/** the plan a Plan turn proposed, and how the person answered it */
+	plan: Schema.optional(TurnPlan),
 	state: Schema.Literals(["running", "done", "stopped", "failed"]),
 	startedAt: Schema.String,
 	endedAt: Schema.NullOr(Schema.String),
@@ -236,10 +247,13 @@ export const chatRunning = (chat: Pick<Chat, "turns">) => chat.turns.at(-1)?.sta
 /** Any of the workspace's agents is working, or its worktree is still being set up. */
 export const running = (w: Workspace) => chatsOf(w).some(chatRunning) || w.setup.some((s) => s.state === "running" || s.state === "queued")
 
+/** The first chat's last turn proposed a plan nobody has answered. */
+export const planWaiting = (w: Workspace) => w.turns.at(-1)?.plan?.state === "proposed"
+
 /** Where a workspace stands, for its row and its header. */
 export const statusOf = (w: Workspace): WorkspaceStatus => {
 	if (w.setup.some((s) => s.state === "running" || s.state === "queued")) return "setup"
-	if (w.gate !== null) return "waiting"
+	if (w.gate !== null || planWaiting(w)) return "waiting"
 	if (chatsOf(w).some(chatRunning)) return "running"
 	const pr = w.pullRequest
 	if (pr?.state === "merged") return "merged"

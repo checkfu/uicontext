@@ -79,10 +79,16 @@ export const PillSelect = <M>(h: Html.H<M>, o: {
 export const modelOptions = (list: ReadonlyArray<ModelInfo> = models): ReadonlyArray<PillOption> => list.map((m) => ({ value: m.id, label: m.name }))
 export const effortOptions: ReadonlyArray<PillOption> = (["low", "medium", "high"] as const).map((e: Effort) => ({ value: e, label: effortName[e] }))
 
-/** Code or Ask: whether the agent may change files. */
-export const ModeSwitch = <M>(h: Html.H<M>, o: { readonly value: Mode; readonly picked: (mode: Mode) => M; readonly disabled?: boolean }) =>
+const modeChoices: ReadonlyArray<readonly [Mode, string, string]> = [
+	["code", "Code", "Reads, edits and runs code"],
+	["plan", "Plan", "Proposes a plan and waits for your OK"],
+	["ask", "Ask", "Reads and answers; changes nothing"],
+]
+
+/** Code, Plan or Ask: whether the agent may change files, and whether it asks first. `plan: false` leaves Plan out. */
+export const ModeSwitch = <M>(h: Html.H<M>, o: { readonly value: Mode; readonly picked: (mode: Mode) => M; readonly disabled?: boolean; readonly plan?: boolean }) =>
 	h.span.attrs({ role: "group", "aria-label": "Mode", ...sx(styles.modes) }).children(
-		([["code", "Code", "Reads, edits and runs code"], ["ask", "Ask", "Reads and answers; changes nothing"]] as const).map(([value, label, hint]) =>
+		modeChoices.filter(([value]) => value !== "plan" || o.plan !== false).map(([value, label, hint]) =>
 			h.button.key(value).attrs({ type: "button", "aria-pressed": `${o.value === value}`, title: hint, ...sx(styles.mode, o.value === value && styles.modeOn) })
 				.disabled(o.disabled === true)
 				.on("click", o.picked(value))
