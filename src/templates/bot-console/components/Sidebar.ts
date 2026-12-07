@@ -34,7 +34,7 @@ const styles = stylex.create({
 	},
 	current: { color: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	count: { flexShrink: 0, minWidth: 18, paddingInline: 5, borderRadius: corner.pill, backgroundColor: color.info, color: "white", fontSize: 11, fontWeight: weight.semibold, lineHeight: "18px", textAlign: "center", fontVariantNumeric: "tabular-nums", boxSizing: "border-box" },
+	count: { flexShrink: 0, minWidth: 18, paddingInline: 5, borderRadius: corner.pill, backgroundColor: color.info, color: color.accentFg, fontSize: 11, fontWeight: weight.semibold, lineHeight: "18px", textAlign: "center", fontVariantNumeric: "tabular-nums", boxSizing: "border-box" },
 	search: { position: "relative", display: "flex", alignItems: "center", marginInline: space.md, color: color.faint },
 	searchIcon: { position: "absolute", insetInlineStart: 10, display: "flex", pointerEvents: "none" },
 	input: { width: "100%", minWidth: 0, paddingInlineStart: 32, borderColor: { default: "transparent", ":focus-visible": color.fg },

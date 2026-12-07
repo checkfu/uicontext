@@ -55,6 +55,13 @@ const HIDDEN = {
 	message: "Use visuallyHidden from src/Sx.ts to hide text from sight but not from screen readers.",
 }
 
+// The status colors turn light in dark mode, so white text on them fails contrast there. Text on a
+// status fill is color.accentFg, as on a danger button or badge.
+const ON_FILL = {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] > ObjectExpression > Property > ObjectExpression:has(Property[key.name='color'] > Literal[value=/^(white|#fff|#ffffff)$/i]):has(Property[key.name='backgroundColor'] > MemberExpression[object.name='color'][property.name=/^(danger|warning|caution|success|info|done|agent|brand|accent)$/], Property[key.name='backgroundColor'] > ObjectExpression Property > MemberExpression[object.name='color'][property.name=/^(danger|warning|caution|success|info|done|agent|brand|accent)$/])",
+	message: "Write text on a status fill in color.accentFg: these colors turn light in dark mode.",
+}
+
 // What makes a page feel like a website on a phone, where it can be caught from the source.
 const mobile = [{
 	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
@@ -566,11 +573,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE, SCRIM, FOCUS_RING, HIDDEN, ON_FILL] },
 	},
 	{
 		files: ["src/**/*.ts"],

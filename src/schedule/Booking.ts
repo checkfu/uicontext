@@ -242,7 +242,7 @@ const styles = stylex.create({
 	refusal: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm },
 	done: { display: "grid", justifyItems: "center", gap: space.lg, padding: { default: space.xxl, [NARROW]: space.lg }, textAlign: "center" },
 	check: {
-		display: "grid", placeItems: "center", inlineSize: 48, blockSize: 48, borderRadius: corner.pill, color: "#fff", backgroundColor: color.success,
+		display: "grid", placeItems: "center", inlineSize: 48, blockSize: 48, borderRadius: corner.pill, color: color.accentFg, backgroundColor: color.success,
 		opacity: { default: 1, "@starting-style": 0 }, transform: { default: "none", "@starting-style": `scale(${motion.pop})` },
 		transitionProperty: "opacity, transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},

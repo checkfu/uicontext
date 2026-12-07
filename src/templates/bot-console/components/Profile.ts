@@ -42,7 +42,7 @@ const styles = stylex.create({
 	},
 	primary: { borderColor: color.fg, backgroundColor: { default: color.fg, [fine]: { default: color.fg, ":hover": color.fg } }, color: color.panel },
 	danger: { color: color.danger },
-	dangerSolid: { borderColor: color.danger, backgroundColor: { default: color.danger, [fine]: { default: color.danger, ":hover": color.danger } }, color: "white" },
+	dangerSolid: { borderColor: color.danger, backgroundColor: { default: color.danger, [fine]: { default: color.danger, ":hover": color.danger } }, color: color.accentFg },
 	section: { display: "flex", flexDirection: "column", gap: space.sm },
 	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: 28 },
 	sectionTitle: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: weight.medium },

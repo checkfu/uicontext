@@ -368,7 +368,7 @@ const styles = stylex.create({
 		paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`,
 	},
-	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: corner.control, backgroundColor: color.success, color: "white" },
+	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: corner.control, backgroundColor: color.success, color: color.accentFg },
 	liveText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1, fontSize: font.sm },
 	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: `calc(${weight.semibold} + 50)` },
 	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: weight.bold, letterSpacing: "0.04em" },
