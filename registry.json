@@ -13840,11 +13840,6 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/sizeClass.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/sizeClass.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -36730,11 +36725,6 @@
           "path": "src/schedule/TimeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/TimeGrid.ts"
-        },
-        {
-          "path": "src/sizeClass.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/sizeClass.stylex.ts"
         },
         {
           "path": "src/slot.stylex.ts",

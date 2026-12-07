@@ -1,4 +1,5 @@
-import type { Html } from "effect/ui/html"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 
@@ -51,26 +52,19 @@ const cell = stylex.create({
 	text: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 
-// one prototype per `h`: the builder's own, with `children` putting text in a cell that can shrink
-const labelled = new WeakMap<object, object>()
+// A builder of this class puts each text child in a cell that can shrink. Effect UI copies a builder
+// with its class, so every `.attrs`, `.on` and `.children` after `labelCell` keeps it.
+const textCell = new Html.Element<never>("span").attrs(sx(cell.text))
+
+class LabelCell extends Html.Element<any, any, any, any, any> {
+	override children(...inputs: ReadonlyArray<View.Input<any, unknown>>): any {
+		return super.children(...inputs.map((input) => (typeof input === "string" || typeof input === "number" ? textCell.children(String(input)) : input)))
+	}
+}
 
 /**
  * The builder, with its text children each in a cell that ends in "…" when the element has less room
  * than its text (a button, a badge). The text stays whole in the element's name, and shows on hover.
  */
-export const labelCell = <B extends object>(h: Pick<Html.H<any>, "span">, builder: B): B => {
-	let proto = labelled.get(h)
-	if (proto === undefined || Object.getPrototypeOf(proto) !== Object.getPrototypeOf(builder)) {
-		const base = Object.getPrototypeOf(builder) as { children: (...inputs: Array<unknown>) => unknown }
-		proto = Object.create(base, {
-			children: {
-				value(this: unknown, ...inputs: Array<unknown>) {
-					return base.children.call(this, ...inputs.map((input) =>
-						typeof input === "string" || typeof input === "number" ? h.span.attrs(sx(cell.text)).children(String(input)) : input))
-				},
-			},
-		}) as object
-		labelled.set(h, proto)
-	}
-	return Object.setPrototypeOf(builder, proto) as B
-}
+export const labelCell = <B extends Html.Element<any, any, any, any, any>>(builder: B): B =>
+	Object.assign(Object.create(LabelCell.prototype) as B, builder)

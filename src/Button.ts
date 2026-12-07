@@ -160,7 +160,7 @@ export const buttonStyle = (options: ButtonOptions = {}): ReadonlyArray<Style> =
 }
 
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
-	labelCell(h, h.button.attrs({ type: options.type ?? "button", ...sx(...buttonStyle(options)) }))
+	labelCell(h.button.attrs({ type: options.type ?? "button", ...sx(...buttonStyle(options)) }))
 
 /**
  * A native link with a button's look, for going somewhere rather than doing something; it opens in
@@ -169,7 +169,7 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
  *   ButtonLink(h, "/settings", { emphasis: "ghost" }).children("Settings")
  */
 export const ButtonLink = <M>(h: Html.H<M>, href: string, options: Omit<ButtonOptions, "type"> = {}) =>
-	labelCell(h, h.a.attrs({ href, ...sx(...buttonStyle(options)) }))
+	labelCell(h.a.attrs({ href, ...sx(...buttonStyle(options)) }))
 
 const labelStyles = stylex.create({
 	// both labels share one cell, so the button is as wide as the wider of the two

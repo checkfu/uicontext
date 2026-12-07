@@ -98,5 +98,5 @@ export const badgeStyle = (options: BadgeOptions = {}): ReadonlyArray<Style> => 
 
 /** A badge: a `<span>` the caller fills with `.children(...)`. */
 export const Badge = <M>(h: Html.H<M>, options: BadgeOptions = {}) =>
-	labelCell(h, h.span.attrs(sx(...badgeStyle(options))))
+	labelCell(h.span.attrs(sx(...badgeStyle(options))))
 		.children(options.dot === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }))
