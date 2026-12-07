@@ -64,6 +64,22 @@ describe("team chat template", () => {
 		await until(() => text(root).includes("Link copied.") || text(root).includes("Couldn’t copy the link"), "it says whether the link was copied")
 	})
 
+	it("forwards a message to another channel with a note", async () => {
+		const root = start({ route: TeamChatRoute.Conversation({ params: { id: "design-crit" }, search: { m: "design-crit-2" } }) })
+		const linked = await found(() => root.querySelector<HTMLElement>('li[aria-current="true"]') ?? undefined, "the message loads")
+		await userEvent.click([...linked.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Forward")!)
+		const to = await find<HTMLSelectElement>(document.body, "select#forward-to")
+		await until(() => document.activeElement === to, "the destination has focus")
+		await userEvent.selectOptions(to, "general")
+		await userEvent.type(await find<HTMLTextAreaElement>(document.body, "textarea#forward-note"), "Worth a look")
+		const dialog = to.closest<HTMLElement>('dialog, [role="dialog"]')!
+		await userEvent.click([...dialog.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Forward")!)
+		await until(() => text(root).includes("Forwarded to #general."), "it says where it went")
+		await userEvent.click(root.querySelector<HTMLAnchorElement>('a[href="/c/general"]')!)
+		const quote = await found(() => root.querySelector<HTMLElement>('blockquote[aria-label="Forwarded from #design-crit"]') ?? undefined, "the forward shows, quoted")
+		expect(quote.querySelector("a")?.getAttribute("href")).toBe("/c/design-crit?m=design-crit-2")
+	})
+
 	it("sends, edits the last message with Up, and reacts", async () => {
 		const root = start({ route: conversation("eng-platform") })
 		const field = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message #eng-platform"]')

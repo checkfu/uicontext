@@ -13,6 +13,8 @@ export const channelLabels = {
 	"channel.edited": "(edited)",
 	"channel.enterToSaveEsc": "Enter to save · Esc to cancel",
 	"channel.findAReaction": "Find a reaction",
+	"channel.forward": "Forward",
+	"channel.forwardedFrom": "Forwarded from {where}",
 	"channel.forName": "for {name}",
 	"channel.isTyping": "{name} is typing…",
 	"channel.lastReplyValue": "Last reply {value}",
@@ -53,4 +55,5 @@ export const channelLabels = {
 	"channel.thread": "Thread",
 	"channel.twoTyping": "{name} and {other} are typing…",
 	"channel.unpin": "Unpin",
+	"channel.viewMessage": "View message",
 } as const

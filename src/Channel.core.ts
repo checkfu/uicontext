@@ -98,6 +98,17 @@ export const ChannelMessage = /* @__PURE__ */ Schema.Struct({
 	pinned: Schema.optional(Schema.Boolean),
 	/** a thread reply also sent to the channel: the thread's first message, to open it from here */
 	fromThread: Schema.optional(Schema.Struct({ parent: Schema.String, snippet: Schema.String })),
+	/** a message forwarded from another conversation, quoted under this one's text */
+	forwarded: Schema.optional(Schema.Struct({
+		actor: Actor,
+		/** ISO time it was first sent */
+		at: Schema.String,
+		/** where it was sent: "#design-crit" */
+		where: Schema.String,
+		body: Schema.String,
+		/** a link to the original, when the reader may open it */
+		href: Schema.optional(Schema.String),
+	})),
 	/** previews of the links it holds */
 	links: Schema.optional(Schema.Array(LinkPreview)),
 	/** an app's card under the text: a build's result, a standup to answer */
@@ -184,7 +195,7 @@ export const ChannelProps = /* @__PURE__ */ Schema.Struct({
 	 * what the reader may do: react, open threads to reply (both by default), and opt-in: edit and
 	 * delete their own messages, save messages for later
 	 */
-	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save", "pin", "link"])),
+	can: Schema.optional(Can(["react", "reply", "edit", "delete", "save", "pin", "link", "forward"])),
 	/** the emoji a hovered message offers in one press; three common ones by default */
 	quickReactions: Schema.optional(Schema.Array(Schema.String)),
 	/**
@@ -236,6 +247,8 @@ export const ChannelEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	RequestedEdit: { message: Schema.String, body: Schema.String },
 	/** save a message for later (`on`), or take it off the list */
 	RequestedSave: { message: Schema.String, on: Schema.Boolean },
+	/** share a message in another conversation: the app asks where, and with what note */
+	RequestedForward: { message: Schema.String },
 	/** copy a link to a message: the app knows its address */
 	RequestedCopyLink: { message: Schema.String },
 	/** pin a message to the channel (`on`), or unpin it */
@@ -315,6 +328,8 @@ export const canReply = (props: ChannelProps) => props.thread !== true && (props
 export const canSave = (props: ChannelProps) => props.can?.includes("save") === true
 /** pinning is for messages everyone sees, when `can` has "pin" */
 export const canPin = (props: ChannelProps, m: ChannelMessage) => props.can?.includes("pin") === true && actionable(m)
+/** forwarding is for a stored message everyone sees, when `can` has "forward" */
+export const canForward = (props: ChannelProps, m: ChannelMessage) => props.can?.includes("forward") === true && actionable(m)
 /** a link is for a stored message everyone sees, when `can` has "link" */
 export const canLink = (props: ChannelProps, m: ChannelMessage) => props.can?.includes("link") === true && actionable(m)
 export const isMine = (props: ChannelProps, m: ChannelMessage) => props.me !== undefined && m.actor.id === props.me && m.ephemeral !== true

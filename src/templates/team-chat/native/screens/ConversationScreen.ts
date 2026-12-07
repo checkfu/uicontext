@@ -6,11 +6,15 @@ import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
+import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
+import { RadioGroup } from "../../../../native/RadioGroup.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
+import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { agentsIn, type Conversation, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
 import { GetThread } from "../../queries/GetThread.ts"
@@ -37,6 +41,13 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Deleted: { id: Schema.String },
 	Saved: { id: Schema.String, on: Schema.Boolean },
 	Pinned: { id: Schema.String, on: Schema.Boolean },
+	PressedForward: { id: Schema.String },
+	PickedForwardTo: { to: Schema.String },
+	ChangedForwardNote: { note: Schema.String },
+	PressedSendForward: {},
+	ClosedForward: {},
+	Forwarded: {},
+	FailedForward: { reason: Schema.String },
 	MarkedUnread: { id: Schema.String },
 	Posted: { id: Schema.String },
 	FailedPost: { id: Schema.String, reason: Schema.String },
@@ -57,6 +68,19 @@ export class PostMessage extends Command.Service<PostMessage>()("team-chat/nativ
 		chat.post(post).pipe(Effect.match({
 			onSuccess: () => ConversationScreenMessage.Posted({ id: post.id }),
 			onFailure: ({ reason }) => ConversationScreenMessage.FailedPost({ id: post.id, reason }),
+		}))))
+}
+
+/** Posts a note in another conversation, quoting a message. */
+export class ForwardMessage extends Command.Service<ForwardMessage>()("team-chat/native/ForwardMessage", {
+	args: { to: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String, message: Schema.String },
+	success: ConversationScreenMessage,
+	invalidates: () => [MessagesTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ to, id, body, at, message }) =>
+		chat.post({ conversation: to, id, body, at, forward: message }).pipe(Effect.match({
+			onSuccess: () => ConversationScreenMessage.Forwarded(),
+			onFailure: ({ reason }) => ConversationScreenMessage.FailedForward({ reason }),
 		}))))
 }
 
@@ -107,10 +131,15 @@ export class ChangeMessage extends Command.Service<ChangeMessage>()("team-chat/n
 
 const Toggle = Schema.Struct({ key: Schema.Number, message: Schema.String, emoji: Schema.String, on: Schema.Boolean })
 
+const Forwarding = Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })
+
 const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Schema.String), failed: Schema.NullOr(Schema.String) })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
+	sheet: { gap: t.space.lg },
+	error: { ...t.type.meta, color: t.color.danger },
+	actions: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
 } as const))
 
 const isDm = (conversation: Conversation) => conversation.kind === "dm" || conversation.kind === "group"
@@ -128,7 +157,7 @@ export const ConversationScreen = Native.component({
 		focus: Schema.optional(Schema.String),
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String) }),
+	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, gone: Schema.Array(Schema.String), forwarding: Schema.NullOr(Forwarding) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -138,7 +167,7 @@ export const ConversationScreen = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [] }),
+	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, gone: [], forwarding: null }),
 	update: {
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
@@ -184,6 +213,20 @@ export const ConversationScreen = Native.component({
 		Posted: ($, { id }) => $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) }),
 		FailedPost: ($, { id, reason }) => $.evolve({ posts: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: reason } : p)) }),
 		Answered: ($) => $.model,
+		PressedForward: ($, { id }) => $.evolve({ forwarding: { message: id, to: "", note: "", busy: false, error: null } }),
+		PickedForwardTo: ($, { to }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, to, error: null }) }),
+		ChangedForwardNote: ($, { note }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, note }) }),
+		PressedSendForward: ($) => {
+			const f = $.model.forwarding
+			if (f === null || f.busy) return $.model
+			if (f.to === "") return $.evolve({ forwarding: { ...f, error: "Choose where to forward it." } })
+			const id = `${f.to}-fwd-${Date.parse($.props.now)}-${$.model.sent}`
+			return $.evolve({ forwarding: { ...f, busy: true, error: null }, sent: (n) => n + 1 })
+				.run(ForwardMessage.make({ to: f.to, id, body: f.note.trim(), at: $.props.now, message: f.message }))
+		},
+		ClosedForward: ($) => ($.model.forwarding?.busy === true ? $.model : $.evolve({ forwarding: null })),
+		Forwarded: ($) => $.evolve({ forwarding: null }),
+		FailedForward: ($, { reason }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, busy: false, error: reason }) }),
 		PressedThread: ($, { id }) => $.run(Router.push(TeamChatRoute, TeamChatRoute.Thread({ params: { id: $.props.id, thread: id } })).pipe(Command.asNoop)),
 		PressedRetry: ($) => $.run(ReloadChat.make()),
 	},
@@ -219,7 +262,7 @@ export const ConversationScreen = Native.component({
 					label: thread === null ? conversationTitle(conversation) : "Thread",
 					messages: all,
 					now: h.props.now,
-					can: thread === null ? ["react", "reply", "edit", "delete", "save", ...(conversation.readOnly === true ? [] : ["pin" as const])] : ["react", "edit", "delete", "save"],
+					can: thread === null ? ["react", "reply", "edit", "delete", "save", "forward", ...(conversation.readOnly === true ? [] : ["pin" as const])] : ["react", "edit", "delete", "save", "forward"],
 					...(me === undefined ? {} : { me: me.id }),
 					...(thread === null && lastRead !== null ? { lastRead } : {}),
 					...(thread === null && readers.length > 0 ? { readers } : {}),
@@ -235,6 +278,7 @@ export const ConversationScreen = Native.component({
 					RequestedSave: ({ message, on }) => ConversationScreenMessage.Saved({ id: message, on }),
 					RequestedMarkUnread: ({ message }) => ConversationScreenMessage.MarkedUnread({ id: message }),
 					RequestedPin: ({ message, on }) => ConversationScreenMessage.Pinned({ id: message, on }),
+					RequestedForward: ({ message }) => ConversationScreenMessage.PressedForward({ id: message }),
 				}),
 			})
 		}
@@ -252,7 +296,39 @@ export const ConversationScreen = Native.component({
 					RequestedSend: ({ text, broadcast }) => ConversationScreenMessage.Sent({ text, broadcast: broadcast === true }),
 				}),
 			})
+		const conversations = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.conversations : []
+		const { channels, people: dms } = forwardTargets(conversations)
+		const f = model.forwarding
+		const forwardSheet = Sheet(h, {
+			key: "forward",
+			open: f !== null,
+			title: "Forward message",
+			onOpenChange: (open) => (open ? undefined : ConversationScreenMessage.ClosedForward()),
+			children: [h.view.style(s.sheet).children(
+				RadioGroup(h, {
+					label: "To",
+					value: f?.to === "" ? null : f?.to ?? null,
+					options: [...channels, ...dms].map((c) => ({ value: c.id, label: conversationLabel(c) })),
+					onChange: (to) => ConversationScreenMessage.PickedForwardTo({ to }),
+					testID: "forward-to",
+				}),
+				TextField(h, {
+					label: "Add a note",
+					optional: true,
+					value: f?.note ?? "",
+					multiline: true,
+					onChange: (note) => ConversationScreenMessage.ChangedForwardNote({ note }),
+					testID: "forward-note",
+				}),
+				f?.error != null && h.text.style(s.error).prop("role", "alert").children(f.error),
+			)],
+			footer: h.view.style(s.actions).children(
+				Button(h, { label: "Cancel", emphasis: "ghost", onPress: ConversationScreenMessage.ClosedForward() }),
+				Button(h, { label: "Forward", tone: "primary", busy: f?.busy === true, disabled: f === null || f.to === "", onPress: ConversationScreenMessage.PressedSendForward() }),
+			),
+		})
 		return h.view.style(s.screen).prop("testID", thread === null ? `conversation-${h.props.id}` : `thread-${thread}`).children(
+			forwardSheet,
 			Loaded(h, h.queries.detail, {
 				label: "Loading messages",
 				failed: "Couldn't load this conversation.",

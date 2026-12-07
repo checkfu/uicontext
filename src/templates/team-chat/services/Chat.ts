@@ -425,6 +425,19 @@ const make = (initial: State, persist: boolean) => {
 	}))
 	const append = (conversation: string, message: ChannelMessage) => update((s) => ({ ...s, messages: { ...s.messages, [conversation]: [...(s.messages[conversation] ?? []), message] } }))
 	const actorOf = (p: Person): Actor => ({ id: p.id, name: p.name, kind: p.kind })
+	/** a message as a forward quotes it, with a link back; null when it's gone */
+	const forwardOf = (id: string): NonNullable<ChannelMessage["forwarded"]> | null => {
+		const found = findMessage(id)
+		if (found === undefined || found.message.deleted === true || found.message.ephemeral === true) return null
+		const { message: m } = found
+		const parent = found.where === "threads" ? found.key : undefined
+		const home = parent === undefined ? found.key : Object.entries(state.messages).find(([, list]) => list.some((x) => x.id === parent))?.[0]
+		const c = state.conversations.find((x) => x.id === home)
+		if (c === undefined) return null
+		// a forward of a forward quotes the original
+		if (m.forwarded !== undefined && m.body.trim() === "") return m.forwarded
+		return { actor: m.actor, at: m.at, where: labelOf(c), body: m.body || m.card?.title || "", href: messageHref(c.id, m.id, parent) }
+	}
 
 	// --- what agents read: answers, recaps and the messages they cite ------------------------------------
 
@@ -596,8 +609,11 @@ const make = (initial: State, persist: boolean) => {
 			if (typeof navigator !== "undefined" && navigator.onLine === false) return yield* new ChatRefused({ reason: "You’re offline. Your message wasn’t sent." })
 			const conversation = yield* Effect.mapError(info(post.conversation), () => new ChatRefused({ reason: "That conversation is gone." }))
 			if (conversation.readOnly === true) return yield* new ChatRefused({ reason: "Only admins can post here." })
+			const quoted = post.forward === undefined ? undefined : forwardOf(post.forward)
+			if (quoted === null) return yield* new ChatRefused({ reason: "That message is gone, so it can’t be forwarded." })
 			const message: ChannelMessage = {
 				id: post.id, actor: actorOf(me), at: post.at, body: post.body,
+				...(quoted === undefined ? {} : { forwarded: quoted }),
 				...(post.files === undefined || post.files.length === 0 ? {} : { attachments: post.files.map((f) => ({ ...f })) }),
 			}
 			yield* update((s) => {

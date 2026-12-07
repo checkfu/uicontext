@@ -10,7 +10,7 @@ import { issueValues } from "./IssueValues.ts"
 // its reason. A suggestion never overwrites a value a person set: it waits until someone accepts or
 // dismisses it. Your backend runs the model; the sample service guesses with `suggestFor` below.
 
-export const TriageSuggestion = Schema.Struct({
+export const TriageSuggestion = /* @__PURE__ */ Schema.Struct({
 	id: Schema.String,
 	issue: Schema.String,
 	/** the issue value it sets: assignee, labels, priority, or duplicateOf (which merges in triage) */

@@ -36,6 +36,18 @@ export const Conversation = /* @__PURE__ */ Schema.Struct({
 })
 export type Conversation = typeof Conversation.Type
 
+/** "#design" for a channel, the people's names otherwise */
+export const conversationLabel = (c: Pick<Conversation, "kind" | "name">) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
+
+/** where a message can be forwarded: everywhere the reader may post, channels first */
+export const forwardTargets = (conversations: ReadonlyArray<Conversation>) => {
+	const open = conversations.filter((c) => c.readOnly !== true && c.kind !== "app")
+	return {
+		channels: open.filter((c) => c.kind === "public" || c.kind === "private"),
+		people: open.filter((c) => c.kind === "dm" || c.kind === "group"),
+	}
+}
+
 /** A call going on in a conversation. */
 export const CallState = /* @__PURE__ */ Schema.Struct({
 	conversation: Schema.String,
@@ -176,6 +188,8 @@ export const Post = /* @__PURE__ */ Schema.Struct({
 	/** a thread reply sent to the channel too */
 	broadcast: Schema.optional(Schema.Boolean),
 	files: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, size: Schema.Number, type: Schema.String }))),
+	/** a message to forward, by id: quoted under the body, which is the note */
+	forward: Schema.optional(Schema.String),
 })
 export type Post = typeof Post.Type
 

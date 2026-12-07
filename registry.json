@@ -65875,6 +65875,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelList.ts"
         },
         {
+          "path": "src/templates/team-chat/components/ForwardDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ForwardDialog.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/RecapPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/RecapPanel.ts"
@@ -74755,6 +74760,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -74900,6 +74910,11 @@
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
+          "path": "src/native/RadioGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RadioGroup.ts"
+        },
+        {
           "path": "src/native/Reactions.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Reactions.ts"
@@ -74933,6 +74948,11 @@
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
         },
         {
           "path": "src/native/Theme.ts",

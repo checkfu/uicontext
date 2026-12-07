@@ -23,8 +23,9 @@ import { tint } from "../../../../tints.stylex.ts"
 import { color, corner, font, motion, space, stroke, density, weight } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
+import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
-import { agentsIn, Conversation, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, Conversation, conversationLabel, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
@@ -74,6 +75,13 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	RequestedSaveChannel: { message: Schema.String, on: Schema.Boolean },
 	RequestedPinChannel: { message: Schema.String, on: Schema.Boolean },
 	RequestedCopyLinkChannel: { message: Schema.String },
+	RequestedForwardChannel: { message: Schema.String },
+	UpdatedForwardTo: { value: Schema.String },
+	UpdatedForwardNote: { value: Schema.String },
+	ClickedConfirmForward: {},
+	ClosedForwardDialog: {},
+	SucceededForward: { to: Schema.String },
+	FailedForward: { reason: Schema.String },
 	RequestedMarkUnreadChannel: { message: Schema.String },
 	RequestedActionChannel: { message: Schema.String, action: Schema.String },
 	RequestedCloseThreadPane: {},
@@ -277,6 +285,18 @@ export class RunWorkflow extends Command.Service<RunWorkflow>()("team-chat/RunWo
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (run) => chat.runWorkflow(run)))
 }
 
+/** Posts a message elsewhere, quoting another. */
+export class ForwardMessage extends Command.Service<ForwardMessage>()("team-chat/ForwardMessage", {
+	args: { to: Schema.String, id: Schema.String, body: Schema.String, at: Schema.String, message: Schema.String },
+	success: ConversationPageMessage, invalidates: () => [MessagesTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ to, id, body, at, message }) =>
+		chat.post({ conversation: to, id, body, at, forward: message }).pipe(Effect.match({
+			onSuccess: () => ConversationPageMessage.SucceededForward({ to }),
+			onFailure: ({ reason }) => ConversationPageMessage.FailedForward({ reason }),
+		}))))
+}
+
 /** Copies the address of a page in this app. */
 const CopyLink = Command.make("team-chat/CopyLink", { args: { path: Schema.String } }, ({ path }) =>
 	Effect.tryPromise({ try: () => navigator.clipboard.writeText(new URL(path, location.href).href), catch: () => "unavailable" as const }).pipe(
@@ -339,6 +359,8 @@ const ConversationPageModel = Schema.Struct({
 	list: Schema.NullOr(Schema.Array(ListItem)),
 	listView: ListView,
 	note: Schema.NullOr(Schema.String),
+	/** "Forward": the message, where it goes, the note, and whether it's on its way */
+	forwarding: Schema.NullOr(Schema.Struct({ message: Schema.String, to: Schema.String, note: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })),
 })
 type ConversationPageModel = typeof ConversationPageModel.Type
 
@@ -503,12 +525,12 @@ export const ConversationPageNoDeps = Html.component({
 		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
 		scheduled: { query: GetScheduled, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null }),
+	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null, forwarding: null }),
 }).make({
 	init: () => ({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], pinning: [], notify: null, muted: null, sent: 0, editRequest: null,
 		typing: [], tab: "messages" as const, draft: null, confirmDelete: null, error: null,
-		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null,
+		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null, forwarding: null,
 	}),
 	subscriptions: ($) => {
 		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
@@ -603,6 +625,24 @@ export const ConversationPageNoDeps = Html.component({
 			const inThread = $.props.thread !== null && message !== $.props.thread
 			return $.run(CopyLink.make({ path: messageHref($.props.id, message, inThread ? $.props.thread! : undefined) }))
 		},
+		RequestedForwardChannel: ($, { message }) =>
+			$.evolve({ forwarding: { message, to: "", note: "", busy: false, error: null }, note: null }),
+		UpdatedForwardTo: ($, { value }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, to: value, error: null }) }),
+		UpdatedForwardNote: ($, { value }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, note: value }) }),
+		ClickedConfirmForward: ($) => {
+			const f = $.model.forwarding
+			if (f === null || f.busy) return $.model
+			if (f.to === "") return $.evolve({ forwarding: { ...f, error: "Choose where to forward it." } })
+			const id = `${f.to}-fwd-${Date.parse($.props.now)}-${$.model.sent}`
+			return $.evolve({ forwarding: { ...f, busy: true, error: null }, sent: (n) => n + 1 })
+				.run(ForwardMessage.make({ to: f.to, id, body: f.note.trim(), at: $.props.now, message: f.message }))
+		},
+		ClosedForwardDialog: ($) => ($.model.forwarding?.busy === true ? $.model : $.evolve({ forwarding: null })),
+		SucceededForward: ($, { to }) => {
+			const c = $.props.conversations.find((x) => x.id === to)
+			return $.evolve({ forwarding: null, note: `Forwarded to ${c === undefined ? "the conversation" : conversationLabel(c)}.`, error: null })
+		},
+		FailedForward: ($, { reason }) => $.evolve({ forwarding: (f) => (f === null ? null : { ...f, busy: false, error: reason }) }),
 		RequestedPinChannel: ($, { message, on }) =>
 			$.evolve({ pinning: (all) => [...all.filter((s) => s.message !== message), { message, on }] }).run(PinMessage.make({ message, on })),
 		RequestedMarkUnreadChannel: ($, { message }) => {
@@ -734,6 +774,8 @@ export const ConversationPageNoDeps = Html.component({
 			...replies,
 			...model.posts.filter((p) => p.parent === parent.id && !replies.some((r) => r.id === p.message.id)).map(pendingOf),
 		].map(apply)
+		const forwarding = model.forwarding?.message
+		const forwarded = forwarding === undefined ? undefined : [...messages, ...threadMessages].find((m) => m.id === forwarding)
 		const notify = model.notify ?? detail?.notify ?? "all"
 		const muted = model.muted ?? detail?.muted ?? false
 		const membersOf = (conversation?.members ?? []).flatMap((id) => people.filter((p) => p.id === id))
@@ -748,6 +790,7 @@ export const ConversationPageNoDeps = Html.component({
 			RequestedSave: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedSaveChannel({ message, on }),
 			RequestedPin: ({ message, on }: { readonly message: string; readonly on: boolean }) => ConversationPageMessage.RequestedPinChannel({ message, on }),
 			RequestedCopyLink: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedCopyLinkChannel({ message }),
+			RequestedForward: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedForwardChannel({ message }),
 			RequestedDelete: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedDeleteChannel({ message }),
 			RequestedRetry: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedRetryChannel({ message }),
 			RequestedMarkUnread: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedMarkUnreadChannel({ message }),
@@ -888,7 +931,7 @@ export const ConversationPageNoDeps = Html.component({
 								me: props.me.id,
 								now: props.now,
 								typing,
-								can: readOnly ? ["react", "reply", "edit", "delete", "save", "link"] : ["react", "reply", "edit", "delete", "save", "pin", "link"],
+								can: readOnly ? ["react", "reply", "edit", "delete", "save", "link", "forward"] : ["react", "reply", "edit", "delete", "save", "pin", "link", "forward"],
 								...(props.focus === undefined || props.thread !== null || model.tab !== "messages" ? {} : { focus: props.focus }),
 								...(unreadFrom === null || model.tab === "pins" ? {} : { lastRead: unreadFrom }),
 								...(model.tab === "pins" || detail.readers.length === 0 ? {} : { readers: detail.readers }),
@@ -968,7 +1011,7 @@ export const ConversationPageNoDeps = Html.component({
 									),
 									Channel(h, {
 										key: `thread:${parent.id}`,
-										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing, can: ["react", "edit", "delete", "save", "link"], ...(props.focus === undefined ? {} : { focus: props.focus }) },
+										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing, can: ["react", "edit", "delete", "save", "link", "forward"], ...(props.focus === undefined ? {} : { focus: props.focus }) },
 										onEmit: channelEvents,
 										profile,
 									}),
@@ -992,6 +1035,19 @@ export const ConversationPageNoDeps = Html.component({
 						},
 					}),
 				),
+			ForwardDialog(h, {
+				open: model.forwarding !== null,
+				conversations: props.conversations,
+				message: forwarded === undefined ? null : { author: forwarded.actor.name, where: label, body: forwarded.body },
+				to: model.forwarding?.to ?? "",
+				note: model.forwarding?.note ?? "",
+				error: model.forwarding?.error ?? null,
+				busy: model.forwarding?.busy ?? false,
+				onTo: (value) => ConversationPageMessage.UpdatedForwardTo({ value }),
+				onNote: (value) => ConversationPageMessage.UpdatedForwardNote({ value }),
+				onConfirm: ConversationPageMessage.ClickedConfirmForward(),
+				onClose: ConversationPageMessage.ClosedForwardDialog(),
+			}),
 			ScheduleDialog(h, {
 				key: "schedule-custom",
 				open: scheduling !== null,
@@ -1043,7 +1099,7 @@ const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 
 
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer,
+		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer, PinMessage.layer, ForwardMessage.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, AwaitAnswer.layer,
 		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive)),

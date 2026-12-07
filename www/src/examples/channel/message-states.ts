@@ -18,6 +18,8 @@ const messages: ReadonlyArray<ChannelMessage> = [
 	{ id: "m2", actor: mira, at: "2026-12-01T10:03:00Z", body: "Here it is: https://design.northwind.dev/files/pricing-v4", pinned: true,
 		links: [{ url: "https://design.northwind.dev/files/pricing-v4", site: "Northwind Design", title: "Pricing v4: mobile", description: "Comparison table with sticky plan names and the annual toggle." }],
 		attachments: [{ id: "f1", name: "Pricing copy - final - v7 (Theo's edits).docx", size: 86_000, type: "application/msword", href: "#" }] },
+	{ id: "m2b", actor: maya, at: "2026-12-01T10:05:00Z", body: "Sales asked the same thing yesterday:",
+		forwarded: { actor: mira, at: "2026-11-30T16:40:00Z", where: "#sales-deals", body: "Does the annual toggle default to yearly on mobile too? Two prospects asked.", href: "#" } },
 	{ id: "m3", actor: ci, at: "2026-12-01T10:20:00Z", body: "",
 		card: { title: "Deploy #482 to staging failed", tone: "danger", fields: [{ label: "Step", value: "migrate" }, { label: "Error", value: "lock timeout" }], actions: [{ id: "retry", label: "Retry deploy", primary: true }] } },
 	{ id: "m4", actor: maya, at: "2026-12-01T10:31:00Z", body: "Looks good, one nit on the annual toggle.", edited: true, saved: true },

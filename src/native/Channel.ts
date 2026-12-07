@@ -10,6 +10,7 @@ import {
 	canEdit,
 	canReact,
 	canReply,
+	canForward,
 	canLink,
 	canPin,
 	canSave,
@@ -66,6 +67,7 @@ const ChannelMessages = UiSchema.TaggedEnum({
 	PickedMarkUnread: { message: Schema.String },
 	PickedPin: { message: Schema.String, on: Schema.Boolean },
 	PickedCopyLink: { message: Schema.String },
+	PickedForward: { message: Schema.String },
 	PickedAction: { message: Schema.String, action: Schema.String },
 	PressedRetry: { message: Schema.String },
 	PressedDismiss: { message: Schema.String },
@@ -108,6 +110,9 @@ const styles = themed((t) => ({
 	body: { ...t.type.body, fontSize: 16, lineHeight: 23, color: t.color.fg },
 	deleted: { ...t.type.body, color: t.color.faint, fontStyle: "italic" },
 	from: { ...t.type.meta, color: t.color.muted },
+	quote: { gap: 2, marginTop: t.space.xxs, paddingStart: t.space.md, borderStartWidth: 3, borderColor: t.color.line },
+	quoteHead: { ...t.type.meta, color: t.color.faint },
+	quoteBody: { ...t.type.body, color: t.color.fg },
 	card: { gap: t.space.xs, padding: t.space.md, borderWidth: t.stroke.hairline, borderColor: t.color.line, borderRadius: t.corner.control, backgroundColor: t.color.panel },
 	cardSuccess: { borderStartWidth: 3, borderStartColor: t.color.success },
 	cardDanger: { borderStartWidth: 3, borderStartColor: t.color.danger },
@@ -201,6 +206,10 @@ export const Channel = Native.component({
 			CancelledEdit: () => $.evolve({ editing: null }),
 			PickedSave: ({ message: id, on }) =>
 				canSave(props) && findMessage(props, id) !== undefined ? $.evolve(closed).emit(ChannelEvents.RequestedSave({ message: id, on })) : $.model,
+			PickedForward: ({ message: id }) => {
+				const found = findMessage(props, id)
+				return found !== undefined && canForward(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedForward({ message: id })) : $.model
+			},
 			PickedCopyLink: ({ message: id }) => {
 				const found = findMessage(props, id)
 				return found !== undefined && canLink(props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedCopyLink({ message: id })) : $.model
@@ -303,6 +312,13 @@ export const Channel = Native.component({
 									)
 								: m.body.trim() !== "" &&
 									h.text.style(s.body).prop("selectable", true).children(m.body, m.edited === true && h.text.style(s.meta).children(` ${t(h, "channel.edited")}`)),
+						m.deleted !== true && m.forwarded !== undefined &&
+							h.view.style(s.quote).prop("accessibilityLabel", t(h, "channel.forwardedFrom", { where: m.forwarded.where })).children(
+								h.text.style(s.quoteHead).prop("numberOfLines", 1).children(
+									`${m.forwarded.actor.name} · ${m.forwarded.where} · ${formatTime(m.forwarded.at, format, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`,
+								),
+								m.forwarded.body.trim() !== "" && h.text.style(s.quoteBody).prop("numberOfLines", 8).prop("selectable", true).children(m.forwarded.body),
+							),
 						...(m.links ?? []).map((l) =>
 							h.view.key(l.url).style(s.link).children(
 								h.text.style(s.linkTitle).prop("numberOfLines", 1).children(l.title),
@@ -395,6 +411,7 @@ export const Channel = Native.component({
 			canSave(props) && option(m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater"), ChannelMessages.PickedSave({ message: m.id, on: m.saved !== true }), ":save"),
 			canEdit(props, m) && option(t(h, "channel.editMessage"), ChannelMessages.PickedEdit({ message: m.id }), ":edit"),
 			option(t(h, "channel.markUnread"), ChannelMessages.PickedMarkUnread({ message: m.id }), ":unread"),
+			canForward(props, m) && option(t(h, "channel.forward"), ChannelMessages.PickedForward({ message: m.id }), ":forward"),
 			canLink(props, m) && option(t(h, "channel.copyLink"), ChannelMessages.PickedCopyLink({ message: m.id }), ":link"),
 			canPin(props, m) && option(m.pinned === true ? t(h, "channel.unpin") : t(h, "channel.pinToChannel"), ChannelMessages.PickedPin({ message: m.id, on: m.pinned !== true }), ":pin"),
 			...(m.actions ?? []).map((a) => option(a.label, ChannelMessages.PickedAction({ message: m.id, action: a.id }), a.id, a.tone === "danger")),

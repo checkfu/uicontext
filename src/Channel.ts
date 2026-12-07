@@ -31,6 +31,7 @@ import {
 	canEdit,
 	canReact,
 	canReply,
+	canForward,
 	canLink,
 	canPin,
 	canSave,
@@ -115,6 +116,7 @@ export const ChannelMessages = /* @__PURE__ */ UiSchema.TaggedEnum({
 	ClickedMarkUnread: { message: Schema.String },
 	ClickedPin: { message: Schema.String, on: Schema.Boolean },
 	ClickedCopyLink: { message: Schema.String },
+	ClickedForward: { message: Schema.String },
 	ClickedThreadLink: { message: Schema.String },
 	ReceivedEditRequest: { message: Schema.String },
 	ReachedEarlier: { before: Schema.String },
@@ -276,6 +278,16 @@ const styles = stylex.create({
 	fromThreadLabel: { flexShrink: 0, color: color.info, fontWeight: weight.medium },
 	fromThreadSnippet: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	extras: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0, marginBlockStart: space.xxs },
+	// a forwarded message, quoted
+	quote: {
+		display: "grid", gap: space.xxs, minWidth: 0, margin: 0, marginBlockStart: space.xxs,
+		paddingBlock: space.xxs, paddingInlineStart: space.md,
+		borderInlineStartWidth: 3, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
+	},
+	quoteHead: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.xs, color: color.faint, fontSize: font.xs },
+	quoteName: { color: color.fg, fontWeight: weight.semibold, fontSize: font.sm },
+	quoteBody: { fontSize: font.sm, lineHeight: 1.55, display: "-webkit-box", WebkitLineClamp: 8, WebkitBoxOrient: "vertical", overflow: "hidden" },
+	quoteLink: { color: color.muted, fontSize: font.xs, textDecoration: { default: "none", ":hover": "underline" }, justifySelf: "start" },
 	first: { marginBlockStart: space.md, paddingBlockStart: space.sm },
 	ephemeral: {
 		marginInline: space.md,
@@ -959,6 +971,10 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		},
 		ClickedRetry: ($, { message }) =>
 			find($.props, message)?.delivery === "failed" ? $.emit(ChannelEvents.RequestedRetry({ message })) : $.model,
+		ClickedForward: ($, { message }) => {
+			const found = find($.props, message)
+			return found !== undefined && canForward($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedForward({ message })) : $.model
+		},
 		ClickedCopyLink: ($, { message }) => {
 			const found = find($.props, message)
 			return found !== undefined && canLink($.props, found) ? $.evolve(closed).emit(ChannelEvents.RequestedCopyLink({ message })) : $.model
@@ -1025,6 +1041,7 @@ const ChannelActions = /* @__PURE__ */ Html.component({
 		markUnread: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedMarkUnread({ message }))),
 		pin: p.part("button", (button, message: string, on: boolean) => button.on("click", ChannelMessages.ClickedPin({ message, on }))),
 		copyLink: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedCopyLink({ message }))),
+		forward: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedForward({ message }))),
 		openPicker: p.part("button", (button, message: string) => button.on("click", ChannelMessages.ClickedOpenPicker({ message }))),
 		closePopup: p.part("button", (button) => button.on("click", ChannelMessages.ClickedClosePopup())),
 		pickerSearch: p.part("input", (input, message: string, first: string | undefined, on: boolean) =>
@@ -1076,6 +1093,7 @@ const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...par
 const menuEntries = (from: object, props: ChannelProps, m: ChannelMessage) => [
 	...(canEdit(props, m) ? [{ id: "edit", label: t(from, "channel.editMessage") }] : []),
 	...(m.actor.id !== props.me ? [{ id: "unread", label: t(from, "channel.markUnread") }] : []),
+	...(canForward(props, m) ? [{ id: "forward", label: t(from, "channel.forward") }] : []),
 	...(canLink(props, m) ? [{ id: "link", label: t(from, "channel.copyLink") }] : []),
 	...(canPin(props, m) ? [{ id: "pin", label: m.pinned === true ? t(from, "channel.unpin") : t(from, "channel.pinToChannel") }] : []),
 	...(m.actions ?? []).map((a) => ({ id: `action:${a.id}`, label: a.label, tone: a.tone })),
@@ -1089,6 +1107,8 @@ const menuButton = <M>(ctx: RowContext<M>, m: ChannelMessage, entry: { readonly 
 		? channel.edit(button, m.id)
 		: entry.id === "unread"
 			? channel.markUnread(button, m.id)
+			: entry.id === "forward"
+				? channel.forward(button, m.id)
 			: entry.id === "link"
 				? channel.copyLink(button, m.id)
 			: entry.id === "pin"
@@ -1205,6 +1225,15 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				: thinking
 					? Thinking(h)
 					: m.body.trim() !== "" && Prose(h, m.body, { style: styles.prose }),
+			m.deleted !== true && m.forwarded !== undefined && h.blockquote.attrs({ "aria-label": t(h, "channel.forwardedFrom", { where: m.forwarded.where }), ...sx(styles.quote) }).children(
+				h.div.attrs(sx(styles.quoteHead)).children(
+					h.span.attrs(sx(styles.quoteName)).children(m.forwarded.actor.name),
+					h.span.children(m.forwarded.where),
+					h.time.attrs({ datetime: m.forwarded.at, title: formatTime(m.forwarded.at, format) }).children(formatTime(m.forwarded.at, format, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })),
+				),
+				m.forwarded.body.trim() !== "" && Prose(h, m.forwarded.body, { style: styles.quoteBody }),
+				m.forwarded.href !== undefined && h.a.attrs({ href: m.forwarded.href, ...sx(styles.quoteLink) }).children(t(h, "channel.viewMessage")),
+			),
 			m.deleted !== true && ((m.attachments ?? []).length > 0 || (m.links ?? []).length > 0 || m.card !== undefined) && h.div.attrs(sx(styles.extras)).children(
 				AttachmentCards(h, m.attachments ?? []),
 				...(m.links ?? []).map((link) => LinkCard(h, link)),

@@ -436,13 +436,15 @@ describe("channel on native", () => {
 			}),
 		))
 
-	it("copies a link to a message, and marks the one a link led to", () =>
+	it("copies a link to a message, forwards it, and marks the one a link led to", () =>
 		run(
 			Effect.gen(function* () {
-				const play = yield* Play.make(Channel, { ...channel, can: [...channel.can!, "link"], focus: "m0" })
+				const play = yield* Play.make(Channel, { ...channel, can: [...channel.can!, "link", "forward"], focus: "m0" })
 				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
 				yield* play.fire(role("menuitem", { name: "Copy link" }), "press", press)
-				expect(play.root.emitted).toEqual([ChannelEvents.RequestedCopyLink({ message: "m3" })])
+				yield* play.fire(Locator.testId("message-m3"), "longPress", press)
+				yield* play.fire(role("menuitem", { name: "Forward" }), "press", press)
+				expect(play.root.emitted).toEqual([ChannelEvents.RequestedCopyLink({ message: "m3" }), ChannelEvents.RequestedForward({ message: "m3" })])
 			}),
 		))
 

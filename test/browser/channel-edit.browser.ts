@@ -64,6 +64,7 @@ const Host = Html.component({
 					RequestedMarkUnread: () => undefined,
 					RequestedPin: ({ message, on }) => Message.PinnedMessage({ message, on }),
 					RequestedCopyLink: () => undefined,
+					RequestedForward: () => undefined,
 				},
 			}),
 			h.output.attrs({ "data-edits": String(model.edits) }),

@@ -85,6 +85,20 @@ describe("team chat: the sample workspace", () => {
 			expect(linked.messages.at(-1)?.id).toBe(newest.messages.at(-1)?.id)
 		})))
 
+	it("forwards a message with a note, quoting it with a link back", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			yield* chat.post({ conversation: "design-crit", id: "fwd-1", body: "Worth a look", at, forward: "general-1" })
+			const sent = (yield* chat.conversation("design-crit", 200)).messages.find((m) => m.id === "fwd-1")
+			expect(sent?.body).toBe("Worth a look")
+			expect(sent?.forwarded).toMatchObject({ where: "#general", href: "/c/general?m=general-1" })
+			yield* chat.post({ conversation: "general", id: "fwd-2", body: "", at, forward: "fwd-1" })
+			const again = (yield* chat.conversation("general", 200)).messages.find((m) => m.id === "fwd-2")
+			expect(again?.forwarded?.where).toBe("#design-crit")
+			yield* chat.remove("general-1")
+			expect(yield* Effect.flip(chat.post({ conversation: "random", id: "fwd-3", body: "", at, forward: "general-1" }))).toMatchObject({ reason: "That message is gone, so it can’t be forwarded." })
+		})))
+
 	it("refuses a post where only admins write", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat

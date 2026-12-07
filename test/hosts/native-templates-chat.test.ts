@@ -100,6 +100,27 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("forwards a message to another channel with a note", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				const channel = Locator.testId("conversation-design-crit")
+				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(channel)), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
+				yield* play.fire(Locator.testId("message-design-crit-4"), "longPress", tap)
+				yield* play.fire(role("menuitem", { name: "Forward" }), "press", tap)
+				yield* play.fire(role("radio", { name: "#general" }), "press", tap)
+				yield* play.fire(Locator.testId("forward-note"), "input", { value: "Worth a look" })
+				yield* play.fire(role("button", { name: "Forward" }), "press", tap)
+				yield* play.expect(role("radio", { name: "#general" })).toBeAbsent()
+				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
+				yield* play.fire(role("link", { name: /^channel general\b/u }), "press", tap)
+				const general = Locator.testId("conversation-general")
+				yield* play.expect(Locator.text("Worth a look").pipe(Locator.inside(general))).toExist()
+				yield* play.expect(Locator.text(" · #design-crit · ").pipe(Locator.inside(general))).toExist()
+			}),
+		))
+
 	it("catches up from Home: unreads, saved, scheduled and search", () =>
 		run(
 			Effect.gen(function* () {

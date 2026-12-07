@@ -5,7 +5,7 @@ import { toggleReaction } from "../../../Channel.core.ts"
 // The reader's reactions on their way to the service: they show at once, and fall away once the
 // refetch has them (or the write failed).
 
-export const Reacting = Schema.Struct({ request: Schema.String, comment: Schema.String, emoji: Schema.String, on: Schema.Boolean })
+export const Reacting = /* @__PURE__ */ Schema.Struct({ request: Schema.String, comment: Schema.String, emoji: Schema.String, on: Schema.Boolean })
 export type Reacting = typeof Reacting.Type
 
 /** `threads` with the reactions still on their way applied. */
