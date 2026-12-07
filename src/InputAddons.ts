@@ -148,10 +148,13 @@ const addon = <M>(h: Html.H<M>, item: InputAddon<M>, at: "start" | "end", key: s
 }
 
 export interface InputAddonsOptions<M> {
+	/** what sits before the text, in order */
 	readonly start?: ReadonlyArray<InputAddon<M>>
+	/** what sits after it */
 	readonly end?: ReadonlyArray<InputAddon<M>>
 	/** "ltr" for what always reads left to right, such as a URL, a key or code, in a right-to-left page too. */
 	readonly dir?: "ltr"
+	/** StyleX styles applied after the frame's own */
 	readonly style?: Style
 }
 

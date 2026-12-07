@@ -141,6 +141,7 @@ export const ContextMenuState = Schema.Struct({
 	open: Schema.Boolean,
 	/** the id given to the area it opened from, or null */
 	target: Schema.NullOr(Schema.String),
+	/** the submenu open inside it, or null */
 	submenu: Schema.NullOr(Schema.String),
 })
 export type ContextMenuState = typeof ContextMenuState.Type

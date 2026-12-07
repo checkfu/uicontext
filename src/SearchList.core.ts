@@ -8,12 +8,14 @@ import { themeSource } from "./theme/key.ts"
 // for. The browser's view is SearchList.ts, the phone's native/SearchList.ts.
 
 export const SearchListItem = Schema.Struct({
+	/** what a pick sends */
 	value: Schema.String,
 	label: Schema.String,
 	/** a short handle before the label: "ENG-12", "#1042" */
 	key: Schema.optional(Schema.String),
 	/** a quieter second line: "Open · Same requester · Mon" */
 	detail: Schema.optional(Schema.String),
+	/** an icon before the label */
 	glyph: Schema.optional(Glyph),
 	disabled: Schema.optional(Schema.Boolean),
 })
@@ -22,6 +24,7 @@ export type SearchListItem = typeof SearchListItem.Type
 export const SearchListProps = Schema.Struct({
 	/** names the box and the list for screen readers: "Find a ticket" */
 	label: Schema.String,
+	/** every item; the list shows those that match what's typed */
 	items: Schema.Array(SearchListItem),
 	/** the picked item, marked with a check, for a pick a button confirms */
 	selected: Schema.optional(Schema.NullOr(Schema.String)),

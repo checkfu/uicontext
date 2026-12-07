@@ -66,6 +66,7 @@ export type ShellRegion = (typeof REGIONS)[number]
 export const ShellShortcut = Schema.Struct({
 	/** "mod+k", "g i", "?" */
 	keys: Schema.String,
+	/** what the keys do: "Search" */
 	label: Schema.String,
 })
 export type ShellShortcut = typeof ShellShortcut.Type

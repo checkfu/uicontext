@@ -44,7 +44,9 @@ export type ContextMenuArea = <B extends View.PartTarget<"div">>(builder: B, id?
 export interface ContextMenuOptions<M, C extends View.Content<M>> {
 	/** Names the menu among others in the same view; needed for more than one. */
 	readonly key?: string
+	/** Whether it's open, for which area, and which submenu: the app keeps it. */
 	readonly state: ContextMenuState
+	/** The state the menu asks for next. */
 	readonly onStateChange: (state: ContextMenuState) => M
 	/** The entries, as Menu takes them: usually built for `state.target`. */
 	readonly entries: ReadonlyArray<MenuEntry>

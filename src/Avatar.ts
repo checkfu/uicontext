@@ -251,6 +251,7 @@ export const AvatarGroup = Html.component({
 		label: Schema.String,
 		/** How many tiles show, the "+N" counted as one; 4 by default. */
 		max: Schema.optional(Schema.Number),
+		/** each face's size; "sm" by default */
 		size: Schema.optional(AvatarSize),
 		/** The "+N" only counts, with no list to open: for a crowded row where the list lives elsewhere. */
 		static: Schema.optional(Schema.Boolean),

@@ -84,8 +84,11 @@ export interface MenubarOptions<M> {
 	readonly key?: string
 	/** What the bar is for: "Editor". */
 	readonly label: string
+	/** The bar's menus, in order. */
 	readonly menus: ReadonlyArray<MenubarMenu>
+	/** Which menu and submenu are open: the app keeps it. */
 	readonly state: MenubarState
+	/** The state the bar asks for next. */
 	readonly onStateChange: (state: MenubarState) => M
 	/** An action picked, a checkbox toggled or a radio option chosen, with the menu it was in. */
 	readonly onSelect: (event: typeof MenuEvents.Type, menu: string) => M | undefined

@@ -254,8 +254,11 @@ const Rows = <M>(
 export interface MenuRowsOptions<M> {
 	/** the value of the submenu that's open, or null */
 	readonly submenu: string | null
+	/** an item picked, with a checkbox's new state; undefined sends nothing */
 	readonly pick: (value: string, checked: boolean | undefined) => M | undefined
+	/** the submenu with this value asks to open */
 	readonly openSubmenu: (value: string) => M
+	/** and to close */
 	readonly closeSubmenu: (value: string) => M
 }
 

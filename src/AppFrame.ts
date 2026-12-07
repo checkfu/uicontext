@@ -139,9 +139,11 @@ export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.
 export type { FrameLink, FrameSection }
 
 export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
+	/** the brand at the top of the sidebar: its name, its mark and the link home */
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
 	/** the shell's agent id, unique on the page */
 	readonly agentId: string
+	/** the sidebar's route links, in groups */
 	readonly sections: ReadonlyArray<FrameSection>
 	/** the id of the link for the current route */
 	readonly current: string | undefined
@@ -159,6 +161,7 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	readonly sidebar?: Side | false
 	/** @deprecated Use `sidebar: false`. */
 	readonly withoutSidebar?: boolean | undefined
+	/** the page */
 	readonly main: Main
 	/** the main region's accessible name: the page or tab it shows */
 	readonly mainLabel?: string | undefined
@@ -263,7 +266,9 @@ export interface Crumb {
 export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 	h: Html.H<M>,
 	options: {
+		/** the breadcrumbs, ending at this page */
 		readonly trail: ReadonlyArray<Crumb>
+		/** buttons at the end of the row */
 		readonly actions?: A
 		/** the frame's sidebar, when it is a drawer on a phone: its button leads this row instead of a row of its own */
 		readonly sidebarId?: string | undefined

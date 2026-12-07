@@ -219,7 +219,14 @@ export const Textarea = <M>(h: Pick<Html.H<M>, "textarea">, options: ControlOpti
  */
 export const InputGroup = <M, C extends View.Input<M, unknown>>(
 	h: Pick<Html.H<M>, "div" | "span">,
-	options: { readonly start?: string; readonly end?: string; readonly style?: Style },
+	options: {
+		/** fixed text before the input: "https://" */
+		readonly start?: string
+		/** fixed text after it: "kg" */
+		readonly end?: string
+		/** StyleX styles applied after the group's own */
+		readonly style?: Style
+	},
 	input: C,
 ) =>
 	h.div.attrs({ "data-control-frame": "", ...sx(styles.group, stylex.defaultMarker(), options.style) }).children(
