@@ -122,6 +122,8 @@ export const Shape = <M>(_h: Native.H<M>, o: ShapeOptions): Native.Element<M, ne
 export interface DrawingOptions {
 	readonly width: number
 	readonly height: number
+	/** the grid point at the box's top left; (0, 0) by default, so shapes drawn about an origin fit */
+	readonly origin?: { readonly x: number; readonly y: number }
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
@@ -130,7 +132,7 @@ export interface DrawingOptions {
 export const Drawing = <M>(_h: Native.H<M>, o: DrawingOptions, shapes: ReadonlyArray<Native.Element<M, never, {}, "svgPath"> | null>): IconElement<M> =>
 	(svg as Native.ViewElement<M, never, Native.ViewEvents, "svgIcon">)
 		.style({ width: o.width, height: o.height })
-		.props({ bbWidth: o.width, bbHeight: o.height, vbWidth: o.width, vbHeight: o.height })
+		.props({ bbWidth: o.width, bbHeight: o.height, vbWidth: o.width, vbHeight: o.height, minX: o.origin?.x ?? 0, minY: o.origin?.y ?? 0 })
 		.prop("testID", o.testID)
 		.prop("accessible", false)
 		.prop("importantForAccessibility", "no-hide-descendants")

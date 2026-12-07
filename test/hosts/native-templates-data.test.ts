@@ -12,6 +12,9 @@ import { DesignToolNative } from "../../src/templates/design-tool/native/App.ts"
 import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
 import { seedFile } from "../../src/templates/design-tool/services/seed.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
+import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
+import { seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
 import { role } from "./native.ts"
 
 // The data and canvas templates on a phone, driven as a person would: the screens over the browser's
@@ -168,5 +171,54 @@ describe("analytics on a phone", () => {
 				yield* play.expect(Locator.text("Sessions a day")).toExist()
 			}),
 			{ routes: AnalyticsRoute },
+		))
+})
+
+describe("whiteboard on a phone", () => {
+	const retro = seedBoards[0]!
+	const sticky = retro.shapes.find((s) => s.kind === "sticky" && s.text !== undefined)!
+
+	it("opens a board, selects a note, inspects it and comments on it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
+				yield* play.expect(role("heading", { name: retro.name })).toExist()
+				// the board draws once the canvas knows its size, fitted to it
+				yield* play.fire(Locator.testId("board-canvas"), "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
+				yield* play.expect(Locator.testId("board-layer")).toExist()
+				const note = Locator.testId(`shape-${sticky.id}`)
+				yield* play.fire(note, "press", press)
+				expect(Locator.get(play.root.container, note).props?.accessibilityState).toEqual({ selected: true })
+
+				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
+				yield* play.expect(Locator.text("View only. Edit this board in the browser.")).toExist()
+				yield* play.expect(Locator.text("Sticky")).toExist()
+				yield* play.expect(Locator.text(sticky.text!)).toExist()
+				yield* play.fire(role("button", { name: "Close" }), "press", press)
+
+				yield* play.fire(role("button", { name: /^Comments/u }), "press", press)
+				yield* play.expect(Locator.text("No comments on this shape yet.")).toExist()
+				yield* play.fire(Locator.testId("comment-box-:new"), "input", { value: "Let's keep this one." })
+				yield* play.fire(Locator.testId("post-:new"), "press", press)
+				yield* play.expect(Locator.text("Let's keep this one.")).toExist()
+			}),
+			{ routes: BoardRoute },
+		))
+
+	it("moves and zooms the board", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(WhiteboardNative, RouterStack.props(BoardRoute))
+				yield* play.fire(Locator.testId(`board-row-${retro.id}`), "press", press)
+				yield* play.fire(Locator.testId("board-canvas"), "layout", { layout: { x: 0, y: 0, width: 390, height: 640 } })
+				const transform = () => Locator.get(play.root.container, Locator.testId("board-layer")).props?.transform as ReadonlyArray<Record<string, number>>
+				const before = transform()
+				yield* play.fire(role("button", { name: "Zoom in" }), "press", press)
+				expect(transform()[2]!.scale).toBeGreaterThan(before[2]!.scale!)
+				yield* play.fire(role("button", { name: "Fit" }), "press", press)
+				expect(transform()).toEqual(before)
+			}),
+			{ routes: BoardRoute },
 		))
 })

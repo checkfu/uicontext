@@ -330,3 +330,21 @@ export const sketchFonts = {
 } as const
 
 export type { ArrowHead, FillStyle }
+
+/** How tall a note must be to hold `text`: it grows past square as lines wrap, and never below. */
+export const stickyHeight = (shape: Pick<Shape, "w" | "font">, text: string) => {
+	const size = shape.font?.size ?? 18
+	const lh = size * (shape.font?.lineHeight ?? 1.35)
+	const perLine = Math.max(1, Math.floor((shape.w - 32) / (size * 0.52)))
+	const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0)
+	return Math.max(shape.w, Math.ceil(lines * lh + 40))
+}
+
+/** A connector's label: its lines, and the box they need, at `size`. */
+export const labelBox = (text: string, size: number) => {
+	const lines = text.split("\n")
+	return { lines, w: Math.max(...lines.map((l) => l.length)) * size * 0.56 + 12, h: lines.length * size * 1.25 + 6 }
+}
+
+/** How thick freehand ink draws for a stroke width: a pen's line, a little heavier than a shape's. */
+export const inkSize = (width: number) => width * 1.6 + 1

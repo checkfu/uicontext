@@ -1,12 +1,12 @@
 import { toCss } from "../../../canvas/Color.ts"
 import { type Box, union } from "../../../canvas/Geometry.ts"
 import { boundsOf, connectorEnds, connectorVia, indexScene, isConnector, isHidden, type SceneIndex, type Shape } from "../../../canvas/Scene.ts"
-import { headPath, inkOutline, routePath, shapePaths, sketchFonts, sketchRoute } from "../../../canvas/Sketch.ts"
-import { inkSize, labelBox, stickyHeight } from "../../../canvas/Viewport.ts"
+import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchFonts, sketchRoute, stickyHeight } from "../../../canvas/Sketch.ts"
 
 // A board as an SVG file: the same hand-drawn or clean paths the canvas draws, written out as text, so
 // an export looks like the board. It's pure: the export dialog previews it, the Library draws its
-// thumbnails with it, and downloads write it to a file or paint it onto a PNG.
+// thumbnails with it, and downloads write it to a file or paint it onto a PNG. It has no host, so
+// the phone's board reads its colors and text wrapping too.
 
 export interface SvgOptions {
 	readonly sketch: boolean
@@ -26,7 +26,7 @@ const paint = (paints: Shape["fills"]) => {
 	return p === undefined ? null : toCss(p.color, p.opacity ?? 1)
 }
 
-const isLightHex = (hex: string) => {
+export const isLightHex = (hex: string) => {
 	const m = /^#?([0-9a-f]{6})/iu.exec(hex)
 	if (m === null) return true
 	const v = Number.parseInt(m[1]!, 16)

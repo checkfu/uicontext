@@ -1,7 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Shape } from "../../../canvas/Scene.ts"
-import { CommentThread } from "../../../Comments.ts"
+import { CommentThread } from "../../../domain/Comment.ts"
 import { Actor } from "../../../domain/Actor.ts"
 import { LibraryItem } from "../components/library.ts"
 

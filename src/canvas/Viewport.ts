@@ -22,7 +22,7 @@ import {
 	HandleName, handles, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
-import { headPath, inkOutline, routePath, shapePaths, sketchRoute } from "./Sketch.ts"
+import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
 import { countLabel, labels, localeSource, withNotes } from "../Locale.ts"
 import { viewportLabels } from "../locale/en/viewport.ts"
@@ -614,15 +614,6 @@ const resizeTurned = (from: Box, rotation: number, handle: HandleName, dx: numbe
 const defaultFont = { family: "Inter", size: 16, weight: 400, lineHeight: 1.4, letterSpacing: 0, align: "left" as const }
 
 const faded = (style: DrawStyle | undefined) => (style?.opacity !== undefined && style.opacity < 1 ? { opacity: style.opacity } : {})
-
-/** How tall a note must be to hold `text`: it grows past square as lines wrap, and never below. */
-export const stickyHeight = (shape: Pick<Shape, "w" | "font">, text: string) => {
-	const size = shape.font?.size ?? 18
-	const lh = size * (shape.font?.lineHeight ?? 1.35)
-	const perLine = Math.max(1, Math.floor((shape.w - 32) / (size * 0.52)))
-	const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0)
-	return Math.max(shape.w, Math.ceil(lines * lh + 40))
-}
 
 /** A new shape from a creation drag, styled by the draw style or the design defaults. */
 const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Box, extra: Partial<Shape> = {}): Shape => {
@@ -1519,15 +1510,6 @@ const connectorPath = (a: Point, b: Point, route: Shape["route"]) => {
 type H = Html.H<CanvasViewportMessage>
 
 /** One shape and what's inside it, placed relative to its parent at `ox`, `oy`. */
-/** A connector's label: its lines, and the box they need, at `size`. */
-export const labelBox = (text: string, size: number) => {
-	const lines = text.split("\n")
-	return { lines, w: Math.max(...lines.map((l) => l.length)) * size * 0.56 + 12, h: lines.length * size * 1.25 + 6 }
-}
-
-/** How thick freehand ink draws for a stroke width: a pen's line, a little heavier than a shape's. */
-export const inkSize = (width: number) => width * 1.6 + 1
-
 const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number, preview: ReadonlyMap<string, Shape>, editing: string | null, sketch?: boolean, ground: string | null = null): View.Content<CanvasViewportMessage> | null => {
 	const s = preview.get(shape.id) ?? shape
 	if (s.hidden === true) return null
@@ -2115,4 +2097,5 @@ export const framePresets = [
 export const framePresetLabel = (from: object, preset: (typeof framePresets)[number]) => t(from, `viewport.device.${preset.value}`)
 
 export { round as roundCanvas }
+export { inkSize, labelBox, stickyHeight } from "./Sketch.ts"
 export type { Box, Point }
