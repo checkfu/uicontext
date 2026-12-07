@@ -486,6 +486,11 @@ const styles = stylex.create({
 	slideName: { minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs },
 	notice: { paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.sm, boxShadow: elevation.raised },
 	comments: { display: "grid", gridTemplateRows: "auto auto minmax(0, 1fr)", gap: space.sm, minHeight: 0 },
+	commentsWrap: { position: "relative", padding: space.xxs },
+	commentsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
+	commentsTitle: { margin: 0, fontSize: font.base, fontWeight: weight.semibold },
+	showResolved: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: null, "@media (pointer: coarse)": 44 }, fontSize: font.xs, color: "inherit" },
+	emptyArt: { position: "absolute", inset: 0, overflow: "visible" },
 	threadList: { display: "grid", alignContent: "start", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain" },
 	threadRow: {
 		display: "grid",
@@ -968,7 +973,7 @@ export const BoardPageNoDeps = Html.component({
 				...sx(styles.face, dyn.border(member.color)),
 			}).on("click", BoardPageMessage.ClickedPerson({ id: member.id })).children(Avatar(h, { id: member.id, name: member.name }, 28))),
 		)
-		const commentsButton = h.span.key("comments-wrap").attrs({ ...sx(chrome.island), style: "position: relative; padding: 2px" }).children(
+		const commentsButton = h.span.key("comments-wrap").attrs({ ...sx(chrome.island, styles.commentsWrap) }).children(
 			iconButton("comments", `Comments, ${openThreads.length} open`, "comment", BoardPageMessage.ClickedPanel({ panel: "comments" }), { on: m.panel === "comments", title: "Comments" }),
 			openThreads.length > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(String(openThreads.length)),
 		)
@@ -994,8 +999,8 @@ export const BoardPageNoDeps = Html.component({
 		})
 
 		const commentsPanel = h.section.attrs({ "aria-label": "Comments", ...sx(chrome.panel, styles.comments) }).onMount(FocusComposer({ open: m.draftPin === null ? "" : `${m.draftPin.x},${m.draftPin.y}` })).children(
-			h.div.attrs({ style: "display: flex; align-items: center; justify-content: space-between; gap: 8px" }).children(
-				h.h2.attrs({ style: "margin: 0; font-size: 14px; font-weight: 600" }).children("Comments"),
+			h.div.attrs(sx(styles.commentsHead)).children(
+				h.h2.attrs(sx(styles.commentsTitle)).children("Comments"),
 				iconButton("close-comments", "Close comments", "close", BoardPageMessage.ClickedPanel({ panel: "comments" })),
 			),
 			thread !== undefined || m.draftPin !== null
@@ -1017,7 +1022,7 @@ export const BoardPageNoDeps = Html.component({
 					}),
 				)
 				: [
-					h.label.key("resolved").attrs({ style: "display: flex; align-items: center; gap: 8px; font-size: 12px; color: inherit" }).children(
+					h.label.key("resolved").attrs(sx(styles.showResolved)).children(
 						h.input.attrs({ type: "checkbox" }).checked(m.showResolved).on("change", ({ checked }) => BoardPageMessage.ToggledShowResolved({ on: checked })),
 						"Show resolved",
 					),
@@ -1105,7 +1110,7 @@ export const BoardPageNoDeps = Html.component({
 		)
 
 		const emptyState = empty && !m.phone && h.div.key("empty").attrs({ "aria-hidden": "false", ...sx(styles.empty) }).children(
-			h.svg.attrs({ width: "100%", height: "100%", "aria-hidden": "true", style: "position: absolute; inset: 0; overflow: visible" }).children(
+			h.svg.attrs({ width: "100%", height: "100%", "aria-hidden": "true", ...sx(styles.emptyArt) }).children(
 				h.path.attrs({ d: "M 70 150 C 50 120, 40 95, 32 64", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", ...sx(iconStroke.w200) }),
 				h.path.attrs({ d: "M 24 76 L 32 62 L 42 74", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w200) }),
 			),

@@ -75,9 +75,30 @@ const silent = () => Component.noop
 const narrow = "@container channel-list (max-width: 560px)"
 const fine = "@media (hover: hover) and (pointer: fine)"
 
-const tint = (ink: string, amount = 14) => `color-mix(in srgb, ${ink} ${amount}%, transparent)`
-const statusColor: Readonly<Record<ListStatus, string>> = { todo: statusInk.todo, doing: statusInk.progress, blocked: color.danger, done: color.success }
-const priorityColor: Readonly<Record<ListPriority, string>> = { p0: priority.urgent, p1: color.muted, p2: priority.low }
+// each status and priority in its ink on a tint of it: the pill at 16% (priority 14%), the lane at 9%
+const statusPill = stylex.create({
+	todo: { color: statusInk.todo, backgroundColor: `color-mix(in srgb, ${statusInk.todo} 16%, transparent)` },
+	doing: { color: statusInk.progress, backgroundColor: `color-mix(in srgb, ${statusInk.progress} 16%, transparent)` },
+	blocked: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 16%, transparent)` },
+	done: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)` },
+})
+const priorityPill = stylex.create({
+	p0: { color: priority.urgent, backgroundColor: `color-mix(in srgb, ${priority.urgent} 14%, transparent)` },
+	p1: { color: color.muted, backgroundColor: `color-mix(in srgb, ${color.muted} 14%, transparent)` },
+	p2: { color: priority.low, backgroundColor: `color-mix(in srgb, ${priority.low} 14%, transparent)` },
+})
+const laneTint = stylex.create({
+	todo: { backgroundColor: `color-mix(in srgb, ${statusInk.todo} 9%, transparent)` },
+	doing: { backgroundColor: `color-mix(in srgb, ${statusInk.progress} 9%, transparent)` },
+	blocked: { backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)` },
+	done: { backgroundColor: `color-mix(in srgb, ${color.success} 9%, transparent)` },
+})
+const laneInk = stylex.create({
+	todo: { color: statusInk.todo },
+	doing: { color: statusInk.progress },
+	blocked: { color: color.danger },
+	done: { color: color.success },
+})
 
 const pressable = {
 	cursor: "pointer",
@@ -187,6 +208,7 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	chip: { borderRadius: corner.tag, paddingInline: space.sm, fontVariantNumeric: "tabular-nums" },
+	chipLabel: { display: "inline-flex", alignItems: "center" },
 	owner: { color: color.info, backgroundColor: `color-mix(in srgb, ${color.info} 12%, transparent)`, borderRadius: corner.tag, maxInlineSize: 180, textOverflow: "ellipsis" },
 	ownerNone: { color: color.muted, backgroundColor: "transparent", boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	date: {
@@ -358,16 +380,14 @@ export const ChannelList = Html.component({
 		const statusSelect = (item: ListItem) =>
 			h.select.attrs({
 				"aria-label": `Status of ${item.title}`,
-				...sx(styles.pill),
-				style: `color:${statusColor[item.status]};background-color:${tint(statusColor[item.status], 16)}`,
+				...sx(styles.pill, statusPill[item.status]),
 			}).value(item.status).on("change", ({ value }) => ChannelListMessage.PickedStatus({ id: item.id, value })).children(
 				...statuses.map((s) => h.option.key(s).attrs({ value: s }).children(statusLabel[s])),
 			)
 		const prioritySelect = (item: ListItem) =>
 			h.select.attrs({
 				"aria-label": `Priority of ${item.title}`,
-				...sx(styles.pill, styles.chip),
-				style: `color:${priorityColor[item.priority]};background-color:${tint(priorityColor[item.priority], 14)}`,
+				...sx(styles.pill, styles.chip, priorityPill[item.priority]),
 			}).value(item.priority).on("change", ({ value }) => ChannelListMessage.PickedPriority({ id: item.id, value })).children(
 				...priorities.map((p) => h.option.key(p).attrs({ value: p }).children(priorityLabel[p])),
 			)
@@ -436,9 +456,8 @@ export const ChannelList = Html.component({
 		)
 		const board = h.div.key("board").attrs(sx(styles.board)).children(
 			...groupByStatus(list.items).map(({ status, items }) => {
-				const ink = statusColor[status]
-				return h.section.key(status).attrs({ "aria-label": `${statusLabel[status]}, ${formatCount(items.length, "item")}`, ...sx(styles.lane), style: `background-color:${tint(ink, 9)}` }).children(
-					h.div.attrs({ ...sx(styles.laneHead), style: `color:${ink}` }).children(
+				return h.section.key(status).attrs({ "aria-label": `${statusLabel[status]}, ${formatCount(items.length, "item")}`, ...sx(styles.lane, laneTint[status]) }).children(
+					h.div.attrs(sx(styles.laneHead, laneInk[status])).children(
 						h.span.children(statusLabel[status]),
 						h.span.attrs(sx(styles.laneCount)).children(formatNumber(items.length)),
 					),
@@ -448,7 +467,7 @@ export const ChannelList = Html.component({
 							h.p.attrs(sx(styles.cardTitle, item.status === "done" && styles.done)).children(item.title),
 							h.div.attrs(sx(styles.cardMeta)).children(
 								owner !== undefined && h.span.attrs(sx(styles.cardOwner)).children(Avatar(h, { id: item.owner ?? "", name: owner }, 18), owner),
-								h.span.attrs({ ...sx(styles.pill, styles.chip), style: `display:inline-flex;align-items:center;color:${priorityColor[item.priority]};background-color:${tint(priorityColor[item.priority], 14)}` })
+								h.span.attrs(sx(styles.pill, styles.chip, styles.chipLabel, priorityPill[item.priority]))
 									.children(priorityLabel[item.priority]),
 								item.due !== null && h.span.attrs(sx(isOverdue(item, now) && styles.overdue)).children(formatDue(item.due)),
 							),
@@ -457,7 +476,7 @@ export const ChannelList = Html.component({
 					}),
 					model.adding?.status === status
 						? addForm(status)
-						: h.button.attrs({ type: "button", ...sx(styles.laneAdd), style: `color:${ink}` }).on("click", ChannelListMessage.ClickedAddItem({ status })).children("+ Add item"),
+						: h.button.attrs({ type: "button", ...sx(styles.laneAdd, laneInk[status]) }).on("click", ChannelListMessage.ClickedAddItem({ status })).children("+ Add item"),
 				)
 			}),
 		)

@@ -28,6 +28,13 @@ const FONT_WEIGHT = {
 	message: "Use the theme's weights: weight.regular, medium, semibold or bold from tokens.stylex.ts.",
 }
 
+// A style string beside sx(…) replaces the style attribute sx sets for dynamic styles, and skips the
+// tokens and conditions. Write the value as a StyleX dynamic style: `(width: string) => ({ width })`.
+const INLINE_STYLE = {
+	selector: "CallExpression[callee.property.name='attrs'] > ObjectExpression > Property[key.name='style']:matches([value.type='TemplateLiteral'], [value.type='Literal'], [value.type='CallExpression'][value.callee.property.name='join']), CallExpression[callee.property.name='attr'][arguments.0.value='style']",
+	message: "Use a StyleX style or dynamic style in sx(…), not a style string.",
+}
+
 // What makes a page feel like a website on a phone, where it can be caught from the source.
 const mobile = [{
 	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
@@ -539,11 +546,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO, FONT_WEIGHT, INLINE_STYLE] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO, FONT_WEIGHT, INLINE_STYLE] },
 	},
 	{
 		files: ["src/**/*.ts"],

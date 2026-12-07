@@ -27,6 +27,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { ColorDot } from "../../../../ColorDot.ts"
 
 // `/projects`: every project with its health, lead, target date and progress, as a list or on a
 // timeline with its milestones. A project's name opens its page.
@@ -57,7 +58,6 @@ const styles = stylex.create({
 	},
 	nameText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	summary: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	swatch: { width: 10, height: 10, borderRadius: corner.tag, flexShrink: 0 },
 	cell: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "flex", [narrow]: "none" } },
 	timeline: { display: "flex", flexDirection: "column", height: 360 },
@@ -144,7 +144,7 @@ export const ProjectsPageNoDeps = Html.component({
 									return h.li.key(p.id).attrs(sx(styles.row)).children(
 										h.div.attrs(sx(styles.name)).children(
 											h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: p.id } })), ...sx(styles.nameLink) }).children(
-												h.span.attrs({ "aria-hidden": "true", class: sx(styles.swatch).class, style: `background-color:${p.color}` }),
+												ColorDot(h, { color: p.color, shape: "square", size: "md" }),
 												h.span.attrs(sx(styles.nameText)).children(p.name),
 											),
 											h.span.attrs(sx(styles.summary)).children(`${projectStatusLabel[p.status]} · ${p.summary}`),

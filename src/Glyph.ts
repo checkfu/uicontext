@@ -29,6 +29,9 @@ const styles = stylex.create({
 	},
 	agentMark: { display: "block", flexShrink: 0 },
 	initials: { "::before": { content: "attr(data-initials)" } },
+	box: (size: string, fontSize: string, borderRadius: string) => ({ width: size, height: size, fontSize, borderRadius }),
+	tint: (backgroundColor: string, color: string) => ({ backgroundColor, color }),
+	swatchColor: (backgroundColor: string) => ({ backgroundColor }),
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
 	face: { position: "relative", display: "inline-grid", flexShrink: 0 },
 	presence: { position: "absolute", insetInlineEnd: -2, insetBlockEnd: -2, width: 8, height: 8, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.overlay}` },
@@ -184,16 +187,10 @@ export const Avatar = <M>(
 	const agent = who.agent === true
 	const hue = HUES[hash % HUES.length]
 	const letters = initials(who.name)
-	const rules = [
-		`width:${size}px`,
-		`height:${size}px`,
-		`font-size:${Math.max(8, size * 0.42)}px`,
-		`border-radius:${agent || who.app === true ? Math.round(size * 0.3) : size}px`,
-	]
+	const box = styles.box(`${size}px`, `${Math.max(8, size * 0.42)}px`, `${agent || who.app === true ? Math.round(size * 0.3) : size}px`)
 	// a pale tint with ink of the same hue: people stay distinguishable without loud discs
-	if (!agent && who.image === undefined) {
-		rules.push(`background:light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%));color:light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
-	}
+	const tint = !agent && who.image === undefined
+		&& styles.tint(`light-dark(hsl(${hue} 70% 93%), hsl(${hue} 30% 22%))`, `light-dark(hsl(${hue} 45% 30%), hsl(${hue} 70% 82%))`)
 	// the initials are drawn, not text: the avatar is a picture named by the whole name, so a control
 	// it sits in reads "Assignee: Grace Hopper", not "GH"
 	const drawn = who.image === undefined && !agent
@@ -203,8 +200,7 @@ export const Avatar = <M>(
 			"aria-label": who.name,
 			title: who.name,
 			"data-initials": drawn ? letters : undefined,
-			class: sx(styles.avatar, agent && styles.agentTile, drawn && styles.initials).class,
-			style: rules.join(";"),
+			...sx(styles.avatar, agent && styles.agentTile, drawn && styles.initials, box, tint),
 		})
 		.children(
 			who.image !== undefined
@@ -234,7 +230,7 @@ export const GlyphView = <M>(h: Html.H<M>, glyph: Glyph, size = 16) =>
 					? Avatar(h, glyph, size)
 					: h.span.attrs(sx(styles.face)).children(Avatar(h, glyph, size), h.span.attrs({ "aria-hidden": "true", ...sx(styles.presence, styles[glyph.presence]) }))
 				: glyph._tag === "Swatch"
-					? h.span.attrs({ class: sx(styles.swatch).class, style: `background:${glyph.color}` })
+					? h.span.attrs(sx(styles.swatch, styles.swatchColor(glyph.color)))
 					: glyph.icon !== undefined
 						? h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.text) })
 							.children(h.path.attrs({ d: TEXT_ICONS[glyph.icon], stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "stroke-linecap": "round", ...sx(iconStroke.w150) }))
@@ -245,6 +241,5 @@ export const Mark = <M>(h: Html.H<M>, letter: string, size = 18) =>
 	h.span.attrs({
 		"aria-hidden": "true",
 		"data-initials": letter,
-		class: sx(styles.mark, styles.initials).class,
-		style: `width:${size}px;height:${size}px;font-size:${size * 0.62}px`,
+		...sx(styles.mark, styles.initials, styles.box(`${size}px`, `${size * 0.62}px`, corner.control)),
 	})

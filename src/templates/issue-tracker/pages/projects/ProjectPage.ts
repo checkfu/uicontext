@@ -34,6 +34,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { ColorDot } from "../../../../ColorDot.ts"
 
 // `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
 // its milestones with their progress, the latest update with its health, and a composer to post the
@@ -84,6 +85,7 @@ export class EditProjectIssue extends Command.Service<EditProjectIssue>()("issue
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
+	iconColor: (backgroundColor: string) => ({ backgroundColor }),
 	icon: { width: 36, height: 36, borderRadius: corner.control, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: weight.bold, fontSize: font.base },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.015em", lineHeight: 1.2 },
 	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, maxWidth: "70ch" },
@@ -93,7 +95,6 @@ const styles = stylex.create({
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 6px)`, paddingInline: space.sm, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	faces: { display: "inline-flex", alignItems: "center" },
 	face: { marginInlineStart: -4 },
-	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
 	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
@@ -210,7 +211,7 @@ export const ProjectPageNoDeps = Html.component({
 			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
 			return h.div.attrs(sx(styles.body)).children(
 				h.header.attrs(sx(styles.section)).children(
-					h.span.attrs({ "aria-hidden": "true", class: sx(styles.icon).class, style: `background-color:${project.color}` }).children(project.name.charAt(0)),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon, styles.iconColor(project.color)) }).children(project.name.charAt(0)),
 					h.h1.attrs(sx(styles.title)).children(project.name),
 					h.p.attrs(sx(styles.summary)).children(project.summary),
 				),
@@ -224,7 +225,7 @@ export const ProjectPageNoDeps = Html.component({
 					...prop("Teams", project.teams.map((t) => {
 						const team = teamOf(t)
 						return h.span.key(t).attrs(sx(styles.chip)).children(
-							h.span.attrs({ "aria-hidden": "true", class: sx(styles.dot).class, style: `background-color:${team?.color ?? "currentColor"}` }),
+							ColorDot(h, { color: team?.color ?? "currentColor" }),
 							team?.name ?? t,
 						)
 					})),

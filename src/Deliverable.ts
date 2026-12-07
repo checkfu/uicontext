@@ -81,6 +81,7 @@ const paper = stylex.create({
 	barValue: { fontSize: "1.3cqw", fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	bar: { width: "100%", maxWidth: "9cqw", borderStartStartRadius: "0.4cqw", borderStartEndRadius: "0.4cqw", backgroundColor: color.lineStrong },
 	barOn: { backgroundColor: choice.indigo },
+	barHeight: (height: string) => ({ height }),
 	barLabels: { display: "flex", gap: "2cqw", paddingInline: "1cqw" },
 	barLabel: { flexGrow: 1, flexBasis: 0, minWidth: 0, color: color.muted, fontSize: "1.2cqw", textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	notes: { display: "flex", flexDirection: "column", gap: "1cqw" },
@@ -138,7 +139,7 @@ export const SlidePaper = <M>(h: Html.H<M>, slide: DeliverableSlide, options: { 
 					h.figcaption.attrs(sx(paper.chartLabel)).children(slide.chart.label),
 					h.div.attrs(sx(paper.bars)).children(slide.chart.bars.map((bar, i) => h.div.key(`v${i}`).attrs(sx(paper.barColumn)).children(
 						h.span.attrs(sx(paper.barValue)).children(bar.display),
-						h.span.attrs({ "aria-hidden": "true", class: sx(paper.bar, bar.highlight === true && paper.barOn).class, style: `height:${Math.max(2, (bar.value / max) * 78)}%` }),
+						h.span.attrs({ "aria-hidden": "true", ...sx(paper.bar, bar.highlight === true && paper.barOn, paper.barHeight(`${Math.max(2, (bar.value / max) * 78)}%`)) }),
 					))),
 					h.div.attrs({ "aria-hidden": "true", ...sx(paper.barLabels) }).children(slide.chart.bars.map((bar, i) => h.span.key(`l${i}`).attrs(sx(paper.barLabel)).children(bar.label))),
 				),
@@ -170,6 +171,8 @@ export const DocPaper = <M>(h: Html.H<M>, blocks: ReadonlyArray<DocBlock>, optio
 
 const grid = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflow: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
+	fontSize: (fontSize: string) => ({ fontSize }),
+	minWidth: (minWidth: string) => ({ minWidth }),
 	table: { borderCollapse: "separate", borderSpacing: 0, fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: "100%" },
 	corner: { position: "sticky", top: 0, insetInlineStart: 0, zIndex: 3, backgroundColor: color.raised },
 	letter: { position: "sticky", top: 0, zIndex: 2, height: 22, paddingInline: space.md, color: color.faint, fontSize: font.xs, fontWeight: weight.medium, textAlign: "center",
@@ -202,9 +205,9 @@ export const columnLetter = (index: number): string => {
 export const SheetGrid = <M>(h: Html.H<M>, sheet: DeliverableSheetTab, options: { readonly scale?: number; readonly style?: Style } = {}) => {
 	const marks = new Map((sheet.marks ?? []).map((m) => [m.row, m.tone]))
 	const align = (i: number) => sheet.columns[i]?.align === "end" && grid.end
-	const width = (i: number) => `min-width:${sheet.columns[i]?.width ?? 14}ch`
+	const width = (i: number) => grid.minWidth(`${sheet.columns[i]?.width ?? 14}ch`)
 	const rows = [...sheet.rows, ...(sheet.total === undefined ? [] : [sheet.total])]
-	return h.div.attrs({ ...sx(grid.scroll, options.style), style: `font-size:${Math.round(13 * (options.scale ?? 1))}px` }).children(
+	return h.div.attrs({ ...sx(grid.scroll, grid.fontSize(`${Math.round(13 * (options.scale ?? 1))}px`), options.style) }).children(
 		h.table.attrs({ "aria-label": sheet.name, ...sx(grid.table) }).children(
 			h.thead.children(
 				h.tr.attrs({ "aria-hidden": "true" }).children(
@@ -213,7 +216,7 @@ export const SheetGrid = <M>(h: Html.H<M>, sheet: DeliverableSheetTab, options: 
 				),
 				h.tr.children(
 					h.td.attrs({ "aria-hidden": "true", ...sx(grid.number, grid.head) }).children("1"),
-					sheet.columns.map((c, i) => h.th.key(`h${i}`).attrs({ scope: "col", class: sx(grid.cell, grid.head, align(i)).class, style: width(i) }).children(c.label)),
+					sheet.columns.map((c, i) => h.th.key(`h${i}`).attrs({ scope: "col", ...sx(grid.cell, grid.head, align(i), width(i)) }).children(c.label)),
 				),
 			),
 			h.tbody.children(rows.map((row, r) => {
@@ -459,6 +462,7 @@ const viewer = stylex.create({
 	},
 	// `margin: auto` centres the page while it fits and lets it scroll from its edge once it doesn't
 	page: { flexShrink: 0, margin: "auto", padding: space.xxl },
+	pageWidth: (width: string) => ({ width, boxSizing: "content-box" }),
 	pageInner: { borderRadius: corner.tag, overflow: "hidden", boxShadow: elevation.raised },
 	sheetBody: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	tabs: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minHeight: `calc(${density.control} + 8px)`, paddingInline: space.sm, overflowX: "auto",
@@ -600,7 +604,7 @@ export const DeliverableViewer = Html.component({
 					: DeliverableViewerMessage.PressedPageKey({ key }), { preventDefault: true }).children(
 					pages === 0
 						? h.p.attrs(sx(viewer.empty)).children(t(h, "deliverable.thisFileHasNo"))
-						: h.div.attrs({ ...sx(viewer.page), style: `width:${pageWidth(c, model.zoom)};box-sizing:content-box` }).children(
+						: h.div.attrs({ ...sx(viewer.page, viewer.pageWidth(pageWidth(c, model.zoom))) }).children(
 							h.div.attrs(sx(viewer.pageInner)).children(pageOf(h, c, model.page)),
 						),
 				),

@@ -9,6 +9,7 @@ import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
 import type { FrameLink, FrameSection } from "./frame.ts"
+import { ColorDot } from "./ColorDot.ts"
 
 const { t } = labels(appFrameLabels)
 
@@ -118,7 +119,6 @@ const side = stylex.create({
 	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	linkLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	count: { marginInlineStart: "auto", fontSize: font.xs, fontVariantNumeric: "tabular-nums", color: color.faint },
-	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
 	footer: { display: "flex", alignItems: "center", gap: space.md, marginTop: "auto", paddingInline: space.md, paddingBlock: space.sm,
 		color: color.muted, fontSize: font.sm },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill,
@@ -209,7 +209,7 @@ export const AppFrame = <
 		...sx(side.link, item.id === current && side.current),
 	}).children(
 		item.dot !== undefined
-			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
+			? ColorDot(h, { color: item.dot })
 			: item.icon !== undefined && FrameIcon(h, item.icon),
 		h.span.attrs(sx(side.linkLabel)).children(item.label),
 		item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),

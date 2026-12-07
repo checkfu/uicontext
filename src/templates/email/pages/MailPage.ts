@@ -58,6 +58,7 @@ import { pageKeys } from "../../../PageKeys.ts"
 import { SidebarButton } from "../../../AppShell.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
 import { ChangeThreads } from "../writes.ts"
+import { ColorDot } from "../../../ColorDot.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -686,7 +687,6 @@ const styles = stylex.create({
 		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none", boxSizing: "border-box" },
 	labelList: { display: "grid", gap: space.xxs, marginBlock: space.md, marginInline: 0, padding: 0, listStyle: "none", maxHeight: "18rem", overflowY: "auto", overscrollBehavior: "contain" },
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: density.row, paddingInline: space.sm },
-	swatch: { width: 10, height: 10, borderRadius: corner.pill, flexShrink: 0 },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	create: { justifySelf: "start" },
 })
@@ -890,7 +890,7 @@ const MailView = MailPageDef.view((h, model) => {
 					h.ul.attrs({ "aria-label": "Labels", ...sx(styles.labelList) }).children(filtered.map((l) => h.li.key(l.id).attrs(sx(styles.labelRow)).children(
 						Checkbox(h, { key: l.id, checked: labeling.states[l.id] === "on", indeterminate: labeling.states[l.id] === "mixed", label: l.name,
 							onToggle: (on) => MailPageMessage.ToggledLabel({ id: l.id, on }) }),
-						h.span.attrs({ "aria-hidden": "true", class: sx(styles.swatch).class, style: `background-color:${l.color}` }),
+						ColorDot(h, { color: l.color, size: "md" }),
 					))),
 					labeling.filter.trim() !== "" && !exact && Button(h, { size: "sm", style: styles.create }).on("click", MailPageMessage.ClickedCreateLabel()).children(MailIcon(h, "label", 14), `Create “${labeling.filter.trim()}”`),
 					labeling.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(labeling.error),

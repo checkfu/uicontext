@@ -35,6 +35,7 @@ import { pageKeys } from "../../../../PageKeys.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 import { TriageIssue } from "../../writes.ts"
+import { ColorDot } from "../../../../ColorDot.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -90,7 +91,6 @@ const styles = stylex.create({
 	source: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
 	sourceName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	age: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "end", whiteSpace: "nowrap" },
-	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
 	preview: { display: { default: "none", [wide]: "flex" }, flexDirection: "column", gap: space.lg, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.xl },
 	previewTitle: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", lineHeight: 1.25 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
@@ -252,7 +252,7 @@ export const TriagePageNoDeps = Html.component({
 										h.span.attrs(sx(styles.title)).children(issue.title),
 										h.span.attrs(sx(styles.key)).children(issue.id),
 										h.span.attrs(sx(styles.source)).children(
-											team !== undefined && h.span.attrs({ "aria-hidden": "true", class: sx(styles.dot).class, style: `background-color:${team.color}` }),
+											team !== undefined && ColorDot(h, { color: team.color }),
 											h.span.attrs(sx(styles.sourceName)).children(`${String(issue.values["source"] ?? "Someone")} · ${team?.name ?? ""}`),
 										),
 										h.span.attrs({ title: formatTime(created, { locale: localeOf(h, undefined) ?? "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.age) }).children(ago(created, now)),

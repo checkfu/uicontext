@@ -55,7 +55,8 @@ const styles = stylex.create({
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	numWide: { display: { default: "block", "@container (max-width: 639px)": "none" } },
 	bar: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 639px)": "none" } },
-	fill: { blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
+	fill: { display: "block", blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
+	share: (inlineSize: string) => ({ inlineSize }),
 	groups: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 720px)": "minmax(0, 1fr)" }, gap: space.xxl },
 	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
 })
@@ -146,7 +147,7 @@ export const UsagePageNoDeps = Html.component({
 							h.a.attrs({ href: workspaceHref(r.w.id), ...sx(styles.name, r.w.archived && styles.archived) }).children(r.w.title),
 							h.span.attrs(sx(styles.muted)).children(repoName(r.w.repo)),
 							h.span.attrs({ title: formatCount(r.tokens, "token"), ...sx(styles.num, styles.numWide) }).children(formatTokenCount(r.tokens)),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(h.span.attrs({ ...sx(styles.fill), style: `inline-size:${Math.max(2, Math.round((value / top) * 100))}%;display:block` })),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(h.span.attrs(sx(styles.fill, styles.share(`${Math.max(2, Math.round((value / top) * 100))}%`)))),
 							h.span.attrs(sx(styles.num)).children(formatCost(r.cost)),
 						)
 					})),
