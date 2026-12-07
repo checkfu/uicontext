@@ -59,6 +59,8 @@ export const LightboxMessageFields = {
 	ClickedStage: { x: Schema.Number, y: Schema.Number },
 	MovedOnStage: { x: Schema.Number, y: Schema.Number },
 	ClickedZoom: { zoom: Schema.Boolean },
+	/** a key in reading order: in right-to-left text Left arrives as Right */
+	PressedKey: { key: Schema.String },
 } as const
 export const LightboxCoreMessage = UiSchema.TaggedEnum(LightboxMessageFields)
 export type LightboxCoreMessage = typeof LightboxCoreMessage.Type
@@ -99,6 +101,19 @@ export const LightboxLogic = LightboxDefinition.logic({
 			ClickedStage: ({ x, y }) => ($.model.zoomed ? $.evolve({ zoomed: false }) : $.evolve({ zoomed: true, x, y })),
 			MovedOnStage: ({ x, y }) => ($.model.zoomed ? $.evolve({ x, y }) : $.model),
 			ClickedZoom: ({ zoom }) => $.evolve({ zoomed: zoom, ...(zoom ? {} : { x: 0.5, y: 0.5 }) }),
+			PressedKey: ({ key }) => {
+				if (n === 0) return $.model
+				if (key === "ArrowRight") return show($.model.index + 1)
+				if (key === "ArrowLeft") return show($.model.index - 1)
+				if (key === "Home") return show(0)
+				if (key === "End") return show(n - 1)
+				if (key === "+" || key === "=") return $.evolve({ zoomed: true })
+				if (key === "-" || key === "0") return $.evolve({ zoomed: false, x: 0.5, y: 0.5 })
+				// Left and Right stay for moving between pictures; Up and Down look around a zoomed one
+				if ($.model.zoomed && key === "ArrowUp") return $.evolve({ y: Math.max(0, $.model.y - 0.1) })
+				if ($.model.zoomed && key === "ArrowDown") return $.evolve({ y: Math.min(1, $.model.y + 0.1) })
+				return $.model
+			},
 		})
 	},
 })

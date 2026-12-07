@@ -94,6 +94,19 @@ describe("lightbox core", () => {
 		s.send(LightboxCoreMessage.ChangedOpen({ open: false }))
 		expect(s.model.open).toBe(false)
 	})
+
+	it("moves, zooms and looks around with keys in reading order", () => {
+		const s = Story.start(LightboxLogic, photos)
+		s.send(LightboxCoreMessage.OpenedAt({ index: 0 })).emitted(LightboxEvents.ViewedItem({ id: "p0" }))
+		s.send(LightboxCoreMessage.PressedKey({ key: "ArrowLeft" })).emitted(LightboxEvents.ViewedItem({ id: "p2" }))
+		s.send(LightboxCoreMessage.PressedKey({ key: "Home" })).emitted(LightboxEvents.ViewedItem({ id: "p0" }))
+		s.send(LightboxCoreMessage.PressedKey({ key: "End" })).emitted(LightboxEvents.ViewedItem({ id: "p2" }))
+		s.send(LightboxCoreMessage.PressedKey({ key: "+" }))
+		s.send(LightboxCoreMessage.PressedKey({ key: "ArrowDown" }))
+		expect(s.model).toMatchObject({ zoomed: true, y: 0.6 })
+		s.send(LightboxCoreMessage.PressedKey({ key: "0" }))
+		expect(s.model).toMatchObject({ zoomed: false, x: 0.5, y: 0.5 })
+	})
 })
 
 describe("lightbox on native", () => {

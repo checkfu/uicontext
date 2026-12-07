@@ -1,10 +1,10 @@
-import { Component, Mount, UiSchema } from "effect/ui"
+import { Component, Mount } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Effect, Queue, Stream } from "effect"
 import { Dialog } from "./Dialog.ts"
 import { inlineKey, mirrorInRtl } from "./Direction.ts"
-import { LightboxEvents, LightboxItem, LightboxLogic, LightboxMessageFields, LightboxProps, wrapIndex, ZOOM } from "./Lightbox.core.ts"
+import { LightboxCoreMessage, LightboxEvents, LightboxItem, LightboxLogic, LightboxProps, ZOOM } from "./Lightbox.core.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
@@ -24,13 +24,6 @@ const { t } = labels(lightboxLabels)
 
 export { LightboxEvents, LightboxItem, LightboxProps }
 
-// keys only a keyboard has; the rest of the lightbox's messages are the core's
-const LightboxBrowserMessage = UiSchema.TaggedEnum({
-	/** a key in reading order: in right-to-left text Left arrives as Right */
-	PressedKey: { key: Schema.String },
-})
-const LightboxMessage = UiSchema.TaggedEnum({ ...LightboxMessageFields, PressedKey: { key: Schema.String } })
-
 const Thumb = Html.ref("Lightbox.thumb", "button")
 const StripThumb = Html.ref("Lightbox.strip", "button")
 const silent = () => Component.noop
@@ -38,7 +31,7 @@ const VIEWER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", 
 
 // The viewer's keys, Left and Right turned to reading order by the direction the viewer is laid out in.
 const HearKeys = Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =>
-	Stream.callback<typeof LightboxMessage.Type>((queue) =>
+	Stream.callback<LightboxCoreMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const keydown = (event: KeyboardEvent) => {
@@ -46,7 +39,7 @@ const HearKeys = Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =
 					if (!VIEWER_KEYS.has(event.key) || target?.isContentEditable === true || target?.matches("input, textarea, select") === true) return
 					event.preventDefault()
 					const rtl = getComputedStyle(node).direction === "rtl"
-					Queue.offerUnsafe(queue, LightboxMessage.PressedKey({ key: inlineKey(event.key, { direction: rtl ? "rtl" : "ltr" }) }))
+					Queue.offerUnsafe(queue, LightboxCoreMessage.PressedKey({ key: inlineKey(event.key, { direction: rtl ? "rtl" : "ltr" }) }))
 				}
 				node.addEventListener("keydown", keydown)
 				return () => node.removeEventListener("keydown", keydown)
@@ -59,7 +52,7 @@ const HearKeys = Mount.makeStream("Lightbox.HearKeys", {}, (node: HTMLElement) =
 // Where the pointer is on the picture, as fractions, and whether a press was a swipe. The stage only
 // measures; the view draws the zoom from the Model.
 const HearStage = Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement) =>
-	Stream.callback<typeof LightboxMessage.Type>((queue) =>
+	Stream.callback<LightboxCoreMessage>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const at = (event: MouseEvent) => {
@@ -82,7 +75,7 @@ const HearStage = Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement)
 					swiped = true
 					// a swipe toward the start of the line goes on, in either direction of text
 					const rtl = getComputedStyle(node).direction === "rtl"
-					Queue.offerUnsafe(queue, LightboxMessage.Swiped({ by: (dx < 0) !== rtl ? 1 : -1 }))
+					Queue.offerUnsafe(queue, LightboxCoreMessage.Swiped({ by: (dx < 0) !== rtl ? 1 : -1 }))
 				}
 				// the click that ends a swipe isn't a zoom
 				const click = (event: MouseEvent) => {
@@ -90,7 +83,7 @@ const HearStage = Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement)
 						swiped = false
 						return
 					}
-					Queue.offerUnsafe(queue, LightboxMessage.ClickedStage(at(event)))
+					Queue.offerUnsafe(queue, LightboxCoreMessage.ClickedStage(at(event)))
 				}
 				let frame = 0
 				const move = (event: PointerEvent) => {
@@ -98,7 +91,7 @@ const HearStage = Mount.makeStream("Lightbox.HearStage", {}, (node: HTMLElement)
 					const p = at(event)
 					frame = requestAnimationFrame(() => {
 						frame = 0
-						Queue.offerUnsafe(queue, LightboxMessage.MovedOnStage(p))
+						Queue.offerUnsafe(queue, LightboxCoreMessage.MovedOnStage(p))
 					})
 				}
 				node.addEventListener("pointerdown", down)
@@ -239,30 +232,11 @@ const icon = <M>(h: Html.H<M>, d: string, mirror = false) =>
 	)
 
 /** Thumbnails that open full size in a dark viewer, one at a time, with arrows, swipes, zoom and a strip. */
-export const Lightbox = Html.component(LightboxLogic, { message: LightboxBrowserMessage }).make({
+export const Lightbox = Html.component(LightboxLogic).make({
 	// the core decides what shows; these run after it and move the browser's focus and scroll
 	update: {
 		ChangedOpen: ($, { open }) => (open ? $.model : $.run(HtmlCommand.focus(Thumb.at(String($.model.index)), silent))),
 		Went: ($) => ($.props.items.length === 0 ? $.model : $.run(HtmlCommand.scrollIntoView(StripThumb.at(String($.model.index)), silent, { block: "nearest", inline: "nearest" }))),
-		PressedKey: ($, { key }) => {
-			const items = $.props.items
-			const n = items.length
-			if (n === 0) return $.model
-			const go = (i: number) => {
-				const at = wrapIndex(i, n)
-				return $.evolve({ index: at, zoomed: false, x: 0.5, y: 0.5 }).emit(LightboxEvents.ViewedItem({ id: items[at]!.id }))
-			}
-			if (key === "ArrowRight") return go($.model.index + 1)
-			if (key === "ArrowLeft") return go($.model.index - 1)
-			if (key === "Home") return go(0)
-			if (key === "End") return go(n - 1)
-			if (key === "+" || key === "=") return $.evolve({ zoomed: true })
-			if (key === "-" || key === "0") return $.evolve({ zoomed: false, x: 0.5, y: 0.5 })
-			// Left and Right stay for moving between pictures; Up and Down look around a zoomed one
-			if ($.model.zoomed && key === "ArrowUp") return $.evolve({ y: Math.max(0, $.model.y - 0.1) })
-			if ($.model.zoomed && key === "ArrowDown") return $.evolve({ y: Math.min(1, $.model.y + 0.1) })
-			return $.model
-		},
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -279,14 +253,14 @@ export const Lightbox = Html.component(LightboxLogic, { message: LightboxBrowser
 						h.button
 							.ref(Thumb.at(String(i)))
 							.attrs({ type: "button", "aria-haspopup": "dialog", "aria-label": t(h, "lightbox.altOpenFullSize", { alt: it.alt }), ...sx(styles.thumb) })
-							.on("click", LightboxMessage.OpenedAt({ index: i }))
+							.on("click", LightboxCoreMessage.OpenedAt({ index: i }))
 							.children(h.img.attrs({ src: it.thumb ?? it.src, alt: "", loading: "lazy", decoding: "async", width: String(it.width), height: String(it.height), ...sx(styles.thumbImg) })),
 					)),
 			),
 			Dialog(h, {
 				key: `${base}-viewer`,
 				open: model.open,
-				onOpenChange: (open) => LightboxMessage.ChangedOpen({ open }),
+				onOpenChange: (open) => LightboxCoreMessage.ChangedOpen({ open }),
 				title: props.label,
 				hideTitle: true,
 				size: "lg",
@@ -298,7 +272,7 @@ export const Lightbox = Html.component(LightboxLogic, { message: LightboxBrowser
 							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(t(h, "lightbox.nOfN", { n: model.index + 1, n2: n })),
 							h.button
 								.attrs({ type: "button", "aria-label": model.zoomed ? t(h, "lightbox.zoomOut") : t(h, "lightbox.zoomIn"), "aria-pressed": model.zoomed ? "true" : "false", title: model.zoomed ? t(h, "lightbox.zoomOut2") : t(h, "lightbox.zoomIn2"), ...sx(styles.tool) })
-								.on("click", LightboxMessage.ClickedZoom({ zoom: !model.zoomed }))
+								.on("click", LightboxCoreMessage.ClickedZoom({ zoom: !model.zoomed }))
 								.children(icon(h, model.zoomed ? "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5M5 7h4" : "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5M5 7h4M7 5v4")),
 							h.a.attrs({ href: item.src, download: "", "aria-label": t(h, "lightbox.download"), title: t(h, "lightbox.download"), ...sx(styles.tool) }).children(icon(h, "M8 2v8M4.5 6.5L8 10l3.5-3.5M3 13h10")),
 						),
@@ -316,8 +290,8 @@ export const Lightbox = Html.component(LightboxLogic, { message: LightboxBrowser
 										...sx(styles.img, model.zoomed && styles.zoom(`${Math.round(model.x * 100)}% ${Math.round(model.y * 100)}%`)),
 									}),
 								),
-							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": t(h, "lightbox.previous"), ...sx(styles.tool, styles.side, styles.prev) }).on("click", LightboxMessage.Went({ index: model.index - 1 })).children(icon(h, "M10 3L5 8l5 5", true)),
-							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": t(h, "lightbox.next"), ...sx(styles.tool, styles.side, styles.next) }).on("click", LightboxMessage.Went({ index: model.index + 1 })).children(icon(h, "M6 3l5 5-5 5", true)),
+							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": t(h, "lightbox.previous"), ...sx(styles.tool, styles.side, styles.prev) }).on("click", LightboxCoreMessage.Went({ index: model.index - 1 })).children(icon(h, "M10 3L5 8l5 5", true)),
+							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": t(h, "lightbox.next"), ...sx(styles.tool, styles.side, styles.next) }).on("click", LightboxCoreMessage.Went({ index: model.index + 1 })).children(icon(h, "M6 3l5 5-5 5", true)),
 						),
 						h.div.attrs(sx(styles.caption)).children(
 							h.span.children(item.caption ?? item.alt),
@@ -331,7 +305,7 @@ export const Lightbox = Html.component(LightboxLogic, { message: LightboxBrowser
 										h.button
 											.ref(StripThumb.at(String(i)))
 											.attrs({ type: "button", "aria-label": `${i + 1}: ${it.alt}`, "aria-current": i === model.index ? "true" : undefined, ...sx(styles.stripThumb) })
-											.on("click", LightboxMessage.Went({ index: i }))
+											.on("click", LightboxCoreMessage.Went({ index: i }))
 											.children(h.img.attrs({ src: it.thumb ?? it.src, alt: "", loading: "lazy", ...sx(styles.stripImg) })),
 									)),
 							),
