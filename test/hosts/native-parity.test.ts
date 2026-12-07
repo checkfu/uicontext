@@ -77,7 +77,9 @@ describe("native parity", () => {
 				// the composer's typeahead reads what "@", "#", ":" and "/" offer
 				mentionables: /\btypeahead\(model, props\)/u,
 				paths: /\btypeahead\(model, props\)/u,
-				commands: /\btypeahead\(model, props\)/u,
+				commands: /\b(?:typeahead\(model, props\)|fieldMenuItems\(props\b)/u,
+				// the editor's block menu offers the kinds the app allows
+				blockTypes: /\bfieldMenuItems\(props\b/u,
 				channels: /\btypeahead\(model, props\)/u,
 				emoji: /\btypeahead\(model, props\)/u,
 				// Stop shows while the agent runs

@@ -1,0 +1,570 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { Dismiss } from "@effect/ui-native/kit/Keyboard"
+import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Renderer, UiSchema } from "effect/ui"
+import { Effect, Option, Random, Schema } from "effect"
+import {
+	Block,
+	deleteBlocks,
+	backspaceAtStart,
+	indentBlocks,
+	indentOf,
+	insertMention,
+	isListLike,
+	isTextBlock,
+	mentionRef,
+	numbering,
+	type Point,
+	plainText,
+	revision,
+	setType,
+	slice,
+	updateBlock,
+} from "../Blocks.ts"
+import { applyFormat, type ComposerFormat } from "../Composer.core.ts"
+import {
+	applyBlockType,
+	EditorEvents,
+	EditorProps,
+	fieldMenuItems,
+	fieldText,
+	fieldTrigger,
+	insertBlockAfter,
+	localBlockItems,
+	type MenuItem,
+	mentionRefsOf,
+	menuItems,
+	mintIds,
+	recentKey,
+	splitField,
+	Trigger,
+	triggerRange,
+	typeInField,
+} from "../Editor.core.ts"
+import { localeSource } from "../locale/key.ts"
+import { labels } from "../locale/labels.ts"
+import { editorLabels } from "../locale/en/editor.ts"
+import { Button } from "./Button.ts"
+import { Icon } from "./Icon.ts"
+import { Sheet } from "./Sheet.ts"
+import { themed, themeOf, themeSource } from "./Theme.ts"
+
+export { EditorEvents, EditorProps } from "../Editor.core.ts"
+
+const { t } = labels(editorLabels)
+
+// The block editor on a phone: the same blocks, events and `/` menu as the browser's Editor
+// (../Editor.core.ts), drawn the platform's way. Each text block is its own field, its kind shown
+// beside it; marks read as Markdown in the field (`**bold**`) and mentions as `@Name`. Return
+// starts the next block and Backspace at the start joins it to the one above. While a field has
+// focus, a toolbar above the keyboard marks the selection, adds a block, turns this one into
+// another kind, indents a list item and closes the keyboard. "/" opens the block menu as a sheet;
+// "@" offers people and pages in the toolbar.
+//
+//   Editor(h, { key: "body", props: { id: "page-1", label: "Page", blocks: model.blocks },
+//     onEmit: { RequestedChange: ({ blocks }) => Msg.EditedBody({ blocks }) } })
+
+const Selection = /* @__PURE__ */ Schema.Struct({ start: Schema.Number, end: Schema.Number })
+
+const Draft = /* @__PURE__ */ Schema.Struct({ block: Schema.String, text: Schema.String, selection: Selection })
+
+const SheetState = /* @__PURE__ */ Schema.Struct({
+	/** `slash`: "/" typed in a field; `insert`: a block under this one; `turn`: this one, as another kind */
+	mode: Schema.Literals(["slash", "insert", "turn"]),
+	block: Schema.String,
+	query: Schema.String,
+})
+
+const EditorModel = /* @__PURE__ */ Schema.Struct({
+	/** the blocks as edited here, until the app sends back blocks other than those they came from */
+	local: Schema.NullOr(Schema.Struct({ from: Schema.String, blocks: Schema.Array(Block) })),
+	/** the field with focus, as typed: half-written marks stay as they are */
+	draft: Schema.NullOr(Draft),
+	/** the `/` or `@` the caret is in */
+	trigger: Schema.NullOr(Trigger),
+	sheet: Schema.NullOr(SheetState),
+	/** the block whose field should take focus */
+	target: Schema.NullOr(Schema.String),
+	recent: Schema.Array(Schema.String),
+	seed: Schema.String,
+	minted: Schema.Number,
+})
+type EditorModel = typeof EditorModel.Type
+
+const Format = /* @__PURE__ */ Schema.Literals(["bold", "italic", "strike", "code"])
+
+const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
+	FocusedBlock: { block: Schema.String },
+	BlurredBlock: { block: Schema.String },
+	TypedText: { block: Schema.String, text: Schema.String },
+	MovedSelection: { block: Schema.String, start: Schema.Number, end: Schema.Number },
+	PressedReturn: { block: Schema.String },
+	PressedBackspace: { block: Schema.String },
+	TickedTodo: { block: Schema.String, checked: Schema.Boolean },
+	PressedFormat: { format: Format },
+	PressedAdd: {},
+	PressedTurnInto: {},
+	PressedIndent: { delta: Schema.Literals([1, -1]) },
+	PressedDone: {},
+	PressedEnd: {},
+	PressedBlock: { block: Schema.String },
+	PickedItem: { key: Schema.String },
+	PickedMention: { kind: Schema.String, id: Schema.String },
+	TypedQuery: { query: Schema.String },
+	PressedDelete: {},
+	ClosedSheet: {},
+	Seeded: { seed: Schema.String },
+})
+type EditorMessage = typeof EditorMessage.Type
+
+const Target = Native.ref("EditorTarget")
+
+/** Puts focus in the target block's field once it's drawn, which shows the keyboard. */
+const FocusTarget = Command.make("Editor.focusTarget", { args: {} }, () =>
+	Effect.gen(function*() {
+		const node = yield* Renderer.Refs.use((refs) => refs.lookup(Target))
+		const host = yield* Effect.serviceOption(Native.Host)
+		if (Option.isSome(node) && Option.isSome(host)) host.value.focus(node.value)
+		return Component.noop
+	}))
+
+/** Picks this editor's random prefix for the blocks it makes, so they don't meet ids made before. */
+const SeedIds = Command.make("Editor.seedIds", { args: {} }, () =>
+	Random.nextIntBetween(0, 36 ** 6).pipe(Effect.map((n) => EditorMessage.Seeded({ seed: n.toString(36) }))))
+
+const FORMATS: ReadonlyArray<readonly [typeof Format.Type, string, "editor.bold" | "editor.italic" | "editor.strikethrough" | "editor.code"]> = [
+	["bold", "B", "editor.bold"],
+	["italic", "I", "editor.italic"],
+	["strike", "S", "editor.strikethrough"],
+	["code", "</>", "editor.code"],
+]
+
+/** What the field shows for each kind before its text. */
+const placeholderKey = (block: Block) =>
+	block.type === "heading1" ? "editor.block.heading1" : block.type === "heading2" ? "editor.block.heading2" : block.type === "heading3" ? "editor.block.heading3" : block.type === "todo" ? "editor.block.todo" : block.type === "quote" ? "editor.block.quote" : block.type === "code" ? "editor.block.code" : null
+
+/** The blocks this editor shows: its own edits, until the app sends other blocks. */
+const blocksOf = (props: EditorProps, model: EditorModel): ReadonlyArray<Block> =>
+	model.local !== null && model.local.from === revision(props.blocks) ? model.local.blocks : props.blocks
+
+const styles = themed((t) => ({
+	root: { flex: 1 },
+	scroll: { flex: 1 },
+	content: { paddingVertical: t.space.md, paddingHorizontal: t.space.xl, gap: t.space.xxs },
+	shown: { paddingVertical: t.space.sm },
+	link: { color: t.color.accent, fontWeight: t.weight.medium },
+	inlineCode: { fontFamily: "Menlo", fontSize: t.font.sm, backgroundColor: t.color.raised },
+	underline: { textDecorationLine: "underline" },
+	row: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm, minHeight: t.density.control },
+	marker: { ...t.type.body, fontSize: t.font.lg, color: t.color.muted, minWidth: 20, textAlign: "right", paddingTop: t.space.sm },
+	check: { width: 20, height: 20, marginTop: t.space.sm + 2, borderRadius: t.corner.control / 2, borderWidth: t.stroke.control, borderColor: t.color.lineStrong, alignItems: "center", justifyContent: "center" },
+	checkOn: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+	field: { ...t.type.body, fontSize: t.font.lg, lineHeight: undefined, flexGrow: 1, flexShrink: 1, minWidth: 0, color: t.color.fg, paddingVertical: t.space.sm, textAlignVertical: "top" },
+	done: { color: t.color.muted, textDecorationLine: "line-through" },
+	h1: { ...t.type.section, fontSize: t.font.xl + 4, lineHeight: undefined, color: t.color.fg },
+	h2: { ...t.type.section, fontSize: t.font.xl, lineHeight: undefined, color: t.color.fg },
+	h3: { ...t.type.cardTitle, fontSize: t.font.lg, lineHeight: undefined, color: t.color.fg },
+	quote: { borderStartWidth: 3, borderColor: t.color.lineStrong, paddingStart: t.space.md },
+	callout: { paddingHorizontal: t.space.md, borderRadius: t.corner.card, backgroundColor: t.color.raised },
+	code: { fontFamily: "Menlo", fontSize: t.font.sm, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised },
+	divider: { flex: 1, height: t.stroke.hairline, backgroundColor: t.color.line, marginVertical: t.space.lg },
+	other: { ...t.type.meta, flex: 1, color: t.color.muted, paddingVertical: t.space.sm },
+	end: { minHeight: t.density.row * 2 },
+	toolbar: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.xxs,
+		paddingHorizontal: t.space.sm,
+		paddingVertical: t.space.xs,
+		borderTopWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		backgroundColor: t.color.panel,
+	},
+	tools: { flex: 1 },
+	grow: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+	toolRow: { flexDirection: "row", alignItems: "center", gap: t.space.xxs },
+	glyph: { ...t.type.control, fontSize: t.font.base, color: t.color.fg },
+	glyphBold: { fontWeight: t.weight.bold },
+	glyphItalic: { fontStyle: "italic" },
+	glyphStrike: { textDecorationLine: "line-through" },
+	chips: { flex: 1, flexDirection: "row", gap: t.space.xs },
+	chip: { minHeight: t.density.control, paddingHorizontal: t.space.md, borderRadius: t.corner.pill, justifyContent: "center", backgroundColor: t.color.raised },
+	chipText: { ...t.type.control, color: t.color.fg },
+	pressed: { backgroundColor: t.color.hover },
+	search: { ...t.type.body, fontSize: t.font.lg, lineHeight: undefined, minHeight: t.density.control, paddingHorizontal: t.space.md, borderRadius: t.corner.control, backgroundColor: t.color.raised, color: t.color.fg },
+	group: { ...t.type.meta, color: t.color.faint, paddingTop: t.space.md, paddingBottom: t.space.xxs },
+	item: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row + t.space.sm, borderRadius: t.corner.control },
+	tile: { width: 36, height: 36, borderRadius: t.corner.control, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app, alignItems: "center", justifyContent: "center" },
+	tileText: { ...t.type.control, color: t.color.fg },
+	itemText: { flex: 1, minWidth: 0, gap: 2 },
+	itemLabel: { ...t.type.body, color: t.color.fg },
+	itemDescription: { ...t.type.meta, color: t.color.muted },
+	empty: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.lg, textAlign: "center" },
+	danger: { ...t.type.body, color: t.color.danger },
+} as const))
+
+export const Editor = Native.component({
+	name: "Editor",
+	props: EditorProps,
+	model: EditorModel,
+	message: EditorMessage,
+	events: EditorEvents,
+	reads: { locale: localeSource, theme: themeSource },
+}).make({
+	init: ($) => $.set({ local: null, draft: null, trigger: null, sheet: null, target: null, recent: $.props.recent ?? [], seed: "", minted: 0 }).run(SeedIds.make({})),
+	update: ($, message) => {
+		const props = $.props
+		const model = $.model
+		const blocks = blocksOf(props, model)
+		const refs = mentionRefsOf(props, blocks)
+		const ids = mintIds(model, props.id)
+		const find = (id: string) => blocks.find((b) => b.id === id)
+		const focusedId = model.draft?.block ?? null
+
+		/** Keeps `next` and reports it; `focus` is the block (or the place in one) whose field has focus after. */
+		const change = (next: ReadonlyArray<Block>, focus: string | Point | null, extra: Partial<EditorModel> = {}) => {
+			const id = typeof focus === "string" ? focus : (focus?.block ?? null)
+			const block = id === null ? undefined : next.find((b) => b.id === id)
+			const text = block === undefined ? "" : fieldText(block)
+			// where the caret is now: the place given, the same place in an unchanged field, or the end
+			const at = block === undefined ? 0
+				: typeof focus === "object" && focus !== null ? fieldText({ ...block, content: slice(block.content, 0, focus.offset) }).length
+				: model.draft?.block === id && model.draft.text === text ? model.draft.selection.end
+				: text.length
+			const draft = block === undefined || !isTextBlock(block) ? null : { block: block.id, text, selection: { start: at, end: at } }
+			const step = $.evolve({ local: { from: revision(props.blocks), blocks: next }, draft, trigger: null, minted: ids.minted, target: draft?.block ?? null, ...extra })
+				.emit(EditorEvents.RequestedChange({ id: props.id, blocks: next }))
+			return draft === null ? step : step.run(FocusTarget.make({}))
+		}
+
+		const pick = (item: MenuItem) => {
+			const sheet = model.sheet
+			if (sheet === null) return $.model
+			const recent = [recentKey(item), ...model.recent.filter((k) => k !== recentKey(item))].slice(0, 6)
+			// "/" typed in a field: the menu's pick replaces it
+			const trigger: Trigger = sheet.mode === "slash" && model.trigger !== null ? model.trigger : { kind: "slash", block: sheet.block, from: 0, query: "" }
+			if (item._tag === "Command") {
+				const cleared = sheet.mode === "slash" ? applyBlockType(blocks, trigger, find(sheet.block)?.type ?? "paragraph", ids.make).blocks : blocks
+				return change(cleared, sheet.block, { sheet: null, recent }).emit(EditorEvents.RequestedPickCommand({ id: props.id, command: item.command.id, block: sheet.block }))
+			}
+			if (item._tag !== "Type") return $.model
+			const type = item.item.type
+			if (sheet.mode === "turn") return change(setType(blocks, sheet.block, type), sheet.block, { sheet: null, recent })
+			const edit = sheet.mode === "slash" ? applyBlockType(blocks, trigger, type, ids.make) : insertBlockAfter(blocks, sheet.block, type, ids.make)
+			return change(edit.blocks, edit.caret, { sheet: null, recent })
+		}
+
+		return EditorMessage.match(message, {
+			FocusedBlock: ({ block }) => {
+				if (model.draft?.block === block) return $.model
+				const found = find(block)
+				if (found === undefined) return $.model
+				const text = fieldText(found)
+				return $.evolve({ draft: { block, text, selection: { start: text.length, end: text.length } }, trigger: null, target: null })
+			},
+			BlurredBlock: ({ block }) => (model.draft?.block !== block || model.sheet !== null ? $.model : $.evolve({ draft: null, trigger: null, target: null }).emit(EditorEvents.Blurred({ id: props.id }))),
+			PressedBlock: ({ block }) => {
+				const found = find(block)
+				if (found === undefined || props.readOnly === true) return $.model
+				const text = fieldText(found)
+				return $.evolve({ draft: { block, text, selection: { start: text.length, end: text.length } }, trigger: null, target: block }).run(FocusTarget.make({}))
+			},
+			TypedText: ({ block, text }) => {
+				const found = find(block)
+				if (found === undefined) return $.model
+				// the text after the caret stays put as someone types
+				const before = model.draft?.block === block ? model.draft : null
+				const tail = before === null ? 0 : Math.max(0, before.text.length - before.selection.end)
+				const caret = Math.max(0, text.length - tail)
+				const typed = typeInField(blocks, block, text, caret, refs, ids.make)
+				if (typed.caret !== null) return change(typed.blocks, typed.caret)
+				const trigger = fieldTrigger(found, text, caret, refs, props.mentions === true)
+				const local = { from: revision(props.blocks), blocks: typed.blocks }
+				const step = $.evolve({ local, draft: { block, text, selection: { start: caret, end: caret } }, trigger, minted: ids.minted })
+					.emit(EditorEvents.RequestedChange({ id: props.id, blocks: typed.blocks }))
+				// "/" just typed opens the block menu; "@" asks the app for matches as the query grows
+				if (trigger?.kind === "slash" && trigger.query === "" && model.trigger?.kind !== "slash") {
+					return step.evolve({ sheet: { mode: "slash", block, query: "" } })
+				}
+				if (trigger?.kind === "mention" && trigger.query !== model.trigger?.query) {
+					return step.emit(EditorEvents.RequestedQueryMention({ id: props.id, query: trigger.query }))
+				}
+				return step
+			},
+			MovedSelection: ({ block, start, end }) =>
+				model.draft?.block !== block ? $.model : $.evolve({ draft: { ...model.draft, selection: { start, end } } }),
+			PressedReturn: ({ block }) => {
+				const text = model.draft?.block === block ? model.draft.text : fieldText(find(block) ?? { id: block, type: "paragraph", content: [] })
+				const caret = model.draft?.block === block ? model.draft.selection.end : text.length
+				const edit = splitField(blocks, block, text, caret, refs, ids.make)
+				return change(edit.blocks, edit.caret)
+			},
+			PressedBackspace: ({ block }) => {
+				// only at the very start: elsewhere the field deletes a character
+				if (model.draft?.block !== block || model.draft.selection.start !== 0 || model.draft.selection.end !== 0) return $.model
+				const index = blocks.findIndex((b) => b.id === block)
+				const current = blocks[index]
+				if (current === undefined || (index === 0 && current.type === "paragraph" && indentOf(current) === 0)) return $.model
+				const edit = backspaceAtStart(blocks, block)
+				return change(edit.blocks, edit.caret)
+			},
+			TickedTodo: ({ block, checked }) => change(updateBlock(blocks, block, { checked }), focusedId),
+			PressedFormat: ({ format }) => {
+				const draft = model.draft
+				if (draft === null) return $.model
+				const out = applyFormat(draft.text, draft.selection.start, draft.selection.end, format as ComposerFormat)
+				const typed = typeInField(blocks, draft.block, out.text, out.end, refs, ids.make)
+				return $.evolve({ local: { from: revision(props.blocks), blocks: typed.blocks }, draft: { block: draft.block, text: out.text, selection: { start: out.start, end: out.end } }, minted: ids.minted })
+					.emit(EditorEvents.RequestedChange({ id: props.id, blocks: typed.blocks }))
+			},
+			PressedAdd: () => $.evolve({ sheet: { mode: "insert", block: focusedId ?? blocks.at(-1)?.id ?? "", query: "" } }),
+			PressedTurnInto: () => (focusedId === null ? $.model : $.evolve({ sheet: { mode: "turn", block: focusedId, query: "" } })),
+			PressedIndent: ({ delta }) => (focusedId === null ? $.model : change(indentBlocks(blocks, [focusedId], delta), focusedId)),
+			PressedDone: () => $.evolve({ draft: null, trigger: null, target: null }).run(Dismiss.make({}).pipe(Command.asNoop)).emit(EditorEvents.Blurred({ id: props.id })),
+			PressedEnd: () => {
+				// a tap under the last block: into it when it's an empty line, else a new line
+				const last = blocks.at(-1)
+				if (last !== undefined && last.type === "paragraph" && plainText(last.content) === "") return $.evolve({ target: last.id }).run(FocusTarget.make({}))
+				const edit = insertBlockAfter(blocks, last?.id ?? null, "paragraph", ids.make)
+				return change(edit.blocks, edit.caret)
+			},
+			PickedItem: ({ key }) => {
+				const sheet = model.sheet
+				if (sheet === null) return $.model
+				const item = fieldMenuItems(props, { kind: "slash", block: sheet.block, from: 0, query: sheet.query }, model.recent, $).find((i) => i.key === key)
+				return item === undefined ? $.model : pick(item)
+			},
+			PickedMention: ({ kind, id }) => {
+				const trigger = model.trigger
+				const option = (props.mentionOptions ?? []).find((o) => o.kind === kind && o.id === id)
+				if (trigger === null || option === undefined) return $.model
+				const edit = insertMention(blocks, triggerRange(trigger), mentionRef(option.kind, option.id, option.label, option.href, option.icon))
+				return change(edit.blocks, edit.caret)
+			},
+			TypedQuery: ({ query }) => (model.sheet === null ? $.model : $.evolve({ sheet: { ...model.sheet, query } })),
+			PressedDelete: () => {
+				const sheet = model.sheet
+				if (sheet === null) return $.model
+				const index = blocks.findIndex((b) => b.id === sheet.block)
+				const next = deleteBlocks(blocks, [sheet.block], ids.make)
+				const focus = next[Math.max(0, index - 1)]
+				return change(next, focus !== undefined && isTextBlock(focus) ? focus.id : null, { sheet: null })
+			},
+			ClosedSheet: () => $.evolve({ sheet: null, trigger: null }),
+			Seeded: ({ seed }) => $.evolve({ seed }),
+		})
+	},
+	view: (h, model) => {
+		const props = h.props
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const blocks = blocksOf(props, model)
+		const numbers = numbering(blocks)
+		const editable = props.readOnly !== true
+		const focused = model.draft === null ? null : (blocks.find((b) => b.id === model.draft?.block) ?? null)
+		const placeholder = props.placeholder ?? t(h, "editor.typeForCommands")
+		// a document with one empty line asks for its first words
+		const blank = blocks.length === 0 || (blocks.length === 1 && blocks[0]!.type === "paragraph" && blocks[0]!.content.length === 0)
+		const emptyPlaceholder = props.emptyPlaceholder ?? t(h, "editor.writeSomethingOrPress")
+
+		const runs = (block: Block) =>
+			block.content.map((inline, i) => {
+				const marks = inline.marks ?? []
+				const style = {
+					...(marks.includes("bold") ? s.glyphBold : {}),
+					...(marks.includes("italic") ? s.glyphItalic : {}),
+					...(marks.includes("strike") ? s.glyphStrike : {}),
+					...(marks.includes("underline") ? s.underline : {}),
+					...(marks.includes("code") ? s.inlineCode : {}),
+					...(inline.mention !== undefined || inline.href !== undefined ? s.link : {}),
+				}
+				const text = inline.mention === undefined ? inline.text : `${inline.mention.icon === undefined ? "@" : `${inline.mention.icon} `}${inline.mention.label}`
+				return h.text.key(`r${i}`).style(style).children(text)
+			})
+
+		const field = (block: Block, style: object) => {
+			const own = model.draft?.block === block.id
+			const key = placeholderKey(block)
+			// a block not being edited reads as text, its marks drawn; a tap opens its field
+			if (!own && model.target !== block.id && block.content.length > 0 && block.type !== "code") {
+				const text = h.text.style({ ...s.field, ...s.shown, ...style }).children(...runs(block))
+				return editable
+					? Pressable(h, { onPress: EditorMessage.PressedBlock({ block: block.id }) })
+							.style(s.grow)
+							.prop("accessibilityLabel", plainText(block.content))
+							.prop("accessibilityHint", t(h, "editor.edit"))
+							.prop("testID", `text-${block.id}`)
+							.children(text)
+					: text
+			}
+			const input = h.input
+				.style({ ...s.field, ...style })
+				.value(own ? model.draft!.text : fieldText(block))
+				.placeholder(blank ? emptyPlaceholder : own ? (key === null ? placeholder : t(h, key)) : key === null ? undefined : t(h, key))
+				.prop("multiline", true)
+				.prop("scrollEnabled", false)
+				.prop("editable", editable)
+				// Return makes the next block; in code it's a new line
+				.prop("submitBehavior", block.type === "code" ? "newline" : "submit")
+				.prop("returnKeyType", "default")
+				.prop("autoCapitalize", block.type === "code" ? "none" : "sentences")
+				.prop("autoCorrect", block.type !== "code")
+				.prop("autoFocus", model.target === block.id)
+				.prop("placeholderTextColor", theme.color.faint)
+				.prop("selectionColor", theme.color.accent)
+				.prop("accessibilityLabel", key === null ? props.label : `${t(h, key)}, ${props.label}`)
+				.prop("testID", `block-${block.id}`)
+				.on("focus", EditorMessage.FocusedBlock({ block: block.id }))
+				.on("blur", EditorMessage.BlurredBlock({ block: block.id }))
+				.on("input", ({ value }) => EditorMessage.TypedText({ block: block.id, text: value }))
+				.on("selectionChange", ({ selection }) => EditorMessage.MovedSelection({ block: block.id, start: selection.start, end: selection.end }))
+				.on("submit", EditorMessage.PressedReturn({ block: block.id }))
+				.on("keyPress", ({ key }) => (key === "Backspace" ? EditorMessage.PressedBackspace({ block: block.id }) : undefined))
+			return model.target === block.id ? input.ref(Target) : input
+		}
+
+		const row = (block: Block) => {
+			const pad = { marginStart: indentOf(block) * theme.space.xl }
+			const lead = (text: string) => h.text.style(s.marker).prop("importantForAccessibility", "no").children(text)
+			switch (block.type) {
+				case "paragraph": return h.view.style(pad).children(field(block, {}))
+				case "heading1": return field(block, s.h1)
+				case "heading2": return field(block, s.h2)
+				case "heading3": return field(block, s.h3)
+				case "bulleted": return h.view.style({ ...s.row, ...pad }).children(lead("•"), field(block, {}))
+				case "numbered": return h.view.style({ ...s.row, ...pad }).children(lead(`${numbers.get(block.id) ?? 1}.`), field(block, {}))
+				case "toggle": return h.view.style({ ...s.row, ...pad }).children(lead("▸"), field(block, {}))
+				case "todo": {
+					const checked = block.checked === true
+					return h.view.style({ ...s.row, ...pad }).children(
+						Pressable(h, editable ? { onPress: EditorMessage.TickedTodo({ block: block.id, checked: !checked }), props: { hitSlop: 10 } } : {})
+							.style({ ...s.check, ...(checked ? s.checkOn : {}) })
+							.prop("role", "checkbox")
+							.prop("accessibilityLabel", plainText(block.content) || t(h, "editor.block.todo"))
+							.prop("accessibilityState", { checked, disabled: !editable })
+							.prop("testID", `todo-${block.id}`)
+							.children(checked && Icon(h, "check", { size: 14, color: theme.color.accentFg })),
+						field(block, checked ? s.done : {}),
+					)
+				}
+				case "quote": return h.view.style(s.quote).children(field(block, {}))
+				case "callout": return h.view.style(s.callout).children(field(block, {}))
+				case "code": return field(block, s.code)
+				case "divider": return h.view.style(s.row).prop("accessibilityLabel", t(h, "editor.block.divider")).children(h.view.style(s.divider))
+				default: {
+					const item = localBlockItems(h).find((i) => i.type === block.type && i.columns === undefined)
+					const caption = plainText(block.content)
+					return h.view.style(s.row).children(h.text.style(s.other).children(caption === "" ? (item?.label ?? block.type) : caption))
+				}
+			}
+		}
+
+		const glyph = (format: typeof Format.Type, text: string) =>
+			h.text
+				.style({ ...s.glyph, ...(format === "bold" ? s.glyphBold : format === "italic" ? s.glyphItalic : format === "strike" ? s.glyphStrike : {}) })
+				.prop("importantForAccessibility", "no")
+				.children(text)
+
+		const mentionChoices = model.trigger?.kind === "mention" ? menuItems(props, model.trigger) : []
+		const toolbar = editable && focused !== null && model.sheet === null &&
+			h.view.key("toolbar").style(s.toolbar).prop("role", "toolbar").prop("accessibilityLabel", t(h, "editor.formatText")).children(
+				model.trigger?.kind === "mention" && mentionChoices.length === 0 && props.mentionsLoading === true
+					? h.view.style(s.chips).children(h.text.style(s.itemDescription).prop("accessibilityLiveRegion", "polite").children(t(h, "editor.searching")))
+					: mentionChoices.length > 0
+					? h.scroll.horizontal(true).keyboardShouldPersistTaps("always").style(s.chips).contentContainerStyle({ gap: theme.space.xs }).children(
+							...mentionChoices.flatMap((item) =>
+								item._tag !== "Mention" ? [] : [
+									Pressable(h, { onPress: EditorMessage.PickedMention({ kind: item.option.kind, id: item.option.id }), props: { pressedStyle: s.pressed } })
+										.key(item.key)
+										.style(s.chip)
+										.prop("role", "button")
+										.prop("accessibilityLabel", item.option.detail === undefined ? item.option.label : `${item.option.label}, ${item.option.detail}`)
+										.prop("testID", `mention-${item.option.id}`)
+										.children(h.text.style(s.chipText).prop("numberOfLines", 1).children(`${item.option.icon === undefined ? "" : `${item.option.icon} `}${item.option.label}`)),
+								]),
+						)
+					: h.scroll.horizontal(true).keyboardShouldPersistTaps("always").style(s.tools).contentContainerStyle(s.toolRow).children(
+							Button(h, { label: t(h, "editor.insert"), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedAdd(), icon: Icon(h, "plus", { size: 18, color: theme.color.fg }), testID: "editor-add" }).key("add"),
+							Button(h, { label: t(h, "editor.turnInto"), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedTurnInto(), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("Aa"), testID: "editor-turn" }).key("turn"),
+							...(focused.type === "code" ? [] : FORMATS.map(([format, text, label]) =>
+								Button(h, { label: t(h, label), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedFormat({ format }), icon: glyph(format, text), testID: `editor-${format}` }).key(format))),
+							...(!isListLike(focused.type) ? [] : [
+								Button(h, { label: t(h, "editor.outdent"), iconOnly: true, size: "sm", emphasis: "ghost", disabled: indentOf(focused) === 0, onPress: EditorMessage.PressedIndent({ delta: -1 }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("⇤") }).key("outdent"),
+								Button(h, { label: t(h, "editor.indent"), iconOnly: true, size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedIndent({ delta: 1 }), icon: h.text.style(s.glyph).prop("importantForAccessibility", "no").children("⇥") }).key("indent"),
+							]),
+						),
+				Button(h, { label: t(h, "editor.done"), size: "sm", emphasis: "ghost", onPress: EditorMessage.PressedDone(), testID: "editor-done" }).key("done"),
+			)
+
+		const sheet = model.sheet
+		const items = sheet === null ? [] : fieldMenuItems(props, { kind: "slash", block: sheet.block, from: 0, query: sheet.query }, model.recent, h)
+		const groups = [...new Set(items.map((i) => i.group))]
+		const tile = (text: string) => h.view.style(s.tile).prop("importantForAccessibility", "no").children(h.text.style(s.tileText).children(text))
+		const menuRow = (item: MenuItem) => {
+			const [glyphText, label, description] =
+				item._tag === "Type" ? [item.item.glyph, item.item.label, item.item.description] : item._tag === "Command" ? [item.command.glyph ?? "/", item.command.label, item.command.description] : ["@", item.option.label, item.option.detail]
+			return Pressable(h, { onPress: EditorMessage.PickedItem({ key: item.key }), props: { pressedStyle: s.pressed } })
+				.key(item.key)
+				.style(s.item)
+				.prop("role", "button")
+				.prop("accessibilityLabel", description === undefined ? label : `${label}, ${description}`)
+				.prop("testID", `menu-${item.key}`)
+				.children(
+					tile(glyphText),
+					h.view.style(s.itemText).children(
+						h.text.style(s.itemLabel).prop("numberOfLines", 1).children(label),
+						description !== undefined && h.text.style(s.itemDescription).prop("numberOfLines", 1).children(description),
+					),
+				)
+		}
+
+		return KeyboardAvoidingView(h, {
+			props: { behavior: "padding" },
+			view: (avoiding) =>
+				avoiding.root(h.view.style(s.root)).children(
+					h.scroll.style(s.scroll).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label).children(
+						...blocks.map((block) => h.view.key(block.id).children(row(block))),
+						blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
+						editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end"),
+					),
+					toolbar,
+					Sheet(h, {
+						key: "menu",
+						open: sheet !== null,
+						title: sheet?.mode === "turn" ? t(h, "editor.turnInto") : t(h, "editor.insert"),
+						onOpenChange: (open) => (open ? undefined : EditorMessage.ClosedSheet()),
+						children: h.view.children(
+							h.input
+								.style(s.search)
+								.value(sheet?.query ?? "")
+								.placeholder(t(h, "editor.searchBlocks"))
+								.prop("placeholderTextColor", theme.color.faint)
+								.prop("selectionColor", theme.color.accent)
+								.prop("autoCapitalize", "none")
+								.prop("autoCorrect", false)
+								.prop("accessibilityLabel", t(h, "editor.searchBlocks"))
+								.prop("autoFocus", true)
+								.prop("testID", "editor-search")
+								.on("input", ({ value }) => EditorMessage.TypedQuery({ query: value }))
+								.on("submit", () => (items[0] === undefined ? undefined : EditorMessage.PickedItem({ key: items[0].key }))),
+							...groups.flatMap((group) => [
+								h.text.key(`g:${group}`).style(s.group).prop("role", "heading").children(group),
+								...items.filter((i) => i.group === group).map(menuRow),
+							]),
+							items.length === 0 && h.text.style(s.empty).children(t(h, "editor.noResults")),
+						),
+						...(sheet?.mode === "turn"
+							? {
+									footer: Pressable(h, { onPress: EditorMessage.PressedDelete(), props: { pressedStyle: s.pressed } })
+										.style(s.item)
+										.prop("role", "button")
+										.prop("testID", "editor-delete")
+										.children(tile("✕"), h.text.style(s.danger).children(t(h, "editor.delete"))),
+								}
+							: {}),
+					}),
+				),
+		})
+	},
+})

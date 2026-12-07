@@ -2,17 +2,29 @@ import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import {
 	Block,
+	blockShortcut,
 	BlockType,
 	contentLength,
 	deleteRange,
+	type Edit,
+	inColumnOf,
+	type Inline,
 	insertImage,
 	isPerson,
 	isTextBlock,
+	linkMentions,
 	makeBlock,
 	type MakeId,
+	type Mark,
 	MentionRef,
+	mentionRef,
 	newBlockId,
+	normalize,
 	paragraph,
+	parseInline,
+	plainText,
+	type Point,
+	pressEnter,
 	Range,
 	setType,
 } from "./Blocks.ts"
@@ -428,3 +440,129 @@ export const mintIds = (state: { readonly seed: string; readonly minted: number 
 		},
 	}
 }
+
+// ---------------------------------------------------------------------------
+// A plain field per block
+// ---------------------------------------------------------------------------
+
+// A host without rich text editing (a phone, a terminal) edits each text block in its own plain
+// field: marks as Markdown (`**bold**`, `_italic_`, `~~strike~~`, `` `code` ``, `<u>underline</u>`),
+// links as `[text](href)` and mentions as `@Name`. These read a block into its field and back, and
+// turn the field's Return, Backspace, `/` and `@` into the same edits the browser makes.
+
+const WRAPS: ReadonlyArray<readonly [Mark, string, string]> = [
+	["code", "`", "`"],
+	["strike", "~~", "~~"],
+	["italic", "_", "_"],
+	["bold", "**", "**"],
+	["underline", "<u>", "</u>"],
+]
+
+/** A block's text as its field shows it. Code is as written. */
+export const fieldText = (block: Block): string => {
+	if (block.type === "code") return plainText(block.content)
+	return block.content
+		.map((inline) => {
+			if (inline.mention !== undefined) return `@${inline.mention.label}`
+			const marked = WRAPS.reduce((text, [mark, open, close]) => (inline.marks?.includes(mark) === true ? `${open}${text}${close}` : text), inline.text)
+			return inline.href === undefined ? marked : `[${marked}](${inline.href})`
+		})
+		.join("")
+}
+
+/** Text between `<u>` and `</u>` takes the underline mark; code keeps the tags as written. */
+const underlined = (content: ReadonlyArray<Inline>): ReadonlyArray<Inline> => {
+	let on = false
+	const out: Array<Inline> = []
+	for (const inline of content) {
+		if (inline.mention !== undefined || inline.marks?.includes("code") === true) {
+			out.push(on && inline.mention === undefined ? { ...inline, marks: [...(inline.marks ?? []), "underline"] } : inline)
+			continue
+		}
+		inline.text.split(/(<\/?u>)/u).forEach((part) => {
+			if (part === "<u>" || part === "</u>") on = part === "<u>"
+			else if (part !== "") out.push({ ...inline, text: part, ...(on ? { marks: [...(inline.marks ?? []), "underline" as const] } : {}) })
+		})
+	}
+	return normalize(out)
+}
+
+/** A field's text read back into the block's content: marks, links, and "@Name" for each ref. */
+export const fieldContent = (block: Block, text: string, refs: ReadonlyArray<MentionRef>): ReadonlyArray<Inline> => {
+	if (block.type === "code") return text === "" ? [] : [{ text }]
+	// Return makes a new block, so a line break only arrives pasted
+	return linkMentions(underlined(parseInline(text.replaceAll(/\r\n|[\r\n]/gu, " "))), refs)
+}
+
+const withText = (blocks: ReadonlyArray<Block>, block: Block, text: string, refs: ReadonlyArray<MentionRef>) =>
+	blocks.map((b) => (b.id === block.id ? { ...b, content: fieldContent(block, text, refs) } : b))
+
+/** Where a place in a field's text falls in its block's content. */
+export const fieldOffset = (block: Block, text: string, at: number, refs: ReadonlyArray<MentionRef>) =>
+	contentLength(fieldContent(block, text.slice(0, at), refs))
+
+/** Who and what "@" can name: the app's options, and everything the document already mentions. */
+export const mentionRefsOf = (props: Pick<EditorProps, "mentionOptions">, blocks: ReadonlyArray<Block>): ReadonlyArray<MentionRef> => {
+	const refs = new Map<string, MentionRef>()
+	for (const block of blocks) for (const inline of block.content) if (inline.mention !== undefined) refs.set(`${inline.mention.kind}:${inline.mention.id}`, inline.mention)
+	for (const o of props.mentionOptions ?? []) refs.set(`${o.kind}:${o.id}`, mentionRef(o.kind, o.id, o.label, o.href, o.icon))
+	return [...refs.values()]
+}
+
+/** The `/` or `@` the caret is just after a word of: at the line's start or after a space. */
+export const fieldTrigger = (block: Block, text: string, caret: number, refs: ReadonlyArray<MentionRef>, mentions: boolean): Trigger | null => {
+	if (block.type === "code" || !isTextBlock(block)) return null
+	const match = /(^|\s)([/@])([^\s/@]*)$/u.exec(text.slice(0, caret))
+	if (match === null || (match[2] === "@" && !mentions)) return null
+	const at = match.index + match[1]!.length
+	return { kind: match[2] === "/" ? "slash" : "mention", block: block.id, from: fieldOffset(block, text, at, refs), query: match[3]! }
+}
+
+/**
+ * Typing in a block's field: its new content, and a line that now starts with a Markdown prefix
+ * (`- `, `1. `, `# `, `[] `, `> `, ```` ``` ````, `---`) turns into that kind of block. `caret` is
+ * set when the block changed shape, so the field reads it again.
+ */
+export const typeInField = (
+	blocks: ReadonlyArray<Block>,
+	id: string,
+	text: string,
+	caret: number,
+	refs: ReadonlyArray<MentionRef>,
+	makeId: MakeId = newBlockId,
+): { readonly blocks: ReadonlyArray<Block>; readonly caret: Point | null } => {
+	const block = blocks.find((b) => b.id === id)
+	if (block === undefined || !isTextBlock(block)) return { blocks, caret: null }
+	const typed = withText(blocks, block, text, refs)
+	const shortcut = blockShortcut(typed, { block: id, offset: fieldOffset(block, text, caret, refs) }, makeId)
+	return shortcut === null ? { blocks: typed, caret: null } : shortcut
+}
+
+/** Return in a field: the block splits at the caret, as Enter does in the browser. */
+export const splitField = (
+	blocks: ReadonlyArray<Block>,
+	id: string,
+	text: string,
+	caret: number,
+	refs: ReadonlyArray<MentionRef>,
+	makeId: MakeId = newBlockId,
+): Edit => {
+	const block = blocks.find((b) => b.id === id)
+	if (block === undefined) return { blocks, caret: { block: id, offset: 0 } }
+	const typed = withText(blocks, block, text, refs)
+	const at = { block: id, offset: fieldOffset(block, text, caret, refs) }
+	return pressEnter(typed, { anchor: at, focus: at }, makeId)
+}
+
+/** A new block of `type` under `after` (or at the end), as the `/` menu makes it. */
+export const insertBlockAfter = (blocks: ReadonlyArray<Block>, after: string | null, type: BlockType, makeId: MakeId = newBlockId): Edit => {
+	const index = after === null ? blocks.length - 1 : blocks.findIndex((b) => b.id === after)
+	const above = blocks[index]
+	const line: Block = { ...paragraph(makeId()), content: [{ text: "/" }], ...(above?.indent === undefined ? {} : { indent: above.indent }) }
+	const placed = inColumnOf(above, line)
+	return applyBlockType([...blocks.slice(0, index + 1), placed, ...blocks.slice(index + 1)], { kind: "slash", block: placed.id, from: 0, query: "" }, type, makeId)
+}
+
+/** The block menu's kinds a plain field can make: not columns or pictures, which need the browser. */
+export const fieldMenuItems = (props: EditorProps, trigger: Trigger, recent: ReadonlyArray<string> = [], from: object = {}) =>
+	menuItems(props, trigger, recent, from).filter((item) => item._tag !== "Type" || (item.item.columns === undefined && item.item.type !== "image"))

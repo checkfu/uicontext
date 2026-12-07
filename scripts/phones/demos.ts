@@ -106,6 +106,8 @@ import { TagInput } from "../../src/native/TagInput.ts"
 import { TextField } from "../../src/native/TextField.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../src/native/Theme.ts"
 import { TimePicker } from "../../src/native/TimePicker.ts"
+import { Editor } from "../../src/native/Editor.ts"
+import type { Block } from "../../src/Blocks.ts"
 import { Toggle } from "../../src/native/Toggle.ts"
 import { showToast, ToastProvider, Toaster } from "../../src/native/Toast.ts"
 import { ToggleGroup } from "../../src/native/ToggleGroup.ts"
@@ -152,6 +154,19 @@ const press = (name: string): Demo["act"] => (play) =>
 const PreviewCopyButton = CopyButton.pipe(Component.provide(clipboardLayer(() => Promise.resolve())))
 
 // ---- data ---------------------------------------------------------------------------------------
+
+const maya = { kind: "person", id: "maya", label: "Maya Chen" }
+const page: ReadonlyArray<Block> = [
+	{ id: "h", type: "heading1", content: [{ text: "Launch plan" }] },
+	{ id: "p", type: "paragraph", content: [{ text: "We ship the beta on " }, { text: "Thursday", marks: ["bold"] }, { text: ". " }, { text: "Maya Chen", mention: maya }, { text: " owns the checklist." }] },
+	{ id: "t1", type: "todo", checked: true, content: [{ text: "Freeze the release branch" }] },
+	{ id: "t2", type: "todo", content: [{ text: "Write the changelog" }] },
+	{ id: "t3", type: "todo", content: [{ text: "Email the waitlist" }] },
+	{ id: "h2", type: "heading2", content: [{ text: "Risks" }] },
+	{ id: "b1", type: "bulleted", content: [{ text: "Sync can lag on " }, { text: "slow networks", marks: ["italic"] }] },
+	{ id: "b2", type: "bulleted", content: [{ text: "Import misses nested pages" }] },
+	{ id: "q", type: "quote", content: [{ text: "Ship small, ship often." }] },
+]
 
 const commands: ReadonlyArray<CommandItem> = [
 	{ id: "new", label: "New issue", group: "Issue", shortcut: ["C"] },
@@ -728,6 +743,10 @@ export const demos: Readonly<Record<string, Demo>> = {
 	"command-menu": padded((h) => CommandMenu(h, { props: { commands, trigger: "Search" } }), press("Search")),
 	// the toaster's body is the app's; drawn here as one view
 	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as never, press("Archive")),
+	editor: scene(
+		(h) => Editor(h, { props: { id: "launch", label: "Launch plan", blocks: page, mentions: true, mentionOptions: [maya] } }),
+		(play) => play.fire(Locator.testId("text-t2"), "press", { x: 0, y: 0 }),
+	),
 	composer: scene((h) => ChatScreen(h, { thread: h.view, composer: Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }) })),
 	members: padded((h) => Members(h, { props: members })),
 	conversation: scene((h) => ChatScreen(h, {

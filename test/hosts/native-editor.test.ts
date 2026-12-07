@@ -1,0 +1,147 @@
+import { Locator, Play } from "effect/ui/testing"
+import { Effect } from "effect"
+import { describe, expect, it } from "vitest"
+import type { Block } from "../../src/Blocks.ts"
+import { fieldContent, fieldText, fieldTrigger, insertBlockAfter, splitField, typeInField } from "../../src/Editor.core.ts"
+import { Editor } from "../../src/native/Editor.ts"
+import { role, run } from "./native.ts"
+
+const press = { x: 0, y: 0 }
+const ada = { kind: "person", id: "ada", label: "Ada Lovelace" }
+const doc: ReadonlyArray<Block> = [
+	{ id: "a", type: "heading1", content: [{ text: "Launch" }] },
+	{ id: "b", type: "paragraph", content: [{ text: "Ship it on " }, { text: "Friday", marks: ["bold"] }] },
+	{ id: "c", type: "bulleted", content: [{ text: "Notes" }] },
+]
+const props = { id: "page", label: "Page", blocks: doc, mentions: true, mentionOptions: [ada] }
+
+type Played = { readonly root: { readonly get: (l: Locator.Locator) => unknown; readonly emitted: ReadonlyArray<unknown> } }
+const value = (play: Played, id: string) => (play.root.get(Locator.testId(`block-${id}`)) as { readonly props?: { readonly value?: unknown } }).props?.value
+/** The blocks the editor reported last. */
+const latest = (play: Played) =>
+	(play.root.emitted.filter((e): e is { readonly _tag: "RequestedChange"; readonly blocks: ReadonlyArray<Block> } => (e as { readonly _tag: string })._tag === "RequestedChange").at(-1)?.blocks ?? [])
+
+describe("block fields", () => {
+	it("reads a block into its field and back, marks, links and mentions included", () => {
+		const block: Block = {
+			id: "x",
+			type: "paragraph",
+			content: [
+				{ text: "hi " },
+				{ text: "both", marks: ["bold", "italic"] },
+				{ text: " under", marks: ["underline"] },
+				{ text: "Ada Lovelace", mention: ada },
+				{ text: " docs", href: "https://example.com" },
+			],
+		}
+		const text = fieldText(block)
+		expect(text).toBe("hi **_both_**<u> under</u>@Ada Lovelace[ docs](https://example.com)")
+		expect(fieldContent(block, text, [ada])).toEqual(block.content)
+	})
+
+	it("splits at the caret, turns Markdown prefixes into blocks, and finds the trigger", () => {
+		const list: ReadonlyArray<Block> = [{ id: "l", type: "bulleted", content: [] }]
+		expect(splitField(list, "l", "one two", 3, [], () => "n").blocks).toEqual([
+			{ id: "l", type: "bulleted", content: [{ text: "one" }] },
+			{ id: "n", type: "bulleted", content: [{ text: " two" }] },
+		])
+		const line: ReadonlyArray<Block> = [{ id: "p", type: "paragraph", content: [] }]
+		expect(typeInField(line, "p", "[] ", 3, []).blocks[0]).toMatchObject({ type: "todo", checked: false, content: [] })
+		expect(fieldTrigger(line[0]!, "see /he", 7, [], true)).toEqual({ kind: "slash", block: "p", from: 4, query: "he" })
+		expect(fieldTrigger(line[0]!, "a@b", 3, [], true)).toBeNull()
+		expect(insertBlockAfter(line, "p", "divider", () => "d").blocks.map((b) => b.type)).toEqual(["paragraph", "divider", "paragraph"])
+	})
+})
+
+describe("native editor", () => {
+	it("types in a block, and a mark wraps the selection", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, props)
+				const field = Locator.testId("block-b")
+				yield* play.expect(field).toBeAbsent()
+				yield* play.fire(Locator.testId("text-b"), "press", press)
+				expect(value(play, "b")).toBe("Ship it on **Friday**")
+				yield* play.fire(field, "focus", {})
+				yield* play.fire(field, "input", { value: "Ship it on **Friday** at noon" })
+				expect(latest(play).find((b) => b.id === "b")?.content).toEqual([{ text: "Ship it on " }, { text: "Friday", marks: ["bold"] }, { text: " at noon" }])
+				yield* play.fire(field, "selectionChange", { selection: { start: 0, end: 4 } })
+				yield* play.fire(role("button", { name: "Italic" }), "press", press)
+				expect(value(play, "b")).toBe("_Ship_ it on **Friday** at noon")
+				expect(latest(play).find((b) => b.id === "b")?.content[0]).toEqual({ text: "Ship", marks: ["italic"] })
+				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.expect(role("toolbar")).toBeAbsent()
+				// out of the field, the marks are drawn
+				yield* play.expect(Locator.text("_Ship_ it on **Friday** at noon")).toBeAbsent()
+				yield* play.expect(Locator.testId("text-b")).toExist()
+			}),
+		))
+
+	it("opens the block menu on '/', and the pick turns the line into that kind", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, props)
+				const field = Locator.testId("block-b")
+				yield* play.fire(Locator.testId("text-b"), "press", press)
+				yield* play.fire(field, "input", { value: "/" })
+				yield* play.expect(Locator.testId("editor-search")).toExist()
+				yield* play.fire(Locator.testId("editor-search"), "input", { value: "todo" })
+				yield* play.fire(role("button", { name: "To-do list, Track tasks with check boxes." }), "press", press)
+				yield* play.expect(Locator.testId("editor-search")).toBeAbsent()
+				expect(latest(play).find((b) => b.id === "b")).toMatchObject({ type: "todo", content: [] })
+				yield* play.expect(role("checkbox")).toExist()
+			}),
+		))
+
+	it("starts a block on Return, joins it back on Backspace, and adds one from the toolbar", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, props)
+				const field = Locator.testId("block-c")
+				yield* play.fire(Locator.testId("text-c"), "press", press)
+				yield* play.fire(field, "selectionChange", { selection: { start: 2, end: 2 } })
+				yield* play.fire(field, "submit", { value: "Notes" })
+				const split = latest(play)
+				expect(split.map((b) => [b.type, fieldText(b)])).toEqual([["heading1", "Launch"], ["paragraph", "Ship it on **Friday**"], ["bulleted", "No"], ["bulleted", "tes"]])
+				const fresh = split[3]!.id
+				yield* play.fire(Locator.testId(`block-${fresh}`), "focus", {})
+				yield* play.fire(Locator.testId(`block-${fresh}`), "selectionChange", { selection: { start: 0, end: 0 } })
+				yield* play.fire(Locator.testId(`block-${fresh}`), "keyPress", { key: "Backspace" })
+				// a list item steps out to text first, then joins the line above
+				expect(latest(play).at(-1)).toMatchObject({ id: fresh, type: "paragraph" })
+				yield* play.fire(Locator.testId(`block-${fresh}`), "keyPress", { key: "Backspace" })
+				expect(latest(play).map((b) => fieldText(b))).toEqual(["Launch", "Ship it on **Friday**", "Notes"])
+				yield* play.fire(role("button", { name: "Insert" }), "press", press)
+				yield* play.fire(role("button", { name: "Divider, Visually divide blocks." }), "press", press)
+				expect(latest(play).map((b) => b.type)).toEqual(["heading1", "paragraph", "bulleted", "divider", "paragraph"])
+			}),
+		))
+
+	it("offers people for '@' above the keyboard", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, props)
+				const field = Locator.testId("block-b")
+				yield* play.fire(Locator.testId("text-b"), "press", press)
+				yield* play.fire(field, "input", { value: "Ship it on **Friday** @ad" })
+				expect(play.root.emitted).toContainEqual({ _tag: "RequestedQueryMention", id: "page", query: "ad" })
+				yield* play.fire(role("button", { name: "Ada Lovelace" }), "press", press)
+				expect(latest(play).find((b) => b.id === "b")?.content.at(-2)).toEqual({ text: "Ada Lovelace", mention: ada })
+				expect(value(play, "b")).toBe("Ship it on **Friday** @Ada Lovelace ")
+			}),
+		))
+
+	it("turns a block into another kind, or deletes it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Editor, props)
+				yield* play.fire(Locator.testId("text-a"), "press", press)
+				yield* play.fire(role("button", { name: "Turn into" }), "press", press)
+				yield* play.fire(role("button", { name: "Quote, Capture a quote." }), "press", press)
+				expect(latest(play)[0]).toMatchObject({ id: "a", type: "quote" })
+				yield* play.fire(role("button", { name: "Turn into" }), "press", press)
+				yield* play.fire(Locator.testId("editor-delete"), "press", press)
+				expect(latest(play).map((b) => b.id)).toEqual(["b", "c"])
+			}),
+		))
+})
