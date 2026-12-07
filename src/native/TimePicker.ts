@@ -1,4 +1,5 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -16,6 +17,7 @@ const { t } = labels({ ...timePickerLabels, ...segmentFieldLabels })
 
 // TimePicker on a phone: a field that shows the time, and a sheet listing the times every `step`
 // minutes on the reader's clock, the picked one ticked. Times outside `min` and `max` aren't listed.
+// A long list (a step of 15 minutes or less) draws only the rows on screen and opens at the pick.
 // Values are always HH:mm on a 24-hour clock; the caller keeps the value.
 //
 //   TimePicker(h, {
@@ -31,6 +33,9 @@ const TimePickerMessage = UiSchema.TaggedEnum({
 })
 
 type Message = typeof TimePickerMessage.Type
+
+/** Past this many times, the sheet draws only the rows on screen. */
+const VIRTUAL_PAST = 50
 
 /** The props with the app's locale filled in where the caller left it out. */
 const localized = <P extends { readonly locale?: string | undefined }>(from: object, props: P): P => {
@@ -110,6 +115,17 @@ export const TimePicker = Native.component({
 		const problem = props.error ?? null
 		const hint = [props.description, problem ?? undefined].filter((line) => line !== undefined && line !== "").join(". ")
 		const slots = slotsOf(props)
+		const picked = slots.findIndex((slot) => slot.value === props.value)
+		const row = ({ value, label }: (typeof slots)[number]) => {
+			const on = value === props.value
+			return Pressable(h, locked ? {} : { onPress: TimePickerMessage.Picked({ value }), props: { pressedStyle: s.pressed } })
+				.key(value)
+				.style({ ...s.row, ...(on ? s.rowPicked : {}) })
+				.prop("role", "button")
+				.prop("accessibilityLabel", label)
+				.prop("accessibilityState", { selected: on })
+				.children(h.text.style({ ...s.rowText, ...(on ? s.rowTextPicked : {}) }).children(label), on && Icon(h, "check", 16))
+		}
 		return h.view.style({ ...s.root, ...(props.disabled === true ? s.disabled : {}) }).children(
 			props.hideLabel !== true &&
 				h.text.style(s.label).prop("importantForAccessibility", "no").children(props.label, props.required === true && h.text.style(s.mark).children(" *")),
@@ -141,18 +157,18 @@ export const TimePicker = Native.component({
 				title: props.label,
 				onOpenChange: (open) => (open ? TimePickerMessage.Opened() : TimePickerMessage.Closed()),
 				children: [
-					h.scroll.style(s.list).prop("role", "list").children(
-						slots.map(({ value, label }) => {
-							const picked = value === props.value
-							return Pressable(h, locked ? {} : { onPress: TimePickerMessage.Picked({ value }), props: { pressedStyle: s.pressed } })
-								.key(value)
-								.style({ ...s.row, ...(picked ? s.rowPicked : {}) })
-								.prop("role", "button")
-								.prop("accessibilityLabel", label)
-								.prop("accessibilityState", { selected: picked })
-								.children(h.text.style({ ...s.rowText, ...(picked ? s.rowTextPicked : {}) }).children(label), picked && Icon(h, "check", 16))
-						}),
-					),
+					slots.length > VIRTUAL_PAST
+						? VirtualList(h, {
+								props: {
+									keys: slots.map((slot) => slot.value),
+									itemSize: theme.density.row,
+									measure: false,
+									...(picked < 0 ? {} : { scrollTo: { target: { _tag: "Index", index: picked }, align: "center" } }),
+								},
+								view: (list) =>
+									list.list(h.scroll.style(s.list).prop("role", "list")).children(list.items.map((index) => list.item({ element: row(slots[index]!), index }))),
+							})
+						: h.scroll.style(s.list).prop("role", "list").children(slots.map(row)),
 				],
 			}),
 		)

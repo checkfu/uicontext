@@ -512,6 +512,11 @@ const When = Native.component({
 				props: { label: "Start", value: model.start, locale: "en-US", step: 60, min: "08:00", max: "18:00" },
 				onEmit: { RequestedChange: ({ value }) => WhenMessage.PickedStart({ value }) },
 			}),
+			TimePicker(h, {
+				key: "end",
+				props: { label: "End", value: "12:00", locale: "en-US", step: 15 },
+				onEmit: { RequestedChange: ({ value }) => WhenMessage.PickedStart({ value }) },
+			}),
 		),
 })
 
@@ -557,6 +562,17 @@ describe("native date and time pickers", () => {
 				expect(play.root.model()?.start).toBe("14:00")
 				yield* play.fire(role("button", { name: "Clear start" }), "press", tap)
 				expect(play.root.model()?.start).toBeNull()
+			}),
+		))
+
+	it("TimePicker: a long list draws only the rows around the pick", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(When, {})
+				yield* play.fire(role("button", { name: "End, 12:00 PM" }), "press", tap)
+				yield* play.expect(role("button", { name: "12:15 PM" })).toExist()
+				// 96 times a day; midnight is far off screen
+				yield* play.expect(role("button", { name: "12:00 AM" })).toBeAbsent()
 			}),
 		))
 })
