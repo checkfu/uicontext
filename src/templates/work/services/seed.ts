@@ -1,4 +1,4 @@
-import type { DeliverableContent, DeliverableSlide } from "../../../Deliverable.ts"
+import type { DeliverableContent, DeliverableSlide } from "../../../domain/Deliverable.ts"
 import type { ScheduledTask } from "../../../domain/Schedule.ts"
 import type { App, Deliverable, Entry, Plugin, Receipt, Tab, Task, TaskDetail } from "../domain/Work.ts"
 
