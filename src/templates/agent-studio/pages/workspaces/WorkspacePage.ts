@@ -34,6 +34,7 @@ import { type Capabilities, GetCapabilities, noCapabilities } from "../../querie
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ListCommands } from "../../queries/ListCommands.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
@@ -491,6 +492,11 @@ export const WorkspacePageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },
 		models: { query: ListModels, args: () => ({}) },
+		// the slash commands the composer offers, from the repository's saved prompts
+		commands: { query: ListCommands, args: ({ queries }) => {
+			const w = workspaceOf(queries.workspace)
+			return w === undefined ? undefined : { repo: w.repo }
+		} },
 		files: { query: ListFiles, args: ({ props, queries }) => {
 			const w = workspaceOf(queries.workspace)
 			return w === undefined ? undefined : { id: props.id, touched: w.files.length }
@@ -652,6 +658,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const chatBusy = onMain ? branchBusy : chatRunning(chat)
 		const listed = AsyncResult.isSuccess(h.queries.files) ? h.queries.files.value : null
 		const paths = listed?.paths ?? null
+		const commands = AsyncResult.isSuccess(h.queries.commands) ? h.queries.commands.value : []
 		const pane = paneOf(model, props)
 		const changed = changedFiles(w)
 		const size = diffSize(w)
@@ -767,6 +774,7 @@ export const WorkspacePageNoDeps = Html.component({
 						disabledReason: w.archived ? "This workspace is archived." : null,
 						hints: false,
 						...(paths === null ? {} : { paths }),
+						...(commands.length === 0 ? {} : { commands }),
 						...(can.attachments ? { attachments: true } : {}),
 					},
 					onEmit: (event) => {
@@ -973,6 +981,6 @@ export const WorkspacePageNoDeps = Html.component({
 
 /** The page with its query and Commands, over the root's `Workspaces`. */
 export const WorkspacePage = WorkspacePageNoDeps.pipe(Component.provide(Layer.mergeAll(
-	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
+	Layer.mergeAll(GetWorkspace.layer, GetCapabilities.layer, ListCommands.layer, ListFiles.layer, ReadFile.layer, ApplyWorkspaceAction.layer, UploadFiles.layer, MarkRead.layer).pipe(Layer.provide(WorkspacesLive)),
 	ListModels.layer,
 )))

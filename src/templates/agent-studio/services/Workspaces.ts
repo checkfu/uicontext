@@ -24,6 +24,34 @@ export interface NewWorkspace {
 	readonly model: Model
 	readonly effort: Effort
 	readonly mode: Mode
+	/** work on this existing branch of the repository, not a new one (picked in the branch search) */
+	readonly branch?: string | undefined
+	/** open the pull request this workspace makes as a draft; the runner remembers it for `createPullRequest` */
+	readonly draft?: boolean | undefined
+}
+
+/** A branch the New workspace search lists. */
+export interface BranchChoice {
+	readonly name: string
+	/** the repository's default branch: a workspace works on a branch of its own, started from it */
+	readonly default: boolean
+	/** the live workspace that already holds the branch */
+	readonly workspace: string | null
+	/** the open pull request from the branch, if any */
+	readonly pullRequest: number | null
+}
+
+/** The branches whose name holds the query (all when empty), at most as many as the runner caps. */
+export interface BranchSearch {
+	readonly branches: ReadonlyArray<BranchChoice>
+	readonly truncated: boolean
+}
+
+/** A slash command the composer offers: a saved prompt, or one the runner handles itself. */
+export interface SlashCommand {
+	/** typed after the slash: "review" */
+	readonly name: string
+	readonly description?: string | undefined
 }
 
 /** A message to an agent. */
@@ -99,6 +127,12 @@ export interface WorkspacesShape {
 	readonly budget?: Effect.Effect<Budget | null> | undefined
 	/** where a person connects a repository; with none connected, the studio links here */
 	readonly connectHref?: string | undefined
+	/** searches a repository's branches as the person types in New workspace; without it the branch is a plain select */
+	readonly searchBranches?: (input: { readonly repo: string; readonly query: string }) => Effect.Effect<BranchSearch, Unreachable>
+	/** the slash commands a repository's composer offers: its saved prompts and the runner's own */
+	readonly commands?: (repo: string) => Effect.Effect<ReadonlyArray<SlashCommand>, Unreachable>
+	/** the runner opens pull requests as drafts when `NewWorkspace.draft` says so; New workspace shows the toggle */
+	readonly draftPullRequests?: boolean | undefined
 }
 
 /** Which sample the in-memory runner starts from; tests provide `Layer.succeed(WorkspacesFixture, "worst")`. */
@@ -408,8 +442,30 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 			say("The migration ran and the export tests pass. A year of events exports in about two seconds. Create a pull request when you’re ready."),
 		])
 
+		// the pull request a workspace opens is a draft when New workspace asked for one
+		const drafts = new Set<string>()
 		const service: WorkspacesShape = {
 			...(connectHref === undefined ? {} : { connectHref }),
+			draftPullRequests: true,
+			commands: () => read(Effect.succeed([
+				{ name: "review", description: "Review the changes so far" },
+				{ name: "tests", description: "Add tests for the change" },
+				{ name: "summarize", description: "Summarize what changed and why" },
+			])),
+			searchBranches: ({ repo: repoId, query }) => read(Effect.gen(function* () {
+				const repo = repos.find((r) => r.id === repoId)
+				const all = yield* SubscriptionRef.get(ref)
+				const needle = query.trim().toLowerCase()
+				const matches = (repo?.branches ?? []).filter((b) => b.toLowerCase().includes(needle))
+				return {
+					branches: matches.slice(0, 50).map((name) => ({
+						name, default: name === repo?.base,
+						workspace: all.find((w) => w.repo === repoId && w.branch === name && !w.archived)?.id ?? null,
+						pullRequest: all.find((w) => w.repo === repoId && w.branch === name)?.pullRequest?.number ?? null,
+					})),
+					truncated: matches.length > 50,
+				}
+			})),
 			repos: read(Effect.succeed(repos)),
 			list: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(ref)))),
 			watch: (id) => Stream.unwrap(read(Effect.as(find(id), SubscriptionRef.changes(ref)))).pipe(
@@ -433,6 +489,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 					turns: [{ id: nextId("turn"), prompt: task, mode: input.mode, items: [], state: "running", startedAt: at, endedAt: null, model: input.model, tokens: 0, cost: 0 }],
 					gate: null, files: [], comments: [], terminal: [], preview: null, pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
 				}
+				if (input.draft === true) drafts.add(id)
 				yield* SubscriptionRef.update(ref, (list) => [workspace, ...list])
 				const setup = Effect.gen(function* () {
 					for (const [index, command] of repo.setup.entries()) {
@@ -553,9 +610,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				yield* background(id, play(id, [
 					doCall({ kind: "run", target: `git push -u origin ${w.branch}` }, 1200, terminal(`git push -u origin ${w.branch}`, `To fieldwork.dev:${w.repo}.git\n * [new branch]      ${w.branch} -> ${w.branch}`)),
 					doCall({ kind: "fetch", target: `Open pull request #${number}`, label: "Opened a pull request" }, 900, (x) => ({
-						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false },
+						...x, pullRequest: { number, title: x.title, body: pullRequestBody(x), state: drafts.has(id) ? "draft" : "open", checks: newChecks(x.repo === "fieldwork/web"), autoFix: false, autoMerge: false },
 					})),
-					say(`Opened #${number}. The checks are running; turn on Auto-merge to ship it once they pass.`),
+					say(`Opened #${number}${drafts.has(id) ? " as a draft" : ""}. The checks are running; turn on Auto-merge to ship it once they pass.`),
 				]).pipe(Effect.andThen(runChecks(id))))
 				return yield* find(id)
 			})),

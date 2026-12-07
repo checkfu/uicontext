@@ -12,12 +12,18 @@ export const Capabilities = Schema.Struct({
 	editPullRequest: Schema.Boolean,
 	aiReview: Schema.Boolean,
 	rename: Schema.Boolean,
+	/** New workspace searches the repository's branches as you type */
+	branchSearch: Schema.Boolean,
+	/** the composer offers the repository's slash commands */
+	commands: Schema.Boolean,
+	/** New workspace can ask for the pull request to open as a draft */
+	draftPullRequests: Schema.Boolean,
 	/** where a person connects a repository, or null */
 	connectHref: Schema.NullOr(Schema.String),
 })
 export type Capabilities = typeof Capabilities.Type
 
-export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, connectHref: null }
+export const noCapabilities: Capabilities = { chats: false, closeChats: false, files: false, readFiles: false, attachments: false, editPullRequest: false, aiReview: false, rename: false, branchSearch: false, commands: false, draftPullRequests: false, connectHref: null }
 
 export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-studio/GetCapabilities", {
 	success: Capabilities,
@@ -32,6 +38,9 @@ export class GetCapabilities extends Query.Service<GetCapabilities>()("agent-stu
 		editPullRequest: ws.editPullRequest !== undefined,
 		aiReview: ws.reviewWithAi !== undefined,
 		rename: ws.renameWorkspace !== undefined,
+		branchSearch: ws.searchBranches !== undefined,
+		commands: ws.commands !== undefined,
+		draftPullRequests: ws.draftPullRequests === true,
 		connectHref: ws.connectHref ?? null,
 	})))
 }

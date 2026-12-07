@@ -43406,10 +43406,13 @@
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
         "checkfu/uicontext/page-keys",
+        "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/resizable-panels",
+        "checkfu/uicontext/search-list",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/skeleton",
+        "checkfu/uicontext/switch",
         "checkfu/uicontext/terminal",
         "checkfu/uicontext/tool-call-group",
         "checkfu/uicontext/turn-footer",
@@ -43542,6 +43545,16 @@
           "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListBranches.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListBranches.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListCommands.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListCommands.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ListFiles.ts",

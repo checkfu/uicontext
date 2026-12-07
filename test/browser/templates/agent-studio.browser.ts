@@ -113,6 +113,33 @@ describe("agent studio template: Conductor parity", () => {
 	const button = (root: HTMLElement, label: string) => [...root.querySelectorAll("button")].find((b) => spokenName(b) === label || b.textContent?.trim() === label)
 	const composer = (root: HTMLElement) => find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message the agent"]')
 
+	it("offers the repository's slash commands as you type a slash in the composer", async () => {
+		const root = start(workspaceRoute("webhook-retries"))
+		await until(() => heading(root) === "Retry webhook deliveries", "the workspace loads")
+		const box = await composer(root)
+		await userEvent.type(box, "/re")
+		await until(() => [...document.querySelectorAll('[role="option"]')].some((o) => o.textContent?.includes("review")), "the slash menu lists /review")
+		expect([...document.querySelectorAll('[role="option"]')].some((o) => o.textContent?.includes("tests"))).toBe(false)
+	})
+
+	it("searches branches in New workspace and opens the pull request as a draft when asked", async () => {
+		const root = start()
+		await until(() => text(root).includes("What should an agent work on?"), "home loads")
+		await userEvent.keyboard("n")
+		const task = await find<HTMLTextAreaElement>(document.body, '[role="dialog"] textarea[aria-label="What should the agent work on?"]')
+		const trigger = await find<HTMLButtonElement>(document.body, '[role="dialog"] button[aria-label="Start from branch"]')
+		await userEvent.click(trigger)
+		const search = await find<HTMLInputElement>(document.body, 'input[aria-label="Find a branch"]')
+		await userEvent.type(search, "zzz-none")
+		await until(() => document.body.textContent?.includes("No branch matches") === true, "an unmatched search says so")
+		const draft = await find<HTMLElement>(document.body, '[role="dialog"] [role="switch"]')
+		expect(draft.getAttribute("aria-checked")).toBe("true")
+		await userEvent.keyboard("{Escape}")
+		await userEvent.type(task, "Add a health check for the queue")
+		await userEvent.keyboard("{Enter}")
+		await until(() => heading(root) === "Add a health check for the queue", "the new workspace opens")
+	})
+
 	it("opens a second chat in the workspace, talks to its agent, switches back, and closes it", async () => {
 		const root = start(workspaceRoute("webhook-retries"))
 		await until(() => heading(root) === "Retry webhook deliveries", "the workspace loads")

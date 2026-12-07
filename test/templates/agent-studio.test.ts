@@ -149,6 +149,28 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(statusOf(merged)).toBe("merged")
 		})))
 
+	it("opens the pull request as a draft when New workspace asked for one", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "medium", mode: "code", draft: true })
+			yield* until(created.id, idle)
+			yield* ws.createPullRequest(created.id)
+			const opened = (yield* until(created.id, (w) => w.pullRequest !== null))!
+			expect(opened.pullRequest?.state).toBe("draft")
+		})))
+
+	it("searches a repository's branches by name, marking the default and the ones a workspace holds, and lists slash commands", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const all = yield* ws.searchBranches!({ repo: "fieldwork/web", query: "" })
+			expect(all.branches.length).toBeGreaterThan(1)
+			expect(all.branches.filter((b) => b.default).map((b) => b.name)).toEqual(["main"])
+			const found = yield* ws.searchBranches!({ repo: "fieldwork/web", query: "MAIN" })
+			expect(found.branches.map((b) => b.name)).toEqual(["main"])
+			expect((yield* ws.searchBranches!({ repo: "fieldwork/web", query: "no-such-branch" })).branches).toEqual([])
+			expect((yield* ws.commands!("fieldwork/web")).map((c) => c.name)).toContain("review")
+		})))
+
 	it("queues a message sent while the agent works, and stops on request", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
