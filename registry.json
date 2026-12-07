@@ -6562,96 +6562,6 @@
       ]
     },
     {
-      "name": "app-frame",
-      "type": "registry:item",
-      "title": "App Frame",
-      "description": "The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/app-shell"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/AppFrame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/AppFrame.ts"
-        },
-        {
-          "path": "src/Emit.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Locale.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/frame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/frame.ts"
-        },
-        {
-          "path": "src/icons/paths.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
-        },
-        {
-          "path": "src/locale/en/appFrame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/locale.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/sizeClass.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/sizeClass.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
       "name": "button",
       "type": "registry:item",
       "title": "Button",
@@ -13833,6 +13743,96 @@
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "app-frame",
+      "type": "registry:item",
+      "title": "App Frame",
+      "description": "The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/app-shell"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AppFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AppFrame.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/appFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/sizeClass.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/sizeClass.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",

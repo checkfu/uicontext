@@ -36,7 +36,7 @@ export const ComponentReference = Component.lazy("ComponentReference", () => imp
 const ContractExample = Component.lazy("ContractExample", () => import("./ContractExample.ts").then((m) => m.ContractExample))
 const PieceNotes = Component.lazy("PieceNotes", () => import("./PieceNotes.ts").then((m) => m.PieceNotes))
 
-export const docPages = [
+const startPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/app", label: "Start an app" },
@@ -45,30 +45,35 @@ export const docPages = [
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: agentsHref, label: "Coding agents" },
 	{ href: testingHref, label: "Testing" },
-	{ href: "/docs/canvas-model", label: "Canvas model" },
-	{ href: componentIndex, label: "Components" },
 ] as const
+// listed in the sidebar with the canvas pieces
+const canvasModel = { href: "/docs/canvas-model", label: "Canvas model" } as const
+
+/** Every guide page, for search. */
+export const docPages = [...startPages, canvasModel, { href: componentIndex, label: "Components" }] as const
 
 export const DocsSidebar = <M>(h: Html.H<M>, current: string): View.Content<M> =>
 	h.aside.attr("class", "docs-sidebar").children(DocsNav(h, current))
 
 /** The documentation links, in the sidebar on wide screens and in the menu sheet on phones. */
-export const DocsNav = <M>(h: Html.H<M>, current: string): View.Content<M> =>
-	h.nav.attrs({ "aria-label": "Documentation", class: "docs-nav" }).children(
+export const DocsNav = <M>(h: Html.H<M>, current: string): View.Content<M> => {
+	const link = (href: string, label: string) => h.a.key(href).attrs({ href, "aria-current": current === href ? "page" : undefined }).children(label)
+	return h.nav.attrs({ "aria-label": "Documentation", class: "docs-nav" }).children(
 		h.div.attr("class", "sidebar-group").children(
 			h.h2.children("Get started"),
-			docPages.map(({ href, label }) => h.a.key(href).attrs({ href, "aria-current": current === href ? "page" : undefined }).children(label)),
+			startPages.map(({ href, label }) => link(href, label)),
 		),
-		categories.map(({ id, title, items }) =>
-			h.div.key(id).attr("class", "sidebar-group").children(
+		categories.map(({ id, title, items }) => {
+			const shown = items.filter(({ slug }) => itemGuides[slug] === undefined)
+			// a group whose pieces all have guides of their own shows nothing
+			return shown.length === 0 ? null : h.div.key(id).attr("class", "sidebar-group").children(
 				h.h2.children(title),
-				items.filter(({ slug }) => itemGuides[slug] === undefined).map(({ slug, title }) => {
-					const href = componentHref(slug)
-					return h.a.key(slug).attrs({ href, "aria-current": href === current ? "page" : undefined }).children(title)
-				}),
-			),
-		),
+				title === "Canvas" ? link(canvasModel.href, canvasModel.label) : null,
+				shown.map(({ slug, title }) => link(componentHref(slug), title)),
+			)
+		}),
 	)
+}
 
 /** A table of contents entry: the section's id, its label, and 1 for an entry under a section. */
 export type TocLink = readonly [id: string, label: string, depth?: 1]

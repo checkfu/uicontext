@@ -104,11 +104,6 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"arabic-labels": ["Arabic Labels", "Every piece's screen-reader labels and tooltips in Arabic, read right to left.", "src/locale/ar.ts"],
 		"theme-spec": ["Theme Spec", "A design language on one sheet, drawn from its tokens, from type and color to motion.", "src/ThemeSpec.ts", "src/ThemeSignature.ts", "src/themeSpec.stylex.ts"],
 		testing: ["Testing", "Helpers for an app's tests: find pieces by role and name and work them like a person, or through their agent contracts.", "src/testing/Screen.ts", "src/testing/Agents.ts", "src/testing/Mount.ts"],
-		"app-frame": [
-			"App Frame",
-			"The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",
-			"src/AppFrame.ts",
-		],
 	},
 	"Primitives": {
 		button: ["Button", "A button, and a link that looks like one, in every tone and three sizes.", "src/Button.ts"],
@@ -206,6 +201,11 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	"Navigation": {
 		"app-shell": ["App Shell", "The frame of an app: a sidebar, the page and an optional side panel, on any screen size.", "src/AppShell.ts"],
+		"app-frame": [
+			"App Frame",
+			"The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",
+			"src/AppFrame.ts",
+		],
 		"tab-strip": ["Tab Strip", "Document tabs over the page to open, close and drag to reorder.", "src/TabStrip.ts"],
 		sidebar: ["Sidebar", "A navigation tree of workspaces, teams and pages.", "src/Nav.ts"],
 		"tree-view": ["Tree View", "Nested rows you open and close, such as files and folders. Children can load when opened.", "src/TreeView.ts"],
