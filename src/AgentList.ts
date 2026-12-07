@@ -155,11 +155,11 @@ export const AgentRow = <M>(h: Html.H<M>, options: AgentRowOptions<M>) => {
 }
 
 /** The list of agent rows, or of `AgentGroup`s. */
-export const AgentList = <M, C extends View.Children<M>>(h: Html.H<M>, options: { readonly label: string; readonly children: C }) =>
+export const AgentList = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: { readonly label: string; readonly children: C }) =>
 	h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(options.children)
 
 /** A labelled run of rows inside an AgentList: "Starred", "Daily", "Every week". */
-export const AgentGroup = <M, C extends View.Children<M>>(h: Html.H<M>, options: { readonly key: string; readonly label: string; readonly children: C }) =>
+export const AgentGroup = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: { readonly key: string; readonly label: string; readonly children: C }) =>
 	h.li.key(options.key).children(
 		h.div.attrs({ id: `agent-group-${options.key}`, ...sx(styles.groupLabel) }).children(options.label),
 		h.ul.attrs({ "aria-labelledby": `agent-group-${options.key}`, ...sx(styles.group) }).children(options.children),

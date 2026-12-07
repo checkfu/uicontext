@@ -83,7 +83,7 @@ export interface StylePanelOptions<M> {
 export const BoardStylePanel = <M>(h: Html.H<M>, options: StylePanelOptions<M>) => {
 	const v = options.value
 	const r = options.rows
-	const row = <C extends View.Children<M>>(key: string, label: string, children: C) =>
+	const row = <C extends View.Input<M, any>>(key: string, label: string, children: C) =>
 		h.div.key(key).attrs(sx(styles.row)).children(
 			h.p.attrs({ id: `wb-style-${key}`, ...sx(chrome.heading) }).children(label),
 			h.div.attrs({ role: "radiogroup", "aria-labelledby": `wb-style-${key}`, ...sx(styles.options) }).children(children),

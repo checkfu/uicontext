@@ -115,7 +115,7 @@ export const PopoverTrigger = <M>(
 ) =>
 	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(anchorName(options.target), options.style) })
 
-export interface PopoverOptions<M, C extends View.Children<M>> {
+export interface PopoverOptions<M, C extends View.Input<M, any>> {
 	/** The popover's id, which its PopoverTrigger names as `target`. */
 	readonly id: string
 	/** Whether it shows. The caller keeps it and follows `onOpenChange`. */
@@ -132,7 +132,7 @@ export interface PopoverOptions<M, C extends View.Children<M>> {
 	readonly style?: Style
 }
 
-export const Popover = <M, C extends View.Children<M>>(h: Html.H<M>, options: PopoverOptions<M, C>) =>
+export const Popover = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: PopoverOptions<M, C>) =>
 	h.div
 		.attrs({
 			id: options.id,

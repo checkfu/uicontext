@@ -62,7 +62,7 @@ const styles = stylex.create({
 	thumbX: { inlineSize: "var(--scroll-area-thumb-width)" },
 })
 
-export interface ScrollAreaOptions<M, C extends View.Children<M>> {
+export interface ScrollAreaOptions<M, C extends View.Input<M, any>> {
 	/** Names the area among others in the same view; needed for more than one. */
 	readonly key?: string
 	/** What the area holds, for screen readers when it takes focus: "Members". */
@@ -77,7 +77,7 @@ export interface ScrollAreaOptions<M, C extends View.Children<M>> {
 }
 
 /** A box that scrolls, with a themed scrollbar and faded edges. */
-export const ScrollArea = <M, C extends View.Children<M>>(h: Html.H<M>, options: ScrollAreaOptions<M, C>) => {
+export const ScrollArea = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: ScrollAreaOptions<M, C>) => {
 	const orientation = options.orientation ?? "vertical"
 	const y = orientation !== "horizontal"
 	const x = orientation !== "vertical"

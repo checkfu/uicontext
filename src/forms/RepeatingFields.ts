@@ -315,7 +315,7 @@ const ManageRows = /* @__PURE__ */ Mount.makeStream("RepeatingFields.ManageRows"
 	),
 )
 
-export interface RepeatingFieldsOptions<M, R extends { readonly id: string }, C extends View.Children<M>> {
+export interface RepeatingFieldsOptions<M, R extends { readonly id: string }, C extends View.Input<M, any>> {
 	/** the group's id, for its legend and live region */
 	readonly id: string
 	/** names the group: "Teammates", "Line items" */
@@ -345,7 +345,7 @@ export interface RepeatingFieldsOptions<M, R extends { readonly id: string }, C 
 	readonly style?: Style
 }
 
-export const RepeatingFields = <M, R extends { readonly id: string }, C extends View.Children<M>>(
+export const RepeatingFields = <M, R extends { readonly id: string }, C extends View.Input<M, any>>(
 	h: Html.H<M>,
 	options: RepeatingFieldsOptions<M, R, C>,
 ) => {

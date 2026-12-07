@@ -49,7 +49,7 @@ export interface AspectRatioOptions<M> {
 	/** The shape, as CSS writes it: "16 / 9", "4 / 3", "1". */
 	readonly ratio: string
 	/** What fills the box; give an image or iframe `aspectFill` so it fills it. */
-	readonly children: View.Children<M>
+	readonly children: View.Input<M, any>
 	/** Rounded corners, or a circle for a square box. */
 	readonly shape?: "rounded" | "circle"
 	readonly style?: Style
@@ -59,7 +59,7 @@ export interface AspectRatioOptions<M> {
 export const AspectRatio = <M>(h: Html.H<M>, options: AspectRatioOptions<M>) =>
 	h.div
 		.attrs(sx(styles.box, values.ratio(options.ratio), options.shape === "rounded" && styles.rounded, options.shape === "circle" && styles.circle, options.style))
-		.children(...options.children)
+		.children(options.children)
 
 /** Styles for a child of AspectRatio that fills it: an image, a video, an iframe. */
 export const aspectFill = (fit: "cover" | "contain" = "cover") => [styles.fill, styles[fit]]

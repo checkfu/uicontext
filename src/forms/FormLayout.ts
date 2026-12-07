@@ -137,11 +137,11 @@ const styles = stylex.create({
 // --- sections -------------------------------------------------------------------------------------
 
 /** The form's body: sections and rows that respond to the form's own width, not the window's. */
-export const FormBody = <M, C extends View.Children<M>>(h: Html.H<M>, children: C, style?: Style) =>
+export const FormBody = <M, C extends View.Input<M, any>>(h: Html.H<M>, children: C, style?: Style) =>
 	h.div.attrs(sx(styles.form, style)).children(children)
 
 /** A titled group of fields: the heading beside them in a wide form, above them in a narrow one. */
-export const FormSection = <M, C extends View.Children<M>>(
+export const FormSection = <M, C extends View.Input<M, any>>(
 	h: Html.H<M>,
 	options: {
 		readonly title: string
@@ -162,14 +162,14 @@ export const FormSection = <M, C extends View.Children<M>>(
 }
 
 /** Fields side by side, two (or three) to a row once the form is wide enough, one to a row when it isn't. */
-export const FieldGrid = <M, C extends View.Children<M>>(h: Html.H<M>, children: C, options: { readonly columns?: 2 | 3; readonly style?: Style } = {}) =>
+export const FieldGrid = <M, C extends View.Input<M, any>>(h: Html.H<M>, children: C, options: { readonly columns?: 2 | 3; readonly style?: Style } = {}) =>
 	h.div.attrs(sx(styles.grid, options.columns === 3 && styles.three, options.style)).children(children)
 
 /** Spans a whole row of a FieldGrid: a long field among short ones. */
 export const fullRow = styles.full
 
 /** The form's buttons at its end: the main one last. In a narrow form they stack, full width, main one on top. */
-export const FormActions = <M, C extends View.Children<M>>(h: Html.H<M>, children: C, note?: string) =>
+export const FormActions = <M, C extends View.Input<M, any>>(h: Html.H<M>, children: C, note?: string) =>
 	h.div.attrs(sx(styles.actions)).children(note === undefined ? null : h.p.attrs(sx(styles.actionsNote)).children(note), children)
 
 // --- the error summary ----------------------------------------------------------------------------

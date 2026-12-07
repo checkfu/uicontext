@@ -102,7 +102,7 @@ const Branch = <M>(h: Html.H<M>, d: string) =>
 
 const pullGlyph = "M5 3v10M5 3a1.5 1.5 0 1 0 0 .01M5 13a1.5 1.5 0 1 0 0 .01M11 13a1.5 1.5 0 1 0 0 .01M11 11.5V6.5A2 2 0 0 0 9 4.5H7.5m1.5-2-2 2 2 2"
 
-export const BranchStrip = <M, const P extends View.Children<M> = [], const A extends View.Input<M, unknown> = never>(
+export const BranchStrip = <M, const P extends View.Input<M, any> = [], const A extends View.Input<M, unknown> = never>(
 	h: Html.H<M>,
 	o: BranchStripOptions<M, P, A>,
 ) => {

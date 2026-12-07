@@ -233,7 +233,7 @@ const TestimonialPanel = <M>(h: Html.H<M>, brand: Brand, testimonial: Testimonia
 		),
 	)
 
-export interface AuthFrameOptions<M, C extends View.Children<M>> {
+export interface AuthFrameOptions<M, C extends View.Input<M, any>> {
 	readonly brand: Brand
 	/** the legal line under the card */
 	readonly legal?: LegalLinks | undefined
@@ -249,7 +249,7 @@ export interface AuthFrameOptions<M, C extends View.Children<M>> {
 }
 
 /** A sign-in screen: the mark, the card and the legal line, centered; split when there's a testimonial. */
-export const AuthFrame = <M, C extends View.Children<M>>(h: Html.H<M>, options: AuthFrameOptions<M, C>) => {
+export const AuthFrame = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: AuthFrameOptions<M, C>) => {
 	const split = options.testimonial !== undefined
 	return h.main.attrs(sx(authStyles.screen, options.style)).children(
 		h.div.attrs(sx(authStyles.layout, split && authStyles.split)).children(

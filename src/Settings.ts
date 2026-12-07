@@ -60,7 +60,7 @@ export const settingsStyles = stylex.create({
  * so it goes in AppFrame's `main` as is, not inside `frame.content`. With `headingLevel: 2` it's one
  * part of a page that has its own title: a titled section, no scrolling body of its own.
  */
-export const SettingsBody = <M, C extends View.Children<M>>(
+export const SettingsBody = <M, C extends View.Input<M, any>>(
 	h: Html.H<M>,
 	options: {
 		/** the page's title: "Notifications" */
@@ -110,7 +110,7 @@ export const SettingsBody = <M, C extends View.Children<M>>(
 export const sectionLevel = (pageLevel: 1 | 2 | undefined): 2 | 3 => (pageLevel === 2 ? 3 : 2)
 
 /** One titled section; `card` false leaves the children unframed (a table brings its own frame). */
-export const SettingsSection = <M, C extends View.Children<M>, A extends View.Children<M> = never>(
+export const SettingsSection = <M, C extends View.Input<M, any>, A extends View.Input<M, any> = never>(
 	h: Html.H<M>,
 	options: {
 		/** the section's heading, which also names it for screen readers */

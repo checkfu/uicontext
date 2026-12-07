@@ -663,7 +663,7 @@ const threadList = <M, R = never, P = never>(
 	)
 
 /** A read-only thread. Messages' `actions` are ignored here; use `ConversationView` for them. */
-export const Conversation = <M, P extends View.Children<M> = []>(
+export const Conversation = <M, P extends View.Input<M, any> = []>(
 	h: Html.H<M>,
 	options: {
 		/** the messages to show, oldest first */
