@@ -31,6 +31,7 @@ import { Comments } from "../../src/native/Comments.ts"
 import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
+import { DateRangePicker } from "../../src/native/DateRangePicker.ts"
 import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
 import { FactGrid } from "../../src/native/FactGrid.ts"
@@ -593,6 +594,11 @@ export const demos: Readonly<Record<string, Demo>> = {
 					h.view.style({ flex: 1, minWidth: 0, alignItems: "flex-start" }).children(FieldValue(h, { property, value, locale: "en-US", labelEmpty: true })),
 				)),
 		)),
+	// open, with the period's last day picked and the comparison on
+	"date-range-picker": padded(
+		(h) => DateRangePicker(h, { props: { label: "Period", value: { start: "2026-03-01", end: "2026-03-14" }, today: "2026-03-14", locale: "en-US", offerCompare: true, compare: true } }),
+		(play) => play.fire(Locator.make("Period", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && String(n.props?.["accessibilityLabel"]).startsWith("Period,"))), "press", { x: 0, y: 0 }),
+	),
 	stat: screen((h) =>
 		h.view.style({ flexDirection: "row", gap: 12 }).children(
 			h.view.style({ flex: 1 }).children(StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: 0.124, trend: [31, 34, 33, 38, 41, 40, 45, 48], locale: "en-US" })),

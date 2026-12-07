@@ -26,13 +26,12 @@ import {
 	presetOf,
 	previousPeriod,
 	RangePresetId,
-	rangePresets,
 	startOfMonth,
-	UnavailableDates,
 } from "./dates/DateMath.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource, withLocale } from "./Locale.ts"
 import { dateRangePickerLabels } from "./locale/en/dateRangePicker.ts"
+import { DateRangePickerEvents, DateRangePickerProps, presetsOf } from "./DateRangePicker.core.ts"
 
 const { t } = labels(dateRangePickerLabels)
 
@@ -173,35 +172,8 @@ const styles = stylex.create({
 	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 })
 
-export const DateRangePickerProps = /* @__PURE__ */ Schema.Struct({
-	/** the period, both days included, or null for none */
-	value: Schema.NullOr(DateRange),
-	/** today in the reader's time zone, from the app: presets end here */
-	today: IsoDate,
-	/** the reader's locale, for dates, month names and the week's first day */
-	locale: Schema.optional(Schema.String),
-	/** the visible label, which names the button and the popover */
-	label: Schema.String,
-	hideLabel: Schema.optional(Schema.Boolean),
-	description: Schema.optional(Schema.String),
-	/** the app's message about the range */
-	error: Schema.optional(Schema.NullOr(Schema.String)),
-	/** what the button says with no range */
-	placeholder: Schema.optional(Schema.String),
-	min: Schema.optional(IsoDate),
-	max: Schema.optional(IsoDate),
-	unavailable: Schema.optional(UnavailableDates),
-	firstDayOfWeek: Schema.optional(Schema.Int),
-	/** the presets offered, in order; all of them when left out, none with [] */
-	presets: Schema.optional(Schema.Array(RangePresetId)),
-	/** offer "Compare with the previous period" */
-	offerCompare: Schema.optional(Schema.Boolean),
-	/** the comparison is on */
-	compare: Schema.optional(Schema.Boolean),
-	id: Schema.optional(Schema.String),
-	disabled: Schema.optional(Schema.Boolean),
-})
-export type DateRangePickerProps = typeof DateRangePickerProps.Type
+
+export { DateRangePickerEvents, DateRangePickerProps }
 
 const DateRangePickerModel = /* @__PURE__ */ Schema.Struct({
 	open: Schema.Boolean,
@@ -229,23 +201,9 @@ const DateRangePickerMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 })
 type DateRangePickerMessage = typeof DateRangePickerMessage.Type
 
-export const DateRangePickerEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/**
-	 * a range was applied: store `value`, and pass `compare !== null` back as `compare`; `preset` is
-	 * the preset it came from, and `compare` the period to compare with
-	 */
-	RequestedChange: { value: DateRange, preset: Schema.NullOr(RangePresetId), compare: Schema.NullOr(DateRange) },
-})
 
 const idOf = (props: DateRangePickerProps) => props.id ?? `range-${props.label.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
 
-const presetsOf = (props: DateRangePickerProps) => {
-	const all = rangePresets(props.today)
-	const wanted = props.presets ?? all.map((p) => p.id)
-	const { min, max } = boundsOf(props)
-	return wanted.flatMap((id) => all.filter((p) => p.id === id))
-		.map((p) => ({ ...p, range: { start: clampDate(p.range.start, min, max), end: clampDate(p.range.end, min, max) } }))
-}
 
 const plural = (n: number, locale?: string) =>
 	`${new Intl.NumberFormat(locale).format(n)} ${new Intl.PluralRules(locale).select(n) === "one" ? "day" : "days"}`

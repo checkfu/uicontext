@@ -744,3 +744,18 @@ export const searchZones = (options: ReadonlyArray<ZoneOption>, query: string): 
 	})
 	return scored.sort((a, b) => a.score - b.score).map(({ o }) => o)
 }
+
+/** The days of `month` in weeks starting on `first`, with null before the 1st and after the last. */
+export const weeksOf = (month: IsoDate, first: number): ReadonlyArray<ReadonlyArray<IsoDate | null>> => {
+	const { year, month: m } = partsOf(month)!
+	const start = startOfWeek(month, first)
+	const last = addDays(month, daysInMonth(year, m) - 1)
+	const weeks: Array<Array<IsoDate | null>> = []
+	for (let day = start; day <= last; day = addDays(day, 7)) {
+		weeks.push(Array.from({ length: 7 }, (_, i) => {
+			const d = addDays(day, i)
+			return d < month || d > last ? null : d
+		}))
+	}
+	return weeks
+}

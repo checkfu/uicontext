@@ -17,6 +17,7 @@ import type { OneTimeCodeOptions as WebOneTimeCodeOptions } from "../../src/OneT
 import { RadioGroup, type RadioGroupOptions } from "../../src/native/RadioGroup.ts"
 import { SegmentedControl, type SegmentedControlOptions } from "../../src/native/SegmentedControl.ts"
 import { DatePicker } from "../../src/native/DatePicker.ts"
+import { DateRangePicker } from "../../src/native/DateRangePicker.ts"
 import { Slider, type SliderOptions } from "../../src/native/Slider.ts"
 import { TimePicker } from "../../src/native/TimePicker.ts"
 import { TagInput } from "../../src/native/TagInput.ts"
@@ -608,6 +609,49 @@ describe("native date and time pickers", () => {
 				yield* play.expect(role("button", { name: "12:15 PM" })).toExist()
 				// 96 times a day; midnight is far off screen
 				yield* play.expect(role("button", { name: "12:00 AM" })).toBeAbsent()
+			}),
+		))
+})
+
+const PeriodMessage = UiSchema.TaggedEnum({ PickedPeriod: { start: Schema.String, end: Schema.String, compare: Schema.Boolean } })
+
+const Period = Native.component({
+	name: "Period",
+	model: Schema.Struct({ start: Schema.String, end: Schema.String, compare: Schema.Boolean }),
+	message: PeriodMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ start: "2026-11-01", end: "2026-11-30", compare: false }),
+	update: { PickedPeriod: ($, { start, end, compare }) => $.set({ start, end, compare }) },
+	view: (h, model) =>
+		DateRangePicker(h, {
+			props: { label: "Period", value: { start: model.start, end: model.end }, today: "2026-12-07", locale: "en-US", offerCompare: true, compare: model.compare, max: "2026-12-07" },
+			onEmit: { RequestedChange: ({ value, compare }) => PeriodMessage.PickedPeriod({ ...value, compare: compare !== null }) },
+		}),
+})
+
+describe("native date range picker", () => {
+	it("a preset applies at once; two taps and Apply pick a period, in either order, with the comparison", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Period, {})
+				yield* play.fire(role("button", { name: "Period, Last month, Nov 1\u2009–\u200930, 2026" }), "press", tap)
+				yield* play.fire(role("button", { name: "Last 7 days" }), "press", tap)
+				expect(play.root.model()).toMatchObject({ start: "2026-12-01", end: "2026-12-07", compare: false })
+				yield* play.expect(Locator.tag("modal")).toBeAbsent()
+
+				yield* play.fire(role("button", { name: /^Period,/ }), "press", tap)
+				// after max can't be picked
+				yield* play.expect(Locator.make("Dec 8, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Tuesday, December 8, 2026" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
+				yield* play.fire(role("button", { name: "Previous month" }), "press", tap)
+				yield* play.fire(role("button", { name: "Friday, November 20, 2026" }), "press", tap)
+				yield* play.expect(Locator.text("Pick the first day, then the last")).toExist()
+				yield* play.fire(role("button", { name: "Tuesday, November 10, 2026" }), "press", tap)
+				yield* play.expect(Locator.text("Nov 10\u2009–\u200920, 2026")).toExist()
+				yield* play.fire(role("switch", { name: "Compare with the period before" }), "change", { checked: true })
+				yield* play.fire(role("button", { name: "Apply" }), "press", tap)
+				expect(play.root.model()).toMatchObject({ start: "2026-11-10", end: "2026-11-20", compare: true })
+				yield* play.expect(role("button", { name: "Period, Nov 10\u2009–\u200920, 2026, vs Oct 30\u2009–\u2009Nov 9, 2026" })).toExist()
 			}),
 		))
 })

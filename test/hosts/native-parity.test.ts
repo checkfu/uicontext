@@ -56,9 +56,11 @@ describe("native parity", () => {
 				records: /\b(?:shownRecords\(|(?:layoutOf|rowsOf)\(props\b)/u,
 				cardFields: /\bshownFields\(props\)/u,
 				// the cores' rules read the range and the step
-				min: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
-				max: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
-				unavailable: /\brulesOf\(props\b/u,
+				min: /\b(?:rulesOf|slotsOf|problemOf|boundsOf)\(props\b/u,
+				max: /\b(?:rulesOf|slotsOf|problemOf|boundsOf)\(props\b/u,
+				unavailable: /\b(?:rulesOf\(props|dateProblem\(\w+, props)\b/u,
+				// the period's presets are the core's
+				presets: /\bpresetsOf\(props\)/u,
 				step: /\bslotsOf\(props\b/u,
 				// the board's columns and moves come from its core
 				hiddenColumns: /\blayoutOf\([^)]*props\)/u,

@@ -15,7 +15,7 @@ import {
 	partsOf,
 	startOfMonth,
 	startOfWeek,
-	daysInMonth,
+	weeksOf,
 } from "../dates/DateMath.ts"
 import { localeSource } from "../locale/key.ts"
 import { labels, localeRead } from "../locale/labels.ts"
@@ -113,20 +113,6 @@ const styles = themed((t) => ({
 	dayOff: { color: t.color.faint, textDecorationLine: "line-through" },
 } as const))
 
-/** The days of `month` in weeks starting on `first`, with null before the 1st and after the last. */
-const weeksOf = (month: IsoDate, first: number): ReadonlyArray<ReadonlyArray<IsoDate | null>> => {
-	const { year, month: m } = partsOf(month)!
-	const start = startOfWeek(month, first)
-	const last = addDays(month, daysInMonth(year, m) - 1)
-	const weeks: Array<Array<IsoDate | null>> = []
-	for (let day = start; day <= last; day = addDays(day, 7)) {
-		weeks.push(Array.from({ length: 7 }, (_, i) => {
-			const d = addDays(day, i)
-			return d < month || d > last ? null : d
-		}))
-	}
-	return weeks
-}
 
 export const DatePicker = Native.component({
 	name: "DatePicker",
