@@ -10,19 +10,19 @@ import { only } from "../../../../Emit.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Billing } from "../../../../native/Billing.ts"
 import { Members } from "../../../../native/Members.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { me } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { AnalyticsRoute } from "../../routes.ts"
+import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { ChangeWorkspace, WorkspaceChange } from "../../writes.ts"
 
 // Workspace settings on a phone: the team, API keys and billing, one tab at a time as in the
@@ -58,6 +58,7 @@ const roles = [
 const KeyDraft = Schema.Struct({ name: Schema.String, access: ApiAccess, expires: Schema.String, tried: Schema.Boolean })
 
 const SettingsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedTab: { tab: Schema.String },
 	Requested: { request: Schema.String, change: WorkspaceChange },
 	Settled: { request: Schema.String, secret: Schema.NullOr(Schema.Redacted(Schema.String)) },
@@ -73,7 +74,6 @@ const SettingsMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	loading: { gap: t.space.md },
 	row: { gap: t.space.xs, padding: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	first: { borderTopWidth: 0 },
 	line: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -105,6 +105,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ outcome: null, newKey: null, created: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadReports.make()),
 		PickedTab: ($, { tab }) =>
 			$.evolve({ outcome: null }).run(Router.replace(AnalyticsRoute, tab === "team" ? AnalyticsRoute.Settings() : AnalyticsRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Requested: ($, { request, change }) => $.evolve({ outcome: pending(request) }).run(changed(request, change)),
@@ -150,9 +151,7 @@ export const SettingsScreen = Native.component({
 				titleInBar: true,
 				children: [
 					header,
-					AsyncResult.isFailure(result)
-						? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
-						: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
+					h.view.children(QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null })),
 				],
 			}))
 		}

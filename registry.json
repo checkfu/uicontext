@@ -61335,6 +61335,11 @@
           "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -61378,6 +61383,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -61443,6 +61453,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",
@@ -61540,9 +61555,24 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/WorkflowScreen.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/GetAssistant.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetAssistant.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/GetRun.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetRun.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/GetSettings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetSettings.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetUsage.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
@@ -61570,9 +61600,24 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListRuns.ts"
         },
         {
+          "path": "src/templates/automation-builder/queries/ListTemplates.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListTemplates.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListVersions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListVersions.ts"
+        },
+        {
           "path": "src/templates/automation-builder/queries/ListWorkflows.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListWorkflows.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/Reload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/Reload.ts"
         },
         {
           "path": "src/templates/automation-builder/routes.ts",
@@ -62616,6 +62661,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Saas.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Saas.ts"
@@ -62704,6 +62754,11 @@
           "path": "src/locale/en/pieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -62824,6 +62879,11 @@
           "path": "src/native/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",
@@ -64966,6 +65026,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -65044,6 +65109,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -65134,6 +65204,11 @@
           "path": "src/native/Meter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Meter.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",

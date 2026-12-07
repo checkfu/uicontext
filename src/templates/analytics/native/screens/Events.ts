@@ -3,15 +3,13 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeRead } from "../../../../locale/labels.ts"
-import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { PieChart } from "../../../../native/PieChart.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Sparkline } from "../../../../native/Sparkline.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel } from "../../domain/Analytics.ts"
 import { GetEvent } from "../../queries/GetEvent.ts"
@@ -29,13 +27,6 @@ const EventsMessage = UiSchema.TaggedEnum({
 	PressedEvent: { name: Schema.String },
 	PressedRetry: {},
 })
-
-const loadingView = <M>(h: Native.H<M>, label: string) => {
-	const s = styles(themeOf(h))
-	return h.view.style(s.screen).children(h.view.style(s.loading).prop("role", "progressbar").prop("accessibilityLabel", label).children(
-		...[0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))),
-	))
-}
 
 export const EventsScreen = Native.component({
 	name: "AnalyticsEvents",
@@ -55,12 +46,7 @@ export const EventsScreen = Native.component({
 		const s = styles(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.events
-		if (AsyncResult.isFailure(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.content).children(
-				Callout(h, { tone: "danger", title: "Couldn't load events." }, Button(h, { label: "Try again", onPress: EventsMessage.PressedRetry() })),
-			))
-		}
-		if (!AsyncResult.isSuccess(result)) return loadingView(h, "Loading events")
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading events", fill: true, retry: EventsMessage.PressedRetry(), ready: () => null }))
 		const events = result.value
 		if (events.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No events in this period", hint: "Pick a longer period, or clear the segment." }))
 		return h.view.style(s.screen).children(
@@ -112,12 +98,7 @@ export const EventScreen = Native.component({
 		const s = styles(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.event
-		if (AsyncResult.isFailure(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.content).children(
-				Callout(h, { tone: "danger", title: "Couldn't load this event." }, Button(h, { label: "Try again", onPress: EventMessage.PressedRetry() })),
-			))
-		}
-		if (!AsyncResult.isSuccess(result)) return loadingView(h, "Loading the event")
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the event", fill: true, retry: EventMessage.PressedRetry(), ready: () => null }))
 		const { summary, days, breakdown, recent } = result.value
 		const compare = h.reads.report.compare
 		const change = compare && summary.previous > 0 ? (summary.count - summary.previous) / summary.previous : null

@@ -6,20 +6,22 @@ import type { RunStep } from "../../../../domain/Run.ts"
 import { formatDuration } from "../../../../domain/Time.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { GetRun } from "../../queries/GetRun.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { ReplayRun } from "../commands.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { RunBadge, runMeta, runTone, runWords, styles as shared } from "../parts.ts"
 
 // One run on a phone: how it went, then each step in order with what it was given and returned,
 // and why a step failed. A failed run replays from the step that failed.
 
 const RunMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedReplay: {},
 	Replayed: { run: Schema.String },
 	FailedReplay: {},
@@ -47,6 +49,7 @@ export const RunScreen = Native.component({
 }).make({
 	init: () => ({ busy: false }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		PressedReplay: ($) =>
 			$.evolve({ busy: true }).run(ReplayRun.make({ id: $.props.id, run: $.props.run, at: $.props.now }).pipe(Command.match({
 				onSuccess: (runs) => runs[0] === undefined ? RunMessage.FailedReplay() : RunMessage.Replayed({ run: runs[0].id }),
@@ -60,8 +63,8 @@ export const RunScreen = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.record
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 160 })))
-		if (!AsyncResult.isSuccess(result) || result.value === null) {
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the run", fill: true, retry: RunMessage.PressedRetry(), ready: () => null }))
+		if (result.value === null) {
 			return h.view.style(s.screen).children(EmptyState(h, { title: "This run is gone", hint: "It may have been deleted." }))
 		}
 		const { run, steps } = result.value

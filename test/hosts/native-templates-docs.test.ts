@@ -156,6 +156,18 @@ describe("bot console on a phone", () => {
 })
 
 describe("agent studio on a phone", () => {
+	it("says when the workspaces or usage can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AgentStudioNative, RouterStack.props(StudioRoute))
+				for (const path of ["/", "/usage"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: StudioRoute },
+		))
+
 	it("opens a workspace that needs you, approves its migration, and sends a follow-up", () =>
 		run(
 			Effect.gen(function* () {

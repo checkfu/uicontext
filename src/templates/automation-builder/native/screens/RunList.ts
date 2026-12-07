@@ -7,17 +7,20 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { type HistoryEntry, needsLook } from "../../domain/Workflow.ts"
 import { ListHistory } from "../../queries/ListHistory.ts"
 import { ListRuns } from "../../queries/ListRuns.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { Row, RunBadge, runMeta, runWords, styles } from "../parts.ts"
 
 // Runs on a phone, newest first: one workflow's, or every workflow's (the history), where All and
 // Failed switch in place. A row opens the run and its steps.
 
 const RunListMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedFilter: { failed: Schema.Boolean },
 	PressedRun: { workflow: Schema.String, run: Schema.String },
 })
@@ -41,6 +44,7 @@ export const RunList = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		// the filter swaps in place, so Back leaves the history rather than walking its filters
 		PickedFilter: ($, { failed }) => $.run(Router.replace(WorkflowRoute, WorkflowRoute.History({ search: failed ? { status: "failed" } : {} })).pipe(Command.asNoop)),
 		PressedRun: ($, { workflow, run }) => $.run(Router.push(WorkflowRoute, runRoute(workflow, run)).pipe(Command.asNoop)),
@@ -49,6 +53,9 @@ export const RunList = Native.component({
 		const s = styles(themeOf(h))
 		const { workflow, failed, now } = h.props
 		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
+		// a failure says so, where an empty history would otherwise show
+		const listed: AsyncResult.AsyncResult<unknown, unknown> = workflow === null ? h.queries.history : h.queries.runs
+		if (AsyncResult.isFailure(listed)) return h.view.style(s.screen).children(QueryView(h, listed, { label: "Loading runs", fill: true, retry: RunListMessage.PressedRetry(), ready: () => null }))
 		const titles = new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title]))
 		const entries: ReadonlyArray<HistoryEntry> = workflow === null
 			? AsyncResult.getOrElse(h.queries.history, () => [])

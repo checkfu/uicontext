@@ -131,6 +131,18 @@ const someone = await Effect.gen(function* () {
 }).pipe(Effect.provide(Analytics.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("analytics on a phone", () => {
+	it("says when the overview, funnels, people, events or settings can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				for (const path of ["/", "/funnels", "/users", "/events", "/settings"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: AnalyticsRoute },
+		))
+
 	it("reads a day on the overview, narrows every report to it, and goes back to the period", () =>
 		clocked(
 			Effect.gen(function* () {
@@ -295,6 +307,18 @@ const failed = await Effect.gen(function* () {
 }).pipe(Effect.provide(Workflows.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("automation builder on a phone", () => {
+	it("says when the workflows or the run history can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				for (const path of ["/", "/history"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: WorkflowRoute },
+		))
+
 	it("opens a workflow, turns it off, runs a test and reads its steps", () =>
 		run(
 			Effect.gen(function* () {

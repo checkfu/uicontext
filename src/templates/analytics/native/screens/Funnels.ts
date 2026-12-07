@@ -4,12 +4,10 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { funnelRates } from "../../../../charts/Shapes.ts"
 import { localeRead } from "../../../../locale/labels.ts"
-import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { count, day, localDate, percent, signedPercent } from "../../components/format.ts"
 import type { Funnels } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
@@ -43,16 +41,7 @@ export const FunnelsScreen = Native.component({
 		const s = styles(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.funnels
-		if (AsyncResult.isFailure(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.content).children(
-				Callout(h, { tone: "danger", title: "Couldn't load the funnel." }, Button(h, { label: "Try again", onPress: FunnelsMessage.PressedRetry() })),
-			))
-		}
-		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).prop("role", "progressbar").prop("accessibilityLabel", "Loading the funnel").children(
-				...[0, 1].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 220 }))),
-			))
-		}
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the funnel", fill: true, retry: FunnelsMessage.PressedRetry(), ready: () => null }))
 		const { steps, previous, cohorts }: Funnels = result.value
 		if (steps[0] === undefined || steps[0].users === 0) {
 			return h.view.style(s.screen).children(EmptyState(h, { title: "No visits in this period", hint: "Pick a longer period, or clear the segment." }))

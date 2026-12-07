@@ -6,12 +6,11 @@ import type { ChartFormat, ChartSeries } from "../../../../charts/Data.ts"
 import { daysBetween } from "../../../../dates/DateMath.ts"
 import { localeRead } from "../../../../locale/labels.ts"
 import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { compact, day, localDate, money, number, percent, signedPercent } from "../../components/format.ts"
 import type { Overview, Totals } from "../../domain/Analytics.ts"
@@ -61,16 +60,7 @@ export const OverviewScreen = Native.component({
 		const { range, compare } = h.reads.report
 		const result = h.queries.overview
 		const today = localDate(h.reads.report.now)
-		if (AsyncResult.isFailure(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.content).children(
-				Callout(h, { tone: "danger", title: "Couldn't load the overview." }, Button(h, { label: "Try again", onPress: OverviewMessage.PressedRetry() })),
-			))
-		}
-		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).prop("role", "progressbar").prop("accessibilityLabel", "Loading the overview").children(
-				...[0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: i === 0 ? 120 : 220 }))),
-			))
-		}
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading the overview", fill: true, retry: OverviewMessage.PressedRetry(), ready: () => null }))
 		const data: Overview = result.value
 		if (!data.hasData) {
 			return h.view.style(s.screen).children(EmptyState(h, { title: "No data yet", hint: "Add the tracking snippet to your site, from Settings in the browser. Numbers show here within a minute of the first visit." }))

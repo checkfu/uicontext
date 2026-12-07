@@ -1,13 +1,12 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Switch } from "../../../../native/Switch.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { appOf } from "../../domain/Apps.ts"
 import { numbering, problemOf, type Step, titleOf } from "../../domain/Workflow.ts"
@@ -17,6 +16,7 @@ import { ListRuns } from "../../queries/ListRuns.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { TestWorkflow } from "../commands.ts"
 import { Row, RunBadge, runMeta, runWords, styles as shared } from "../parts.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { SetWorkflowOn } from "../../writes.ts"
 
 // One workflow on a phone: whether it's on, a test run, its latest runs, and its steps in the order
@@ -24,6 +24,7 @@ import { SetWorkflowOn } from "../../writes.ts"
 // one up is done in the browser's editor.
 
 const WorkflowMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	Toggled: { on: Schema.Boolean },
 	SettledToggle: { on: Schema.Boolean },
 	FailedToggle: { reason: Schema.String },
@@ -69,6 +70,7 @@ export const WorkflowScreen = Native.component({
 }).make({
 	init: () => ({ busy: false }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		Toggled: ($, { on }) =>
 			$.run(SetWorkflowOn.make({ id: $.props.id, on }).pipe(Command.match({
 				onSuccess: () => WorkflowMessage.SettledToggle({ on }),
@@ -90,10 +92,10 @@ export const WorkflowScreen = Native.component({
 		const theme = themeOf(h)
 		const s = { ...shared(theme), ...styles(theme) }
 		const result = h.queries.workflow
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 200 })))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "WorkflowNotFound")
-			return h.view.style(s.screen).children(EmptyState(h, missing ? { title: "This workflow is gone", hint: "It may have been deleted." } : { title: "Couldn't load this workflow", hint: "Check your connection and go back." }))
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the workflow", fill: true, retry: WorkflowMessage.PressedRetry(), copy: { WorkflowNotFound: { sentence: "This workflow is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
+			)
 		}
 		const workflow = result.value
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])

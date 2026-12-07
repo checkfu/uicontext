@@ -6,13 +6,12 @@ import { localeRead } from "../../../../locale/labels.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { addDays } from "../../../../dates/DateMath.ts"
 import { dateTime, localDate, money, number } from "../../components/format.ts"
@@ -71,8 +70,7 @@ export const UsersScreen = Native.component({
 			testID: `user-row-${user.id}`,
 		})
 		const body = () => {
-			if (AsyncResult.isFailure(result)) return [Callout(h, { tone: "danger", title: "Couldn't load people." }, Button(h, { label: "Try again", onPress: UsersMessage.PressedRetry() }))]
-			if (!AsyncResult.isSuccess(result)) return [0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))
+			if (!AsyncResult.isSuccess(result)) return [h.view.key("query").children(QueryView(h, result, { label: "Loading people", retry: UsersMessage.PressedRetry(), ready: () => null }))]
 			const { rows, total } = result.value
 			if (rows.length === 0) return [EmptyState(h, { title: "No one matches", hint: model.query === "" ? "No one in this segment yet." : "Try another name or email." })]
 			return [
@@ -112,12 +110,7 @@ export const UserScreen = Native.component({
 		const s = styles(theme)
 		const locale = localeRead(h)?.locale ?? "en-US"
 		const result = h.queries.user
-		if (AsyncResult.isFailure(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.content).children(
-				Callout(h, { tone: "danger", title: "Couldn't load this person." }, Button(h, { label: "Try again", onPress: UserMessage.PressedRetry() })),
-			))
-		}
-		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { shape: "rect", height: 200 })))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading this person", fill: true, retry: UserMessage.PressedRetry(), ready: () => null }))
 		const { user, activity, recent } = result.value
 		const today = localDate(h.reads.report.now)
 		const days = activity.map((sessions, i) => ({ x: addDays(today, i - activity.length + 1), y: sessions }))

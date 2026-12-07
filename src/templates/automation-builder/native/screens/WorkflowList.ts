@@ -5,20 +5,21 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import type { Tone } from "../../../../variants.ts"
 import { since } from "../../../shared/clock.ts"
 import { statusLabel, type WorkflowSummary } from "../../domain/Workflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { WorkflowRoute } from "../../routes.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { Row, styles } from "../parts.ts"
 
 // The workflows on a phone, all of them or one folder's (the drawer picks the folder): each row says
 // whether it's on, when it last ran, and how many failed runs wait for someone. A row opens it.
 
-const WorkflowListMessage = UiSchema.TaggedEnum({ PressedWorkflow: { id: Schema.String } })
+const WorkflowListMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedWorkflow: { id: Schema.String } })
 
 const ROW = 72
 
@@ -37,13 +38,12 @@ export const WorkflowList = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadWorkflows.make()),
 		PressedWorkflow: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.workflows)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 })))))
-		}
+		if (!AsyncResult.isSuccess(h.queries.workflows)) return h.view.style(s.screen).children(QueryView(h, h.queries.workflows, { label: "Loading workflows", fill: true, retry: WorkflowListMessage.PressedRetry(), ready: () => null }))
 		const folder = h.props.folder
 		const all = AsyncResult.getOrElse(h.queries.workflows, () => [])
 		const rows = folder === null ? all : all.filter((w) => w.folder === folder)

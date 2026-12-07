@@ -5,9 +5,9 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { ListWorkspaces } from "../../queries/ListWorkspaces.ts"
@@ -41,7 +41,6 @@ const styles = themed((t) => ({
 	activity: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
 	size: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	fold: { paddingHorizontal: t.space.xl, paddingTop: t.space.md },
-	loading: { padding: t.space.xl },
 	empty: { flex: 1, justifyContent: "center", padding: t.space.xl },
 } as const))
 
@@ -66,14 +65,7 @@ export const WorkspaceList = Native.component({
 		const s = styles(themeOf(h))
 		const result = h.queries.workspaces
 		const now = h.props.now
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading workspaces", count: 6 })))
-		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.empty).children(EmptyState(h, {
-				title: "Couldn't load workspaces",
-				hint: "Check your connection and try again.",
-				actions: Button(h, { label: "Try again", onPress: WorkspaceListMessage.PressedRetry() }),
-			})))
-		}
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: "Loading workspaces", fill: true, retry: WorkspaceListMessage.PressedRetry(), ready: () => null }))
 		const workspaces = result.value
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const active = workspaces.filter((w) => !w.archived)

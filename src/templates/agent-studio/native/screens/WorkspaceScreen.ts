@@ -1,6 +1,6 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
 import type { ToolCall } from "../../../../domain/ToolCall.ts"
@@ -10,9 +10,9 @@ import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { chatRunning, fileStats, modelName, statusOf, type Turn, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -86,7 +86,6 @@ const styles = themed((t) => ({
 	line: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
 	lineError: { color: t.color.danger },
 	hint: { ...t.type.meta, color: t.color.faint },
-	loading: { padding: t.space.xl },
 	empty: { flex: 1, justifyContent: "center", padding: t.space.xl },
 } as const))
 
@@ -120,12 +119,10 @@ export const WorkspaceScreen = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.workspace
-		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading the workspace", count: 5 })))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "WorkspaceNotFound")
-			return h.view.style(s.screen).children(h.view.style(s.empty).children(EmptyState(h, missing
-				? { title: "This workspace is gone", hint: "It may have been archived elsewhere." }
-				: { title: "Couldn't load this workspace", hint: "Check your connection and try again.", actions: Button(h, { label: "Try again", onPress: WorkspaceScreenMessage.PressedRetry() }) })))
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the workspace", fill: true, retry: WorkspaceScreenMessage.PressedRetry(), copy: { WorkspaceNotFound: { sentence: "This workspace is gone.", nextStep: "It may have been archived elsewhere." } }, ready: () => null }),
+			)
 		}
 		const w: Workspace = result.value
 		const pane = phonePane(h.props.pane)

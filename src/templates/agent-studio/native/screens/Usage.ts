@@ -5,8 +5,8 @@ import { AsyncResult } from "effect/reactivity"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Meter } from "../../../../native/Meter.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { chatsOf, modelName, usageOf } from "../../domain/Workspace.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
@@ -16,7 +16,7 @@ import { cost, tokens } from "../words.ts"
 // What the agents cost, on a phone: spend against the budget, then tokens and spend by model and
 // by workspace, the costliest first.
 
-const UsageMessage = UiSchema.TaggedEnum({ PickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
+const UsageMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -29,7 +29,6 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, color: t.color.fg, flex: 1, minWidth: 0 },
 	figure: { ...t.type.body, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	strong: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.semibold, fontVariant: ["tabular-nums"], minWidth: 64, textAlign: "right" },
-	loading: { padding: t.space.xl },
 } as const))
 
 export const Usage = Native.component({
@@ -48,7 +47,7 @@ export const Usage = Native.component({
 	update: { PickedSort: ($, { by }) => $.evolve({ by }) },
 	view: (h, model) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.workspaces)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading usage", count: 5 })))
+		if (!AsyncResult.isSuccess(h.queries.workspaces)) return h.view.style(s.screen).children(QueryView(h, h.queries.workspaces, { label: "Loading usage", fill: true, retry: UsageMessage.PressedRetry(), ready: () => null }))
 		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
 		const budget = AsyncResult.getOrElse(h.queries.budget, () => null)
