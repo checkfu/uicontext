@@ -8,7 +8,9 @@ import type { DescriptionListOptions as WebDescriptionListOptions } from "../../
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Detail } from "../../src/native/Detail.ts"
 import { RecordList } from "../../src/native/RecordList.ts"
+import { Search } from "../../src/native/Search.ts"
 import { Timeline } from "../../src/native/Timeline.ts"
+import { SearchEvents } from "../../src/Search.core.ts"
 import { TimelineEvents } from "../../src/Timeline.core.ts"
 import { RecordListEvents } from "../../src/RecordList.core.ts"
 import { DetailEvents } from "../../src/Detail.core.ts"
@@ -445,6 +447,38 @@ describe("native lists and records", () => {
 					["p1", "start", "2026-03-01"],
 					["p1", "end", "2026-03-07"],
 				])
+			}),
+		))
+
+	it("Search: typing searches, a source filters, a scope fills the field and offers its values, and a tap opens", () =>
+		run(
+			Effect.gen(function* () {
+				const results = [
+					{ id: "r1", title: "Launch plan", source: "Docs", meta: "2d" },
+					{ id: "r2", title: "Launch retro", source: "Docs" },
+				]
+				const play = yield* Play.make(Search, {
+					query: "launch",
+					results,
+					status: "ready",
+					sources: [{ id: "docs", label: "Docs", count: 2 }],
+					scopes: [{ token: "from:", label: "From", values: [{ value: "@maya", label: "Maya" }] }],
+					can: ["ask"],
+				})
+				yield* play.fire(role("button", { name: "Docs 2" }), "press", press)
+				yield* play.fire(role("button", { name: "Narrow by from" }), "press", press)
+				yield* play.fire(role("button", { name: "Maya" }), "press", press)
+				yield* play.fire(role("button", { name: /^Launch plan/ }), "press", press)
+				yield* play.fire(role("button", { name: "✦ Ask AI about “launch”" }), "press", press)
+				expect(play.root.emitted).toEqual([
+					SearchEvents.RequestedSearch({ query: "launch", sources: ["docs"] }),
+					SearchEvents.RequestedSearch({ query: "launch from:@maya", sources: [] }),
+					SearchEvents.RequestedOpen({ id: "r1" }),
+					SearchEvents.RequestedAsk({ query: "launch" }),
+				])
+				const empty = yield* Play.make(Search, { query: "", results: [], status: "idle", recent: ["roadmap"] })
+				yield* empty.fire(role("button", { name: "roadmap" }), "press", press)
+				expect(empty.root.emitted).toEqual([SearchEvents.RequestedSearch({ query: "roadmap", sources: [] })])
 			}),
 		))
 })

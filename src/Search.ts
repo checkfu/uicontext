@@ -3,20 +3,34 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { allows, Can } from "./domain/Permission.ts"
-import { RunStatus } from "./domain/Run.ts"
+import { allows } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { Citation, CitedProse, CiteList } from "./Cite.ts"
+import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { searchLabels } from "./locale/en/search.ts"
-import { parseSearchQuery, SearchResult } from "./Search.core.ts"
+import {
+	ALL,
+	countText,
+	parseSearchQuery,
+	RECENT,
+	recentOf,
+	resultVisible,
+	scopeAtEnd,
+	SearchEvents,
+	SearchProps,
+	SearchResult,
+	toggledSources,
+	withScope,
+	withScopeValue,
+} from "./Search.core.ts"
 
 export { parseSearchQuery, SearchResult }
+export { SearchAnswer, SearchEvents, SearchProps, SearchScope, SearchSource } from "./Search.core.ts"
 
 const { t } = labels(searchLabels)
 
@@ -33,92 +47,6 @@ const { t } = labels(searchLabels)
 // `has:file`. Their buttons put the token in the field and offer its values as the person types;
 // `parseSearchQuery` reads them back out for the backend. Results that come grouped by source (in
 // the order the app sends them) get a heading per group.
-
-export const SearchSource = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	count: Schema.optional(Schema.Number),
-})
-export type SearchSource = typeof SearchSource.Type
-
-export const SearchAnswer = Schema.Struct({
-	/** an answer is a run: it streams while running, then ends with a RunStatus word */
-	status: Schema.Literals(["streaming", ...RunStatus.pick(["succeeded", "failed", "refused"]).literals]),
-	/** Markdown, with `[n]` markers naming citations */
-	text: Schema.String,
-	citations: Schema.Array(Citation),
-	/** why it failed or was refused, or a note under a done answer */
-	notice: Schema.optional(Schema.String),
-})
-export type SearchAnswer = typeof SearchAnswer.Type
-
-/** A token that narrows a search, with the values it offers: `from:` and the people. */
-export const SearchScope = Schema.Struct({
-	/** typed in the query: "from:", "in:", "has:" */
-	token: Schema.String,
-	/** the button's words: "From", "In", "Has file" */
-	label: Schema.String,
-	values: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
-})
-export type SearchScope = typeof SearchScope.Type
-
-/** The scope token being typed at the end of the draft, and what's typed after it. */
-const scopeAtEnd = (draft: string, scopes: ReadonlyArray<SearchScope>) => {
-	const last = /(?:^|\s)([a-z]+:)(\S*)$/u.exec(draft)
-	if (last === null) return undefined
-	const scope = scopes.find((s) => s.token === last[1])
-	return scope === undefined ? undefined : { scope, typed: last[2]!.toLowerCase() }
-}
-
-export const SearchProps = Schema.Struct({
-	/** the query the results are for */
-	query: Schema.String,
-	/** the results for `query`, best first */
-	results: Schema.Array(SearchResult),
-	/** whether the results are being fetched (`loading` shows placeholders) or are in (`ready`) */
-	status: Schema.Literals(["idle", "loading", "ready"]),
-	/** every match, when there are more than shown */
-	total: Schema.optional(Schema.Number),
-	/** where results can come from, shown as filters: Issues, Docs, People */
-	sources: Schema.optional(Schema.Array(SearchSource)),
-	/** the sources filtered to; none means all */
-	selected: Schema.optional(Schema.Array(Schema.String)),
-	/** an AI answer to the query, streamed in, with its citations */
-	answer: Schema.optional(Schema.NullOr(SearchAnswer)),
-	/** what the asker may do: "ask" asks for an AI answer (plan, role and setting allowing) */
-	can: Schema.optional(Can(["ask"])),
-	/** the search field's accessible name; "Search" by default */
-	label: Schema.optional(Schema.String),
-	/** the field's placeholder; "Search…" by default */
-	placeholder: Schema.optional(Schema.String),
-	/** shown before anything is typed */
-	hint: Schema.optional(Schema.String),
-	/**
-	 * the person's recent searches, latest first: listed before anything is typed, and picking one
-	 * searches it again. The app keeps them, from `RequestedSearch`.
-	 */
-	recent: Schema.optional(Schema.Array(Schema.String)),
-	/** the locale counts and dates are written in, such as "en-US"; the browser's by default */
-	locale: Schema.optional(Schema.String),
-	/** this search's id for agents, unique on the page */
-	agentId: Schema.optional(Schema.String),
-	/** tokens that narrow the search: from:, in:, has: */
-	scopes: Schema.optional(Schema.Array(SearchScope)),
-	/** give each run of results from one source a heading (send them sorted by source) */
-	grouped: Schema.optional(Schema.Boolean),
-})
-export type SearchProps = typeof SearchProps.Type
-
-/** The recent searches listed while the field is empty, as option ids. */
-const RECENT = "recent:"
-const RECENT_LIMIT = 5
-const recentOf = (props: SearchProps, draft: string) =>
-	draft.trim() === "" && props.query.trim() === ""
-		? [...new Set((props.recent ?? []).map((q) => q.trim()).filter((q) => q !== ""))].slice(0, RECENT_LIMIT)
-		: []
-
-const resultVisible = (props: SearchProps, id: string) =>
-	props.query.trim() !== "" && props.results.some((result) => result.id === id)
 
 const SearchModel = Schema.Struct({ draft: Schema.String, active: Schema.NullOr(Schema.String) })
 type SearchModel = typeof SearchModel.Type
@@ -138,20 +66,6 @@ const SearchMessage = UiSchema.TaggedEnum({
 	ClickedScopeValue: { value: Schema.String },
 })
 
-export const SearchEvents = UiSchema.TaggedEnum({
-	/** the query or the source filter changed: the app fetches results */
-	RequestedSearch: { query: Schema.String, sources: Schema.Array(Schema.String) },
-	/** a result was opened, by Enter or a click: the app goes there */
-	RequestedOpen: { id: Schema.String },
-	/** the person asked for an AI answer to the query */
-	RequestedAsk: { query: Schema.String },
-	/** the person stopped the answer being written */
-	RequestedStop: {},
-})
-
-/** "all" for every source */
-const ALL = "all"
-
 const Result = Html.ref("Search.result", "li")
 const Field = Html.ref("Search.field", "input")
 const silent = () => Component.noop
@@ -170,11 +84,6 @@ const marked = <M>(h: Html.H<M>, text: string, query: string) => {
 		.split(split)
 		.filter((part) => part !== "")
 		.map((part) => (whole.test(part) ? h.mark.attrs(sx(styles.mark)).children(part) : part))
-}
-
-const countText = (count: number, locale: string | undefined) => {
-	const n = new Intl.NumberFormat(locale).format(count)
-	return new Intl.PluralRules(locale).select(count) === "one" ? `${n} result` : `${n} results`
 }
 
 // --- agents ------------------------------------------------------------------------------------------
@@ -396,9 +305,7 @@ export const Search = Html.component({
 				SearchEvents.RequestedSearch({ query, sources: $.props.selected ?? [] }),
 			),
 		ToggledSource: ($, { id }) => {
-			const selected = $.props.selected ?? []
-			const sources = id === ALL ? [] : selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]
-			return $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources }))
+			return $.emit(SearchEvents.RequestedSearch({ query: $.model.draft, sources: toggledSources($.props.selected ?? [], id) }))
 		},
 		PressedKey: ($, { key }) => {
 			const recent = recentOf($.props, $.model.draft)
@@ -448,11 +355,10 @@ export const Search = Html.component({
 			resultVisible($.props, id) ? $.evolve({ active: id }).emit(SearchEvents.RequestedOpen({ id })) : $.model,
 		ClickedAsk: ($) => $.emit(SearchEvents.RequestedAsk({ query: $.props.query })),
 		ClickedScope: ($, { token }) => {
-			const draft = $.model.draft.trimEnd()
-			return $.evolve({ draft: `${draft}${draft === "" ? "" : " "}${token}`, active: null }).run(HtmlCommand.focus(Field, silent))
+			return $.evolve({ draft: withScope($.model.draft, token), active: null }).run(HtmlCommand.focus(Field, silent))
 		},
 		ClickedScopeValue: ($, { value }) => {
-			const query = `${$.model.draft.replace(/([a-z]+:)\S*$/u, `$1${value}`)} `
+			const query = withScopeValue($.model.draft, value)
 			return $.evolve({ draft: query, active: null })
 				.emit(SearchEvents.RequestedSearch({ query: query.trim(), sources: $.props.selected ?? [] }))
 				.run(HtmlCommand.focus(Field, silent))

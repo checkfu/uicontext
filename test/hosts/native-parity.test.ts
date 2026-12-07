@@ -77,6 +77,8 @@ describe("native parity", () => {
 				fields: /\b(?:panelOf|propertyOf|lockedReason|layoutOf)\(props\b/u,
 				// a record list lays out its rows from the view and the columns
 				view: /\b(?:layoutOf|rowsOf)\(props\b/u,
+				// a search lists recent searches before anything is typed
+				recent: /\brecentOf\(props\b/u,
 				columns: /\blayoutOf\(props\b/u,
 				panel: /\bpanelOf\(props\)/u,
 				titleEditable: /\blockedReason\(props\b/u,

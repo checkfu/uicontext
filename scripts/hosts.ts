@@ -245,6 +245,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	search: {
+		title: "Search",
+		core: "src/Search.core.ts",
+		views: { native: ["src/native/Search.ts"] },
+		props: "SearchProps",
+		skips: { native: { agentId: "agents reach the browser's search; a phone has no agent transport yet" } },
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",
