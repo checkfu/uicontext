@@ -7,10 +7,19 @@ import { Toggle } from "../../src/Toggle.ts"
 import { Dialog } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
+import { TrackIndicator } from "./Motion.ts"
+import { hasPhone, PhoneStage } from "./Phone.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
 import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
-const Message = UiSchema.TaggedEnum({ PickedTheme: { theme: PreviewTheme }, PickedDirection: { direction: PreviewDirection }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
+const Message = UiSchema.TaggedEnum({
+	PickedTheme: { theme: PreviewTheme },
+	PickedDirection: { direction: PreviewDirection },
+	PickedPhone: { phone: Schema.Boolean },
+	Toggled: {},
+	DialogChanged: { open: Schema.Boolean },
+})
+
 const ControlPreview = Component.lazy("ControlPreview", () =>
 	import("./ControlPreview.ts").then(({ ControlPreview }) => ControlPreview),
 )
@@ -43,18 +52,19 @@ export const preloadPreview = (slug: string): Promise<void> => {
 export const Preview = Html.component({
 	name: "ComponentPreview",
 	props: Schema.Struct({ slug: Schema.String, item: Schema.String }),
-	model: Schema.Struct({ theme: PreviewTheme, direction: PreviewDirection, toggled: Schema.Boolean, dialog: Schema.Boolean }),
+	model: Schema.Struct({ theme: PreviewTheme, direction: PreviewDirection, phone: Schema.Boolean, toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ theme: "default", direction: "ltr", toggled: false, dialog: false }),
+	init: () => ({ theme: "default", direction: "ltr", phone: false, toggled: false, dialog: false }),
 	update: {
 		PickedTheme: ($, { theme }) => $.evolve({ theme }),
 		PickedDirection: ($, { direction }) => $.evolve({ direction }),
+		PickedPhone: ($, { phone }) => $.evolve({ phone }),
 		Toggled: ($) => $.evolve({ toggled: !$.model.toggled }),
 		DialogChanged: ($, { open }) => $.evolve({ dialog: open }),
 	},
-	view: (h, { theme, direction, toggled, dialog }): View.Content<typeof Message.Type> => {
+	view: (h, { theme, direction, phone, toggled, dialog }): View.Content<typeof Message.Type> => {
 		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
@@ -113,29 +123,38 @@ export const Preview = Html.component({
 		// The preview follows the page's color-scheme, which `<html data-appearance>` sets.
 		const themed = sx(...previewThemes[theme])
 		const section = isSectionSlug(slug)
+		const phoned = hasPhone(slug)
+		const onPhone = phoned && phone
+		const stageClass = `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`
+		const tab = (option: boolean, label: string) =>
+			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}` }).on("click", Message.PickedPhone({ phone: option })).children(label)
 		return h.div.attr("class", "example").children(
 			h.div.attr("class", "example-bar").children(
-				h.div.attrs({ class: "line-tabs", "data-indicator": "ready", "data-copy-skip": "" }).children(
-					h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
-				),
+				phoned
+					? h.div.attrs({ class: "line-tabs", role: "group", "aria-label": "Show on", "data-copy-skip": "" }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Phone"))
+					: h.div.attrs({ class: "line-tabs", "data-indicator": "ready", "data-copy-skip": "" }).children(
+						h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
+					),
 				h.div.attr("class", "example-tools").children(
 					DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					ThemeDots(h, theme, (option) => Message.PickedTheme({ theme: option })),
 				),
 			),
 			h.div.attr("class", "example-panel").children(
-				h.div
-					.attrs({
-						...themed,
-						id: "active-preview",
-						"data-preview": slug,
-						"data-preview-item": item,
-						"data-copy-skip": "",
-						// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
-						class: slug === "app-shell" ? insetFreeClass(`example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`) : `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`,
-						dir: direction,
-					})
-					.children(Directed(h, direction, () => h.div.attr("class", "example-stage-inner").children(example()))),
+				onPhone
+					? PhoneStage(h, slug, theme, direction)
+					: h.div
+						.attrs({
+							...themed,
+							id: "active-preview",
+							"data-preview": slug,
+							"data-preview-item": item,
+							"data-copy-skip": "",
+							// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
+							class: slug === "app-shell" ? insetFreeClass(stageClass) : stageClass,
+							dir: direction,
+						})
+						.children(Directed(h, direction, () => h.div.attr("class", "example-stage-inner").children(example()))),
 			),
 		)
 	},

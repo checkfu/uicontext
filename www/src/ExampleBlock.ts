@@ -9,6 +9,7 @@ import { componentOf, installCommand } from "./components.ts"
 import { fileSource } from "./ExampleSource.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
+import { hasPhone, PhoneStage } from "./Phone.ts"
 import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
@@ -17,7 +18,8 @@ import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, 
 
 const pieces = new Intl.ListFormat("en", { type: "conjunction" })
 
-const Tab = Schema.Literals(["preview", "code"])
+const Tab = Schema.Literals(["preview", "code", "phone"])
+const tabLabels = { preview: "Preview", code: "Code", phone: "Phone" } as const
 const Data = Schema.Literals(["sample", "worst"])
 const Message = UiSchema.TaggedEnum({
 	ClickedData: { data: Data },
@@ -73,7 +75,8 @@ export const ExampleBlock = Html.component({
 		return h.div.attrs({ class: "example", "data-example-name": name }).children(
 			h.div.attr("class", "example-bar").children(
 				h.div.attrs({ class: "line-tabs", role: "tablist", "aria-label": `${example.title} example` }).onMount(TrackIndicator({})).children(
-					Tab.literals.map((option) =>
+					// the page's top example also shows the piece's native view, when the build drew it
+					Tab.literals.filter((option) => option !== "phone" || (tools && hasPhone(slug))).map((option) =>
 						h.button.key(option).attrs({
 							type: "button",
 							role: "tab",
@@ -81,13 +84,13 @@ export const ExampleBlock = Html.component({
 							"aria-selected": `${option === tab}`,
 							"aria-controls": panelId(option),
 							tabindex: option === tab ? "0" : "-1",
-						}).on("click", Message.ClickedTab({ tab: option })).children(option === "preview" ? "Preview" : "Code"),
+						}).on("click", Message.ClickedTab({ tab: option })).children(tabLabels[option]),
 					),
 				),
 				h.div.attr("class", "example-tools").children(
-					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }) }),
-					tools && DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab !== "preview"),
-					tools && ThemeDots(h, theme, (option) => Message.ClickedTheme({ theme: option }), tab !== "preview"),
+					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }), hidden: tab === "phone" }),
+					tools && DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab === "code"),
+					tools && ThemeDots(h, theme, (option) => Message.ClickedTheme({ theme: option }), tab === "code"),
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(
@@ -112,6 +115,9 @@ export const ExampleBlock = Html.component({
 							),
 					),
 				)),
+			),
+			tab !== "phone" ? null : h.div.attrs({ id: panelId("phone"), role: "tabpanel", "aria-labelledby": tabId("phone"), class: "example-panel" }).children(
+				PhoneStage(h, slug, theme, direction),
 			),
 			h.div.attrs({ id: panelId("code"), role: "tabpanel", "aria-labelledby": tabId("code"), class: "example-panel example-code", hidden: tab === "code" ? undefined : "" }).children(
 				example.files.length === 1 ? null : h.div.attr("class", "code-head").children(

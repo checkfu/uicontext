@@ -1,6 +1,8 @@
 /node_modules/
 /public/r/
 /www/public/r/
+# the Phone previews, drawn by scripts/phones.ts in the site build
+/www/public/phone/
 /www/dist/
 # the API reference, written from the source by scripts/api-reference.ts
 /www/src/generated/

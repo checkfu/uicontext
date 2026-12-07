@@ -1,0 +1,35 @@
+import { Component, Mount } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import { Effect, Schema, Stream } from "effect"
+import type { PreviewDirection, PreviewTheme } from "./Themes.ts"
+
+// A piece's native view on a phone. The site build draws each one (scripts/phones.ts) to a static
+// file per piece and theme, holding the light and the dark screen; the page fetches it when the
+// reader picks Phone. It's a drawing of the native view, close but not the platform's own controls.
+// Without the build (the dev server), no piece has a Phone tab.
+
+const listed = import.meta.glob<ReadonlyArray<string>>("./generated/phones.json", { eager: true, import: "default" })
+const phones = new Set(Object.values(listed)[0] ?? [])
+
+/** Whether the build drew `slug` on a phone. */
+export const hasPhone = (slug: string) => phones.has(slug)
+
+/** Fills the phone with its drawing, again when the theme changes. */
+const ShowPhone = Mount.make("Phone.Show", { args: { src: Schema.String } }, (node: HTMLElement, { src }, changes) => {
+	const show = (href: string) =>
+		Effect.promise(() => fetch(href).then((response) => (response.ok ? response.text() : "")).catch(() => "")).pipe(
+			Effect.map((html) => {
+				// the dev server answers a missing file with the site's page
+				if (html.startsWith("<!--phone-->")) node.innerHTML = html
+				else node.textContent = "Couldn’t load the phone. Reload to retry."
+			}),
+		)
+	return show(src).pipe(Effect.andThen(Stream.runForEach(changes, (next) => show(next.src))), Effect.as(Component.noop))
+})
+
+/** The stage with the phone on it. */
+export const PhoneStage = <M>(h: Html.H<M>, slug: string, theme: PreviewTheme, direction: PreviewDirection) =>
+	h.div.attrs({ class: "example-stage example-stage--phone", "data-copy-skip": "" }).children(
+		h.div.key(`phone:${slug}`).attrs({ class: "phone", dir: direction, role: "img", "aria-label": "The native view, drawn on a phone" })
+			.onMount(ShowPhone({ src: `/phone/${slug}/${theme}.html` })),
+	)

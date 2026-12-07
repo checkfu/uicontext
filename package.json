@@ -6,10 +6,11 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "postinstall": "bun scripts/api-reference.ts",
-    "build": "bun run api:generate && bun run registry:build && vite build www && bun scripts/mcp.ts site",
+    "build": "bun run api:generate && bun run registry:build && bun run phones && vite build www && bun scripts/mcp.ts site",
     "mcp:build": "bun run api:generate && bun scripts/mcp.ts package",
     "dev": "bun run api:generate && vite www",
     "preview": "vite preview www",
+    "phones": "bun scripts/phones.ts",
     "previews": "bun scripts/previews.ts",
     "registry:build": "bun run registry:generate && shadcn build --output www/public/r && bun scripts/registry-site.ts",
     "registry:check": "bun scripts/registry.ts --check",
