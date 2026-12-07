@@ -42,7 +42,7 @@ export const usageSource = memo((file) =>
 				init: () => ({}),
 				update: ($) => $.model,
 				// one block, so one copy brings the import with the code that uses it
-				view: (h) => CodeBlock(h, { key: "usage", props: { source: imports === "" ? snippet : `${imports}\n\n${snippet}`, label: "the usage example" } }),
+				view: (h) => CodeBlock(h, { key: "usage", props: { source: imports === "" ? snippet : `${imports}\n\n${snippet}`, label: "the usage example", framed: true } }),
 			})
 		})))
 

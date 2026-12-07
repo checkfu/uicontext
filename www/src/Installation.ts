@@ -12,6 +12,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { color, corner, weight } from "../../src/tokens.stylex.ts"
 import { Paragraph, prose, spans } from "./prose.ts"
+import { waitAttrs } from "./stage.ts"
 
 // The Introduction, Installation and Updating guides: exact commands, the files they make, and the
 // code to write, one short step at a time. The words live in guides.ts, which the Markdown twins share.
@@ -78,7 +79,7 @@ const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 }
 
 const wait = <M>(h: Html.H<M>) => (result: { readonly _tag: string }) =>
-	h.p.attrs({ role: "status", class: "preview-wait" }).children(result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…")
+	h.p.attrs(waitAttrs()).children(result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…")
 
 /** The API reference of the item a guide documents, as its own section after the guide's. */
 const referenceOf = (guide: Guide) =>

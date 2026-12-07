@@ -11,6 +11,8 @@ import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
+import { withClass } from "./prose.ts"
+import { waitAttrs } from "./stage.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
 import { templateRouteAt, templateRoots } from "./templateRoots.ts"
@@ -29,7 +31,8 @@ const starterOf = (slug: StarterSlug) => {
 export const preloadDemo = (slug: StarterSlug): Promise<void> => starterOf(slug).template.preload()
 
 const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture, route?: unknown): View.Content<M> => {
-	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+	// the class: the template's frame gives it the frame's height
+	const fallback = (result: { readonly _tag: string }) => h.p.attrs(withClass(waitAttrs(), "preview-wait")).children(
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 	)
 	const { preview, template } = starterOf(slug)

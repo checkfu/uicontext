@@ -39,8 +39,8 @@ const origin = external ?? (() => {
 /** Waits until the page has hydrated and every preview on it has loaded. */
 const settle = async (page: Page) => {
 	// hydration lifts `inert` from the prerendered previews
-	await page.waitForFunction(() => document.querySelector("#preview[inert], .doc-example[inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 20_000 })
-	await page.waitForFunction(() => document.querySelector(".preview-wait") === null, null, { timeout: 20_000 })
+	await page.waitForFunction(() => document.querySelector("#preview[inert], [data-doc-example][inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 20_000 })
+	await page.waitForFunction(() => document.querySelector("[data-preview-wait]") === null, null, { timeout: 20_000 })
 	// entrance motion ends before colors are measured
 	await page.waitForTimeout(400)
 }

@@ -1,5 +1,5 @@
 // A small TypeScript and shell highlighter for the docs' code blocks. It splits source into lines of
-// tokens; the view gives each kind a class (`tk-keyword`, `tk-string`, …) that base.css colors. It
+// tokens; the view (Code.ts) gives each kind its color. It
 // knows only what the docs show, so it stays a few hundred bytes instead of a grammar engine.
 
 export type TokenKind = "comment" | "string" | "number" | "keyword" | "type" | "function" | "property" | "punctuation" | "plain"

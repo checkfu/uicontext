@@ -20,9 +20,4 @@ describe("site stylesheet", () => {
 				new RegExp(`\\.${container}(?![\\w-])[^\\s>+~]*\\s+(?:[^>\\s][^\\s]*\\s+)*(?:${elements})(?![\\w-])`, "u").test(selector)))
 		expect(leaks).toEqual([])
 	})
-
-	it("keeps the API reference headings on the API entry", () => {
-		expect(selectors).toContain(".api-entry > h3")
-		expect(selectors).not.toContain(".doc-section h3")
-	})
 })

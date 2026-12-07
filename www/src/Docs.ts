@@ -21,16 +21,51 @@ import { kitPages } from "./pieces/Piece.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { color, family, motion } from "../../src/tokens.stylex.ts"
-import { Paragraph, prose } from "./prose.ts"
+import { Paragraph, prose, withClass } from "./prose.ts"
+import { waitAttrs } from "./stage.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
 export const agentsHref = "/docs/agents"
 export const testingHref = "/docs/testing"
 
+const code = stylex.create({
+	command: {
+		minWidth: 0,
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "space-between",
+		gap: "0.5rem",
+		paddingTop: "0.25rem",
+		paddingRight: "0.25rem",
+		paddingBottom: "0.25rem",
+		paddingLeft: "0.875rem",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: "0.625rem",
+		backgroundColor: color.raised,
+	},
+	commandText: { minWidth: 0, overflowWrap: "anywhere", color: color.fg, fontSize: "0.8125rem", lineHeight: 1.55 },
+	card: { position: "relative", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem", overflow: "hidden", backgroundColor: color.raised },
+	// the copy button keeps the code's background around it, so a long line scrolling under it on a
+	// phone fades out instead of running into the icon
+	cardCopy: {
+		position: "absolute",
+		top: "0.375rem",
+		right: "0.375rem",
+		zIndex: 1,
+		borderRadius: "0.5rem",
+		backgroundColor: color.raised,
+		boxShadow: `-0.75rem 0 0.75rem -0.125rem ${color.raised}`,
+	},
+	cardCode: { paddingRight: "2.5rem" },
+})
+
 /** A one-line command with a copy button, for page headers. */
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
-	h.div.attr("class", "command-block").children(
-		h.code.attr("translate", "no").children(value),
+	// the class: a block's page sizes it in its header
+	h.div.attrs(withClass(sx(code.command), "command-block")).children(
+		h.code.attrs({ translate: "no", ...sx(code.commandText) }).children(value),
 		// keyed by its name too: a page may show one command twice
 		CopyIcon(h, { key: `${accessibleName}: ${value}`, props: { value, label: accessibleName } }),
 	)
@@ -245,9 +280,9 @@ export const Section = <M>(h: Html.H<M>, id: string, title: string, children: Vi
 	h.section.attrs({ id, ...sx(prose.section) }).children(h.h2.attrs(sx(prose.sectionTitle)).children(title), ...children)
 
 export const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"): View.Content<M> =>
-	h.div.attr("class", "code-card").children(
-		h.div.attr("class", "code-card-copy").children(CopyIcon(h, { key: source, props: { value: source, label: `Copy ${label}` } })),
-		CodeLines(h, { lines: highlight(source), lang, numbers: false, label }),
+	h.div.attrs(sx(code.card)).children(
+		h.div.attrs(sx(code.cardCopy)).children(CopyIcon(h, { key: source, props: { value: source, label: `Copy ${label}` } })),
+		CodeLines(h, { lines: highlight(source), lang, numbers: false, label, style: code.cardCode }),
 	)
 
 export const qualityLinks = [["totals", "Totals"], ["checks", "Checks"], ["pieces", "Every piece"]] as const
@@ -261,6 +296,19 @@ export const preloadComponentDocument = (slug: string): Promise<void> =>
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
 		kitPages.has(slug) ? undefined : PieceNotes.preload(),
 	]).then(() => undefined)
+
+const exampleStyles = stylex.create({
+	// an example under the Examples heading: its title, a sentence, then Preview and Code
+	root: { display: "grid", gap: "0.5rem", minWidth: 0, scrollMarginTop: "calc(var(--header-offset) + 1rem)" },
+	after: { marginTop: "2rem" },
+	title: { margin: 0, scrollMarginTop: "calc(var(--header-offset) + 1.5rem)" },
+	anchor: {
+		color: "inherit",
+		textDecoration: { default: "none", [HOVER]: { default: "none", ":hover": "underline" } },
+		textDecorationColor: color.faint,
+		textUnderlineOffset: "0.25em",
+	},
+})
 
 /** An example's heading id: `#example-sizes`. */
 const exampleAnchor = (name: string) => `example-${name}`
@@ -277,7 +325,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 	const category = categories.find(({ items }) => items.includes(item))
 	const folder = examplesOf(item.slug)
 	const contract = contractOf(item.slug)
-	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+	const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs()).children(
 		result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…",
 	)
 	const examples = folder?.examples ?? []
@@ -306,10 +354,10 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name, tools: true }, fallback }),
 		),
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
-		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example) =>
-			h.div.key(example.file).attrs({ class: "doc-example", ...prerenderedPreviewAttrs }).children(
-				h.h3.attrs({ id: exampleAnchor(example.name) }).children(
-					h.a.attrs({ href: `#${exampleAnchor(example.name)}`, class: "heading-anchor" }).children(example.title),
+		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example, i) =>
+			h.div.key(example.file).attrs({ "data-doc-example": "", ...prerenderedPreviewAttrs, ...sx(exampleStyles.root, i > 0 && exampleStyles.after) }).children(
+				h.h3.attrs({ id: exampleAnchor(example.name), ...sx(exampleStyles.title) }).children(
+					h.a.attrs({ href: `#${exampleAnchor(example.name)}`, ...sx(exampleStyles.anchor) }).children(example.title),
 				),
 				example.description === undefined ? null : Paragraph(h, example.description),
 				ExampleBlock(h, { key: example.file, props: { slug: item.slug, name: example.name }, fallback }),

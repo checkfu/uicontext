@@ -11,6 +11,8 @@ import { TrackIndicator } from "./Motion.ts"
 import { hasPhone, PhoneStage } from "./Phone.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
+import { example as frame, stage, waitAttrs } from "./stage.ts"
+import { stageMarker } from "./site.stylex.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PickedDirection: { direction: PreviewDirection },
@@ -66,7 +68,7 @@ export const Preview = Html.component({
 		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
-		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+		const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs()).children(
 			result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 		)
 		const example = (): View.Content<typeof Message.Type> => {
@@ -122,21 +124,21 @@ export const Preview = Html.component({
 		const section = isSectionSlug(slug)
 		const phoned = hasPhone(slug)
 		const onPhone = phoned && phone
-		const stageClass = `example-stage${section ? " example-stage--section" : ""}`
+		const stageAttrs = sx(stage.root, stage.top, section && stage.section, stageMarker)
 		const tab = (option: boolean, label: string) =>
 			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}` }).on("click", Message.PickedPhone({ phone: option })).children(label)
-		return h.div.attr("class", "example").children(
-			h.div.attr("class", "example-bar").children(
+		return h.div.attrs(sx(frame.root)).children(
+			h.div.attrs(sx(frame.bar)).children(
 				phoned
 					? h.div.attrs({ class: "line-tabs", role: "group", "aria-label": "Show on", "data-copy-skip": "" }).onMount(TrackIndicator({})).children(tab(false, "Preview"), tab(true, "Phone"))
 					: h.div.attrs({ class: "line-tabs", "data-indicator": "ready", "data-copy-skip": "" }).children(
 						h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
 					),
-				h.div.attr("class", "example-tools").children(
+				h.div.attrs(sx(frame.tools)).children(
 					DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 				),
 			),
-			h.div.attr("class", "example-panel").children(
+			h.div.attrs({ "data-example-panel": "", ...sx(frame.panel) }).children(
 				onPhone
 					? PhoneStage(h, slug, direction)
 					: h.div
@@ -146,10 +148,11 @@ export const Preview = Html.component({
 							"data-preview-item": item,
 							"data-copy-skip": "",
 							// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
-							class: slug === "app-shell" ? insetFreeClass(stageClass) : stageClass,
+							class: slug === "app-shell" ? insetFreeClass(stageAttrs.class ?? "") : stageAttrs.class,
+							style: stageAttrs.style,
 							dir: direction,
 						})
-						.children(Directed(h, direction, () => h.div.attr("class", "example-stage-inner").children(example()))),
+						.children(Directed(h, direction, () => h.div.attrs(sx(stage.inner, section && stage.innerSection)).children(example()))),
 			),
 		)
 	},

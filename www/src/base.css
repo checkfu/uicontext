@@ -83,17 +83,9 @@
 }
 
 /* The page's colors, type and motion are the kit's tokens, set on the site root (Site.ts). Here:
-   the layout's measures and the code colors. */
+   the layout's measures. */
 :root {
 	color-scheme: light;
-	--tk-keyword: #7c3aed;
-	--tk-string: #15803d;
-	--tk-number: #c2410c;
-	--tk-type: #0e7490;
-	--tk-function: #1d4ed8;
-	--tk-property: #27272a;
-	--tk-comment: #6b6b74;
-	--tk-punctuation: #71717a;
 	--shell: 88rem;
 	/* clear of a phone's notch in landscape, and of its status bar under the sticky header */
 	--gutter: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
@@ -104,14 +96,6 @@
 
 :root[data-appearance="dark"] {
 	color-scheme: dark;
-	--tk-keyword: #c4b5fd;
-	--tk-string: #86efac;
-	--tk-number: #fdba74;
-	--tk-type: #67e8f9;
-	--tk-function: #93c5fd;
-	--tk-property: #e4e4e7;
-	--tk-comment: #8f8f99;
-	--tk-punctuation: #a1a1aa;
 }
 
 html { scroll-padding-top: calc(var(--header-offset) + 1.5rem); scrollbar-gutter: stable; }
@@ -319,225 +303,13 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 @media (pointer: coarse) { .copy-icon--text { height: 2.75rem; } }
 /* Site rules stop at the doc chrome: direct children or site classes only, never descendant element
    selectors, so nothing here reaches into a component preview (unlayered site CSS beats StyleX). */
-.api-entry > h3 { display: flex; align-items: center; gap: .625rem; margin-top: .75rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
-.api-entry > h3 code { font-size: .9375rem; }
-.api-entry > h4 { margin-top: .5rem; font-size: .8125rem; font-weight: 500; color: var(--muted); }
-.api-table td code:not(.type-chip):not(.api-name) {
-	padding: .1em .35em;
-	border: 1px solid var(--line);
-	border-radius: .3125rem;
-	background: var(--subtle);
-	color: var(--ink);
-	font-size: .84em;
-}
 .token-pill { padding: .125rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 500; line-height: 1.5; }
 
-
-/* ---- Example: Preview and Code ----------------------------------------------------------------- */
-
-.example { display: grid; min-width: 0; }
-.example-bar {
-	display: flex;
-	align-items: end;
-	justify-content: space-between;
-	flex-wrap: wrap;
-	gap: .5rem 1rem;
-	margin-bottom: .875rem;
-	border-bottom: 1px solid var(--line);
-}
-.example-panel { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: .875rem; background: var(--stage); overflow: hidden; }
-.example-panel[hidden] { display: none; }
-/* a stage fits its example, with room around it; one that opens an overlay keeps room for it to open */
-.example-stage {
-	min-height: 9rem;
-	display: grid;
-	place-items: center;
-	padding: clamp(1.75rem, 5vw, 2.5rem) clamp(1rem, 4vw, 2.5rem);
-	container-type: inline-size;
-	view-transition-name: example-stage;
-}
-#preview .example-stage { min-height: 12rem; }
-.example-stage:has([popovertarget], [aria-haspopup]:not([aria-haspopup="false"]), [popover], dialog) { min-height: 24rem; }
-.example-stage-inner { width: 100%; min-width: 0; display: flex; justify-content: center; }
-.example-stage-inner > * { min-width: 0; max-width: 100%; }
-.example-stage--section { place-items: stretch; align-content: start; padding: clamp(1rem, 3vw, 1.75rem); }
-.example-stage--section .example-stage-inner { display: block; }
-/* `example.stage: "fill"`: grids, boards and other wide views span the stage. */
-.example-stage[data-stage="fill"] { padding: 1.25rem; place-items: stretch; }
-.example-stage[data-stage="fill"] .example-stage-inner > * { width: 100%; }
-.example-tools > [hidden] { display: flex; visibility: hidden; }
-/* Phone: the native view drawn at build time (scripts/phones.ts), at a phone's size in points */
-.example-stage--phone { padding-block: 2rem; }
-.phone {
-	position: relative;
-	width: 360px;
-	max-width: 100%;
-	height: 640px;
-	border-radius: 44px;
-	overflow: hidden;
-	box-shadow: 0 0 0 8px #111, 0 0 0 9px rgb(127 127 127 / .25), 0 24px 60px rgb(0 0 0 / .18);
-	color: var(--muted);
-	font: .875rem var(--sans);
-	display: grid;
-	place-content: center;
-	text-align: center;
-}
-/* An example under the Examples heading: its title, a sentence, then Preview and Code. */
-.doc-example { display: grid; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header-offset) + 1rem); }
-.doc-example + .doc-example { margin-top: 2rem; }
-.doc-example > h3 { margin: 0; scroll-margin-top: calc(var(--header-offset) + 1.5rem); }
-.doc-example .example-bar { margin-top: .25rem; }
-.heading-anchor { color: inherit; text-decoration: none; }
-@media (hover: hover) and (pointer: fine) { .heading-anchor:hover { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: .25em; } }
 ::view-transition-old(example-stage), ::view-transition-new(example-stage) { animation-duration: 200ms; animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-.example-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
-.example-tools > .seg-tabs { overflow-x: auto; scrollbar-width: none; }
-.direction-toggle { display: flex; padding: .125rem; border: 1px solid var(--line); border-radius: .4375rem; }
-/* The Code tab hides the preview's tools but keeps their room, so the tabs don't move under the pointer. */
-.direction-toggle[hidden] { display: flex; visibility: hidden; }
-.direction-toggle button { min-width: 2.25rem; min-height: 1.5rem; padding-inline: .375rem; border: 1px solid transparent; border-radius: .3125rem; background: transparent; color: var(--muted); font: 500 .6875rem/1 var(--sans, inherit); letter-spacing: .04em; cursor: pointer; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
-@media (hover: hover) and (pointer: fine) { .direction-toggle button:hover { color: var(--ink); } }
-.direction-toggle button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
-.direction-toggle button:active { scale: var(--press); }
-@media (pointer: coarse) { .direction-toggle button { min-height: 2.5rem; min-width: 2.75rem; } }
-.data-toggle button { white-space: nowrap; letter-spacing: 0; font-size: .75rem; }
-.preview-wait { display: grid; min-height: 12rem; place-items: center; text-align: center; color: var(--muted); font-size: .875rem; }
-/* A quick load shows nothing: the message only appears if the wait passes half a second. */
-.preview-wait { animation: preview-wait-in 150ms var(--ease-out) 500ms backwards; }
-@keyframes preview-wait-in { from { opacity: 0; } }
 
-/* Code blocks: highlighted, numbered, folded behind "View code" when long. */
-.example-code { background: var(--code); }
-.code-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .375rem .375rem .375rem .5rem; border-bottom: 1px solid var(--line); background: var(--subtle); }
-.file-tabs { display: flex; gap: .125rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.file-tabs button {
-	padding: .3125rem .625rem;
-	border: 0;
-	border-radius: .4375rem;
-	background: none;
-	color: var(--muted);
-	font: 400 .8125rem/1.125rem var(--mono);
-	cursor: pointer;
-	white-space: nowrap;
-	transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
-}
-@media (hover: hover) and (pointer: fine) { .file-tabs button:hover { color: var(--ink); } }
-.file-tabs [aria-pressed="true"] { color: var(--ink); background: var(--raised); }
-.code-body { position: relative; }
-.code-body--folded .code { max-height: 24rem; overflow: hidden; }
-.code-fold {
-	position: absolute;
-	inset: auto 0 0;
-	display: grid;
-	place-items: end center;
-	height: 8rem;
-	padding-bottom: 1.25rem;
-	background: linear-gradient(to bottom, transparent, var(--code) 72%);
-}
-.code {
-	margin: 0;
-	padding: 1rem 0;
-	overflow: auto;
-	background: var(--code);
-	color: var(--ink);
-	font-size: .8125rem;
-	line-height: 1.7;
-	tab-size: 2;
-	counter-reset: line;
-	scrollbar-width: thin;
-	scrollbar-color: var(--line) transparent;
-}
-.code:focus-visible { outline-offset: -2px; }
-.code > code { display: block; min-width: fit-content; }
-.code .line { display: block; min-height: 1.7em; padding-inline: 1.25rem; white-space: pre; }
-.code--numbered .line { padding-inline-start: 0; }
-.code--numbered .line::before {
-	counter-increment: line;
-	content: counter(line);
-	display: inline-block;
-	width: 3.25rem;
-	padding-inline-end: 1.25rem;
-	color: var(--faint);
-	text-align: right;
-	user-select: none;
-}
-.tk-keyword { color: var(--tk-keyword); }
-.tk-string { color: var(--tk-string); }
-.tk-number { color: var(--tk-number); }
-.tk-type { color: var(--tk-type); }
-.tk-function { color: var(--tk-function); }
-.tk-property { color: var(--tk-property); }
-.tk-comment { color: var(--tk-comment); font-style: italic; }
-.tk-punctuation { color: var(--tk-punctuation); }
-.code-card { position: relative; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; background: var(--code); }
-/* The copy button keeps the code background around it, so a long line scrolling under it on a
-   phone fades out instead of running into the icon. */
-.code-card-copy { position: absolute; top: .375rem; right: .375rem; z-index: 1; border-radius: .5rem; background: var(--code); box-shadow: -.75rem 0 .75rem -.125rem var(--code); }
-.code-card .code { padding-right: 2.5rem; }
-/* A code block with a copy button in its corner, folded behind "Expand" when long. */
-.code-block { position: relative; min-width: 0; background: var(--code); }
-/* An example that needs pieces beyond its page's item says so above its code, with their install line. */
-.example-uses { border-bottom: 1px solid var(--line); }
-.example-uses p { margin: 0; padding: .75rem 1rem 0; color: var(--muted); font-size: .8125rem; text-wrap: pretty; }
-.code-block-copy { position: absolute; top: .5rem; right: .5rem; z-index: 1; border-radius: .5rem; background: var(--code); }
-.code-block .code { padding-right: 3rem; }
-.code-block--folded .code { max-height: 22rem; overflow: hidden; }
-.code-unfold { display: flex; justify-content: center; padding: .25rem 0 1rem; }
-#usage .code-block { border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
-.preview-wait--code { min-height: 6rem; }
-
-/* Install: package manager tabs and the command, with no lines inside. */
-.install-files { display: grid; gap: 1.25rem; margin: .5rem 0 0; padding: 0; list-style: none; min-width: 0; }
-.install-file { display: grid; gap: .5rem; min-width: 0; }
-.install-file-path { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--text); }
-.install-file-path code { min-width: 0; font-size: .8125rem; overflow-wrap: anywhere; }
-.install-file-path svg { flex: none; color: var(--faint); }
-.install-file-link { display: inline-flex; color: var(--faint); }
-@media (hover: hover) and (pointer: fine) { .install-file-link:hover { color: var(--ink); } }
-.install-file .code { font-size: .8125rem; }
-
-.command-block { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .25rem .25rem .875rem; border: 1px solid var(--line); border-radius: .625rem; background: var(--code); }
-.command-block > code { min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-size: .8125rem; line-height: 1.55; }
-
-/* API reference tables. */
-.api-entry { display: grid; gap: .625rem; min-width: 0; }
-.api-kind { padding: .125rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .6875rem; font-weight: 500; letter-spacing: .01em; }
+/* Quality's tables scroll sideways inside their frame. */
 .table-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
-.api-table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .84375rem; line-height: 1.55; }
-.api-table th { padding: .625rem .875rem; border-bottom: 1px solid var(--line); background: var(--subtle); color: var(--muted); font-size: .75rem; font-weight: 500; text-align: start; white-space: nowrap; }
-.api-table td { padding: .75rem .875rem; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text); }
-.api-table tr:last-child td { border-bottom: 0; }
-.api-table td:first-child { white-space: nowrap; }
-.api-table--props th:nth-child(2), .api-table--props td:nth-child(2) { width: 30%; }
-.api-table--props:not(.api-table--no-default) td:nth-child(3) { white-space: nowrap; }
-.api-table--actions td:first-child { width: 30%; }
-.api-name { color: var(--ink); font-size: .8125rem; font-weight: 500; }
-.api-required { margin-inline-start: .5rem; color: var(--muted); font-size: .6875rem; }
-.type-chip { display: inline; padding: .125rem .375rem; border-radius: .3125rem; background: var(--raised); color: var(--tk-type); font-size: .75rem; line-height: 1.7; overflow-wrap: anywhere; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.type-chip--plain { color: var(--ink); }
-.api-none { color: var(--faint); }
-.api-slots code { font-size: .8125rem; }
-/* On a phone each row becomes a card: the name and type on top, then the default and description
-   under small labels, so nothing hides behind a sideways scroll. */
-@media (max-width: 40rem) {
-	/* tables turn into cards here, so their grid tracks may shrink to the screen instead of widening the page */
-	.api-entry > *, .example > *, .block-detail > * { min-width: 0; }
-	.api-table { min-width: 0; }
-	.api-table thead { display: none; }
-	.api-table tr { display: grid; gap: .375rem; padding: .75rem .875rem; border-bottom: 1px solid var(--line); }
-	.api-table tr:last-child { border-bottom: 0; }
-	.api-table td, .api-table--props td:nth-child(2), .api-table--actions td:first-child { width: auto; padding: 0; border: 0; white-space: normal; }
-	.api-table td[data-empty] { display: none; }
-	.api-table td[data-label="Default"]::before { content: "Default "; color: var(--muted); font-size: .75rem; }
-}
-
-/* Wiring examples. */
-
-.contract-example { min-width: 0; display: grid; gap: .75rem; }
-.contract-example summary { width: fit-content; font-size: .875rem; font-weight: 500; cursor: pointer; }
-.contract-example .code { max-block-size: 32rem; border: 1px solid var(--line); border-radius: .75rem; }
-.contract-example > a { font-size: .875rem; }
 
 /* ---- Components index -------------------------------------------------------------------------- */
 
@@ -707,13 +479,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	.app-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* the Menu page's picture of an open menu steps aside while a real menu is open over it */
-.menu-stage:has([data-popup-open]) .menu-still { visibility: hidden; }
-/* A picture of an overlay at rest steps aside while the real one is open, so only one shows. */
-.example-stage:has(:is(:popover-open:not(:empty), dialog[open], [data-popup-open]):not([data-still], [data-still] *)) [data-still] { visibility: hidden; }
-.example-with-still { display: grid; justify-items: center; gap: 1.5rem; width: 100%; }
-.example-still { display: grid; justify-items: center; width: 100%; pointer-events: none; user-select: none; }
-
 .not-found { display: grid; justify-items: center; text-align: center; width: min(100% - 2 * var(--gutter), var(--shell)); margin-inline: auto; gap: 1rem; padding-block: 6rem; }
 .not-found p { color: var(--muted); }
 .not-found-code { font: 500 .875rem var(--mono); }
@@ -751,6 +516,8 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .blocks-card-body svg { margin-block-start: .15rem; color: var(--muted); }
 .blocks-card-body p { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
 .block-detail { display: grid; gap: 1.125rem; padding-block-start: clamp(1.25rem, 3.75vw, 2.5rem); }
+/* on a phone its tracks may shrink to the screen instead of widening the page */
+@media (max-width: 40rem) { .block-detail > * { min-width: 0; } }
 .block-detail-header { display: grid; gap: 1rem; justify-items: start; }
 .block-detail-heading { width: 100%; min-width: 0; }
 .block-detail-heading .command-block { max-width: 100%; }
@@ -918,13 +685,3 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-
-@media (max-width: 48rem) {
-}
-
-/* A component page's Keyboard table: key caps, alternatives side by side. */
-.keyboard-table { min-width: 28rem; }
-.keyboard-table td.keyboard-keys { width: 14rem; white-space: normal; }
-.keyboard-keys > kbd { display: inline-flex; align-items: center; gap: .125rem; margin-block: .125rem; color: var(--muted); font: 500 .6875rem/1 var(--sans); }
-.keyboard-keys kbd kbd, .keyboard-keys > kbd:not(:has(kbd)) { min-width: 1.375rem; padding: .25rem .375rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: .3125rem; background: var(--subtle); color: var(--ink); font: 500 .6875rem/1 var(--sans); text-align: center; }
-.keyboard-note { margin-top: .75rem; color: var(--muted); font-size: .8125rem; }

@@ -8,6 +8,8 @@ import { BlockDetailHeader, BlockMode, BlockTabs, PreviewBack, FullBlockPreview 
 import { componentHref, componentOf } from "./components.ts"
 import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
+import { withClass } from "./prose.ts"
+import { waitAttrs } from "./stage.ts"
 
 const previews = {
 	"issue-workspace": Component.lazy("IssueWorkspacePreview", () => import("./block-previews/IssueWorkspace.ts").then((m) => m.IssueWorkspacePreview)),
@@ -75,7 +77,8 @@ const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	const Preview = previews[slug]
 	return Preview(h, {
 		key: slug,
-		fallback: (result) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+		// the class: the block's demo gives it the demo's height
+		fallback: (result) => h.p.attrs(withClass(waitAttrs(), "preview-wait")).children(
 			result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 		),
 	})

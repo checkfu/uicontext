@@ -9,7 +9,7 @@ async () => {
 	}
 
 	// the server draws apps inert; each loses `inert` once its code has adopted the server's nodes
-	const pending = () => document.querySelector('[data-app-island^="hero:"][inert], .starter-viewport[inert], .block-demo[inert], #preview[inert], .preview-wait')
+	const pending = () => document.querySelector('[data-app-island^="hero:"][inert], .starter-viewport[inert], .block-demo[inert], #preview[inert], [data-preview-wait]')
 	await document.fonts.ready
 	const hydrated = await until(() => pending() === null, 20_000)
 	// let late chunks load and throw

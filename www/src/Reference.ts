@@ -2,88 +2,101 @@ import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { ApiEntry, ApiRow, ApiStyleGroup } from "../../scripts/api-reference.ts"
-import { api } from "./generated/api.ts"
+import { api as reference } from "./generated/api.ts"
 import { InstallBlock } from "./Install.ts"
-import { prose } from "./prose.ts"
-import { sx } from "../../src/Sx.ts"
+import { prose, spans } from "./prose.ts"
+import { sx, visuallyHidden } from "../../src/Sx.ts"
+import type { Style } from "../../src/Sx.ts"
+import { api, table } from "./table.ts"
 
 // The reference half of a component page: the item's install line, and the API of everything it
 // exports, generated from the source (scripts/api-reference.ts). Loaded with the page, in its own
 // chunk, so other pages don't carry every item's API.
 
-/** Inline code in a description: `RequestedCreate` becomes <code>. */
-const Prose = <M>(h: Html.H<M>, text: string): View.Content<M> =>
-	h.span.children(text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") && part.endsWith("`") ? h.code.children(part.slice(1, -1)) : part)))
+/** A description, with `RequestedCreate` as code; boxed in a table cell. */
+const Prose = <M>(h: Html.H<M>, text: string, boxed = true): View.Content<M> => h.span.children(spans(h, text, !boxed))
 
-const Table = <M>(h: Html.H<M>, caption: string, head: ReadonlyArray<string>, rows: ReadonlyArray<View.Content<M>>, kind = "props"): View.Content<M> =>
-	h.div.attr("class", "table-scroll").children(
-		h.table.attr("class", `api-table api-table--${kind}`).children(
-			h.caption.attr("class", "visually-hidden").children(caption),
-			h.thead.children(h.tr.children(head.map((cell) => h.th.key(cell).attr("scope", "col").children(cell)))),
+/** `wide` widens a column to 30% of the table. */
+const Table = <M>(h: Html.H<M>, caption: string, head: ReadonlyArray<string>, rows: ReadonlyArray<View.Content<M>>, wide?: number): View.Content<M> =>
+	h.div.attrs(sx(table.scroll)).children(
+		h.table.attrs(sx(table.root)).children(
+			h.caption.attrs(sx(visuallyHidden)).children(caption),
+			h.thead.attrs(sx(table.head)).children(h.tr.children(head.map((cell, i) => h.th.key(cell).attrs({ scope: "col", ...sx(table.th, i === wide && table.wide) }).children(cell)))),
 			h.tbody.children(rows),
 		),
 	)
 
-/** A cell that names its column, so a phone can show each row as a labeled card. */
-const Cell = <M>(h: Html.H<M>, label: string) => h.td.attr("data-label", label)
+const Row = <M>(h: Html.H<M>, key: string) => h.tr.key(key).attrs(sx(table.row))
+
+/** A cell that names its column, so a phone can show each row as a labeled card; one empty drops there. */
+const Cell = <M>(h: Html.H<M>, label: string, options: { readonly empty?: boolean; readonly style?: Style } = {}) =>
+	h.td.attrs({
+		"data-label": label,
+		...sx(table.td, options.empty === true && table.empty, label === "Default" && table.defaultLabel, options.style),
+	})
+
+const None = <M>(h: Html.H<M>) => h.span.attrs(sx(api.none)).children("—")
+const Name = <M>(h: Html.H<M>, name: string) => h.code.attrs(sx(api.name)).children(name)
+const Type = <M>(h: Html.H<M>, type: string, plain = false) => h.code.attrs(sx(api.type, plain && api.plain)).children(type)
+const Flag = <M>(h: Html.H<M>, text: string) => h.span.attrs(sx(api.required)).children(text)
 
 const PropRows = <M>(h: Html.H<M>, rows: ReadonlyArray<ApiRow>, defaults: boolean) =>
 	rows.map((row) =>
-		h.tr.key(row.name).children(
-			Cell(h, "Name").children(h.code.attr("class", "api-name").children(row.name), row.required ? h.span.attr("class", "api-required").children("required") : null),
-			Cell(h, "Type").children(h.code.attr("class", "type-chip").children(row.type)),
-			defaults ? Cell(h, "Default").attrs({ "data-empty": row.default === null ? "" : undefined }).children(row.default === null ? h.span.attr("class", "api-none").children("—") : h.code.attr("class", "type-chip type-chip--plain").children(row.default)) : null,
-			Cell(h, "Description").attrs({ "data-empty": row.description === "" ? "" : undefined }).children(row.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, row.description)),
+		Row(h, row.name).children(
+			Cell(h, "Name", { style: table.nowrap }).children(Name(h, row.name), row.required ? Flag(h, "required") : null),
+			Cell(h, "Type", { style: table.wide }).children(Type(h, row.type)),
+			defaults ? Cell(h, "Default", { empty: row.default === null, style: table.nowrap }).children(row.default === null ? None(h) : Type(h, row.default, true)) : null,
+			Cell(h, "Description", { empty: row.description === "" }).children(row.description === "" ? None(h) : Prose(h, row.description)),
 		),
 	)
 
 const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<M> => {
 	// A Default column with nothing in it is noise: show it only when some prop has a default.
 	const defaults = entry.props.some((row) => row.default !== null)
-	return h.div.key(entry.name).attr("class", "api-entry").children(
-		single ? null : h.h3.attrs({ id: `api-${entry.name.toLowerCase()}` }).children(entry.name, h.span.attr("class", "api-kind").children(entry.kind === "component" ? "Component" : entry.kind === "type" ? "Type" : "View function")),
+	return h.div.key(entry.name).attrs(sx(api.entry)).children(
+		single ? null : h.h3.attrs({ id: `api-${entry.name.toLowerCase()}`, ...sx(api.title) }).children(entry.name, h.span.attrs(sx(api.kind)).children(entry.kind === "component" ? "Component" : entry.kind === "type" ? "Type" : "View function")),
 		...(entry.props.length === 0 ? [] : [
-			h.h4.children(entry.kind === "component" ? "Props" : entry.kind === "type" ? "Fields" : "Options"),
-			Table(h, `${entry.name} ${entry.kind === "component" ? "props" : entry.kind === "type" ? "fields" : "options"}`, defaults ? ["Name", "Type", "Default", "Description"] : ["Name", "Type", "Description"], PropRows(h, entry.props, defaults), defaults ? "props" : "props api-table--no-default"),
+			h.h4.attrs(sx(api.subtitle)).children(entry.kind === "component" ? "Props" : entry.kind === "type" ? "Fields" : "Options"),
+			Table(h, `${entry.name} ${entry.kind === "component" ? "props" : entry.kind === "type" ? "fields" : "options"}`, defaults ? ["Name", "Type", "Default", "Description"] : ["Name", "Type", "Description"], PropRows(h, entry.props, defaults), 1),
 		]),
 		...(entry.events.length === 0 ? [] : [
-			h.h4.children("Events"),
+			h.h4.attrs(sx(api.subtitle)).children("Events"),
 			Table(h, `${entry.name} events`, ["Event", "Payload", "Description"], entry.events.map((row) =>
-				h.tr.key(row.name).children(
-					Cell(h, "Event").children(h.code.attr("class", "api-name").children(row.name)),
-					Cell(h, "Payload").children(h.code.attr("class", "type-chip").children(row.type)),
-					Cell(h, "Description").attrs({ "data-empty": row.description === "" ? "" : undefined }).children(row.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, row.description)),
-				)), "events"),
+				Row(h, row.name).children(
+					Cell(h, "Event", { style: table.nowrap }).children(Name(h, row.name)),
+					Cell(h, "Payload").children(Type(h, row.type)),
+					Cell(h, "Description", { empty: row.description === "" }).children(row.description === "" ? None(h) : Prose(h, row.description)),
+				))),
 		]),
 		...(entry.slots.length === 0 ? [] : [
-			h.h4.children("Slots"),
-			h.p.attr("class", "api-slots").children(entry.slots.map((slot, i) => h.span.key(slot).children(i === 0 ? "" : ", ", h.code.children(slot)))),
+			h.h4.attrs(sx(api.subtitle)).children("Slots"),
+			h.p.children(entry.slots.map((slot, i) => h.span.key(slot).children(i === 0 ? "" : ", ", h.code.attrs(sx(api.slot)).children(slot)))),
 		]),
 		...(entry.agent.length === 0 ? [] : [
-			h.h4.children("Agent actions"),
+			h.h4.attrs(sx(api.subtitle)).children("Agent actions"),
 			Table(h, `What agents can do with ${entry.name}`, ["Action", "Description"], entry.agent.map((action) =>
-				h.tr.key(action.name).children(
-					Cell(h, "Action").children(h.code.attr("class", "api-name").children(action.name), action.consequential ? h.span.attr("class", "api-required").children("asks first") : null),
-					Cell(h, "Description").attrs({ "data-empty": action.description === "" ? "" : undefined }).children(action.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, action.description)),
-				)), "actions"),
+				Row(h, action.name).children(
+					Cell(h, "Action", { style: [table.nowrap, table.wide] }).children(Name(h, action.name), action.consequential ? Flag(h, "asks first") : null),
+					Cell(h, "Description", { empty: action.description === "" }).children(action.description === "" ? None(h) : Prose(h, action.description)),
+				))),
 		]),
 	)
 }
 
 /** The var groups a caller may theme around the piece, each with its vars and defaults. */
 const Styling = <M>(h: Html.H<M>, groups: ReadonlyArray<ApiStyleGroup>): View.Content<M> =>
-	h.div.attr("class", "api-entry").children(
-		h.h3.attrs({ id: "api-styling" }).children("Styling"),
+	h.div.attrs(sx(api.entry)).children(
+		h.h3.attrs({ id: "api-styling", ...sx(api.title) }).children("Styling"),
 		groups.map((group) =>
 			h.div.key(group.name).children(
 				h.h4.children(h.code.children(group.name)),
-				group.description === "" ? null : h.p.children(Prose(h, group.description)),
+				group.description === "" ? null : h.p.children(Prose(h, group.description, false)),
 				Table(h, `${group.name} variables`, ["Variable", "Default", "Description"], group.vars.map((v) =>
-					h.tr.key(v.name).children(
-						Cell(h, "Variable").children(h.code.attr("class", "api-name").children(v.name)),
-						Cell(h, "Default").children(h.code.attr("class", "type-chip type-chip--plain").children(v.default)),
-						Cell(h, "Description").attrs({ "data-empty": v.description === "" ? "" : undefined }).children(v.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, v.description)),
-					))),
+					Row(h, v.name).children(
+						Cell(h, "Variable", { style: table.nowrap }).children(Name(h, v.name)),
+						Cell(h, "Default", { style: table.wide }).children(Type(h, v.default, true)),
+						Cell(h, "Description", { empty: v.description === "", style: table.nowrap }).children(v.description === "" ? None(h) : Prose(h, v.description)),
+					)), 1),
 			)),
 	)
 
@@ -101,7 +114,7 @@ export const ComponentReference = Html.component({
 	update: ($) => $.model,
 	view: (h) => {
 		const { slug, part } = h.props
-		const item = Object.hasOwn(api, slug) ? api[slug] : undefined
+		const item = Object.hasOwn(reference, slug) ? reference[slug] : undefined
 		if (part === "install") return InstallBlock(h, { key: slug, props: { item: slug } })
 		// the page asks for this part only when the item has an API to list (`documented`)
 		const entries = item?.entries ?? []

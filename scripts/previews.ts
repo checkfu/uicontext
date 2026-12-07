@@ -70,7 +70,7 @@ const still = `*, *::before, *::after { caret-color: transparent !important; tra
 const ready = (page: Page, selector: string) => page.waitForFunction((selector) => {
 	const demo = document.querySelector(selector)
 	if (demo === null || demo.closest("[inert]") !== null) return false
-	if (demo.querySelector(".preview-wait, [aria-busy='true']") !== null) return false
+	if (demo.querySelector("[data-preview-wait], [aria-busy='true']") !== null) return false
 	return document.fonts.status === "loaded"
 }, selector, { timeout: 30_000 })
 
@@ -88,7 +88,7 @@ const capture = async (page: Page, slug: string) => {
 	await page.setViewportSize(viewport)
 	await page.goto(`http://${host}:${port}/blocks/${slug}/preview`, { waitUntil: "networkidle", timeout: 120_000 })
 	await page.addStyleTag({ content: still })
-	const failed = page.locator(".preview-wait").filter({ hasText: "Couldn’t load" })
+	const failed = page.locator("[data-preview-wait]").filter({ hasText: "Couldn’t load" })
 	await ready(page, selector)
 	if (await failed.count() > 0) throw new Error(`The ${slug} preview failed to load.`)
 	const demo = page.locator(selector).first()

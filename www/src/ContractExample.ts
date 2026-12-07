@@ -8,6 +8,16 @@ import { CodeLines } from "./Code.ts"
 import { sourceHref } from "./components.ts"
 import { contracts, type ContractSlug } from "./ComponentContracts.ts"
 import { highlight } from "./Highlight.ts"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../src/Sx.ts"
+import { color, weight } from "../../src/tokens.stylex.ts"
+
+const styles = stylex.create({
+	root: { minWidth: 0, display: "grid", gap: "0.75rem" },
+	summary: { width: "fit-content", fontSize: "0.875rem", fontWeight: weight.medium, cursor: "pointer" },
+	code: { maxBlockSize: "32rem", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem" },
+	link: { fontSize: "0.875rem" },
+})
 
 const source: Record<ContractSlug, string> = {
 	editor: editorSource,
@@ -27,10 +37,10 @@ export const ContractExample = Html.component({
 	view: (h) => {
 		const slug = h.props.slug
 		const { file, fixture } = contracts[slug]
-		return h.details.attr("class", "contract-example").children(
-			h.summary.children("View a complete app example"),
-			CodeLines(h, { lines: highlight(source[slug].trimEnd()), lang: "ts", label: `${file}, a complete example` }),
-			h.a.attr("href", sourceHref(`verification/registry-consumer/cases/${fixture}/src/${file}`)).children(file + " on GitHub"),
+		return h.details.attrs(sx(styles.root)).children(
+			h.summary.attrs(sx(styles.summary)).children("View a complete app example"),
+			CodeLines(h, { lines: highlight(source[slug].trimEnd()), lang: "ts", label: `${file}, a complete example`, style: styles.code }),
+			h.a.attrs({ href: sourceHref(`verification/registry-consumer/cases/${fixture}/src/${file}`), ...sx(styles.link) }).children(file + " on GitHub"),
 		)
 	},
 })

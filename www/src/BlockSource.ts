@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { CopyButton } from "../../src/CopyButton.ts"
 import { liveRegion, sx } from "../../src/Sx.ts"
+import { waitAttrs } from "./stage.ts"
 import { sourceHref } from "./components.ts"
 import { cutExport, previewEntry } from "./exampleText.ts"
 
@@ -53,7 +54,7 @@ export const BlockSource = Html.component({
 	},
 	view: (h, { source, failed }) => h.div.attr("class", "block-source").children(
 		// the status stays once the source is in, empty and out of the way
-		h.p.attrs({ role: "status", class: source === null ? "preview-wait" : sx(liveRegion.quiet).class }).children(source !== null ? null : failed
+		h.p.attrs(source === null ? waitAttrs() : { role: "status", ...sx(liveRegion.quiet) }).children(source !== null ? null : failed
 			? ["Couldn’t load this file. ", h.a.attr("href", sourceHref(h.props.path)).children("View source on GitHub")] : "Loading source…"),
 		source !== null && h.div.children(
 				h.div.attr("class", "block-source-copy").children(CopyButton(h, {

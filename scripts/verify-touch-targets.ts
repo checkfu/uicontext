@@ -42,8 +42,8 @@ const origin = external ?? (() => {
 })()
 
 const settle = async (page: Page) => {
-	await page.waitForFunction(() => document.querySelector("#preview[inert], .doc-example[inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 30_000 })
-	await page.waitForFunction(() => document.querySelector(".preview-wait") === null, null, { timeout: 30_000 })
+	await page.waitForFunction(() => document.querySelector("#preview[inert], [data-doc-example][inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 30_000 })
+	await page.waitForFunction(() => document.querySelector("[data-preview-wait]") === null, null, { timeout: 30_000 })
 	await page.evaluate(() => document.fonts.ready.then(() => undefined))
 	await page.waitForTimeout(300)
 }
@@ -234,7 +234,7 @@ try {
 				await page.goto(`${origin}${path}`, { waitUntil: "load", timeout: 60_000 })
 				await settle(page)
 				assert(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "the page doesn't see a coarse pointer")
-				const roots = path.startsWith("/docs/") ? ["#preview .example-panel:not([hidden])", ".doc-example .example-panel:not([hidden])"] : [".block-standalone"]
+				const roots = path.startsWith("/docs/") ? ["#preview [data-example-panel]:not([hidden])", "[data-doc-example] [data-example-panel]:not([hidden])"] : [".block-standalone"]
 				const small = [...await page.evaluate(measure, { roots, minimum }), ...await page.evaluate(spills, roots)]
 				if (small.length > 0) found.set(path, small)
 			} catch (error) {

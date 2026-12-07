@@ -22,6 +22,7 @@ import { themeNames, themeValues } from "../../src/themeValues.ts"
 import { only } from "../../src/Emit.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
+import { waitAttrs } from "./stage.ts"
 import { whenAppearance } from "./appearance.ts"
 import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
 
@@ -516,7 +517,7 @@ const SiteNoDeps = Html.component({
 		const previewing = route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture" || route._tag === "BlockPreviewAt"
 		const starter = previewing ? starterOf(route.params.slug) : undefined
 		const block = previewing ? blockOf(route.params.slug) : undefined
-		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
+		const fallback = (result: { readonly _tag: string }) => h.p.attrs(waitAttrs()).children(
 			result._tag === "Failure" ? "Couldn’t load this page. Reload to retry." : "Loading…",
 		)
 		const content = (): View.Content<typeof Message.Type> => {

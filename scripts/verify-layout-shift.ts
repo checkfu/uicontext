@@ -119,8 +119,8 @@ const score = (shifts: ReadonlyArray<Shift>) => {
 
 /** Waits for hydration, every preview on the page, and the fonts. */
 const settle = async (page: Page) => {
-	await page.waitForFunction(() => document.querySelector("#preview[inert], .doc-example[inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 60_000 })
-	await page.waitForFunction(() => document.querySelector(".preview-wait") === null, null, { timeout: 60_000 })
+	await page.waitForFunction(() => document.querySelector("#preview[inert], [data-doc-example][inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 60_000 })
+	await page.waitForFunction(() => document.querySelector("[data-preview-wait]") === null, null, { timeout: 60_000 })
 	await page.evaluate(() => document.fonts.ready.then(() => undefined))
 	await page.waitForTimeout(500)
 }

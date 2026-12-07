@@ -2,6 +2,8 @@ import { Component, Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Effect, Schema, Stream } from "effect"
 import type { PreviewDirection } from "./Themes.ts"
+import { sx } from "../../src/Sx.ts"
+import { stage } from "./stage.ts"
 
 // A piece's native view on a phone. The site build draws each one (scripts/phones.ts) to a static
 // file per piece and theme, holding the light and the dark screen; the page fetches it when the
@@ -29,7 +31,7 @@ const ShowPhone = Mount.make("Phone.Show", { args: { src: Schema.String } }, (no
 
 /** The stage with the phone on it. */
 export const PhoneStage = <M>(h: Html.H<M>, slug: string, direction: PreviewDirection) =>
-	h.div.attrs({ class: "example-stage example-stage--phone", "data-copy-skip": "" }).children(
-		h.div.key(`phone:${slug}`).attrs({ class: "phone", dir: direction, role: "img", "aria-label": "The native view, drawn on a phone" })
+	h.div.attrs({ "data-copy-skip": "", ...sx(stage.root, stage.top, stage.phone) }).children(
+		h.div.key(`phone:${slug}`).attrs({ dir: direction, role: "img", "aria-label": "The native view, drawn on a phone", ...sx(stage.phoneFrame) })
 			.onMount(ShowPhone({ src: `/phone/${slug}.html` })),
 	)

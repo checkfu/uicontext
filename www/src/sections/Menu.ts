@@ -6,10 +6,13 @@ import { Menu, type MenuEntry, MenuPreview } from "../../../src/Menu.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { stageMarker } from "../site.stylex.ts"
 
 const styles = stylex.create({
 	status: { margin: 0, fontSize: font.sm, color: color.muted },
 	stage: { display: "flex", flexDirection: "column", gap: space.xs, alignItems: "flex-start" },
+	// the picture of the open menu steps aside while a real menu is open over it
+	still: { visibility: { default: null, [stylex.when.ancestor(":has([data-popup-open])", stageMarker)]: "hidden" } },
 })
 
 const Message = UiSchema.TaggedEnum({
@@ -91,7 +94,7 @@ export const MenuSection = Html.component({
 		return Section(h, {
 			title: "Menu",
 			children: [
-				h.div.attr("class", "menu-stage").children(
+				h.div.attrs(sx(stageMarker)).children(
 				h.div.attrs(sx(styles.stage)).children(
 				h.div.attrs(sx(gallery.row)).children(
 					Menu(h, { key: "issue", props: { label: "Issue actions", entries: issue }, onEmit: on }),
@@ -104,7 +107,7 @@ export const MenuSection = Html.component({
 					Menu(h, { key: "disabled", props: { label: "Disabled", disabled: true, entries: issue }, onEmit: on }),
 				),
 					// how the issue menu looks open, under its button; it steps aside while a real one is open
-					h.div.attr("class", "menu-still").children(MenuPreview(h, { entries: issue, highlighted: "duplicate" })),
+					h.div.attrs(sx(styles.still)).children(MenuPreview(h, { entries: issue, highlighted: "duplicate" })),
 				),
 				),
 				h.p.attrs({ role: "status", ...sx(styles.status) }).children(
