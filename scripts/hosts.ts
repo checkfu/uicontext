@@ -58,6 +58,10 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	status: { title: "Status", views: { native: ["src/native/StatusBadge.ts"] } },
 	separator: { title: "Separator", views: { native: ["src/native/Separator.ts"] } },
 	"count-badge": { title: "Count Badge", views: { native: ["src/native/CountBadge.ts"] } },
+	toggle: { title: "Toggle", views: { native: ["src/native/Toggle.ts"] } },
+	"toggle-group": { title: "Toggle Group", views: { native: ["src/native/ToggleGroup.ts"] } },
+	"segmented-control": { title: "Segmented Control", views: { native: ["src/native/SegmentedControl.ts"] } },
+	"radio-group": { title: "Radio Group", views: { native: ["src/native/RadioGroup.ts"] } },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */

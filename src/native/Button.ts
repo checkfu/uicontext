@@ -25,6 +25,10 @@ export interface ButtonOptions<M> {
 	readonly icon?: Native.ViewElement<M, never, Native.ViewEvents, string> | Native.TextElement<M, never, Native.TextEvents, string>
 	/** can't be pressed, and reads as unavailable */
 	readonly disabled?: boolean
+	/** Working: shows `busyLabel` in place of `label` and can't be pressed again. */
+	readonly busy?: boolean
+	/** What it says while busy, such as "Saving…". The button keeps the wider label's width, so it doesn't jump. */
+	readonly busyLabel?: string
 	/** names it for tests: `Locator.testId(...)` */
 	readonly testID?: string
 }
@@ -68,6 +72,9 @@ const base = themed((t) => ({
 	disabled: { opacity: 0.5 },
 	label: { ...t.type.control, fontSize: t.font.sm, letterSpacing: -0.07 },
 	labelLg: { fontSize: t.font.base },
+	// both labels stack in one column, so the button is as wide as the wider of the two
+	labels: { alignItems: "center" },
+	unseen: { height: 0, opacity: 0 },
 	pressed: { transform: [{ scale: t.motion.press }] },
 } as const))
 
@@ -113,29 +120,40 @@ const lookOf = (t: Theme, tone: Tone | "primary", emphasis: Emphasis) => {
 	return found
 }
 
-export const Button = <M>(h: Native.H<M>, options: ButtonOptions<M>) => {
+/** What a screen reader hears about a pressable's state, beside `disabled` and `busy`. */
+export type PressState = Native.ViewProps["accessibilityState"]
+
+export const Button = <M>(h: Native.H<M>, options: ButtonOptions<M>, state?: PressState) => {
 	const theme = themeOf(h)
 	const s = base(theme)
 	const tone = options.tone ?? "neutral"
 	const emphasis = options.emphasis ?? (tone === "neutral" ? "outline" : "solid")
 	const size = options.size ?? "md"
 	const { box, pressed, ink } = lookOf(theme, tone, emphasis)
-	const disabled = options.disabled === true || options.onPress === undefined
-	return Pressable(h, {
-		...(options.onPress === undefined ? {} : { onPress: options.onPress }),
-		props: { disabled, pressedStyle: { ...pressed, ...s.pressed } },
-	})
+	const busy = options.busy === true && options.busyLabel !== undefined
+	const disabled = options.disabled === true || options.busy === true || options.onPress === undefined
+	const labelStyle = { ...s.label, ...(size === "lg" ? s.labelLg : {}), color: ink }
+	const text = (label: string, shown: boolean) =>
+		h.text
+			.style(shown ? labelStyle : { ...labelStyle, ...s.unseen })
+			.prop("numberOfLines", 1)
+			.prop("importantForAccessibility", shown ? "auto" : "no")
+			.prop("accessibilityElementsHidden", !shown)
+			.children(label)
+	// a disabled Pressable would replace the state with its own, so an inert button just has no press
+	const said = { ...state, ...(disabled ? { disabled: true } : {}), ...(options.busy === true ? { busy: true } : {}) }
+	return Pressable(h, disabled || options.onPress === undefined ? {} : { onPress: options.onPress, props: { pressedStyle: { ...pressed, ...s.pressed } } })
 		.style({ ...s.root, ...s[size], ...box, ...(options.iconOnly === true ? s.iconOnly : {}), ...(options.disabled === true ? s.disabled : {}) })
 		.prop("role", "button")
-		.prop("accessibilityLabel", options.label)
+		.prop("accessibilityLabel", busy ? options.busyLabel : options.label)
+		.prop("accessibilityState", Object.keys(said).length === 0 ? undefined : said)
 		.prop("testID", options.testID)
 		.children(
 			options.icon,
 			options.iconOnly === true
 				? null
-				: h.text
-						.style({ ...s.label, ...(size === "lg" ? s.labelLg : {}), color: ink })
-						.prop("numberOfLines", 1)
-						.children(options.label),
+				: options.busyLabel === undefined
+					? text(options.label, true)
+					: h.view.style(s.labels).children(text(options.label, !busy), text(options.busyLabel, busy)),
 		)
 }
