@@ -529,6 +529,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 	// the failure a list shows in place of its rows, with a way to try again
 	"query-view": screen((h) =>
 		h.view.style({ height: 360 }).children(QueryView(h, AsyncResult.failure(Cause.fail({ _tag: "Offline" })), { label: "Loading deals", fill: true, retry: noop, copy: { Offline: { sentence: "You're offline.", nextStep: "Deals load when you're back online.", action: "Try again" } }, ready: () => null })),
+	),
 	"avatar-group": screen((h) =>
 		AvatarGroup(h, {
 			props: {
