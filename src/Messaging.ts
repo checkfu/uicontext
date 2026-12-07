@@ -1,6 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { splitMentions } from "./Mention.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -73,22 +74,7 @@ const icons = {
 } as const
 export type ThreadEventIcon = keyof typeof icons
 
-/** Splits text at "@Name" for each of `names`, longest first, so "@Inbox Triage" wins over "@Inbox". */
-export const splitMentions = (text: string, names: ReadonlyArray<string>): ReadonlyArray<{ readonly text: string; readonly mention: boolean }> => {
-	const sorted = [...names].filter((n) => n.trim() !== "").sort((a, b) => b.length - a.length)
-	if (sorted.length === 0) return [{ text, mention: false }]
-	const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
-	const pattern = new RegExp(`@(?:${sorted.map(escape).join("|")})`, "gu")
-	const parts: Array<{ text: string; mention: boolean }> = []
-	let last = 0
-	for (const match of text.matchAll(pattern)) {
-		if (match.index > last) parts.push({ text: text.slice(last, match.index), mention: false })
-		parts.push({ text: match[0], mention: true })
-		last = match.index + match[0].length
-	}
-	if (last < text.length) parts.push({ text: text.slice(last), mention: false })
-	return parts
-}
+export { splitMentions } from "./Mention.ts"
 
 export interface BubbleOptions<M, C extends View.Children<M>> {
 	/** the reader's own message: on the end side */

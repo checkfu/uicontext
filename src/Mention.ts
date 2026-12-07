@@ -116,3 +116,20 @@ export const pathsIn = (body: string, paths: ReadonlyArray<string>): ReadonlyArr
 		}
 		return false
 	})
+
+/** Splits text at "@Name" for each of `names`, longest first, so "@Inbox Triage" wins over "@Inbox". */
+export const splitMentions = (text: string, names: ReadonlyArray<string>): ReadonlyArray<{ readonly text: string; readonly mention: boolean }> => {
+	const sorted = [...names].filter((n) => n.trim() !== "").sort((a, b) => b.length - a.length)
+	if (sorted.length === 0) return [{ text, mention: false }]
+	const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
+	const pattern = new RegExp(`@(?:${sorted.map(escape).join("|")})`, "gu")
+	const parts: Array<{ text: string; mention: boolean }> = []
+	let last = 0
+	for (const match of text.matchAll(pattern)) {
+		if (match.index > last) parts.push({ text: text.slice(last, match.index), mention: false })
+		parts.push({ text: match[0], mention: true })
+		last = match.index + match[0].length
+	}
+	if (last < text.length) parts.push({ text: text.slice(last), mention: false })
+	return parts
+}

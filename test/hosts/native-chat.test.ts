@@ -7,6 +7,10 @@ import { CommentsEvents, type CommentsProps } from "../../src/Comments.core.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
 import { MembersEvents, type MembersProps } from "../../src/Members.core.ts"
 import { Comments } from "../../src/native/Comments.ts"
+import { Bubble, BubbleGroup, ThreadEvent, type ThreadEventOptions, TimeDivider } from "../../src/native/Messaging.ts"
+import { Receipt, type ReceiptOptions, SeenBy, type SeenByOptions } from "../../src/native/ReadReceipts.ts"
+import type { ThreadEventOptions as WebThreadEventOptions } from "../../src/Messaging.ts"
+import type { ReceiptOptions as WebReceiptOptions, SeenByOptions as WebSeenByOptions } from "../../src/ReadReceipts.ts"
 import { toggleReaction } from "../../src/Channel.core.ts"
 import { Reaction } from "../../src/domain/Comment.ts"
 import { Members } from "../../src/native/Members.ts"
@@ -24,6 +28,10 @@ const parity = <T extends true>(_: T) => _
 
 // the same options; the picker's sheet takes the popover's place
 parity<Covers<ReactionsOptions<never>, WebReactionsOptions<never>>>(true)
+// a phone opens a subject with onSelect; it has no href to follow
+parity<Covers<ThreadEventOptions<never>, Omit<WebThreadEventOptions<never>, "href">>>(true)
+parity<Covers<ReceiptOptions<never>, WebReceiptOptions<never>>>(true)
+parity<Covers<SeenByOptions, WebSeenByOptions>>(true)
 
 const ReactMessage = UiSchema.TaggedEnum({ Reacted: { emoji: Schema.String, on: Schema.Boolean }, ToggledPicker: { open: Schema.Boolean } })
 
@@ -228,6 +236,56 @@ describe("comments on native", () => {
 				expect(play.root.emitted).toContainEqual(CommentsEvents.RequestedResolve({ thread: "th1", resolved: true }))
 				yield* play.fire(role("button", { name: /^👍 1/u }), "press", press)
 				expect(play.root.emitted).toContainEqual(CommentsEvents.RequestedReaction({ comment: "c1", emoji: "👍", on: true }))
+			}),
+		))
+})
+
+const ThreadMessage = UiSchema.TaggedEnum({ Retried: {}, OpenedRoutine: {} })
+
+const ThreadHarness = Native.component({
+	name: "ThreadHarness",
+	props: Schema.Struct({ status: Schema.Literals(["sending", "sent", "delivered", "read", "failed"]) }),
+	model: Schema.Struct({ retried: Schema.Number, opened: Schema.Boolean }),
+	message: ThreadMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ retried: 0, opened: false }),
+	update: {
+		Retried: ($) => $.evolve({ retried: $.model.retried + 1 }),
+		OpenedRoutine: ($) => $.evolve({ opened: true }),
+	},
+	view: (h) =>
+		h.view.children(
+			TimeDivider(h, "Today, 2:41 PM"),
+			BubbleGroup(h, { children: [Bubble(h, { text: "Ask @Inbox Triage to sort it", mentions: ["Inbox", "Inbox Triage"], testID: "theirs" })] }),
+			ThreadEvent(h, { text: "Created routine", subject: "Morning briefing", icon: "routine", onSelect: ThreadMessage.OpenedRoutine() }),
+			BubbleGroup(h, { mine: true, children: [Bubble(h, { mine: true, text: "Thanks", testID: "mine" })] }),
+			Receipt(h, { status: h.props.status, at: "2026-12-04T14:41:00Z", locale: "en-US", timeZone: "UTC", onRetry: ThreadMessage.Retried() }),
+			SeenBy(h, { people: [{ id: "maya", name: "Maya" }, { id: "tom", name: "Tom" }, { id: "ana", name: "Ana" }, { id: "li", name: "Li" }], locale: "en" }),
+		),
+})
+
+describe("messaging and read receipts on native", () => {
+	it("draws bubbles with mentions, an event to open, and who has read it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ThreadHarness, { status: "read" })
+				yield* play.expect(Locator.text("Today, 2:41 PM")).toExist()
+				yield* play.expect(Locator.text("@Inbox Triage")).toExist()
+				yield* play.fire(role("link", { name: "Morning briefing" }), "press", press)
+				expect(play.root.model()?.opened).toBe(true)
+				yield* play.expect(Locator.text("Read 2:41 PM")).toExist()
+				yield* play.expect(Locator.text("Seen by Maya, Tom, and 2 others")).toExist()
+			}),
+		))
+
+	it("says a message wasn't sent and retries it", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ThreadHarness, { status: "failed" })
+				yield* play.expect(Locator.text("Not sent")).toExist()
+				yield* play.fire(role("button", { name: "Retry" }), "press", press)
+				expect(play.root.model()?.retried).toBe(1)
 			}),
 		))
 })
