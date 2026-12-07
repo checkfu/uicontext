@@ -8,8 +8,8 @@ import { PageActions } from "./PageActions.ts"
 import { whenAppearance } from "./appearance.ts"
 import { sx } from "../../src/Sx.ts"
 import { pill } from "./controls.ts"
-import * as stylex from "@stylexjs/stylex"
 import { catalog, heading } from "./blockStyles.ts"
+import { catalogCard } from "./site.stylex.ts"
 
 export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof typeof blocks>)
 export type BlockSlug = typeof BlockSlug.Type
@@ -42,7 +42,7 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 			h.ul.attrs(sx(catalog.grid, priority && catalog.templates)).children(Object.entries(entries).map(([slug, entry], index) =>
 				h.li.key(slug).children(
 					h.a.attrs({
-						...sx(catalog.card, stylex.defaultMarker()),
+						...sx(catalog.card, catalogCard),
 						href: blockHref(slug),
 						"aria-labelledby": `${slug}-title`,
 						"aria-describedby": `${slug}-description`,

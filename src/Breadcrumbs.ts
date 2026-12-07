@@ -54,7 +54,9 @@ export const foldTrail = <A>(trail: ReadonlyArray<A>, max: number): ReadonlyArra
 const narrow = "@container (max-width: 480px)"
 
 const styles = stylex.create({
-	nav: { minWidth: 0 },
+	// as wide as its row, even where a grid centers its items: sized to its words, a long trail would
+	// run off a phone before its steps fold
+	nav: { minWidth: 0, justifySelf: "stretch" },
 	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
 	// a step above keeps its icon and a few letters before it folds into an ellipsis; in a narrow row
 	// it gives up more (an eighth of the trail at most), so a long trail never runs off the screen

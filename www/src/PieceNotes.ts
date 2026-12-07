@@ -4,7 +4,7 @@ import { keysOf, spokenKeys } from "../../src/Kbd.ts"
 import { pieceOf } from "./pieces/all.ts"
 import { prose, spans } from "./prose.ts"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
-import { keys, table } from "./table.ts"
+import { keys, scrollRegion, table } from "./table.ts"
 
 // A component page's Keyboard and accessibility section, from the piece's record: a table of the
 // keys it answers, then what screen reader and agent users meet.
@@ -41,7 +41,7 @@ export const PieceNotes = Html.component({
 		const mod = rows.some((row) => row.keys.some((k) => /(^|\+)(mod|alt)\+/u.test(k)))
 		return h.div.children(
 			rows.length > 0 && h.div.attrs({ id: "keyboard" }).children(
-				h.div.attrs(sx(table.scroll)).children(
+				h.div.attrs(scrollRegion("Keyboard")).children(
 					h.table.attrs(sx(table.root, table.keyboard)).children(
 						h.thead.attrs(sx(table.head)).children(h.tr.children(h.th.attrs({ scope: "col", ...sx(table.th) }).children("Keys"), h.th.attrs({ scope: "col", ...sx(table.th) }).children("Does"))),
 						h.tbody.children(rows.map((row) =>

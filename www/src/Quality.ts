@@ -50,7 +50,7 @@ const checks = stylex.create({
 
 // the pieces table scrolls sideways inside its frame; the name stays in view while the numbers scroll
 const table = stylex.create({
-	scroll: { minWidth: 0, overflowX: "auto", overscrollBehaviorX: "contain", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem" },
+	scroll: { minWidth: 0, overflowX: "auto", overscrollBehaviorX: "contain", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: "0.75rem", outlineOffset: { default: null, ":focus-visible": "-2px" } },
 	root: { width: "100%", minWidth: "40rem", borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: 1.55 },
 	head: {
 		paddingBlock: "0.625rem",
@@ -254,7 +254,7 @@ export const QualityPage = Html.component({
 				]),
 			]),
 			Section(h, "pieces", "Every piece", [
-				h.div.attrs(sx(table.scroll)).children(
+				h.div.attrs({ role: "region", "aria-label": "Every piece", tabindex: "0", ...sx(table.scroll) }).children(
 					h.table.attrs(sx(table.root)).children(
 						h.caption.attrs(sx(visuallyHidden)).children("Every piece's measurements. Column headers sort."),
 						h.thead.children(h.tr.children(

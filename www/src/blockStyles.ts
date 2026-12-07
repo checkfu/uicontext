@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import { color, corner, elevation, family, motion } from "../../src/tokens.stylex.ts"
+import { catalogCard } from "./site.stylex.ts"
 
 // The blocks pages: the catalog's cards, a block's or template's page, and a full preview.
 
@@ -66,7 +67,7 @@ export const catalog = stylex.create({
 		borderColor: color.line,
 		borderTopLeftRadius: "0.5rem",
 		borderTopRightRadius: "0.5rem",
-		scale: { default: null, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: 1.01, [REDUCED]: null } } },
+		scale: { default: null, [stylex.when.ancestor(":hover", catalogCard)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: 1.01, [REDUCED]: null } } },
 		transitionProperty: "scale",
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
@@ -87,7 +88,7 @@ export const catalog = stylex.create({
 	arrow: {
 		marginTop: "0.15rem",
 		color: color.muted,
-		translate: { default: null, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: "2px 0", [REDUCED]: null } } },
+		translate: { default: null, [stylex.when.ancestor(":hover", catalogCard)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: "2px 0", [REDUCED]: null } } },
 		transitionProperty: "translate",
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.ease,

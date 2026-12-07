@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 import { color, family, weight } from "../../src/tokens.stylex.ts"
 import { syntax, tone } from "./site.stylex.ts"
+import { sx } from "../../src/Sx.ts"
 
 // The reference tables on a component page: its API and its keys. On a phone each row becomes a
 // card, the name and type on top, then the rest under small labels, so nothing hides behind a
@@ -17,6 +18,7 @@ export const table = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: "0.75rem",
+		outlineOffset: { default: null, ":focus-visible": "-2px" },
 	},
 	root: { width: "100%", minWidth: { default: "36rem", [PHONE]: 0 }, borderCollapse: "collapse", fontSize: "0.84375rem", lineHeight: 1.55 },
 	keyboard: { minWidth: "28rem" },
@@ -130,3 +132,6 @@ export const keys = stylex.create({
 	},
 	note: { marginTop: "0.75rem", color: color.muted, fontSize: "0.8125rem" },
 })
+
+/** A table's sideways scroll: a named region that takes focus, so a keyboard can scroll it too. */
+export const scrollRegion = (label: string) => ({ role: "region", "aria-label": label, tabindex: "0", ...sx(table.scroll) })

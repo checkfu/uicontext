@@ -346,6 +346,7 @@ const styles = stylex.create({
 	// the trigger shows the platform's own shortcut: Ctrl K, or ⌘K once MarkPlatform finds an Apple one
 	triggerIcon: { flexShrink: 0, color: color.faint },
 	roomy: { display: { default: null, [TINY]: "none" } },
+	triggerWords: { position: { default: null, [TINY]: "absolute" }, width: { default: null, [TINY]: 1 }, height: { default: null, [TINY]: 1 }, overflow: { default: null, [TINY]: "hidden" }, clipPath: { default: null, [TINY]: "inset(50%)" }, whiteSpace: { default: null, [TINY]: "nowrap" } },
 	keyOther: { display: { default: "inline-flex", [stylex.when.ancestor("[data-apple]")]: "none" } },
 	keyApple: { display: { default: "none", [stylex.when.ancestor("[data-apple]")]: "inline-flex" } },
 	// the trigger reads as a search field; with too little room for its words it's an icon button
@@ -560,8 +561,6 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 				.attrs({
 					type: "button",
 					"aria-haspopup": "dialog",
-					// named even when only the glass shows
-					"aria-label": props.trigger,
 					// only promise the shortcut when it opens this menu
 					"aria-keyshortcuts": props.shortcut === false ? undefined : "Control+K Meta+K",
 					...sx(styles.trigger, stylex.defaultMarker()),
@@ -571,7 +570,8 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 				.children(
 					h.svg.attrs({ viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "aria-hidden": "true", ...sx(styles.triggerIcon) })
 						.children(h.path.attrs({ d: searchPath })),
-					h.span.attrs(sx(styles.optionLabel, styles.roomy)).children(props.trigger),
+					// its words name it, and stay for a screen reader when only the glass shows
+					h.span.attrs(sx(styles.optionLabel, styles.triggerWords)).children(props.trigger),
 					props.shortcut !== false &&
 						KeyHint(h).children(h.span
 							.attrs({ "aria-hidden": "true", ...sx(styles.kbds, styles.roomy) })

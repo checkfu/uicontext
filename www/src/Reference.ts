@@ -7,7 +7,7 @@ import { InstallBlock } from "./Install.ts"
 import { prose, spans } from "./prose.ts"
 import { sx, visuallyHidden } from "../../src/Sx.ts"
 import type { Style } from "../../src/Sx.ts"
-import { api, table } from "./table.ts"
+import { api, scrollRegion, table } from "./table.ts"
 
 // The reference half of a component page: the item's install line, and the API of everything it
 // exports, generated from the source (scripts/api-reference.ts). Loaded with the page, in its own
@@ -18,7 +18,7 @@ const Prose = <M>(h: Html.H<M>, text: string, boxed = true): View.Content<M> => 
 
 /** `wide` widens a column to 30% of the table. */
 const Table = <M>(h: Html.H<M>, caption: string, head: ReadonlyArray<string>, rows: ReadonlyArray<View.Content<M>>, wide?: number): View.Content<M> =>
-	h.div.attrs(sx(table.scroll)).children(
+	h.div.attrs(scrollRegion(caption)).children(
 		h.table.attrs(sx(table.root)).children(
 			h.caption.attrs(sx(visuallyHidden)).children(caption),
 			h.thead.attrs(sx(table.head)).children(h.tr.children(head.map((cell, i) => h.th.key(cell).attrs({ scope: "col", ...sx(table.th, i === wide && table.wide) }).children(cell)))),

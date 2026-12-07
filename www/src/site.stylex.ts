@@ -20,3 +20,6 @@ export const syntax = stylex.defineVars({
 
 /** An example's stage, so a picture of an overlay can step aside while the real one is open on it. */
 export const stageMarker = stylex.defineMarker()
+
+/** A catalog card: its screenshot and arrow answer a hover anywhere on it. */
+export const catalogCard = stylex.defineMarker()

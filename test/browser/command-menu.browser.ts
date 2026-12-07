@@ -78,6 +78,18 @@ describe("K-CMD in the browser", () => {
 		await expect.poll(() => visible(trigger, "kbd"), { timeout: 5000 }).toEqual([apple ? "⌘K" : "Ctrl K"])
 	})
 
+	it("takes its name from its words, which stay named when only the glass shows", async () => {
+		const mounted = mount(Host, {})
+		dispose = mounted.dispose
+		const trigger = await find<HTMLElement>(mounted.root, 'button[aria-haspopup="dialog"]')
+		expect(trigger.hasAttribute("aria-label")).toBe(false)
+		const words = [...trigger.querySelectorAll("span")].find((s) => s.textContent === "Search")!
+		// the app sets the container; here it is the trigger's own wrapper
+		Object.assign(trigger.parentElement!.parentElement!.style, { containerType: "inline-size", width: "3rem" })
+		await until(() => words.getBoundingClientRect().width <= 1, "only the glass shows")
+		expect(getComputedStyle(words).display).not.toBe("none")
+	})
+
 	it("opens on Ctrl K and on ⌘K with focus in the input, and gives focus back on Escape", async () => {
 		const mounted = mount(Host, {})
 		dispose = mounted.dispose
