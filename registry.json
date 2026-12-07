@@ -57315,6 +57315,11 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -57410,9 +57415,19 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/native/main.ts"
         },
         {
+          "path": "src/templates/helpdesk/native/screens/Articles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Articles.ts"
+        },
+        {
           "path": "src/templates/helpdesk/native/screens/Customers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Customers.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/native/screens/Orgs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Orgs.ts"
         },
         {
           "path": "src/templates/helpdesk/native/screens/Queue.ts",
@@ -57425,9 +57440,19 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/native/screens/Ticket.ts"
         },
         {
+          "path": "src/templates/helpdesk/queries/GetArticle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/GetArticle.ts"
+        },
+        {
           "path": "src/templates/helpdesk/queries/GetCustomer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/GetCustomer.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/queries/GetOrg.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/GetOrg.ts"
         },
         {
           "path": "src/templates/helpdesk/queries/GetTicket.ts",
@@ -57435,9 +57460,19 @@
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/GetTicket.ts"
         },
         {
+          "path": "src/templates/helpdesk/queries/ListArticles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListArticles.ts"
+        },
+        {
           "path": "src/templates/helpdesk/queries/ListCustomers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListCustomers.ts"
+        },
+        {
+          "path": "src/templates/helpdesk/queries/ListOrgs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/helpdesk/queries/ListOrgs.ts"
         },
         {
           "path": "src/templates/helpdesk/queries/ListTickets.ts",
@@ -57463,6 +57498,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/native/WebOnly.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",

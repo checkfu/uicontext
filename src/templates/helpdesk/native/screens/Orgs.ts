@@ -1,0 +1,155 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { formatMoney } from "../../../../domain/Format.ts"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { Badge } from "../../../../native/Badge.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { GlyphView } from "../../../../native/Glyph.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { type Customer, type Org, planLabels, statuses, type Ticket } from "../../domain/Helpdesk.ts"
+import { GetOrg } from "../../queries/GetOrg.ts"
+import { ListOrgs } from "../../queries/ListOrgs.ts"
+import { HelpdeskRoute, ticketRoute } from "../../routes.ts"
+
+// The companies people write in from: a list by name, and one company with its people and tickets.
+
+const ROW = 64
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	content: { paddingBottom: t.space.xxl },
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: ROW, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	rowPressed: { backgroundColor: t.color.hover },
+	text: { flex: 1, minWidth: 0, gap: 2 },
+	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	meta: { ...t.type.meta, color: t.color.muted },
+	page: { padding: t.space.xl, gap: t.space.xl, paddingBottom: t.space.xxl },
+	head: { flexDirection: "row", alignItems: "center", gap: t.space.lg },
+	title: { ...t.type.pageTitle, color: t.color.fg },
+	notes: { ...t.type.body, color: t.color.fg },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
+	section: { gap: t.space.sm },
+	line: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	loading: { padding: t.space.xl, gap: t.space.lg },
+} as const))
+
+const money = (dollars: number) => formatMoney(dollars, "USD", { maximumFractionDigits: 0 }, "en-US")
+const seats = (n: number) => (n === 1 ? "1 seat" : `${n} seats`)
+
+const OrgsMessage = UiSchema.TaggedEnum({ PressedOrg: { id: Schema.String } })
+
+export const Orgs = Native.component({
+	name: "Orgs",
+	props: Schema.Struct({}),
+	model: Schema.Struct({}),
+	message: OrgsMessage,
+	reads: { theme: themeSource },
+	queries: { orgs: { query: ListOrgs, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedOrg: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Org({ params: { id } })).pipe(Command.asNoop)),
+	},
+	view: (h) => {
+		const s = styles(themeOf(h))
+		if (AsyncResult.isInitial(h.queries.orgs)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
+		const orgs = [...AsyncResult.getOrElse(h.queries.orgs, () => [])].sort((a, b) => a.name.localeCompare(b.name))
+		if (orgs.length === 0) return EmptyState(h, { title: "No organizations yet", hint: "Companies show here once their people write in." })
+		const row = (o: Org) =>
+			Pressable(h, { onPress: OrgsMessage.PressedOrg({ id: o.id }), props: { pressedStyle: s.rowPressed } })
+				.key(o.id)
+				.style(s.row)
+				.prop("role", "button")
+				.prop("accessibilityLabel", `${o.name}, ${planLabels[o.plan]}, ${seats(o.seats)}`)
+				.prop("testID", `org-row-${o.id}`)
+				.children(
+					Avatar(h, { id: o.id, name: o.name, size: "sm", decorative: true }),
+					h.view.style(s.text).children(
+						h.text.style(s.name).prop("numberOfLines", 1).children(o.name),
+						h.text.style(s.meta).prop("numberOfLines", 1).children(`${o.domain} · ${seats(o.seats)}`),
+					),
+					Badge(h, { label: planLabels[o.plan], size: "sm" }),
+				)
+		if (orgs.length <= 50) return h.scroll.style(s.screen).contentContainerStyle(s.content).prop("accessibilityLabel", "Organizations").children(orgs.map(row))
+		return VirtualList(h, {
+			props: { keys: orgs.map((o) => o.id), itemSize: ROW },
+			view: (v) => v.list(h.scroll.style(s.screen).prop("accessibilityLabel", "Organizations")).children(v.items.map((index) => v.item({ element: row(orgs[index]!), index }))),
+		})
+	},
+})
+
+const OrgMessage = UiSchema.TaggedEnum({ PressedTicket: { id: Schema.String }, PressedPerson: { id: Schema.String } })
+
+export const OrgScreen = Native.component({
+	name: "OrgScreen",
+	props: Schema.Struct({ id: Schema.String }),
+	model: Schema.Struct({}),
+	message: OrgMessage,
+	reads: { theme: themeSource },
+	queries: { detail: { query: GetOrg, args: ({ props }) => ({ id: props.id }) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id)).pipe(Command.asNoop)),
+		PressedPerson: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
+	},
+	view: (h) => {
+		const s = styles(themeOf(h))
+		const result = h.queries.detail
+		if (AsyncResult.isInitial(result)) return h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 120 }))
+		if (!AsyncResult.isSuccess(result)) {
+			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
+			return EmptyState(h, missing ? { title: "This organization is gone", hint: "It may have been removed." } : { title: "Couldn't load this organization", hint: "Check your connection and go back." })
+		}
+		const { org, people, tickets } = result.value
+		const person = (c: Customer) =>
+			Pressable(h, { onPress: OrgMessage.PressedPerson({ id: c.id }), props: { pressedStyle: s.rowPressed } })
+				.key(c.id)
+				.style(s.line)
+				.prop("role", "button")
+				.prop("accessibilityLabel", `${c.name}, ${c.email}`)
+				.children(
+					Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true }),
+					h.view.style(s.text).children(
+						h.text.style(s.name).prop("numberOfLines", 1).children(c.name),
+						h.text.style(s.meta).prop("numberOfLines", 1).children(c.email),
+					),
+				)
+		const ticket = (t: Ticket) => {
+			const st = statuses.find((x) => x.value === t.status)!
+			return Pressable(h, { onPress: OrgMessage.PressedTicket({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+				.key(t.id)
+				.style(s.line)
+				.prop("role", "button")
+				.prop("accessibilityLabel", `#${t.id} ${t.subject}. ${st.label}`)
+				.children(
+					GlyphView(h, { _tag: "Ring", color: st.color, progress: st.progress, label: st.label, ...(st.value === "solved" ? { mark: "check" as const } : {}) }, 16),
+					h.text.style(s.meta).children(`#${t.id}`),
+					h.text.style({ ...s.name, flex: 1 }).prop("numberOfLines", 1).children(t.subject),
+				)
+		}
+		return h.scroll.style(s.screen).contentContainerStyle(s.page).children(
+			h.view.style(s.head).children(
+				Avatar(h, { id: org.id, name: org.name, size: "lg", decorative: true }),
+				h.view.style(s.text).children(
+					h.text.style(s.title).prop("role", "heading").children(org.name),
+					h.text.style(s.meta).children([org.domain, planLabels[org.plan], seats(org.seats), `${money(org.lifetimeValue)} lifetime`].join(" · ")),
+				),
+			),
+			org.notes !== "" && h.text.style(s.notes).children(org.notes),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children(people.length === 0 ? "No people" : "People"),
+				...people.map(person),
+			),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children(tickets.length === 0 ? "No tickets" : "Tickets"),
+				...tickets.map(ticket),
+			),
+		)
+	},
+})

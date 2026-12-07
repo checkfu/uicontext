@@ -1,27 +1,36 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
+import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
+import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { me, type QueueView, queueViews } from "../domain/Helpdesk.ts"
+import { GetArticle } from "../queries/GetArticle.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
+import { GetOrg } from "../queries/GetOrg.ts"
 import { GetTicket } from "../queries/GetTicket.ts"
+import { ListArticles } from "../queries/ListArticles.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
+import { ListOrgs } from "../queries/ListOrgs.ts"
 import { ListTickets } from "../queries/ListTickets.ts"
 import { HelpdeskRoute, viewRoute } from "../routes.ts"
 import { HelpdeskLive } from "../services/Helpdesk.ts"
 import { EditTicket, PostToTicket } from "./commands.ts"
+import { Articles, ArticleScreen } from "./screens/Articles.ts"
 import { CustomerScreen, Customers } from "./screens/Customers.ts"
+import { Orgs, OrgScreen } from "./screens/Orgs.ts"
 import { Queue } from "./screens/Queue.ts"
 import { TicketScreen } from "./screens/Ticket.ts"
 
 // The helpdesk on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The queue is the bottom screen and a ticket pushes over it; the tab bar holds the queue,
-// your tickets and customers, and the drawer every view.
+// your tickets and customers, and the drawer every view, organizations, articles, reports and settings.
 
 const HelpdeskMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(HelpdeskRoute) },
@@ -35,15 +44,22 @@ const HelpdeskModel = Schema.Struct({ stack: RouterStack.Stack(HelpdeskRoute), n
 
 const topOf = (stack: RouterStack.Stack<HelpdeskRoute>) => stack[stack.length - 1]!.route
 
+/** The screens the drawer and the tab bar open, as opposed to one record. */
+const isPlace = (route: HelpdeskRoute) => ["Queue", "View", "Customers", "Orgs", "Articles", "Reports", "Settings", "SettingsTab", "NotFound"].includes(route._tag)
+
 const isView = (view: string): view is QueueView => queueViews.some((v) => v.id === view)
 
-/** The queue view a route shows; a route the phone doesn't draw yet shows the first. */
+/** The queue view a route shows: the first unless it names another. */
 const viewOf = (route: HelpdeskRoute): QueueView => (route._tag === "View" && isView(route.params.view) ? route.params.view : "unassigned")
 
 const currentLink = (route: HelpdeskRoute): string | undefined => {
 	switch (route._tag) {
 		case "Queue": case "View": return `view:${viewOf(route)}`
 		case "Customers": case "Customer": return "customers"
+		case "Orgs": case "Org": return "orgs"
+		case "Articles": case "Article": return "articles"
+		case "Reports": return "reports"
+		case "Settings": case "SettingsTab": return "settings"
 		default: return undefined
 	}
 }
@@ -52,9 +68,36 @@ const titleOf = (route: HelpdeskRoute): string => {
 	switch (route._tag) {
 		case "Ticket": return `#${route.params.id}`
 		case "Customers": case "Customer": return "Customers"
+		case "Orgs": case "Org": return "Organizations"
+		case "Articles": case "Article": return "Articles"
+		case "Reports": return "Reports"
+		case "Settings": case "SettingsTab": return "Settings"
+		case "NotFound": return "Not found"
 		default: return "Tickets"
 	}
 }
+
+/** Each route's screen. Reports and settings stay on the web: a phone says so and links there. */
+const screen = (s: Native.H<never>, route: HelpdeskRoute, now: string) =>
+	HelpdeskRoute.match(route, {
+		Queue: () => Queue(s, { key: "queue", props: { view: "unassigned", now } }),
+		View: ({ params }) => Queue(s, { key: "queue", props: { view: isView(params.view) ? params.view : "unassigned", now } }),
+		Ticket: ({ params }) => TicketScreen(s, { key: `ticket:${params.id}`, props: { id: params.id, now } }),
+		Customers: () => Customers(s, { key: "customers", props: {} }),
+		Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id } }),
+		Orgs: () => Orgs(s, { key: "orgs", props: {} }),
+		Org: ({ params }) => OrgScreen(s, { key: `org:${params.id}`, props: { id: params.id } }),
+		Articles: () => Articles(s, { key: "articles", props: {} }),
+		Article: ({ params }) => ArticleScreen(s, { key: `article:${params.id}`, props: { id: params.id, now } }),
+		Reports: () => s.view.key("reports").style({ flex: 1 }).children(WebOnly(s, { title: "Reports", href: webUrl("helpdesk", "/reports") })),
+		Settings: () => s.view.key("settings").style({ flex: 1 }).children(WebOnly(s, { title: "Settings", href: webUrl("helpdesk", "/settings") })),
+		SettingsTab: ({ params }) => s.view.key("settings").style({ flex: 1 }).children(WebOnly(s, { title: "Settings", href: webUrl("helpdesk", `/settings/${params.tab}`) })),
+		NotFound: () => s.view.key("missing").style({ flex: 1 }).children(EmptyState(s, { title: "This page isn't here", hint: "Open the queue from the menu." })),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const HelpdeskShell = Native.component({
 	name: "HelpdeskShell",
@@ -70,7 +113,11 @@ const HelpdeskShell = Native.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		Opened: ($, { href }) => Option.match(HelpdeskRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(HelpdeskRoute, route).pipe(Command.asNoop)) }),
+		// a place from the drawer or the tab bar takes the bottom screen's place; over a record it pushes
+		Opened: ($, { href }) => Option.match(HelpdeskRoute.parse(href), {
+			onNone: () => $.model,
+			onSome: (route) => $.evolve({ drawer: false }).run((isPlace(topOf($.model.stack)) ? Router.replace(HelpdeskRoute, route) : Router.push(HelpdeskRoute, route)).pipe(Command.asNoop)),
+		}),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(HelpdeskRoute, model.stack, (navigation) => HelpdeskMessage.Navigated({ navigation })),
@@ -88,6 +135,12 @@ const HelpdeskShell = Native.component({
 		const sections: ReadonlyArray<FrameSection> = [
 			tabs,
 			{ label: "Views", items: queueViews.filter((v) => v.id !== "unassigned" && v.id !== "mine").map((v) => ({ ...view(v.id), icon: "filter" })) },
+			{ items: [
+				{ id: "orgs", label: "Organizations", href: link(HelpdeskRoute.Orgs()), icon: "building" },
+				{ id: "articles", label: "Articles", href: link(HelpdeskRoute.Articles()), icon: "doc" },
+				{ id: "reports", label: "Reports", href: link(HelpdeskRoute.Reports()), icon: "chart" },
+				{ id: "settings", label: "Settings", href: link(HelpdeskRoute.Settings()), icon: "settings" },
+			] },
 		]
 		return Toaster(h, {
 			children: [
@@ -103,23 +156,7 @@ const HelpdeskShell = Native.component({
 					...(model.stack.length > 1 ? { back: { onPress: HelpdeskMessage.PressedBack() } } : {}),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) =>
-							HelpdeskRoute.match(route, {
-								Queue: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								View: ({ params }) => Queue(s, { key: "queue", props: { view: isView(params.view) ? params.view : "unassigned", now: model.now } }),
-								Ticket: ({ params }) => TicketScreen(s, { key: `ticket:${params.id}`, props: { id: params.id, now: model.now } }),
-								Customers: () => Customers(s, { key: "customers", props: {} }),
-								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id } }),
-								// organizations, articles, reports and settings stay in the browser for now: a phone shows the queue
-								Orgs: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								Org: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								Articles: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								Article: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								Reports: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								Settings: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								SettingsTab: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-								NotFound: () => Queue(s, { key: "queue", props: { view: "unassigned", now: model.now } }),
-							}),
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 					}),
 				}),
 			],
@@ -138,7 +175,7 @@ const HelpdeskNoDeps = Native.component({
 	view: (h) => ThemeProvider(h, { view: () => HelpdeskShell(h, { props: { stack: h.props.stack } }) }),
 })
 
-const services = Layer.mergeAll(ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, EditTicket.layer, PostToTicket.layer)
+const services = Layer.mergeAll(ListTickets.layer, GetTicket.layer, ListCustomers.layer, GetCustomer.layer, ListOrgs.layer, GetOrg.layer, ListArticles.layer, GetArticle.layer, EditTicket.layer, PostToTicket.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const HelpdeskNative = HelpdeskNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(HelpdeskLive))))

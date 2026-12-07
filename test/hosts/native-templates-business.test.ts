@@ -65,6 +65,25 @@ describe("helpdesk on native", () => {
 			{ routes: HelpdeskRoute },
 		)
 	})
+
+	it("reads an article, and sends reports to the web", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Articles/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Billing and plans" })).toExist()
+				yield* play.fire(Locator.testId("article-row-a1"), "press", press)
+				yield* play.expect(role("heading", { name: "Refunds and duplicate charges" })).toExist()
+				yield* play.expect(Locator.text("the second charge is refunded in full")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Reports/u }), "press", press)
+				yield* play.expect(Locator.testId("web-only")).toExist()
+				yield* play.expect(role("link", { name: "Open Reports on the web" })).toExist()
+			}),
+			{ routes: HelpdeskRoute },
+		))
 })
 
 /** The first company by name, and an open deal of its, as the sample service starts. */
