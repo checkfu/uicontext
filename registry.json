@@ -34130,9 +34130,19 @@
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
         },
         {
+          "path": "src/canvas/Color.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
+        },
+        {
           "path": "src/canvas/Editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Editor.ts"
+        },
+        {
+          "path": "src/canvas/Export.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
         },
         {
           "path": "src/canvas/Geometry.ts",
@@ -66103,29 +66113,9 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/canvas/Color.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Color.ts"
-        },
-        {
-          "path": "src/canvas/Export.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
-        },
-        {
           "path": "src/canvas/ExportFile.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/ExportFile.ts"
-        },
-        {
-          "path": "src/canvas/Geometry.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
-        },
-        {
-          "path": "src/canvas/Sketch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/canvas.stylex.ts",
@@ -66331,11 +66321,6 @@
           "path": "src/canvas/Color.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Color.ts"
-        },
-        {
-          "path": "src/canvas/Export.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/canvas/Export.ts"
         },
         {
           "path": "src/canvas/ExportFile.ts",
