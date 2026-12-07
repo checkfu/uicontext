@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { Actor } from "./domain/Actor.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Reaction } from "./domain/Comment.ts"
 import { ConversationMessage } from "./Conversation.core.ts"
@@ -6,49 +7,6 @@ import { ConversationMessage } from "./Conversation.core.ts"
 // A team chat's data, with no host: a channel's messages with their threads, reactions and cards,
 // the sidebar's conversations, presence and status, and calls. The browser's Channel, ChannelSidebar
 // and their neighbours draw them; a phone's screens read the same shapes.
-
-/** A run's progress on an agent's message: "Searching issues…" with its status. */
-export const ChannelStatus = Schema.Struct({
-	status: RunStatus,
-	label: Schema.String,
-	/** a second, quieter line: "3 of 12 issues" */
-	detail: Schema.optional(Schema.String),
-})
-export type ChannelStatus = typeof ChannelStatus.Type
-
-/** A message in a channel: a thread message, plus its replies, reactions and visibility. */
-export const ChannelMessage = Schema.Struct({
-	...ConversationMessage.fields,
-	/** the thread this message started: how many replies, who replied, when the last one came */
-	replies: Schema.optional(Schema.Struct({
-		count: Schema.Number,
-		participants: Schema.Array(Actor),
-		/** ISO time of the latest reply */
-		lastAt: Schema.String,
-	})),
-	reactions: Schema.optional(Schema.Array(Reaction)),
-	/** only the reader sees it (an agent's private answer); it can be dismissed */
-	ephemeral: Schema.optional(Schema.Boolean),
-	/** an agent's run, as one line above the body */
-	status: Schema.optional(ChannelStatus),
-	/** sent but not stored yet (shown faded), or not sent at all (with Retry) */
-	delivery: Schema.optional(Schema.Literals(["pending", "failed"])),
-	/** deleted: a placeholder keeps its place, and its thread */
-	deleted: Schema.optional(Schema.Boolean),
-	/** it mentions the reader: tinted, with a rule on its edge */
-	mentioned: Schema.optional(Schema.Boolean),
-	/** the reader saved it for later */
-	saved: Schema.optional(Schema.Boolean),
-	/** pinned to the channel */
-	pinned: Schema.optional(Schema.Boolean),
-	/** a thread reply also sent to the channel: the thread's first message, to open it from here */
-	fromThread: Schema.optional(Schema.Struct({ parent: Schema.String, snippet: Schema.String })),
-	/** previews of the links it holds */
-	links: Schema.optional(Schema.Array(LinkPreview)),
-	/** an app's card under the text: a build's result, a standup to answer */
-	card: Schema.optional(AppCard),
-})
-export type ChannelMessage = typeof ChannelMessage.Type
 
 /** The picker's choices: a short, calm set that covers what a team says with a reaction. */
 export const REACTION_CHOICES = ["👍", "❤️", "🎉", "👀", "✅", "🙏", "😄", "🚀", "🔥", "💯", "🤔", "👎"] as const
@@ -162,3 +120,46 @@ export const CallParticipant = Schema.Struct({
 	agent: Schema.optional(Schema.Boolean),
 })
 export type CallParticipant = typeof CallParticipant.Type
+
+/** A run's progress on an agent's message: "Searching issues…" with its status. */
+export const ChannelStatus = Schema.Struct({
+	status: RunStatus,
+	label: Schema.String,
+	/** a second, quieter line: "3 of 12 issues" */
+	detail: Schema.optional(Schema.String),
+})
+export type ChannelStatus = typeof ChannelStatus.Type
+
+/** A message in a channel: a thread message, plus its replies, reactions and visibility. */
+export const ChannelMessage = Schema.Struct({
+	...ConversationMessage.fields,
+	/** the thread this message started: how many replies, who replied, when the last one came */
+	replies: Schema.optional(Schema.Struct({
+		count: Schema.Number,
+		participants: Schema.Array(Actor),
+		/** ISO time of the latest reply */
+		lastAt: Schema.String,
+	})),
+	reactions: Schema.optional(Schema.Array(Reaction)),
+	/** only the reader sees it (an agent's private answer); it can be dismissed */
+	ephemeral: Schema.optional(Schema.Boolean),
+	/** an agent's run, as one line above the body */
+	status: Schema.optional(ChannelStatus),
+	/** sent but not stored yet (shown faded), or not sent at all (with Retry) */
+	delivery: Schema.optional(Schema.Literals(["pending", "failed"])),
+	/** deleted: a placeholder keeps its place, and its thread */
+	deleted: Schema.optional(Schema.Boolean),
+	/** it mentions the reader: tinted, with a rule on its edge */
+	mentioned: Schema.optional(Schema.Boolean),
+	/** the reader saved it for later */
+	saved: Schema.optional(Schema.Boolean),
+	/** pinned to the channel */
+	pinned: Schema.optional(Schema.Boolean),
+	/** a thread reply also sent to the channel: the thread's first message, to open it from here */
+	fromThread: Schema.optional(Schema.Struct({ parent: Schema.String, snippet: Schema.String })),
+	/** previews of the links it holds */
+	links: Schema.optional(Schema.Array(LinkPreview)),
+	/** an app's card under the text: a build's result, a standup to answer */
+	card: Schema.optional(AppCard),
+})
+export type ChannelMessage = typeof ChannelMessage.Type
