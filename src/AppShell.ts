@@ -1,5 +1,5 @@
 import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
-import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
+import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -11,6 +11,7 @@ import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { labels, localeSource } from "./Locale.ts"
+import { pageKeys } from "./PageKeys.ts"
 import { appShellLabels } from "./locale/en/appShell.ts"
 
 const english = appShellLabels
@@ -269,32 +270,15 @@ const focusRegion = (root: HTMLElement, back: boolean) => {
 }
 
 /**
- * F6 and Shift+F6, heard on the document and answered at once, so presses in quick succession each
- * move one region: focus moves before the next key arrives.
+ * F6 and Shift+F6: every frame on the page hears them, so only the one focus is in moves it, or the
+ * first one; a frame inside a host's frame hears its keys on its own element, with focus in it.
  */
-const RegionKeys = /* @__PURE__ */ Mount.makeStream("AppShell.RegionKeys", { args: { embedded: Schema.Boolean } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const keydown = (event: KeyboardEvent) => {
-					if (event.key !== "F6" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
-					const root = node.closest<HTMLElement>("[data-shell-frame]")
-					if (root === null) return
-					// every frame on the page hears F6: only the one focus is in moves it, or the first one;
-					// a frame inside a host's frame answers only when focus is in it
-					const active = document.activeElement
-					const owner = active?.closest("[data-shell-frame]") ?? (args.embedded ? null : document.querySelector("[data-shell-frame]"))
-					if (owner !== root) return
-					event.preventDefault()
-					focusRegion(root, event.shiftKey)
-				}
-				node.ownerDocument.addEventListener("keydown", keydown)
-				return () => node.ownerDocument.removeEventListener("keydown", keydown)
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
+const FocusRegion = /* @__PURE__ */ Command.make("AppShell.FocusRegion", { args: { frame: Schema.String, back: Schema.Boolean } }, ({ frame, back }) =>
+	Effect.sync(() => {
+		const root = document.getElementById(frame)
+		const owner = document.activeElement?.closest("[data-shell-frame]") ?? document.querySelector("[data-shell-frame]")
+		if (root !== null && owner === root) focusRegion(root, back)
+	}).pipe(Effect.as(Component.noop)))
 
 /**
  * Restores what this browser kept, and reports when the frame turns narrow, medium or wide. The view
@@ -863,32 +847,24 @@ export const shellShortcuts: ReadonlyArray<{ readonly keys: string; readonly lab
 	{ keys: "mod+/", label: "appShell.showKeyboardShortcuts" },
 ]
 
-/** The frame's shortcut a key press asks for, if any. */
-export const shortcutOf = (press: {
-	readonly key: string
-	readonly ctrl: boolean
-	readonly meta: boolean
-	readonly alt: boolean
-	readonly shift: boolean
-	/** the key went to a text field or an editor, where ⌘B is bold */
-	readonly editable?: boolean
-}): typeof Shortcut.Type | undefined => {
-	if (press.key === "F6" && !press.ctrl && !press.meta && !press.alt) return press.shift ? "previous-region" : "next-region"
-	if (!(press.ctrl || press.meta) || press.alt) return undefined
-	const key = press.key.toLowerCase()
-	if (!press.shift && key === "b" && press.editable === true) return undefined
-	if (!press.shift && (key === "b" || key === "\\")) return "sidebar"
-	if (!press.shift && key === ".") return "panel"
-	// ⌘/ is ⌘? on most layouts once Shift is down
-	if (key === "/" || key === "?") return "help"
-	return undefined
-}
-
-/** The message for a shortcut the shell answers itself; F6 moves focus on its own, and ⌘B needs a sidebar. */
-const pressedShortcut = (press: Parameters<typeof shortcutOf>[0], sidebar = true) => {
-	const shortcut = shortcutOf(press)
-	if (shortcut === "sidebar" && !sidebar) return undefined
-	return shortcut === undefined || shortcut === "next-region" || shortcut === "previous-region" ? undefined : ShellMessage.PressedShortcut({ shortcut })
+/** The frame's keys, as one table: ⌘B and ⌘\ need a sidebar, and ⌘B is bold in a field. */
+export const shellKeys = (sidebar: boolean) => {
+	const press = (shortcut: typeof Shortcut.Type) => ShellMessage.PressedShortcut({ shortcut })
+	return [
+		...(sidebar
+			? [
+				{ key: "b", mod: true, shift: false, message: press("sidebar") },
+				{ key: "B", mod: true, shift: false, message: press("sidebar") },
+				{ key: "\\", mod: true, shift: false, whileTyping: true, message: press("sidebar") },
+			]
+			: []),
+		{ key: ".", mod: true, shift: false, whileTyping: true, message: press("panel") },
+		// ⌘/ is ⌘? on most layouts once Shift is down
+		{ key: "/", mod: true, whileTyping: true, message: press("help") },
+		{ key: "?", mod: true, whileTyping: true, message: press("help") },
+		{ key: "F6", shift: false, whileTyping: true, message: press("next-region") },
+		{ key: "F6", shift: true, whileTyping: true, message: press("previous-region") },
+	] as const
 }
 
 const frameId = (props: AppShellProps) => `shell-frame-${(props.agentId ?? props.label ?? "shell").replaceAll(/\s+/gu, "-")}`
@@ -921,12 +897,8 @@ export const AppShellComponent = /* @__PURE__ */ Html.component({
 	}),
 	subscriptions: ($) => [
 		ShellAgent($),
-		HtmlSubscription.onDocument(
-			"keydown",
-			// a shell inside a host's frame hears its keys on its own element, so the host keeps them
-			(press) => (press.defaultPrevented || $.props.filled?.sidebar === false ? undefined : pressedShortcut(press)),
-			{ preventDefault: true },
-		),
+		// a shell inside a host's frame hears its keys on its own element, so the host keeps them
+		$.props.filled?.sidebar !== false && pageKeys(shellKeys(true)),
 	],
 	update: {
 		RequestedToggleSidebar: ($) => {
@@ -1002,8 +974,7 @@ export const AppShellComponent = /* @__PURE__ */ Html.component({
 					return $.evolve({ help: !$.model.help })
 				case "next-region":
 				case "previous-region":
-					// RegionKeys answers F6 itself, as the key goes down
-					return $.model
+					return $.run(FocusRegion.make({ frame: frameId($.props), back: shortcut === "previous-region" }))
 			}
 		},
 		RequestedTogglePanel: ($) => $.emit(AppShellEvents.RequestedTogglePanel()),
@@ -1100,7 +1071,7 @@ export const AppShellComponent = /* @__PURE__ */ Html.component({
 				model.collapsed ? "none" : "flex",
 				model.collapsed ? "flex" : "none",
 			)) })
-			.on("keydown", (press) => (hasSidebar ? undefined : pressedShortcut(press, false)), { preventDefault: true })
+			.on("keydown", hasSidebar ? () => undefined : HtmlKeyboard.shortcuts(shellKeys(false)), { preventDefault: true })
 			.onMount(Frame({ storageKey: props.storageKey }))
 			.children(
 				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
@@ -1132,7 +1103,7 @@ export const AppShellComponent = /* @__PURE__ */ Html.component({
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
-					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).onMount(RegionKeys({ embedded: !hasSidebar }).pipe(Mount.map(() => Component.noop))).children(
+					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).children(
 						filled.tabs &&
 							h.section
 								.attrs({ "aria-label": props.tabsLabel ?? t(h, "appShell.tabs"), "data-shell-region": "tabs", ...sx(styles.tabs) })

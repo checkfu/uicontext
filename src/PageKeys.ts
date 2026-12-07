@@ -21,6 +21,8 @@ export type PageKey<M> = {
 	readonly repeat?: boolean
 	/** Ctrl on Windows and Linux, Cmd on a Mac, such as Mod+Z for undo */
 	readonly mod?: boolean
+	/** whether it also answers in a field, as Mod+. does; off by default */
+	readonly whileTyping?: boolean
 } & ({ readonly key: string; readonly keys?: never } | { readonly keys: readonly [string, ...Array<string>]; readonly key?: never })
 
 const textInputs = new Set(["", "text", "search", "email", "url", "tel", "password", "number", "date", "datetime-local", "month", "time", "week"])

@@ -14920,7 +14920,8 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/dialog",
-        "checkfu/uicontext/kbd"
+        "checkfu/uicontext/kbd",
+        "checkfu/uicontext/page-keys"
       ],
       "files": [
         {

@@ -1,9 +1,9 @@
 import { UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlKeyboard } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { AppShell, layoutScript, shortcutOf, StatusBar, StatusItem } from "../src/AppShell.ts"
+import { AppShell, layoutScript, shellKeys, StatusBar, StatusItem } from "../src/AppShell.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SHELL: the frame. Its landmarks and slots on the server, the sidebar's collapse and keyboard
@@ -152,8 +152,11 @@ describe("K-SHELL", () => {
 	})
 
 	it("reads the frame's shortcuts from a key press", () => {
-		const press = (key: string, mods: Partial<{ ctrl: boolean; meta: boolean; alt: boolean; shift: boolean }> = {}) =>
-			shortcutOf({ key, ctrl: false, meta: false, alt: false, shift: false, ...mods })
+		const table = HtmlKeyboard.shortcuts(shellKeys(true))
+		const press = (key: string, mods: Partial<{ ctrl: boolean; meta: boolean; alt: boolean; shift: boolean; editable: boolean }> = {}) => {
+			const message = table({ key, code: "", ctrl: false, meta: false, alt: false, shift: false, composing: false, repeat: false, editable: false, selectionStart: null, selectionEnd: null, ...mods } as Html.KeyPayload)
+			return message?._tag === "PressedShortcut" ? message.shortcut : undefined
+		}
 		expect(press("b", { meta: true })).toBe("sidebar")
 		expect(press("B", { ctrl: true })).toBe("sidebar")
 		expect(press("\\", { ctrl: true })).toBe("sidebar")
@@ -168,8 +171,10 @@ describe("K-SHELL", () => {
 		expect(press("b", { meta: true, shift: true })).toBeUndefined()
 		expect(press("F6", { ctrl: true })).toBeUndefined()
 		// in a text field or an editor ⌘B is bold; ⌘\\ still works there
-		expect(shortcutOf({ key: "b", ctrl: false, meta: true, alt: false, shift: false, editable: true })).toBeUndefined()
-		expect(shortcutOf({ key: "\\", ctrl: false, meta: true, alt: false, shift: false, editable: true })).toBe("sidebar")
+		expect(press("b", { meta: true, editable: true })).toBeUndefined()
+		expect(press("\\", { meta: true, editable: true })).toBe("sidebar")
+		// without a sidebar, ⌘B is the page's
+		expect(HtmlKeyboard.shortcuts(shellKeys(false))({ key: "b", code: "", ctrl: false, meta: true, alt: false, shift: false, composing: false, repeat: false, editable: false, selectionStart: null, selectionEnd: null } as Html.KeyPayload)).toBeUndefined()
 	})
 
 	it("asks the app to toggle the panel on ⌘., and lists the shortcuts on ⌘/", () =>
