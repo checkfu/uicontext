@@ -45,18 +45,15 @@ import { Toaster } from "../Toast.ts"
 // `app.App` is an ordinary root component: mount or hydrate it yourself when the app needs more
 // than `run` does.
 
-/** An app's route union: the Router's routes, and the Schema they are (a `Route.union`). */
-export type AppRoutes = Router.Routes & Schema.Top & { readonly DecodingServices: never; readonly EncodingServices: never }
-
-/** The root's messages for a route union: the route changed, the browser went offline or came back. */
-const appMessage = <Routes extends AppRoutes>(routes: Routes) =>
+/** The root's messages for a route type: the route changed, the browser went offline or came back. */
+const appMessage = <Route>(route: Schema.Codec<Route>) =>
 	UiSchema.TaggedEnum({
-		ChangedRoute: { route: routes },
+		ChangedRoute: { route },
 		ChangedConnection: { status: ConnectionStatus },
 	})
 
 /** The root's messages, with the app's route as `ChangedRoute`'s. */
-export type AppMessage<Routes extends AppRoutes = AppRoutes> = ReturnType<typeof appMessage<Routes>>["Type"]
+export type AppMessage<Route = { readonly _tag: string }> = ReturnType<typeof appMessage<Route>>["Type"]
 
 /** What a page and the shell are drawn from: the route, and who is signed in. */
 export interface AppContext<Route> {
@@ -94,7 +91,7 @@ export interface AgentOptions {
 type Context<Route, Auth> = [Auth] extends [false] ? OpenAppContext<Route> : AppContext<Route>
 
 export interface CreateAppOptions<
-	Routes extends AppRoutes,
+	Routes extends Router.Routes,
 	Auth extends AuthOptions<Routes["Type"]> | boolean,
 	RP,
 	RS,
@@ -104,12 +101,12 @@ export interface CreateAppOptions<
 	/** the app's route union, with a `/*` catch-all */
 	readonly routes: Routes
 	/** what the current route shows; key each page by `routes.printPath(route)` */
-	readonly page: (h: Html.H<AppMessage<Routes>>, context: Context<Routes["Type"], Auth>) => View.Input<AppMessage<Routes>, RP>
+	readonly page: (h: Html.H<AppMessage<Routes["Type"]>>, context: Context<Routes["Type"], Auth>) => View.Input<AppMessage<Routes["Type"]>, RP>
 	/** the frame around every page, such as `AppShell` with the page in its `main` slot */
 	readonly shell?: (
-		h: Html.H<AppMessage<Routes>>,
-		context: Context<Routes["Type"], Auth> & { readonly page: View.Input<AppMessage<Routes>, RP> },
-	) => View.Input<AppMessage<Routes>, RS>
+		h: Html.H<AppMessage<Routes["Type"]>>,
+		context: Context<Routes["Type"], Auth> & { readonly page: View.Input<AppMessage<Routes["Type"]>, RP> },
+	) => View.Input<AppMessage<Routes["Type"]>, RS>
 	/**
 	 * sign-in before the app: `true` for the session routes at `/api/auth/*`, or its routes and words.
 	 * Off by default, so an app runs before its server has those routes.
@@ -172,7 +169,7 @@ const applySavedScheme = () => {
 
 /** Builds the app's root component and its browser entry. */
 export const createApp = <
-	Routes extends AppRoutes,
+	Routes extends Router.Routes,
 	RP = never,
 	RS = never,
 	Auth extends AuthOptions<Routes["Type"]> | boolean = false,
@@ -181,7 +178,9 @@ export const createApp = <
 ) => {
 	type Route = Routes["Type"]
 	const routes = options.routes
-	const AppMessage = appMessage(routes)
+	// the union is the Router's routes and the Schema of its values; `Router.Routes` keeps only the first
+	const routeSchema = routes as unknown as Schema.Codec<Route>
+	const AppMessage = appMessage(routeSchema)
 	const auth: AuthOptions<Route> | false = options.auth === true ? {} : (options.auth ?? false)
 	const agent = options.agent
 	const offline = options.offline ?? "You're offline. Changes will be sent when you reconnect."
@@ -195,15 +194,15 @@ export const createApp = <
 				? themeAttrs(theme as AppTheme, sx(styles.root))
 				: sx(styles.root, ...(theme as ReadonlyArray<Style>))
 
-	const draw = (h: Html.H<AppMessage<Routes>>, context: Context<Route, Auth>) => {
+	const draw = (h: Html.H<AppMessage<Routes["Type"]>>, context: Context<Route, Auth>) => {
 		const page = options.page(h, context)
 		return options.shell === undefined ? page : options.shell(h, { ...context, page })
 	}
 
 	const Root = Html.component({
 		name: options.name ?? "App",
-		props: Schema.Struct({ route: routes }),
-		model: Schema.Struct({ route: routes, connection: ConnectionStatus }),
+		props: Schema.Struct({ route: routeSchema }),
+		model: Schema.Struct({ route: routeSchema, connection: ConnectionStatus }),
 		message: AppMessage,
 		reads: { locale: localeSource },
 		queries: { me: { query: Me, args: () => (auth === false ? undefined : {}) } },
