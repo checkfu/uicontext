@@ -79,6 +79,8 @@ const styles = themed((t) => ({
 	row: { paddingTop: t.space.xxs },
 	rowFirst: { paddingTop: t.space.lg },
 	mine: { alignItems: "flex-end", gap: t.space.xxs },
+	// the row's width, so a long bubble's share of it is measured against the row and it still ends at the end
+	mineHold: { alignSelf: "stretch", alignItems: "flex-end" },
 	theirs: { flexDirection: "row", gap: t.space.md },
 	gutter: { width: 28 },
 	main: { flex: 1, minWidth: 0, gap: t.space.xs },
@@ -352,6 +354,7 @@ export const ConversationView = Native.component({
 					editing !== null
 						? editor(editing.draft, m.body)
 						: Pressable(h, { ...longPress, props: { delayLongPress: 350 } })
+								.style(s.mineHold)
 								.prop("accessibilityLabel", `${m.body}, ${time}`)
 								.prop("testID", `hold-${m.id}`)
 								.prop("accessibilityActions", (m.actions ?? []).map((a) => ({ name: a.id, label: a.label })))
