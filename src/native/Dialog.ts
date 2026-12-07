@@ -15,7 +15,7 @@ const { t } = labels(dialogLabels)
 //   Dialog(h, { open: model.renaming, title: "Rename project", onOpenChange: () => Msg.ClosedRename(),
 //     children: [TextField(h, {...})], footer: [Button(h, {...}), Button(h, {...})] })
 
-export interface DialogOptions<M> {
+export interface DialogOptions<M, R = never> {
 	/** names the dialog among others in the same view */
 	readonly key?: string | undefined
 	/** whether the dialog shows; the caller keeps it */
@@ -35,9 +35,9 @@ export interface DialogOptions<M> {
 	/** shows and leaves at once, without fading */
 	readonly instant?: boolean | undefined
 	/** the body */
-	readonly children?: Native.NoTextInput<M>
+	readonly children?: Native.NoTextInput<M, R>
 	/** actions at the bottom: secondary first, the primary action last */
-	readonly footer?: Native.NoTextInput<M>
+	readonly footer?: Native.NoTextInput<M, R>
 }
 
 const widths = { sm: 360, md: 480, lg: 640 } as const
@@ -64,7 +64,7 @@ const styles = themed((t) => ({
 	hidden: { position: "absolute", width: 1, height: 1, opacity: 0 },
 } as const))
 
-export const Dialog = <M>(h: Native.H<M>, options: DialogOptions<M>) => {
+export const Dialog = <M, R = never>(h: Native.H<M>, options: DialogOptions<M, R>) => {
 	if (!options.open) return null
 	const s = styles(themeOf(h))
 	const close = options.alert === true ? undefined : options.onOpenChange(false)
@@ -95,10 +95,10 @@ export const Dialog = <M>(h: Native.H<M>, options: DialogOptions<M>) => {
 }
 
 /** The dialog's content, spaced as the dialog spaces its own. */
-export const DialogBody = <M>(h: Native.H<M>, children: Native.NoTextInput<M>) =>
+export const DialogBody = <M, R = never>(h: Native.H<M>, children: Native.NoTextInput<M, R>) =>
 	h.view.style(styles(themeOf(h)).body).children(children)
 
-export interface ConfirmDialogOptions<M> {
+export interface ConfirmDialogOptions<M, R = never> {
 	/** Whether the dialog shows. The caller keeps it. */
 	readonly open: boolean
 	/** The question, naming what goes: "Delete Website?". */
@@ -114,7 +114,7 @@ export interface ConfirmDialogOptions<M> {
 	/** keeps the confirm button disabled, as until a name is typed */
 	readonly confirmDisabled?: boolean
 	/** More content between the description and the buttons, such as a field to type the name. */
-	readonly body?: Native.NoTextInput<M>
+	readonly body?: Native.NoTextInput<M, R>
 	/** names the confirmation among dialogs in the same view, "confirm" by default */
 	readonly key?: string
 }
@@ -123,7 +123,7 @@ export interface ConfirmDialogOptions<M> {
  * The person confirms a destructive action. It names exactly what goes. Back and Cancel send
  * `onCancel`; the confirm button sends `onConfirm`.
  */
-export const ConfirmDialog = <M>(h: Native.H<M>, options: ConfirmDialogOptions<M>) =>
+export const ConfirmDialog = <M, R = never>(h: Native.H<M>, options: ConfirmDialogOptions<M, R>) =>
 	Dialog(h, {
 		key: options.key ?? "confirm",
 		open: options.open,

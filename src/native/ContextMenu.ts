@@ -24,7 +24,7 @@ export { contextMenuClosed, ContextMenuState } from "../Menu.core.ts"
 /** Makes an element an area a long press opens the menu from, with the id `state.target` will hold. */
 export type ContextMenuArea = <B extends PressableElement<any>>(element: B, id?: string) => B
 
-export interface ContextMenuOptions<M> {
+export interface ContextMenuOptions<M, R = never> {
 	/** Names the menu among others in the same view; needed for more than one. */
 	readonly key?: string
 	readonly state: ContextMenuState
@@ -41,7 +41,7 @@ export interface ContextMenuOptions<M> {
 	 * Draws the screen. `area(element, id)` makes an element open this menu on a long press, and the
 	 * id comes back as `state.target`; leave the id out for a single area.
 	 */
-	readonly view: (area: ContextMenuArea) => Native.NoTextInput<M>
+	readonly view: (area: ContextMenuArea) => Native.NoTextInput<M, R>
 }
 
 const styles = themed((t) => ({
@@ -51,7 +51,7 @@ const styles = themed((t) => ({
 	open: { backgroundColor: t.color.selected },
 } as const))
 
-export const ContextMenu = <M>(h: Native.H<M>, options: ContextMenuOptions<M>) => {
+export const ContextMenu = <M, R = never>(h: Native.H<M>, options: ContextMenuOptions<M, R>) => {
 	const { state } = options
 	const t = themeOf(h)
 	const s = styles(t)

@@ -17,19 +17,19 @@ const COPY = "M9 9h11v11H9zM5 15V4h11"
 //
 //   DescriptionList(h, { label: "Order", items: [{ term: "Order", value: "#10482", copy: "10482" }], onCopy: (text) => Msg.Copied({ text }) })
 
-export interface DescriptionItem<M> {
+export interface DescriptionItem<M, R = never> {
 	/** The label: "Status", "Billing email". */
 	readonly term: string
 	/** What it is: text, a badge, a link, a person. */
-	readonly value: string | Native.NoTextInput<M>
+	readonly value: string | Native.NoTextInput<M, R>
 	/** The text a long press selects, and the Copy button copies. */
 	readonly copy?: string
 	/** A quieter line under the value: "Renews on 4 March". */
 	readonly hint?: string
 }
 
-export interface DescriptionListOptions<M> {
-	readonly items: ReadonlyArray<DescriptionItem<M>>
+export interface DescriptionListOptions<M, R = never> {
+	readonly items: ReadonlyArray<DescriptionItem<M, R>>
 	/** Label over value (the default), or pairs in two columns. */
 	readonly layout?: "rows" | "columns"
 	/** A border around the list, as a card. */
@@ -56,7 +56,7 @@ const styles = themed((t) => ({
 	hint: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted },
 } as const))
 
-export const DescriptionList = <M>(h: Native.H<M>, options: DescriptionListOptions<M>) => {
+export const DescriptionList = <M, R = never>(h: Native.H<M>, options: DescriptionListOptions<M, R>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const columns = options.layout === "columns"
@@ -72,7 +72,7 @@ export const DescriptionList = <M>(h: Native.H<M>, options: DescriptionListOptio
 					h.text.style(s.term).children(item.term),
 					text
 						? h.text.style(s.value).prop("selectable", item.copy !== undefined).children(item.value as string)
-						: (item.value as Native.NoTextInput<M>),
+						: (item.value as Native.NoTextInput<M, R>),
 					item.hint !== undefined && h.text.style(s.hint).children(item.hint),
 				)
 				const copy = item.copy !== undefined && options.onCopy !== undefined

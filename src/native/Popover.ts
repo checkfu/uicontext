@@ -8,7 +8,7 @@ import { Sheet } from "./Sheet.ts"
 //   Button(h, { label: "Share", onPress: Msg.ChangedShare({ open: true }) })
 //   Popover(h, { id: "share", open: model.sharing, label: "Share", onOpenChange: (open) => Msg.ChangedShare({ open }), children: [...] })
 
-export interface PopoverOptions<M> {
+export interface PopoverOptions<M, R = never> {
 	/** The popover's id: names it among others in the same view. */
 	readonly id: string
 	/** Whether it shows. The caller keeps it and follows `onOpenChange`. */
@@ -18,10 +18,10 @@ export interface PopoverOptions<M> {
 	/** The sheet's heading and accessible name; none for content with its own heading. */
 	readonly label?: string
 	/** What the popover holds. */
-	readonly children: Native.NoTextInput<M>
+	readonly children: Native.NoTextInput<M, R>
 }
 
-export const Popover = <M>(h: Native.H<M>, options: PopoverOptions<M>) =>
+export const Popover = <M, R = never>(h: Native.H<M>, options: PopoverOptions<M, R>) =>
 	Sheet(h, {
 		key: `popover:${options.id}`,
 		open: options.open,

@@ -24,7 +24,7 @@ export interface TabItem<V extends string> {
 	readonly keepMounted?: boolean | undefined
 }
 
-export interface TabsOptions<M, V extends string> {
+export interface TabsOptions<M, V extends string, R = never> {
 	/** names the tabs among others in the same view; needed for more than one */
 	readonly key?: string
 	/** The tab list's accessible name: "Views". */
@@ -36,13 +36,13 @@ export interface TabsOptions<M, V extends string> {
 	/** The message for a tab the person picked. */
 	readonly onChange: (value: V) => M
 	/** Draws the panel for a tab's value. */
-	readonly panel: (value: V) => Native.NoTextInput<M>
+	readonly panel: (value: V) => Native.NoTextInput<M, R>
 	/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
 	readonly panelMode?: "shared" | undefined
 	/** Controls at the end of the tab row, such as a filter or a New button. */
-	readonly actions?: Native.NoTextInput<M>
+	readonly actions?: Native.NoTextInput<M, R>
 	/** Content between the tab row and the panels, such as a toolbar. */
-	readonly beforePanels?: Native.NoTextInput<M>
+	readonly beforePanels?: Native.NoTextInput<M, R>
 	/** `segmented` by default: a lifted chip on a gray well. `underline` sets the tabs along a rule, for a page's sections. */
 	readonly variant?: "segmented" | "underline" | undefined
 	/** names it for tests: `Locator.testId(...)` */
@@ -101,7 +101,7 @@ const styles = themed((t) => ({
 	hidden: { display: "none" },
 } as const))
 
-export const Tabs = <M, V extends string>(h: Native.H<M>, options: TabsOptions<M, V>) => {
+export const Tabs = <M, V extends string, R = never>(h: Native.H<M>, options: TabsOptions<M, V, R>) => {
 	const s = styles(themeOf(h))
 	const under = options.variant === "underline"
 	const shared = options.panelMode === "shared"

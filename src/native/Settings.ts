@@ -18,7 +18,7 @@ const { t } = labels({ ...settingsLabels, "count.unsavedChange.one": countLabels
 
 export type SettingsSaveState = "clean" | "dirty" | "saving" | "saved" | "failed"
 
-export interface SettingsBodyOptions<M> {
+export interface SettingsBodyOptions<M, R = never> {
 	/** the screen's title: "Notifications" */
 	readonly title: string
 	/** a sentence under the title about what the screen sets */
@@ -28,22 +28,22 @@ export interface SettingsBodyOptions<M> {
 	/** 2 when it's part of a screen with its own title: no scroll of its own, and its sections' headings follow one level down */
 	readonly headingLevel?: 1 | 2
 	/** the screen's sections */
-	readonly children: Native.NoTextInput<M>
+	readonly children: Native.NoTextInput<M, R>
 }
 
-export interface SettingsSectionOptions<M> {
+export interface SettingsSectionOptions<M, R = never> {
 	/** the section's heading, which also names it for screen readers */
 	readonly title: string
 	/** a sentence under the heading */
 	readonly description?: string
 	/** content beside the heading, such as a button */
-	readonly aside?: Native.NoTextInput<M>
+	readonly aside?: Native.NoTextInput<M, R>
 	/** the frame around the children: `plain` by default; `false` leaves them unframed */
 	readonly card?: "plain" | "padded" | "flush" | false
 	/** 3 in a page block that's part of another screen; 2 by default */
 	readonly headingLevel?: 2 | 3
 	/** the section's rows or fields */
-	readonly children: Native.NoTextInput<M>
+	readonly children: Native.NoTextInput<M, R>
 }
 
 export interface SettingsSaveBarOptions<M> {
@@ -109,7 +109,7 @@ export const sectionLevel = (pageLevel: 1 | 2 | undefined): 2 | 3 => (pageLevel 
  * The screen's scrolling body with its title and a sentence about it. With `headingLevel: 2` it's
  * one part of a screen that has its own title: a titled block, no scroll of its own.
  */
-export const SettingsBody = <M>(h: Native.H<M>, options: SettingsBodyOptions<M>) => {
+export const SettingsBody = <M, R = never>(h: Native.H<M>, options: SettingsBodyOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const nested = options.headingLevel === 2
 	const intro = h.view.style(s.intro).children(
@@ -124,7 +124,7 @@ export const SettingsBody = <M>(h: Native.H<M>, options: SettingsBodyOptions<M>)
 }
 
 /** One titled section; `card` false leaves the children unframed (a list brings its own frame). */
-export const SettingsSection = <M>(h: Native.H<M>, options: SettingsSectionOptions<M>) => {
+export const SettingsSection = <M, R = never>(h: Native.H<M>, options: SettingsSectionOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const card = options.card ?? "plain"
 	return h.view.style(s.section).children(

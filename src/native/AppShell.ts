@@ -11,32 +11,32 @@ import { themed, themeOf } from "./Theme.ts"
 //   AppShell(h, { label: "Northstar navigation", header: bar, main: Stack(h, { ... }), tabs: TabBar(h, { ... }),
 //     navigation: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }), title: "Northstar", content: links } })
 
-export interface AppShellOptions<M> {
+export interface AppShellOptions<M, R = never> {
 	/** the page: a screen, or the kit's Stack of them */
-	readonly main: Native.NoTextInput<M, unknown>
+	readonly main: Native.NoTextInput<M, R>
 	/** the page's accessible name: the screen it shows */
 	readonly mainLabel?: string | undefined
 	/** the bar over the page: the screen's title, the way back, the navigation button */
-	readonly header?: Native.NoTextInput<M, unknown>
+	readonly header?: Native.NoTextInput<M, R>
 	/** the tab bar along the bottom */
-	readonly tabs?: Native.NoTextInput<M, unknown>
+	readonly tabs?: Native.NoTextInput<M, R>
 	/** a strip under the page, over the tab bar: a call you're in, a sync state */
-	readonly status?: Native.NoTextInput<M, unknown>
+	readonly status?: Native.NoTextInput<M, R>
 	/** the app's navigation, in a drawer from the start edge; the caller keeps whether it's open */
 	readonly navigation?: {
 		readonly open: boolean
 		readonly onOpenChange: (open: boolean) => M | undefined
 		/** the drawer's heading: the app's name */
 		readonly title: string
-		readonly content: Native.NoTextInput<M, unknown>
+		readonly content: Native.NoTextInput<M, R>
 		/** the account, or other controls, at the drawer's foot */
-		readonly footer?: Native.NoTextInput<M, unknown>
+		readonly footer?: Native.NoTextInput<M, R>
 	} | undefined
 	/** a side panel (an assistant, a record's details) as a sheet from the bottom */
 	readonly panel?: {
 		readonly open: boolean
 		readonly label: string
-		readonly content: Native.NoTextInput<M, unknown>
+		readonly content: Native.NoTextInput<M, R>
 		/** what Back, the close button or a press outside sends */
 		readonly closed: M
 	} | undefined
@@ -50,7 +50,7 @@ const styles = themed((t) => ({
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },
 } as const))
 
-export const AppShell = <M>(h: Native.H<M>, options: AppShellOptions<M>) => {
+export const AppShell = <M, R = never>(h: Native.H<M>, options: AppShellOptions<M, R>) => {
 	const s = styles(themeOf(h))
 	const navigation = options.navigation
 	const panel = options.panel
