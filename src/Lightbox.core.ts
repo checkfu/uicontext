@@ -103,6 +103,7 @@ export const LightboxLogic = LightboxDefinition.logic({
 			ClickedZoom: ({ zoom }) => $.evolve({ zoomed: zoom, ...(zoom ? {} : { x: 0.5, y: 0.5 }) }),
 			PressedKey: ({ key }) => {
 				if (n === 0) return $.model
+				// reading-order arrows: the host turns the key with `inlineKey` before it sends it (src/Lightbox.ts)
 				if (key === "ArrowRight") return show($.model.index + 1)
 				if (key === "ArrowLeft") return show($.model.index - 1)
 				if (key === "Home") return show(0)
