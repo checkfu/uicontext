@@ -6,11 +6,14 @@ import { color, corner, font, motion, space } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
+import { funnelRates } from "./Shapes.ts"
 import { slotOf } from "./Frame.ts"
 import { labels, localeOf } from "../Locale.ts"
 import { funnelLabels } from "../locale/en/funnel.ts"
 
 const { t } = labels(funnelLabels)
+
+export { funnelRates } from "./Shapes.ts"
 
 // Funnel: how many reach each step, as bars against the first step, with the share that made it
 // and the drop from the step before. Every number is written out, so the list reads the same to
@@ -87,14 +90,6 @@ const styles = stylex.create({
 	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
-/** Each step's share of the first, and its drop from the step before. */
-export const funnelRates = (steps: ReadonlyArray<ChartDatum>) => {
-	const first = steps[0]?.value ?? 0
-	return steps.map((step, i) => {
-		const before = i === 0 ? step.value : (steps[i - 1]?.value ?? 0)
-		return { ...step, ofFirst: first > 0 ? step.value / first : 0, fromBefore: before > 0 ? step.value / before : 0 }
-	})
-}
 
 /** Steps toward a goal as bars against the first, with the share that made it and the drop between. */
 export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {

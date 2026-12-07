@@ -2,7 +2,11 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it } from "vitest"
+import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
+import { AnalyticsRoute } from "../../src/templates/analytics/routes.ts"
+import { Analytics } from "../../src/templates/analytics/services/Analytics.ts"
 import { layerFacts } from "../../src/templates/design-tool/domain/Design.ts"
 import { DesignToolNative } from "../../src/templates/design-tool/native/App.ts"
 import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
@@ -95,4 +99,74 @@ describe("design tool on a phone", () => {
 		expect(facts[0]!.facts).toEqual([{ term: "X", value: "32" }, { term: "Y", value: "470" }])
 		expect(facts.at(-1)!.facts[0]).toEqual({ term: "Content", value: "Small steps,\nevery day" })
 	})
+})
+
+// ---- Analytics ----------------------------------------------------------------------------------------
+
+// the test clock moves only when a journey says, so a search's debounce is a step: `wait(250)`
+const clocked = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<ReturnType<typeof layers>> | TestClock.TestClock>, routes: Parameters<typeof RouterStack.layer>[0]) =>
+	effect.pipe(Effect.scoped, Effect.provide(Layer.merge(layers(routes), TestClock.layer())), Effect.runPromise)
+
+const wait = (ms: number) => TestClock.adjust(`${ms} millis`)
+
+/** The most recently seen person, as the sample service starts. */
+const someone = await Effect.gen(function* () {
+	const analytics = yield* Analytics
+	return (yield* analytics.users({ query: "", page: 1, pageSize: 1, segment: [], sort: "lastSeen" })).rows[0]!
+}).pipe(Effect.provide(Analytics.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("analytics on a phone", () => {
+	it("reads a day on the overview, narrows every report to it, and goes back to the period", () =>
+		clocked(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.expect(role("heading", { name: "Overview" })).toExist()
+				yield* play.expect(Locator.text("Visitors")).toExist()
+				yield* play.expect(Locator.testId("overview-chart")).toExist()
+				yield* play.fire(role("button", { name: /^[^:]*\b29\b[^:]*: Revenue/u }), "press", press)
+				yield* play.fire(role("button", { name: /^See only /u }), "press", press)
+				yield* play.expect(role("button", { name: "Back to the period" })).toExist()
+				yield* play.fire(role("button", { name: "Back to the period" }), "press", press)
+				yield* play.expect(role("button", { name: "Back to the period" })).toBeAbsent()
+			}),
+			{ routes: AnalyticsRoute },
+		))
+
+	it("narrows to a source, then opens an event and its breakdown", () =>
+		clocked(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.fire(role("button", { name: /^Search, .*Show only Search$/u }), "press", press)
+				yield* play.expect(Locator.text("Source: Search")).toExist()
+				yield* play.fire(role("tab", { name: /^Events/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Events" })).toExist()
+				yield* play.fire(Locator.testId("event-row-signed_up"), "press", press)
+				yield* play.expect(role("heading", { name: "signed_up" })).toExist()
+				yield* play.fire(role("radio", { name: "Device" }), "press", press)
+				yield* play.fire(role("button", { name: /^Mobile, /u }), "press", press)
+				yield* play.expect(Locator.text("Device: Mobile")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Events" })).toExist()
+			}),
+			{ routes: AnalyticsRoute },
+		))
+
+	it("finds a person and opens them", () =>
+		clocked(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* play.fire(role("tab", { name: /^Users/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Users" })).toExist()
+				yield* play.fire(Locator.testId("users-search"), "input", { value: "zzzz" })
+				yield* wait(250)
+				yield* play.expect(Locator.text("No one matches")).toExist()
+				yield* play.fire(Locator.testId("users-search"), "input", { value: someone.name })
+				yield* wait(250)
+				yield* play.fire(Locator.testId(`user-row-${someone.id}`), "press", press)
+				yield* play.expect(role("heading", { name: someone.name })).toExist()
+				yield* play.expect(Locator.text(someone.email)).toExist()
+				yield* play.expect(Locator.text("Sessions a day")).toExist()
+			}),
+			{ routes: AnalyticsRoute },
+		))
 })

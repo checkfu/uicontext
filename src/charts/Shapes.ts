@@ -120,3 +120,12 @@ export const sparkShape = (values: ReadonlyArray<number | null>, width: number, 
 		hi,
 	}
 }
+
+/** Each step's share of the first, and its drop from the step before. */
+export const funnelRates = (steps: ReadonlyArray<ChartDatum>) => {
+	const first = steps[0]?.value ?? 0
+	return steps.map((step, i) => {
+		const before = i === 0 ? step.value : (steps[i - 1]?.value ?? 0)
+		return { ...step, ofFirst: first > 0 ? step.value / first : 0, fromBefore: before > 0 ? step.value / before : 0 }
+	})
+}

@@ -19976,6 +19976,11 @@
           "target": "~/src/ui/uicontext/components/charts/Funnel.ts"
         },
         {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
           "path": "src/charts/chart.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
@@ -54753,6 +54758,388 @@
           "path": "src/templates/crm/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/services/seed.ts"
+        },
+        {
+          "path": "src/templates/shared/clock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/sample.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "analytics-native",
+      "type": "registry:item",
+      "title": "Analytics dashboard for the native",
+      "description": "The analytics dashboard template on a phone: its screens on a native stack, over the same domain, queries and services.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/dates/DateMath.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/frame.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/appFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
+          "path": "src/locale/en/descriptionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
+        },
+        {
+          "path": "src/locale/en/pageHeader.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/pieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AppFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppFrame.ts"
+        },
+        {
+          "path": "src/native/AppShell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Badge.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
+        },
+        {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
+          "path": "src/native/CountBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DescriptionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DescriptionList.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/PieChart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/TabBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/analytics/components/format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/components/format.ts"
+        },
+        {
+          "path": "src/templates/analytics/domain/Analytics.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/domain/Analytics.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/App.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/App.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/main.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/main.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/parts.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/report.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/report.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/screens/Events.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/screens/Events.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/screens/Funnels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/screens/Funnels.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/screens/Overview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/screens/Overview.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/screens/Users.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/screens/Users.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/GetEvent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/GetEvent.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/GetFunnels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/GetFunnels.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/GetOverview.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/GetOverview.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/GetUser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/GetUser.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/GetWorkspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/ListEvents.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/ListEvents.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/ListUsers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/ListUsers.ts"
+        },
+        {
+          "path": "src/templates/analytics/queries/ReloadReports.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/queries/ReloadReports.ts"
+        },
+        {
+          "path": "src/templates/analytics/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/routes.ts"
+        },
+        {
+          "path": "src/templates/analytics/services/Analytics.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/services/Analytics.ts"
+        },
+        {
+          "path": "src/templates/analytics/services/generate.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/services/generate.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
