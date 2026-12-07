@@ -173,6 +173,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	avatar: { title: "Avatar", views: { native: ["src/native/Avatar.ts"] } },
 	"copy-button": { title: "Copy Button", core: "src/CopyButton.core.ts", views: { native: ["src/native/CopyButton.ts"] }, props: "CopyButtonProps", skips: { native: { value: "the core copies it; the button never shows it" } } },
 	"date-range-picker": { title: "Date Range Picker", core: "src/DateRangePicker.core.ts", views: { native: ["src/native/DateRangePicker.ts"] }, props: "DateRangePickerProps", skips: { native: { id: "the browser's element id; a phone names it by its label" } } },
+	"activity-feed": { title: "Activity Feed", core: "src/Activity.core.ts", views: { native: ["src/native/Activity.ts"] }, props: "ActivityProps", skips: { native: { agentId: "agents reach the browser's feed; a phone has no WebMCP" } } },
 	"avatar-group": { title: "Avatar Group", core: "src/AvatarGroup.core.ts", views: { native: ["src/native/AvatarGroup.ts"] }, props: "AvatarGroupProps" },
 	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },

@@ -1,4 +1,4 @@
-import { Component, UiSchema } from "effect/ui"
+import { Component } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -9,8 +9,24 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Actor } from "./domain/Actor.ts"
-import { ActivityEntry, type ActivityValue } from "./domain/Activity.ts"
-import { formatTime, relativeTime } from "./domain/Time.ts"
+import type { ActivityEntry, ActivityValue } from "./domain/Activity.ts"
+import {
+	ActivityEvents,
+	ActivityMessage,
+	ActivityModel,
+	ActivityProps,
+	ACTOR_MARKS,
+	byDay,
+	canRestore,
+	dayLabel,
+	entryText,
+	FOLD,
+	FOLDED_SHOWN,
+	groupEntries,
+	newestWindow,
+	pageSize,
+	timeText,
+} from "./Activity.core.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { activityLabels } from "./locale/en/activity.ts"
@@ -23,150 +39,25 @@ const { t, tParts } = labels(activityLabels)
 // stay fast. Entries can identify who an agent acted for, where a change came from, and its before
 // and after values. Restorable versions have a Restore button and require the agent to name the entry.
 
-export { ActivityEntry, ActivityValue } from "./domain/Activity.ts"
+export {
+	ActivityEntry,
+	ActivityEvents,
+	ActivityMessage,
+	ActivityModel,
+	ActivityProps,
+	ActivityValue,
+	byDay,
+	dayLabel,
+	dayOf,
+	entryText,
+	groupEntries,
+	timeText,
+} from "./Activity.core.ts"
 
-export const ActivityProps = /* @__PURE__ */ Schema.Struct({
-	/** the feed's accessible name: "Activity" */
-	label: Schema.String,
-	/** this feed's id for agents, unique on the page; `activity:<label>` by default */
-	agentId: Schema.optional(Schema.String),
-	/** what happened, each with its actor, verb, target and time */
-	entries: Schema.Array(ActivityEntry),
-	/** now, as an ISO timestamp, for "2 hours ago"; absolute dates when absent */
-	now: Schema.optional(Schema.String),
-	/** how many of the newest entries show, and how many more each "Show earlier" adds; 20 by default */
-	shown: Schema.optional(Schema.Number),
-	/** The order the application already supplied. Oldest first by default. */
-	order: Schema.optional(Schema.Literals(["oldest-first", "newest-first"])),
-	/** Compact gives every entry its own row. Timeline groups nearby entries by actor. */
-	presentation: Schema.optional(Schema.Literals(["timeline", "compact"])),
-	/** why restoring isn't possible now: "A generation is in progress" */
-	restoreDisabled: Schema.optional(Schema.String),
-	/** shows placeholder rows while the entries load */
-	loading: Schema.optional(Schema.Boolean),
-	/** the locale dates and times are formatted in; the browser's by default */
-	locale: Schema.optional(Schema.String),
-	/** the time zone times are shown in; the reader's when left out */
-	timeZone: Schema.optional(Schema.String),
-})
-export type ActivityProps = typeof ActivityProps.Type
 
-export const ActivityModel = /* @__PURE__ */ Schema.Struct({
-	/** how many pages of earlier entries the reader revealed */
-	more: Schema.Number,
-	/** folded groups the reader opened, by their first entry's id */
-	open: Schema.Array(Schema.String),
-})
-export type ActivityModel = typeof ActivityModel.Type
-
-export const ActivityMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedShowEarlier: {},
-	/** `reveal`: the first entry the button showed, which takes focus as the button goes */
-	ClickedShowGroup: { group: Schema.String, reveal: Schema.String },
-	ClickedRestore: { entry: Schema.String },
-})
-export type ActivityMessage = typeof ActivityMessage.Type
-
-export const ActivityEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** bring back the version this entry recorded */
-	RequestedRestore: { entry: Schema.String },
-})
-export type ActivityEvents = typeof ActivityEvents.Type
-
-const GROUP_MS = 5 * 60 * 1000
-
-/** Entries by the same actor (for the same person, the same way) a few minutes apart, together. */
-export const groupEntries = (entries: ReadonlyArray<ActivityEntry>) => {
-	const groups: Array<Array<ActivityEntry>> = []
-	for (const entry of entries) {
-		const last = groups.at(-1)
-		const prev = last?.at(-1)
-		if (
-			last !== undefined &&
-			prev !== undefined &&
-			prev.actor.id === entry.actor.id &&
-			prev.onBehalfOf?.id === entry.onBehalfOf?.id &&
-			prev.via === entry.via &&
-			prev.restore === undefined &&
-			entry.restore === undefined &&
-			Math.abs(new Date(entry.at).getTime() - new Date(prev.at).getTime()) <= GROUP_MS
-		) {
-			last.push(entry)
-		} else {
-			groups.push([entry])
-		}
-	}
-	return groups
-}
-
-/** "2 hours ago" from `now`, a date from a week away, or the date and time when there's no `now`. */
-export const timeText = (at: string, now: string | undefined, locale: string | undefined, timeZone?: string) =>
-	relativeTime(at, now, { locale, timeZone })
-
-/** An entry as one sentence, for agents and screen readers. */
-export const entryText = (entry: ActivityEntry) =>
-	[
-		entry.actor.name,
-		entry.onBehalfOf !== undefined && `for ${entry.onBehalfOf.name}`,
-		entry.via !== undefined && `via ${entry.via}`,
-		entry.action,
-		entry.from !== undefined && entry.from !== null && `from ${entry.from.label}`,
-		entry.to !== undefined && entry.to !== null && `to ${entry.to.label}`,
-	]
-		.filter((part) => part !== false)
-		.join(" ")
-
-const newestWindow = (props: ActivityProps, limit: number) => props.order === "newest-first"
-	? props.entries.slice(0, limit)
-	: props.entries.slice(-limit)
-
-const pageSize = (props: ActivityProps) => Math.max(1, props.shown ?? 20)
-
-/** A group longer than this shows its first entries and folds the rest. */
-const FOLD = 5
-const FOLDED_SHOWN = 3
 
 /** An entry, so the first one a "Show more changes" button reveals can take focus from it. */
 const EntryRef = /* @__PURE__ */ Html.ref("Activity.entry", "div")
-
-/** The calendar day of an ISO time, in the reader's time zone: "2026-11-29". */
-export const dayOf = (at: string, timeZone?: string) => {
-	const date = new Date(at)
-	if (Number.isNaN(date.getTime())) return ""
-	const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone === undefined ? {} : { timeZone }) }).formatToParts(date)
-	const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
-	return `${part("year")}-${part("month")}-${part("day")}`
-}
-
-/** A day's heading: "Today", "Yesterday", "Friday, Nov 27", with the year when it isn't this one. */
-export const dayLabel = (at: string, now: string | undefined, locale: string | undefined, timeZone?: string) => {
-	const day = dayOf(at, timeZone)
-	if (now !== undefined) {
-		const today = dayOf(now, timeZone)
-		if (day === today) return "Today"
-		const yesterday = dayOf(new Date(new Date(now).getTime() - 24 * 3600 * 1000).toISOString(), timeZone)
-		if (day === yesterday) return "Yesterday"
-	}
-	const sameYear = now !== undefined && day.slice(0, 4) === dayOf(now, timeZone).slice(0, 4)
-	return formatTime(at, { locale, timeZone }, {
-		weekday: "long",
-		month: "short",
-		day: "numeric",
-		...(sameYear ? {} : { year: "numeric" }),
-	})
-}
-
-/** Entries split by day, in the order given. */
-export const byDay = (entries: ReadonlyArray<ActivityEntry>, timeZone?: string) => {
-	const days: Array<{ day: string; entries: Array<ActivityEntry> }> = []
-	for (const entry of entries) {
-		const day = dayOf(entry.at, timeZone)
-		const last = days.at(-1)
-		if (last !== undefined && last.day === day) last.entries.push(entry)
-		else days.push({ day, entries: [entry] })
-	}
-	return days
-}
 
 const ActivityAgent = Agent.contract({
 	component: "Activity",
@@ -327,7 +218,6 @@ const styles = stylex.create({
 	restore: { minHeight: { default: null, "@media (pointer: coarse)": density.control }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },
 })
 
-const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 
 export const Activity = /* @__PURE__ */ Html.component({
 	name: "Activity",
@@ -344,7 +234,7 @@ export const Activity = /* @__PURE__ */ Html.component({
 		ClickedShowGroup: ($, { group, reveal }) =>
 			$.evolve({ open: (open) => (open.includes(group) ? open : [...open, group]) }).run(HtmlCommand.focus(EntryRef.at(reveal), () => Component.noop)),
 		ClickedRestore: ($, { entry }) =>
-			$.props.restoreDisabled === undefined && $.props.entries.some((e) => e.id === entry && e.restore !== undefined)
+			canRestore($.props, entry)
 				? $.emit(ActivityEvents.RequestedRestore({ entry }))
 				: $.model,
 	},
@@ -437,7 +327,7 @@ export const Activity = /* @__PURE__ */ Html.component({
 				.children(
 					h.span
 						.attrs({ "aria-hidden": "true", ...sx(styles.mark) })
-						.children(actor.kind === "person" ? Avatar(h, { id: actor.id, name: actor.name }, 18) : MARKS[actor.kind]),
+						.children(actor.kind === "person" ? Avatar(h, { id: actor.id, name: actor.name }, 18) : ACTOR_MARKS[actor.kind]),
 					h.div.attrs(sx(styles.body)).children(
 						...shown.map((entry, i) => entryView(entry, i === 0)),
 						folded &&

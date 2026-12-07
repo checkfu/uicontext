@@ -62,6 +62,8 @@ describe("native parity", () => {
 				// the period's presets are the core's
 				presets: /\bpresetsOf\(props\)/u,
 				step: /\bslotsOf\(props\b/u,
+				// the feed's page size is the core's
+				shown: /\b(?:pageSize|newestWindow)\(props\b/u,
 				// the board's columns and moves come from its core
 				hiddenColumns: /\blayoutOf\([^)]*props\)/u,
 				showEmptyGroup: /\blayoutOf\([^)]*props\)/u,

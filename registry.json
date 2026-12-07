@@ -12286,11 +12286,6 @@
           "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
-          "path": "src/DateRangePicker.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
-        },
-        {
           "path": "src/DateRangePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.ts"
@@ -24453,6 +24448,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
         },
         {
           "path": "src/Activity.ts",
@@ -36856,6 +36856,11 @@
           "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
         },
         {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
+        },
+        {
           "path": "src/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Activity.ts"
@@ -37229,11 +37234,6 @@
           "path": "src/DatePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.ts"
-        },
-        {
-          "path": "src/DateRangePicker.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
         },
         {
           "path": "src/DateRangePicker.ts",
@@ -43745,10 +43745,10 @@
       ]
     },
     {
-      "name": "date-range-picker-core",
+      "name": "activity-feed-core",
       "type": "registry:item",
-      "title": "Date Range Picker core",
-      "description": "The date range picker's Model, messages and update, with no host: write a view for any host.",
+      "title": "Activity Feed core",
+      "description": "The activity feed's Model, messages and update, with no host: write a view for any host.",
       "dependencies": [
         "effect@4.2.0"
       ],
@@ -43759,22 +43759,37 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/DateRangePicker.core.ts",
+          "path": "src/Activity.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
         },
         {
-          "path": "src/dates/DateMath.ts",
+          "path": "src/domain/Activity.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+          "target": "~/src/ui/uicontext/components/domain/Activity.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
         }
       ]
     },
     {
-      "name": "date-range-picker-native",
+      "name": "activity-feed-native",
       "type": "registry:item",
-      "title": "Date Range Picker on a phone",
-      "description": "The date range picker on a phone: its core and a native view.",
+      "title": "Activity Feed on a phone",
+      "description": "The activity feed on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43786,19 +43801,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/DateRangePicker.core.ts",
+          "path": "src/Activity.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
         },
         {
-          "path": "src/dates/DateMath.ts",
+          "path": "src/domain/Activity.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
+          "target": "~/src/ui/uicontext/components/domain/Activity.ts"
         },
         {
-          "path": "src/direction/key.ts",
+          "path": "src/domain/Actor.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -43806,34 +43821,29 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
           "path": "src/icons/paths.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
-          "path": "src/layout/key.ts",
+          "path": "src/locale/en/activity.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/layout/key.ts"
-        },
-        {
-          "path": "src/locale/en/chip.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+          "target": "~/src/ui/uicontext/components/locale/en/activity.ts"
         },
         {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/dateRangePicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/dateRangePicker.ts"
-        },
-        {
-          "path": "src/locale/en/sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -43846,24 +43856,19 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/native/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Activity.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
-        },
-        {
-          "path": "src/native/Chip.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Chip.ts"
-        },
-        {
-          "path": "src/native/DateRangePicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/DateRangePicker.ts"
-        },
-        {
-          "path": "src/native/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Direction.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -43871,19 +43876,9 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
-          "path": "src/native/Layout.ts",
+          "path": "src/native/Skeleton.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Layout.ts"
-        },
-        {
-          "path": "src/native/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
-        },
-        {
-          "path": "src/native/Switch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -44410,140 +44405,6 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "fact-grid-native",
-      "type": "registry:item",
-      "title": "Fact Grid on a phone",
-      "description": "The fact grid on a phone: the native view, in the browser's options and tokens.",
-      "dependencies": [
-        "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/native/FactGrid.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/FactGrid.ts"
-        },
-        {
-          "path": "src/native/Theme.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Theme.ts"
-        },
-        {
-          "path": "src/native/tokens.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/tokens.ts"
-        },
-        {
-          "path": "src/theme/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/theme/key.ts"
-        }
-      ]
-    },
-    {
-      "name": "fields-native",
-      "type": "registry:item",
-      "title": "Fields on a phone",
-      "description": "The fields on a phone: the native view, in the browser's options and tokens.",
-      "dependencies": [
-        "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Record.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Record.ts"
-        },
-        {
-          "path": "src/domain/RecordQuery.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
-        },
-        {
-          "path": "src/icons/paths.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/property.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/native/Fields.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Fields.ts"
-        },
-        {
-          "path": "src/native/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
-        },
-        {
-          "path": "src/native/Icon.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Icon.ts"
-        },
-        {
-          "path": "src/native/Theme.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Theme.ts"
-        },
-        {
-          "path": "src/native/tokens.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/tokens.ts"
-        },
-        {
-          "path": "src/theme/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -46915,11 +46776,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
-          "path": "src/locale/en/property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/property.ts"
-        },
-        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -46948,16 +46804,6 @@
           "path": "src/native/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Direction.ts"
-        },
-        {
-          "path": "src/native/Fields.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Fields.ts"
-        },
-        {
-          "path": "src/native/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Glyph.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -54679,11 +54525,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Issue.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/IssueValues.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -60921,11 +60762,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
-          "path": "src/locale/en/property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/property.ts"
-        },
-        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -60999,11 +60835,6 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
-        },
-        {
-          "path": "src/native/Fields.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Fields.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -61109,11 +60940,6 @@
           "path": "src/templates/issue-tracker/domain/Issue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Issue.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/IssueValues.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
@@ -62332,11 +62158,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
-          "path": "src/locale/en/property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/property.ts"
-        },
-        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -62400,11 +62221,6 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
-        },
-        {
-          "path": "src/native/Fields.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Fields.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -62759,11 +62575,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
-          "path": "src/locale/en/property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/property.ts"
-        },
-        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -62852,11 +62663,6 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
-        },
-        {
-          "path": "src/native/Fields.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Fields.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -65064,11 +64870,6 @@
           "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
         },
         {
-          "path": "src/locale/en/property.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/property.ts"
-        },
-        {
           "path": "src/locale/en/queryView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
@@ -65172,11 +64973,6 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
-        },
-        {
-          "path": "src/native/Fields.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Fields.ts"
         },
         {
           "path": "src/native/Glyph.ts",

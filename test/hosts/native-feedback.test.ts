@@ -35,6 +35,7 @@ import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type 
 import type { LoadMoreOptions as WebLoadMoreOptions, QueryViewOptions as WebQueryViewOptions } from "../../src/QueryView.ts"
 import { LoadMore, type LoadMoreOptions, QueryView, type QueryViewOptions } from "../../src/native/QueryView.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
+import { Activity } from "../../src/native/Activity.ts"
 import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
 import { role, run, styleOf } from "./native.ts"
@@ -417,4 +418,31 @@ describe("facts and fields", () => {
 		expect(words).toContain("No owner")
 		expect(s.get(role("img", { name: "4 of 5" }))).toBeDefined()
 	})
+describe("activity feed", () => {
+	const scout = { id: "scout", name: "Scout", kind: "agent" as const }
+	// six quick changes by one agent, then one by a person a day later
+	const entries = [
+		...Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, actor: scout, action: `set field ${i + 1}`, at: `2026-03-13T10:0${i}:00Z` })),
+		{ id: "g", actor: { id: "grace", name: "Grace Hopper", kind: "person" as const }, action: "edited the summary", at: "2026-03-14T14:40:00Z", restore: "Restore" },
+	]
+
+	it("folds a long run, reveals it, pages earlier entries, and asks to restore", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(Activity, { label: "Activity", entries, now: "2026-03-14T16:00:00Z", timeZone: "UTC", locale: "en-US" })
+			yield* play.expect(Locator.text("Today")).toExist()
+			yield* play.expect(Locator.text("Yesterday")).toExist()
+			yield* play.expect(Locator.text("set field 4")).toBeAbsent()
+			yield* play.fire(role("button", { name: "Show 3 more changes by Scout" }), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("set field 6")).toExist()
+			yield* play.fire(role("button", { name: "Restore" }), "press", { x: 0, y: 0 })
+			expect(play.root.emitted).toEqual([{ _tag: "RequestedRestore", entry: "g" }])
+		})))
+
+	it("shows the newest page first, and earlier entries on request", () =>
+		run(Effect.gen(function* () {
+			const play = yield* Play.make(Activity, { label: "Activity", entries, shown: 2, presentation: "compact", locale: "en-US", timeZone: "UTC" })
+			yield* play.expect(Locator.text("set field 4")).toBeAbsent()
+			yield* play.fire(role("button", { name: "Show 2 earlier · 5 more" }), "press", { x: 0, y: 0 })
+			yield* play.expect(Locator.text("set field 4")).toExist()
+		})))
 })

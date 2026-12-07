@@ -32,6 +32,7 @@ import { Channel } from "../../src/native/Channel.ts"
 import { Composer } from "../../src/native/Composer.ts"
 import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { DateRangePicker } from "../../src/native/DateRangePicker.ts"
+import { Activity } from "../../src/native/Activity.ts"
 import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
 import { FactGrid } from "../../src/native/FactGrid.ts"
@@ -599,6 +600,21 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => DateRangePicker(h, { props: { label: "Period", value: { start: "2026-03-01", end: "2026-03-14" }, today: "2026-03-14", locale: "en-US", offerCompare: true, compare: true } }),
 		(play) => play.fire(Locator.make("Period", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && String(n.props?.["accessibilityLabel"]).startsWith("Period,"))), "press", { x: 0, y: 0 }),
 	),
+	"activity-feed": screen((h) =>
+		Activity(h, {
+			props: {
+				label: "Activity",
+				now: "2026-03-14T16:00:00Z",
+				timeZone: "UTC",
+				locale: "en-US",
+				entries: [
+					{ id: "a1", actor: { id: "ada", name: "Ada Lovelace", kind: "person" }, action: "created this deal", at: "2026-03-13T09:12:00Z" },
+					{ id: "a2", actor: { id: "scout", name: "Scout", kind: "agent" }, onBehalfOf: { id: "ada", name: "Ada", kind: "person" }, action: "changed the stage", from: { label: "Qualified" }, to: { label: "Proposal" }, at: "2026-03-14T10:02:00Z" },
+					{ id: "a3", actor: { id: "scout", name: "Scout", kind: "agent" }, action: "set the amount", to: { label: "$48,200" }, at: "2026-03-14T10:03:00Z" },
+					{ id: "a4", actor: { id: "grace", name: "Grace Hopper", kind: "person" }, action: "edited the summary", at: "2026-03-14T14:40:00Z", detail: "Added the renewal terms.", restore: "Restore" },
+				],
+			},
+		})),
 	stat: screen((h) =>
 		h.view.style({ flexDirection: "row", gap: 12 }).children(
 			h.view.style({ flex: 1 }).children(StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: 0.124, trend: [31, 34, 33, 38, 41, 40, 45, 48], locale: "en-US" })),
