@@ -1,7 +1,7 @@
 import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Kbd } from "./Kbd.ts"
@@ -227,15 +227,36 @@ export const applyKeptLayout = (storageKey: string): void => {
 	}
 }
 
-// stores the layout; a browser that refuses storage (private mode, quota) just doesn't remember
-const SaveLayout = /* @__PURE__ */ Command.make("AppShell.SaveLayout", { args: { key: Schema.String, kept: Kept } }, ({ key, kept }) =>
-	Effect.sync(() => {
-		try {
-			localStorage.setItem(keyOf(key), JSON.stringify(kept))
-		} catch {
-			// nothing to keep it in
-		}
-	}).pipe(Effect.as(Component.noop)))
+// The layout this browser kept, read when the shell starts and written as it changes. A browser that
+// refuses storage (private mode, quota) just doesn't remember. Both are Commands, so a story or a
+// test can answer them, and init asks for the kept layout once the shell runs in a browser.
+const readKept = (key: string): Kept | null => {
+	try {
+		const stored = localStorage.getItem(keyOf(key))
+		return stored === null ? null : Option.getOrNull(decodeKept(stored))
+	} catch {
+		return null
+	}
+}
+
+class ReadLayout extends Command.Service<ReadLayout>()("uicontext/AppShell/ReadLayout", {
+	args: { key: Schema.String },
+	success: ShellMessage,
+}) {
+	static readonly layer = this.toLayer(({ key }) => Effect.sync(() => ShellMessage.RestoredLayout({ kept: readKept(key) })))
+}
+
+class SaveLayout extends Command.Service<SaveLayout>()("uicontext/AppShell/SaveLayout", { args: { key: Schema.String, kept: Kept } }) {
+	static readonly layer = this.toLayer(({ key, kept }) =>
+		Effect.sync(() => {
+			try {
+				localStorage.setItem(keyOf(key), JSON.stringify(kept))
+			} catch {
+				// nothing to keep it in
+			}
+		}),
+	)
+}
 
 const saved = (props: AppShellProps, model: Pick<ShellModel, "sidebar" | "panel" | "collapsed">) =>
 	props.storageKey === undefined
@@ -284,37 +305,21 @@ const FocusRegion = /* @__PURE__ */ Command.make("AppShell.FocusRegion", { args:
  * Restores what this browser kept, and reports when the frame turns narrow, medium or wide. The view
  * draws the widths, so a server render has them.
  */
-const Frame = /* @__PURE__ */ Mount.makeStream(
-	"AppShell.Frame",
-	{ args: { storageKey: Schema.optional(Schema.String) } },
-	(node: HTMLElement, args) => {
-		let kept: Kept | null = null
-		if (args.storageKey !== undefined) {
-			try {
-				const stored = localStorage.getItem(keyOf(args.storageKey))
-				kept = stored === null ? null : Option.getOrNull(decodeKept(stored))
-			} catch {
-				kept = null
-			}
-		}
-		return Stream.merge(
-			args.storageKey === undefined ? Stream.empty : Stream.make(ShellMessage.RestoredLayout({ kept })),
-			Stream.callback<Size>((queue) =>
-				Effect.acquireRelease(
-					Effect.sync(() => {
-						const measure = () => {
-							const width = node.getBoundingClientRect().width
-							Queue.offerUnsafe(queue, width < NARROW ? "narrow" : width < MEDIUM ? "medium" : "wide")
-						}
-						const observer = new ResizeObserver(measure)
-						observer.observe(node)
-						return observer
-					}),
-					(observer) => Effect.sync(() => observer.disconnect()),
-				),
-			).pipe(Stream.changes, Stream.map((size) => ShellMessage.MeasuredFrame({ size }))),
-		)
-	},
+const MeasureFrame = /* @__PURE__ */ Mount.makeStream("AppShell.MeasureFrame", {}, (node: HTMLElement) =>
+	Stream.callback<Size>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const measure = () => {
+					const width = node.getBoundingClientRect().width
+					Queue.offerUnsafe(queue, width < NARROW ? "narrow" : width < MEDIUM ? "medium" : "wide")
+				}
+				const observer = new ResizeObserver(measure)
+				observer.observe(node)
+				return observer
+			}),
+			(observer) => Effect.sync(() => observer.disconnect()),
+		),
+	).pipe(Stream.changes, Stream.map((size) => ShellMessage.MeasuredFrame({ size }))),
 )
 
 /** Dragging a resizer: the width it asks for, from the frame's edge on that side. */
@@ -872,11 +877,8 @@ const frameId = (props: AppShellProps) => `shell-frame-${(props.agentId ?? props
 const toggledSidebar = ($: { readonly model: ShellModel; readonly props: AppShellProps }, collapsed: boolean) =>
 	saved($.props, { ...$.model, collapsed })
 
-/**
- * The component itself. Apps call `AppShell` below, which types the slots as `h.div.children` does;
- * this is for tests and scenes that name the component.
- */
-export const AppShellComponent = /* @__PURE__ */ Html.component({
+/** The shell without its layout storage; `AppShellComponent` provides it. */
+const AppShellNoDeps = /* @__PURE__ */ Html.component({
 	name: "AppShell",
 	props: AppShellProps,
 	model: ShellModel,
@@ -885,16 +887,20 @@ export const AppShellComponent = /* @__PURE__ */ Html.component({
 	events: AppShellEvents,
 	slots: ["rail", "sidebar", "sidebarHeader", "tabs", "main", "panel", "status", "banner"],
 }).make({
-	init: ($) => ({
-		sidebar: clamp("sidebar", $.props.sidebarWidth ?? THEMED_SIDEBAR),
-		panel: clamp("panel", $.props.panelWidth ?? 380),
-		collapsed: $.props.collapsed === true,
-		drawer: false,
-		narrow: false,
-		overlay: false,
-		help: false,
-		heard: $.props.storageKey === undefined,
-	}),
+	init: ($) => {
+		const model = {
+			sidebar: clamp("sidebar", $.props.sidebarWidth ?? THEMED_SIDEBAR),
+			panel: clamp("panel", $.props.panelWidth ?? 380),
+			collapsed: $.props.collapsed === true,
+			drawer: false,
+			narrow: false,
+			overlay: false,
+			help: false,
+			heard: $.props.storageKey === undefined,
+		}
+		// a server runs no Command, so the kept layout is read once the shell runs in a browser
+		return $.props.storageKey === undefined ? model : $.set(model).run(ReadLayout.make({ key: $.props.storageKey }))
+	},
 	subscriptions: ($) => [
 		ShellAgent($),
 		// a shell inside a host's frame hears its keys on its own element, so the host keeps them
@@ -1072,7 +1078,7 @@ export const AppShellComponent = /* @__PURE__ */ Html.component({
 				model.collapsed ? "flex" : "none",
 			)) })
 			.on("keydown", hasSidebar ? () => undefined : HtmlKeyboard.shortcuts(shellKeys(false)), { preventDefault: true })
-			.onMount(Frame({ storageKey: props.storageKey }))
+			.onMount(MeasureFrame({}))
 			.children(
 				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
 					!hasSidebar
@@ -1186,6 +1192,12 @@ export interface AppShellSlots<M> {
 }
 
 const isFilled = (slot: unknown) => slot !== undefined && slot !== null && slot !== false
+
+/**
+ * The component itself. Apps call `AppShell` below, which types the slots as `h.div.children` does;
+ * this is for tests and scenes that name the component. It brings its own layout storage.
+ */
+export const AppShellComponent = /* @__PURE__ */ AppShellNoDeps.pipe(Component.provide(Layer.mergeAll(ReadLayout.layer, SaveLayout.layer)))
 
 /**
  * The app shell in a parent's view. Slots take what `h.div.children` takes: a union of routed pages
