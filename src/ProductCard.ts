@@ -148,6 +148,7 @@ export interface ProductCardColor {
 }
 
 export interface ProductCardOptions<M, C extends View.Children<M>> {
+	/** the product's name; it names the card and links to the product */
 	readonly title: string
 	/** the product's page */
 	readonly href: string

@@ -35,5 +35,5 @@ export const ProductCard = <M>(h: Html.H<M>, options: CardOptions<M>) => {
 		stock: stockOf(product),
 		soldOut: !inStock(product),
 		...(options.onQuickView === undefined ? {} : { onQuickView: options.onQuickView }),
-	})
+	}).attrs({ "data-card": "" })
 }
