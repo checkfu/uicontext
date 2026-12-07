@@ -142,12 +142,15 @@ const owners = (() => {
 /** The item that installs a file, if one does. */
 export const ownerOf = (file: string) => owners.get(file)
 
+/** An item a phone item may depend on: another phone item, a host-free core, or the Expo setup. */
+const phoneSafe = (name: string) => name.endsWith("-native") || name.endsWith("-core") || name === "native-setup"
+
 const makeItem = (
 	name: string,
 	title: string,
 	description: string,
 	roots: readonly string[],
-	options: { readonly standalone?: boolean; readonly extra?: ReadonlyArray<string> } = {},
+	options: { readonly standalone?: boolean; readonly extra?: ReadonlyArray<string>; readonly native?: boolean } = {},
 ): RegistryItem => {
 	const paths = new Set<string>()
 	const packages = new Set<string>()
@@ -156,7 +159,10 @@ const makeItem = (
 	const collect = (path: string) => {
 		if (paths.has(path)) return
 		if (!/^(src|registry)\//u.test(path)) throw new Error(`Registry item ${name} imports ${path} from outside the source tree.`)
-		const owner = options.standalone || own.has(path) ? undefined : owners.get(path)
+		const found = options.standalone || own.has(path) ? undefined : owners.get(path)
+		// a phone item takes a shared file itself rather than the web item that owns it, which would
+		// bring the browser's styles and DOM along
+		const owner = options.native === true && found !== undefined && !phoneSafe(found) ? undefined : found
 		if (owner !== undefined && owner !== name) {
 			needs.add(owner)
 			return
@@ -235,13 +241,13 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 			const where = hostTitles[host as keyof typeof hostTitles]
 			const what = core === undefined ? `the ${where} view, in the browser's options and tokens` : `its core and a ${where} view`
 			const on = host === "native" ? "on a phone" : "in the terminal"
-			items.push(makeItem(`${name}-${host}`, `${title} ${on}`, `The ${title.toLowerCase()} ${on}: ${what}.`, [...(core === undefined ? [] : [core]), ...files]))
+			items.push(makeItem(`${name}-${host}`, `${title} ${on}`, `The ${title.toLowerCase()} ${on}: ${what}.`, [...(core === undefined ? [] : [core]), ...files], { native: host === "native" }))
 		}
 	}
-	for (const [name, { title, description, views }] of Object.entries(nativeOnly)) items.push(makeItem(`${name}-native`, title, description, views))
+	for (const [name, { title, description, views }] of Object.entries(nativeOnly)) items.push(makeItem(`${name}-native`, title, description, views, { native: true }))
 	for (const [name, { views }] of Object.entries(blockNative)) {
 		const block = blocks[name as keyof typeof blocks]
-		items.push(makeItem(`${name}-native`, `${block.title} on a phone`, block.description, views))
+		items.push(makeItem(`${name}-native`, `${block.title} on a phone`, block.description, views, { native: true }))
 	}
 	// An Expo app's start: Metro set up for Effect UI, an entry that mounts without React, and a first
 	// screen in the theme. The app's own Expo template brings expo, react and react-native.

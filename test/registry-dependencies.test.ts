@@ -32,6 +32,14 @@ describe("registry dependencies", () => {
 		for (const item of items) expect(installed(items, item.name)[0]).toBe(item)
 	})
 
+	it("give a phone item no browser styles, even through what it depends on", () => {
+		const web = (path: string) => /(^|\/)Sx\.ts$/u.test(path) || (path.endsWith(".stylex.ts") && !path.startsWith("src/native/"))
+		const carrying = items
+			.filter((item) => item.name.endsWith("-native"))
+			.flatMap((item) => installed(items, item.name).flatMap((one) => one.files.filter((file) => web(file.path)).map((file) => `${item.name}: ${file.path}`)))
+		expect(carrying).toEqual([])
+	})
+
 	it("keep the whole kit in one install", () => {
 		expect(byName.get("all")!.registryDependencies).toBeUndefined()
 	})
