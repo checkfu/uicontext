@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
@@ -17,14 +17,15 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
-import { type Activity, activityIcon as kindIcon, CustomersTag, statusLabel, statusTone } from "../domain/Dashboard.ts"
+import { type Activity, activityIcon as kindIcon, statusLabel, statusTone } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
 import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { customerHref } from "../routes.ts"
-import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
+import { DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { AddNote } from "../writes.ts"
 
 // One account: who they are, what they pay and how healthy they are, what happened to them, and
 // the team's notes. The side panel shows it narrow, for the account picked anywhere; the account's
@@ -41,20 +42,6 @@ const CustomerCardMessage = UiSchema.TaggedEnum({
 
 const NoteField = Html.ref("CustomerCard.note", "textarea")
 
-/** Saves a note on an account; the card's query refetches with it. */
-export class AddNote extends Command.Service<AddNote>()("dashboard/AddNote", {
-	args: { customer: Schema.String, body: Schema.String },
-	success: CustomerCardMessage,
-	mode: "queue",
-	invalidates: () => [CustomersTag],
-}) {
-	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ customer, body }) =>
-		dashboard.addNote(customer, body).pipe(Effect.match({
-			onSuccess: () => CustomerCardMessage.SucceededAddNote(),
-			onFailure: (error) => CustomerCardMessage.FailedAddNote({ reason: error.reason }),
-		}))))
-}
-
 const CustomerCardAgent = Agent.contract({
 	component: "CustomerCard",
 	message: CustomerCardMessage,
@@ -66,7 +53,6 @@ const CustomerCardAgent = Agent.contract({
 		RequestedSaveNote: { description: "Save the note written so far" },
 	},
 })
-
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.xl, alignContent: "start", minWidth: 0, padding: space.xl },
@@ -99,7 +85,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 })
 
-
 export const CustomerCardNoDeps = Html.component({
 	name: "CustomerCard",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String, wide: Schema.Boolean }),
@@ -115,7 +100,10 @@ export const CustomerCardNoDeps = Html.component({
 		RequestedSaveNote: ($) => {
 			if ($.model.saving) return $.model
 			if ($.model.draft.trim() === "") return $.evolve({ error: "Write something first." }).run(HtmlCommand.focus(NoteField, () => Component.noop))
-			return $.evolve({ saving: true, error: null }).run(AddNote.make({ customer: $.props.id, body: $.model.draft }))
+			return $.evolve({ saving: true, error: null }).run(AddNote.make({ customer: $.props.id, body: $.model.draft }).pipe(Command.match({
+				onSuccess: () => CustomerCardMessage.SucceededAddNote(),
+				onFailure: (error) => CustomerCardMessage.FailedAddNote({ reason: error.reason }),
+			})))
 		},
 		SucceededAddNote: ($) => $.evolve({ draft: "", saving: false }),
 		FailedAddNote: ($, { reason }) => $.evolve({ saving: false, error: reason }),

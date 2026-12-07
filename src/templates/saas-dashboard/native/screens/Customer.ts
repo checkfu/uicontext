@@ -17,7 +17,7 @@ import { since } from "../../../shared/clock.ts"
 import { count, dateOf, money, perMonth, signedMoney } from "../../components/format.ts"
 import { activityIcon, statusLabel, statusTone } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
-import { AddNote } from "../commands.ts"
+import { AddNote } from "../../writes.ts"
 
 // One account on a phone: who they are, what they pay and how healthy they are, their plan and
 // invoices, what happened to them, and the team's notes, with a field to add one.

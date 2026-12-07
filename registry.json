@@ -54086,11 +54086,6 @@
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/App.ts"
         },
         {
-          "path": "src/templates/saas-dashboard/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/commands.ts"
-        },
-        {
           "path": "src/templates/saas-dashboard/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/native/main.ts"

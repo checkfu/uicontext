@@ -18,7 +18,7 @@ import { type Customer, retentionTrend } from "../../domain/Dashboard.ts"
 import { GetOverview } from "../../queries/GetOverview.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { DashboardRoute } from "../../routes.ts"
-import { RetryPayments } from "../commands.ts"
+import { RetryPayments } from "../../writes.ts"
 
 // The overview on a phone: four numbers against the period before, each with its trend; revenue by
 // day, where pressing a day reads it; new and lost revenue; payments that failed, with Retry; and the

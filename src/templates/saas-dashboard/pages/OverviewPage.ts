@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
@@ -21,13 +21,14 @@ import { color, corner, font, motion, space, stroke } from "../../../tokens.styl
 import { since } from "../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
-import { atRisk, type Customer, CustomersTag, retentionTrend, statusLabel } from "../domain/Dashboard.ts"
+import { atRisk, type Customer, retentionTrend, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../routes.ts"
-import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
+import { DashboardLive } from "../services/Dashboard.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { RetryPayments } from "../writes.ts"
 
 // `/`, the Overview tab: how revenue and accounts moved in the period. Four numbers against the
 // period before, revenue by day, new and lost revenue, three accounts worth a look, payments that
@@ -52,17 +53,6 @@ const OverviewPageMessage = UiSchema.TaggedEnum({
 	PickedRange: { range: DateRange },
 	ClickedRetry: {},
 })
-
-/** Charges every failed payment again, and says how many went through. */
-export class RetryPayments extends Command.Service<RetryPayments>()("dashboard/RetryPayments", {
-	args: { ids: Schema.Array(Schema.String) },
-	success: OverviewPageMessage,
-	mode: "switch",
-	invalidates: () => [CustomersTag],
-}) {
-	static readonly layer = this.toLayer(Dashboard.useSync((dashboard) => ({ ids }) =>
-		Effect.map(dashboard.retryPayments(ids), (result) => OverviewPageMessage.CompletedRetryPayments({ recovered: result.recovered.length, failed: result.failed.map((f) => f.reason) }))))
-}
 
 const OverviewAgent = Agent.contract({
 	component: "OverviewPage",
@@ -176,7 +166,7 @@ export const OverviewPageNoDeps = Html.component({
 		ClickedRetryAll: ($) => {
 			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
 			const ids = $.queries.overview.value.failed.map((f) => f.id)
-			return ids.length === 0 ? $.model : $.evolve({ retrying: true }).run(RetryPayments.make({ ids }))
+			return ids.length === 0 ? $.model : $.evolve({ retrying: true }).run(RetryPayments.make({ ids }).pipe(Command.map((result) => OverviewPageMessage.CompletedRetryPayments({ recovered: result.recovered.length, failed: result.failed.map((f) => f.reason) }))))
 		},
 		CompletedRetryPayments: ($, { recovered, failed }) =>
 			$.evolve({ retrying: false }).send(ToastProvider, showToast({
