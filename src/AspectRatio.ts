@@ -49,7 +49,7 @@ export interface AspectRatioOptions<M> {
 	/** The shape, as CSS writes it: "16 / 9", "4 / 3", "1". */
 	readonly ratio: string
 	/** What fills the box; give an image or iframe `aspectFill` so it fills it. */
-	readonly children: View.Input<M, any>
+	readonly children: View.Input<M>
 	/** Rounded corners, or a circle for a square box. */
 	readonly shape?: "rounded" | "circle"
 	readonly style?: Style

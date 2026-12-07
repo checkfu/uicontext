@@ -105,7 +105,7 @@ const styles = stylex.create({
 	modes: { flexShrink: 0, marginInlineStart: space.xs },
 })
 
-export interface ToolbarOptions<M, E extends View.Input<M, any>> {
+export interface ToolbarOptions<M, E extends View.Input<M, unknown>> {
 	readonly tool: CanvasTool
 	readonly groups: ReadonlyArray<ToolbarGroup>
 	readonly onToolChange: (tool: CanvasTool) => M
@@ -125,7 +125,7 @@ const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Pr
 
 // The kit's toolbar: the tools are one Tab stop and the arrow keys move between them; each flyout,
 // the mode switch and the end controls keep their own stops.
-export const Toolbar = <M, E extends View.Input<M, any> = never>(h: Html.H<M>, options: ToolbarOptions<M, E>) =>
+export const Toolbar = <M, E extends View.Input<M, unknown> = never>(h: Html.H<M>, options: ToolbarOptions<M, E>) =>
 	KitToolbar(h, {
 		key: "tools",
 		props: { items: options.groups.map((group) => ({ value: group.id })) },

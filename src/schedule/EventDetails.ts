@@ -142,7 +142,7 @@ export const formatWhen = (o: { readonly start: string; readonly end: string; re
 	return `${f.format(a)} – ${f.format(b)}`
 }
 
-export interface EventPopoverOptions<M, X extends View.Input<M, any>> {
+export interface EventPopoverOptions<M, X extends View.Input<M, unknown>> {
 	/** whether it shows; the caller keeps it */
 	readonly open: boolean
 	/** the occurrence shown: the popover sits beside its block on the TimeGrid */
@@ -162,7 +162,7 @@ export interface EventPopoverOptions<M, X extends View.Input<M, any>> {
 }
 
 /** An event's details, opened beside its block (on a phone, from the bottom). */
-export const EventPopover = <M, X extends View.Input<M, any> = []>(h: Html.H<M>, options: EventPopoverOptions<M, X>) => {
+export const EventPopover = <M, X extends View.Input<M, unknown> = []>(h: Html.H<M>, options: EventPopoverOptions<M, X>) => {
 	const { occurrence: o, event } = options
 	const titleId = `event-popover-title-${o.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
 	const guests = event.guests ?? []

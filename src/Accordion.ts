@@ -161,7 +161,7 @@ export const Accordion = <M, I extends AccordionItemData>(h: Html.H<M>, options:
 	})
 }
 
-export interface DisclosureOptions<M, C extends View.Input<M, any>> {
+export interface DisclosureOptions<M, C extends View.Input<M, unknown>> {
 	/** Names the disclosure among others in the same view; needed for more than one. */
 	readonly key?: string
 	/** The button's words: "Advanced options", "Show 3 earlier steps". */
@@ -177,7 +177,7 @@ export interface DisclosureOptions<M, C extends View.Input<M, any>> {
 }
 
 /** One section behind a small button, for detail most people skip. */
-export const Disclosure = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: DisclosureOptions<M, C>) =>
+export const Disclosure = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: DisclosureOptions<M, C>) =>
 	Collapsible(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: options.open, disabled: options.disabled === true },

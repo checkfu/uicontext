@@ -216,7 +216,7 @@ export interface ToastAction<M> {
 	readonly message: M
 }
 
-export interface ToasterOptions<M, C extends View.Input<M, any>> {
+export interface ToasterOptions<M, C extends View.Input<M, unknown>> {
 	/** the app's body: components inside it can send to the provider */
 	readonly children: C
 	/** the action button a toast offers, from its id or variant; none by default */
@@ -233,7 +233,7 @@ export interface ToasterOptions<M, C extends View.Input<M, any>> {
 	readonly style?: Style
 }
 
-export const Toaster = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: ToasterOptions<M, C>) =>
+export const Toaster = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: ToasterOptions<M, C>) =>
 	ToastProvider(h, {
 		props: {
 			swipeDirections: ["left", "right"],

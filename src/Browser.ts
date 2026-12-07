@@ -34,7 +34,7 @@ export interface BrowserTab {
 	readonly loading?: boolean
 }
 
-export interface BrowserPanelOptions<M, C extends View.Input<M, any>> {
+export interface BrowserPanelOptions<M, C extends View.Input<M, unknown>> {
 	/** what this browser is, for screen readers: "Accounts' browser" */
 	readonly label: string
 	readonly tabs: ReadonlyArray<BrowserTab>
@@ -132,7 +132,7 @@ export const splitAddress = (url: string) => {
 }
 
 /** An agent's browser: tabs, navigation, the address, and the page. */
-export const BrowserPanel = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: BrowserPanelOptions<M, C>) => {
+export const BrowserPanel = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: BrowserPanelOptions<M, C>) => {
 	const active = options.tabs.find((tab) => tab.id === options.current) ?? options.tabs[0]
 	const address = active === undefined ? undefined : splitAddress(active.url)
 	const nav = (name: "back" | "forward" | "reload", label: string, message: M | undefined, enabled: boolean) =>

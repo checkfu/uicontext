@@ -102,7 +102,7 @@ export interface EmptyStateOptions<C> {
 }
 
 /** A purposeful empty state: what isn't here, why, and what to do. Also the "not found" page of an object. */
-export const EmptyState = <M, C extends View.Input<M, any> = never>(h: Html.H<M>, options: EmptyStateOptions<C>) => {
+export const EmptyState = <M, C extends View.Input<M, unknown> = never>(h: Html.H<M>, options: EmptyStateOptions<C>) => {
 	const level = options.headingLevel ?? (options.heading === "h2" ? 2 : options.heading === "h3" ? 3 : undefined)
 	const title = level === 2 ? h.h2 : level === 3 ? h.h3 : h.p
 	const compact = (options.density ?? (options.variant === "compact" ? "compact" : "comfortable")) === "compact"

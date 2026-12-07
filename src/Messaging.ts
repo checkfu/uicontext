@@ -76,7 +76,7 @@ export type ThreadEventIcon = keyof typeof icons
 
 export { splitMentions } from "./Mention.ts"
 
-export interface BubbleOptions<M, C extends View.Input<M, any>> {
+export interface BubbleOptions<M, C extends View.Input<M, unknown>> {
 	/** the reader's own message: on the end side */
 	readonly mine?: boolean
 	/** how your own bubbles look: ink (dark on light) or a soft tint; ink by default */
@@ -93,7 +93,7 @@ export interface BubbleOptions<M, C extends View.Input<M, any>> {
 }
 
 /** One message as a bubble. */
-export const Bubble = <M, C extends View.Input<M, any> = []>(h: Html.H<M>, options: BubbleOptions<M, C>) => {
+export const Bubble = <M, C extends View.Input<M, unknown> = []>(h: Html.H<M>, options: BubbleOptions<M, C>) => {
 	const mine = options.mine === true
 	const tone = mine ? (options.tone ?? "ink") : "theirs"
 	const parts = options.text === undefined ? [] : splitMentions(options.text, options.mentions ?? [])
@@ -106,7 +106,7 @@ export const Bubble = <M, C extends View.Input<M, any> = []>(h: Html.H<M>, optio
 }
 
 /** Bubbles in a row from one side, close together. */
-export const BubbleGroup = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: { readonly mine?: boolean; readonly children: C }) =>
+export const BubbleGroup = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: { readonly mine?: boolean; readonly children: C }) =>
 	h.div.attrs(sx(styles.group, options.mine === true ? styles.mineGroup : styles.theirsGroup)).children(options.children)
 
 export interface ThreadEventOptions<M> {

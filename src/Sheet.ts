@@ -244,7 +244,7 @@ const styles = stylex.create({
  * picture of a feature. It's hidden from assistive technology and takes no input. Use `Sheet` for a
  * sheet people use.
  */
-export const SheetPreview = <M, C extends View.Input<M, any>, F extends View.Input<M, any> = []>(
+export const SheetPreview = <M, C extends View.Input<M, unknown>, F extends View.Input<M, unknown> = []>(
 	h: Html.H<M>,
 	options: {
 		/** the edge it's drawn against; the end by default */
@@ -337,7 +337,7 @@ export interface SheetKeyPress {
 const swipeOf = (side: "end" | "start" | "bottom", direction: "ltr" | "rtl") =>
 	side === "bottom" ? "down" : (side === "end") === (direction === "ltr") ? "right" : "left"
 
-export interface SheetOptions<M, C extends View.Input<M, any>, F extends View.Input<M, any>> {
+export interface SheetOptions<M, C extends View.Input<M, unknown>, F extends View.Input<M, unknown>> {
 	/** names the sheet among others in the same view; needed for more than one */
 	readonly key?: string
 	/** whether the sheet shows; the caller keeps it */
@@ -372,7 +372,7 @@ export interface SheetOptions<M, C extends View.Input<M, any>, F extends View.In
 	readonly style?: Style
 }
 
-export const Sheet = <M, C extends View.Input<M, any>, F extends View.Input<M, any> = []>(
+export const Sheet = <M, C extends View.Input<M, unknown>, F extends View.Input<M, unknown> = []>(
 	h: Html.H<M>,
 	options: SheetOptions<M, C, F>,
 ) => {

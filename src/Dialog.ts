@@ -126,7 +126,7 @@ const styles = stylex.create({
 	footerAlone: { paddingTop: space.xl },
 })
 
-export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.Input<M, any> = []> {
+export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.Input<M, unknown> = []> {
 	/** names the dialog among others in the same view, so it keeps its state when siblings come and go */
 	readonly key?: string | undefined
 	/** whether the dialog shows; the caller keeps it */
@@ -241,7 +241,7 @@ const markInstant = (node: HTMLElement) =>
 const DialogFrame = /* @__PURE__ */ Mount.makeStream("Dialog.Frame", {}, (node: HTMLElement) =>
 	Stream.merge(markInstant(node), keepPopupEscape(node)))
 
-export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, any> = []>(
+export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, unknown> = []>(
 	h: Html.H<M>,
 	options: DialogOptions<M, C, F>,
 ) => {
@@ -302,7 +302,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Input<M, 
 }
 
 /** The dialog as it looks open, drawn in place and inert: for docs and still pictures. */
-export const DialogPreview = <M, C extends View.Input<M, any>, F extends View.Input<M, any> = []>(
+export const DialogPreview = <M, C extends View.Input<M, any>, F extends View.Input<M, unknown> = []>(
 	h: Html.H<M>,
 	options: Pick<DialogOptions<M, C, F>, "title" | "description" | "children" | "footer" | "size" | "style">,
 ) =>
@@ -321,7 +321,7 @@ export const DialogPreview = <M, C extends View.Input<M, any>, F extends View.In
 	)
 
 /** The dialog's content, padded to line up with its title and footer. */
-export const DialogBody = <M, C extends View.Input<M, any>>(h: Html.H<M>, children: C) =>
+export const DialogBody = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, children: C) =>
 	h.div.attrs(sx(styles.body)).children(children)
 
 /**

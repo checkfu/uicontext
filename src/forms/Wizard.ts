@@ -115,7 +115,7 @@ const styles = stylex.create({
 	empty: { color: color.faint },
 })
 
-export interface FormWizardOptions<M, C extends View.Input<M, any>> {
+export interface FormWizardOptions<M, C extends View.Input<M, unknown>> {
 	/** the wizard's id: its heading and form ids start with it */
 	readonly id: string
 	readonly steps: ReadonlyArray<Step>
@@ -142,7 +142,7 @@ export interface FormWizardOptions<M, C extends View.Input<M, any>> {
 	readonly style?: Style
 }
 
-export const FormWizard = <M, C extends View.Input<M, any>>(h: Html.H<M>, options: FormWizardOptions<M, C>) => {
+export const FormWizard = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: FormWizardOptions<M, C>) => {
 	const index = indexIn(options.steps, options.at.step)
 	const step = options.steps[index]
 	const first = index <= 0

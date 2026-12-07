@@ -21,7 +21,7 @@ const { t } = labels(agendaLabels)
 //
 //   Agenda(h, { occurrences, from: today, days: 14, timeZone, now, onOpen: (id) => Msg.OpenedEvent({ id }) })
 
-export interface AgendaOptions<M, E extends View.Input<M, any>> {
+export interface AgendaOptions<M, E extends View.Input<M, unknown>> {
 	readonly occurrences: ReadonlyArray<Occurrence>
 	/** the first day listed, and how many */
 	readonly from: IsoDate
@@ -110,7 +110,7 @@ export const agendaDays = (occurrences: ReadonlyArray<Occurrence>, from: IsoDate
 }
 
 /** A list of the days ahead with their events. */
-export const Agenda = <M, E extends View.Input<M, any> = []>(h: Html.H<M>, options: AgendaOptions<M, E>) => {
+export const Agenda = <M, E extends View.Input<M, unknown> = []>(h: Html.H<M>, options: AgendaOptions<M, E>) => {
 	const zone = timeZoneOf(h, options.timeZone)
 	const nowMs = millis(options.now)
 	const today = wallTime(nowMs, zone).date

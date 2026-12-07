@@ -207,7 +207,7 @@ export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; r
 		...sx(styles.icon, options.pressed && styles.iconOn) }).disabled(options.disabled === true).on("click", options.onPress).children(InspectorIcon(h, options.icon))
 
 /** One group of the properties panel: a title, actions beside it, and its controls. */
-export const InspectorSection = <M, C extends View.Input<M, any>, A extends View.Input<M, any> = never>(h: Html.H<M>, options: {
+export const InspectorSection = <M, C extends View.Input<M, unknown>, A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: {
 	readonly title: string
 	readonly key?: string
 	readonly actions?: A | undefined
@@ -223,7 +223,7 @@ export const InspectorSection = <M, C extends View.Input<M, any>, A extends View
 	)
 
 /** Two or three controls side by side. */
-export const InspectorRow = <M, C extends View.Input<M, any>>(h: Html.H<M>, children: C, columns: 2 | 3 = 2) =>
+export const InspectorRow = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, children: C, columns: 2 | 3 = 2) =>
 	h.div.attrs(sx(columns === 2 ? styles.grid2 : styles.grid3)).children(children)
 
 // --- align and distribute -------------------------------------------------------------------------
