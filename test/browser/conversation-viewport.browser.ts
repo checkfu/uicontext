@@ -104,3 +104,40 @@ it.each(["light", "dark"] as const)("follows new content and preserves native hi
 		await dispose()
 	}
 })
+
+// Sizes in pixels, so no font decides the answer: rows above, then the unread line and what follows.
+const Opening = Html.component({
+	name: "ConversationViewportOpening",
+	props: Schema.Struct({ after: Schema.Number }),
+	model: Schema.Struct({}),
+	message: Message,
+}).make({
+	init: () => ({}),
+	update: { Grew: ($) => $, Sent: ($) => $ },
+	view: (h) => ConversationViewport(h, {
+		key: "opening",
+		props: { label: "Opening", maxHeight: 200, unread: "opening-unread" },
+		slots: { content: h.div.children(
+			h.div.attrs({ "data-anchor": "", style: "height: 100px" }),
+			h.div.attrs({ id: "opening-unread", "data-anchor": "", style: `height: ${h.props.after}px` }),
+		) },
+	}),
+})
+
+it.each([
+	// the line still shows whole at the bottom: only the room above it would be lost
+	{ after: 200, opens: 100 },
+	// more unread than fits: it opens on the line, with room above it
+	{ after: 220, opens: 88 },
+])("opens on the unread line only when the bottom would hide it ($after px unread)", async ({ after, opens }) => {
+	const { dispose } = mount(Opening, { after })
+	try {
+		const region = page.getByRole("region", { name: "Opening" })
+		await expect.element(region).toBeVisible()
+		const viewport = region.element() as HTMLElement
+		await until(() => viewport.scrollTop > 0, "the opening position")
+		expect(viewport.scrollTop).toBe(opens)
+	} finally {
+		await dispose()
+	}
+})

@@ -292,8 +292,11 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		const bottom = () => viewport.scrollHeight - viewport.clientHeight
 		// where it opened stays put once the line is read and goes
 		const start = options.unread === undefined ? null : viewport.ownerDocument.getElementById(options.unread)
+		// the bottom wins while the line still shows whole there, below any sticky header: only the room
+		// above it is lost, and a font that wraps one more line can't hide the newest message
+		const whole = start === null || offsetOf(start) - options.inset >= bottom() - bottomTolerance
 		const target = start === null ? Infinity : Math.max(0, offsetOf(start) - roomAbove(options.inset))
-		if (target < bottom() - bottomTolerance) {
+		if (!whole && target < bottom() - bottomTolerance) {
 			viewport.scrollTop = target
 			previousTop = viewport.scrollTop
 			follow(false)
