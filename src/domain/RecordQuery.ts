@@ -650,3 +650,7 @@ export const allConditions = (filter: Filter): ReadonlyArray<Condition> => [
 /** The items that pass a filter, in their order. */
 export const filterItems = (items: ReadonlyArray<Item>, filter: Filter, properties: ReadonlyArray<Property>) =>
 	isEmptyFilter(filter) ? items : items.filter((item) => matches(item, filter, properties))
+
+/** A record's name in a sentence: "ENG-12 Export drops the last row". */
+export const recordName = (item: Item | undefined) =>
+	item === undefined ? "A record" : item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`

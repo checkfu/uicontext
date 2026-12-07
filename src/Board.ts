@@ -5,14 +5,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { Outcome } from "./domain/Outcome.ts"
 import {
-	FieldShortcut,
 	Item,
 	Property,
-	RecordViewEvents,
 	Value,
-	ViewInput,
 	viewOf,
 	visibleFields,
 } from "./domain/Record.ts"
@@ -26,7 +22,6 @@ import { boardCard, boardVars } from "./board.stylex.ts"
 import { slot } from "./Slot.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
-import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
 import {
 	BusyMark,
@@ -35,19 +30,14 @@ import {
 	Edit,
 	editorOf,
 	formatValue,
-	type Group,
-	groupItems,
 	groupValue,
 	invalidValue,
 	isEmpty,
-	ItemAction,
 	picksMany,
 	prunePending,
-	readValue,
 	refusals,
 	sameValue,
 	shownEdit,
-	sortItems,
 	ValueView,
 } from "./Property.ts"
 import {
@@ -66,6 +56,22 @@ import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { boardLabels } from "./locale/en/board.ts"
+
+import {
+	type BoardCardProperty,
+	BoardEvents,
+	boardGroupBy,
+	BoardProps,
+	heldPlacements,
+	layoutOf,
+	lockedReason,
+	planMove,
+	shortTotal,
+	shownValue,
+	sumOf,
+} from "./Board.core.ts"
+
+export { BoardCardProperty, BoardEvents, boardGroupBy, BoardProps } from "./Board.core.ts"
 
 const { t } = labels(boardLabels)
 
@@ -88,75 +94,6 @@ const { t } = labels(boardLabels)
 //   Mod+ArrowLeft / Right        move the card to the next column
 //   Alt+ArrowUp / Down           reorder it in its column (with `reorderable`)
 //   Escape                       clear the selection
-
-/** A field shown on each card: after the title, or in the card's top corner (an avatar). */
-export const BoardCardProperty = Schema.Struct({
-	key: Schema.String,
-	at: Schema.optional(Schema.Literals(["corner", "footer"])),
-	/** only the value's glyph */
-	iconOnly: Schema.optional(Schema.Boolean),
-})
-export type BoardCardProperty = typeof BoardCardProperty.Type
-
-export const BoardProps = Schema.Struct({
-	/** the board's accessible name: "Issues" */
-	label: Schema.String,
-	/** this board's id for agents, unique on the page; `board:<label>` by default */
-	agentId: Schema.optional(Schema.String),
-	/** the records to show, in the order the app gives them */
-	records: Schema.Array(Item),
-	/** the fields the records share: their kinds, choices and formats */
-	fields: Schema.Array(Property),
-	/**
-	 * how the records show: `groupBy` is the field whose choices are the columns (the first select
-	 * field by default), `sort` the order within a column, `filter` which cards show, `hidden` the
-	 * fields kept off the cards
-	 */
-	view: Schema.optional(ViewInput),
-	/** what each card shows besides its title; the view's other visible fields, in the footer, by default */
-	card: Schema.optional(Schema.Array(BoardCardProperty)),
-	/** cards can be put in order within a column (Alt+Arrow, or a drop between cards) */
-	reorderable: Schema.optional(Schema.Boolean),
-	/**
-	 * a number field summed on each column's header, in short form ("$1.2M"): a pipeline's amount per
-	 * stage. The sum follows a moved card at once, before the app answers
-	 */
-	total: Schema.optional(Schema.String),
-	/** show the column for records with no value ("No assignee") even when it has none; by default, when the field names its empty value */
-	showEmptyGroup: Schema.optional(Schema.Boolean),
-	/** columns to leave out, by value: "canceled" */
-	hiddenColumns: Schema.optional(Schema.Array(Schema.String)),
-	/** a "+" on each column header, emitting `RequestedCreate` with the column's value */
-	create: Schema.optional(Schema.String),
-	/**
-	 * the "+" opens a title field at the top of the column instead: Enter asks for a record with that
-	 * title (`RequestedCreate` with `group` and `title`) and leaves the field open for the next one
-	 */
-	quickAdd: Schema.optional(Schema.Boolean),
-	/** how many cards a column should hold, by its value: `{ doing: 3 }`. A column over its limit says so */
-	limits: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
-	/** show a checkbox on each record, and report the selection */
-	selectable: Schema.optional(Schema.Boolean),
-	/** actions offered on each record, such as archive or delete */
-	actions: Schema.optional(Schema.Array(ItemAction)),
-	/** single keys that open a field's picker on the focused card: `{ key: "s", field: "status" }` */
-	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
-	/** why cards can't be moved here: "You can view this board, not edit it" */
-	readOnly: Schema.optional(Schema.String),
-	/** show placeholder rows while the records load */
-	loading: Schema.optional(Schema.Boolean),
-	/** how each requested change settled: pending, accepted, or refused with a reason */
-	outcomes: Schema.optional(Schema.Array(Outcome)),
-	/** a message about the whole view, such as a failed save */
-	notice: Schema.optional(Schema.NullOr(Schema.String)),
-	/** the locale numbers and dates are formatted in; the browser's by default */
-	locale: Schema.optional(Schema.String),
-	/** how wide columns are: `regular` (300px, the default) or `narrow` (240px), for a board inside a page */
-	columnWidth: Schema.optional(Schema.Literals(["regular", "narrow"])),
-	/** how tightly cards sit: `comfortable` (the default) or `compact`, with less padding and smaller gaps */
-	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
-})
-export type BoardProps = typeof BoardProps.Type
 
 export const BoardModel = Schema.Struct({
 	nonce: Schema.String,
@@ -222,137 +159,9 @@ export const BoardMessage = UiSchema.TaggedEnum({
 })
 export type BoardMessage = typeof BoardMessage.Type
 
-/** The record-view events: a board never asks for a new view, so it never emits `RequestedView`. */
-export const BoardEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
-export type BoardEvents = typeof BoardEvents.Type
-
 const NONE = ":none"
 
 // --- layout ----------------------------------------------------------------------------------------
-
-interface Column {
-	readonly group: Group
-	readonly items: ReadonlyArray<Item>
-}
-
-interface Layout {
-	readonly columns: ReadonlyArray<Column>
-	readonly byId: ReadonlyMap<string, Item>
-	/** item id to [column, row] */
-	readonly at: ReadonlyMap<string, readonly [number, number]>
-	/** every card, column by column: the order a peek steps through */
-	readonly order: ReadonlyArray<string>
-	readonly property: Property | undefined
-	/** the field the columns come from */
-	readonly groupBy: string
-	/** the records the view's filter lets through */
-	readonly count: number
-}
-
-/** The field the columns come from: the view's `groupBy`, or the first select field. */
-export const boardGroupBy = (props: Pick<BoardProps, "view" | "fields">): string =>
-	props.view?.groupBy ?? props.fields.find((f) => f.kind === "select")?.key ?? ""
-
-const shownValue = (model: BoardModel, props: BoardProps, item: Item, key: string): Value => {
-	const shown = shownEdit(model.pending, props.outcomes, item, key)
-	return shown._tag === "Pending" ? shown.value : readValue(item, key)
-}
-
-// Record identity owns the cache. Fields and outcomes are immutable inputs; the key covers grouping, ordering and tentative placement.
-const layouts = new WeakMap<
-	ReadonlyArray<Item>,
-	{
-		readonly key: string
-		readonly fields: BoardProps["fields"]
-		readonly outcomes: BoardProps["outcomes"]
-		readonly layout: Layout
-	}
->()
-
-const layoutOf = (model: BoardModel, props: BoardProps): Layout => {
-	const view = viewOf(props.view, "board")
-	const groupBy = boardGroupBy(props)
-	const property = props.fields.find((p) => p.key === groupBy)
-	const live = model.pending.filter((e) => e.key === groupBy)
-	const cacheKey = JSON.stringify([
-		view.sort,
-		view.filter,
-		groupBy,
-		props.hiddenColumns,
-		props.showEmptyGroup,
-		live,
-		model.placed,
-		props.locale,
-	])
-	const cached = layouts.get(props.records)
-	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields && cached.outcomes === props.outcomes) {
-		return cached.layout
-	}
-	const records = filterItems(props.records, view.filter, props.fields)
-	// a card asked to move sits in its new column until the app answers
-	const shown =
-		live.length === 0
-			? records
-			: records.map((item) => {
-					const value = shownValue(model, props, item, groupBy)
-					return sameValue(value, item.values[groupBy]) ? item : { ...item, values: { ...item.values, [groupBy]: value } }
-				})
-	const sorted = sortItems(shown, props.fields, view.sort, props.locale)
-	const groups =
-		property === undefined
-			? []
-			: groupItems(sorted, property, { all: true, locale: props.locale }).filter(
-					(g) =>
-						!(props.hiddenColumns ?? []).includes(g.value) &&
-						(g.value !== "" || (props.showEmptyGroup ?? property.empty !== undefined) || g.items.length > 0),
-				)
-	const columns = groups.map((group) => {
-		let items = [...group.items]
-		for (const { item, before } of model.placed) {
-			const from = items.findIndex((i) => i.id === item)
-			if (from < 0) continue
-			const [card] = items.splice(from, 1)
-			const to = before === null ? -1 : items.findIndex((i) => i.id === before)
-			items = to < 0 ? [...items, card!] : [...items.slice(0, to), card!, ...items.slice(to)]
-		}
-		return { group, items }
-	})
-	const at = new Map<string, readonly [number, number]>()
-	columns.forEach((c, ci) => c.items.forEach((item, ri) => at.set(item.id, [ci, ri])))
-	const layout = {
-		columns,
-		byId: new Map(records.map((i) => [i.id, i])),
-		at,
-		order: columns.flatMap((c) => c.items.map((i) => i.id)),
-		property,
-		groupBy,
-		count: records.length,
-	}
-	layouts.set(props.records, { key: cacheKey, fields: props.fields, outcomes: props.outcomes, layout })
-	return layout
-}
-
-/** Why a card's field can't change here, or undefined when it can. */
-const lockedReason = (props: BoardProps, item: Item, key: string): string | undefined => {
-	if (props.readOnly !== undefined) return props.readOnly
-	const property = props.fields.find((p) => p.key === key)
-	if (property === undefined) return `There's no field ${key}.`
-	return item.locked ?? property.readOnly ?? item.cells?.[key]?.locked
-}
-
-/** The sum of a number field over a column's cards; values that aren't numbers count as nothing. */
-const sumOf = (items: ReadonlyArray<Item>, key: string) =>
-	items.reduce((sum, item) => sum + (typeof item.values[key] === "number" ? (item.values[key] as number) : 0), 0)
-
-/** A column's total in short form, "$1.2M" or "48K", so it fits beside the column's name. */
-const shortTotal = (field: Property, value: number, locale: string | undefined) => {
-	const currency = field.format?.style === "currency" ? field.format.currency ?? "USD" : undefined
-	try {
-		return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1, ...(currency === undefined ? {} : { style: "currency", currency }) }).format(value)
-	} catch {
-		return formatValue(field, value, locale)
-	}
-}
 
 const visibleSelection = (model: BoardModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
 
@@ -1045,16 +854,7 @@ export const Board = Html.component({
 		const groupBy = layout.groupBy
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		// a placement holds until the app's order shows the card there, or the card's move settles
-		const placed = model.placed.filter(({ item, before }) => {
-			const card = layout.byId.get(item)
-			if (card === undefined) return false
-			const column = props.records.filter(
-				(i) => groupValue(i.values[groupBy]) === groupValue(shownValue(model, props, card, groupBy)),
-			)
-			const at = column.findIndex((i) => i.id === item)
-			const next = column[at + 1]?.id ?? null
-			return next !== before
-		})
+		const placed = heldPlacements(model, props, layout)
 		const columnOf = (itemId: string) => layout.columns[layout.at.get(itemId)?.[0] ?? 0]?.group.value ?? ""
 		const scrollTo = (itemId: string) => ({
 			group: columnOf(itemId),
@@ -1063,48 +863,21 @@ export const Board = Html.component({
 
 		/** asks to move a card to a column (and a place in it) */
 		const move = (itemId: string, to: string, before: string | null | undefined, follow = false) => {
-			const item = layout.byId.get(itemId)
-			const column = layout.columns.find((c) => c.group.value === to)
-			if (item === undefined || column === undefined || lockedReason(props, item, groupBy) !== undefined) {
-				return $.evolve({ dragging: null })
-			}
-			const current = shownValue(model, props, item, groupBy)
-			const sameColumn = groupValue(current) === to
-			const target = before === undefined || props.reorderable !== true ? undefined : before
-			const placing = target === undefined || target === itemId ? [] : [{ item: itemId, before: target }]
-			const base = {
-				dragging: null,
-				placed: [...placed.filter((p) => p.item !== itemId), ...placing].slice(-20),
-			}
-			if (sameColumn) {
-				if (target === undefined) return $.evolve({ dragging: null })
-				const step = $.evolve({
-					...base,
-					said: `Moved ${recordName(item)}.`,
-					following: follow ? itemId : model.following,
-				}).emit(BoardEvents.RequestedReorder({ item: itemId, before: target }))
+			const plan = planMove({ pending, placed }, props, layout, { item: itemId, to, before, request: `${model.nonce}.${model.seq}` })
+			if (plan._tag === "None") return $.evolve({ dragging: null })
+			if (plan._tag === "Reorder") {
+				const step = $.evolve({ dragging: null, placed: plan.placed, said: plan.said, following: follow ? itemId : model.following })
+					.emit(BoardEvents.RequestedReorder({ item: itemId, before: plan.before }))
 				return follow ? step.run(focusCard(itemId)) : step
 			}
-			const property = layout.property!
-			// a multi-select column swaps the first choice; others set the value
-			const value: Value =
-				property.kind === "multiSelect"
-					? to === ""
-						? []
-						: [to, ...(Array.isArray(current) ? current.slice(1) : [])]
-					: to === ""
-						? null
-						: property.kind === "checkbox"
-							? to === "true"
-							: to
-			const request = `${model.nonce}.${model.seq}`
 			let step = $.evolve({
-				...base,
+				dragging: null,
+				placed: plan.placed,
 				seq: model.seq + 1,
-				pending: [...pending, { request, item: itemId, key: groupBy, value }],
-				said: `Moved ${recordName(item)} to ${column.group.label}.`,
-			}).emit(BoardEvents.RequestedEdit({ request, item: itemId, key: groupBy, value }))
-			if (target !== undefined) step = step.emit(BoardEvents.RequestedReorder({ item: itemId, before: target }))
+				pending: [...pending, plan.edit],
+				said: plan.said,
+			}).emit(BoardEvents.RequestedEdit(plan.edit))
+			if (plan.before !== undefined) step = step.emit(BoardEvents.RequestedReorder({ item: itemId, before: plan.before }))
 			// the keyboard's focus goes with the card into its new column, which opens if it was folded
 			return follow
 				? step

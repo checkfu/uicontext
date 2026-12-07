@@ -10,6 +10,7 @@ import { color, font, space } from "./tokens.stylex.ts"
 import type { Edit } from "./Property.ts"
 import { refusals } from "./Property.ts"
 import type { Outcome } from "./domain/Outcome.ts"
+import { recordName } from "./domain/RecordQuery.ts"
 
 // The keys List, Board and Data Grid share, so triage feels the same in every layout: j and k move
 // like the arrows, x selects, Space peeks at the focused record, Enter opens it, and single keys
@@ -74,9 +75,7 @@ export const shortcutTargets = (focused: string, selected: ReadonlyArray<string>
 
 // --- refusals as toasts ------------------------------------------------------------------------------
 
-/** A record's name in a sentence: "ENG-12 Export drops the last row". */
-export const recordName = (item: Item | undefined) =>
-	item === undefined ? "A record" : item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`
+export { recordName }
 
 /** The toast for one refused edit. Its id is the request, so it's posted once however often it's asked. */
 export const refusalToast = (
