@@ -31,7 +31,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.lg, gap: t.space.lg, paddingBottom: t.space.xxl },
 	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
-	stat: { flexBasis: "47%", flexGrow: 1, padding: t.space.md, gap: t.space.xxs, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
+	stat: { flexBasis: 150, flexGrow: 1, padding: t.space.md, gap: t.space.xxs, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	statLabel: { ...t.type.meta, color: t.color.muted },
 	statValue: { ...t.type.section, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	statChange: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },

@@ -40,7 +40,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
 	content: { padding: t.space.xl, gap: t.space.lg, paddingBottom: t.space.xxl },
 	stats: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
-	stat: { flexBasis: "45%", flexGrow: 1, gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
+	stat: { flexBasis: 150, flexGrow: 1, gap: t.space.xs, padding: t.space.lg, borderRadius: t.corner.card, borderWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	statLabel: { ...t.type.meta, color: t.color.muted },
 	statValue: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg, fontVariant: ["tabular-nums"] },
 	statFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.sm },
