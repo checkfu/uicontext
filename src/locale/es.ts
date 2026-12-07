@@ -1139,6 +1139,7 @@ export const es: Translation = {
 	"editor.searching": "Buscando…",
 	"editor.turnInto": "Convertir en",
 	"editor.typeForCommands": "Escribe «/» para ver comandos",
+	"editor.writeSomethingOrPress": "Escribe algo o pulsa «/» para ver comandos…",
 	"editorBlocks.addHeadingsToThe": "Añade encabezados a la página y aparecerán aquí.",
 	"editorBlocks.database": "Base de datos",
 	"editorBlocks.done": "Hecho",

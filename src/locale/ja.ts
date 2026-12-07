@@ -1139,6 +1139,7 @@ export const ja: Translation = {
 	"editor.searching": "検索中…",
 	"editor.turnInto": "変換",
 	"editor.typeForCommands": "「/」でコマンドを入力",
+	"editor.writeSomethingOrPress": "何か書くか、「/」でコマンドを入力…",
 	"editorBlocks.addHeadingsToThe": "ページに見出しを追加すると、ここに一覧表示されます。",
 	"editorBlocks.database": "データベース",
 	"editorBlocks.done": "完了",

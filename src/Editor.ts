@@ -54,9 +54,11 @@ import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { editorLabels } from "./locale/en/editor.ts"
+import { editorBlocksLabels } from "./locale/en/editorBlocks.ts"
 
 const english = editorLabels
 const { t } = labels(english)
+const docWords = labels(editorBlocksLabels).t
 type LabelKey = keyof typeof english
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
@@ -1531,7 +1533,7 @@ export const Editor = Html.component({
 							blocks: p.blocks,
 							sync: p.sync,
 							placeholder: p.placeholder ?? t(h, "editor.typeForCommands"),
-							emptyPlaceholder: p.emptyPlaceholder ?? "Write something, or press '/' for commands…",
+							emptyPlaceholder: p.emptyPlaceholder ?? t(h, "editor.writeSomethingOrPress"),
 							menuOpen,
 							trigger: model.trigger,
 							slash: true,
@@ -1549,6 +1551,7 @@ export const Editor = Html.component({
 							comments: comments.map((c) => ({ id: c.id, range: c.range, active: c.id === p.activeComment })),
 							bubblesId: ids.bubbles,
 							databasesId: ids.databases,
+							words: { contents: docWords(h, "editorBlocks.tableOfContents"), contentsEmpty: docWords(h, "editorBlocks.addHeadingsToThe"), database: docWords(h, "editorBlocks.database") },
 							...(p.pageTitle === undefined ? {} : { pageTitle: p.pageTitle }),
 						}).pipe(Mount.map(reportToMessage)),
 					),

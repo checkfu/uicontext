@@ -1412,6 +1412,7 @@ export const ar: Translation = {
 	"editor.searching": "جارٍ البحث…",
 	"editor.turnInto": "تحويل إلى",
 	"editor.typeForCommands": "اكتب «/» للأوامر",
+	"editor.writeSomethingOrPress": "اكتب شيئًا، أو اضغط «/» للأوامر…",
 	"editorBlocks.addHeadingsToThe": "أضف عناوين إلى الصفحة لتظهر هنا.",
 	"editorBlocks.database": "قاعدة بيانات",
 	"editorBlocks.done": "تم",

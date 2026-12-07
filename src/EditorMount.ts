@@ -138,6 +138,8 @@ export const EditorArgs = Schema.Struct({
 	bubblesId: Schema.String,
 	/** where the app's database views are: elements with `data-database-for`, placed over their blocks */
 	databasesId: Schema.String,
+	/** the words drawn inside the document, in the reader's language */
+	words: Schema.Struct({ contents: Schema.String, contentsEmpty: Schema.String, database: Schema.String }),
 	/** the PageTitle above the body (its `id`): ArrowUp on the first line goes into its title */
 	pageTitle: Schema.optional(Schema.String),
 })
@@ -344,12 +346,19 @@ interface Drop {
 	readonly line: { readonly y: number; readonly left: number; readonly width: number } | null
 }
 
+const englishWords: EditorArgs["words"] = {
+	contents: "Table of contents",
+	contentsEmpty: "Add headings to the page and they're listed here.",
+	database: "Database",
+}
+
 const drawBlock = (
 	block: Block,
 	first: boolean,
 	number: number | undefined,
 	hidden: boolean,
 	headings: ReadonlyArray<Heading> = [],
+	words: EditorArgs["words"] = englishWords,
 ): HTMLElement => {
 	const node = el(isTextBlock(block) ? (blockTag(block) as keyof HTMLElementTagNameMap) : "div", classOf(...blockStyle(block, first, hidden)))
 	node.dataset.block = block.id
@@ -366,10 +375,10 @@ const drawBlock = (
 			// each heading is a link that moves the caret to it; the list is drawn again when a heading changes
 			node.contentEditable = "false"
 			const nav = el("nav", classOf(blockStyles.toc))
-			nav.setAttribute("aria-label", "Table of contents")
+			nav.setAttribute("aria-label", words.contents)
 			if (headings.length === 0) {
 				const empty = el("span", classOf(blockStyles.tocEmpty))
-				empty.textContent = "Add headings to the page and they're listed here."
+				empty.textContent = words.contentsEmpty
 				nav.append(empty)
 			}
 			for (const heading of headings) {
@@ -387,7 +396,7 @@ const drawBlock = (
 			// the app's view is placed over this space; its height follows the view's
 			node.contentEditable = "false"
 			node.dataset.database = block.id
-			node.setAttribute("aria-label", block.embed?.title ?? "Database")
+			node.setAttribute("aria-label", block.embed?.title ?? words.database)
 			return node
 		}
 		case "embed": {
@@ -720,7 +729,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			const key = drawnKey(block, index, numbers, hidden, headings)
 			let entry = nodes.get(block.id)
 			if (entry === undefined || entry.key !== key || seen.has(block.id)) {
-				entry = { el: drawBlock(block, index === 0, numbers.get(block.id), hidden.has(block.id), headings), key }
+				entry = { el: drawBlock(block, index === 0, numbers.get(block.id), hidden.has(block.id), headings, args.words), key }
 				nodes.set(block.id, entry)
 			}
 			seen.add(block.id)
@@ -1466,7 +1475,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		const stale = doc.some((block, i) => {
 			const entry = nodes.get(block.id)
 			if (entry === undefined || block === before[i]) return entry === undefined
-			const fresh = drawBlock(block, i === 0, numbering(doc).get(block.id), false)
+			const fresh = drawBlock(block, i === 0, numbering(doc).get(block.id), false, [], args.words)
 			const now = entry.el.querySelector("[data-text]")
 			return now === null || fresh.querySelector("[data-text]")?.innerHTML !== now.innerHTML
 		})

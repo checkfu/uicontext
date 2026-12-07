@@ -64,4 +64,5 @@ export const editorLabels = {
 	"editor.searching": "Searching…",
 	"editor.turnInto": "Turn into",
 	"editor.typeForCommands": "Type '/' for commands",
+	"editor.writeSomethingOrPress": "Write something, or press '/' for commands…",
 } as const
