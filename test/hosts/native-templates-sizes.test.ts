@@ -10,6 +10,8 @@ import { themeFor } from "../../src/native/Theme.ts"
 import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
 import { chartWidth } from "../../src/templates/analytics/native/parts.ts"
 import { AnalyticsRoute } from "../../src/templates/analytics/routes.ts"
+import { AutomationBuilderNative } from "../../src/templates/automation-builder/native/App.ts"
+import { WorkflowRoute } from "../../src/templates/automation-builder/routes.ts"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
@@ -270,4 +272,16 @@ describe("analytics at each size", () => {
 				yield* play.expect(chartAt(chartWidth(theme, sizes.tablet.width - theme.density.sidebar))).toExist()
 			}))
 	})
+})
+
+describe("automations at each size", () => {
+	it("on a tablet: a workflow opens beside the list", () =>
+		at("tablet", AutomationBuilderNative, WorkflowRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(Locator.text("Nothing open")).toExist()
+				yield* play.fire(Locator.testId("workflow-row-pipeline-digest"), "press", tap)
+				yield* play.expect(role("heading", { name: "Weekly pipeline digest" })).toExist()
+				yield* play.expect(role("heading", { name: "Workflows" })).toExist()
+				yield* play.expect(Locator.testId("step-weekly")).toExist()
+			})))
 })

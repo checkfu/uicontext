@@ -48,7 +48,7 @@ export const RunList = Native.component({
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const { workflow, failed, now } = h.props
-		const source = workflow === null ? h.queries.history : h.queries.runs
+		const loading = workflow === null ? AsyncResult.isInitial(h.queries.history) : AsyncResult.isInitial(h.queries.runs)
 		const titles = new Map(AsyncResult.getOrElse(h.queries.workflows, () => []).map((w) => [w.id, w.title]))
 		const entries: ReadonlyArray<HistoryEntry> = workflow === null
 			? AsyncResult.getOrElse(h.queries.history, () => [])
@@ -63,7 +63,7 @@ export const RunList = Native.component({
 				onChange: (value) => RunListMessage.PickedFilter({ failed: value === "failed" }),
 				fullWidth: true,
 			}))
-		const body = AsyncResult.isInitial(source)
+		const body = loading
 			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
 			: shown.length === 0
 				? EmptyState(h, failed ? { title: "Nothing failed", hint: "Failed runs wait here until someone replays them." } : { title: "No runs yet", hint: "Runs show here as the trigger fires." })

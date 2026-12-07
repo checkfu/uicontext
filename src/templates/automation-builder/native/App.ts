@@ -1,9 +1,10 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -28,7 +29,8 @@ import { WorkflowScreen } from "./screens/WorkflowScreen.ts"
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
 // a run's steps. The tab bar holds Workflows and Run history, and the drawer the folders. On a phone
 // you watch workflows: turn one on or off, run a test, replay a failed run. Building and setting up
-// steps stays in the browser's editor.
+// steps stays in the browser's editor. On a tablet the places sit in a sidebar, and held sideways a
+// workflow or a run opens beside its list.
 
 const BuilderMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(WorkflowRoute) },
@@ -44,7 +46,26 @@ const BuilderModel = Schema.Struct({
 	drawer: Schema.Boolean,
 })
 
-const topOf = (stack: RouterStack.Stack<WorkflowRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<WorkflowRoute>>) => stack[stack.length - 1]!.route
+
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
+	const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now } })
+	return WorkflowRoute.match(route, {
+		Workflows: ({ search }) => list(search.folder ?? null),
+		Workflow: ({ params }) => WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now } }),
+		Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now } }),
+		Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now } }),
+		History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now } }),
+		// templates and connections stay in the browser for now: a phone shows the workflows
+		Templates: () => list(null),
+		Connections: () => list(null),
+		NotFound: () => list(null),
+	})
+}
+
+/** What every screen needs, so the stack asks for all of it. */
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: WorkflowRoute): string | undefined => {
@@ -60,7 +81,7 @@ const BuilderShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(WorkflowRoute) }),
 	model: BuilderModel,
 	message: BuilderMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },
@@ -80,7 +101,13 @@ const BuilderShell = Native.component({
 		clock((now) => BuilderMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => route._tag === "Workflow" || route._tag === "Runs" || route._tag === "Run",
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a workflow or a run from the list." }),
+		})
+		const top = topOf(panes.list)
 		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
 		const folders = AsyncResult.getOrElse(h.queries.folders, () => [])
 		const failing = workflows.reduce((n, w) => n + w.failing, 0)
@@ -103,36 +130,21 @@ const BuilderShell = Native.component({
 			}
 		}
 		return Toaster(h, {
-			children: [
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: "Relay", mark: "R", href: homeHref() },
 					sections,
 					tabBar: places.items,
-					current: currentLink(top),
+					current: currentLink(topOf(model.stack)),
 					title: title(top),
 					account: { name: builder.name, meta: "Workspace" },
 					navigate: (href) => BuilderMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => BuilderMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: BuilderMessage.PressedBack() } } : {}),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }) => {
-							const list = (folder: string | null) => WorkflowList(s, { key: "list", props: { folder, now: model.now } })
-							return WorkflowRoute.match(route, {
-								Workflows: ({ search }) => list(search.folder ?? null),
-								Workflow: ({ params }) => WorkflowScreen(s, { key: `workflow:${params.id}`, props: { id: params.id, now: model.now } }),
-								Runs: ({ params }) => RunList(s, { key: `runs:${params.id}`, props: { workflow: params.id, failed: false, now: model.now } }),
-								Run: ({ params }) => RunScreen(s, { key: `run:${params.run}`, props: { id: params.id, run: params.run, now: model.now } }),
-								History: ({ search }) => RunList(s, { key: "history", props: { workflow: null, failed: search.status === "failed", now: model.now } }),
-								// templates and connections stay in the browser for now: a phone shows the workflows
-								Templates: () => list(null),
-								Connections: () => list(null),
-								NotFound: () => list(null),
-							})
-						},
-					}),
+					...(panes.list.length > 1 ? { back: { onPress: BuilderMessage.PressedBack() } } : {}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : title(panes.record) }),
 				}),
-			],
+			),
 		})
 	},
 })
@@ -145,7 +157,7 @@ const BuilderNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => BuilderShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => BuilderShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(
