@@ -258,6 +258,7 @@ export const Timeline = Native.component({
 					.prop("accessibilityState", { busy: shown.includes("Pending"), disabled: locked !== undefined })
 					.prop("accessibilityActions", actions)
 					.prop("testID", `bar-${item.id}`)
+					.children(dragging && h.text.style(s.barText).prop("numberOfLines", 1).children(t(h, "timeline.fmtToFmt", { fmt: fmt(span.start), fmt2: fmt(span.end) })))
 					.on("accessibilityAction", ({ actionName }) => {
 						switch (actionName) {
 							case "earlier":
@@ -272,7 +273,6 @@ export const Timeline = Native.component({
 								return undefined
 						}
 					})
-					.children(dragging && h.text.style(s.barText).prop("numberOfLines", 1).children(t(h, "timeline.fmtToFmt", { fmt: fmt(span.start), fmt2: fmt(span.end) })))
 			}
 
 			return h.view.key(item.id).style(s.row).children(
@@ -336,7 +336,7 @@ export const Timeline = Native.component({
 			toolbar,
 			refused.map((r) =>
 				h.view.key(r.request).style(s.refusal).children(
-					h.text.style(s.refusalText).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(r.reason),
+					h.text.style(s.refusalText).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(r.message),
 					Button(h, { label: t(h, "timeline.dismiss"), size: "sm", emphasis: "ghost", onPress: TimelineMessage.Dismissed({ request: r.request }) }),
 				),
 			),

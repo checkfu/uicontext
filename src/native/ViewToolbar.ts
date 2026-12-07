@@ -341,4 +341,3 @@ export const ViewToolbar = Native.component({
 		)
 	},
 })
-

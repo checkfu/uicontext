@@ -69,7 +69,7 @@ const DetailModel = Schema.Struct({
 })
 
 const keyboardOf = (property: Property) =>
-	property.kind === "number" ? "decimal-pad" : property.kind === "email" ? "email-address" : property.kind === "phone" ? "phone-pad" : property.kind === "url" || property.kind === "files" ? "url" : "default"
+	property.kind === "number" ? "decimal-pad" : property.kind === "email" ? "email-address" : property.kind === "phone" ? "phone-pad" : property.kind === "url" || property.kind === "attachment" ? "url" : "default"
 
 const styles = themed((t) => ({
 	root: { gap: t.space.xl, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
@@ -193,7 +193,7 @@ export const Detail = Native.component({
 				.filter((r) => r.key === key)
 				.map((r) =>
 					h.view.key(r.request).style(s.refusal).children(
-						h.text.style(s.refusalText).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(r.reason),
+						h.text.style(s.refusalText).prop("role", "alert").prop("accessibilityLiveRegion", "polite").children(r.message),
 						Button(h, { label: t(h, "detail.dismiss"), size: "sm", emphasis: "ghost", onPress: DetailMessage.DismissedRefusal({ request: r.request }) }),
 					),
 				)
@@ -262,7 +262,7 @@ export const Detail = Native.component({
 					onSubmit: DetailMessage.SubmittedDraft(),
 					multiline: title || editing.kind === "text",
 					keyboard: title ? "default" : keyboardOf(editing),
-					...(editing.kind === "files" ? { description: t(h, "detail.fileUrlsSeparatedBy") } : {}),
+					...(editing.kind === "attachment" ? { description: t(h, "detail.fileUrlsSeparatedBy") } : {}),
 					...(problem === undefined ? {} : { error: problem }),
 					returnKey: "done",
 				}),
