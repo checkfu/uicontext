@@ -17,12 +17,29 @@ const { t } = labels(numberInputLabels)
 //   NumberInput(h, { label: "Seats", value: model.seats, min: 1, max: 50,
 //     onChange: (seats) => Msg.ChangedSeats({ seats }) })
 
-/** How the number reads, as `Intl.NumberFormat` options. */
-export type Format = Intl.NumberFormatOptions & {
-	readonly roundingIncrement?: number | undefined
-	readonly roundingMode?: string | undefined
-	readonly roundingPriority?: string | undefined
-	readonly trailingZeroDisplay?: string | undefined
+/** How the number reads, as `Intl.NumberFormat` options; the same fields the browser's field takes. */
+export interface Format {
+	readonly localeMatcher?: "lookup" | "best fit"
+	readonly numberingSystem?: string
+	readonly style?: "decimal" | "percent" | "currency" | "unit"
+	readonly currency?: string
+	readonly currencyDisplay?: "code" | "symbol" | "narrowSymbol" | "name"
+	readonly currencySign?: "standard" | "accounting"
+	readonly unit?: string
+	readonly unitDisplay?: "short" | "long" | "narrow"
+	readonly notation?: "standard" | "scientific" | "engineering" | "compact"
+	readonly compactDisplay?: "short" | "long"
+	readonly signDisplay?: "auto" | "never" | "always" | "exceptZero" | "negative"
+	readonly useGrouping?: boolean | "always" | "auto" | "min2" | "true" | "false"
+	readonly minimumIntegerDigits?: number
+	readonly minimumFractionDigits?: number
+	readonly maximumFractionDigits?: number
+	readonly minimumSignificantDigits?: number
+	readonly maximumSignificantDigits?: number
+	readonly roundingPriority?: "auto" | "morePrecision" | "lessPrecision"
+	readonly roundingIncrement?: number
+	readonly roundingMode?: "ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven"
+	readonly trailingZeroDisplay?: "auto" | "stripIfInteger"
 }
 
 export interface NumberInputOptions<M> {
@@ -69,7 +86,7 @@ const formats = new Map<string, Intl.NumberFormat>()
 const formatter = (locale: string | undefined, format: Format | undefined) => {
 	const key = JSON.stringify([locale, format])
 	let found = formats.get(key)
-	if (found === undefined) formats.set(key, (found = new Intl.NumberFormat(locale, format as Intl.NumberFormatOptions)))
+	if (found === undefined) formats.set(key, (found = new Intl.NumberFormat(locale, format as unknown as Intl.NumberFormatOptions)))
 	return found
 }
 
