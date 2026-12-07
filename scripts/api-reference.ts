@@ -375,6 +375,23 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		const object = unwrap(other.declarations.get(imported.name))
 		return object === null ? null : { object, source: other.source }
 	}
+	/** Spreads as `spread` reads them, in another file: a core's `...RecordViewEvents`. */
+	const spreadIn = (other: ReturnType<typeof declarationsOf>): Spread => {
+		const inner: Spread = (node) => {
+			if (node.type !== "Identifier") return null
+			const local = other.declarations.get(node.name)
+			if (local !== undefined) {
+				const object = unwrap(local)
+				return object === null ? null : { object, source: other.source }
+			}
+			const imported = other.imports.get(node.name)
+			if (imported === undefined) return null
+			const next = declarationsOf(imported.file)
+			const object = unwrap(next.declarations.get(imported.name))
+			return object === null ? null : { object, source: next.source }
+		}
+		return inner
+	}
 	// the files components here were defined in (`Html.component(CommandMenuLogic)`): their data is this item's too
 	const definedIn: Array<string> = []
 	// files a documented struct came from: the structs inside it are named there (a core's)
@@ -501,14 +518,29 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		if (name?.type !== "StringLiteral") return
 		const binding = bindings.get(node) ?? (exported.has(name.value) ? name.value : undefined)
 		if (binding === undefined) return
-		const props = objectArg(resolveOwn(field("props")) as T.Node | undefined)
-		const events = objectArg(resolveOwn(field("events")) as T.Node | undefined)
+		// `props: BoardProps` imported from a core: read there, its spreads named in that file
+		const resolveData = (node: T.Node | undefined): { readonly object: T.ObjectExpression | null; readonly source: string; readonly spread: Spread } => {
+			if (node?.type === "Identifier" && !own.declarations.has(node.name) && own.source === source) {
+				const imported = imports.get(node.name)
+				if (imported !== undefined) {
+					const other = declarationsOf(imported.file)
+					const init = other.declarations.get(imported.name)
+					if (init !== undefined) {
+						if (!definedIn.includes(imported.file)) definedIn.push(imported.file)
+						return { object: objectArg(init), source: other.source, spread: spreadIn(other) }
+					}
+				}
+			}
+			return { object: objectArg(resolveOwn(node) as T.Node | undefined), source: own.source, spread: own.spread }
+		}
+		const props = resolveData(field("props"))
+		const events = resolveData(field("events"))
 		const slots = field("slots")
 		entries.push({
 			name: binding,
 			kind: "component",
-			props: props === null ? [] : propsFrom(props, own.source, own.spread),
-			events: events === null ? [] : eventsFrom(events, own.source, own.spread),
+			props: props.object === null ? [] : propsFrom(props.object, props.source, props.spread),
+			events: events.object === null ? [] : eventsFrom(events.object, events.source, events.spread),
 			slots: slots?.type === "ArrayExpression" ? slots.elements.flatMap((e) => (e?.type === "StringLiteral" ? [e.value] : [])) : [],
 			agent: agents.get(name.value) ?? agents.get(binding) ?? [],
 		})

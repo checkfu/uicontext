@@ -85,7 +85,10 @@ export const visibleRows = (nodes: ReadonlyArray<TreeNode>, expanded: ReadonlyAr
 	return out
 }
 
-/** Where a key moves focus, and what it asks for, from the row `id`. Left and Right are in reading order. */
+/**
+ * Where a key moves focus, and what it asks for, from the row `id`. Left and Right are in reading
+ * order: a host turns screen arrows into them with `inlineKey` first.
+ */
 export const treeKey = (
 	rows: ReadonlyArray<TreeRow>,
 	expanded: ReadonlyArray<string>,
