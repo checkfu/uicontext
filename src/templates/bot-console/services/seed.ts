@@ -1,4 +1,4 @@
-import { nextRun, type Schedule } from "../../../ScheduledTasks.ts"
+import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
 import type { Bot, Entry, Group, GroupSession, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"

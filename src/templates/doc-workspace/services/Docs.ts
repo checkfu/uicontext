@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, Value } from "../../../domain/Record.ts"
 import { type Block, type Embed, insertDatabase, plainText } from "../../../Blocks.ts"
-import type { CommentThread } from "../../../Comments.ts"
+import type { CommentThread } from "../../../domain/Comment.ts"
 import type { EditorComment } from "../../../Editor.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../PageTree.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"

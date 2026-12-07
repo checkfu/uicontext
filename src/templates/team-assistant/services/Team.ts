@@ -1,6 +1,5 @@
 import { Context, Duration, Effect, Layer, Ref, Stream } from "effect"
-import type { ChannelMessage } from "../../../Channel.ts"
-import { toggleReaction } from "../../../Reactions.ts"
+import { type ChannelMessage, toggleReaction } from "../../../Channel.core.ts"
 import { read, roundTrip, SampleLatency, type Unreachable } from "../../shared/sample.ts"
 import {
 	type AssistantSettings, type ChannelApproval, type ChannelDetail, type ChannelInfo, ChannelNotFound, me, type Post, scout,

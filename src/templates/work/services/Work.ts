@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Layer, Stream, SubscriptionRef } from "effect"
-import type { ScheduleDraft, ScheduledTask } from "../../../ScheduledTasks.ts"
-import { scheduleSentence } from "../../../ScheduledTasks.ts"
+import type { ScheduleDraft, ScheduledTask } from "../../../domain/Schedule.ts"
+import { scheduleSentence } from "../../../domain/Schedule.ts"
 import { roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { type AppAccess, type Deliverable, type Download, type Entry, type Overview, type Receipt, type Task, type TaskDetail, TaskNotFound, type WorkMode, WorkRefused } from "../domain/Work.ts"
 import { emptyState, exportOf, liveTask, type Script, scriptFor, seed, seedScripts, type State, titleFor, worstState } from "./seed.ts"

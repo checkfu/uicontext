@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
-import type { ApprovalField } from "../../../Approval.ts"
-import type { Schedule } from "../../../ScheduledTasks.ts"
+import type { ApprovalField } from "../../../domain/Approval.ts"
+import type { Schedule } from "../../../domain/Schedule.ts"
 import {
 	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type MemoryEntry, parseSchedule, type Report, type Routine,
 	routineName, type Screen, type Session, type Skill, slugOf,

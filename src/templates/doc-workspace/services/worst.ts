@@ -1,6 +1,6 @@
 import type { Item } from "../../../domain/Record.ts"
 import { type Inline, makeBlock } from "../../../Blocks.ts"
-import type { CommentThread } from "../../../Comments.ts"
+import type { CommentThread } from "../../../domain/Comment.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Collection, Page, Sharing, Teamspace } from "../domain/Doc.ts"
 import { collectionsSeed, pagesSeed, sharingSeed, teamspacesSeed, threadsSeed, trashSeed } from "./seed.ts"

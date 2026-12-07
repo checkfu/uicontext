@@ -1,5 +1,5 @@
 import type { DeliverableContent, DeliverableSlide } from "../../../Deliverable.ts"
-import type { ScheduledTask } from "../../../ScheduledTasks.ts"
+import type { ScheduledTask } from "../../../domain/Schedule.ts"
 import type { App, Deliverable, Entry, Plugin, Receipt, Tab, Task, TaskDetail } from "../domain/Work.ts"
 
 // The sample workspace the in-memory service starts from: four tasks (a deck that's done, invoices

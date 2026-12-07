@@ -1,7 +1,7 @@
 import { Schema } from "effect"
-import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../Approval.ts"
+import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
 import { DeliverableContent } from "../../../Deliverable.ts"
-import { ScheduledTask } from "../../../ScheduledTasks.ts"
+import { ScheduledTask } from "../../../domain/Schedule.ts"
 
 // Work's nouns. You hand over an outcome as a task. The agent restates it and plans it (its
 // progress), works through the plan in your apps (connectors) and its browser, leaving a receipt for

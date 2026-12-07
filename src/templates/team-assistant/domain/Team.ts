@@ -1,8 +1,8 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "../../../domain/Actor.ts"
-import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../Approval.ts"
-import { ChannelMessage } from "../../../Channel.ts"
+import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
+import { ChannelMessage } from "../../../Channel.core.ts"
 
 // The team assistant's nouns: a team's channels and threads, the people in them, Scout (the agent
 // they mention), the approvals Scout asks for in a channel, and Scout's settings.

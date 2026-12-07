@@ -7,12 +7,12 @@ import { Actor } from "./domain/Actor.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { Can } from "./domain/Permission.ts"
 import { formatTime } from "./domain/Time.ts"
+import { ApprovalChoice, ApprovalField, ApprovalState, dismissChoice, primaryChoice } from "./domain/Approval.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
-import { Tone } from "./variants.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { approvalLabels } from "./locale/en/approval.ts"
 
@@ -28,34 +28,7 @@ const { t } = labels(approvalLabels)
 // the main one is solid. While the card has focus, Escape picks the dismissing choice and ⌘↵ (Ctrl+↵)
 // the main one, as the keycaps inside the buttons say.
 
-export const ApprovalField = Schema.Struct({
-	label: Schema.String,
-	value: Schema.String,
-	/** "code" for payloads and commands, "long" for message bodies */
-	kind: Schema.optional(Schema.Literals(["text", "code", "long"])),
-})
-
-export const ApprovalChoice = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	/** how the answer reads once chosen: "Approved", "Denied"; the label when left out */
-	answered: Schema.optional(Schema.String),
-	tone: Schema.optional(Tone),
-	/** the main choice is solid, and ⌘↵ picks it; others are outline or ghost */
-	primary: Schema.optional(Schema.Boolean),
-	/** the choice Escape picks ("Deny", "Not now"); the first secondary choice when none says so */
-	dismiss: Schema.optional(Schema.Boolean),
-})
-type ApprovalChoice = typeof ApprovalChoice.Type
-
-export const ApprovalState = Schema.Union([
-	Schema.TaggedStruct("Pending", {}),
-	/** `at` is an ISO timestamp, shown in the reader's locale and time zone */
-	Schema.TaggedStruct("Answered", { choice: Schema.String, actor: Actor, at: Schema.String }),
-	Schema.TaggedStruct("Expired", {}),
-	/** the step ended another way (stopped, superseded) */
-	Schema.TaggedStruct("Retired", { reason: Schema.String }),
-])
+export { ApprovalChoice, ApprovalField, ApprovalState, dismissChoice, primaryChoice }
 
 const ApprovalMessage = UiSchema.TaggedEnum({
 	ClickedChoice: { choice: Schema.String },
@@ -66,12 +39,6 @@ export const ApprovalEvents = UiSchema.TaggedEnum({
 	/** the person picked one of `choices`, by its id */
 	RequestedPick: { choice: Schema.String },
 })
-
-/** The choice ⌘↵ picks: the one marked primary. */
-export const primaryChoice = (choices: ReadonlyArray<ApprovalChoice>) => choices.find((c) => c.primary === true)
-/** The choice Escape picks: the one marked `dismiss`, or the first that isn't primary. */
-export const dismissChoice = (choices: ReadonlyArray<ApprovalChoice>) =>
-	choices.find((c) => c.dismiss === true) ?? choices.find((c) => c.primary !== true)
 
 const narrow = "@container approval (max-width: 380px)"
 const styles = stylex.create({

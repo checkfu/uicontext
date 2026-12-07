@@ -1,4 +1,4 @@
-import type { ChannelMessage } from "../../../Channel.ts"
+import type { ChannelMessage } from "../../../Channel.core.ts"
 import { type AssistantSettings, kofi, type ChannelApproval, type ChannelInfo, me, sasha, scout } from "../domain/Team.ts"
 
 // The sample team the in-memory service starts from: a small product team, its channels, and Scout,
