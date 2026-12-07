@@ -7,7 +7,7 @@ import { Toaster } from "../../../native/Toast.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider, type ServicesOf } from "../../../native/Layout.ts"
+import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -130,6 +130,7 @@ const TablesShell = Native.component({
 				busy: model.adding, busyLabel: "Adding", onPress: TablesMessage.PressedNew(), testID: "new-record",
 			}),
 			main: Stack(h, {
+				transition: screenTransition(h),
 				entries: model.stack,
 				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route),
 			}),

@@ -7,7 +7,7 @@ import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
-import { LayoutProvider, layoutSource, type ServicesOf, pageWidth } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, pageWidth, screenTransition } from "../../../native/Layout.ts"
 import { SegmentedControl } from "../../../native/SegmentedControl.ts"
 import { ThemeProvider, themed, themeOf, themeSource } from "../../../native/Theme.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -217,6 +217,7 @@ const AnalyticsShell = Native.component({
 			main: h.view.style(s.main).children(
 				bar,
 				Stack(h, {
+					transition: screenTransition(h),
 					entries: model.stack,
 					screen: (st, { route }): Native.NoTextInput<never, ScreenServices> => screen(st, route),
 				}),

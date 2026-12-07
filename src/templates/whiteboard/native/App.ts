@@ -4,7 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
-import { LayoutProvider, type ServicesOf } from "../../../native/Layout.ts"
+import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { pushTo, topOf } from "../../../layout/stack.ts"
@@ -89,6 +89,7 @@ const WhiteboardShell = Native.component({
 			drawer: { open: model.drawer, onOpenChange: (open) => WhiteboardMessage.ChangedDrawer({ open }) },
 			...(model.stack.length > 1 ? { back: { onPress: WhiteboardMessage.PressedBack() } } : {}),
 			main: Stack(h, {
+				transition: screenTransition(h),
 				entries: model.stack,
 				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			}),

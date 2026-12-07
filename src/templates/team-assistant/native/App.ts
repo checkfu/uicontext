@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
-import { LayoutProvider, type ServicesOf } from "../../../native/Layout.ts"
+import { LayoutProvider, type ServicesOf, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { topOf } from "../../../layout/stack.ts"
@@ -113,6 +113,7 @@ const AssistantShell = Native.component({
 				drawer: { open: model.drawer, onOpenChange: (open) => AssistantMessage.ChangedDrawer({ open }) },
 				...(under === undefined ? {} : { back: { onPress: AssistantMessage.PressedBack(), label: titleOf(under) } }),
 				main: Stack(h, {
+					transition: screenTransition(h),
 					entries: model.stack,
 					screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 				}),

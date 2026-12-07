@@ -17,6 +17,7 @@ import { ListChats } from "../queries/ListChats.ts"
 import { AiChatRoute, chatHref, homeHref } from "../routes.ts"
 import { ChatsLive } from "../services/Chats.ts"
 import { AskAssistant, ChatScreen, RefreshChats } from "./screens/ChatScreen.ts"
+import { screenTransition } from "../../../native/Layout.ts"
 
 // The AI chat on a phone, over the browser's routes, queries and service. A new chat fills the
 // screen; the drawer lists the chats, pinned first, with New chat on top. It owns the `Chats`
@@ -95,6 +96,7 @@ const AiChatNativeNoDeps = Native.component({
 			drawer: { open: model.drawer, onOpenChange: (open) => AiChatNativeMessage.ChangedDrawer({ open }) },
 			navigate: (href) => AiChatNativeMessage.Opened({ href }),
 			main: Stack(h, {
+				transition: screenTransition(h),
 				entries: model.stack,
 				screen: (s, { route }) =>
 					AiChatRoute.match(route, {

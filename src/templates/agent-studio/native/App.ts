@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { LayoutProvider } from "../../../native/Layout.ts"
+import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -103,6 +103,7 @@ const StudioShell = Native.component({
 					...(model.stack.length > 1 ? { back: { onPress: StudioMessage.PressedBack() } } : {}),
 					actions: Button(h, { label: "New workspace", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: StudioMessage.PressedNew(), testID: "new-workspace" }),
 					main: Stack(h, {
+						transition: screenTransition(h),
 						entries: model.stack,
 						screen: (s, { route }) =>
 							StudioRoute.match(route, {

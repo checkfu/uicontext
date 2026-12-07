@@ -5,7 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays } from "../../../dates/DateMath.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
-import { LayoutProvider, layoutOf, layoutSource, pageWidth } from "../../../native/Layout.ts"
+import { LayoutProvider, layoutOf, layoutSource, pageWidth, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -127,6 +127,7 @@ const DashboardShell = Native.component({
 					drawer: { open: model.drawer, onOpenChange: (open) => DashboardMessage.ChangedDrawer({ open }) },
 					...(model.stack.length > 1 ? { back: { onPress: DashboardMessage.PressedBack() } } : {}),
 					main: Stack(h, {
+						transition: screenTransition(h),
 						entries: model.stack,
 						screen: (s, { route }) =>
 							DashboardRoute.match(route, {

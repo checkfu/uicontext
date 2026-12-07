@@ -1,9 +1,12 @@
 import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import { Stack, type StackOptions } from "@effect/ui-native/kit/Stack"
+import * as StackSwipe from "@effect/ui-native/kit/StackSwipe"
+import * as StackTransition from "@effect/ui-native/kit/StackTransition"
 import * as Native from "@effect/ui-native/Native"
 import type { RouterStack, View } from "effect/ui"
 import { Router, Subscription, UiSchema } from "effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { themeOf } from "./Theme.ts"
 import { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack } from "../layout/key.ts"
 
 export { compactLayout, Hinge, LayoutKey, layoutFor, layoutSource, LayoutValue, navigationBeside, pageWidth, sidebarShows, SizeClass, splits, splitStack }
@@ -122,6 +125,16 @@ export const WithLayout = <M, R = never>(h: Native.H<M>, options: {
 export type ServicesOf<C> =
 	C extends Native.ViewElement<unknown, infer R, infer _E, string> ? R : C extends View.Child<never, infer R> ? R : never
 
+const slide = StackTransition.slide({ swipeBack: StackSwipe.swipeBack() })
+
+/**
+ * How a page stack moves its screens: a push slides in from the edge, Back slides out, and on iOS a
+ * swipe from the left edge goes back. With reduced motion screens switch at once.
+ *
+ *   Stack(h, { entries: model.stack, screen, transition: screenTransition(h) })
+ */
+export const screenTransition = (h: object) => (themeOf(h).motion.move === 0 ? undefined : slide)
+
 /**
  * A router's stack as the window shows it. On a phone, or anywhere a window doesn't split, the
  * whole stack is the page and `detail` is undefined. Where it splits, the page holds the places
@@ -148,7 +161,7 @@ export const stackPanes = <M, A, R, E = never>(h: Native.H<M>, options: {
 	return {
 		list: page,
 		record: split ? detail?.route : undefined,
-		main: Stack(h, { entries: page, screen: options.screen }),
+		main: Stack(h, { entries: page, screen: options.screen, transition: screenTransition(h) }),
 		detail: !split ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: options.screen }),
 	}
 }

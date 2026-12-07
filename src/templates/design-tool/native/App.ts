@@ -4,7 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame } from "../../../native/AppFrame.ts"
-import { LayoutProvider } from "../../../native/Layout.ts"
+import { LayoutProvider, screenTransition } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { topOf } from "../../../layout/stack.ts"
@@ -71,6 +71,7 @@ const DesignShell = Native.component({
 			drawer: { open: model.drawer, onOpenChange: (open) => DesignMessage.ChangedDrawer({ open }) },
 			...(model.stack.length > 1 ? { back: { onPress: DesignMessage.PressedBack() } } : {}),
 			main: Stack(h, {
+				transition: screenTransition(h),
 				entries: model.stack,
 				screen: (s, { route }) => {
 					const page = pageOf(route, first)
