@@ -22912,6 +22912,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -22942,9 +22947,24 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -37846,6 +37866,184 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "conversation-core",
+      "type": "registry:item",
+      "title": "Conversation core",
+      "description": "The conversation's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        }
+      ]
+    },
+    {
+      "name": "conversation-native",
+      "type": "registry:item",
+      "title": "Conversation for the native",
+      "description": "The conversation on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Conversation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
+        },
+        {
+          "path": "src/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Mention.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Chat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/conversation.ts"
+        },
+        {
+          "path": "src/locale/en/sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/stream.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Conversation.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
+          "path": "src/native/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
         },
         {
           "path": "src/native/Theme.ts",
