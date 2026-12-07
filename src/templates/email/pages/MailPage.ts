@@ -57,6 +57,7 @@ import { formatNumber } from "../../../domain/Format.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { SidebarButton } from "../../../AppShell.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { ChangeThreads } from "../writes.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -129,22 +130,6 @@ export const MailPageEvents = UiSchema.TaggedEnum({
 })
 
 // --- Commands ---------------------------------------------------------------------------------------
-
-const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) => e.reason ?? "That conversation is gone."
-
-/** Changes conversations; the receipt is what Undo takes back. */
-export class ChangeThreads extends Command.Service<ChangeThreads>()("email/ChangeThreads", {
-	args: { request: Schema.String, ids: Schema.Array(Schema.String), change: ThreadChange },
-	success: MailPageMessage,
-	mode: "queue",
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ request, ids, change }) =>
-		mail.change(ids, change).pipe(Effect.match({
-			onSuccess: (receipt) => MailPageMessage.SucceededChange({ request, receipt }),
-			onFailure: (e) => MailPageMessage.FailedChange({ request, reason: reasonOf(e) }),
-		}))))
-}
 
 /** Takes the last change back (z). */
 export class UndoLast extends Command.Service<UndoLast>()("email/UndoLast", {
@@ -340,7 +325,13 @@ const changeThreads = (ids: ReadonlyArray<string>, c: ThreadChange, close: "snoo
 		selected: (s) => (leaving || c._tag === "Read" ? s.filter((x) => !ids.includes(x)) : s),
 		snoozing: (s) => (close === "snooze" ? null : s),
 		labeling: (l) => (close === "labels" ? null : l),
-	}).run(ChangeThreads.make({ request, ids, change: c }).pipe(Command.afterRefetch("3 seconds")))
+	}).run(ChangeThreads.make({ ids, change: c }).pipe(
+		Command.match({
+			onSuccess: (receipt) => MailPageMessage.SucceededChange({ request, receipt }),
+			onFailure: (e) => MailPageMessage.FailedChange({ request, reason: e.reason }),
+		}),
+		Command.afterRefetch("3 seconds"),
+	))
 	if (open !== null && ids.includes(open) && (leaving || (c._tag === "Read" && !c.on))) {
 		const next = c._tag === "Read" ? null : nextAfter(flat, open, ids)
 		return moved.evolve({ cursor: next ?? open })

@@ -16,13 +16,14 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { ReceiveFiles } from "../../../upload/Receive.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { SaveOnLeave } from "../../shared/leave.ts"
-import { Address, Attachment, Contact, Draft, MailTag, Signature, validEmail } from "../domain/Mail.ts"
+import { Address, Attachment, Contact, Draft, Signature, validEmail } from "../domain/Mail.ts"
 import { Mail, MailLive, MAX_MESSAGE_BYTES } from "../services/Mail.ts"
 import { bytes, laterPresets, laterTime } from "./format.ts"
 import { IconButton, MailIcon } from "./parts.ts"
 import { RecipientField } from "./RecipientField.ts"
 import { only } from "../../../Emit.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { SaveDraft } from "../writes.ts"
 
 // A message being written, in a window that floats over the mailbox so you can keep reading while
 // you write. Several can be open: each minimizes to its title bar, expands to fill the screen, and
@@ -75,17 +76,6 @@ export const ComposeWindowMessage = UiSchema.TaggedEnum({
 	DismissedProblem: {},
 })
 type ComposeWindowMessage = typeof ComposeWindowMessage.Type
-
-/** Saves the draft as it stands. */
-export class SaveDraft extends Command.Service<SaveDraft>()("email/SaveDraft", {
-	args: { draft: Draft, revision: Schema.Number },
-	success: ComposeWindowMessage,
-	mode: "queue",
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ draft, revision }) =>
-		Effect.map(mail.saveDraft(draft), (saved) => ComposeWindowMessage.SucceededSaveDraft({ revision, at: saved.updatedAt }))))
-}
 
 /** Waits for a pause in the typing before the draft saves. */
 const WaitToSave = Command.make("email/WaitToSave", { args: { revision: Schema.Number } }, ({ revision }) =>
@@ -328,7 +318,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 		PickedSignature: ($, { signature }) => $.evolve({ signature: signature === "none" ? null : signature, ...edited($.model) }).run(WaitToSave.make({ revision: $.model.revision + 1 })),
 		ReachedSaveTime: ($, { revision }) => (revision !== $.model.revision || revision === $.model.savedRevision || isEmpty($.model)
 			? $.model
-			: $.run(SaveDraft.make({ draft: draftOf($.model, $.props), revision }))),
+			: $.run(SaveDraft.make({ draft: draftOf($.model, $.props) }).pipe(Command.map((saved) => ComposeWindowMessage.SucceededSaveDraft({ revision, at: saved.updatedAt }))))),
 		SucceededSaveDraft: ($, { revision, at }) => $.evolve({ savedRevision: (r) => Math.max(r, revision), savedAt: at }),
 		ClickedSend: ($, { blocks }) => $.combine(send(blocks)),
 		PressedSendKey: ($, { blocks }) => $.combine(send(blocks)),

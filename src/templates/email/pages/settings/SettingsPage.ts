@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
@@ -19,7 +19,7 @@ import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { localDay } from "../../components/format.ts"
-import { count, Filter, FilterAction, filterActions, inBox, MailTag, matches, parseSearch, Settings, type Signature } from "../../domain/Mail.ts"
+import { count, Filter, FilterAction, filterActions, inBox, matches, parseSearch, Settings, type Signature } from "../../domain/Mail.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
@@ -27,6 +27,7 @@ import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { href, MailRoute, SIDEBAR } from "../../routes.ts"
 import { Mail, MailLive } from "../../services/Mail.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { SaveSettings } from "../../writes.ts"
 
 // `/settings/:tab`: signatures, filters and the vacation reply. Each tab is a form saved together:
 // edits wait in the page until Save, the bar counts them, and leaving with unsaved edits asks first.
@@ -61,15 +62,6 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	FailedSave: { reason: Schema.String },
 })
 type SettingsPageMessage = typeof SettingsPageMessage.Type
-
-export class SaveSettings extends Command.Service<SaveSettings>()("email/SaveSettings", {
-	args: { settings: Settings },
-	success: SettingsPageMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ settings }) =>
-		mail.saveSettings(settings).pipe(Effect.match({ onSuccess: () => SettingsPageMessage.SucceededSave(), onFailure: (e) => SettingsPageMessage.FailedSave({ reason: e.reason }) }))))
-}
 
 const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md,
@@ -175,7 +167,7 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 		PickedVacationEnd: ($, { value }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, end: value } }))),
 		EditedVacation: ($, { field, value }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, [field]: value } }))),
 		ToggledContactsOnly: ($, { on }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, contactsOnly: on } }))),
-		ClickedSave: ($) => ($.model.edit === null || $.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(SaveSettings.make({ settings: $.model.edit }).pipe(Command.afterRefetch("3 seconds")))),
+		ClickedSave: ($) => ($.model.edit === null || $.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(SaveSettings.make({ settings: $.model.edit }).pipe(Command.match({ onSuccess: () => SettingsPageMessage.SucceededSave(), onFailure: (e) => SettingsPageMessage.FailedSave({ reason: e.reason }) }), Command.afterRefetch("3 seconds")))),
 		ClickedDiscard: ($) => $.evolve({ edit: null, error: null, saved: false }),
 		ClickedRetry: ($) => $.run(ReloadMail.make()),
 		SucceededSave: ($) => $.evolve({ edit: null, saving: false, saved: true, seq: (n) => n + 1 }).send(ToastProvider, showToast({ id: `settings-saved:${$.model.seq}`, title: "Settings saved", variant: "success" })),

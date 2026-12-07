@@ -13,8 +13,7 @@ import { replyDraft, ReplyMode } from "../../components/drafts.ts"
 import { bytes, fullTime } from "../../components/format.ts"
 import { ChangeReceipt, displayName, Draft, type Message, Outgoing, snippetOf, type Thread, ThreadChange } from "../../domain/Mail.ts"
 import { GetThread } from "../../queries/GetThread.ts"
-import { ChangeThreads } from "../commands.ts"
-import { MarkRead } from "../../writes.ts"
+import { ChangeThreads, MarkRead } from "../../writes.ts"
 import { Compose } from "./Compose.ts"
 
 // A conversation on a phone, pushed over its mailbox. Earlier messages fold to a line; a press opens

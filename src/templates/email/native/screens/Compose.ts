@@ -7,7 +7,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { type Address, Draft, Outgoing, parseAddresses, validEmail } from "../../domain/Mail.ts"
-import { SaveDraft, SendDraft } from "../commands.ts"
+import { SaveDraft, SendDraft } from "../../writes.ts"
 
 // A message being written, in a sheet over the screen that started it: To, Subject and the text.
 // A reply starts addressed, with "Re:" and the earlier message quoted below. Send queues it for the
@@ -82,7 +82,7 @@ export const Compose = Native.component({
 			const bad = to.find((a) => !validEmail(a.email))
 			if (bad !== undefined) return $.evolve({ error: `${bad.email} isn't an email address.` })
 			return $.evolve({ sending: true, error: null }).run(
-				SendDraft.make({ draft: draftOf($.props.draft, $.model) }).pipe(Command.match({
+				SendDraft.make({ draft: draftOf($.props.draft, $.model), at: null }).pipe(Command.match({
 					onSuccess: (outgoing) => ComposeMessage.SucceededSend({ outgoing }),
 					onFailure: (e) => ComposeMessage.FailedSend({ reason: e.reason }),
 				})),
@@ -91,7 +91,7 @@ export const Compose = Native.component({
 		RequestedClose: ($) => {
 			const written = $.model.to.trim() !== "" || $.model.subject.trim() !== "" || $.model.body.trim() !== ""
 			const closed = $.emit(ComposeEvents.Closed())
-			return written ? closed.run(SaveDraft.make({ draft: draftOf($.props.draft, $.model) })) : closed
+			return written ? closed.run(SaveDraft.make({ draft: draftOf($.props.draft, $.model) }).pipe(Command.asNoop)) : closed
 		},
 		SucceededSend: ($, { outgoing }) => $.emit(ComposeEvents.Sent({ outgoing })),
 		FailedSend: ($, { reason }) => $.evolve({ sending: false, error: reason }),

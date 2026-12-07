@@ -15,7 +15,7 @@ import { filterActions, Settings } from "../../domain/Mail.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { MailRoute } from "../../routes.ts"
-import { SaveSettings } from "../commands.ts"
+import { SaveSettings } from "../../writes.ts"
 
 // Mail settings on a phone: the vacation reply, signatures and filters, one tab at a time as in the
 // browser. Changes collect in a draft and save together from the bar at the bottom. Filters are

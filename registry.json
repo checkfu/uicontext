@@ -57227,11 +57227,6 @@
           "target": "~/src/ui/uicontext/components/templates/email/native/App.ts"
         },
         {
-          "path": "src/templates/email/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/email/native/commands.ts"
-        },
-        {
           "path": "src/templates/email/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/native/main.ts"

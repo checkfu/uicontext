@@ -10,7 +10,7 @@ import { fromMarkdown } from "../../Blocks.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, corner, elevation, space } from "../../tokens.stylex.ts"
+import { corner, elevation, space } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -32,6 +32,7 @@ import { boxRoute, href, MailRoute, SIDEBAR, threadRoute } from "./routes.ts"
 import { Mail, MailFixture, MailLive, UNDO_SEND_MS } from "./services/Mail.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { localeOf, localeSource } from "../../Locale.ts"
+import { SendDraft } from "./writes.ts"
 
 // The mail client's root: it holds the route and the clock, draws the frame (Compose, the
 // mailboxes with their counts, the labels, Settings) and picks the page. It owns the `Mail`
@@ -81,19 +82,6 @@ export class UndoChange extends Command.Service<UndoChange>()("email/UndoChange"
 }) {
 	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ receipt }) =>
 		mail.undo(receipt).pipe(Effect.match({ onSuccess: () => EmailMessage.SucceededUndoChange(), onFailure: (e) => EmailMessage.FailedUndoChange({ reason: e.reason }) }))))
-}
-
-/** Queues the message: it goes after the undo window, or at its scheduled time. */
-export class SendDraft extends Command.Service<SendDraft>()("email/SendDraft", {
-	args: { draft: Draft, at: Schema.NullOr(Schema.String) },
-	success: EmailMessage,
-	invalidates: () => [MailTag],
-}) {
-	static readonly layer = this.toLayer(Mail.useSync((mail) => ({ draft, at }) =>
-		mail.send(draft, at).pipe(Effect.match({
-			onSuccess: (outgoing) => EmailMessage.SucceededSend({ outgoing, now: at === null }),
-			onFailure: (e) => EmailMessage.FailedSend({ draft, reason: e.reason }),
-		}))))
 }
 
 /** Waits out the undo window, then refreshes, so the message shows in Sent and its conversation. */
@@ -265,7 +253,10 @@ export const EmailNoDeps = EmailDef.make({
 			return $.evolve({ discarded: (d) => d.filter((x) => x.id !== id), windows: opened($.model, draft, "body") }).run(KeepDraft.make({ draft, keep: true }))
 		},
 		SentWindow: ($, { draft, at }) => $.evolve({ windows: (ws) => ws.map((w) => (w.draft.id === draft.id ? { ...w, draft, sending: true } : w)) })
-			.run(SendDraft.make({ draft, at })),
+			.run(SendDraft.make({ draft, at }).pipe(Command.match({
+				onSuccess: (outgoing) => EmailMessage.SucceededSend({ outgoing, now: at === null }),
+				onFailure: (e) => EmailMessage.FailedSend({ draft, reason: e.reason }),
+			}))),
 		SucceededSend: ($, { outgoing, now }) => {
 			const closed = $.evolve({ windows: (ws) => ws.filter((w) => w.draft.id !== outgoing.id) })
 			return now
