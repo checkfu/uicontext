@@ -34,7 +34,6 @@ export interface Guide {
 	readonly sections: ReadonlyArray<GuideSection>
 }
 
-
 const variantExample = `// a variant: a prop from a short list
 DataGrid(h, { props: { label: "Deals", records, fields, density: "comfortable" } })
 
@@ -205,26 +204,6 @@ const html = `<!-- in <head>: the app paints to a phone's edges and keeps clear 
 <div id="app"></div>
 <script type="module" src="/src/entry.ts"></script>`
 
-const newAppTree = `my-app/
-├─ index.html
-├─ package.json            overrides for effect
-├─ tsconfig.json           extends tsconfig.uicontext.json
-├─ tsconfig.uicontext.json app-setup
-├─ vite.config.ts          app-setup
-├─ scripts/
-│  └─ uicontext-lock.ts    app-setup
-└─ src/
-   ├─ base.css             app-setup
-   ├─ entry.ts             app.run()
-   ├─ app.ts               createApp({ … })
-   ├─ routes.ts            AppRoute
-   └─ ui/uicontext/        installed source you own
-      ├─ app-setup/webmcp.ts
-      └─ components/
-         ├─ app/createApp.ts
-         ├─ AppShell.ts
-         └─ Nav.ts`
-
 const helloModel = `import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
@@ -310,57 +289,6 @@ export default defineConfig({
   ],
 })`
 
-const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/Session.ts"
-import { AuthGate } from "./ui/uicontext/components/app/AuthGate.ts"
-
-// in your root component
-queries: { me: { query: Me, args: () => ({}) } },
-view: (h, { route }) =>
-  AuthGate(h, {
-    session: h.queries.me,
-    arrival: { _tag: "SignIn" },
-    signedIn: (me) => Shell(h, { key: me.id, props: { route, me } }),
-  }),
-
-// and its Layers, with your session routes
-export const App = AppNoDeps.pipe(
-  Component.provide(Layer.mergeAll(Me.layer, SignOut.layer).pipe(Layer.provideMerge(authPathsLayer("/auth")))),
-)`
-
-const workspaceRoot = `{
-  "private": true,
-  "workspaces": {
-    "packages": ["apps/*", "packages/*"],
-    "catalog": {
-      "effect": "4.2.0",
-      "@stylexjs/stylex": "0.19.2",
-      "@stylexjs/unplugin": "0.19.2",
-      "vite": "8.3.8"
-    }
-  },
-  "overrides": {
-    "effect": "4.2.0"
-  }
-}`
-
-const workspaceApp = `{
-  "name": "@acme/web",
-  "dependencies": {
-    "effect": "catalog:",
-    "@stylexjs/stylex": "catalog:"
-  }
-}`
-
-const monorepoTree = `acme/
-├─ package.json            workspaces, catalog and overrides
-└─ apps/
-   └─ web/
-      ├─ components.json   marks the package the CLI installs into
-      ├─ package.json
-      ├─ tsconfig.json
-      ├─ vite.config.ts
-      └─ src/ui/uicontext/ installed source`
-
 const componentsJson = `{
   "style": "new-york",
   "tsx": true,
@@ -378,148 +306,66 @@ const componentsJson = `{
 export const installation: Guide = {
 	path: "/docs/installation",
 	title: "Installation",
-	description: "Start a new app, add UiContext to an existing one, install into one package of a monorepo, or start a phone app.",
+	description: "Set up a web app, add UiContext to one you have, or start a phone app.",
 	trail: [{ href: "/docs", label: "Docs" }, { label: "Installation" }],
 	sections: [
-		{ id: "new-app", title: "Start a new app", blocks: [{ steps: [
+		{ id: "new-app", title: "Start a web app", blocks: [{ steps: [
 			{ title: "Create a Vite app", blocks: [
 				{ command: "npm create vite@latest my-app -- --template vanilla-ts", label: "Copy the create command" },
 				{ command: "cd my-app", label: "Copy the cd command" },
-				{ words: "Install once now. The CLI then sees your lockfile and adds packages with the same package manager." },
 				{ command: "npm install", label: "Copy the install command" },
 			] },
 			{ title: "Pin Effect", blocks: [
-				{ words: "Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`." },
+				{ words: "Add these `overrides` to `package.json` so every item uses the same `effect`. With npm, also add an `.npmrc`, or npm saves a range and refuses its own override." },
 				{ code: overrides, label: "the overrides", lang: "json" },
-				{ words: "With npm, also add an `.npmrc`. Otherwise npm saves `^4.2.0` and then refuses its own override." },
 				{ code: "save-exact=true", label: ".npmrc", lang: "text" },
 			] },
-			{ title: "Add the app setup", blocks: [
-				{ words: "This installs the Vite config with StyleX, a base stylesheet and shared TypeScript settings, plus two dev helpers." },
-				{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the app setup command" },
-				{ words: "Then point `tsconfig.json` at the shared settings:" },
+			{ title: "Add the setup and the shell", blocks: [
+				{ words: "The setup brings the Vite config with StyleX, a base stylesheet and TypeScript settings. Inter is the face the type is tuned for." },
+				{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json https://uicontext.com/r/sidebar.json", label: "Copy the setup command" },
+				{ command: "npm install @fontsource-variable/inter", label: "Copy the font command" },
+				{ words: "Point `tsconfig.json` at the shared settings:" },
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
 			] },
-			{ title: "Add the bootstrap and the shell", blocks: [
-				{ command: "npx shadcn@latest add https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json https://uicontext.com/r/sidebar.json", label: "Copy the bootstrap command" },
-				{ words: "And Inter, the face the type is tuned for. Without it, headlines fall back to the system's sans and read cramped." },
-				{ command: "npm install @fontsource-variable/inter", label: "Copy the font command" },
-			] },
 			{ title: "Write the routes, the app and the entry", blocks: [
-				{ words: "`src/routes.ts` lists the pages: one Home, and a catch-all for the rest." },
+				{ words: "`src/routes.ts` lists the pages:" },
 				{ code: routes, label: "src/routes.ts" },
-				{ words: "`src/app.ts` says what each route shows and what frames it." },
+				{ words: "`src/app.ts` says what each one shows and what frames it:" },
 				{ code: appModule, label: "src/app.ts" },
-				{ words: "`src/entry.ts` starts it. Replace the template's `main.ts` with it in `index.html`:" },
+				{ words: "`src/entry.ts` starts it:" },
 				{ code: entry, label: "src/entry.ts" },
+				{ words: "Point `index.html` at the entry instead of `main.ts`:" },
 				{ code: html, label: "index.html", lang: "html" },
 			] },
 			{ title: "Run it", blocks: [
 				{ command: "npm run dev", label: "Copy the dev command" },
-				{ words: "Your app now has these files:" },
-				{ code: newAppTree, label: "the app's files", lang: "text" },
+				{ links: [{ href: "/docs/app#hello-dialog", label: "Your first component" }, { href: "/blocks", label: "Or start from a template" }] },
 			] },
 		] }] },
-		{ id: "hello-dialog", title: "Your first component: a dialog", blocks: [
-			{ words: "A button that opens a dialog, in four steps. The dialog never opens itself: your Model says whether it's open, and its messages ask to change that." },
-			{ steps: [
-				{ title: "Install Button and Dialog", blocks: [
-					{ command: "npx shadcn@latest add https://uicontext.com/r/button.json https://uicontext.com/r/dialog.json", label: "Copy the Button and Dialog command" },
-				] },
-				{ title: "Keep whether it's open", blocks: [
-					{ words: "`src/HelloPage.ts` holds `open` in its Model, and two messages that set it." },
-					{ code: helloModel, label: "src/HelloPage.ts" },
-				] },
-				{ title: "Draw the button and the dialog", blocks: [
-					{ words: "Replace the view. Escape and a click outside call `onOpenChange`, which sends the same message as the Close button." },
-					{ code: helloView, label: "the view" },
-				] },
-				{ title: "Show it on Home", blocks: [
-					{ code: helloRoute, label: "src/app.ts" },
-					{ words: "Press Say hello: the dialog opens, takes focus, and gives it back to the button when it closes." },
-				] },
-			] },
-		] },
-		{ id: "open-page", title: "Go to another page", blocks: [
-			{ words: "A link goes there by itself. To go from code, such as when a list asks to open a record, run `Router.push` with the route." },
-			{ code: openPage, label: "a page that opens a record" },
-		] },
-		{ id: "sign-in", title: "Add sign-in", blocks: [
-			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },
-			{ code: signInApp, label: "src/app.ts" },
-			{ words: "Move the routes with `auth: { paths: \"/auth\" }`. Add `Claim` and `Join` routes for the owner's claim link and invitations:" },
-			{ code: signInRoutes, label: "src/routes.ts" },
-		] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
-			{ words: "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:" },
+			{ words: "Install the setup without `--overwrite`. The CLI skips files you already have, so merge them by hand: add the StyleX plugin below to your Vite config, keeping `useCSSLayers` and the empty `targets`; copy the `@layer priority1` reset from `src/base.css`, extend `tsconfig.uicontext.json`, and import `./ui/uicontext/app-setup/webmcp.ts` first in your entry." },
 			{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the setup command for an existing app" },
-			{ steps: [
-				{ title: "Vite", blocks: [
-					{ words: "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written." },
-					{ code: viteMerge, label: "the Vite plugin" },
-				] },
-				{ title: "Base stylesheet", blocks: [
-					{ words: "Copy the `@layer priority1 { … }` reset and the `color-scheme` rules from `src/base.css` into your stylesheet. Rules outside that layer win over every component style." },
-				] },
-				{ title: "TypeScript", blocks: [
-					{ words: "Extend `tsconfig.uicontext.json`, or set `strict`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax` and `allowImportingTsExtensions`, with `ES2023` and `DOM` in `lib`." },
-				] },
-				{ title: "Entry", blocks: [
-					{ words: "Import `./ui/uicontext/app-setup/webmcp.ts` first in your entry, then your stylesheet." },
-				] },
-				{ title: "Your own root", blocks: [
-					{ words: "Keep your root component and add the gate where the app starts. Your session routes go in `authPathsLayer`, or in `createApp`'s `auth.paths`." },
-					{ code: ownRoot, label: "a root with the auth gate" },
-				] },
-			] },
+			{ code: viteMerge, label: "the Vite plugin" },
 		] },
 		{ id: "monorepo", title: "Install into a monorepo", blocks: [
-			{ words: "Run the CLI with `--cwd` set to the app's package. Files land beside that package's `components.json`. Items import each other by relative path, so your aliases don't affect them." },
-			{ code: monorepoTree, label: "the workspace's files", lang: "text" },
-			{ steps: [
-				{ title: "Pin versions once, at the root", blocks: [
-					{ words: "Put the overrides and a version catalog in the root `package.json`. Each package then takes `catalog:` versions." },
-					{ code: workspaceRoot, label: "the root package.json", lang: "json" },
-					{ code: workspaceApp, label: "apps/web/package.json", lang: "json" },
-				] },
-				{ title: "Mark the app's package", blocks: [
-					{ words: "Add `components.json` to `apps/web`. Its aliases can be anything your tools use. The CLI won't read the file without `style` and `tailwind`; UiContext ignores them." },
-					{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
-				] },
-				{ title: "Install into the package", blocks: [
-					{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
-				] },
-			] },
+			{ words: "Put the `overrides` in the root `package.json`. Add this `components.json` to the app's package, then pass `--cwd`. The CLI needs `style` and `tailwind` in it; UiContext ignores them." },
+			{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
+			{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
 		] },
 		{ id: "phone", title: "Start a phone app", blocks: [
-			{ words: "Pieces with a native view run in an Expo app on iOS and Android, without React. A native view takes the browser view's props, less what only a browser has, and draws the same tokens; a stateful piece shares its Model and update too. Its page shows a Native install line, and so does a template's or block's with phone screens." },
+			{ words: "Pieces with a native view run in an Expo app on iOS and Android, without React. A native view takes the web view's props, less what only a browser has, and the same tokens; a stateful piece shares its Model and update too. It installs as its name plus `-native`, and its page shows that line. Tab Bar is phone-only: `tab-bar-native`." },
 			{ steps: [
-				{ title: "Create an Expo app", blocks: [
-					{ command: "npx create-expo-app@latest my-app --template blank-typescript", label: "Copy the Expo create command" },
-					{ command: "cd my-app", label: "Copy the cd command for the Expo app" },
-					{ words: "Add a development build. Some views need native code that Expo Go doesn't have." },
-					{ command: "npx expo install expo-dev-client", label: "Copy the dev client command" },
+				{ title: "Create an Expo app with a development build", blocks: [
+					{ command: "npx create-expo-app@latest my-app --template blank-typescript && cd my-app && npx expo install expo-dev-client", label: "Copy the Expo create command" },
 				] },
-				{ title: "Add the native setup", blocks: [
-					{ words: "This installs the Metro config, an entry that mounts without React, TypeScript settings and a first screen." },
-					{ command: "npx shadcn@latest add https://uicontext.com/r/native-setup.json", label: "Copy the native setup command" },
-					{ words: "Point the app at the new entry and remove the template's React files:" },
-					{ command: "npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the entry command" },
+				{ title: "Add the native setup and its entry", blocks: [
+					{ command: "npx shadcn@latest add https://uicontext.com/r/native-setup.json && npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the native setup command" },
 				] },
-				{ title: "Add pieces", blocks: [
-					{ words: "A native view installs by its name and `-native`. Tab Bar, which only a phone has, is `tab-bar-native`." },
+				{ title: "Add pieces and run it", blocks: [
 					{ command: "npx shadcn@latest add https://uicontext.com/r/button-native.json https://uicontext.com/r/inbox-native.json", label: "Copy the native pieces command" },
-				] },
-				{ title: "Check and run it", blocks: [
-					{ command: "npx tsc -p tsconfig.uicontext.json", label: "Copy the typecheck command" },
 					{ command: "npx expo run:ios", label: "Copy the run command" },
 				] },
 			] },
-		] },
-		{ id: "full-registry", title: "Install everything", blocks: [
-			{ words: "Every component, theme and helper at once." },
-			{ install: "all" },
-			{ links: [{ href: "/docs/app", label: "Start an app" }] },
 		] },
 	],
 }
@@ -587,11 +433,41 @@ const guidePage = (path: string) => {
 export const appGuide: Guide = {
 	...guidePage("/docs/app"),
 	sections: [
-		{ id: "install", title: "Install", blocks: [
-			{ words: "Give `createApp` your routes and what each one shows. Sign-in stays off until you turn it on, and the shell is whatever you pass. Installation builds an app with it, one file at a time." },
-			{ links: [{ href: "/docs/installation#new-app", label: "Start a new app" }] },
-			{ reference: "app-bootstrap" },
+		{ id: "start", title: "Routes and pages", blocks: [
+			{ words: "Give `createApp` your routes and what each one shows. Sign-in stays off until you turn it on, and the shell is whatever you pass. Installation sets one up, one file at a time." },
+			{ links: [{ href: "/docs/installation#new-app", label: "Start a web app" }] },
 		] },
+		{ id: "hello-dialog", title: "Your first component: a dialog", blocks: [
+			{ words: "A button that opens a dialog, in four steps. The dialog never opens itself: your Model says whether it's open, and its messages ask to change that." },
+			{ steps: [
+				{ title: "Install Button and Dialog", blocks: [
+					{ command: "npx shadcn@latest add https://uicontext.com/r/button.json https://uicontext.com/r/dialog.json", label: "Copy the Button and Dialog command" },
+				] },
+				{ title: "Keep whether it's open", blocks: [
+					{ words: "`src/HelloPage.ts` holds `open` in its Model, and two messages that set it." },
+					{ code: helloModel, label: "src/HelloPage.ts" },
+				] },
+				{ title: "Draw the button and the dialog", blocks: [
+					{ words: "Replace the view. Escape and a click outside call `onOpenChange`, which sends the same message as the Close button." },
+					{ code: helloView, label: "the view" },
+				] },
+				{ title: "Show it on Home", blocks: [
+					{ code: helloRoute, label: "src/app.ts" },
+					{ words: "Press Say hello: the dialog opens, takes focus, and gives it back to the button when it closes." },
+				] },
+			] },
+		] },
+		{ id: "open-page", title: "Go to another page", blocks: [
+			{ words: "A link goes there by itself. To go from code, such as when a list asks to open a record, run `Router.push` with the route." },
+			{ code: openPage, label: "a page that opens a record" },
+		] },
+		{ id: "sign-in", title: "Add sign-in", blocks: [
+			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },
+			{ code: signInApp, label: "src/app.ts" },
+			{ words: "Move the routes with `auth: { paths: \"/auth\" }`. Add `Claim` and `Join` routes for the owner's claim link and invitations:" },
+			{ code: signInRoutes, label: "src/routes.ts" },
+		] },
+		{ id: "install", title: "Install", blocks: [{ reference: "app-bootstrap" }] },
 	],
 }
 
