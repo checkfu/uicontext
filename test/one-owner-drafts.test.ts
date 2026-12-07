@@ -1,5 +1,6 @@
 import { describe, it } from "vitest"
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing"
+import { EnterNew } from "../src/Motion.ts"
 import { LineItems, LineItemsEvents } from "../src/LineItems.ts"
 import { PhoneInput, PhoneInputEvents } from "../src/PhoneInput.ts"
 import { RequestBuilder, RequestBuilderEvents } from "../src/RequestBuilder.ts"
@@ -32,7 +33,7 @@ describe("line items", () => {
 	const props = { label: "Bill", currency: "USD", locale: "en-US", value }
 
 	it("shows the app's line when the app keeps it", () => {
-		const s = HtmlScene.start(LineItems, props)
+		const s = HtmlScene.start(LineItems, props).expectMount(EnterNew({ key: "" }))
 		const qty = HtmlLocator.label("Quantity, line 1, Hours")
 		s.type(qty, "4")
 			.emitted(LineItemsEvents.RequestedChange({ value: [{ ...value[0]!, quantity: 4 }], total: 480 }))
@@ -40,7 +41,7 @@ describe("line items", () => {
 	})
 
 	it("keeps a description's trailing space while it's typed", () => {
-		const s = HtmlScene.start(LineItems, props)
+		const s = HtmlScene.start(LineItems, props).expectMount(EnterNew({ key: "" }))
 		const description = HtmlLocator.label("Description, line 1")
 		s.type(description, "Hours ")
 			.emitted(LineItemsEvents.RequestedChange({ value, total: 360 }))

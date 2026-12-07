@@ -5,6 +5,7 @@ import { Locator } from "effect/ui/testing"
 import { EvalCompare, EvalCompareEvents, type EvalCase } from "../src/EvalCompare.ts"
 import { RecurrenceEditor, RecurrenceEditorEvents, weekdayMornings } from "../src/RecurrenceEditor.ts"
 import { RetrievalResults, RetrievalResultsEvents } from "../src/RetrievalResults.ts"
+import { EnterNew } from "../src/Motion.ts"
 import { ShiftPlanner, ShiftPlannerEvents } from "../src/ShiftPlanner.ts"
 
 // The app owns each piece's value. A piece asks for a change; when the app keeps the old value
@@ -15,7 +16,8 @@ describe("eval compare", () => {
 	const cases: ReadonlyArray<EvalCase> = [{ id: "1", input: "x", outputs: { a: { text: "" }, b: { text: "" } } }]
 
 	it("asks for a verdict and keeps showing the app's", () => {
-		const s = HtmlScene.start(EvalCompare, { label: "Run", variants, cases, value: { "1": "b" } })
+		// the cases list settles what's already there; it runs as long as the list is shown
+		const s = HtmlScene.start(EvalCompare, { label: "Run", variants, cases, value: { "1": "b" } }).expectMount(EnterNew({ key: "" }))
 		const a = HtmlLocator.role("radio", { name: "A" })
 		s.click(a)
 			.emitted(EvalCompareEvents.RequestedChange({ value: { "1": "a" } }))
@@ -28,7 +30,7 @@ describe("retrieval results", () => {
 	const chunks = [{ id: "c1", source: "Policy.pdf", text: "Refunds within 30 days.", score: 0.9 }]
 
 	it("asks to exclude a passage and keeps it in until the app agrees", () => {
-		const s = HtmlScene.start(RetrievalResults, { label: "Sources", query: "refund", chunks, value: [] })
+		const s = HtmlScene.start(RetrievalResults, { label: "Sources", query: "refund", chunks, value: [] }).expectMount(EnterNew({ key: "" }))
 		s.click(HtmlLocator.role("button", { name: "Exclude" }))
 			.emitted(RetrievalResultsEvents.RequestedChange({ value: ["c1"] }))
 			.expect(HtmlLocator.role("button", { name: "Exclude" })).toHaveAttribute("aria-pressed", "false")
