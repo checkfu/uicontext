@@ -16,6 +16,7 @@ import { clock, clockStart } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, type FrameIconName, type FrameSection } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
+import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, IssuesTag, me } from "./domain/Issue.ts"
@@ -35,7 +36,7 @@ import { ListViews } from "./queries/ListViews.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
-import { localeOf, localeSource } from "../../Locale.ts"
+import { labels, localeOf, localeSource } from "../../Locale.ts"
 
 // The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -150,6 +151,8 @@ const newIssueDefaults = (route: IssueTrackerRoute): Record<string, Value> => ({
 	cycle: null,
 	project: null,
 })
+
+const { t } = labels(hostFrameLabels)
 
 const goKeys: ReadonlyArray<readonly [string, string, IssueTrackerRoute]> = [
 	["i", "Inbox", IssueTrackerRoute.Inbox()],
@@ -333,7 +336,7 @@ export const IssueTrackerNoDeps = Html.component({
 			children: [
 				h.props.frame === "host"
 					? HostFrame(h, {
-						label: "Issues",
+						label: t(h, "hostFrame.issues"),
 						tabs: [...top.items, ...screens.items],
 						more: [viewLinks, teamLinks],
 						current,
@@ -343,7 +346,7 @@ export const IssueTrackerNoDeps = Html.component({
 							actions: Button(h, { emphasis: "outline", size: "sm" })
 								.attrs({ "aria-keyshortcuts": "C" })
 								.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
-								.children(FrameIcon(h, "plus"), "New issue"),
+								.children(FrameIcon(h, "plus"), t(h, "hostFrame.newIssue")),
 						}),
 						main: page,
 					})

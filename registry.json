@@ -792,6 +792,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
         },
         {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
+        },
+        {
           "path": "src/locale/en/imageAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/imageAnnotator.ts"
@@ -1969,6 +1974,11 @@
           "path": "src/locale/en/histogram.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
+        },
+        {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
         },
         {
           "path": "src/locale/en/imageAnnotator.ts",
@@ -3155,6 +3165,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
         },
         {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
+        },
+        {
           "path": "src/locale/en/imageAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/imageAnnotator.ts"
@@ -4337,6 +4352,11 @@
           "path": "src/locale/en/histogram.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
+        },
+        {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
         },
         {
           "path": "src/locale/en/imageAnnotator.ts",
@@ -5526,6 +5546,11 @@
           "path": "src/locale/en/histogram.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
+        },
+        {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
         },
         {
           "path": "src/locale/en/imageAnnotator.ts",
@@ -32236,6 +32261,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
         },
         {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
+        },
+        {
           "path": "src/locale/en/imageAnnotator.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/imageAnnotator.ts"
@@ -37764,6 +37794,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
         },
         {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/App.ts"
@@ -38077,6 +38112,16 @@
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
+        },
+        {
+          "path": "src/locale/en/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/hostFrame.ts"
+        },
+        {
+          "path": "src/locale/en/pageTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/pageTree.ts"
         },
         {
           "path": "src/templates/doc-workspace/App.ts",

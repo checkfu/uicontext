@@ -1,0 +1,17 @@
+export const hostFrameLabels = {
+	"hostFrame.askAi": "Ask AI",
+	"hostFrame.home": "Home",
+	"hostFrame.inbox": "Inbox",
+	"hostFrame.inPrivate": "In Private",
+	"hostFrame.inside": "Inside {title}",
+	"hostFrame.inTeamspaces": "In Teamspaces",
+	"hostFrame.issues": "Issues",
+	"hostFrame.moreIn": "More in {label}",
+	"hostFrame.newIssue": "New issue",
+	"hostFrame.newPage": "New page",
+	"hostFrame.pages": "Pages",
+	"hostFrame.search": "Search",
+	"hostFrame.teamspaces": "Teamspaces",
+	"hostFrame.today": "Today",
+	"hostFrame.trash": "Trash",
+} as const

@@ -16,6 +16,8 @@ import { ancestorsOf, PageSection, sectionOf, type TreePage } from "../../PageTr
 import { SkeletonList } from "../../Skeleton.ts"
 import { followLinks } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
+import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
+import { pageTreeLabels } from "../../locale/en/pageTree.ts"
 import { AskPanel } from "./components/AskPanel.ts"
 import { CreatePage, PagesSidebar, PagesSidebarMessage } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
@@ -30,7 +32,7 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, inboxHref, pageHref, SIDEBAR, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
-import { localeSource } from "../../Locale.ts"
+import { labels, localeSource } from "../../Locale.ts"
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
 // Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
@@ -140,8 +142,10 @@ const homeOf = (pages: ReadonlyArray<TreePage>): string | null =>
  * The ⋯ menu's groups in a host's frame: every page, as the sidebar's tree sections and orders them.
  * A menu draws no tree, so a subpage's label names the pages above it ("Roof / Quotes").
  */
-const pageGroups = (pages: ReadonlyArray<TreePage>, favorites: ReadonlyArray<string>): ReadonlyArray<FrameSection> => {
-	const name = (page: TreePage) => page.title || "Untitled"
+const { t } = labels({ ...hostFrameLabels, ...pageTreeLabels })
+
+const pageGroups = (from: object, pages: ReadonlyArray<TreePage>, favorites: ReadonlyArray<string>): ReadonlyArray<FrameSection> => {
+	const name = (page: TreePage) => page.title || t(from, "pageTree.untitled")
 	const link = (page: TreePage, path: string): FrameLink => ({ id: page.id, label: page.icon === undefined ? path : `${page.icon} ${path}`, href: pageHref(page.id) })
 	// depth first, so each page follows the one it sits in
 	const under = (parent: TreePage, path: string): ReadonlyArray<FrameLink> =>
@@ -152,9 +156,9 @@ const pageGroups = (pages: ReadonlyArray<TreePage>, favorites: ReadonlyArray<str
 	const roots = pages.filter((p) => (p.parent ?? null) === null)
 	const tree = (section: (page: TreePage) => boolean) => roots.filter(section).flatMap((p) => [link(p, name(p)), ...under(p, name(p))])
 	return [
-		{ label: "Favorites", items: favorites.flatMap((id) => pages.filter((p) => p.id === id)).map((p) => ({ ...link(p, name(p)), id: `favorite:${p.id}` })) },
-		{ label: "Teamspaces", items: tree((p) => p.section !== "private") },
-		{ label: "Private", items: tree((p) => p.section === "private") },
+		{ label: t(from, "pageTree.favorites"), items: favorites.flatMap((id) => pages.filter((p) => p.id === id)).map((p) => ({ ...link(p, name(p)), id: `favorite:${p.id}` })) },
+		{ label: t(from, "hostFrame.teamspaces"), items: tree((p) => p.section !== "private") },
+		{ label: t(from, "pageTree.private"), items: tree((p) => p.section === "private") },
 	]
 }
 
@@ -261,32 +265,32 @@ export const DocWorkspaceNoDeps = Html.component({
 			}),
 			h.props.frame === "host"
 				? HostFrame(h, {
-					label: "Pages",
+					label: t(h, "hostFrame.pages"),
 					tabs: [
-						{ id: "home", label: "Home", href: homeHref() },
-						{ id: "inbox", label: "Inbox", href: inboxHref(), count: inbox > 0 ? inbox : undefined },
-						{ id: "today", label: "Today", href: todayHref() },
-						{ id: "trash", label: "Trash", href: trashHref(), count: trashed },
+						{ id: "home", label: t(h, "hostFrame.home"), href: homeHref() },
+						{ id: "inbox", label: t(h, "hostFrame.inbox"), href: inboxHref(), count: inbox > 0 ? inbox : undefined },
+						{ id: "today", label: t(h, "hostFrame.today"), href: todayHref() },
+						{ id: "trash", label: t(h, "hostFrame.trash"), href: trashHref(), count: trashed },
 					],
-					more: pageGroups(tree?.pages ?? [], tree?.favorites ?? []),
+					more: pageGroups(h, tree?.pages ?? [], tree?.favorites ?? []),
 					// a page shows as its top-level page, the one the menu lists
 					current: route._tag === "Home" ? "home" : route._tag === "Inbox" ? "inbox" : route._tag === "Trash" ? "trash" : daily ? "today"
 						: route._tag === "Page" ? (ancestorsOf(tree?.pages ?? [], route.params.id).at(-1) ?? route.params.id) : undefined,
 					open: (href) => DocWorkspaceMessage.FollowedLink({ href }),
 					actions: [
-						Button(h, { emphasis: "ghost", size: "sm" }).key("search").attrs({ "aria-label": "Search", "aria-keyshortcuts": "Control+K Meta+K" }).on("click", search)
+						Button(h, { emphasis: "ghost", size: "sm" }).key("search").attrs({ "aria-label": t(h, "hostFrame.search"), "aria-keyshortcuts": "Control+K Meta+K" }).on("click", search)
 							.children(FrameIcon(h, "search", 16)),
 						Button(h, { emphasis: "ghost", size: "sm", style: styles.ask }).key("ask").attrs({ "aria-pressed": `${askOpen || askHere}`, "aria-keyshortcuts": "Control+J Meta+J" })
-							.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), h.span.attrs(sx(styles.wideOnly)).children("Ask AI")),
+							.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), h.span.attrs(sx(styles.wideOnly)).children(t(h, "hostFrame.askAi"))),
 						// the sidebar's tree made a page in a section or inside another; this menu offers the same places
 						Menu(h, {
 							key: "new",
 							props: {
-								label: "New page", emphasis: "outline", size: "sm", align: "end", disabled: h.isRunning(CreatePage),
+								label: t(h, "hostFrame.newPage"), emphasis: "outline", size: "sm", align: "end", disabled: h.isRunning(CreatePage),
 								entries: [
-									{ _tag: "Item", value: "workspace", label: "In Teamspaces" },
-									{ _tag: "Item", value: "private", label: "In Private" },
-									...(inside === undefined ? [] : [{ _tag: "Item", value: "inside", label: `Inside ${inside.title || "Untitled"}` } as const]),
+									{ _tag: "Item", value: "workspace", label: t(h, "hostFrame.inTeamspaces") },
+									{ _tag: "Item", value: "private", label: t(h, "hostFrame.inPrivate") },
+									...(inside === undefined ? [] : [{ _tag: "Item", value: "inside", label: t(h, "hostFrame.inside", { title: inside.title || t(h, "pageTree.untitled") }) } as const]),
 								],
 							},
 							onEmit: {
@@ -299,7 +303,7 @@ export const DocWorkspaceNoDeps = Html.component({
 						}),
 					],
 					main,
-					panel: { open: askOpen && !askHere, label: "Ask AI", content: askPanel("panel") },
+					panel: { open: askOpen && !askHere, label: t(h, "hostFrame.askAi"), content: askPanel("panel") },
 				})
 				: AppFrame(h, {
 					app: { name: company, mark: "O", href: homeHref() },

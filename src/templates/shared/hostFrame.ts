@@ -7,6 +7,10 @@ import { Menu } from "../../Menu.ts"
 import { RouteNav } from "../../RouteNav.ts"
 import { sx } from "../../Sx.ts"
 import { color, density, space, stroke } from "../../tokens.stylex.ts"
+import { labels } from "../../Locale.ts"
+import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
+
+const { t } = labels(hostFrameLabels)
 
 // A template inside a host's own frame (`frame: "host"`): the host draws the sidebar, so the template
 // draws no AppFrame. Its sidebar's links become a row of tabs over the page, and the groups that
@@ -80,7 +84,7 @@ export const HostFrame = <
 			groups.length > 0 && Menu(h, {
 				key: "more",
 				props: {
-					label: `More in ${options.label}`, iconOnly: true, emphasis: "ghost", size: "sm", align: "end",
+					label: t(h, "hostFrame.moreIn", { label: options.label }), iconOnly: true, emphasis: "ghost", size: "sm", align: "end",
 					entries: groups.flatMap((group, index) => [
 						...(index > 0 ? [{ _tag: "Separator" } as const] : []),
 						...(group.label === undefined ? [] : [{ _tag: "Label", label: group.label } as const]),
