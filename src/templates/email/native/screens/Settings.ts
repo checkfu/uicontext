@@ -55,12 +55,11 @@ const SettingsMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	tabs: { paddingHorizontal: t.space.lg, paddingTop: t.space.md },
 	fields: { gap: t.space.md, padding: t.space.md },
 	filter: { paddingVertical: t.space.md, gap: t.space.xxs, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	filterQuery: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	filterAction: { ...t.type.body, color: t.color.muted },
-	loading: { gap: t.space.md, padding: t.space.xl },
+	loading: { gap: t.space.md },
 } as const))
 
 export const SettingsScreen = Native.component({
@@ -100,15 +99,19 @@ export const SettingsScreen = Native.component({
 		const tab = tabOf(h.props.tab)
 		const result = h.queries.settings
 		const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
-		const header = h.view.style(s.tabs).children(
-			SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) }),
-		)
+		// under the title, like the browser's tabs under its heading
+		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(
-				header,
-				AsyncResult.isFailure(result)
-					? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
-					: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
+				SettingsBody(h, {
+					title: "Settings",
+					children: [
+						header,
+						AsyncResult.isFailure(result)
+							? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
+							: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
+					],
+				}),
 			)
 		}
 		const settings = model.edit ?? result.value
@@ -186,8 +189,7 @@ export const SettingsScreen = Native.component({
 					})
 
 		return h.view.style(s.screen).children(
-			header,
-			SettingsBody(h, { title: "Mail settings", children: section }),
+			SettingsBody(h, { title: "Settings", children: [header, section] }),
 			SettingsSaveBar(h, {
 				state: model.saving ? "saving" : model.error !== null ? "failed" : model.edit !== null ? "dirty" : "clean",
 				...(model.error === null ? {} : { error: model.error }),
