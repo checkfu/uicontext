@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { Bot, BotDraft, BotRefused } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
+import { PagesTag } from "./queries/ListPages.ts"
 import { Bots } from "./services/Bots.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -72,4 +73,13 @@ export class ChangeBotSkill extends Command.Service<ChangeBotSkill>()("bot-conso
 	invalidates: () => [SkillsTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSkill(bot, change)))
+}
+
+/** Makes a kept page's link, turns it off, or removes the page; the page list reads again after. */
+export class ChangePage extends Command.Service<ChangePage>()("bot-console/ChangePage", {
+	args: { page: Schema.String, change: Schema.Literals(["Share", "Unshare", "Remove"]) },
+	error: BotRefused,
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ page, change }) => bots.changePage(page, change)))
 }

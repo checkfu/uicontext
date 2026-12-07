@@ -2,7 +2,7 @@ import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type MemoryEntry, parseSchedule, type Report, type Routine,
+	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -21,6 +21,9 @@ export type MemoryChange =
 	| { readonly _tag: "Forget"; readonly entry: string }
 	| { readonly _tag: "Approve"; readonly entry: string }
 	| { readonly _tag: "Reset" }
+/** What a person can do to a kept page: make a link, turn it off, or remove the page. */
+export type PageChange = "Share" | "Unshare" | "Remove"
+
 export type SkillChange =
 	| { readonly _tag: "Enable"; readonly skill: string; readonly on: boolean }
 	| { readonly _tag: "Accept"; readonly skill: string }
@@ -155,6 +158,9 @@ export class Bots extends Context.Service<Bots, {
 	readonly changeMemory: (bot: string, change: MemoryChange) => Effect.Effect<void, BotRefused>
 	readonly skills: (bot: string) => Effect.Effect<ReadonlyArray<Skill>, Unreachable>
 	readonly changeSkill: (bot: string, change: SkillChange) => Effect.Effect<void>
+	/** the pages bots keep, newest first */
+	readonly pages: Effect.Effect<ReadonlyArray<KeptPage>, Unreachable>
+	readonly changePage: (page: string, change: PageChange) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
 	/**
 	 * An in-memory company of six bots with a short delay on every call. A message runs a script: the
@@ -655,6 +661,17 @@ export class Bots extends Context.Service<Bots, {
 				const next = change._tag === "Delete" ? all.filter((k) => k.id !== change.skill)
 					: all.map((k) => (k.id !== change.skill ? k : change._tag === "Accept" ? { ...k, draft: false, enabled: true } : { ...k, enabled: change.on }))
 				return { ...s, skills: { ...s.skills, [bot]: next } }
+			})),
+			pages: sampleRead(Effect.map(read, (s) => [...s.pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))),
+			changePage: (page, change) => roundTrip(Effect.gen(function* () {
+				const found = (yield* read).pages.find((p) => p.id === page)
+				if (found === undefined) return yield* new BotRefused({ reason: "That page is gone." })
+				yield* update((s) => ({
+					...s,
+					pages: change === "Remove" ? s.pages.filter((p) => p.id !== page)
+						// a new link is a new address, so turning one back on never revives the old one
+						: s.pages.map((p) => (p.id !== page ? p : { ...p, url: change === "Share" ? `https://pages.northfield.example/p/${nextId("k")}` : null })),
+				}))
 			})),
 		})
 	}))

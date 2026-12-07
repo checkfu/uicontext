@@ -10,7 +10,7 @@ import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
-import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, scheduleHref, todayHref } from "../routes.ts"
+import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, pagesHref, scheduleHref, todayHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
 
 // The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
@@ -58,7 +58,7 @@ const styles = stylex.create({
 })
 
 
-export type SidebarPage = "today" | "directory" | "schedule" | "new" | "connections" | "other"
+export type SidebarPage = "today" | "directory" | "schedule" | "pages" | "new" | "connections" | "other"
 
 export const Sidebar = <M>(h: Html.H<M>, options: {
 	readonly bots: ReadonlyArray<Bot>
@@ -91,6 +91,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			nav(todayHref(), "today", "sun", "Today", options.waiting),
 			nav(directoryHref(), "directory", "bot", "All bots"),
 			nav(scheduleHref(), "schedule", "clock", "Routines"),
+			nav(pagesHref(), "pages", "doc", "Pages"),
 			nav(newHref(), "new", "plus", "New bot"),
 		),
 		h.label.attrs(sx(styles.search)).children(

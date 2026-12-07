@@ -400,3 +400,25 @@ export const mentionedIn = (text: string, bots: ReadonlyArray<Bot>) =>
 	[...bots].sort((a, b) => b.name.length - a.name.length).filter((b) => new RegExp(`@${b.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}\\b`, "iu").test(text)).map((b) => b.id)
 
 export { possessive } from "../../shared/words.ts"
+
+/**
+ * A page a bot built and keeps up to date: a dashboard or a summary, in Markdown. Only its owner sees
+ * it until they make a link; turning the link off retires that address.
+ */
+export const KeptPage = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	/** the bot that keeps it */
+	bot: Schema.String,
+	title: Schema.String,
+	/** one line for the list */
+	summary: Schema.String,
+	/** the page itself, in Markdown */
+	body: Schema.String,
+	/** when the bot last rewrote it, as an ISO time */
+	updatedAt: Schema.String,
+	/** how many times the bot has rewritten it */
+	revisions: Schema.Number,
+	/** the public address while shared; null while only you can see it */
+	url: Schema.NullOr(Schema.String),
+})
+export type KeptPage = typeof KeptPage.Type

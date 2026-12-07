@@ -47,6 +47,29 @@ describe("bots: sample service", () => {
 			expect(again.reason).toBe("This was already answered.")
 		})))
 
+	it("keeps pages: shares one by a new address each time, turns the link off, and removes one", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			const pages = yield* bots.pages
+			expect(pages.map((p) => p.id)).toEqual(["support-week", "green-coffee"])
+			expect(pages.find((p) => p.id === "green-coffee")?.url).toBeNull()
+			yield* bots.changePage("green-coffee", "Share")
+			const first = (yield* bots.pages).find((p) => p.id === "green-coffee")?.url
+			expect(first).toMatch(/^https:\/\/pages\./u)
+			yield* bots.changePage("green-coffee", "Unshare")
+			expect((yield* bots.pages).find((p) => p.id === "green-coffee")?.url).toBeNull()
+			yield* bots.changePage("green-coffee", "Share")
+			expect((yield* bots.pages).find((p) => p.id === "green-coffee")?.url).not.toBe(first)
+			yield* bots.changePage("support-week", "Remove")
+			expect((yield* bots.pages).map((p) => p.id)).toEqual(["green-coffee"])
+			expect((yield* Effect.flip(bots.changePage("support-week", "Share"))).reason).toBe("That page is gone.")
+		})))
+
+	it("prints and reads the pages' addresses", () => {
+		expect(BotsRoute.print(BotsRoute.Page({ params: { page: "green-coffee" } }))).toBe("/pages/green-coffee")
+		expect(BotsRoute.parse("/pages")._tag).toBe("Some")
+	})
+
 	it("makes a bot from a draft, with its routine, and refuses a taken name", () =>
 		run(Effect.gen(function* () {
 			const bots = yield* Bots

@@ -1,5 +1,5 @@
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
-import type { Bot, Entry, Group, GroupSession, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
+import type { Bot, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -18,6 +18,7 @@ export interface State {
 	readonly reports: ReadonlyArray<Report>
 	readonly memory: Readonly<Record<string, ReadonlyArray<MemoryEntry>>>
 	readonly skills: Readonly<Record<string, ReadonlyArray<Skill>>>
+	readonly pages: ReadonlyArray<KeptPage>
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -561,6 +562,18 @@ export const seed = (now: number): State => {
 			],
 			mae: [{ id: "saved", name: "Saved replies", description: "Answers delivery, grind and subscription questions from the saved replies.", enabled: true, origin: "Written by Bea", version: "v4" }],
 		},
+		pages: [
+			{
+				id: "green-coffee", bot: "wren", title: "Green coffee prices", revisions: 6, updatedAt: at(60 * 20), url: null,
+				summary: "What the five importers charge per pound, rewritten every Wednesday.",
+				body: "## This week\n\nPrices are up **4%** on last week, led by Ethiopian lots.\n\n| Importer | Washed Ethiopia | Colombia | Brazil |\n| --- | --- | --- | --- |\n| Halden | $6.40 | $5.10 | $3.90 |\n| Ridgeway | $6.10 | $5.30 | $4.05 |\n| Cask & Co | $6.75 | $5.05 | $3.85 |\n\n## Worth a look\n\n- Ridgeway's Guji is the cheapest washed lot this month.\n- Brazil is flat for the third week.\n",
+			},
+			{
+				id: "support-week", bot: "mae", title: "Support this week", revisions: 3, updatedAt: at(60 * 3), url: "https://pages.northfield.example/p/7Kq2mX",
+				summary: "Tickets by topic, and what's still waiting on someone.",
+				body: "## 42 tickets, 38 closed\n\n- Delivery: 19\n- Grind and brewing: 11\n- Subscriptions: 8\n- Other: 4\n\n## Waiting\n\n1. A refund over $25 for order 5012, waiting on Bea.\n2. A wholesale question for Otto.\n",
+			},
+		],
 	}
 }
 

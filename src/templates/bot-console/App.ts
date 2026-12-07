@@ -21,6 +21,7 @@ import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
 import { GroupPage } from "./pages/groups/GroupPage.ts"
 import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
 import { NewBotPage } from "./pages/new/NewBotPage.ts"
+import { PagesPage } from "./pages/kept/PagesPage.ts"
 import { SchedulePage } from "./pages/schedule/SchedulePage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "./queries/WatchBots.ts"
@@ -43,7 +44,7 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	/** an agent opens a bot, with its panel on its profile, memory or skills */
 	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills"])) },
 	RequestedOpenGroup: { group: Schema.String },
-	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections"]) },
+	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections", "pages"]) },
 	ClickedRetry: {},
 })
 
@@ -71,18 +72,18 @@ const BotsAgent = Agent.contract({
 	actions: {
 		RequestedOpenBot: { description: "Open a bot's conversation by its id, with its panel on its profile, memory or skills" },
 		RequestedOpenGroup: { description: "Open a group conversation by its id" },
-		RequestedOpenPage: { description: "Open Today, all bots, the routines, a new bot, a new group or the connections" },
+		RequestedOpenPage: { description: "Open Today, all bots, the routines, a new bot, a new group, the connections or the pages bots keep" },
 		UpdatedSearch: { description: "Filter the sidebar's bots by name, role or status" },
 	},
 })
 
 const pages = {
-	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(),
+	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(), pages: BotsRoute.Pages(),
 } as const
 
 const sidebarPage = (route: BotsRoute): SidebarPage =>
 	route._tag === "Today" ? "today" : route._tag === "Directory" ? "directory" : route._tag === "Schedule" ? "schedule"
-		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : "other"
+		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : route._tag === "Pages" || route._tag === "Page" ? "pages" : "other"
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
@@ -145,6 +146,7 @@ export const BotsAppNoDeps = Html.component({
 				case "New": return NewBotPage(h, { key: "new", props: { sidebarId: SIDEBAR } })
 				case "NewGroup": return NewGroupPage(h, { key: "new-group", props: { bots, sidebarId: SIDEBAR } })
 				case "Connections": return ConnectionsPage(h, { key: "connections", props: { bots, sidebarId: SIDEBAR } })
+				case "Pages": case "Page": return PagesPage(h, { key: "pages", props: { page: route._tag === "Page" ? route.params.page : null, bots, now, sidebarId: SIDEBAR } })
 				case "Group": return group === undefined
 					? empty("This group doesn't exist", "It may have been deleted, or the link is mistyped.")
 					: GroupPage(h, { key: group.id, props: { group, bots, reports, now, sidebarId: SIDEBAR } })

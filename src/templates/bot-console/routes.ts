@@ -17,6 +17,9 @@ export const BotsRoute = Route.union({
 	New: Route.make("/new"),
 	NewGroup: Route.make("/new/group"),
 	Connections: Route.make("/connections"),
+	/** the pages bots build and keep */
+	Pages: Route.make("/pages"),
+	Page: Route.make("/pages/:page", { params: { page: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 export type BotsRoute = typeof BotsRoute.Type
@@ -27,6 +30,8 @@ export const scheduleHref = () => BotsRoute.print(BotsRoute.Schedule())
 export const newHref = () => BotsRoute.print(BotsRoute.New())
 export const newGroupHref = () => BotsRoute.print(BotsRoute.NewGroup())
 export const connectionsHref = () => BotsRoute.print(BotsRoute.Connections())
+export const pagesHref = () => BotsRoute.print(BotsRoute.Pages())
+export const pageHref = (page: string) => BotsRoute.print(BotsRoute.Page({ params: { page } }))
 export const botHref = (bot: string) => BotsRoute.print(BotsRoute.Bot({ params: { bot } }))
 export const reportHref = (bot: string, report: string) => BotsRoute.print(BotsRoute.Report({ params: { bot, report } }))
 export const routineHref = (bot: string, routine: string) => BotsRoute.print(BotsRoute.Routine({ params: { bot, routine } }))
