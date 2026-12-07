@@ -1,8 +1,15 @@
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Redacted, type Scope } from "effect"
+import { Effect, Redacted, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { MembersEvents, type MembersProps } from "../../src/Members.core.ts"
+import { toggleReaction } from "../../src/Channel.core.ts"
+import { Reaction } from "../../src/domain/Comment.ts"
 import { Members } from "../../src/native/Members.ts"
+import { type ReactionsOptions, Reactions } from "../../src/native/Reactions.ts"
+import { themeSource } from "../../src/native/Theme.ts"
+import type { ReactionsOptions as WebReactionsOptions } from "../../src/Reactions.ts"
 import { role } from "./native.ts"
 
 // Family F on a phone: the stateful pieces that share a core with the browser, driven by touch.
@@ -11,6 +18,64 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>)
 	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 const press = { x: 0, y: 0 }
+
+type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
+const parity = <T extends true>(_: T) => _
+
+// the same options; the picker's sheet takes the popover's place
+parity<Covers<ReactionsOptions<never>, WebReactionsOptions<never>>>(true)
+
+const ReactMessage = UiSchema.TaggedEnum({ Reacted: { emoji: Schema.String, on: Schema.Boolean }, ToggledPicker: { open: Schema.Boolean } })
+
+const ReactHarness = Native.component({
+	name: "ReactHarness",
+	props: Schema.Struct({ react: Schema.Boolean }),
+	model: Schema.Struct({ reactions: Schema.Array(Reaction), open: Schema.Boolean }),
+	message: ReactMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ reactions: [{ emoji: "👍", count: 2, mine: false, names: ["Ada", "Ben"] }], open: false }),
+	update: {
+		Reacted: ($, { emoji, on }) => $.evolve({ reactions: toggleReaction($.model.reactions, emoji, on), open: false }),
+		ToggledPicker: ($, { open }) => $.evolve({ open }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Reactions(h, {
+				reactions: model.reactions,
+				onToggle: (emoji, on) => ReactMessage.Reacted({ emoji, on }),
+				picker: { id: "react-m1", open: model.open, onOpenChange: (open) => ReactMessage.ToggledPicker({ open }) },
+				...(h.props.react ? {} : { can: [] }),
+			}),
+		),
+})
+
+describe("reactions on native", () => {
+	it("adds the reader's reaction from a chip and from the sheet, and takes it back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ReactHarness, { react: true })
+				yield* play.fire(role("button", { name: "👍 2: Ada and Ben reacted" }), "press", press)
+				yield* play.expect(role("button", { name: "👍 3: Ada and Ben reacted, including you" })).toExist()
+				yield* play.fire(role("button", { name: "Add a reaction" }), "press", press)
+				yield* play.fire(role("button", { name: "React with 🚀" }), "press", press)
+				yield* play.expect(role("button", { name: "React with 🚀" })).toBeAbsent()
+				yield* play.expect(Locator.text("🚀")).toExist()
+				yield* play.fire(role("button", { name: /^👍 3/u }), "press", press)
+				expect(play.root.model()?.reactions[0]).toMatchObject({ emoji: "👍", count: 2, mine: false })
+			}),
+		))
+
+	it("shows chips a reader without `react` can't press, and no picker", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(ReactHarness, { react: false })
+				yield* play.expect(role("button", { name: "Add a reaction" })).toBeAbsent()
+				const chip = play.root.get(role("button", { name: /^👍 2/u }))
+				expect(chip.props?.accessibilityState).toMatchObject({ disabled: true })
+			}),
+		))
+})
 
 const members: MembersProps = {
 	people: [

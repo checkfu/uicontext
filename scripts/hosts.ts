@@ -77,6 +77,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "MembersProps",
 		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
 	},
+	reactions: { title: "Reactions", views: { native: ["src/native/Reactions.ts"] } },
 	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
 	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },
