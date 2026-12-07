@@ -136,6 +136,8 @@ export const SkeletonGroup = <M>(h: Html.H<M>, options: SkeletonGroupOptions) =>
 const list = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.lg, blockSize: `calc(${density.row} - 4px)` },
 	dot: { inlineSize: 16, blockSize: 16 },
+	// a share of the row that gives way beside the mark, so the row never runs past its box
+	rowText: { flexShrink: 1, minInlineSize: 0 },
 	block: { blockSize: 96, borderRadius: corner.card },
 	// line widths vary so the placeholder reads as text, not a grid
 	w0: { inlineSize: "92%" },
@@ -174,7 +176,7 @@ export const SkeletonList = <M>(h: Html.H<M>, options: SkeletonListOptions) => {
 					shape === "rows"
 						? h.div.key(String(i)).attrs(sx(list.row)).children(
 								Skeleton(h, { shape: "circle", style: list.dot }),
-								Skeleton(h, { text: "sm", style: widths[i % widths.length] }),
+								Skeleton(h, { text: "sm", style: [widths[i % widths.length], list.rowText] }),
 							)
 						: h.div.key(String(i)).children(Skeleton(h, { text: "sm", style: widths[i % widths.length] })),
 				),
