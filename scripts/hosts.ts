@@ -117,6 +117,15 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "GalleryProps",
 		skips: { native: { agentId: "agents reach the browser's gallery; a phone has no agent transport yet" } },
 	},
+	"description-list": { title: "Description List", views: { native: ["src/native/DescriptionList.ts"] } },
+	settings: { title: "Settings", views: { native: ["src/native/Settings.ts"] } },
+	"setting-list": {
+		title: "Setting List",
+		core: "src/SettingList.core.ts",
+		views: { native: ["src/native/SettingList.ts"] },
+		props: "SettingListProps",
+		skips: { native: { agentId: "agents reach the browser's list; a phone has no agent transport yet" } },
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",

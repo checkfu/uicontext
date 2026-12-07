@@ -1,101 +1,39 @@
 import * as Agent from "./agent/Agent.ts"
-import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
+import { pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { field } from "./FormControls.ts"
+import {
+	editable,
+	problem,
+	settledAt,
+	SettingListCoreMessage,
+	SettingListLogic,
+	SettingListMessage,
+	type SettingListModel,
+	type SettingListProps,
+	targetOf,
+	valueOf,
+} from "./SettingList.core.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { localeSource } from "./Locale.ts"
+
+export { SettingItem, SettingListEvents, SettingListMessage, SettingListProps } from "./SettingList.core.ts"
 
 // SettingList: settings as rows, each its label, what it does, and its control on the right: a native
 // checkbox with role=switch for on/off (saying what stops when it is off), or a native select for a choice.
 // Controlled: a change asks (`RequestedSwitch`, `RequestedChoice`), and the value comes back through props. A
 // row can be read-only with the reason ("Only the Owner can change this"), pending, or show a refusal under it.
-
-export const SettingItem = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	/** what it does */
-	description: Schema.optional(Schema.String),
-	/** what stops when it is off, said under the description */
-	whenOff: Schema.optional(Schema.String),
-	/** an on/off row */
-	on: Schema.optional(Schema.Boolean),
-	/** a choice row: its options and the chosen value */
-	options: Schema.optional(Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String }))),
-	value: Schema.optional(Schema.String),
-	/** why it can't change here; absent when it can */
-	readOnly: Schema.optional(Schema.String),
-	/**
-	 * the app's answer to this row's last request (`RequestedSwitch` or `RequestedChoice`; its request
-	 * id is the row's id). Pending marks the row busy; a refusal shows its reason under it.
-	 */
-	outcome: Schema.optional(Outcome),
-})
-export type SettingItem = typeof SettingItem.Type
-
-export const SettingListProps = Schema.Struct({
-	/** the list's accessible name: "Organization switches" */
-	label: Schema.String,
-	/** the id agents know this list by; `settings:<label>` by default */
-	agentId: Schema.optional(Schema.String),
-	/** the rows: each a switch or a choice, with its description and state */
-	items: Schema.Array(SettingItem),
-	/** why nothing in the list can change here, said once above it: "Only the Owner can change these." */
-	readOnly: Schema.optional(Schema.String),
-})
-export type SettingListProps = typeof SettingListProps.Type
-
-export const SettingListMessage = UiSchema.TaggedEnum({
-	Toggled: { id: Schema.String, on: Schema.Boolean },
-	Picked: { id: Schema.String, value: Schema.String },
-})
-export const SettingListEvents = UiSchema.TaggedEnum({
-	/** turn a row's switch on or off */
-	RequestedSwitch: { id: Schema.String, on: Schema.Boolean },
-	/** choose a value for a choice row */
-	RequestedChoice: { id: Schema.String, value: Schema.String },
-})
-
-const valueOf = (item: SettingItem): string =>
-	item.options === undefined ? (item.on === true ? "on" : "off") : (item.value ?? "")
-
-const editable = (props: SettingListProps, item: SettingItem | undefined) =>
-	props.readOnly === undefined && item !== undefined && item.readOnly === undefined && pendingOf(item.outcome) === null
-
-const targetOf = (props: SettingListProps, id: string) => {
-	const item = props.items.find((i) => i.id === id)
-	return item === undefined ? null : { id: item.id, value: valueOf(item) }
-}
-
-const problem = (props: SettingListProps, id: string, kind: "switch" | "choice", value: string | undefined) => {
-	const item = props.items.find((i) => i.id === id)
-	if (item === undefined) {
-		return `There's no setting ${id}.`
-	}
-	if ((item.options === undefined) !== (kind === "switch")) {
-		return kind === "switch" ? `${item.label} is a choice: use Picked.` : `${item.label} is on or off: use Toggled.`
-	}
-	if (value !== undefined && item.options?.some((o) => o.value === value) !== true) {
-		return `${item.label} has no option ${value}.`
-	}
-	return props.readOnly ?? item.readOnly
-}
-
-const settledAt = (props: SettingListProps, id: string, value: string) => {
-	const item = props.items.find((i) => i.id === id)
-	return item === undefined || (valueOf(item) === value && pendingOf(item.outcome) === null) || refusalOf(item.outcome) !== null
-}
+// The rules live in SettingList.core.ts, shared with the phone's view.
 
 /** Agents read each row and can change one; it's consequential and names the row's current value. */
 const SettingListAgent = Agent.contract({
 	component: "SettingList",
 	message: SettingListMessage,
 	id: (props: SettingListProps) => props.agentId ?? `settings:${props.label}`,
-	label: (_model: null, props) => props.label,
+	label: (_model: SettingListModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Array(
 			Schema.Struct({
@@ -208,33 +146,8 @@ const styles = stylex.create({
 })
 
 /** Settings as rows: on/off switches that say what stops when off, and choices as a native select. */
-export const SettingList = Html.component({
-	name: "SettingList",
-	props: SettingListProps,
-	model: Schema.Null,
-	message: SettingListMessage,
-	events: SettingListEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => null,
+export const SettingList = Html.component(SettingListLogic).make({
 	subscriptions: ($) => [SettingListAgent($)],
-	update: {
-		Toggled: ($, { id, on }) => {
-			const item = $.props.items.find((i) => i.id === id)
-			return item !== undefined && editable($.props, item) && item.options === undefined && item.on !== on
-				? $.emit(SettingListEvents.RequestedSwitch({ id, on }))
-				: $.model
-		},
-		Picked: ($, { id, value }) => {
-			const item = $.props.items.find((i) => i.id === id)
-			return item !== undefined &&
-				editable($.props, item) &&
-				item.options?.some((o) => o.value === value) === true &&
-				item.value !== value
-				? $.emit(SettingListEvents.RequestedChoice({ id, value }))
-				: $.model
-		},
-	},
 	view: (h) => {
 		const base = (h.props.agentId ?? h.props.label).replaceAll(/[^A-Za-z0-9_-]+/g, "-").toLowerCase()
 		const note = `${base}-read-only`
@@ -286,11 +199,11 @@ export const SettingList = Html.component({
 										})
 										.checked(item.on === true)
 										.disabled(off)
-										.on("change", ({ checked }) => SettingListMessage.Toggled({ id: item.id, on: checked }))
+										.on("change", ({ checked }) => SettingListCoreMessage.Toggled({ id: item.id, on: checked }))
 								: h.select
 										.attrs({ id, "aria-describedby": described, "aria-busy": busy, ...sx(field.input, styles.select) })
 										.disabled(off)
-										.on("change", ({ value }) => SettingListMessage.Picked({ id: item.id, value }))
+										.on("change", ({ value }) => SettingListCoreMessage.Picked({ id: item.id, value }))
 										.children(
 											...item.options.map((o) =>
 												h.option
