@@ -2,6 +2,7 @@ import { type Component, Subscription, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema, Stream } from "effect"
+import { RoutineAction, RoutineResult, RoutineState, RoutineTrigger, SchedulePreview } from "./domain/Routine.ts"
 import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
@@ -31,44 +32,7 @@ const { t } = labels(routineLabels)
 // through props as an `outcome` whose request is the action ("pause", "test"): pending while it's in
 // flight, refused with the reason.
 
-export const RoutineState = Schema.Literals(["active", "paused", "ended", "proposed", "draft"])
-export type RoutineState = typeof RoutineState.Type
-
-export const RoutineTrigger = Schema.Struct({
-	kind: Schema.Literals(["schedule", "event", "webhook", "manual"]),
-	/** in plain words: "Every weekday at 9am", "When an issue enters Triage" */
-	text: Schema.String,
-	/** what the words were parsed into, shown beside them: "Mon–Fri 09:00", "0 9 * * 1-5" */
-	parsed: Schema.optional(Schema.String),
-})
-
-export const RoutineResult = Schema.Struct({
-	id: Schema.String,
-	/** ISO 8601 */
-	at: Schema.String,
-	status: RunStatus,
-	/** why it failed or was skipped */
-	reason: Schema.optional(Schema.String),
-	/** the run, task or turn it opened */
-	href: Schema.optional(Schema.String),
-})
-
-/** The app's reading of a schedule the person is typing, for the editor's preview. */
-export const SchedulePreview = Schema.Struct({
-	/** The exact text from RequestedPreview. */
-	text: Schema.String,
-	/** Echo RequestedPreview.request when requirePreview is enabled. */
-	request: Schema.optional(Schema.String),
-	parsed: Schema.optional(Schema.String),
-	/** the next few runs, ISO 8601 */
-	nextRuns: Schema.Array(Schema.String),
-	/** why it can't be saved: "Routines can run at most every hour." */
-	error: Schema.optional(Schema.String),
-})
-export type SchedulePreview = typeof SchedulePreview.Type
-
-export const RoutineAction = Schema.Literals(["pause", "resume", "test", "reschedule", "delete", "approve", "decline"])
-export type RoutineAction = typeof RoutineAction.Type
+export { RoutineAction, RoutineResult, RoutineState, RoutineTrigger, SchedulePreview }
 
 export const RoutineCardProps = Schema.Struct({
 	/** the routine's id, sent back with every request */

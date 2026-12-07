@@ -2,6 +2,7 @@ import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { Skill, SkillAction, skillMatches, skillRequest } from "./domain/Skill.ts"
 import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
@@ -27,36 +28,7 @@ const { t } = labels(skillsLabels)
 //
 // The app owns the skills; every change is an event, and the list comes back through props.
 
-export const Skill = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	description: Schema.String,
-	/** the instructions themselves, shown when expanded and in the editor */
-	body: Schema.optional(Schema.String),
-	/** its own page */
-	href: Schema.optional(Schema.String),
-	/** "Saved by the client", "From acme/web" */
-	origin: Schema.optional(Schema.String),
-	version: Schema.optional(Schema.String),
-	/** shared with others; undefined hides publishing */
-	published: Schema.optional(Schema.Boolean),
-	/** published, with edits not yet synced to the shared copy */
-	unsynced: Schema.optional(Schema.Boolean),
-	/** an agent wrote it and it waits for accept or decline */
-	draft: Schema.optional(Schema.Boolean),
-	/** on for this agent; undefined hides the switch */
-	enabled: Schema.optional(Schema.Boolean),
-	isDefault: Schema.optional(Schema.Boolean),
-	/** why it can't be changed here, with where it changes */
-	readOnly: Schema.optional(Notice),
-	/** "Used in 3 runs this week" */
-	usage: Schema.optional(Schema.String),
-	error: Schema.optional(Schema.String),
-})
-export type Skill = typeof Skill.Type
-
-export const SkillAction = Schema.Literals(["create", "edit", "delete", "publish", "sync", "enable", "default", "accept", "import"])
-export type SkillAction = typeof SkillAction.Type
+export { Skill, SkillAction, skillMatches, skillRequest }
 
 export const SkillLibraryProps = Schema.Struct({
 	/** identifies the library in the events it sends */
@@ -167,16 +139,6 @@ export const SkillLibraryEvents = UiSchema.TaggedEnum({
 	/** the person picked skill files to import (Markdown); the app reads them */
 	RequestedImport: { id: Schema.String, files: Schema.Array(Schema.instanceOf(File)) },
 })
-
-/** Whether a skill matches the search, by its name, description or origin, ignoring case. */
-export const skillMatches = (skill: Skill, query: string) => {
-	const q = query.trim().toLowerCase()
-	if (q === "") return true
-	return [skill.name, skill.description, skill.origin].some((v) => v !== undefined && v.toLowerCase().includes(q))
-}
-
-/** The request id of `action` on one skill, as the library's `outcome` names it: "delete:notes". */
-export const skillRequest = (action: string, skill: string) => `${action}:${skill}`
 
 const idle = (p: SkillLibraryProps) => pendingOf(p.outcome) === null
 const Search = Html.ref("SkillLibrary.search", "input")

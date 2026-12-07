@@ -26299,6 +26299,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/domain/Computer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Computer.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -26394,6 +26399,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Persona.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -26910,6 +26920,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
           "path": "src/domain/Notice.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
@@ -27025,6 +27040,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Skill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -29241,6 +29261,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Routine.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -32774,6 +32799,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/Computer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Computer.ts"
+        },
+        {
           "path": "src/domain/Deliverable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
@@ -32787,6 +32817,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -32809,6 +32844,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Persona.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -32819,6 +32859,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Routine.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -32827,6 +32872,11 @@
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
+          "path": "src/domain/Skill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -34684,6 +34734,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/Computer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Computer.ts"
+        },
+        {
           "path": "src/domain/Deliverable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
@@ -34697,6 +34752,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -34719,6 +34779,11 @@
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
+          "path": "src/domain/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Persona.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -34729,6 +34794,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Routine.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -34737,6 +34807,11 @@
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
+          "path": "src/domain/Skill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -50448,9 +50523,24 @@
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
         },
         {
+          "path": "src/domain/Computer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Computer.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Memory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Memory.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -50458,9 +50548,29 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Persona.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Persona.ts"
+        },
+        {
+          "path": "src/domain/Routine.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Routine.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
+        },
+        {
+          "path": "src/domain/Skill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
           "path": "src/domain/Time.ts",

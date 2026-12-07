@@ -1,11 +1,11 @@
 import { Schema } from "effect"
 import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../domain/Approval.ts"
-import { ComputerControl, ComputerState } from "../../../Computer.ts"
-import { MemoryEntry } from "../../../Memory.ts"
-import { Persona, personaFor, PersonaState } from "../../../Persona.ts"
-import { RoutineResult } from "../../../Routine.ts"
+import { ComputerControl, ComputerState } from "../../../domain/Computer.ts"
+import { MemoryEntry } from "../../../domain/Memory.ts"
+import { Persona, personaFor, PersonaState } from "../../../domain/Persona.ts"
+import { RoutineResult } from "../../../domain/Routine.ts"
 import { nextRun, Schedule, scheduleSentence } from "../../../domain/Schedule.ts"
-import { Skill } from "../../../Skills.ts"
+import { Skill } from "../../../domain/Skill.ts"
 
 // The nouns of Bots. A bot is a teammate with a persona (a face and a name), a role, the tools and
 // connections it may use and the places it works. It runs routines on a schedule; each run ends in a
