@@ -1,10 +1,14 @@
+import * as Animation from "@effect/ui-native/kit/Animation"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
-import type * as Native from "@effect/ui-native/Native"
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
-import { themed, themeOf } from "./Theme.ts"
+import { type Theme, themed, themeOf, themeSource } from "./Theme.ts"
 
-// SegmentedControl on a phone: a row of exclusive choices, the picked one raised on a panel. A press
-// picks; the caller keeps `value`. Each segment is a radio in one group for a screen reader.
+// SegmentedControl on a phone: a row of exclusive choices, the picked one raised on a panel that
+// slides to the next pick (it jumps with reduced motion). A press picks; the caller keeps `value`.
+// Each segment is a radio in one group for a screen reader.
 //
 //   SegmentedControl(h, { label: "View", value: model.view,
 //     options: [{ value: "list", label: "List" }, { value: "board", label: "Board" }],
@@ -42,7 +46,7 @@ export interface SegmentedControlOptions<M> {
 	readonly disabled?: boolean
 	/** Shows the pick, but no segment can be picked. */
 	readonly readOnly?: boolean
-	/** names it for tests: `Locator.testId(...)` */
+	/** names it for tests: `Locator.testId(...)`; each segment is `<testID>-<value>` */
 	readonly testID?: string
 }
 
@@ -75,6 +79,18 @@ const styles = themed((t) => ({
 	fit: { flexGrow: 0, flexBasis: "auto" },
 	small: { paddingHorizontal: t.space.md },
 	picked: { backgroundColor: t.color.panel, borderColor: t.color.lineStrong, ...t.shadow.control },
+	// the panel under the picked segment, once the segments are measured; moved by transform only
+	panel: {
+		position: "absolute",
+		top: 2,
+		bottom: 2,
+		start: 2,
+		borderWidth: t.stroke.hairline,
+		borderRadius: t.corner.control - 2,
+		backgroundColor: t.color.panel,
+		borderColor: t.color.lineStrong,
+		...t.shadow.control,
+	},
 	pressed: { transform: [{ scale: t.motion.press }] },
 	disabled: { opacity: 0.5 },
 	text: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted, flexShrink: 1 },
@@ -84,34 +100,133 @@ const styles = themed((t) => ({
 	count: { ...t.type.control, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
 } as const))
 
-export const SegmentedControl = <M>(h: Native.H<M>, options: SegmentedControlOptions<M>) => {
-	const s = styles(themeOf(h))
-	const small = options.size === "sm"
-	const full = options.fullWidth === true
-	const control = h.view
-		.style({ ...s.root, ...(full ? s.full : {}) })
-		.prop("role", "radiogroup")
-		.prop("accessibilityLabel", options.label)
-		.prop("testID", options.testID)
-		.children(
-			options.options.slice(0, MAX_SEGMENTS).map((segment) => {
-				const picked = segment.value === options.value
-				const disabled = options.disabled === true || segment.disabled === true
-				const inert = disabled || options.readOnly === true || picked
-				const counted = segment.count !== undefined && segment.count > 0
-				// a disabled Pressable would replace the state with its own, so an inert one just has no press
-				return Pressable(h, inert ? {} : { onPress: options.onChange(segment.value), props: { pressedStyle: s.pressed } })
-					.key(segment.value)
-					.style({ ...s.segment, ...(full ? {} : s.fit), ...(small ? s.small : {}), ...(picked ? s.picked : {}), ...(disabled ? s.disabled : {}) })
-					.prop("role", "radio")
-					.prop("accessibilityState", disabled ? { checked: picked, disabled: true } : { checked: picked })
-					.prop("accessibilityLabel", counted ? `${segment.label} ${formatNumber(segment.count!)}` : segment.label)
-					.children(
-						segment.icon !== undefined && h.text.style(s.icon).prop("importantForAccessibility", "no").children(segment.icon),
-						h.text.style({ ...s.text, ...(small ? s.textSmall : {}), ...(picked ? s.textPicked : {}) }).prop("numberOfLines", 1).children(segment.label),
-						counted && h.text.style(s.count).children(formatNumber(segment.count!)),
-					)
-			}),
-		)
-	return options.key === undefined ? control : control.key(options.key)
-}
+const Spot = Schema.Struct({ x: Schema.Number, width: Schema.Number })
+
+const SegmentsMessage = UiSchema.TaggedEnum({
+	Measured: { value: Schema.String, x: Schema.Number, width: Schema.Number },
+	MeasuredPanel: { x: Schema.Number },
+	Settled: {},
+	Picked: { value: Schema.String },
+})
+
+const SegmentsEvents = UiSchema.TaggedEnum({ Changed: { value: Schema.String } })
+
+const SegmentsProps = Schema.Struct({
+	value: Schema.NullOr(Schema.String),
+	options: Schema.Array(
+		Schema.Struct({
+			value: Schema.String,
+			label: Schema.String,
+			icon: Schema.optional(Schema.String),
+			count: Schema.optional(Schema.Number),
+			disabled: Schema.optional(Schema.Boolean),
+		}),
+	),
+	label: Schema.optional(Schema.String),
+	small: Schema.Boolean,
+	full: Schema.Boolean,
+	disabled: Schema.Boolean,
+	readOnly: Schema.Boolean,
+	testID: Schema.optional(Schema.String),
+})
+
+const ease = (x: number) => 1 - (1 - x) ** 3
+const slide = (t: Theme): Animation.Transition => (t.motion.move === 0 ? Animation.immediate : Animation.timing({ duration: t.motion.move, easing: ease }))
+
+/** The row of segments: it measures them, so the panel under the pick can slide between them. */
+const Segments = Native.component({
+	name: "SegmentedControl",
+	props: SegmentsProps,
+	// `settled`: the pick the panel last came to rest on; a new pick slides, a new measure snaps
+	model: Schema.Struct({ spots: Schema.Record(Schema.String, Spot), panel: Schema.NullOr(Schema.Number), settled: Schema.NullOr(Schema.String) }),
+	message: SegmentsMessage,
+	events: SegmentsEvents,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ spots: {}, panel: null, settled: null }),
+	update: {
+		Measured: ($, { value, x, width }) => {
+			const was = $.model.spots[value]
+			return was !== undefined && was.x === x && was.width === width
+				? $.model
+				: $.set({ ...$.model, spots: { ...$.model.spots, [value]: { x, width } }, settled: $.props.value })
+		},
+		MeasuredPanel: ($, { x }) => ($.model.panel === x ? $.model : $.set({ ...$.model, panel: x, settled: $.props.value })),
+		Settled: ($) => ($.model.settled === $.props.value ? $.model : $.set({ ...$.model, settled: $.props.value })),
+		Picked: ($, { value }) => $.emit(SegmentsEvents.Changed({ value })),
+	},
+	view: (h, model) => {
+		const p = h.props
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const segments = p.options.slice(0, MAX_SEGMENTS)
+		const measured = segments.map((segment) => model.spots[segment.value]).filter((spot) => spot !== undefined)
+		const at = p.value === null ? undefined : model.spots[p.value]
+		// the panel is as wide as the segments on average; scaleX fits it to the pick
+		const base = measured.length === segments.length && measured.length > 0 ? measured.reduce((sum, spot) => sum + spot.width, 0) / measured.length : 0
+		let panel: Native.Element<any, any, any, any, any> | null = null
+		if (at !== undefined && base > 0) {
+			const origin = model.panel
+			const placed = origin !== null
+			const move = origin === null ? 0 : at.x + at.width / 2 - (origin + base / 2)
+			// hidden until it knows where it sits, so it never slides in from the side
+			const target = { opacity: placed ? 1 : 0, transform: [{ translateX: move }, { scaleX: at.width / base }] }
+			panel = Animation.style(
+				h.view
+					.key("panel")
+					.style({ ...s.panel, width: base })
+					.prop("importantForAccessibility", "no")
+					.on("layout", ({ layout }) => SegmentsMessage.MeasuredPanel({ x: layout.x }))
+					.on("animationEnd", SegmentsMessage.Settled()),
+				target,
+				placed && model.settled !== p.value ? slide(theme) : Animation.immediate,
+				target,
+			)
+		}
+		const sliding = panel !== null && model.panel !== null
+		return h.view
+			.style({ ...s.root, ...(p.full ? s.full : {}) })
+			.prop("role", "radiogroup")
+			.prop("accessibilityLabel", p.label)
+			.prop("testID", p.testID)
+			.children(
+				panel,
+				segments.map((segment) => {
+					const picked = segment.value === p.value
+					const disabled = p.disabled || segment.disabled === true
+					const inert = disabled || p.readOnly || picked
+					const counted = segment.count !== undefined && segment.count > 0
+					// a disabled Pressable would replace the state with its own, so an inert one just has no press
+					return Pressable(h, inert ? {} : { onPress: SegmentsMessage.Picked({ value: segment.value }), props: { pressedStyle: s.pressed } })
+						.key(segment.value)
+						.style({ ...s.segment, ...(p.full ? {} : s.fit), ...(p.small ? s.small : {}), ...(picked && !sliding ? s.picked : {}), ...(disabled ? s.disabled : {}) })
+						.prop("role", "radio")
+						.prop("accessibilityState", disabled ? { checked: picked, disabled: true } : { checked: picked })
+						.prop("accessibilityLabel", counted ? `${segment.label} ${formatNumber(segment.count!)}` : segment.label)
+						.prop("testID", p.testID === undefined ? undefined : `${p.testID}-${segment.value}`)
+						.on("layout", ({ layout }) => SegmentsMessage.Measured({ value: segment.value, x: layout.x, width: layout.width }))
+						.children(
+							segment.icon !== undefined && h.text.style(s.icon).prop("importantForAccessibility", "no").children(segment.icon),
+							h.text.style({ ...s.text, ...(p.small ? s.textSmall : {}), ...(picked ? s.textPicked : {}) }).prop("numberOfLines", 1).children(segment.label),
+							counted && h.text.style(s.count).children(formatNumber(segment.count!)),
+						)
+				}),
+			)
+	},
+})
+
+export const SegmentedControl = <M>(h: Native.H<M>, options: SegmentedControlOptions<M>) =>
+	Segments(h, {
+		...(options.key === undefined ? {} : { key: options.key }),
+		props: {
+			value: options.value,
+			options: options.options,
+			...(options.label === undefined ? {} : { label: options.label }),
+			small: options.size === "sm",
+			full: options.fullWidth === true,
+			disabled: options.disabled === true,
+			readOnly: options.readOnly === true,
+			...(options.testID === undefined ? {} : { testID: options.testID }),
+		},
+		onEmit: { Changed: ({ value }) => options.onChange(value) },
+	})

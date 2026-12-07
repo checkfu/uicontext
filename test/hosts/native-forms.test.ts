@@ -97,6 +97,7 @@ const Form = Native.component({
 			}),
 			SegmentedControl(h, {
 				label: "View",
+				testID: "view",
 				value: model.view,
 				...(h.props.readOnly === true ? { readOnly: true } : {}),
 				options: [{ value: "list", label: "List" }, { value: "board", label: "Board", count: 3 }, { value: "chart", label: "Chart", disabled: true }],
@@ -154,20 +155,51 @@ describe("native form controls", () => {
 		s.expect(Locator.text("marks end;")).toExist()
 	})
 
-	it("SegmentedControl: radios in one group, the picked one raised, counts read with their label", () => {
-		const s = Scene.start(Form, {})
-		s.expect(role("radiogroup", { name: "View" })).toExist()
-		const list = s.get(role("radio", { name: "List" }))
-		expect(styleOf(list).accessibilityState).toEqual({ checked: true })
-		expect(styleOf(list).backgroundColor).toBe(light.color.panel)
-		s.fire(role("radio", { name: "Board 3" }), "press", tap)
-		s.expect(Locator.text("view board;")).toExist()
-		expect(styleOf(s.get(role("radio", { name: "Chart" }))).accessibilityState).toEqual({ checked: false, disabled: true })
+	it("SegmentedControl: radios in one group, the picked one raised, counts read with their label", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Form, {})
+				yield* play.expect(role("radiogroup", { name: "View" })).toExist()
+				yield* play.expect(holding("view-list", "accessibilityState", { checked: true })).toExist()
+				yield* play.expect(holding("view-list", "backgroundColor", light.color.panel)).toExist()
+				yield* play.fire(role("radio", { name: "Board 3" }), "press", tap)
+				yield* play.expect(Locator.text("view board;")).toExist()
+				yield* play.expect(holding("view-chart", "accessibilityState", { checked: false, disabled: true })).toExist()
+			}),
+		).then(() =>
+			runPlay(
+				Effect.gen(function* () {
+					const locked = yield* Play.make(Form, { readOnly: true })
+					// read-only: a press has nothing to send
+					const pressed = yield* Effect.exit(locked.fire(role("radio", { name: "Board 3" }), "press", tap))
+					expect(String(pressed)).toMatch(/nothing handles/u)
+				}),
+			),
+		))
 
-		const locked = Scene.start(Form, { readOnly: true })
-		// read-only: a press has nothing to send
-		expect(() => locked.fire(role("radio", { name: "Board 3" }), "press", tap)).toThrow(/nothing handles/u)
-	})
+	it("SegmentedControl: once measured, a panel slides to the pick by transform", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Form, {})
+				const lay = (value: string, x: number) => play.fire(Locator.testId(`view-${value}`), "layout", { layout: { x, y: 2, width: 80, height: 40 } })
+				yield* lay("list", 3)
+				yield* lay("board", 83)
+				yield* lay("chart", 163)
+				type Layer = { readonly value: unknown; readonly transition?: { readonly config?: unknown } }
+				const panelAt = (dx: number, sliding: boolean) =>
+					Locator.make(`panel at ${dx}`, (root) =>
+						Locator.elements(root).filter((n) => {
+							const layer = (n.props?.animation as { readonly transform?: Layer } | undefined)?.transform
+							return JSON.stringify(layer?.value) === JSON.stringify([{ translateX: dx }, { scaleX: 1 }]) && (layer?.transition?.config !== undefined) === sliding
+						}),
+					)
+				yield* play.fire(panelAt(0, false), "layout", { layout: { x: 3, y: 2, width: 80, height: 40 } })
+				// the panel draws the pick now, and the segment doesn't
+				yield* play.expect(holding("view-list", "backgroundColor", undefined)).toExist()
+				yield* play.fire(role("radio", { name: "Board 3" }), "press", tap)
+				yield* play.expect(panelAt(80, true)).toExist()
+			}),
+		))
 
 	it("RadioGroup: rows named by their label, described by their description, required in the group's name", () => {
 		const s = Scene.start(Form, {})
@@ -183,7 +215,7 @@ describe("native form controls", () => {
 	it("draws in the scheme the theme provider shares", () => {
 		const s = Scene.start(Form, {})
 		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
-		expect(styleOf(s.get(role("radio", { name: "List" }))).backgroundColor).toBe(dark.color.panel)
+		expect(styleOf(s.get(role("button", { name: "Bold" }))).backgroundColor).toBe(dark.color.selected)
 	})
 })
 
@@ -258,7 +290,7 @@ const Choices = Native.component({
 })
 
 /** The element with this test id, holding this value or state. */
-const holding = (testID: string, key: "value" | "accessibilityState" | "accessibilityLabel" | "accessibilityHint", want: unknown) =>
+const holding = (testID: string, key: "value" | "accessibilityState" | "accessibilityLabel" | "accessibilityHint" | "backgroundColor", want: unknown) =>
 	Locator.make(`${testID} ${key}=${JSON.stringify(want)}`, (root) =>
 		Locator.elements(root).filter((node) => node.props?.testID === testID && JSON.stringify(node.props?.[key]) === JSON.stringify(want)),
 	)
