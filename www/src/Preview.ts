@@ -10,10 +10,9 @@ import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { hasPhone, PhoneStage } from "./Phone.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
-import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
+import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
 
 const Message = UiSchema.TaggedEnum({
-	PickedTheme: { theme: PreviewTheme },
 	PickedDirection: { direction: PreviewDirection },
 	PickedPhone: { phone: Schema.Boolean },
 	Toggled: {},
@@ -52,19 +51,18 @@ export const preloadPreview = (slug: string): Promise<void> => {
 export const Preview = Html.component({
 	name: "ComponentPreview",
 	props: Schema.Struct({ slug: Schema.String, item: Schema.String }),
-	model: Schema.Struct({ theme: PreviewTheme, direction: PreviewDirection, phone: Schema.Boolean, toggled: Schema.Boolean, dialog: Schema.Boolean }),
+	model: Schema.Struct({ direction: PreviewDirection, phone: Schema.Boolean, toggled: Schema.Boolean, dialog: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ theme: "default", direction: "ltr", phone: false, toggled: false, dialog: false }),
+	init: () => ({ direction: "ltr", phone: false, toggled: false, dialog: false }),
 	update: {
-		PickedTheme: ($, { theme }) => $.evolve({ theme }),
 		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 		PickedPhone: ($, { phone }) => $.evolve({ phone }),
 		Toggled: ($) => $.evolve({ toggled: !$.model.toggled }),
 		DialogChanged: ($, { open }) => $.evolve({ dialog: open }),
 	},
-	view: (h, { theme, direction, phone, toggled, dialog }): View.Content<typeof Message.Type> => {
+	view: (h, { direction, phone, toggled, dialog }): View.Content<typeof Message.Type> => {
 		const { slug, item } = h.props
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
@@ -121,11 +119,10 @@ export const Preview = Html.component({
 			}
 		}
 		// The preview follows the page's color-scheme, which `<html data-appearance>` sets.
-		const themed = sx(...previewThemes[theme])
 		const section = isSectionSlug(slug)
 		const phoned = hasPhone(slug)
 		const onPhone = phoned && phone
-		const stageClass = `example-stage${section ? " example-stage--section" : ""} ${themed.class ?? ""}`
+		const stageClass = `example-stage${section ? " example-stage--section" : ""}`
 		const tab = (option: boolean, label: string) =>
 			h.button.key(label).attrs({ type: "button", "aria-pressed": `${option === onPhone}` }).on("click", Message.PickedPhone({ phone: option })).children(label)
 		return h.div.attr("class", "example").children(
@@ -137,15 +134,13 @@ export const Preview = Html.component({
 					),
 				h.div.attr("class", "example-tools").children(
 					DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
-					ThemeDots(h, theme, (option) => Message.PickedTheme({ theme: option })),
 				),
 			),
 			h.div.attr("class", "example-panel").children(
 				onPhone
-					? PhoneStage(h, slug, theme, direction)
+					? PhoneStage(h, slug, direction)
 					: h.div
 						.attrs({
-							...themed,
 							id: "active-preview",
 							"data-preview": slug,
 							"data-preview-item": item,

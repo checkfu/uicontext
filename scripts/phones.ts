@@ -5,8 +5,8 @@ import "./phones/native-loader.ts"
 import { multiHost } from "./hosts.ts"
 import { screen } from "./phones/render.ts"
 
-// Draws each piece's native view for the docs' Phone preview: one file per piece and theme, under
-// www/public/phone/<slug>/<theme>.html, holding the light and the dark screen (the page's
+// Draws each piece's native view for the docs' Phone preview: one file per piece, at
+// www/public/phone/<slug>.html, holding the light and the dark screen (the page's
 // appearance shows one). The site build runs it; the docs show a Phone tab only for the pieces
 // listed in www/src/generated/phones.json. A few seconds, with no browser and no device.
 
@@ -15,7 +15,6 @@ const Native = await import("@effect/ui-native/Native")
 const { Play, TestHost } = await import("effect/ui/testing")
 const { Effect, Schema } = await import("effect")
 const { ThemeProvider, themeFor, themeSource } = await import("../src/native/Theme.ts")
-const { languages } = await import("../src/native/tokens.ts")
 const RouterStack = await import("effect/ui/RouterStack")
 const { demos, Message, PhoneRoute } = await import("./phones/demos.ts")
 
@@ -56,16 +55,14 @@ const draw = (slug: string, name: string, scheme: "light" | "dark") =>
 	}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.provide(RouterStack.layer({ routes: PhoneRoute })), (run) => Effect.runPromise(run as Run.Effect<string, unknown>))
 
 await rm(out, { recursive: true, force: true })
+await mkdir(out, { recursive: true })
 for (const slug of slugs) {
-	await mkdir(`${out}${slug}`, { recursive: true })
-	for (const name of Object.keys(languages)) {
-		const drawn: Array<string> = []
-		for (const scheme of ["light", "dark"] as const) {
-			drawn.push(`<div class="when-${scheme}">${await draw(slug, name, scheme)}</div>`)
-		}
-		// the marker tells a drawing from the dev server's fallback page
-		await writeFile(`${out}${slug}/${name}.html`, `<!--phone-->${drawn.join("")}`)
+	const drawn: Array<string> = []
+	for (const scheme of ["light", "dark"] as const) {
+		drawn.push(`<div class="when-${scheme}">${await draw(slug, "default", scheme)}</div>`)
 	}
+	// the marker tells a drawing from the dev server's fallback page
+	await writeFile(`${out}${slug}.html`, `<!--phone-->${drawn.join("")}`)
 }
 
 await mkdir(generated, { recursive: true })

@@ -4,7 +4,7 @@ import { DirectionProvider } from "effect/ui/kit"
 import { Schema } from "effect"
 import type { Style } from "../../src/Sx.ts"
 import * as themeStyles from "../../src/themes.stylex.ts"
-import { defaultTheme, type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
+import { themeNames } from "../../src/themeValues.ts"
 
 /** The registry's themes a preview can be shown in; the default follows the page's appearance. */
 export const PreviewTheme = Schema.Literals(["default", ...themeNames])
@@ -22,34 +22,11 @@ export const previewThemes: Readonly<Record<PreviewTheme, ReadonlyArray<Style>>>
 	sunburst: themeStyles.sunburst,
 }
 
-/** A theme's values: the default's, or one language's. */
-export const valuesOf = (theme: PreviewTheme) => (theme === "default" ? defaultTheme : themeValues[theme as ThemeName])
-
-export const themeLabels: Readonly<Record<PreviewTheme, string>> = Object.fromEntries(
-	PreviewTheme.literals.map((theme) => [theme, `${valuesOf(theme).label} theme`]),
-) as Record<PreviewTheme, string>
-
-/** A round button per theme: its canvas and its accent, split on the diagonal. */
-export const ThemeDots = <M>(h: Html.H<M>, current: PreviewTheme, choose: (theme: PreviewTheme) => M, hidden?: boolean) =>
-	h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "", hidden: hidden === true ? "" : undefined }).children(
-		PreviewTheme.literals.map((option) => {
-			const { color, signal } = valuesOf(option)
-			return h.button.key(option).attrs({
-				type: "button",
-				class: "theme-dot",
-				style: `--dot-canvas: light-dark(${color.app.light}, ${color.app.dark}); --dot-accent: light-dark(${signal.accent.light}, ${signal.accent.dark})`,
-				"aria-pressed": `${option === current}`,
-				"aria-label": themeLabels[option],
-				title: themeLabels[option],
-			}).on("click", choose(option))
-		}),
-	)
-
 /** The reading direction a preview is shown in. */
 export const PreviewDirection = Schema.Literals(["ltr", "rtl"])
 export type PreviewDirection = typeof PreviewDirection.Type
 
-/** LTR and RTL buttons, beside the theme dots. */
+/** LTR and RTL buttons. */
 export const DirectionToggle = <M>(h: Html.H<M>, current: PreviewDirection, choose: (direction: PreviewDirection) => M, hidden?: boolean) =>
 	h.div.attrs({ class: "direction-toggle", role: "group", "aria-label": "Direction", "data-copy-skip": "", hidden: hidden === true ? "" : undefined }).children(
 		PreviewDirection.literals.map((option) =>

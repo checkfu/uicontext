@@ -14,7 +14,7 @@ import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
 import { templateRouteAt, templateRoots } from "./templateRoots.ts"
-import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
+import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes } from "./Themes.ts"
 
 /** The design language a template starts in: its own, or the default. */
 export const templateTheme = (slug: string): PreviewTheme => templateThemes[slug] ?? "default"
@@ -49,7 +49,7 @@ const themedAttrs = (theme: PreviewTheme, className: string) => {
 }
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
-	Resized: { compact: Schema.Boolean }, Reset: {}, PickedDirection: { direction: PreviewDirection }, PickedData: { data: PreviewData }, PickedTheme: { theme: PreviewTheme } })
+	Resized: { compact: Schema.Boolean }, Reset: {}, PickedDirection: { direction: PreviewDirection }, PickedData: { data: PreviewData } })
 
 /** A template's files and the shared ones it installs: its root files first, then its folders, then the shared folder. */
 const treeOf = (dir: string) => {
@@ -100,11 +100,11 @@ const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly fil
 export const StarterDetail = Html.component({
 	name: "StarterDetail",
 	props: Schema.Struct({ slug: StarterSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection, data: PreviewData, theme: PreviewTheme }),
+	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection, data: PreviewData }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr", data: "sample", theme: templateTheme(props.slug) }),
+	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr", data: "sample" }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		SelectedFile: ($, { file }) => $.evolve({ file, mode: "Code" }),
@@ -112,10 +112,10 @@ export const StarterDetail = Html.component({
 		Reset: ($) => $.evolve({ reset: (reset) => reset + 1 }),
 		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 		PickedData: ($, { data }) => $.evolve({ data }),
-		PickedTheme: ($, { theme }) => $.evolve({ theme }),
 	},
-	view: (h, { mode, file, compact, reset, direction, data, theme }) => {
+	view: (h, { mode, file, compact, reset, direction, data }) => {
 		const { slug } = h.props
+		const theme = templateTheme(slug)
 		const { title, description, dir, entry, screens, backend, remove, preview } = starterOf(slug)
 		const fixtures = preview?.fixtures ?? []
 		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
@@ -142,7 +142,6 @@ export const StarterDetail = Html.component({
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attr("class", "block-actions").children(
 					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.PickedData({ data }) }),
-					mode === "Preview" && ThemeDots(h, theme, (theme) => Message.PickedTheme({ theme })),
 					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					mode === "Preview" && h.div.attrs({ class: "block-buttons starter-devices", role: "group", "aria-label": "Preview controls" }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
