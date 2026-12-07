@@ -12286,11 +12286,6 @@
           "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
-          "path": "src/DateRangePicker.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
-        },
-        {
           "path": "src/DateRangePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.ts"
@@ -16226,6 +16221,11 @@
           "path": "src/Locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Stepper.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
         },
         {
           "path": "src/Stepper.ts",
@@ -22501,6 +22501,9 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -24453,11 +24456,6 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Activity.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Activity.core.ts"
         },
         {
           "path": "src/Activity.ts",
@@ -36861,11 +36859,6 @@
           "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
         },
         {
-          "path": "src/Activity.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Activity.core.ts"
-        },
-        {
           "path": "src/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Activity.ts"
@@ -37239,11 +37232,6 @@
           "path": "src/DatePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.ts"
-        },
-        {
-          "path": "src/DateRangePicker.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
         },
         {
           "path": "src/DateRangePicker.ts",
@@ -38044,6 +38032,11 @@
           "path": "src/StepPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/StepPicker.ts"
+        },
+        {
+          "path": "src/Stepper.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
         },
         {
           "path": "src/Stepper.ts",
@@ -43755,327 +43748,6 @@
       ]
     },
     {
-      "name": "date-range-picker-core",
-      "type": "registry:item",
-      "title": "Date Range Picker core",
-      "description": "The date range picker's Model, messages and update, with no host: write a view for any host.",
-      "dependencies": [
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/DateRangePicker.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
-        },
-        {
-          "path": "src/dates/DateMath.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
-        }
-      ]
-    },
-    {
-      "name": "date-range-picker-native",
-      "type": "registry:item",
-      "title": "Date Range Picker on a phone",
-      "description": "The date range picker on a phone: its core and a native view.",
-      "dependencies": [
-        "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/DateRangePicker.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/DateRangePicker.core.ts"
-        },
-        {
-          "path": "src/dates/DateMath.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
-        },
-        {
-          "path": "src/direction/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/direction/key.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/icons/paths.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
-        },
-        {
-          "path": "src/layout/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/layout/key.ts"
-        },
-        {
-          "path": "src/locale/en/chip.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/en/dateRangePicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/dateRangePicker.ts"
-        },
-        {
-          "path": "src/locale/en/sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/native/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Button.ts"
-        },
-        {
-          "path": "src/native/Chip.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Chip.ts"
-        },
-        {
-          "path": "src/native/DateRangePicker.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/DateRangePicker.ts"
-        },
-        {
-          "path": "src/native/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Direction.ts"
-        },
-        {
-          "path": "src/native/Icon.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Icon.ts"
-        },
-        {
-          "path": "src/native/Layout.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Layout.ts"
-        },
-        {
-          "path": "src/native/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Sheet.ts"
-        },
-        {
-          "path": "src/native/Switch.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Switch.ts"
-        },
-        {
-          "path": "src/native/Theme.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Theme.ts"
-        },
-        {
-          "path": "src/native/tokens.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/tokens.ts"
-        },
-        {
-          "path": "src/theme/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "activity-feed-core",
-      "type": "registry:item",
-      "title": "Activity Feed core",
-      "description": "The activity feed's Model, messages and update, with no host: write a view for any host.",
-      "dependencies": [
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Activity.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Activity.core.ts"
-        },
-        {
-          "path": "src/domain/Activity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Activity.ts"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        }
-      ]
-    },
-    {
-      "name": "activity-feed-native",
-      "type": "registry:item",
-      "title": "Activity Feed on a phone",
-      "description": "The activity feed on a phone: its core and a native view.",
-      "dependencies": [
-        "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Activity.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Activity.core.ts"
-        },
-        {
-          "path": "src/domain/Activity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Activity.ts"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/icons/paths.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/icons/paths.ts"
-        },
-        {
-          "path": "src/locale/en/activity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/activity.ts"
-        },
-        {
-          "path": "src/locale/en/count.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
-        },
-        {
-          "path": "src/locale/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/key.ts"
-        },
-        {
-          "path": "src/locale/labels.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/labels.ts"
-        },
-        {
-          "path": "src/native/Activity.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Activity.ts"
-        },
-        {
-          "path": "src/native/Avatar.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
-        },
-        {
-          "path": "src/native/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Button.ts"
-        },
-        {
-          "path": "src/native/Icon.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Icon.ts"
-        },
-        {
-          "path": "src/native/Skeleton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
-        },
-        {
-          "path": "src/native/Theme.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Theme.ts"
-        },
-        {
-          "path": "src/native/tokens.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/tokens.ts"
-        },
-        {
-          "path": "src/theme/key.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
       "name": "avatar-group-core",
       "type": "registry:item",
       "title": "Avatar Group core",
@@ -44582,13 +44254,16 @@
       ]
     },
     {
-      "name": "citations-native",
+      "name": "bar-list-native",
       "type": "registry:item",
-      "title": "Citations on a phone",
-      "description": "The citations on a phone: the native view, in the browser's options and tokens.",
+      "title": "Bar List on a phone",
+      "description": "The bar list on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
       ],
       "files": [
         {
@@ -44597,44 +44272,9 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Conversation.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
-        },
-        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Message.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
-        },
-        {
-          "path": "src/locale/en/cite.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/cite.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -44652,9 +44292,9 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/native/Cite.ts",
+          "path": "src/native/BarList.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Cite.ts"
+          "target": "~/src/ui/uicontext/components/native/BarList.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -44670,25 +44310,17 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
     {
-      "name": "streaming-text-native",
+      "name": "stepper-native",
       "type": "registry:item",
-      "title": "Streaming Text on a phone",
-      "description": "The streaming text on a phone: the native view, in the browser's options and tokens.",
+      "title": "Stepper on a phone",
+      "description": "The stepper on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
       ],
       "files": [
         {
@@ -44697,39 +44329,14 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Conversation.core.ts",
+          "path": "src/Stepper.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Conversation.core.ts"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Chat.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
         },
         {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Message.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Run.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/icons/paths.ts",
@@ -44742,9 +44349,9 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
-          "path": "src/locale/en/stream.ts",
+          "path": "src/locale/en/stepper.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
+          "target": "~/src/ui/uicontext/components/locale/en/stepper.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -44757,24 +44364,14 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
-          "path": "src/native/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Button.ts"
-        },
-        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
-          "path": "src/native/Prose.ts",
+          "path": "src/native/Stepper.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Prose.ts"
-        },
-        {
-          "path": "src/native/Stream.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Stream.ts"
+          "target": "~/src/ui/uicontext/components/native/Stepper.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -44790,11 +44387,43 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "color-dot-native",
+      "type": "registry:item",
+      "title": "Color Dot on a phone",
+      "description": "The color dot on a phone: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/variants.ts",
+          "path": "src/native/ColorDot.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
+          "target": "~/src/ui/uicontext/components/native/ColorDot.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -55064,11 +54693,6 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Issue.ts"
         },
         {
-          "path": "src/templates/issue-tracker/domain/IssueValues.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
-        },
-        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -61494,11 +61118,6 @@
           "path": "src/templates/issue-tracker/domain/Issue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Issue.ts"
-        },
-        {
-          "path": "src/templates/issue-tracker/domain/IssueValues.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",

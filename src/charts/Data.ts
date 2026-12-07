@@ -83,3 +83,12 @@ export const ChartDay = /* @__PURE__ */ Schema.Struct({
 	value: Schema.Number,
 })
 export type ChartDay = typeof ChartDay.Type
+
+/** Each row's bar length, from 0 to 1, against the largest value. */
+export const barShares = (values: ReadonlyArray<number>): ReadonlyArray<number> => {
+	const max = Math.max(0, ...values)
+	return values.map((v) => (max <= 0 ? 0 : Math.max(0, v) / max))
+}
+
+/** A row's share of the total, as a percent: "38%", or "4.5%" under a tenth. */
+export const sharePercent = (n: number, locale?: string) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: n < 0.1 ? 1 : 0 }).format(n)

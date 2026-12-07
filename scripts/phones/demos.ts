@@ -35,6 +35,9 @@ import { DateRangePicker } from "../../src/native/DateRangePicker.ts"
 import { Activity } from "../../src/native/Activity.ts"
 import { CitedText, SourceList } from "../../src/native/Cite.ts"
 import { Stream } from "../../src/native/Stream.ts"
+import { BarList } from "../../src/native/BarList.ts"
+import { ColorDot } from "../../src/native/ColorDot.ts"
+import { Stepper } from "../../src/native/Stepper.ts"
 import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
 import { FactGrid } from "../../src/native/FactGrid.ts"
@@ -349,6 +352,11 @@ const kinds: ReadonlyArray<readonly [Property, Value | undefined]> = [
 const sources = [
 	{ id: "c1", label: "1", title: "Q3 forecast", source: "Drive", snippet: "Revenue: $4.1M, up 12% on Q2." },
 	{ id: "c2", label: "2", title: "Annual plans launch", href: "https://acme.app/blog/annual", snippet: "Annual plans now make up a third of new revenue." },
+const setup = [
+	{ id: "account", title: "Create your account" },
+	{ id: "import", title: "Import contacts", description: "3 rows have no email." },
+	{ id: "invite", title: "Invite your team", optional: true },
+	{ id: "done", title: "Start selling" },
 ]
 
 const dated: ReadonlyArray<Property> = [{ key: "start", label: "Start", kind: "date" }, { key: "end", label: "End", kind: "date" }]
@@ -630,6 +638,33 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => Stream(h, { key: "a", status: "streaming", text: "The login loop comes from the session cookie: it's set for **app.acme.dev** but the sign-in page", reasoning: { seconds: 12 }, onStop: noop }),
 		(h) => Stream(h, { key: "b", status: "failed", text: "Checking the deploy logs", failure: "the logs service timed out", onRetry: noop }),
 	),
+	"bar-list": screen((h) =>
+		BarList(h, {
+			label: "Top pages",
+			headings: ["Page", "Views"],
+			share: true,
+			items: [
+				{ id: "home", label: "/", value: 18240 },
+				{ id: "pricing", label: "/pricing", value: 9120 },
+				{ id: "docs", label: "/docs/getting-started", value: 6410 },
+				{ id: "blog", label: "/blog/annual-plans", value: 2380 },
+				{ id: "changelog", label: "/changelog", value: 940 },
+			],
+			locale: "en-US",
+			onSelect: () => noop,
+		})),
+	stepper: screen(
+		(h) => Stepper(h, { steps: setup, current: "invite", onCurrentChange: () => noop }),
+		(h) => Stepper(h, { steps: setup, current: "invite", errors: ["import"], orientation: "vertical", onCurrentChange: () => noop }),
+	),
+	"color-dot": screen((h) =>
+		h.view.style({ gap: 12 }).children(
+			...[["Work", "#2563eb", "dot"], ["Personal", "#16a34a", "dot"], ["Launch", "#7c3aed", "square"], ["Holidays (hidden)", "#ea580c", "ring"], ["Paper", "#f5f5f4", "dot"]].map(([name, color, shape]) =>
+				h.view.key(name!).style({ flexDirection: "row", alignItems: "center", gap: 10 }).children(
+					ColorDot(h, { color: color!, shape: shape as "dot" | "square" | "ring", size: "md" }),
+					h.text.style({ color: themeOf(h).color.fg }).children(name!),
+				)),
+		)),
 	stat: screen((h) =>
 		h.view.style({ flexDirection: "row", gap: 12 }).children(
 			h.view.style({ flex: 1 }).children(StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: 0.124, trend: [31, 34, 33, 38, 41, 40, 45, 48], locale: "en-US" })),

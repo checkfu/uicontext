@@ -2,15 +2,17 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
-import { Schema } from "effect"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { stepperLabels } from "./locale/en/stepper.ts"
+import { Step, StepStatus, stepStatus, stepWords } from "./Stepper.core.ts"
 
 const { t } = labels(stepperLabels)
+
+export { Step, StepStatus, stepStatus }
 
 // Stepper: where someone is in a flow of several steps, such as a sign-up wizard, an import or
 // workspace setup. Each step is complete, current, upcoming, or has an error to fix; optional steps
@@ -22,20 +24,6 @@ const { t } = labels(stepperLabels)
 // Horizontal steps sit in a row and, in a narrow container, keep only the current step's title so the
 // row never wraps. Vertical steps can show the current step's content under its title, as a checklist.
 
-export const StepStatus = /* @__PURE__ */ Schema.Literals(["complete", "current", "upcoming", "error"])
-export type StepStatus = typeof StepStatus.Type
-
-export const Step = /* @__PURE__ */ Schema.Struct({
-	id: Schema.String,
-	title: Schema.String,
-	/** A line under the title: what the step asks for, or what went wrong. */
-	description: Schema.optional(Schema.String),
-	/** Can be skipped; the title says "Optional". */
-	optional: Schema.optional(Schema.Boolean),
-})
-export type Step = typeof Step.Type
-
-const statusWords: Record<StepStatus, string> = { complete: "completed", current: "current step", upcoming: "not started", error: "needs attention" }
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", inlineSize: "100%", minInlineSize: 0 },
@@ -155,13 +143,6 @@ export interface StepperOptions<M, S extends Step> {
 	readonly style?: Style
 }
 
-/** The status of each step, from where someone is. */
-export const stepStatus = (steps: ReadonlyArray<Step>, current: string, errors: ReadonlyArray<string> = [], completed: ReadonlyArray<string> = []) => {
-	const at = steps.findIndex((s) => s.id === current)
-	return steps.map((step, index): StepStatus =>
-		errors.includes(step.id) ? "error" : step.id === current ? "current" : index < at || completed.includes(step.id) ? "complete" : "upcoming")
-}
-
 export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions<M, S>) => {
 	const vertical = options.orientation === "vertical"
 	const statuses = stepStatus(options.steps, options.current, options.errors, options.completed)
@@ -173,7 +154,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 				const reachable = options.onCurrentChange !== undefined && (status === "complete" || status === "error")
 				const isLast = index === total - 1
 				// what the step shows, in order, then where it stands
-				const words = `Step ${index + 1} of ${total}: ${step.title}${step.optional === true ? " · Optional" : ""}${step.description === undefined ? "" : `, ${step.description}`}, ${statusWords[status]}`
+				const words = stepWords(step, index, total, status)
 				const marker = h.span.attrs({ "aria-hidden": "true", ...sx(styles.marker, reachable && styles.markerPress, styles[status]) }).children(
 					status === "complete" ? Check(h) : status === "error" ? Alert(h) : String(index + 1),
 				)

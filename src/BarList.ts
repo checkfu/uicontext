@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
+import { barShares, sharePercent } from "./charts/Data.ts"
 import { tint } from "./tints.stylex.ts"
 import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
@@ -116,13 +117,8 @@ export interface BarListOptions<M> {
 	readonly style?: Style
 }
 
-/** Each row's bar length, from 0 to 1, against the largest value. */
-export const barShares = (values: ReadonlyArray<number>): ReadonlyArray<number> => {
-	const max = Math.max(0, ...values)
-	return values.map((v) => (max <= 0 ? 0 : Math.max(0, v) / max))
-}
 
-const percent = (n: number, locale?: string) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: n < 0.1 ? 1 : 0 }).format(n)
+export { barShares }
 
 /** Ranked rows with a bar behind each, as long as its share of the largest. */
 export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Content<M> => {
@@ -147,7 +143,7 @@ export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Conte
 					row.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(row.icon),
 					h.span.attrs({ dir: "auto", title: row.label, ...sx(styles.label) }).children(row.label),
 					h.span.attrs(sx(styles.value, wide && styles.column)).children(format(row.value)),
-					options.share === true ? h.span.attrs(sx(styles.share)).children(percent(total === 0 ? 0 : Math.max(0, row.value) / total, localeOf(h, options.locale))) : null,
+					options.share === true ? h.span.attrs(sx(styles.share)).children(sharePercent(total === 0 ? 0 : Math.max(0, row.value) / total, localeOf(h, options.locale))) : null,
 					(row.columns ?? []).map((cell, k) => h.span.key(`c${k}`).attrs(sx(styles.column, styles.extra)).children(cell)),
 				]
 				return h.li.key(row.id).children(

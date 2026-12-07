@@ -24,6 +24,11 @@ import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptio
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
 import { CitedText, SourceList } from "../../src/native/Cite.ts"
 import { Stream } from "../../src/native/Stream.ts"
+import { BarList, type BarListOptions } from "../../src/native/BarList.ts"
+import { ColorDot, type ColorDotOptions } from "../../src/native/ColorDot.ts"
+import { Stepper } from "../../src/native/Stepper.ts"
+import type { BarListOptions as WebBarListOptions } from "../../src/BarList.ts"
+import type { ColorDotOptions as WebColorDotOptions } from "../../src/ColorDot.ts"
 import type { FactGridOptions as WebFactGridOptions } from "../../src/FactGrid.ts"
 import { FactGrid, type FactGridOptions } from "../../src/native/FactGrid.ts"
 import { FieldValue } from "../../src/native/Fields.ts"
@@ -73,6 +78,9 @@ parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style
 parity<Covers<QueryViewOptions<ReadonlyArray<string>, unknown, never>, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
 // a phone's fact is words, where the browser's may be any content; a phone sets the columns, not a tile's width in px
 parity<Covers<FactGridOptions, Omit<WebFactGridOptions<never>, "style" | "facts" | "minWidth">>>(true)
+// a row's icon and extra cells are a phone's own content, and a row has no link of its own on a phone
+parity<Covers<BarListOptions<never>, Omit<WebBarListOptions<never>, "style" | "items">>>(true)
+parity<Covers<ColorDotOptions, Omit<WebColorDotOptions, "style">>>(true)
 // `controls` is the browser's aria-controls
 parity<Covers<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)
 
@@ -124,6 +132,11 @@ const draws = {
 	waiting: (h: Native.H<Message>) => Stream(h, { status: "waiting", text: "", onStop: Message.Removed() }),
 	writing: (h: Native.H<Message>) => Stream(h, { status: "streaming", text: "The cookie is set for", onStop: Message.Removed() }),
 	failed: (h: Native.H<Message>) => Stream(h, { status: "failed", text: "Checking", failure: "the logs timed out", onRetry: Message.Toggled() }),
+	bars: (h: Native.H<Message>) =>
+		BarList(h, { label: "Top pages", share: true, locale: "en-US", onSelect: () => Message.Toggled(), items: [{ id: "b", label: "/pricing", value: 25 }, { id: "a", label: "/", value: 75 }] }),
+	steps: (h: Native.H<Message>) =>
+		Stepper(h, { steps: [{ id: "a", title: "Account" }, { id: "b", title: "Import", description: "3 rows have no email." }, { id: "c", title: "Invite", optional: true }], current: "c", errors: ["b"], onCurrentChange: () => Message.Removed() }),
+	dots: (h: Native.H<Message>) => h.view.children(ColorDot(h, { color: "#2563eb", label: "Work calendar" }), ColorDot(h, { color: "#16a34a", shape: "ring" })),
 	facts: (h: Native.H<Message>) =>
 		FactGrid(h, { label: "Account", facts: [{ label: "Plan", value: "Business", hint: "Renews 1 March" }, { label: "Seats", value: "48 of 50", tone: "warning" }] }),
 	fields: (h: Native.H<Message>) =>
@@ -487,5 +500,27 @@ describe("citations and streaming text", () => {
 		failed.expect(role("button", { name: "Stop" })).toBeAbsent()
 		failed.fire(role("button", { name: "Retry" }), "press", { x: 0, y: 0 })
 		failed.expect(Locator.text("Removed 0, toggled 1")).toExist()
+describe("bar list, stepper and color dot", () => {
+	it("BarList: largest first, each row its label, value and share, and a press selects it", () => {
+		const s = start("bars")
+		const rows = Locator.elements(s.root).filter((n) => n.props?.["accessible"] === true).map((n) => n.props?.["accessibilityLabel"])
+		expect(rows).toEqual(["/: 75, 75%", "/pricing: 25, 25%"])
+		s.fire(role("button", { name: "/pricing: 25, 25%" }), "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 0, toggled 1")).toExist()
+	})
+
+	it("Stepper: each step says where it stands; reached ones go back, upcoming ones don't", () => {
+		const s = start("steps")
+		s.fire(role("button", { name: "Step 1 of 3: Account, completed" }), "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 1, toggled 0")).toExist()
+		s.expect(role("button", { name: "Step 2 of 3: Import, 3 rows have no email., needs attention" })).toExist()
+		s.expect(role("button", { name: /Step 3 of 3/ })).toBeAbsent()
+		s.expect(Locator.text("Step 3 of 3")).toExist()
+	})
+
+	it("ColorDot: named when it has a label, hidden otherwise", () => {
+		const s = start("dots")
+		s.expect(role("img", { name: "Work calendar" })).toExist()
+		expect(Locator.elements(s.root).filter((n) => n.props?.["accessibilityElementsHidden"] === true && n.props?.["role"] === undefined).length).toBeGreaterThan(0)
 	})
 })
