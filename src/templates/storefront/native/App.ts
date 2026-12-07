@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
-import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { itemCount } from "../domain/Shop.ts"
 import { GetCart } from "../queries/GetCart.ts"
@@ -40,7 +40,6 @@ const StorefrontMessage = UiSchema.TaggedEnum({
 	/** a removed line's toast: Undo puts it back where it was */
 	PressedUndo: { variant: Schema.String, quantity: Schema.Number, index: Schema.Number },
 	Restored: {},
-	FailedRestore: { reason: Schema.String },
 })
 
 const StorefrontModel = Schema.Struct({
@@ -98,13 +97,13 @@ const StorefrontShell = Native.component({
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		Opened: ($, { href }) =>
 			Option.match(StoreRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(Router.push(StoreRoute, route).pipe(Command.asNoop)) }),
+		// the shell draws the toasts, so it can't post one: a line that can't come back stays out of the bag
 		PressedUndo: ($, { variant, quantity, index }) =>
 			$.run(EditCart.make({ edit: { _tag: "Restore", variant, quantity, index } }).pipe(Command.match({
 				onSuccess: () => StorefrontMessage.Restored(),
-				onFailure: (e) => StorefrontMessage.FailedRestore({ reason: e.reason }),
+				onFailure: () => StorefrontMessage.Restored(),
 			}))),
 		Restored: ($) => $.model,
-		FailedRestore: ($, { reason }) => $.send(ToastProvider, showToast({ id: "restore-failed", title: reason, variant: "danger" })),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(StoreRoute, model.stack, (navigation) => StorefrontMessage.Navigated({ navigation })),
