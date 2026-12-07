@@ -110,7 +110,8 @@ const styles = stylex.create({
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
 	},
-	inline: { maxInlineSize: "32rem" },
+	// a size container has no width of its own: give it one
+	inline: { inlineSize: "min(100%, 32rem)" },
 	close: {
 		position: "absolute",
 		insetBlockStart: space.sm,

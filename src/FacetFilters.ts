@@ -224,7 +224,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	empty: { margin: 0, color: color.muted, fontSize: font.xs },
-	range: { paddingBlockStart: space.xs },
+	// the thumbs reach past the track's ends: room for their whole touch area
+	range: { paddingBlockStart: space.xs, paddingInline: space.sm },
 })
 
 const chevron = <M>(h: Html.H<M>, open: boolean) =>
