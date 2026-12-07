@@ -1,0 +1,15 @@
+export const productCardLabels = {
+	"productCard.add": "Add",
+	"productCard.addOf": "Add {title} to cart",
+	"productCard.adding": "Adding…",
+	"productCard.colors": "{count}: {names}",
+	"productCard.from": "From {price}",
+	"productCard.onlyLeft": "Only {n} left",
+	"productCard.quickView": "Quick view",
+	"productCard.quickViewOf": "Quick view: {title}",
+	"productCard.rated": "Rated {score} out of 5, from {count}",
+	"productCard.sale": "Sale",
+	"productCard.salePrice": "Sale price",
+	"productCard.soldOut": "Sold out",
+	"productCard.was": "Was",
+} as const

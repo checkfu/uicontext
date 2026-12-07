@@ -1006,6 +1006,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
         },
         {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
+        },
+        {
           "path": "src/locale/en/projectKnowledge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/projectKnowledge.ts"
@@ -2183,6 +2188,11 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
+        },
+        {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -3369,6 +3379,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
         },
         {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
+        },
+        {
           "path": "src/locale/en/projectKnowledge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/projectKnowledge.ts"
@@ -4551,6 +4566,11 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
+        },
+        {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -5740,6 +5760,11 @@
           "path": "src/locale/en/presence.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
+        },
+        {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
         },
         {
           "path": "src/locale/en/projectKnowledge.ts",
@@ -14777,6 +14802,86 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "product-card",
+      "type": "registry:item",
+      "title": "Product Card",
+      "description": "A product in a grid: its picture, a Sale or Sold out mark, the title, the price, colors, rating, and Quick view and Add.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/rating"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/ProductCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ProductCard.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/productCard.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/productCard.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -30785,6 +30890,11 @@
           "target": "~/src/ui/uicontext/components/Presence.ts"
         },
         {
+          "path": "src/ProductCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ProductCard.ts"
+        },
+        {
           "path": "src/Progress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Progress.ts"
@@ -32450,6 +32560,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/presence.ts"
         },
         {
+          "path": "src/locale/en/productCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/productCard.ts"
+        },
+        {
           "path": "src/locale/en/projectKnowledge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/projectKnowledge.ts"
@@ -32933,6 +33048,11 @@
           "path": "src/persona.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/persona.stylex.ts"
+        },
+        {
+          "path": "src/productCard.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/productCard.stylex.ts"
         },
         {
           "path": "src/safeArea.stylex.ts",
@@ -39897,6 +40017,7 @@
         "checkfu/uicontext/locale",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/pagination",
+        "checkfu/uicontext/product-card",
         "checkfu/uicontext/progress",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",

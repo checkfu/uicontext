@@ -134,6 +134,7 @@ import { pivotTableLabels } from "./en/pivotTable.ts"
 import { pluginMenuLabels } from "./en/pluginMenu.ts"
 import { pollLabels } from "./en/poll.ts"
 import { presenceLabels } from "./en/presence.ts"
+import { productCardLabels } from "./en/productCard.ts"
 import { projectKnowledgeLabels } from "./en/projectKnowledge.ts"
 import { promptSuggestionsLabels } from "./en/promptSuggestions.ts"
 import { promptTemplateLabels } from "./en/promptTemplate.ts"
@@ -366,6 +367,7 @@ export const en = {
 	...pluginMenuLabels,
 	...pollLabels,
 	...presenceLabels,
+	...productCardLabels,
 	...projectKnowledgeLabels,
 	...promptSuggestionsLabels,
 	...promptTemplateLabels,
