@@ -1,12 +1,16 @@
 import { Pan } from "@effect/ui-native/kit/Pan"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
+import { localeSource } from "../locale/key.ts"
+import { localeRead } from "../locale/labels.ts"
 import { themed, themeOf, themeSource } from "./Theme.ts"
 
 // Slider on a phone: drag a thumb to pick a number, or two thumbs for a range. The value moves in
-// steps and shows in a bubble over the thumb while it's held. A screen reader swipes up and down to
+// steps and shows in a bubble over the thumb while it's held. A tap on the track jumps the nearest
+// thumb there. A screen reader swipes up and down to
 // step it. The caller keeps the value: store what `onMove` asks for, save on `onCommit`.
 //
 //   Slider(h, { label: "Volume", value: model.volume, onMove: (volume) => Msg.MovedVolume({ volume }) })
@@ -93,6 +97,7 @@ const TrackMessage = UiSchema.TaggedEnum({
 	Dragged: { index: Schema.Number, dx: Schema.Number },
 	Released: {},
 	Stepped: { index: Schema.Number, by: Schema.Number },
+	Tapped: { to: Schema.Number },
 })
 
 const TrackEvents = UiSchema.TaggedEnum({
@@ -101,6 +106,15 @@ const TrackEvents = UiSchema.TaggedEnum({
 })
 
 const THUMB = 24
+/** The most spots a tap on the track can land on; finer than a fingertip on any phone. */
+const SPOTS = 60
+
+/** The values a tap on the track can jump to, evenly along it: every step, or `SPOTS` of them. */
+export const spotsOf = (min: number, max: number, step: number): ReadonlyArray<number> => {
+	const steps = Math.max(1, Math.round((max - min) / step))
+	const n = Math.min(steps, SPOTS)
+	return Array.from({ length: n + 1 }, (_, i) => snapped(min + (i / n) * (max - min), min, max, step))
+}
 
 const styles = themed((t) => ({
 	root: { gap: t.space.sm, minWidth: 0, alignSelf: "stretch" },
@@ -112,6 +126,10 @@ const styles = themed((t) => ({
 	control: { height: t.density.control, justifyContent: "center", marginHorizontal: THUMB / 2 },
 	track: { height: 4, borderRadius: t.corner.pill, backgroundColor: t.color.selected },
 	indicator: { position: "absolute", top: 0, bottom: 0, borderRadius: t.corner.pill, backgroundColor: t.color.accent },
+	// one invisible cell per spot, laid out in a row so it follows the reading direction
+	spots: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0, flexDirection: "row" },
+	spot: { flexGrow: 1, flexBasis: 0 },
+	spotEnd: { flexGrow: 0.5 },
 	tick: { position: "absolute", top: -2, width: 2, height: 8, marginStart: -1, borderRadius: 1, backgroundColor: t.color.lineStrong },
 	tickIn: { backgroundColor: t.color.accentFg },
 	thumb: {
@@ -153,7 +171,7 @@ export const SliderTrack = Native.component({
 	model: Schema.Struct({ width: Schema.Number, held: Schema.NullOr(Schema.Number), from: Schema.Number }),
 	message: TrackMessage,
 	events: TrackEvents,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, locale: localeSource },
 }).make({
 	init: () => ({ width: 0, held: null, from: 0 }),
 	update: {
@@ -173,6 +191,13 @@ export const SliderTrack = Native.component({
 			const values = moved(p.values, index, snapped((p.values[index] ?? p.min) + by * p.step, p.min, p.max, p.step), p.gap * p.step)
 			return $.emit(TrackEvents.Moved({ values })).emit(TrackEvents.Committed({ values }))
 		},
+		Tapped: ($, { to }) => {
+			const p = $.props
+			if (p.disabled) return $.model
+			const index = p.values.length > 1 && Math.abs(to - p.values[1]!) < Math.abs(to - p.values[0]!) ? 1 : 0
+			const values = moved(p.values, index, to, p.gap * p.step)
+			return values.every((v, i) => v === p.values[i]) ? $.model : $.emit(TrackEvents.Moved({ values })).emit(TrackEvents.Committed({ values }))
+		},
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -180,12 +205,15 @@ export const SliderTrack = Native.component({
 		const low = p.values.length > 1 ? (p.values[0] ?? p.min) : p.min
 		const high = p.values[p.values.length - 1] ?? p.min
 		const range = p.values.length > 1
+		// a drag's dx runs left to right on screen; the track runs from the reading start
+		const rtl = localeRead(h)?.direction === "rtl"
+		const spots = spotsOf(p.min, p.max, p.step)
 		const thumb = (value: number, index: number) => {
 			const held = model.held === index
 			return Pan(h, {
 				props: { threshold: 0 },
 				onStart: TrackMessage.Grabbed({ index }),
-				onMove: (g) => TrackMessage.Dragged({ index, dx: g.dx }),
+				onMove: (g) => TrackMessage.Dragged({ index, dx: rtl ? -g.dx : g.dx }),
 				onEnd: TrackMessage.Released(),
 				onCancel: TrackMessage.Released(),
 			})
@@ -217,6 +245,15 @@ export const SliderTrack = Native.component({
 							h.view.key(`tick-${mark.value}`).style({ ...s.tick, ...(mark.value >= low && mark.value <= high ? s.tickIn : {}), start: at(percent(mark.value, p.min, p.max)) }),
 						),
 					),
+					!p.disabled &&
+						h.view.style(s.spots).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(
+							spots.map((to, i) =>
+								Pressable(h, { onPress: TrackMessage.Tapped({ to }) })
+									.key(`spot-${i}`)
+									.style({ ...s.spot, ...(i === 0 || i === spots.length - 1 ? s.spotEnd : {}) })
+									.prop("testID", p.testID === undefined ? undefined : `${p.testID}-at-${to}`),
+							),
+						),
 					p.values.map(thumb),
 				),
 			p.marks.some((mark) => mark.label !== undefined) &&

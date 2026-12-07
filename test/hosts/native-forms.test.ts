@@ -21,6 +21,7 @@ import { Slider, type SliderOptions } from "../../src/native/Slider.ts"
 import { TimePicker } from "../../src/native/TimePicker.ts"
 import { TagInput } from "../../src/native/TagInput.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import { LocaleKey, LocaleValue } from "../../src/locale/key.ts"
 import type { SliderOptions as WebSliderOptions } from "../../src/Slider.ts"
 import { Toggle, type ToggleOptions } from "../../src/native/Toggle.ts"
 import { ToggleGroup, type ToggleGroupOptions } from "../../src/native/ToggleGroup.ts"
@@ -380,6 +381,29 @@ const More = Native.component({
 		),
 })
 
+// shares a right-to-left locale with what it draws
+const RightToLeftLocale = Native.component({
+	name: "RightToLeftLocale",
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	shares: { key: LocaleKey, value: () => ({ locale: "ar", direction: "rtl" as const, labels: {} }), schema: LocaleValue },
+}).make({ init: () => ({}), update: ($) => $.model, parts: () => undefined })
+
+const RightToLeft = Native.component({
+	name: "RightToLeft",
+	model: Schema.Struct({ volume: Schema.Number }),
+	message: MoreMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ volume: 40 }),
+	update: ($, message) => (message._tag === "MovedVolume" ? $.set({ volume: message.volume }) : $.model),
+	view: (h, model) =>
+		RightToLeftLocale(h, {
+			props: {},
+			view: () => Slider(h, { label: "Volume", value: model.volume, step: 10, testID: "volume", onMove: (volume) => MoreMessage.MovedVolume({ volume }) }),
+		}),
+})
+
 const runPlay = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) => effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 const gesture = (dx: number) => ({ x0: 0, y0: 0, moveX: dx, moveY: 0, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
 
@@ -399,6 +423,28 @@ describe("native sliders and tags", () => {
 				// a screen reader's swipe steps it
 				yield* play.fire(thumb, "accessibilityAction", { actionName: "decrement" })
 				expect(play.root.model()?.volume).toBe(60)
+			}),
+		))
+
+	it("Slider: a tap on the track jumps there and commits; a drag follows the reading direction", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				yield* play.fire(Locator.testId("volume-at-80"), "press", tap)
+				expect(play.root.model()?.volume).toBe(80)
+				expect(play.root.model()?.saved).toBe(80)
+			}),
+		))
+
+	it("Slider: right to left, a drag to the left raises it", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(RightToLeft, {})
+				const thumb = Locator.testId("volume-0")
+				yield* play.fire(Locator.testId("volume-track"), "layout", { layout: { x: 0, y: 0, width: 200, height: 44 } })
+				yield* play.fire(thumb, "panStart", gesture(0))
+				yield* play.fire(thumb, "pan", gesture(-52))
+				expect(play.root.model()?.volume).toBe(70)
 			}),
 		))
 
