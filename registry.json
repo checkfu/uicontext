@@ -8660,6 +8660,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
+        },
+        {
           "path": "src/TagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TagInput.ts"
@@ -33289,6 +33294,11 @@
           "target": "~/src/ui/uicontext/components/Tabs.ts"
         },
         {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
+        },
+        {
           "path": "src/TagInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TagInput.ts"
@@ -36423,6 +36433,146 @@
           "path": "src/native/OneTimeCode.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/OneTimeCode.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "slider-native",
+      "type": "registry:item",
+      "title": "Slider for the native",
+      "description": "The slider on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/native/Slider.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Slider.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "tag-input-core",
+      "type": "registry:item",
+      "title": "Tag Input core",
+      "description": "The tag input's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        }
+      ]
+    },
+    {
+      "name": "tag-input-native",
+      "type": "registry:item",
+      "title": "Tag Input for the native",
+      "description": "The tag input on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/TagInput.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TagInput.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/tagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/tagInput.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/TagInput.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TagInput.ts"
         },
         {
           "path": "src/native/Theme.ts",
