@@ -92,6 +92,7 @@
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/sign-in-form",
         "checkfu/uicontext/themes",
+        "checkfu/uicontext/toast",
         "checkfu/uicontext/tool-confirmation"
       ],
       "files": [

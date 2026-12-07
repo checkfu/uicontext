@@ -20,6 +20,8 @@ export const app = createApp({
 	// one instance for every route: the app holds the route itself
 	page: (h, context) => SchedulingApp(h, { key: "app", props: { route: context.route, account: accountOf(context) } }),
 	agent: { allow, tasks },
+	// the app draws its own Toaster, with Undo on its toasts
+	toaster: false,
 })
 
 app.run()

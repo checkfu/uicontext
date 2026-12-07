@@ -21,10 +21,12 @@ import { color, font } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
 import { LocaleProvider, type LocaleProviderProps, localeSource } from "../Locale.ts"
+import { Toaster } from "../Toast.ts"
 
 // The start of an app: the root component and the browser entry, from the app's routes and what each
 // route shows. It holds the current route, applies the theme, says when the browser is offline, and
 // (with `agent`) mounts the confirmation dialog for agent steps. With `auth`, sign-in comes first.
+// A Toaster sits around everything, so any page can `$.send(ToastProvider, showToast(…))`.
 //
 //   // src/app.ts
 //   export const app = createApp({
@@ -123,6 +125,8 @@ export interface CreateAppOptions<
 	readonly locale?: LocaleProviderProps
 	/** the words shown while the browser is offline, or `false` to show nothing */
 	readonly offline?: string | false
+	/** `false` when the app draws its own Toaster, such as one with an Undo action */
+	readonly toaster?: false
 }
 
 const styles = stylex.create({
@@ -133,6 +137,8 @@ const styles = stylex.create({
 		fontFamily: font.sans,
 		fontSize: font.base,
 	},
+	// the Toaster's wrapper takes no box, so the shell fills the root as before
+	toaster: { display: "contents" },
 })
 
 /** The arrival a route stands for, by the conventional `Claim` and `Join` routes. */
@@ -212,7 +218,7 @@ export const createApp = <
 		],
 		head: () => [Head.titleTemplate(options.title ?? ((title) => title)), HtmlHead.lang(options.lang ?? options.locale?.locale ?? "en")],
 		view: (h, model) => {
-			const app = (dir?: "ltr" | "rtl") => h.div.attrs({ ...rootAttrs, ...(dir === undefined ? {} : { dir }) }).children(
+			const body = [
 				auth === false
 					? draw(h, { route: model.route } as Context<Route, Auth>)
 					: AuthGate(h, {
@@ -225,6 +231,9 @@ export const createApp = <
 						}),
 				offline !== false && ConnectionNotice(h, model.connection, offline),
 				agent !== undefined && AgentConfirm(h, {}),
+			]
+			const app = (dir?: "ltr" | "rtl") => h.div.attrs({ ...rootAttrs, ...(dir === undefined ? {} : { dir }) }).children(
+				options.toaster === false ? body : Toaster(h, { children: body, style: styles.toaster }),
 			)
 			return options.locale === undefined ? app() : LocaleProvider(h, { props: options.locale, view: (locale) => app(locale.direction) })
 		},

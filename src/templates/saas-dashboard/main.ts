@@ -20,6 +20,8 @@ export const app = createApp({
 	// one instance for every route: the app holds the route, the open tabs and the picked account itself
 	page: (h, context) => DashboardApp(h, { key: "app", props: { route: context.route } }),
 	agent: { allow, tasks },
+	// the app draws its own Toaster
+	toaster: false,
 })
 
 applyKeptLayout("saas-dashboard")

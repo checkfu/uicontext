@@ -21,8 +21,8 @@ const { t } = labels(toastLabels)
 // action stays pressable while a modal is open. A swipe sideways dismisses a toast, on a touch screen
 // or with a mouse.
 //
-// Render the Toaster once, around the app's body. Any component inside it posts a toast by sending to
-// the provider:
+// createApp renders a Toaster around the app (`toaster: false` to draw your own). Otherwise render
+// it once, around the app's body. Any component inside it posts a toast by sending to the provider:
 //
 //   Toaster(h, { children: [App(h, {})], action: (toast) => toast.id.startsWith("archived:")
 //     ? { label: "Undo", message: Msg.ClickedUndo({ id: toast.id }) } : undefined })

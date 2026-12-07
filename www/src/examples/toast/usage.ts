@@ -16,6 +16,7 @@ const SaveButton = Html.component({ name: "SaveButton", model: Schema.Struct({})
 	view: (h) => Button(h).on("click", Message.ClickedSave()).children("Save"),
 })
 
-// Put one Toaster around your app's content. With createApp, in its shell:
-// shell: (h, { page }) => Toaster(h, { children: [page] })
+// createApp mounts a Toaster for you, so any page can send. To give toasts an action such as Undo,
+// draw your own: createApp({ toaster: false, shell: (h, { page }) => Toaster(h, { children: [page], action }) })
+// Without createApp, put one Toaster around your app's content.
 export const App = <M>(h: Html.H<M>) => Toaster(h, { children: [SaveButton(h, {})] })

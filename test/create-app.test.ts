@@ -1,4 +1,5 @@
-import { Route, Router } from "effect/ui"
+import { Route, Router, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Redacted, Schema, type Scope } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
@@ -7,6 +8,7 @@ import { createAppTheme } from "../src/AppTheme.ts"
 import { arrivalFromRoute, createApp } from "../src/app/createApp.ts"
 import { IdSchema, Ids, IdsLive, idFrom, isId } from "../src/app/Ids.ts"
 import { sameOrigin } from "../src/app/Connection.ts"
+import { showToast, ToastProvider } from "../src/Toast.ts"
 import { run } from "./kit-harness.ts"
 
 // The app bootstrap: the auth gate in front of the app, the session routes it reads, and the root's
@@ -153,6 +155,28 @@ describe("createApp", () => {
 				yield* settle
 				expect(root.text()).toContain("Open at Home")
 				expect(fake.asked).toEqual([])
+			}),
+		))
+
+	it("has a Toaster, so any page can post a toast", () =>
+		run(
+			Effect.gen(function* () {
+				const Saved = UiSchema.TaggedEnum({ ClickedSave: {} })
+				const SaveButton = Html.component({ name: "SaveButton", model: Schema.Struct({}), message: Saved }).make({
+					init: () => ({}),
+					update: { ClickedSave: ($) => $.send(ToastProvider, showToast({ id: "saved", title: "Changes saved" })) },
+					view: (h) => h.button.on("click", Saved.ClickedSave()).children("Save"),
+				})
+				const app = createApp({ routes: AppRoute, page: (h) => SaveButton(h, { key: "save" }) })
+				const root = yield* mount(app.App, "/", server({}).layer)
+				yield* settle
+				Locator.fire(root.get(Locator.tag("button")), "click", {})
+				yield* settle
+				expect(root.text()).toContain("Changes saved")
+				const own = createApp({ routes: AppRoute, toaster: false, page: (h) => h.p.children("Own") })
+				const bare = yield* mount(own.App, "/", server({}).layer)
+				yield* settle
+				expect(bare.all(Locator.attr("aria-label", "Notifications"))).toHaveLength(0)
 			}),
 		))
 
