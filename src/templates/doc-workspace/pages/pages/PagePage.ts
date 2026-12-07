@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Block, Embed, insertDatabase, plainText, Range } from "../../../../Blocks.ts"
+import { Block, blockPrint, Embed, insertDatabase, mergeBlocks, othersIn, plainText, Range } from "../../../../Blocks.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
 import { Comments } from "../../../../Comments.ts"
@@ -408,6 +408,10 @@ const PagePageModel = Schema.Struct({
 	/** the title and body as the person is writing them; null until they change */
 	title: Schema.NullOr(Schema.String),
 	body: Schema.NullOr(Schema.Array(Block)),
+	/** the saved blocks `body` was written on: what others save since merges in against it */
+	base: Schema.NullOr(Schema.Array(Block)),
+	/** prints of the blocks this page saved, so they come back as the person's own (`othersIn`) */
+	sent: Schema.Array(Schema.String),
 	/** the title or body changed since the last save */
 	unsaved: Schema.Boolean,
 	/** changes so far: each restarts the autosave's wait */
@@ -420,6 +424,17 @@ const PagePageModel = Schema.Struct({
 type PagePageModel = typeof PagePageModel.Type
 /** what the autosave would send: the title and body as written */
 const unsavedPatch = ({ title, body }: PagePageModel): PagePatch => ({ ...(title === null ? {} : { title }), ...(body === null ? {} : { blocks: body }) })
+
+/** What others saved since the person started writing, without this page's own saves. */
+const othersOf = (model: PagePageModel, saved: ReadonlyArray<Block>) =>
+	model.body === null ? saved : othersIn(saved, model.body, model.base ?? saved, new Set(model.sent))
+
+/** The page as the person is writing it, with what others saved meanwhile merged in block by block. */
+const writing = (model: PagePageModel, saved: ReadonlyArray<Block>): ReadonlyArray<Block> =>
+	model.body === null ? saved : mergeBlocks(model.base ?? saved, model.body, othersOf(model, saved))
+
+/** A save remembers its blocks, the last few hundred, to know them when they come back. */
+const MOST_SENT = 400
 const PagePageProps = Schema.Struct({ id: Schema.String, now: Schema.String, block: Schema.NullOr(Schema.String) })
 type PagePageProps = typeof PagePageProps.Type
 
@@ -458,7 +473,7 @@ export const PagePageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false }),
 }).make({
-	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, unsaved: false, edits: 0, restored: 0, commentAsked: 0 })
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, base: null, sent: [], unsaved: false, edits: 0, restored: 0, commentAsked: 0 })
 		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
@@ -469,18 +484,30 @@ export const PagePageNoDeps = Html.component({
 	update: {
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }),
-		RequestedSave: ($) => ($.model.unsaved ? $.evolve({ unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch($.model) })) : $.model),
+		RequestedSave: ($) => {
+			if (!$.model.unsaved) return $.model
+			// what others saved since the last edit goes out with the person's words, not over them
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			const body = $.model.body === null || saved === null ? $.model.body : writing($.model, saved)
+			const next = { ...$.model, body, base: saved ?? $.model.base, sent: body === null ? $.model.sent : [...$.model.sent, ...body.map(blockPrint)].slice(-MOST_SENT) }
+			return $.set({ ...next, unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch(next) }))
+		},
 		PickedIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
 		PickedCover: ($, { cover }) => $.run(EditPage.make({ id: $.props.id, patch: { cover } })),
-		EditedBody: ($, { blocks }) => $.evolve({ body: blocks, unsaved: true, edits: (n) => n + 1 }),
+		EditedBody: ($, { blocks }) => {
+			// the editor wrote on the merged page, so what others saved is in `blocks` now
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			return $.evolve({ body: blocks, base: saved === null ? $.model.base : othersOf($.model, saved), unsaved: true, edits: (n) => n + 1 })
+		},
 		PickedEditorCommand: ($, { command, block }) => (command === "database" ? $.run(CreateCollection.make({ block })) : $.model),
 		CreatedCollection: ($, { block, embed }) => {
-			const shown = $.model.body ?? (AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null)
-			if (shown === null) return $.model
+			const saved = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null
+			if (saved === null) return $.model
+			const shown = writing($.model, saved)
 			// ids from the collection's, so the update stays pure
 			let n = 0
 			const { blocks } = insertDatabase(shown, block, embed, () => `${embed.id}-b${n++}`)
-			return $.evolve({ body: blocks, unsaved: true, edits: (e) => e + 1 })
+			return $.evolve({ body: blocks, base: othersOf($.model, saved), unsaved: true, edits: (e) => e + 1 })
 		},
 		OpenedMention: ($, { page }) => $.run(push(page)),
 		BreadcrumbOpened: ($, { page }) => $.run(push(page)),
@@ -490,7 +517,7 @@ export const PagePageNoDeps = Html.component({
 			const detail = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value : null
 			if (found === undefined || detail === null) return $.model
 			const title = ($.model.title ?? detail.page.title) === "" ? found.label : null
-			return $.evolve({ body: templateBlocks(found, $.props.id), ...(title === null ? {} : { title }), unsaved: true, edits: (n) => n + 1, restored: (n) => n + 1 })
+			return $.evolve({ body: templateBlocks(found, $.props.id), base: null, sent: [], ...(title === null ? {} : { title }), unsaved: true, edits: (n) => n + 1, restored: (n) => n + 1 })
 				.run(EditPage.make({ id: $.props.id, patch: { blocks: templateBlocks(found, $.props.id), ...(title === null ? {} : { title }), ...(detail.page.icon === undefined ? { icon: found.icon } : {}) } }))
 		},
 		ClickedFavorite: ($) => {
@@ -518,7 +545,7 @@ export const PagePageNoDeps = Html.component({
 		ClickedClosePanel: ($) => $.evolve(closedPanel),
 		RequestedRestoreVersion: ($, { version }) =>
 			// what's typed but unsaved is in the version history too once the restore lands
-			$.evolve({ title: null, body: null, unsaved: false, restored: (n) => n + 1 })
+			$.evolve({ title: null, body: null, base: null, sent: [], unsaved: false, restored: (n) => n + 1 })
 				.run(RestoreVersion.make({ page: $.props.id, version })),
 		RequestedVerify: ($, { until }) => $.run(VerifyPage.make({ page: $.props.id, until, remove: false, at: $.props.now })),
 		RequestedUnverify: ($) => $.run(VerifyPage.make({ page: $.props.id, until: null, remove: true, at: $.props.now })),
@@ -618,7 +645,7 @@ export const PagePageNoDeps = Html.component({
 		}
 		const { collections, anchors, sharing } = loaded
 		// the page as the person is writing it
-		const page = { ...loaded.page, title: model.title ?? loaded.page.title, blocks: model.body ?? loaded.page.blocks }
+		const page = { ...loaded.page, title: model.title ?? loaded.page.title, blocks: writing(model, loaded.page.blocks) }
 		const shownAnchors = anchors.map((a) => {
 			const thread = threads.find((t) => t.id === a.id)
 			return { ...a, count: thread?.comments.length ?? a.count ?? 1, ...(thread?.resolved === true ? { resolved: true } : {}) }

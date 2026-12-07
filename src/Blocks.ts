@@ -1723,3 +1723,148 @@ const insertCard = (
 		caret: { block: caret, offset: 0 },
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Co-editing: two people's edits to one document, merged block by block
+// ---------------------------------------------------------------------------
+
+const print = (block: Block) => JSON.stringify(block)
+const sameList = (a: ReadonlyArray<Block>, b: ReadonlyArray<Block>) => a.length === b.length && a.every((x, i) => print(x) === print(b[i]!))
+
+/** One value two people may have changed: mine when I changed it, otherwise theirs. */
+export const mergeValue = <A>(base: A, mine: A, theirs: A): A => (JSON.stringify(mine) === JSON.stringify(base) ? theirs : mine)
+
+interface TextChange {
+	readonly from: number
+	readonly to: number
+	readonly inserted: ReadonlyArray<Inline>
+}
+
+/** What one side did to a block's text, as one replaced stretch, or null when it changed marks too. */
+const textChange = (base: ReadonlyArray<Inline>, next: ReadonlyArray<Inline>): TextChange | null => {
+	const a = offsetText(base)
+	const b = offsetText(next)
+	let start = 0
+	while (start < a.length && start < b.length && a[start] === b[start]) start++
+	let end = 0
+	while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++
+	const change = { from: start, to: a.length - end, inserted: slice(next, start, b.length - end) }
+	// the stretch must rebuild the side's content exactly, or the side restyled text it kept
+	const rebuilt = normalize([...slice(base, 0, change.from), ...change.inserted, ...slice(base, change.to)])
+	return JSON.stringify(rebuilt) === JSON.stringify(normalize(next)) ? change : null
+}
+
+/**
+ * Both sides changed one block's text: keep both when they touched different stretches ("fix the
+ * typo" here, "add a sentence" there), else mine. Its other parts (checked, color, indent) merge one
+ * by one.
+ */
+const mergeBlock = (base: Block, mine: Block, theirs: Block): Block => {
+	const parts = new Set([...Object.keys(base), ...Object.keys(mine), ...Object.keys(theirs)])
+	const out: Record<string, unknown> = {}
+	for (const part of parts) {
+		if (part === "content") continue
+		const value = mergeValue((base as Record<string, unknown>)[part], (mine as Record<string, unknown>)[part], (theirs as Record<string, unknown>)[part])
+		if (value !== undefined) out[part] = value
+	}
+	const content = (() => {
+		const m = JSON.stringify(mine.content)
+		const t = JSON.stringify(theirs.content)
+		const b = JSON.stringify(base.content)
+		if (m === b || m === t) return theirs.content
+		if (t === b) return mine.content
+		const ours = textChange(base.content, mine.content)
+		const others = textChange(base.content, theirs.content)
+		if (ours === null || others === null) return mine.content
+		// two inserts at one place, or stretches that overlap, are one edit both made: mine stands
+		const [first, second] = ours.from <= others.from ? [ours, others] : [others, ours]
+		if (first.to > second.from || (first.from === second.from && first.to === first.from && second.to === second.from)) return mine.content
+		const kept = (from: number, to: number) => slice(base.content, from, to)
+		return normalize([...kept(0, first.from), ...first.inserted, ...kept(first.to, second.from), ...second.inserted, ...kept(second.to, Number.POSITIVE_INFINITY)])
+	})()
+	return { ...(out as Omit<Block, "content">), content } as Block
+}
+
+/**
+ * Two people's edits to one document, merged block by block. `base` is the document both started
+ * from; `mine` and `theirs` are what each made of it. A block one side changed takes that change; a
+ * block both changed keeps both where they touched different text, and mine where they didn't. A
+ * block one side deleted goes, unless the other side changed it, which keeps it. A new block lands
+ * after the block it followed. When only one side moved blocks, its order leads; when both did,
+ * mine does. `mergeBlocks(base, mine, base)` is `mine`.
+ */
+export const mergeBlocks = (base: ReadonlyArray<Block>, mine: ReadonlyArray<Block>, theirs: ReadonlyArray<Block>): ReadonlyArray<Block> => {
+	if (sameList(mine, base)) return theirs
+	// the person's own list when nothing else changed, so a view keeps the same blocks
+	if (sameList(theirs, base) || sameList(mine, theirs)) return mine
+	const byId = (list: ReadonlyArray<Block>) => new Map(list.map((b) => [b.id, b] as const))
+	const was = byId(base)
+	const ours = byId(mine)
+	const others = byId(theirs)
+	const pick = (id: string): Block | null => {
+		const b = was.get(id)
+		const m = ours.get(id)
+		const t = others.get(id)
+		if (b === undefined) return m ?? t ?? null
+		if (m === undefined) return t !== undefined && print(t) !== print(b) ? t : null
+		if (t === undefined) return print(m) !== print(b) ? m : null
+		if (print(m) === print(b)) return t
+		if (print(t) === print(b) || print(t) === print(m)) return m
+		return mergeBlock(b, m, t)
+	}
+	// a side moved blocks when the blocks it shares with the base sit in another order
+	const baseOrder = (list: ReadonlyArray<Block>) => {
+		const kept = new Set(list.map((b) => b.id))
+		return base.flatMap((b) => (kept.has(b.id) ? [b.id] : [])).join("\n")
+	}
+	const ownOrder = (list: ReadonlyArray<Block>) => list.flatMap((b) => (was.has(b.id) ? [b.id] : [])).join("\n")
+	const [lead, follow] = ownOrder(mine) !== baseOrder(mine) || ownOrder(theirs) === baseOrder(theirs) ? [mine, theirs] : [theirs, mine]
+	const out: Array<Block> = []
+	const placed = new Set<string>()
+	for (const b of lead) {
+		const kept = pick(b.id)
+		if (kept !== null && !placed.has(b.id)) {
+			out.push(kept)
+			placed.add(b.id)
+		}
+	}
+	// the other side's new blocks, each after the block it follows there
+	let after = -1
+	for (const b of follow) {
+		if (placed.has(b.id)) {
+			after = out.findIndex((x) => x.id === b.id)
+			continue
+		}
+		const kept = pick(b.id)
+		if (kept === null) continue
+		out.splice(after + 1, 0, kept)
+		placed.add(b.id)
+		after += 1
+	}
+	return out
+}
+
+/** A short print of one block's version, to know a version this client saved when it comes back. */
+export const blockPrint = (block: Block): string => {
+	const text = print(block)
+	let hash = 0
+	for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0
+	return `${block.id}:${text.length}-${(hash >>> 0).toString(36)}`
+}
+
+/**
+ * The document as saved, with this client's own saves taken back out, for `mergeBlocks` to merge as
+ * the other people's side. A block saved as a version this client sent (`sent`, by `blockPrint`) is
+ * the person's own: what they hold now stands for it, or the base's version when they've removed it
+ * since, so the removal stands. Without this, a line typed, saved and then deleted would come back
+ * as if someone else had written it.
+ */
+export const othersIn = (saved: ReadonlyArray<Block>, mine: ReadonlyArray<Block>, base: ReadonlyArray<Block>, sent: ReadonlySet<string>): ReadonlyArray<Block> => {
+	const ours = new Map(mine.map((b) => [b.id, b] as const))
+	const was = new Map(base.map((b) => [b.id, b] as const))
+	return saved.flatMap((b) => {
+		if (!sent.has(blockPrint(b))) return [b]
+		const stand = ours.get(b.id) ?? was.get(b.id)
+		return stand === undefined ? [] : [stand]
+	})
+}
