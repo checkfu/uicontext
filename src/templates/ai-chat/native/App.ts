@@ -6,10 +6,11 @@ import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { Callout } from "../../../native/Callout.ts"
+import { only } from "../../../Emit.ts"
 import { ConfirmDialog, Dialog } from "../../../native/Dialog.ts"
 import { Menu } from "../../../native/Menu.ts"
 import { TextField } from "../../../native/TextField.ts"
-import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
 import { Icon } from "../../../native/Icon.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
 import { themeSource } from "../../../native/Theme.ts"
@@ -45,6 +46,7 @@ export const AiChatNativeMessage = UiSchema.TaggedEnum({
 	ClosedDelete: {},
 	SettledChange: {},
 	FailedChange: {},
+	PressedDismissFailure: {},
 })
 
 /** Saves a change to a chat in the list, from the open chat's menu. */
@@ -81,12 +83,14 @@ const AiChatNativeNoDeps = Native.component({
 		/** the new title being typed for the open chat */
 		renaming: Schema.NullOr(Schema.String),
 		deleting: Schema.Boolean,
+		/** a change to a chat didn't save */
+		failed: Schema.Boolean,
 	}),
 	message: AiChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { list: { query: ListChats, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, fresh: 0, renaming: null, deleting: false }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, fresh: 0, renaming: null, deleting: false, failed: false }),
 	update: {
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(AiChatRoute, stack, navigation), drawer: () => false }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
@@ -132,7 +136,8 @@ const AiChatNativeNoDeps = Native.component({
 		},
 		ClosedDelete: ($) => $.evolve({ deleting: () => false }),
 		SettledChange: ($) => $.model,
-		FailedChange: ($) => $.send(ToastProvider, showToast({ id: "chat-change", title: "That didn't save. Try again.", variant: "danger" })),
+		FailedChange: ($) => $.evolve({ failed: () => true }),
+		PressedDismissFailure: ($) => $.evolve({ failed: () => false }),
 	},
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(AiChatRoute, model.stack, (navigation) => AiChatNativeMessage.Navigated({ navigation })),
@@ -164,8 +169,8 @@ const AiChatNativeNoDeps = Native.component({
 				onOpenChange: (o) => (o ? undefined : AiChatNativeMessage.ClosedRename()),
 				children: [TextField(h, { key: "title", label: "Name", testID: "chat-title", value: model.renaming ?? "", onChange: (title) => AiChatNativeMessage.ChangedTitle({ title }), onSubmit: AiChatNativeMessage.SavedTitle() })],
 				footer: [
-					Button(h, { key: "cancel", label: "Cancel", emphasis: "ghost", onPress: AiChatNativeMessage.ClosedRename() }),
-					Button(h, { key: "save", label: "Save", tone: "accent", disabled: (model.renaming ?? "").trim() === "", onPress: AiChatNativeMessage.SavedTitle() }),
+					Button(h, { label: "Cancel", emphasis: "ghost", onPress: AiChatNativeMessage.ClosedRename() }).key("cancel"),
+					Button(h, { label: "Save", tone: "accent", disabled: (model.renaming ?? "").trim() === "", onPress: AiChatNativeMessage.SavedTitle() }).key("save"),
 				],
 			}),
 			ConfirmDialog(h, {
@@ -178,7 +183,7 @@ const AiChatNativeNoDeps = Native.component({
 				onConfirm: AiChatNativeMessage.ConfirmedDelete(),
 			}),
 		]
-		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {
+		return h.view.style({ flex: 1 }).children(AppFrame(h, {
 			app: { name: "Chat", mark: "C", href: homeHref() },
 			sections,
 			current: top._tag === "Chat" ? top.params.id : undefined,
@@ -198,10 +203,14 @@ const AiChatNativeNoDeps = Native.component({
 							{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
 						],
 					},
-					onEmit: { RequestedPick: ({ value }) => AiChatNativeMessage.PickedChatAction({ action: value }) },
+					onEmit: only({ RequestedPick: ({ value }) => AiChatNativeMessage.PickedChatAction({ action: value }) }),
 				}),
 				Button(h, { label: "New chat", iconOnly: true, emphasis: "ghost", icon: Icon(h, "pencil", 20), onPress: AiChatNativeMessage.PressedNewChat() }),
 			),
+			status: model.failed && Callout(h, { tone: "danger" }, h.view.style({ flexDirection: "row", alignItems: "center", gap: 8 }).children(
+				h.text.style({ flex: 1 }).children("That didn't save. Try again."),
+				Button(h, { label: "Dismiss", size: "sm", emphasis: "ghost", onPress: AiChatNativeMessage.PressedDismissFailure() }),
+			)),
 			drawer: { open: model.drawer, onOpenChange: (open) => AiChatNativeMessage.ChangedDrawer({ open }) },
 			navigate: (href) => AiChatNativeMessage.Opened({ href }),
 			main: Stack(h, {
@@ -216,7 +225,7 @@ const AiChatNativeNoDeps = Native.component({
 							s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open a chat.", headingLevel: 2 })),
 					}),
 			}),
-		}), ...dialogs) })
+		}), ...dialogs)
 	},
 })
 
