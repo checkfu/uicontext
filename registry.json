@@ -44226,6 +44226,11 @@
           "target": "~/src/ui/uicontext/components/icons/paths.ts"
         },
         {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
@@ -46960,6 +46965,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -48082,6 +48092,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -48471,6 +48486,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
           "path": "src/native/Avatar.ts",
@@ -57093,6 +57113,7 @@
         "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
+        "checkfu/uicontext/delegation",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/editor",
@@ -57124,6 +57145,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Delegation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Delegation.core.ts"
         },
         {
           "path": "src/Editor.core.ts",
@@ -57206,6 +57232,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -57214,6 +57245,11 @@
           "path": "src/domain/RecordQuery.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -57306,6 +57342,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -57374,6 +57415,11 @@
           "path": "src/templates/issue-tracker/pages/triage/TriagePage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/triage/TriagePage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetAgentWork.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
@@ -57479,6 +57525,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -63499,6 +63550,11 @@
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
         },
         {
+          "path": "src/Delegation.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Delegation.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -63644,6 +63700,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/delegation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/delegation.ts"
+        },
+        {
           "path": "src/locale/en/detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/detail.ts"
@@ -63737,6 +63798,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/Delegation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Delegation.ts"
         },
         {
           "path": "src/native/Detail.ts",
@@ -63854,6 +63920,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/scope.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Agent.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Agent.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
@@ -63922,6 +63993,11 @@
           "path": "src/templates/issue-tracker/notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/notifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/GetAgentWork.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetAgentWork.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
