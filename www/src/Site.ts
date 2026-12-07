@@ -21,8 +21,9 @@ import { absolute, itemGuidePages, ogImage, pageAt, repository, siteDescription,
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 import { only } from "../../src/Emit.ts"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "../../src/Sx.ts"
-import { color, elevation, family, motion } from "../../src/tokens.stylex.ts"
+import { sx, visuallyHidden } from "../../src/Sx.ts"
+import { whenAppearance } from "./appearance.ts"
+import { color, elevation, family, motion, weight } from "../../src/tokens.stylex.ts"
 
 // The site wears the kit's own tokens. Parts of the page still styled in base.css read them through
 // these custom properties until they move to StyleX too.
@@ -77,6 +78,190 @@ const shell = stylex.create({
 		borderRadius: "0.5rem",
 		backgroundColor: color.fg,
 		color: color.panel,
+	},
+})
+
+const MEDIUM = "@media (max-width: 70rem)"
+const PHONE = "@media (max-width: 48rem)"
+const HOVER = "@media (hover: hover) and (pointer: fine)"
+const COARSE = "@media (pointer: coarse)"
+const column = { width: "min(100% - 2 * var(--gutter), var(--shell))", marginInline: "auto" } as const
+
+const header = stylex.create({
+	bar: {
+		position: "sticky",
+		top: 0,
+		zIndex: 3,
+		paddingTop: "var(--safe-top)",
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		// opaque: scrolled text never shows through the links
+		backgroundColor: color.panel,
+	},
+	inner: { ...column, minHeight: "var(--header-height)", display: "flex", alignItems: "center", gap: { default: "1.75rem", [PHONE]: "0.75rem" } },
+	brand: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: "0.5rem",
+		flexShrink: 0,
+		fontSize: "0.9375rem",
+		lineHeight: 1,
+		letterSpacing: "-0.02em",
+		fontWeight: weight.semibold,
+		textDecoration: "none",
+	},
+	// two corner brackets: the top-left one, and the same turned to the bottom right
+	mark: {
+		position: "relative",
+		display: "block",
+		inlineSize: "1.125rem",
+		blockSize: "1.125rem",
+		color: color.fg,
+		"::before": { content: '""', position: "absolute", top: 0, left: 0, width: "0.5625rem", height: "0.5625rem", borderStyle: "solid", borderColor: "currentColor", borderTopWidth: "1.75px", borderLeftWidth: "1.75px", borderRightWidth: 0, borderBottomWidth: 0 },
+		"::after": { content: '""', position: "absolute", right: 0, bottom: 0, width: "0.5625rem", height: "0.5625rem", borderStyle: "solid", borderColor: "currentColor", borderTopWidth: "1.75px", borderLeftWidth: "1.75px", borderRightWidth: 0, borderBottomWidth: 0, rotate: "180deg" },
+	},
+	nav: { display: { default: "flex", [PHONE]: "none" }, alignItems: "center", gap: "0.25rem" },
+	navLink: {
+		paddingBlock: "0.375rem",
+		paddingInline: "0.625rem",
+		borderRadius: "0.5rem",
+		textDecoration: "none",
+		color: { default: color.muted, [HOVER]: { default: color.muted, ":hover": color.fg } },
+		fontSize: "0.875rem",
+		fontWeight: weight.medium,
+		transitionProperty: "color, background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	navCurrent: { color: color.fg },
+	utilities: { marginInlineStart: "auto", display: "flex", alignItems: "center", gap: "0.25rem" },
+	// the kit's command menu trigger; on a phone, just its glass
+	search: {
+		containerType: "inline-size",
+		width: { default: "16.5rem", [MEDIUM]: "13rem", [PHONE]: "2.25rem" },
+		marginInlineEnd: { default: "0.5rem", [PHONE]: 0 },
+	},
+	iconAction: {
+		display: "grid",
+		placeItems: "center",
+		width: { default: "2.25rem", [COARSE]: "2.75rem" },
+		height: { default: "2.25rem", [COARSE]: "2.75rem" },
+		padding: 0,
+		color: { default: color.muted, [HOVER]: { default: color.muted, ":hover": color.fg } },
+		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
+		borderWidth: 0,
+		borderRadius: "0.5rem",
+		cursor: "pointer",
+		textDecoration: "none",
+		scale: { default: null, ":active": motion.press },
+		transitionProperty: "color, background-color, scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	github: { display: { default: "grid", [PHONE]: "none" } },
+	menuButton: { display: { default: "none", [PHONE]: "grid" } },
+})
+
+// The phone menu: a sheet from the start edge (a native popover: light dismiss, Escape, the top layer).
+const sheet = stylex.create({
+	root: {
+		position: "fixed",
+		inset: "0 auto 0 0",
+		width: "min(20rem, 86vw)",
+		height: "100dvh",
+		maxHeight: "none",
+		margin: 0,
+		paddingTop: "var(--safe-top)",
+		paddingInlineStart: "env(safe-area-inset-left, 0px)",
+		paddingInlineEnd: 0,
+		paddingBottom: 0,
+		borderWidth: 0,
+		borderInlineEndWidth: 1,
+		borderInlineEndStyle: "solid",
+		borderInlineEndColor: color.line,
+		backgroundColor: color.panel,
+		color: color.fg,
+		boxShadow: "0 24px 56px -12px rgb(0 0 0 / .28)",
+		display: { default: "none", ":popover-open": "flex" },
+		flexDirection: "column",
+		// reduced motion: the sheet fades in place instead of sliding
+		translate: { default: "-100% 0", ":popover-open": { default: "0 0", "@starting-style": "-100% 0" }, "@media (prefers-reduced-motion: reduce)": "0 0" },
+		opacity: { default: 1, "@media (prefers-reduced-motion: reduce)": { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } } },
+		transitionProperty: "translate, opacity, overlay, display",
+		transitionDuration: { default: motion.drawer, "@media (prefers-reduced-motion: reduce)": motion.enter },
+		transitionTimingFunction: { default: motion.easeDrawer, "@media (prefers-reduced-motion: reduce)": motion.easeOut },
+		transitionBehavior: "allow-discrete",
+		"::backdrop": { backgroundColor: "rgb(0 0 0 / .4)" },
+	},
+	head: {
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "space-between",
+		minHeight: "var(--header-height)",
+		paddingInlineStart: "1.25rem",
+		paddingInlineEnd: "0.75rem",
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	title: { fontWeight: weight.semibold, fontSize: "0.9375rem", letterSpacing: "-0.01em" },
+	body: {
+		flex: 1,
+		overflow: "auto",
+		overscrollBehavior: "contain",
+		paddingTop: "0.75rem",
+		paddingInline: "0.75rem",
+		paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))",
+	},
+	sections: {
+		display: "grid",
+		gap: "0.125rem",
+		marginBlockEnd: "1.25rem",
+		paddingBlockEnd: "0.75rem",
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	link: {
+		display: "flex",
+		alignItems: "center",
+		gap: "0.35rem",
+		minHeight: "2.5rem",
+		paddingInline: "0.625rem",
+		borderRadius: "0.5rem",
+		textDecoration: "none",
+		fontWeight: weight.medium,
+		fontSize: "0.9375rem",
+		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.selected } },
+	},
+	current: { backgroundColor: color.selected },
+	external: { color: color.muted },
+})
+
+const footer = stylex.create({
+	root: { marginTop: "clamp(4rem, 8vw, 6rem)", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.panel },
+	inner: {
+		...column,
+		paddingTop: "2.5rem",
+		paddingBottom: "3rem",
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(0, 1.2fr) minmax(0, 2fr)", [PHONE]: "minmax(0, 1fr)" },
+		gap: "2rem",
+	},
+	brand: { display: "grid", gap: "0.75rem", alignContent: "start" },
+	line: { maxWidth: "22rem", color: color.muted, fontSize: "0.8125rem", lineHeight: 1.6 },
+	links: { display: "grid", gap: "1.5rem" },
+	group: { display: "grid", gap: "0.5rem", alignContent: "start" },
+	heading: { fontSize: "0.75rem", fontWeight: weight.medium, color: color.muted, marginBottom: "0.25rem" },
+	link: {
+		width: "fit-content",
+		color: { default: "var(--text)", [HOVER]: { default: "var(--text)", ":hover": color.fg } },
+		fontSize: "0.8125rem",
+		textDecoration: "none",
+		transitionProperty: "color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 })
 
@@ -290,7 +475,7 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 }
 
 const Brand = <M>(h: Html.H<M>) =>
-	h.a.attrs({ href: "/", class: "site-brand" }).children(h.span.attrs({ class: "wordmark-icon", "aria-hidden": "true" }), "UiContext")
+	h.a.attrs({ href: "/", ...sx(header.brand) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(header.mark) }), "UiContext")
 
 const SiteNoDeps = Html.component({
 	name: "Site",
@@ -392,12 +577,16 @@ const SiteNoDeps = Html.component({
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture" || route._tag === "BlockPreviewAt"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"
-		const mainLinks = () => [
-			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),
-			h.a.key("components").attrs({ href: componentIndex, "aria-current": componentsActive ? "page" : undefined }).children("Components"),
-			h.a.key("blocks").attrs({ href: blocksHref, "aria-current": blocksActive ? "page" : undefined }).children("Blocks"),
-			h.a.key("themes").attrs({ href: "/themes", "aria-current": themesActive ? "page" : undefined }).children("Themes"),
-		]
+		const mainLinks = (inSheet: boolean) => {
+			const link = (key: string, href: string, label: string, active: boolean) =>
+				h.a.key(key).attrs({ href, "aria-current": active ? "page" : undefined, ...sx(inSheet ? [sheet.link, active && sheet.current] : [header.navLink, active && header.navCurrent]) }).children(label)
+			return [
+				link("docs", "/docs", "Docs", docsActive),
+				link("components", componentIndex, "Components", componentsActive),
+				link("blocks", blocksHref, "Blocks", blocksActive),
+				link("themes", "/themes", "Themes", themesActive),
+			]
+		}
 		// a full preview is the block or app alone, edge to edge: no site header or footer around it
 		const bare = route._tag === "BlockPreview" ? starter !== undefined || block !== undefined
 			: route._tag === "BlockPreviewFixture" ? starter?.preview?.fixtures?.includes(route.params.fixture) === true
@@ -412,31 +601,30 @@ const SiteNoDeps = Html.component({
 			// On phones the header keeps the brand and icons; the sections and every docs page sit in this
 			// sheet (a native popover: light dismiss, Escape, the top layer). Following a link closes it.
 			h.div
-				.attrs({ id: "site-menu", class: "site-menu", role: "dialog", "aria-label": "Menu" })
+				.attrs({ id: "site-menu", role: "dialog", "aria-label": "Menu", ...sx(sheet.root) })
 				.popover("auto", menu)
 				.on("toggle", ({ open }) => Message.ToggledMenu({ open }))
 				.children(
-					h.div.attr("class", "site-menu-head").children(
-						h.span.attr("class", "site-menu-title").children("Menu"),
-						h.button.attrs({ type: "button", class: "site-icon-action", "aria-label": "Close menu" })
+					h.div.attrs(sx(sheet.head)).children(
+						h.span.attrs(sx(sheet.title)).children("Menu"),
+						h.button.attrs({ type: "button", "aria-label": "Close menu", ...sx(header.iconAction) })
 							.on("click", Message.ToggledMenu({ open: false }))
 							.children(Icon(h, "close", 18)),
 					),
-					h.div.attr("class", "site-menu-body").onMount(CloseOnLink({})).children(
-						h.nav.attrs({ "aria-label": "Sections", class: "site-menu-sections" }).children(
-							mainLinks(),
-							h.a.key("github").attrs({ href: github }).children("GitHub", Icon(h, "diagonal", 13)),
+					h.div.attrs(sx(sheet.body)).onMount(CloseOnLink({})).children(
+						h.nav.attrs({ "aria-label": "Sections", ...sx(sheet.sections) }).children(
+							mainLinks(true),
+							h.a.key("github").attrs({ href: github, ...sx(sheet.link) }).children("GitHub", h.span.attrs(sx(sheet.external)).children(Icon(h, "diagonal", 13))),
 						),
 						DocsNav(h, current, true),
 					),
 				),
-			h.header.attr("class", "site-header").children(
-				h.div.attr("class", "site-header-inner").children(
+			h.header.attrs(sx(header.bar)).children(
+				h.div.attrs({ "data-site-header": "", ...sx(header.inner) }).children(
 					Brand(h),
-					h.nav.attrs({ "aria-label": "Main navigation", class: "site-nav" }).children(mainLinks()),
-					h.div.attr("class", "site-utilities").children(
-						h.div.attr("class", "site-search").children(
-							Icon(h, "search", 15),
+					h.nav.attrs({ "aria-label": "Main navigation", ...sx(header.nav) }).children(mainLinks(false)),
+					h.div.attrs(sx(header.utilities)).children(
+						h.div.attrs(sx(header.search)).children(
 							CommandMenu(h, {
 								key: "site-search",
 								props: {
@@ -453,13 +641,13 @@ const SiteNoDeps = Html.component({
 								}),
 							}),
 						),
-						h.a.attrs({ href: github, class: "site-icon-action github-link", "aria-label": "UiContext on GitHub", title: "GitHub" }).children(Icon(h, "github", 17)),
-						h.button.attrs({ type: "button", class: "site-icon-action appearance-toggle" }).on("click", Message.ToggledAppearance()).children(
-							h.span.attr("class", "when-light").children(Icon(h, "moon", 17), h.span.attr("class", "visually-hidden").children("Switch to dark mode")),
-							h.span.attr("class", "when-dark").children(Icon(h, "sun", 17), h.span.attr("class", "visually-hidden").children("Switch to light mode")),
+						h.a.attrs({ href: github, "aria-label": "UiContext on GitHub", title: "GitHub", ...sx(header.iconAction, header.github) }).children(Icon(h, "github", 17)),
+						h.button.attrs({ type: "button", "data-appearance-toggle": "", ...sx(header.iconAction) }).on("click", Message.ToggledAppearance()).children(
+							h.span.attrs(sx(whenAppearance.light)).children(Icon(h, "moon", 17), h.span.attrs(sx(visuallyHidden)).children("Switch to dark mode")),
+							h.span.attrs(sx(whenAppearance.dark)).children(Icon(h, "sun", 17), h.span.attrs(sx(visuallyHidden)).children("Switch to light mode")),
 						),
 						h.button.attrs({
-							type: "button", class: "site-icon-action site-menu-button", "aria-label": "Open menu",
+							type: "button", "aria-label": "Open menu", ...sx(header.iconAction, header.menuButton),
 							"aria-controls": "site-menu", "aria-expanded": menu ? "true" : "false",
 						}).on("click", Message.ClickedMenu()).children(Icon(h, "menu", 18)),
 					),
@@ -468,19 +656,19 @@ const SiteNoDeps = Html.component({
 			// the next page's code is on its way: a bar over the top edge, shown only if the wait is noticeable
 			loading && h.div.attrs({ class: "route-progress", "aria-hidden": "true" }),
 			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined, ...sx(shell.main) }).children(content()),
-			h.footer.attr("class", "site-footer").children(
-				h.div.attr("class", "site-footer-inner").children(
-					h.div.attr("class", "site-footer-brand").children(
+			h.footer.attrs(sx(footer.root)).children(
+				h.div.attrs(sx(footer.inner)).children(
+					h.div.attrs(sx(footer.brand)).children(
 						Brand(h),
-						h.p.children("Components and app templates for Effect UI and StyleX."),
+						h.p.attrs(sx(footer.line)).children("Components and app templates for Effect UI and StyleX."),
 					),
-					h.nav.attrs({ "aria-label": "Footer", class: "site-footer-links" }).children(
-						h.div.children(
-							h.h2.children("Project"),
-							h.a.attr("href", github).children("GitHub"),
-							h.a.attr("href", `${github}/blob/main/LICENSE`).children("MIT license"),
-							h.a.attr("href", "/llms.txt").children("llms.txt"),
-							h.a.attr("href", "/quality").children("Quality"),
+					h.nav.attrs({ "aria-label": "Footer", ...sx(footer.links) }).children(
+						h.div.attrs(sx(footer.group)).children(
+							h.h2.attrs(sx(footer.heading)).children("Project"),
+							h.a.attrs({ href: github, ...sx(footer.link) }).children("GitHub"),
+							h.a.attrs({ href: `${github}/blob/main/LICENSE`, ...sx(footer.link) }).children("MIT license"),
+							h.a.attrs({ href: "/llms.txt", ...sx(footer.link) }).children("llms.txt"),
+							h.a.attrs({ href: "/quality", ...sx(footer.link) }).children("Quality"),
 						),
 					),
 				),

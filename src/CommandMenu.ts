@@ -197,6 +197,11 @@ const pseudo = stylex.create({
 // StyleX types a style with a condition inside a pseudo-element as no style at all, though stylex.attrs applies it
 const progressBand = pseudo.progress as unknown as Style
 
+// The trigger's container is narrower than its words and shortcut: show the glass alone.
+const TINY = "@container (max-width: 7rem)"
+// the kit's search glass (icons/paths.ts), kept here so the menu doesn't ship the whole set
+const searchPath = "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"
+
 const styles = stylex.create({
 	dialog: {
 		// near the top on a phone, so its keyboard doesn't cover the results
@@ -339,21 +344,25 @@ const styles = stylex.create({
 		fontSize: font.xs,
 	},
 	// the trigger shows the platform's own shortcut: Ctrl K, or ⌘K once MarkPlatform finds an Apple one
+	triggerIcon: { flexShrink: 0, color: color.faint },
+	roomy: { display: { default: null, [TINY]: "none" } },
 	keyOther: { display: { default: "inline-flex", [stylex.when.ancestor("[data-apple]")]: "none" } },
 	keyApple: { display: { default: "none", [stylex.when.ancestor("[data-apple]")]: "inline-flex" } },
+	// the trigger reads as a search field; with too little room for its words it's an icon button
 	trigger: {
 		display: "flex",
 		alignItems: "center",
+		justifyContent: { default: null, [TINY]: "center" },
 		gap: space.md,
 		width: "100%",
 		height: density.control,
-		paddingInline: space.md,
+		paddingInline: { default: space.md, [TINY]: 0 },
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: color.line,
+		borderColor: { default: color.line, [TINY]: "transparent" },
 		borderRadius: corner.control,
-		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		boxShadow: elevation.control,
+		backgroundColor: { default: color.panel, [TINY]: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		boxShadow: { default: elevation.control, [TINY]: "none" },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -551,6 +560,8 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 				.attrs({
 					type: "button",
 					"aria-haspopup": "dialog",
+					// named even when only the glass shows
+					"aria-label": props.trigger,
 					// only promise the shortcut when it opens this menu
 					"aria-keyshortcuts": props.shortcut === false ? undefined : "Control+K Meta+K",
 					...sx(styles.trigger, stylex.defaultMarker()),
@@ -558,10 +569,12 @@ export const CommandMenu = /* @__PURE__ */ Html.component(CommandMenuLogic).make
 				.on("click", CommandMenuMessage.PressedOpenShortcut())
 				.onMount(MarkPlatform({}))
 				.children(
-					h.span.attrs(sx(styles.optionLabel)).children(props.trigger),
+					h.svg.attrs({ viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke: "currentColor", "stroke-width": 1.75, "stroke-linecap": "round", "aria-hidden": "true", ...sx(styles.triggerIcon) })
+						.children(h.path.attrs({ d: searchPath })),
+					h.span.attrs(sx(styles.optionLabel, styles.roomy)).children(props.trigger),
 					props.shortcut !== false &&
 						KeyHint(h).children(h.span
-							.attrs({ "aria-hidden": "true", ...sx(styles.kbds) })
+							.attrs({ "aria-hidden": "true", ...sx(styles.kbds, styles.roomy) })
 							.children(
 								h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd, styles.keyOther) }).children("Ctrl K"),
 								h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd, styles.keyApple) }).children("⌘K"),

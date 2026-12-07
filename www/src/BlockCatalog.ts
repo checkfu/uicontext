@@ -5,6 +5,8 @@ import { renamed } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
+import { whenAppearance } from "./appearance.ts"
+import { sx } from "../../src/Sx.ts"
 
 export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof typeof blocks>)
 export type BlockSlug = typeof BlockSlug.Type
@@ -44,7 +46,7 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 					}).children(
 						// Both screenshots are in the markup; CSS shows the one for the page's appearance.
 						h.div.attr("class", "blocks-card-image").children((["light", "dark"] as const).map((appearance) => h.img.key(appearance).attrs({
-							class: `when-${appearance}`,
+							...sx(whenAppearance[appearance]),
 							src: `/previews/${slug}-${appearance}.webp`,
 							alt: "", width: "864", height: "486", decoding: "async",
 							loading: priority && index === 0 ? "eager" : "lazy",

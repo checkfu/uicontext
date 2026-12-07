@@ -17,7 +17,7 @@ const widths = [
 ] as const
 
 /** Blocks that span the column, and the headline, which starts on it. */
-const spans = { header: ".site-header-inner", tabs: ".stage-tabs", stage: ".stage-frame", grid: ".app-grid" } as const
+const spans = { header: "[data-site-header]", tabs: ".stage-tabs", stage: ".stage-frame", grid: ".app-grid" } as const
 const starts = { headline: ".hero h1", actions: ".hero-actions" } as const
 
 type Edges = Record<string, { readonly left: number; readonly right: number } | null>

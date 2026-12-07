@@ -64,9 +64,9 @@ const checks: ReadonlyArray<Check> = [
 		path: "/docs/components/data-grid",
 		still: true,
 		act: async (page) => {
-			await page.locator(".appearance-toggle").click()
+			await page.locator("[data-appearance-toggle]").click()
 			await page.waitForTimeout(800)
-			await page.locator(".appearance-toggle").click()
+			await page.locator("[data-appearance-toggle]").click()
 		},
 	},
 	{ name: "issue tracker template", path: "/blocks/issue-tracker/preview" },
