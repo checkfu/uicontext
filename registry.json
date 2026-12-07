@@ -48721,6 +48721,113 @@
       ]
     },
     {
+      "name": "terminal-native",
+      "type": "registry:item",
+      "title": "Terminal for Effect UI Native",
+      "description": "The terminal for Effect UI Native: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/shell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/shell.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Terminal.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "turn-footer-native",
       "type": "registry:item",
       "title": "Turn Footer for Effect UI Native",
@@ -71579,6 +71686,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/shell.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/shell.ts"
+        },
+        {
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
@@ -71742,6 +71854,11 @@
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
+        },
+        {
+          "path": "src/native/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Terminal.ts"
         },
         {
           "path": "src/native/TextField.ts",

@@ -263,6 +263,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "ChangeSummaryProps",
 		skips: { native: { id: "the core puts it in the events", agentId: "agents reach the browser's card; a phone has no WebMCP" } },
 	},
+	terminal: { title: "Terminal", views: { native: ["src/native/Terminal.ts"] } },
 	"turn-footer": { title: "Turn Footer", views: { native: ["src/native/TurnFooter.ts"] } },
 	"ci-checks": {
 		title: "CI Checks",

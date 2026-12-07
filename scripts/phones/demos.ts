@@ -34,6 +34,7 @@ import { Checks } from "../../src/native/Checks.ts"
 import { ToolCallGroup } from "../../src/native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../src/native/ChangeSummary.ts"
 import { TurnFooter } from "../../src/native/TurnFooter.ts"
+import { Terminal } from "../../src/native/Terminal.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -933,6 +934,15 @@ export const demos: Readonly<Record<string, Demo>> = {
 				{ path: "src/config/defaults.ts", additions: 2, deletions: 1 },
 				{ path: "README.md", additions: 4, deletions: 0 },
 			] } })),
+	terminal: padded((h) => Terminal(h, {
+		label: "Terminal",
+		streaming: true,
+		entries: [
+			{ id: "1", cwd: "~/webhooks", command: "bun install", output: [{ text: "\x1b[32m✓\x1b[0m 214 packages installed \x1b[2m[1.2s]\x1b[0m\n" }], exitCode: 0 },
+			{ id: "2", cwd: "~/webhooks", command: "bun test send", output: [{ text: "\x1b[32m✓\x1b[0m delivers once\n\x1b[31m✗\x1b[0m retries three times\n" }, { text: "Expected 3 calls, got 1\n", error: true }], exitCode: 1 },
+			{ id: "3", cwd: "~/webhooks", command: "bun test send --watch", output: [{ text: "\x1b[1mwatching\x1b[0m src/webhooks\n" }], exitCode: null },
+		],
+	})),
 	"turn-footer": padded((h) => TurnFooter(h, {
 		key: "turn-3", elapsed: 134_000, at: "2026-12-07T09:41:00.000Z", timeZone: "UTC", model: "Large", tokens: 48_200, cost: 0.86,
 		files: [

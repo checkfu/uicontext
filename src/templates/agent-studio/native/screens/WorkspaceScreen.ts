@@ -12,6 +12,7 @@ import { Checks } from "../../../../native/Checks.ts"
 import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { ChangeSummary } from "../../../../native/ChangeSummary.ts"
 import { TurnFooter } from "../../../../native/TurnFooter.ts"
+import { Terminal } from "../../../../native/Terminal.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -76,9 +77,7 @@ const styles = themed((t) => ({
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	small: { ...t.type.meta, color: t.color.muted },
 	prTitle: { ...t.type.cardTitle, color: t.color.fg },
-	terminal: { backgroundColor: t.color.raised, borderRadius: t.corner.card, padding: t.space.md, gap: t.space.sm },
 	line: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
-	lineError: { color: t.color.danger },
 	hint: { ...t.type.meta, color: t.color.faint },
 	empty: { flex: 1, justifyContent: "center", padding: t.space.xl },
 } as const))
@@ -263,14 +262,7 @@ export const WorkspaceScreen = Native.component({
 		)
 
 		const terminal = h.scroll.key("terminal").style(s.body).contentContainerStyle(s.content).children(
-			w.terminal.length === 0
-				? EmptyState(h, { title: "Nothing run yet", hint: "Commands the agent runs show here." })
-				: h.view.style(s.terminal).prop("accessibilityLabel", "Terminal").children(
-						w.terminal.slice(-12).map((entry) => h.view.key(entry.id).style({ gap: 2 }).children(
-							entry.command !== undefined && h.text.style({ ...s.line, ...s.callVerb }).children(`$ ${entry.command}`),
-							...entry.output.slice(-20).map((o, i) => h.text.key(`${entry.id}-${i}`).style({ ...s.line, ...(o.error === true ? s.lineError : {}) }).prop("selectable", true).children(o.text)),
-						)),
-					),
+			Terminal(h, { label: "Terminal", entries: w.terminal, streaming: running(w), empty: { title: "Nothing run yet", hint: "Commands the agent runs show here." } }),
 			w.terminal.length > 0 && h.text.style(s.hint).children("The latest output. Type commands on a computer."),
 		)
 

@@ -14,6 +14,8 @@ import type { SheetOptions as WebSheetOptions } from "../../src/Sheet.ts"
 import type { SwitchOptions as WebSwitchOptions } from "../../src/Switch.ts"
 import type { TurnFooterOptions as WebTurnFooterOptions } from "../../src/TurnFooter.ts"
 import type { TurnFooterOptions } from "../../src/native/TurnFooter.ts"
+import type { Terminal as WebTerminal } from "../../src/Shell.ts"
+import type { TerminalOptions } from "../../src/native/Terminal.ts"
 import { role, styleOf, type Accepts, parity } from "./native.ts"
 
 // The native pilot pieces, drawn on the test host: what each says to a screen reader, what a press
@@ -38,6 +40,7 @@ parity<Accepts<Omit<SheetOptions<never>, "children">, Omit<WebSheetOptions<never
 
 // the same options on both
 parity<Accepts<TurnFooterOptions<never>, WebTurnFooterOptions<never>>>(true)
+parity<Accepts<TerminalOptions, Parameters<typeof WebTerminal>[1]>>(true)
 
 // ---- A screen that holds every pilot piece ---------------------------------------------------------
 
