@@ -15,8 +15,8 @@ concurrency:
   group: verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# A pull request from this repository runs only Typecheck: pull requests merge without waiting, and
-# main runs every check on the batch. A pull request from a fork runs everything.
+# A pull request from this repository runs Typecheck and Checks, which auto-merge waits on; main runs
+# every check on the batch. A pull request from a fork runs everything.
 # Every check runs side by side where it can: the site is built once, from the pieces' sizes measured in
 # three jobs, and the jobs that load it share that build.
 jobs:
@@ -42,7 +42,6 @@ jobs:
 
   checks:
     name: Checks
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
