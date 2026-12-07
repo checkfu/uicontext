@@ -3,6 +3,10 @@ import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
+import { stageLabel } from "../../src/templates/crm/domain/Crm.ts"
+import { CrmNative } from "../../src/templates/crm/native/App.ts"
+import { CrmRoute } from "../../src/templates/crm/routes.ts"
+import { Crm } from "../../src/templates/crm/services/Crm.ts"
 import { me, queueOrder, statusLabel } from "../../src/templates/helpdesk/domain/Helpdesk.ts"
 import { HelpdeskNative } from "../../src/templates/helpdesk/native/App.ts"
 import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
@@ -50,4 +54,46 @@ describe("helpdesk on native", () => {
 			{ routes: HelpdeskRoute },
 		)
 	})
+})
+
+/** The first company by name, and an open deal of its, as the sample service starts. */
+const book = await Effect.gen(function* () {
+	const crm = yield* Crm
+	const companies = [...(yield* crm.companies)].sort((a, b) => a.name.localeCompare(b.name))
+	const deals = yield* crm.deals
+	const company = companies.find((c) => deals.some((d) => d.company === c.id && d.stage !== "won" && d.stage !== "lost"))!
+	const deal = deals.find((d) => d.company === company.id && d.stage !== "won" && d.stage !== "lost")!
+	return { company, deal }
+}).pipe(Effect.provide(Crm.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+describe("crm on native", () => {
+	it("opens a company, then its deal, moves the deal's stage, and creates a deal", () =>
+		run(
+			Effect.gen(function* () {
+				const { company, deal } = book
+				const next = deal.stage === "negotiation" ? "proposal" : "negotiation"
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				yield* play.fire(role("tab", { name: /^Companies/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Companies" })).toExist()
+				yield* play.fire(Locator.testId(`record-${company.id}`), "press", press)
+				yield* play.fire(role("link", { name: `${deal.name}, ${stageLabel(deal.stage)}` }), "press", press)
+				yield* play.expect(role("button", { name: `Stage: ${stageLabel(deal.stage)}` })).toExist()
+				yield* play.fire(Locator.testId("detail-stage"), "press", press)
+				yield* play.fire(role("radio", { name: stageLabel(next) }), "press", press)
+				yield* play.expect(role("button", { name: `Stage: ${stageLabel(next)}` })).toExist()
+
+				yield* play.fire(role("button", { name: "New deal" }), "press", press)
+				yield* play.fire(Locator.testId("new-deal-create"), "press", press)
+				yield* play.expect(Locator.text("Give the deal a name.")).toExist()
+				yield* play.fire(Locator.testId("new-deal-name"), "input", { value: "Harbor analytics pilot" })
+				yield* play.fire(Locator.testId("new-deal-company"), "input", { value: company.name })
+				yield* play.fire(Locator.testId("new-deal-amount"), "input", { value: "$24,000" })
+				yield* play.fire(Locator.testId("new-deal-create"), "press", press)
+				yield* play.expect(Locator.text("Created Harbor analytics pilot")).toExist()
+				yield* play.fire(role("button", { name: "Open" }), "press", press)
+				yield* play.expect(role("button", { name: "Amount: $24,000" })).toExist()
+				yield* play.expect(role("link", { name: `${company.name}, ${company.industry}` })).toExist()
+			}),
+			{ routes: CrmRoute },
+		))
 })
