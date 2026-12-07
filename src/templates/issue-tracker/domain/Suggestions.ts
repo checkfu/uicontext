@@ -29,7 +29,9 @@ export const SuggestionsTag = Query.Tag("issue-tracker/suggestions")
 export const SUGGESTER = "Triage"
 
 const STOP = new Set(["the", "a", "an", "of", "in", "on", "for", "to", "after", "and", "or", "is", "it", "with", "when", "our", "doesn't", "don't", "can't", "does", "not", "get"])
-const words = (title: string) => new Set(title.toLowerCase().replace(/[^a-z0-9' ]/gu, " ").split(/\s+/u).filter((w) => w.length > 2 && !STOP.has(w)))
+/** A word without its plural: "retries" and "retry" are the same word. */
+const stem = (w: string) => (w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w)
+const words = (title: string) => new Set(title.toLowerCase().replace(/[^a-z0-9' ]/gu, " ").split(/\s+/u).filter((w) => w.length > 2 && !STOP.has(w)).map(stem))
 const BUGGY = ["fails", "error", "typeerror", "crash", "doesn't", "nothing", "can't", "blurry", "timeout", "flood", "wrong", "don't", "broken"]
 
 /** How alike two titles are: the share of their words they have in common. */

@@ -38,7 +38,9 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { ChangeAgentWork, ChangeComment, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
+import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 import { Delegation, working } from "../../../../Delegation.ts"
 import { agent } from "../../domain/Agent.ts"
@@ -80,6 +82,9 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	/** the agent is working: time to read its session again */
 	TickedAgent: {},
+	RequestedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
+	SucceededSuggestion: {},
+	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
 type IssuePageMessage = typeof IssuePageMessage.Type
 
@@ -202,6 +207,8 @@ const IssuePageModel = Schema.Struct({
 	subPending: Schema.Array(Schema.String),
 	/** the answer to the agent panel's last request */
 	agentOutcome: Schema.NullOr(Outcome),
+	/** why a triage suggestion's answer was refused, by suggestion */
+	notices: Schema.Record(Schema.String, Schema.String),
 })
 
 const IssuePageProps = Schema.Struct({
@@ -237,10 +244,11 @@ export const IssuePageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
+		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [], subPending: [], agentOutcome: null }),
+	restore: (model) => ({ ...model, outcomes: [], commentOutcomes: [], subPending: [], agentOutcome: null, notices: {} }),
 }).make({
-	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null }),
+	init: () => ({ outcomes: [], description: null, unsaved: false, edits: 0, saveError: null, commentOutcomes: [], subTitle: "", subError: null, subPending: [], agentOutcome: null, notices: {} }),
 	// autosave while the description has unsaved changes; `edits` in the key makes it a debounce
 	subscriptions: ({ model, queries }) => [
 		model.unsaved && Subscription.make("IssuePage/autosave", model.edits, () =>
@@ -308,6 +316,15 @@ export const IssuePageNoDeps = Html.component({
 				),
 			),
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		RequestedSuggestion: ($, { id, accept, value }) =>
+			$.evolve({ notices: Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id)) }).run(
+				DecideSuggestion.make({ id, accept, value }).pipe(
+					Command.match({ onSuccess: () => IssuePageMessage.SucceededSuggestion(), onFailure: ({ reason }) => IssuePageMessage.FailedSuggestion({ id, reason }) }),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		SucceededSuggestion: ($) => $.model,
+		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
@@ -385,6 +402,12 @@ export const IssuePageNoDeps = Html.component({
 						model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
 					),
 					activity: [
+						TriageSuggestions(h, {
+							issue: issue.id,
+							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
+							notices: model.notices,
+							onDecide: (id, accept, value) => IssuePageMessage.RequestedSuggestion({ id, accept, value }),
+						}),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-subs`, ...sx(styles.section) }).children(
 							h.div.attrs(sx(styles.sectionHead)).children(
 								h.h2.attrs({ id: `issue-${issue.id}-subs`, ...sx(styles.heading) }).children("Sub-issues"),
@@ -509,5 +532,5 @@ const SubIssueRow = (h: Html.H<IssuePageMessage>, issue: Item) => {
 }
 
 export const IssuePage = IssuePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(GetIssue.layer, ListIssues.layer, ListViews.layer, GetWorkspace.layer, EditIssue.layer, CreateSubIssue.layer, TriageFromPage.layer, SaveDescription.layer, ChangeComment.layer, GetAgentWork.layer, ChangeAgentWork.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provide(IssuesLive)),
 ))

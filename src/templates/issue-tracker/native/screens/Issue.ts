@@ -21,7 +21,9 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ListSuggestions } from "../../queries/ListSuggestions.ts"
+import { TriageSuggestions } from "../suggestions.ts"
 
 // One issue on a phone, pushed over its list: the title and the fields as rows, then the description
 // and what happened, then the comments, where @ mentions a teammate. A tap on a field edits it in a
@@ -39,12 +41,21 @@ const IssueMessage = UiSchema.TaggedEnum({
 	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
 	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	TickedAgent: {},
+	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
+	SucceededSuggestion: {},
+	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
 
 const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) =>
 	e._tag === "IssueRefused" && e.reason !== undefined ? e.reason : "This issue no longer exists."
 
 const IssueProps = Schema.Struct({ id: Schema.String, now: Schema.String })
+
+const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: M, failed: (reason: string) => M) =>
+	DecideSuggestion.make({ id, accept, value }).pipe(
+		Command.match({ onSuccess: () => ok, onFailure: ({ reason }) => failed(reason) }),
+		Command.afterRefetch("3 seconds"),
+	)
 
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 
@@ -69,7 +80,7 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), agentOutcome: Schema.NullOr(Outcome) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), agentOutcome: Schema.NullOr(Outcome), notices: Schema.Record(Schema.String, Schema.String) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -77,9 +88,10 @@ export const IssueScreen = Native.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		agent: { query: GetAgentWork, args: ({ props }) => ({ id: props.id }) },
+		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], agentOutcome: null }),
+	init: () => ({ outcomes: [], agentOutcome: null, notices: {} }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
 	subscriptions: ({ queries }) => [
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
@@ -109,6 +121,12 @@ export const IssueScreen = Native.component({
 				),
 			),
 		AnsweredAgentWork: ($, { request, reason }) => $.evolve({ agentOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		DecidedSuggestion: ($, { id, accept, value }) =>
+			$.evolve({ notices: Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id)) }).run(
+				decideSuggestion(id, accept, value, IssueMessage.SucceededSuggestion(), (reason) => IssueMessage.FailedSuggestion({ id, reason })),
+			),
+		SucceededSuggestion: ($) => $.model,
+		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
@@ -144,6 +162,12 @@ export const IssueScreen = Native.component({
 						text === "" ? h.text.style(s.empty).children("No description.") : Prose(h, { key: `description:${issue.id}`, props: { text, size: "reading" } }),
 					),
 					activity: h.view.style(s.section).children(
+						TriageSuggestions(h, {
+							issue: issue.id,
+							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
+							notices: model.notices,
+							onDecide: (id, accept, value) => IssueMessage.DecidedSuggestion({ id, accept, value }),
+						}),
 						Delegation(h, {
 							key: `agent:${issue.id}`,
 							props: { id: issue.id, agent, session: AsyncResult.getOrElse(h.queries.agent, () => null), can: ["delegate", "prompt", "stop"], outcome: model.agentOutcome },

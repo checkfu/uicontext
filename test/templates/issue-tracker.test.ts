@@ -8,6 +8,7 @@ import { issueValues } from "../../src/templates/issue-tracker/domain/IssueValue
 import { burnUp, cycleState, cycleTotals, projectProgress, weekdaysLeft } from "../../src/templates/issue-tracker/domain/Workspace.ts"
 import { IssueTrackerRoute, viewRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
+import { likeness } from "../../src/templates/issue-tracker/domain/Suggestions.ts"
 import { sessionAt, STEP_MS } from "../../src/templates/issue-tracker/domain/Agent.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../src/templates/issue-tracker/commands.ts"
 
@@ -161,6 +162,34 @@ describe("issue tracker: delegating to the agent", () => {
 			expect((yield* issues.get("WEB-41")).activity.at(-1)).toMatchObject({ action: "stopped", to: { label: "Scout" } })
 			// WEB-40 was handed over as the workspace opened
 			expect(yield* issues.agentWork("WEB-40")).not.toBeNull()
+		})))
+})
+
+describe("issue tracker: triage suggestions", () => {
+	it("suggests values for issues in triage, never over a person's, and spots a duplicate", () => {
+		expect(likeness("Webhook retries flood our endpoint", "Retry webhooks with exponential backoff")).toBeGreaterThanOrEqual(0.5)
+		return run(Effect.gen(function* () {
+			const all = yield* (yield* Issues).suggestions
+			expect(all.length).toBeGreaterThan(0)
+			expect(all.every((s) => s.status === "pending" && s.reason !== "")).toBe(true)
+			expect(all.find((s) => s.key === "duplicateOf")).toMatchObject({ issue: "PLT-63", value: { value: "PLT-44" } })
+		}))
+	})
+
+	it("applies an accepted value, merges an accepted duplicate, and refuses an answered one", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			const all = yield* issues.suggestions
+			const label = all.find((s) => s.key === "labels")!
+			yield* issues.decideSuggestion(label.id, { accept: true, value: "bug" })
+			expect((yield* issues.get(label.issue)).issue.values["labels"]).toContain("bug")
+			expect((yield* issues.suggestions).find((s) => s.id === label.id)?.status).toBe("accepted")
+			expect((yield* Effect.flip(issues.decideSuggestion(label.id, { accept: false, value: "" }))).reason).toBe("This suggestion no longer applies.")
+			const dup = all.find((s) => s.key === "duplicateOf")!
+			yield* issues.decideSuggestion(dup.id, { accept: true, value: dup.value.value })
+			expect((yield* issues.get(dup.issue)).issue.values).toMatchObject({ status: "canceled", duplicateOf: dup.value.value })
+			// a closed issue has nothing left to suggest
+			expect((yield* issues.suggestions).filter((s) => s.issue === dup.issue)).toEqual([])
 		})))
 })
 

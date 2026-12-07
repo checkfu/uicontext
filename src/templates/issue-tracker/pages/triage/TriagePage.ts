@@ -34,7 +34,9 @@ import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { TriageIssue } from "../../writes.ts"
+import { DecideSuggestion, TriageIssue } from "../../writes.ts"
+import { TriageSuggestions } from "../../components/TriageSuggestions.ts"
+import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { ColorDot } from "../../../../ColorDot.ts"
 import { issueValues } from "../../domain/IssueValues.ts"
 
@@ -58,6 +60,11 @@ export const TriagePageMessage = UiSchema.TaggedEnum({
 	FailedTriage: { id: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
 	ClickedRetry: {},
+	RequestedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
+	/** y: accept every field the model suggests for the focused issue */
+	PressedAcceptSuggestions: {},
+	SucceededSuggestion: {},
+	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
 type TriagePageMessage = typeof TriagePageMessage.Type
 
@@ -67,6 +74,8 @@ const TriagePageModel = Schema.Struct({
 	handled: Schema.Array(Schema.String),
 	/** the duplicate picker: which issue, what's typed, which match is highlighted */
 	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String })),
+	/** why a suggestion's answer was refused, by suggestion */
+	notices: Schema.Record(Schema.String, Schema.String),
 })
 type TriagePageModel = typeof TriagePageModel.Type
 
@@ -103,6 +112,13 @@ const styles = stylex.create({
 	mergeBody: { display: "grid", gap: space.md },
 })
 
+/** A suggestion's answer; a refusal comes back as its notice. */
+const decideSuggestion = (id: string, accept: boolean, value: string) =>
+	DecideSuggestion.make({ id, accept, value }).pipe(
+		Command.match({ onSuccess: () => TriagePageMessage.SucceededSuggestion(), onFailure: ({ reason }) => TriagePageMessage.FailedSuggestion({ id, reason }) }),
+		Command.afterRefetch("3 seconds"),
+	)
+
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 
 /** The queue: issues waiting in triage that weren't just decided, newest first. */
@@ -136,6 +152,7 @@ const queueKeys = (focus: Item | undefined): ReadonlyArray<{ readonly key: strin
 		{ key: "1", message: TriagePageMessage.RequestedDecision({ id: focus.id, decision: { _tag: "Accept" } }) },
 		{ key: "2", message: TriagePageMessage.RequestedMerge({ id: focus.id }) },
 		{ key: "3", message: TriagePageMessage.RequestedDecision({ id: focus.id, decision: { _tag: "Decline" } }) },
+		{ key: "y", message: TriagePageMessage.PressedAcceptSuggestions() },
 	]),
 ]
 
@@ -149,6 +166,7 @@ export const TriagePageNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
+		suggestions: { query: ListSuggestions, args: () => ({}) },
 		detail: {
 			query: GetIssue,
 			args: ({ model, queries }) => {
@@ -158,9 +176,9 @@ export const TriagePageNoDeps = Html.component({
 		},
 	},
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
-	restore: (model) => ({ ...model, handled: [], merge: null }),
+	restore: (model) => ({ ...model, handled: [], merge: null, notices: {} }),
 }).make({
-	init: () => ({ focus: null, handled: [], merge: null }),
+	init: () => ({ focus: null, handled: [], merge: null, notices: {} }),
 	// the same keys from anywhere on the page, and from the queue when it has focus (a listbox keeps
 	// page keys out, so it answers them itself)
 	subscriptions: ($) => [
@@ -203,6 +221,31 @@ export const TriagePageNoDeps = Html.component({
 			$.evolve({ handled: (h) => h.filter((x) => x !== id), focus: id })
 				.send(ToastProvider, showToast({ id: `triage-failed:${id}`, title: `${id} wasn’t triaged`, description: reason, variant: "danger" })),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
+		RequestedSuggestion: ($, { id, accept, value }) => {
+			const suggestion = AsyncResult.getOrElse($.queries.suggestions, () => []).find((s) => s.id === id)
+			if (suggestion === undefined) return $.model
+			// merging closes the issue: it leaves the queue at once, like a 2
+			const merging = accept && suggestion.key === "duplicateOf"
+			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)
+			const at = queue.findIndex((i) => i.id === suggestion.issue)
+			const next = queue[at + 1] ?? queue[at - 1]
+			const notices = Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id))
+			return (merging
+				? $.evolve({ notices, handled: (h) => [...h, suggestion.issue], focus: next?.id ?? null })
+				: $.evolve({ notices })
+			).run(decideSuggestion(id, accept, value))
+		},
+		PressedAcceptSuggestions: ($) => {
+			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled))
+			const pending = AsyncResult.getOrElse($.queries.suggestions, () => []).filter((s) => s.issue === focus?.id && s.status === "pending" && s.key !== "duplicateOf")
+			return pending.length === 0 ? $.model : $.run(...pending.map((s) => decideSuggestion(s.id, true, s.value.value)))
+		},
+		SucceededSuggestion: ($) => $.model,
+		FailedSuggestion: ($, { id, reason }) => {
+			// a refused merge puts the issue back in the queue, with the reason on its card
+			const issue = AsyncResult.getOrElse($.queries.suggestions, () => []).find((s) => s.id === id)?.issue
+			return $.evolve({ notices: (n) => ({ ...n, [id]: reason }), handled: (h) => h.filter((x) => x !== issue) })
+		},
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -231,6 +274,7 @@ export const TriagePageNoDeps = Html.component({
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "1"), "accept"),
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "2"), "duplicate"),
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "3"), "decline"),
+				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "y"), "take suggestions"),
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "enter"), "open"),
 			),
 			QueryView(h, h.queries.issues, {
@@ -289,6 +333,12 @@ export const TriagePageNoDeps = Html.component({
 									.on("click", decide(focus.id, { _tag: "Decline" })).children("Decline", Kbd(h, "3", { size: "sm" })),
 								h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: focus.id } })), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open"),
 							),
+							TriageSuggestions(h, {
+								issue: focus.id,
+								suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
+								notices: model.notices,
+								onDecide: (id, accept, value) => TriagePageMessage.RequestedSuggestion({ id, accept, value }),
+							}),
 							AsyncResult.isSuccess(detail) && detail.value.issue.id === focus.id
 								? (detail.value.description.length === 0
 									? h.p.attrs(sx(styles.quiet)).children("No description.")
@@ -321,5 +371,5 @@ export const TriagePageNoDeps = Html.component({
 })
 
 export const TriagePage = TriagePageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, TriageIssue.layer).pipe(Layer.provide(IssuesLive)),
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, TriageIssue.layer, ListSuggestions.layer, DecideSuggestion.layer).pipe(Layer.provide(IssuesLive)),
 ))

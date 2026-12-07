@@ -17,18 +17,23 @@ import { teamOf } from "../../domain/Workspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { IssueTrackerRoute } from "../../routes.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { TriageIssue } from "../../writes.ts"
+import { DecideSuggestion, TriageIssue } from "../../writes.ts"
+import { ListSuggestions } from "../../queries/ListSuggestions.ts"
+import { TriageSuggestions } from "../suggestions.ts"
 
 // The triage queue on a phone: incoming issues, newest first, each with where it came from and its
 // three answers. Accept moves it to the team's Todo, Duplicate closes it into another issue picked
 // from a sheet, and Decline closes it. A decided issue leaves the queue at once; a refusal puts it
-// back with the reason in a toast. A tap on the title opens the issue.
+// back with the reason in a toast. A tap on the title opens the issue. Under each, what the model
+// suggests for it: a likely duplicate to merge into, and values for its fields.
 
 const TriageModel = Schema.Struct({
 	/** decided here and waiting on the service: hidden from the queue */
 	handled: Schema.Array(Schema.String),
 	/** the issue being merged, and the search for what it duplicates */
 	merge: Schema.NullOr(Schema.Struct({ id: Schema.String, query: Schema.String })),
+	/** why a suggestion's answer was refused, by suggestion */
+	notices: Schema.Record(Schema.String, Schema.String),
 })
 
 const TriageMessage = UiSchema.TaggedEnum({
@@ -40,6 +45,9 @@ const TriageMessage = UiSchema.TaggedEnum({
 	ClosedMerge: {},
 	Succeeded: { text: Schema.String },
 	Failed: { id: Schema.String, reason: Schema.String },
+	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
+	SucceededSuggestion: {},
+	FailedSuggestion: { id: Schema.String, reason: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -74,6 +82,12 @@ const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query
 		.slice(0, 12)
 }
 
+const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: M, failed: (reason: string) => M) =>
+	DecideSuggestion.make({ id, accept, value }).pipe(
+		Command.match({ onSuccess: () => ok, onFailure: ({ reason }) => failed(reason) }),
+		Command.afterRefetch("3 seconds"),
+	)
+
 const said = (id: string, decision: TriageDecision) =>
 	decision._tag === "Accept" ? `Accepted ${id}` : decision._tag === "Decline" ? `Declined ${id}` : `Merged ${id} into ${decision.into}`
 
@@ -82,9 +96,9 @@ export const TriageScreen = Native.component({
 	model: TriageModel,
 	message: TriageMessage,
 	reads: { theme: themeSource },
-	queries: { issues: { query: ListIssues, args: () => ({}) } },
+	queries: { issues: { query: ListIssues, args: () => ({}) }, suggestions: { query: ListSuggestions, args: () => ({}) } },
 }).make({
-	init: () => ({ handled: [], merge: null }),
+	init: () => ({ handled: [], merge: null, notices: {} }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadIssues.make()),
 		PressedIssue: ($, { id }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id } })).pipe(Command.asNoop)),
@@ -95,6 +109,19 @@ export const TriageScreen = Native.component({
 					onFailure: (e) => TriageMessage.Failed({ id, reason: e._tag === "IssueRefused" ? e.reason : `${id} is gone.` }),
 				})),
 			),
+		DecidedSuggestion: ($, { id, accept, value }) => {
+			const suggestion = AsyncResult.getOrElse($.queries.suggestions, () => []).find((x) => x.id === id)
+			if (suggestion === undefined) return $.model
+			const notices = Object.fromEntries(Object.entries($.model.notices).filter(([key]) => key !== id))
+			// a merge closes the issue, so it leaves the queue at once
+			return (accept && suggestion.key === "duplicateOf" ? $.evolve({ notices, handled: (h) => [...h, suggestion.issue] }) : $.evolve({ notices }))
+				.run(decideSuggestion(id, accept, value, TriageMessage.SucceededSuggestion(), (reason) => TriageMessage.FailedSuggestion({ id, reason })))
+		},
+		SucceededSuggestion: ($) => $.model,
+		FailedSuggestion: ($, { id, reason }) => {
+			const issue = AsyncResult.getOrElse($.queries.suggestions, () => []).find((x) => x.id === id)?.issue
+			return $.evolve({ notices: (n) => ({ ...n, [id]: reason }), handled: (h) => h.filter((x) => x !== issue) })
+		},
 		PressedDuplicate: ($, { id }) => $.evolve({ merge: { id, query: "" } }),
 		TypedMerge: ($, { query }) => $.evolve({ merge: (m) => (m === null ? m : { ...m, query }) }),
 		ClosedMerge: ($) => $.evolve({ merge: null }),
@@ -126,6 +153,12 @@ export const TriageScreen = Native.component({
 						h.text.style(s.title).prop("numberOfLines", 3).children(issue.title),
 					),
 				h.text.style(s.source).prop("numberOfLines", 1).children(`From ${String(issue.values["source"] ?? "someone")}${team === undefined ? "" : ` · ${team.name}`}`),
+				TriageSuggestions(h, {
+					issue: issue.id,
+					suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
+					notices: model.notices,
+					onDecide: (id, accept, value) => TriageMessage.DecidedSuggestion({ id, accept, value }),
+				}),
 				h.view.style(s.actions).children(
 					Button(h, { label: "Accept", size: "sm", tone: "primary", onPress: TriageMessage.Decided({ id: issue.id, decision: { _tag: "Accept" } }), testID: `triage-accept-${issue.id}` }),
 					Button(h, { label: "Duplicate", size: "sm", emphasis: "outline", onPress: TriageMessage.PressedDuplicate({ id: issue.id }) }),

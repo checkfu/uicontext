@@ -61,6 +61,22 @@ describe("issue tracker template", () => {
 		expect(text(root)).not.toContain("Export button does nothing in Safari")
 	})
 
+	it("takes the focused issue's suggestions with y, and merges a suggested duplicate", async () => {
+		const root = start(IssueTrackerRoute.Triage())
+		await until(() => text(root).includes("9 issues to triage") && text(root).includes("Suggested"), "the suggestions load")
+		const preview = root.querySelector<HTMLElement>('[aria-label="Selected issue"]')!
+		expect(text(preview)).toContain("suggests Assignee: Sam Rivera")
+		await userEvent.keyboard("y")
+		await until(() => !text(preview).includes("Suggested"), "the suggestions are taken")
+		expect(text(root)).toContain("9 issues to triage")
+		// the webhook request duplicates an issue the team already has
+		for (let i = 0; i < 9 && !text(preview).includes("Looks like a duplicate of PLT-44"); i++) await userEvent.keyboard("j")
+		const merge = [...preview.querySelectorAll("button")].find((b) => b.textContent?.includes("Merge into PLT-44"))!
+		await userEvent.click(merge)
+		await until(() => text(root).includes("8 issues to triage"), "merged")
+		expect(text(root)).not.toContain("Webhook retries flood our endpoint")
+	})
+
 	it("answers the same keys with the queue focused, which names the row the keys are on", async () => {
 		const root = start(IssueTrackerRoute.Triage())
 		await until(() => text(root).includes("9 issues to triage"), "the queue loads")

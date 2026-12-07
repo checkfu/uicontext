@@ -107,12 +107,15 @@ export class Issues extends Context.Service<Issues, {
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
 			"WEB-40": { session: "run-web40", startedAt: yield* sampleClock, said: [], stoppedAt: null, pull: 312 },
 		})
-		// a suggestion's status once a person answered it; the rest are pending
-		const decided = yield* Ref.make<Readonly<Record<string, TriageSuggestion["status"]>>>({})
+		// the suggestions people answered, as they were answered; the rest are worked out afresh
+		const decided = yield* Ref.make<ReadonlyArray<TriageSuggestion>>([])
 		const currentSuggestions = Effect.gen(function* () {
 			const all = yield* Ref.get(issues)
-			const answers = yield* Ref.get(decided)
-			return all.flatMap((issue) => suggestFor(issue, all)).map((s) => ({ ...s, status: answers[s.id] ?? s.status }))
+			const answered = yield* Ref.get(decided)
+			const fresh = all.flatMap((issue) => suggestFor(issue, all)).filter((s) => !answered.some((a) => a.id === s.id))
+			// an answered one shows while its issue is still in triage
+			const kept = answered.filter((a) => all.some((i) => i.id === a.issue && issueValues(i).status === "triage"))
+			return [...kept, ...fresh]
 		})
 		const working = (id: string, at: number) => Effect.map(Ref.get(runs), (all) => {
 			const run = all[id]
@@ -339,7 +342,7 @@ export class Issues extends Context.Service<Issues, {
 							yield* record(issue.id, changeEntry(suggestion.key, issue.values[suggestion.key] ?? null, value, yield* Ref.get(workspace)))
 					}
 				}
-				yield* Ref.update(decided, (all) => ({ ...all, [id]: accept ? "accepted" : "dismissed" }))
+				yield* Ref.update(decided, (all) => [...all, { ...suggestion, status: accept ? "accepted" : "dismissed" }])
 			})),
 			agentWork: (id) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)

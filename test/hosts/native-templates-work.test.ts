@@ -259,6 +259,19 @@ describe("issue tracker on native", () => {
 			{ routes: IssueTrackerRoute },
 		))
 
+	it("merges an issue in triage into the duplicate it suggests", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(IssueTrackerNative, RouterStack.props(IssueTrackerRoute))
+				yield* play.fire(role("button", { name: "Show navigation" }), "press", press)
+				yield* play.fire(role("link", { name: /^Triage/u }), "press", press)
+				yield* play.expect(Locator.text("Looks like a duplicate of PLT-44")).toExist()
+				yield* play.fire(role("button", { name: "Merge into PLT-44" }), "press", press)
+				yield* play.expect(Locator.testId("triage-PLT-63")).toBeAbsent()
+			}),
+			{ routes: IssueTrackerRoute },
+		))
+
 	it("opens an issue from the Inbox tab", () =>
 		run(
 			Effect.gen(function* () {

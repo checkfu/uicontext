@@ -31601,6 +31601,11 @@
           "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
+          "path": "src/tints.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tints.stylex.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -58057,6 +58062,7 @@
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/skeleton",
+        "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/timeline",
         "checkfu/uicontext/toast",
@@ -58109,6 +58115,11 @@
           "target": "~/src/ui/uicontext/components/RecordKeys.ts"
         },
         {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -58157,6 +58168,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -58254,6 +58270,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TrackerCommands.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/TriageSuggestions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TriageSuggestions.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/ago.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ago.ts"
@@ -58282,6 +58303,11 @@
           "path": "src/templates/issue-tracker/domain/IssueValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Suggestions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Suggestions.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
@@ -58362,6 +58388,11 @@
           "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListSuggestions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListSuggestions.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
@@ -64517,6 +64548,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/Suggest.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Suggest.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -64570,6 +64606,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Proposal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Proposal.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -64685,6 +64726,11 @@
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -64817,6 +64863,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/Suggest.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Suggest.ts"
+        },
+        {
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
@@ -64877,6 +64928,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/IssueValues.ts"
         },
         {
+          "path": "src/templates/issue-tracker/domain/Suggestions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Suggestions.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Workspace.ts"
@@ -64927,6 +64983,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/rows.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/suggestions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/suggestions.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/notifications.ts"
@@ -64955,6 +65016,11 @@
           "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListSuggestions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListSuggestions.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
