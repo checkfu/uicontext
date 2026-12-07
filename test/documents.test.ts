@@ -18,7 +18,7 @@ import {
 	withChildren,
 } from "../src/Blocks.ts"
 import { foldTrail } from "../src/Breadcrumbs.ts"
-import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems } from "../src/Editor.ts"
+import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems, SeedBlockIds } from "../src/Editor.ts"
 import { ancestorsOf, dropMove, dropPlace, movePage, moveProblem, PageTree, PageTreeEvents, PageTreeMessage, sectionOf, trailOf, type TreePage } from "../src/PageTree.ts"
 import { coverOf } from "../src/PageTitle.ts"
 
@@ -107,7 +107,7 @@ describe("whole blocks", () => {
 })
 
 const props: EditorProps = { id: "page", label: "Page", blocks: doc, blockLink: "https://example.com/page" }
-const story = <A>(p: EditorProps, f: (s: Story.Steps<typeof Editor>) => A) => Effect.runPromise(Effect.scoped(Effect.map(Story.make(Editor, p), f)))
+const story = <A>(p: EditorProps, f: (s: Story.Steps<typeof Editor>) => A) => Effect.runPromise(Effect.scoped(Effect.map(Story.make(Editor, p), (s) => f(s.resolve(SeedBlockIds, EditorMessage.CompletedSeedBlockIds({ seed: "t" }))))))
 
 describe("the block menu and the `/` menu", () => {
 	it("offers turn into, color, duplicate, copy link, move and delete for the blocks it acts on", () => {

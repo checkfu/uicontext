@@ -4,7 +4,7 @@ import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Block, type Block as BlockT, fromMarkdown, revision } from "../src/Blocks.ts"
-import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, menuItems } from "../src/Editor.ts"
+import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, menuItems, SeedBlockIds } from "../src/Editor.ts"
 import { BlocksView } from "../src/EditorBlocks.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
@@ -27,7 +27,7 @@ const props: EditorProps = {
 }
 
 const story = <A>(p: EditorProps, f: (s: Story.Steps<typeof Editor>) => A) =>
-	Effect.runPromise(Effect.scoped(Effect.map(Story.make(Editor, p), f)))
+	Effect.runPromise(Effect.scoped(Effect.map(Story.make(Editor, p), (s) => f(s.resolve(SeedBlockIds, EditorMessage.CompletedSeedBlockIds({ seed: "t" }))))))
 
 describe("K-EDITOR", () => {
 	it("server-renders the blocks as plain elements, with the live editor waiting", async () => {
@@ -177,7 +177,7 @@ describe("K-EDITOR", () => {
 		}))
 
 	it("discards a native report queued before the parent replaced its revision", () => {
-		const state = Story.start(Editor, { ...props, sync: { revision: 2 } })
+		const state = Story.start(Editor, { ...props, sync: { revision: 2 } }).resolve(SeedBlockIds, EditorMessage.CompletedSeedBlockIds({ seed: "t" }))
 		state.send(EditorMessage.EditedBlocks({
 			blocks: doc,
 			selection: null,

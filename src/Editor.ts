@@ -1,7 +1,7 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema } from "effect"
+import { Effect, Random, Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
 import { EditorComment } from "./domain/Comment.ts"
 import { formatKeys, KeyHint } from "./Kbd.ts"
@@ -33,6 +33,7 @@ import {
 	makeBlock,
 	Mark,
 	MentionRef,
+	type MakeId,
 	newBlockId,
 	offsetText,
 	paragraph,
@@ -202,6 +203,9 @@ const EditorModel = /* @__PURE__ */ Schema.Struct({
 	chosen: Schema.Array(Schema.String),
 	/** `/` menu keys picked in this editor, newest first */
 	recent: Schema.Array(Schema.String),
+	/** this editor's random prefix for the blocks it makes, and how many it has made */
+	seed: Schema.String,
+	minted: Schema.Number,
 })
 type EditorModel = typeof EditorModel.Type
 
@@ -248,8 +252,26 @@ export const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	AgentChecked: { block: Schema.String, checked: Schema.Boolean },
 	/** selects whole blocks, or the first `text` in one block, then runs a toolbar action on it */
 	AgentRanSelectionAction: { action: Schema.String, blocks: Schema.Array(Schema.String), text: Schema.optional(Schema.String) },
+	// from the Command that picks this editor's id prefix
+	CompletedSeedBlockIds: { seed: Schema.String },
 })
 export type EditorMessage = typeof EditorMessage.Type
+
+/** Picks this editor's random id prefix; a story answers it with `CompletedSeedBlockIds`. */
+export const SeedBlockIds = /* @__PURE__ */ Command.make("Editor.SeedBlockIds", {}, () =>
+	Random.nextIntBetween(0, 36 ** 6).pipe(Effect.map((n) => EditorMessage.CompletedSeedBlockIds({ seed: n.toString(36) }))))
+
+/** Ids for the blocks one update makes: this editor's prefix and a count, so update stays pure. */
+const mint = (model: EditorModel, editorId: string) => {
+	let minted = model.minted
+	const prefix = model.seed === "" ? editorId.replaceAll(/[^a-zA-Z0-9]/gu, "") : model.seed
+	return {
+		make: (): string => `b${prefix}-${(minted++).toString(36)}`,
+		get minted() {
+			return minted
+		},
+	}
+}
 
 export const EditorEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
 	/** Keep blocks immediately. Native edits include an acknowledgement token in revisioned mode. */
@@ -505,16 +527,16 @@ const triggerRange = (trigger: Trigger): Range => ({
 const recentKey = (item: MenuItem) => item.key.replace(/^r:/u, "")
 
 /** Picks a block type from the `/` menu: an empty line becomes it; otherwise it goes below. */
-export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, type: BlockType) => {
+export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, type: BlockType, makeId: MakeId = newBlockId) => {
 	const cleared = deleteRange(blocks, triggerRange(trigger))
 	const index = cleared.blocks.findIndex((b) => b.id === trigger.block)
 	const block = cleared.blocks[index]
 	if (block === undefined) return cleared
 	const empty = isTextBlock(block) && contentLength(block.content) === 0
-	if (type === "image") return insertImage(cleared.blocks, block.id, undefined)
+	if (type === "image") return insertImage(cleared.blocks, block.id, undefined, makeId)
 	if (type === "divider" || type === "toc") {
-		const next = paragraph(newBlockId())
-		const divider: Block = { id: empty ? block.id : newBlockId(), type, content: [] }
+		const next = paragraph(makeId())
+		const divider: Block = { id: empty ? block.id : makeId(), type, content: [] }
 		const out = empty
 			? [...cleared.blocks.slice(0, index), divider, next, ...cleared.blocks.slice(index + 1)]
 			: [...cleared.blocks.slice(0, index + 1), divider, next, ...cleared.blocks.slice(index + 1)]
@@ -523,7 +545,7 @@ export const applyBlockType = (blocks: ReadonlyArray<Block>, trigger: Trigger, t
 	if (empty || cleared.caret.offset === 0) {
 		return { blocks: setType(cleared.blocks, block.id, type), caret: cleared.caret }
 	}
-	const fresh = makeBlock(newBlockId(), type, [], { indent: block.indent, checked: type === "todo" ? false : undefined })
+	const fresh = makeBlock(makeId(), type, [], { indent: block.indent, checked: type === "todo" ? false : undefined })
 	return {
 		blocks: [...cleared.blocks.slice(0, index + 1), fresh, ...cleared.blocks.slice(index + 1)],
 		caret: { block: fresh.id, offset: 0 },
@@ -1167,7 +1189,9 @@ export const Editor = /* @__PURE__ */ Html.component({
 	reads: { locale: localeSource },
 	slots: ["aside", "databases"],
 }).make({
-	init: () => ({
+	// the prefix is random, so two people's new blocks never collide; a server runs no Command, so the
+	// browser picks it
+	init: ($) => $.set({
 		live: false,
 		focused: false,
 		selection: null,
@@ -1182,10 +1206,13 @@ export const Editor = /* @__PURE__ */ Html.component({
 		hovered: null,
 		chosen: [],
 		recent: [],
-	}),
+		seed: "",
+		minted: 0,
+	}).run(SeedBlockIds.make()),
 	subscriptions: ($) => [EditorAgent($)],
 	update: ($, message) => {
 		const p = $.props
+		const ids = mint($.model, p.id)
 		const changed = (blocks: ReadonlyArray<Block>) => EditorEvents.RequestedChange({ id: p.id, blocks })
 		const putBack = (range: Range) => ({ range, nonce: $.model.nonce + 1 })
 		const recentList = () => [...(p.recent ?? []), ...$.model.recent.filter((k) => !(p.recent ?? []).includes(k))]
@@ -1224,16 +1251,17 @@ export const Editor = /* @__PURE__ */ Html.component({
 			}
 			const edit =
 				item.item.columns === undefined
-					? applyBlockType(blocks, trigger, item.item.type)
+					? applyBlockType(blocks, trigger, item.item.type, ids.make)
 					: (() => {
 							const cleared = deleteRange(blocks, triggerRange(trigger))
-							return insertColumns(cleared.blocks, trigger.block, item.item.columns)
+							return insertColumns(cleared.blocks, trigger.block, item.item.columns, ids.make)
 						})()
 			return $.evolve({
 				trigger: null,
 				select: putBack({ anchor: edit.caret, focus: edit.caret }),
 				nonce: (n) => n + 1,
 				recent: remember(item),
+				minted: ids.minted,
 			}).emit(
 				changed(edit.blocks),
 			)
@@ -1255,6 +1283,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 			)
 		}
 		switch (message._tag) {
+			case "CompletedSeedBlockIds":
+				return $.evolve({ seed: message.seed })
 			case "WentLive":
 				return $.evolve({ live: true })
 			case "EditedBlocks": {
@@ -1290,8 +1320,8 @@ export const Editor = /* @__PURE__ */ Html.component({
 				if (count === 0) {
 					if (message.key !== "Enter" || trigger === null || !editable(p)) return $.evolve({ trigger: null })
 					const end = triggerRange(trigger).focus
-					const edit = pressEnter(message.blocks ?? p.blocks, { anchor: end, focus: end })
-					return $.evolve({ trigger: null, select: putBack({ anchor: edit.caret, focus: edit.caret }), nonce: (n) => n + 1 }).emit(
+					const edit = pressEnter(message.blocks ?? p.blocks, { anchor: end, focus: end }, ids.make)
+					return $.evolve({ trigger: null, select: putBack({ anchor: edit.caret, focus: edit.caret }), nonce: (n) => n + 1, minted: ids.minted }).emit(
 						changed(edit.blocks),
 					)
 				}
@@ -1314,13 +1344,13 @@ export const Editor = /* @__PURE__ */ Html.component({
 				const empty = block.type === "paragraph" && contentLength(block.content) === 0
 				const line: Block = empty
 					? { ...block, content: [{ text: "/" }] }
-					: { id: newBlockId(), type: "paragraph", content: [{ text: "/" }], ...(block.indent === undefined ? {} : { indent: block.indent }) }
+					: { id: ids.make(), type: "paragraph", content: [{ text: "/" }], ...(block.indent === undefined ? {} : { indent: block.indent }) }
 				const end = subtreeEnd(p.blocks, index)
 				const blocks = empty
 					? p.blocks.map((b) => (b.id === block.id ? line : b))
 					: [...p.blocks.slice(0, end), line, ...p.blocks.slice(end)]
 				const at = { block: line.id, offset: 1 }
-				return $.evolve({ select: { range: { anchor: at, focus: at }, nonce: $.model.nonce + 1, slash: true }, nonce: (n) => n + 1 }).emit(
+				return $.evolve({ select: { range: { anchor: at, focus: at }, nonce: $.model.nonce + 1, slash: true }, nonce: (n) => n + 1, minted: ids.minted }).emit(
 					changed(blocks),
 				)
 			}
@@ -1445,23 +1475,25 @@ export const Editor = /* @__PURE__ */ Html.component({
 			}
 			case "AgentInserted": {
 				if (!editable(p)) return $.model
-				const fresh = fromMarkdown(message.markdown)
+				const fresh = fromMarkdown(message.markdown, ids.make)
 				if (fresh.length === 0) return $.model
 				const index = message.after === null ? p.blocks.length - 1 : p.blocks.findIndex((b) => b.id === message.after)
 				if (message.after !== null && index < 0) return $.model
 				const onlyEmpty = p.blocks.length === 1 && isTextBlock(p.blocks[0]!) && contentLength(p.blocks[0]!.content) === 0
 				const blocks = onlyEmpty ? fresh : [...p.blocks.slice(0, index + 1), ...fresh, ...p.blocks.slice(index + 1)]
-				return $.emit(changed(blocks))
+				return $.evolve({ minted: ids.minted }).emit(changed(blocks))
 			}
 			case "AgentReplaced": {
 				const index = p.blocks.findIndex((b) => b.id === message.block)
 				if (!editable(p) || index < 0) return $.model
-				const fresh = fromMarkdown(message.markdown).map((b, i) => (i === 0 ? { ...b, id: message.block } : b))
-				return $.emit(changed(ensureLine([...p.blocks.slice(0, index), ...fresh, ...p.blocks.slice(index + 1)])))
+				const fresh = fromMarkdown(message.markdown, ids.make).map((b, i) => (i === 0 ? { ...b, id: message.block } : b))
+				const blocks = ensureLine([...p.blocks.slice(0, index), ...fresh, ...p.blocks.slice(index + 1)], ids.make)
+				return $.evolve({ minted: ids.minted }).emit(changed(blocks))
 			}
 			case "AgentDeleted":
 				if (!editable(p) || !p.blocks.some((b) => b.id === message.block)) return $.model
-				return $.emit(changed(ensureLine(p.blocks.filter((b) => b.id !== message.block))))
+				const blocks = ensureLine(p.blocks.filter((b) => b.id !== message.block), ids.make)
+				return $.evolve({ minted: ids.minted }).emit(changed(blocks))
 			case "AgentChecked":
 				if (!editable(p) || !p.blocks.some((b) => b.id === message.block && b.type === "todo")) return $.model
 				return $.emit(changed(updateBlock(p.blocks, message.block, { checked: message.checked })))
