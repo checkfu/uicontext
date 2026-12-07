@@ -121,7 +121,7 @@ export const StarterDetail = Html.component({
 		const fixtures = preview?.fixtures ?? []
 		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean, phoneToo = false) =>
-			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}`, ...sx(detail.button, detail.device, phoneToo || detail.desktopOnly, pressed === true && detail.pressed) })
+			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}`, ...sx(detail.button, detail.device, !phoneToo && detail.desktopOnly, pressed === true && detail.pressed) })
 				.on("click", message).children(Icon(h, icon, 16))
 		// its phone screens are their own item, `<slug>-native`, so the tree shows what this one installs
 		const all = treeOf(dir)
