@@ -417,7 +417,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 			"src/canvas/Editor.ts",
 		],
 		toolbar: ["Toolbar", "A canvas's floating toolbar, with tool flyouts and a mode switch.", "src/canvas/Toolbar.ts", "src/canvas/ToolPalette.ts"],
-		"layer-tree": ["Layer Tree", "A canvas's layers in stacking order, to hide, lock, rename and reorder.", "src/canvas/LayerTree.ts"],
+		"layer-tree": ["Layer Tree", "A canvas's layers in stacking order, to hide, lock, rename and reorder.", "src/canvas/LayerTree.ts", "src/canvas/LayerTree.core.ts"],
 		"number-scrubber": ["Number Scrubber", "A number field you drag by its label, step with arrow keys or type maths into.", "src/canvas/NumberScrubber.ts"],
 		"color-picker": ["Color Picker", "Pick a color from a square and sliders, as hex, RGB or HSL.", "src/canvas/ColorPicker.ts"],
 		"inspector-controls": ["Inspector Controls", "The controls of a design tool's properties panel, from alignment to fills and type.", "src/canvas/Inspector.ts"],

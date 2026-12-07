@@ -1,5 +1,7 @@
 export const layerTreeLabels = {
+	"layerTree.backName": "Send {name} back",
 	"layerTree.closeName": "Close {name}",
+	"layerTree.forwardName": "Bring {name} forward",
 	"layerTree.hideName": "Hide {name}",
 	"layerTree.layerName": "Layer name",
 	"layerTree.lockName": "Lock {name}",

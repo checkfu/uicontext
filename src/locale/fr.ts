@@ -1776,6 +1776,8 @@ export const fr: Translation = {
 	"jsonViewer.filterLabel": "Filtrer {label}",
 	"jsonViewer.noMatches": "Aucun résultat",
 	"keyHints.keyboardShortcuts": "Raccourcis clavier",
+	"layerTree.backName": "Reculer {name}",
+	"layerTree.forwardName": "Avancer {name}",
 	"layerTree.closeName": "Fermer {name}",
 	"layerTree.hideName": "Masquer {name}",
 	"layerTree.layerName": "Nom du calque",

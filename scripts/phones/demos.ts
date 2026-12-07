@@ -127,6 +127,7 @@ import { showToast, ToastProvider, Toaster } from "../../src/native/Toast.ts"
 import { ToggleGroup } from "../../src/native/ToggleGroup.ts"
 import { PersonaAvatar } from "../../src/native/Persona.ts"
 import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
+import { LayerTree } from "../../src/native/canvas/LayerTree.ts"
 import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
@@ -774,6 +775,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 		})),
 		CanvasToolbar(h, { tool: "select", groups: designTools, onToolChange: none }),
 	)),
+	"layer-tree": screen((h) => LayerTree(h, {
+		props: { label: "Layers", shapes: canvasShapes, selection: ["card"] },
+	})),
 	"description-list": screen((h) => DescriptionList(h, {
 		label: "Order",
 		onCopy: none,

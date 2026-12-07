@@ -423,6 +423,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	"layer-tree": {
+		title: "Layer Tree",
+		core: "src/canvas/LayerTree.core.ts",
+		views: { native: ["src/native/canvas/LayerTree.ts"] },
+		props: "LayerTreeProps",
+		skips: { native: { agentId: "agents reach the browser's layers; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
+	},
 	canvas: {
 		title: "Canvas",
 		core: "src/canvas/Viewport.core.ts",

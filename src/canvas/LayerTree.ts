@@ -1,4 +1,4 @@
-import { Component, Mount, UiSchema } from "effect/ui"
+import { Component, Mount } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
@@ -7,12 +7,16 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
-import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
-import { direction, inlineKey } from "../Direction.ts"
-import { labels, localeSource } from "../Locale.ts"
+import { indexScene, isContainer } from "./Scene.ts"
+import {
+	dropChanges, iconOf, isWithin, kindIcons, LayerTreeEvents, LayerTreeLogic, LayerTreeMessage, type LayerTreeModel, LayerTreeProps, type Place, rowsOf, stackChanges,
+} from "./LayerTree.core.ts"
+import { labels } from "../Locale.ts"
 import { layerTreeLabels } from "../locale/en/layerTree.ts"
 
 const { t } = labels(layerTreeLabels)
+
+export { dropChanges, LayerTreeEvents, LayerTreeProps, stackChanges }
 
 // LayerTree: a canvas's layers as a tree, front-most first, as they stack. Each row has its type's
 // icon and name; hovering or focusing it shows hide and lock, which stay visible once on. Click
@@ -21,126 +25,10 @@ const { t } = labels(layerTreeLabels)
 // land. The canvas's selection opens its parents and scrolls into view.
 //
 // Keyboard: one Tab stop; Up and Down move and select, Right opens or moves in, Left closes or moves
-// out, F2 renames, Shift+H hides and Shift+L locks.
+// out, F2 renames, Alt+Up and Alt+Down move a layer forward and back, Shift+H hides and Shift+L locks.
 //
 // The app owns the scene and the selection: every change is a `RequestedChange` it applies like the
 // canvas's own.
-
-export const LayerTreeProps = /* @__PURE__ */ Schema.Struct({
-	label: Schema.String,
-	shapes: Schema.Array(Shape),
-	selection: Schema.Array(Schema.String),
-	/** layers can't be renamed, moved, hidden or locked */
-	readOnly: Schema.optional(Schema.Boolean),
-	agentId: Schema.optional(Schema.String),
-})
-export type LayerTreeProps = typeof LayerTreeProps.Type
-
-const Place = /* @__PURE__ */ Schema.Literals(["before", "after", "inside"])
-type Place = typeof Place.Type
-
-const LayerTreeModel = /* @__PURE__ */ Schema.Struct({
-	/** containers the person closed; the rest follow the selection */
-	collapsed: Schema.Array(Schema.String),
-	/** containers opened by hand or to show the selection */
-	expanded: Schema.Array(Schema.String),
-	renaming: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String })),
-	drag: Schema.NullOr(Schema.Struct({ ids: Schema.Array(Schema.String), over: Schema.NullOr(Schema.String), place: Place })),
-	/** the row that has keyboard focus */
-	focus: Schema.NullOr(Schema.String),
-	/** the row a Shift-click extends from */
-	anchor: Schema.NullOr(Schema.String),
-})
-type LayerTreeModel = typeof LayerTreeModel.Type
-
-const LayerTreeMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedRow: { id: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
-	DoubleClickedRow: { id: Schema.String },
-	ClickedToggle: { id: Schema.String },
-	ClickedHide: { id: Schema.String },
-	ClickedLock: { id: Schema.String },
-	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
-	UpdatedName: { name: Schema.String },
-	FinishedRename: {},
-	CancelledRename: {},
-	StartedDrag: { id: Schema.String },
-	MovedDrag: { over: Schema.NullOr(Schema.String), place: Place },
-	EndedDrag: { dropped: Schema.Boolean },
-	/** for agents */
-	PickedLayers: { ids: Schema.Array(Schema.String) },
-	RenamedLayer: { id: Schema.String, name: Schema.String },
-})
-type LayerTreeMessage = typeof LayerTreeMessage.Type
-
-export const LayerTreeEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	RequestedSelect: { ids: Schema.Array(Schema.String) },
-	RequestedChange: { changes: Schema.Array(CanvasChangeSchema) },
-})
-type LayerTreeEvents = typeof LayerTreeEvents.Type
-
-interface Row {
-	readonly shape: Shape
-	readonly depth: number
-	readonly open: boolean
-	readonly hasChildren: boolean
-	readonly hiddenByParent: boolean
-	readonly lockedByParent: boolean
-}
-
-/** The visible rows: front-most first, each container's children under it while it's open. */
-const rowsOf = (props: LayerTreeProps, model: LayerTreeModel): ReadonlyArray<Row> => {
-	const index = indexScene(props.shapes)
-	const open = openSet(props, model)
-	const out: Array<Row> = []
-	const walk = (parent: string | null, depth: number, hidden: boolean, locked: boolean) => {
-		const kids = [...(index.children.get(parent) ?? [])].reverse()
-		for (const shape of kids) {
-			const hasChildren = (index.children.get(shape.id) ?? []).length > 0
-			const isOpen = hasChildren && open.has(shape.id)
-			out.push({ shape, depth, open: isOpen, hasChildren, hiddenByParent: hidden, lockedByParent: locked })
-			if (isOpen) walk(shape.id, depth + 1, hidden || shape.hidden === true, locked || shape.locked === true)
-		}
-	}
-	walk(null, 0, false, false)
-	return out
-}
-
-/** Open containers: those opened by hand, and the parents of the selection, unless closed by hand. */
-const openSet = (props: LayerTreeProps, model: LayerTreeModel) => {
-	const index = indexScene(props.shapes)
-	const open = new Set(model.expanded)
-	for (const id of props.selection) {
-		let parent = index.byId.get(id)?.parent ?? null
-		while (parent !== null) {
-			open.add(parent)
-			parent = index.byId.get(parent)?.parent ?? null
-		}
-	}
-	for (const id of model.collapsed) if (!props.selection.some((s) => isWithin(index, s, id))) open.delete(id)
-	return open
-}
-
-const isWithin = (index: ReturnType<typeof indexScene>, id: string, container: string) => {
-	let parent = index.byId.get(id)?.parent ?? null
-	while (parent !== null) {
-		if (parent === container) return true
-		parent = index.byId.get(parent)?.parent ?? null
-	}
-	return false
-}
-
-/** The change a drop makes: rows read front-most first, so "before" a row means on top of it. */
-export const dropChanges = (shapes: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, over: string, place: Place): ReadonlyArray<CanvasChange> => {
-	const index = indexScene(shapes)
-	const target = index.byId.get(over)
-	if (target === undefined || ids.includes(over) || ids.some((id) => isWithin(index, over, id))) return []
-	if (place === "inside") return [reparent(ids, over, null)]
-	const parent = target.parent ?? null
-	const siblings = (index.children.get(parent) ?? []).map((s) => s.id).filter((id) => !ids.includes(id))
-	const at = siblings.indexOf(over)
-	const before = place === "before" ? siblings[at + 1] ?? null : over
-	return [reparent(ids, parent, before)]
-}
 
 /** Follows a row drag: which row the pointer is over and where on it. A press that doesn't move is a click. */
 const TrackDrag = /* @__PURE__ */ Mount.makeStream("LayerTree.TrackDrag", {}, (node: HTMLElement) =>
@@ -216,26 +104,10 @@ const RowRef = /* @__PURE__ */ Html.ref("LayerTree.row", "div")
 const NameRef = /* @__PURE__ */ Html.ref("LayerTree.name", "input")
 const silent = () => Component.noop
 
-const kindIcons: Record<ShapeKind | "auto" | "set", string> = {
-	frame: "M8 3v18M16 3v18M3 8h18M3 16h18",
-	auto: "M4 5h16v5H4zM4 14h16v5H4z",
-	group: "M4 4h6v2M14 4h6v6M20 14v6h-6M10 20H4v-6M4 10V8",
-	rect: "M4 5h16v14H4z",
-	ellipse: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
-	text: "M5 6V4h14v2M12 4v16m-3 0h6",
-	sticky: "M5 4h14v10l-6 6H5zM13 20v-6h6",
-	line: "M5 19 19 5",
-	arrow: "M5 19 19 5m0 0h-8m8 0v8",
-	draw: "M3 17c3-6 6 2 9-4s6 0 9-4",
-	image: "M4 5h16v14H4zm0 11 5-5 4 4 3-3 4 4M15 9h.01",
-	component: "M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z",
-	instance: "M12 3l9 9-9 9-9-9z",
-	set: "M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z",
-	diamond: "M12 3l9 9-9 9-9-9z",
-}
-
-const iconOf = (shape: Shape) =>
-	shape.componentSet === true ? "set" : shape.kind === "frame" && shape.layout !== undefined ? "auto" : shape.kind
+/** Where focus goes after the logic: the name field while renaming, else the row it moved to. */
+const focusOf = (model: LayerTreeModel) =>
+	model.renaming !== null ? [HtmlCommand.focus(NameRef, silent), HtmlCommand.select(NameRef, silent)]
+	: model.focus === null ? [] : [HtmlCommand.focus(RowRef.at(model.focus), silent)]
 
 const styles = stylex.create({
 	root: { position: "relative", display: "flex", flexDirection: "column", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBlock: space.xs, outline: "none" },
@@ -357,125 +229,13 @@ const LayerTreeAgent = Agent.contract({
 	},
 })
 
-export const LayerTree = /* @__PURE__ */ Html.component({
-	name: "LayerTree",
-	props: LayerTreeProps,
-	model: LayerTreeModel,
-	message: LayerTreeMessage,
-	reads: { locale: localeSource, direction },
-	events: LayerTreeEvents,
-	restore: (model) => ({ ...model, renaming: null, drag: null }),
-}).make({
-	init: () => ({ collapsed: [], expanded: [], renaming: null, drag: null, focus: null, anchor: null }),
+export const LayerTree = /* @__PURE__ */ Html.component(LayerTreeLogic).make({
 	subscriptions: ($) => [LayerTreeAgent($)],
-	update: ($, message: LayerTreeMessage) => {
-		const p = $.props
-		const m = $.model
-		const index = indexScene(p.shapes)
-		const rows = rowsOf(p, m)
-		const select = (ids: ReadonlyArray<string>): LayerTreeEvents => LayerTreeEvents.RequestedSelect({ ids })
-		const change = (changes: ReadonlyArray<CanvasChange>): LayerTreeEvents => LayerTreeEvents.RequestedChange({ changes })
-		const editable = p.readOnly !== true
-		const open = openSet(p, m)
-		const toggle = (id: string, to: boolean) => to
-			? $.evolve({ expanded: (e) => [...e.filter((x) => x !== id), id], collapsed: (c) => c.filter((x) => x !== id) })
-			: $.evolve({ collapsed: (c) => [...c.filter((x) => x !== id), id], expanded: (e) => e.filter((x) => x !== id) })
-		const focusRow = (id: string) => HtmlCommand.focus(RowRef.at(id), silent)
-		switch (message._tag) {
-			case "ClickedRow": {
-				const { id } = message
-				if (message.mod) {
-					const ids = p.selection.includes(id) ? p.selection.filter((x) => x !== id) : [...p.selection, id]
-					return $.evolve({ focus: id, anchor: id }).emit(select(ids))
-				}
-				if (message.shift && m.anchor !== null) {
-					const order = rows.map((r) => r.shape.id)
-					const a = order.indexOf(m.anchor), b = order.indexOf(id)
-					if (a >= 0 && b >= 0) return $.evolve({ focus: id }).emit(select(order.slice(Math.min(a, b), Math.max(a, b) + 1)))
-				}
-				return $.evolve({ focus: id, anchor: id }).emit(select([id]))
-			}
-			case "DoubleClickedRow": {
-				const shape = index.byId.get(message.id)
-				if (!editable || shape === undefined) return m
-				return $.evolve({ renaming: { id: shape.id, name: shape.name } }).run(HtmlCommand.focus(NameRef, silent), HtmlCommand.select(NameRef, silent))
-			}
-			case "ClickedToggle":
-				return toggle(message.id, !open.has(message.id))
-			case "ClickedHide": {
-				const shape = index.byId.get(message.id)
-				return !editable || shape === undefined ? m : $.emit(change([patch([{ id: shape.id, patch: { hidden: shape.hidden !== true } }])]))
-			}
-			case "ClickedLock": {
-				const shape = index.byId.get(message.id)
-				if (!editable || shape === undefined) return m
-				const locking = shape.locked !== true
-				const step = $.emit(change([patch([{ id: shape.id, patch: { locked: locking } }])]))
-				return locking && p.selection.includes(shape.id) ? step.emit(select(p.selection.filter((x) => x !== shape.id))) : step
-			}
-			case "UpdatedName":
-				return m.renaming === null ? m : $.evolve({ renaming: { ...m.renaming, name: message.name } })
-			case "FinishedRename": {
-				if (m.renaming === null) return m
-				const { id, name } = m.renaming
-				const shape = index.byId.get(id)
-				const next = $.evolve({ renaming: null }).run(focusRow(id))
-				return shape === undefined || name.trim() === "" || name.trim() === shape.name ? next : next.emit(change([patch([{ id, patch: { name: name.trim() } }])]))
-			}
-			case "CancelledRename":
-				return m.renaming === null ? m : $.evolve({ renaming: null }).run(focusRow(m.renaming.id))
-			case "PressedKey": {
-				const current = m.focus ?? p.selection[0] ?? rows[0]?.shape.id ?? null
-				if (current === null) return m
-				const at = rows.findIndex((r) => r.shape.id === current)
-				const row = rows[at]
-				const move = (id: string | undefined) => id === undefined ? m : $.evolve({ focus: id, anchor: id }).emit(select([id])).run(focusRow(id))
-				switch (inlineKey(message.key, $.reads.direction)) {
-					case "ArrowDown": return move(rows[at + 1]?.shape.id)
-					case "ArrowUp": return move(rows[at - 1]?.shape.id)
-					case "Home": return move(rows[0]?.shape.id)
-					case "End": return move(rows[rows.length - 1]?.shape.id)
-					case "ArrowRight":
-						if (row === undefined || !row.hasChildren) return m
-						return row.open ? move(rows[at + 1]?.shape.id) : toggle(row.shape.id, true)
-					case "ArrowLeft":
-						if (row === undefined) return m
-						if (row.open) return toggle(row.shape.id, false)
-						return move(row.shape.parent ?? undefined)
-					case "F2":
-					case "Enter":
-						return editable && row !== undefined ? $.evolve({ renaming: { id: row.shape.id, name: row.shape.name } }).run(HtmlCommand.focus(NameRef, silent), HtmlCommand.select(NameRef, silent)) : m
-					case "H":
-					case "h":
-						return message.shift && editable && row !== undefined ? $.emit(change([patch([{ id: row.shape.id, patch: { hidden: row.shape.hidden !== true } }])])) : m
-					case "L":
-					case "l":
-						return message.shift && editable && row !== undefined ? $.emit(change([patch([{ id: row.shape.id, patch: { locked: row.shape.locked !== true } }])])) : m
-					default:
-						return m
-				}
-			}
-			case "StartedDrag": {
-				if (!editable) return m
-				const ids = p.selection.includes(message.id) ? p.selection : [message.id]
-				const step = $.evolve({ drag: { ids, over: null, place: "before" } })
-				return p.selection.includes(message.id) ? step : step.emit(select([message.id]))
-			}
-			case "MovedDrag":
-				return m.drag === null ? m : $.evolve({ drag: { ...m.drag, over: message.over, place: message.place } })
-			case "EndedDrag": {
-				const drag = m.drag
-				const next = $.evolve({ drag: null })
-				if (drag === null || !message.dropped || drag.over === null) return next
-				const changes = dropChanges(p.shapes, drag.ids, drag.over, drag.place)
-				const opened = drag.place === "inside" ? next.evolve({ expanded: (e) => [...e.filter((x) => x !== drag.over), drag.over!] }) : next
-				return changes.length === 0 ? opened : opened.emit(change(changes))
-			}
-			case "PickedLayers":
-				return $.emit(select(message.ids.filter((id) => index.byId.has(id))))
-			case "RenamedLayer":
-				return editable && index.byId.has(message.id) && message.name.trim() !== "" ? $.emit(change([patch([{ id: message.id, patch: { name: message.name.trim() } }])])) : m
-		}
+	update: {
+		DoubleClickedRow: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
+		PressedKey: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
+		FinishedRename: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
+		CancelledRename: ($) => (focusOf($.model).length === 0 ? $.model : $.run(...focusOf($.model))),
 	},
 	view: (h, model) => {
 		const p = h.props

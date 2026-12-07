@@ -2065,6 +2065,8 @@ export const ar: Translation = {
 	"jsonViewer.filterLabel": "تصفية {label}",
 	"jsonViewer.noMatches": "لا نتائج مطابقة",
 	"keyHints.keyboardShortcuts": "اختصارات لوحة المفاتيح",
+	"layerTree.backName": "إرجاع {name}",
+	"layerTree.forwardName": "تقديم {name}",
 	"layerTree.closeName": "إغلاق {name}",
 	"layerTree.hideName": "إخفاء {name}",
 	"layerTree.layerName": "اسم الطبقة",

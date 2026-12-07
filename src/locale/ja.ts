@@ -1776,6 +1776,8 @@ export const ja: Translation = {
 	"jsonViewer.filterLabel": "{label}を絞り込む",
 	"jsonViewer.noMatches": "一致するものはありません",
 	"keyHints.keyboardShortcuts": "キーボードショートカット",
+	"layerTree.backName": "{name}を背面へ",
+	"layerTree.forwardName": "{name}を前面へ",
 	"layerTree.closeName": "{name}を閉じる",
 	"layerTree.hideName": "{name}を非表示",
 	"layerTree.layerName": "レイヤー名",

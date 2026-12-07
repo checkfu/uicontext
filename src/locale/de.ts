@@ -1776,6 +1776,8 @@ export const de: Translation = {
 	"jsonViewer.filterLabel": "{label} filtern",
 	"jsonViewer.noMatches": "Keine Treffer",
 	"keyHints.keyboardShortcuts": "Tastenkürzel",
+	"layerTree.backName": "{name} nach hinten",
+	"layerTree.forwardName": "{name} nach vorne",
 	"layerTree.closeName": "{name} schließen",
 	"layerTree.hideName": "{name} ausblenden",
 	"layerTree.layerName": "Ebenenname",

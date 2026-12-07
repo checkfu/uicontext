@@ -34198,6 +34198,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/canvas/LayerTree.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
+        },
+        {
           "path": "src/canvas/LayerTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/LayerTree.ts"
@@ -34241,6 +34246,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -39422,6 +39432,11 @@
           "path": "src/canvas/Inspector.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Inspector.ts"
+        },
+        {
+          "path": "src/canvas/LayerTree.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
         },
         {
           "path": "src/canvas/LayerTree.ts",
@@ -52880,6 +52895,142 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "layer-tree-core",
+      "type": "registry:item",
+      "title": "Layer Tree core",
+      "description": "The layer tree's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/canvas-model"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/canvas/LayerTree.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "layer-tree-native",
+      "type": "registry:item",
+      "title": "Layer Tree for Effect UI Native",
+      "description": "The layer tree for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/canvas/Geometry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/LayerTree.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
+        },
+        {
+          "path": "src/canvas/Scene.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/layerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/layerTree.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/LayerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/LayerTree.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -74550,6 +74701,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
         },
         {
+          "path": "src/canvas/LayerTree.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/LayerTree.core.ts"
+        },
+        {
           "path": "src/canvas/Rulers.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Rulers.ts"
@@ -74695,6 +74851,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
         },
         {
+          "path": "src/locale/en/layerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/layerTree.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -74828,6 +74989,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/LayerTree.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/LayerTree.ts"
         },
         {
           "path": "src/native/canvas/Toolbar.ts",

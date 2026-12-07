@@ -69,12 +69,42 @@ describe("design tool on a phone", () => {
 				yield* play.fire(role("link", { name: /^Flows/u }), "press", press)
 				yield* play.expect(role("heading", { name: "Flows" })).toExist()
 				yield* play.fire(role("button", { name: "Layers" }), "press", press)
-				yield* play.fire(role("button", { name: "Title, Text" }), "press", press)
+				// frames start closed: open one to reach its layers
+				yield* play.fire(role("button", { name: "Open Onboarding / 1 Welcome" }), "press", press)
+				yield* play.fire(Locator.testId("layer-welcome-title"), "press", press)
 				yield* play.expect(Locator.text("Title")).toExist()
 				yield* play.fire(role("button", { name: "Inspect" }), "press", press)
 				yield* play.expect(role("heading", { name: "Position" })).toExist()
 				yield* play.expect(Locator.text("Small steps,\nevery day")).toExist()
 				yield* play.expect(Locator.text("Inter 700")).toExist()
+			}),
+			{ routes: DesignRoute },
+		))
+
+	it("renames, hides and reorders layers from the list", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DesignToolNative, RouterStack.props(DesignRoute))
+				yield* play.expect(role("heading", { name: "Cover" })).toExist()
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				const rows = () => Locator.elements(play.root.container).filter((n) => typeof n.props?.["testID"] === "string" && /^layer-(?!(?:name|lock|hide|forward|back)-)/u.test(n.props["testID"] as string)).map((n) => n.props!["testID"] as string)
+				const first = rows()[0]!
+				// a long press renames
+				yield* play.fire(Locator.testId(first), "longPress", press)
+				yield* play.fire(Locator.testId(`layer-name-${first.slice(6)}`), "input", { value: "Hero" })
+				yield* play.fire(Locator.testId(`layer-name-${first.slice(6)}`), "submit", {})
+				yield* play.expect(role("button", { name: "Hero" })).toExist()
+				// hide shows as pressed
+				yield* play.fire(role("button", { name: "Hide Hero" }), "press", press)
+				yield* play.expect(role("button", { name: "Show Hero" })).toExist()
+				// a selected row sends its layer back: it moves down the list
+				yield* play.fire(role("button", { name: "Open Hero" }), "press", press)
+				const child = rows()[1]!
+				const name = Locator.get(play.root.container, Locator.testId(child))!.props!["accessibilityLabel"] as string
+				yield* play.fire(Locator.testId(child), "press", press)
+				yield* play.fire(role("button", { name: "Layers" }), "press", press)
+				yield* play.fire(role("button", { name: `Send ${name} back` }), "press", press)
+				expect(rows().indexOf(child)).toBe(2)
 			}),
 			{ routes: DesignRoute },
 		))

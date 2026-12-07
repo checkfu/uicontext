@@ -1,4 +1,3 @@
-import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
@@ -7,11 +6,12 @@ import { CommentsEvents } from "../../../../Comments.core.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { answerCanvas, CanvasState, canvasState, redoCanvas, undoCanvas } from "../../../../canvas/Editor.ts"
 import { canRedo, canUndo } from "../../../../canvas/History.ts"
-import { boundsOf, indexScene, type SceneIndex, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
+import { boundsOf, indexScene, Shape, type Shape as Layer } from "../../../../canvas/Scene.ts"
 import { designTools } from "../../../../canvas/tools.ts"
 import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.core.ts"
 import { Button } from "../../../../native/Button.ts"
 import { CanvasViewport } from "../../../../native/canvas/Viewport.ts"
+import { LayerTree } from "../../../../native/canvas/LayerTree.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
@@ -24,12 +24,11 @@ import { type DesignFile, layerFacts, layerKind, PinnedThread, resolveTokens } f
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { SavePage, SaveThread } from "../commands.ts"
-import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // A page of the file on a phone or a tablet: the browser's canvas with a finger. Tap a layer to
 // select it, drag to move it, pull a corner to resize it or just past one to turn it; draw frames,
 // shapes, text and ink with the tools; drag empty canvas to pan. Edits save as they settle. Inspect
-// reads a layer's properties, Layers lists the page, and Comments holds the threads: reply, start
+// reads a layer's properties, Layers lists the page to rename, hide, lock and reorder, and Comments holds the threads: reply, start
 // one, edit, delete or resolve, and @ a collaborator.
 
 const Sheets = Schema.Literals(["none", "layers", "inspect", "comments"])
@@ -75,20 +74,9 @@ const styles = themed((t) => ({
 	selectionText: { flex: 1, minWidth: 0 },
 	kind: { ...t.type.meta, color: t.color.muted },
 	name: { ...t.type.control, color: t.color.fg },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control, paddingEnd: t.space.md, borderRadius: t.corner.control },
-	rowSelected: { backgroundColor: t.color.selected },
-	rowPressed: { backgroundColor: t.color.hover },
-	rowLabel: { ...t.type.body, flex: 1, color: t.color.fg },
-	rowKind: { ...t.type.meta, color: t.color.faint },
 	section: { gap: t.space.sm, paddingBottom: t.space.lg },
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 } as const))
-
-const depthOf = (index: SceneIndex, layer: Layer) => {
-	let depth = 0
-	for (let p = layer.parent ?? null; p !== null && depth < 20; p = index.byId.get(p)?.parent ?? null) depth++
-	return depth
-}
 
 const unresolved = (threads: ReadonlyArray<PinnedThread>, page: string) => threads.filter((t) => t.page === page && t.resolved !== true)
 
@@ -236,18 +224,14 @@ export const CanvasScreen = Native.component({
 					DescriptionList(h, { items: section.facts.map((f) => ({ term: f.term, value: f.value })), label: section.title }),
 				))
 
-		const layerRows = layers.map((layer) => {
-			const depth = depthOf(index, layer)
-			return Pressable(h, { onPress: CanvasMessage.Picked({ id: layer.id }), props: { pressedStyle: s.rowPressed } })
-				.key(layer.id)
-				.style({ ...s.row, paddingStart: t.space.md + depth * t.space.lg, ...(layer.id === model.selected ? s.rowSelected : {}) })
-				.prop("role", "button")
-				.prop("accessibilityLabel", `${layer.name}, ${layerKind(layer)}`)
-				.prop("accessibilityState", a11yState({ selected: layer.id === model.selected }))
-				.children(
-					h.text.style(s.rowLabel).prop("numberOfLines", 1).children(layer.name),
-					h.text.style(s.rowKind).children(layerKind(layer)),
-				)
+		const tree = LayerTree(h, {
+			key: `layers:${page.id}`,
+			props: { label: `Layers on ${page.name}`, shapes: layers, selection: state.selection },
+			onEmit: {
+				// a tap goes to the layer; a change (rename, hide, lock, reorder) is an edit like the canvas's
+				RequestedSelect: (e) => (e.ids.length === 1 ? CanvasMessage.Picked({ id: e.ids[0]! }) : CanvasMessage.Selected({ id: null })),
+				RequestedChange: (e) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes: e.changes }), base: page.shapes }),
+			},
 		})
 
 		// the selected layer's threads, or the page's when nothing is selected
@@ -297,7 +281,7 @@ export const CanvasScreen = Native.component({
 				title: "Layers",
 				description: page.name,
 				onOpenChange: (open) => (open ? undefined : CanvasMessage.ClosedSheet()),
-				children: h.scroll.children(...layerRows),
+				children: h.scroll.keyboardShouldPersistTaps("handled").children(tree),
 			}),
 			Sheet(h, {
 				key: "inspect",
