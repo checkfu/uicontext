@@ -31,7 +31,7 @@ export { ActivityFilter, ActivityInboxEvents, ActivityInboxProps, ActivityItem, 
 // clears the filter that's showing. The app owns the items and what's read.
 //
 //   ActivityInbox(h, { props: { items, filter: "all", now },
-//     onEmit: { RequestedFilter: ..., RequestedMarkRead: ..., RequestedMarkAllRead: ... } })
+//     onEmit: only({ RequestedFilter: ..., RequestedMarkRead: ..., RequestedMarkAllRead: ... }) })
 
 const InboxAgent = Agent.contract({
 	component: "ActivityInbox",

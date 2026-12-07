@@ -129,7 +129,7 @@ export const ConversationScreen = Native.component({
 		const mine = model.posts.filter((p) => p.parent === thread)
 		const sending = new Map(mine.map((p) => [p.message.id, p.failed] as const))
 		const people = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.people : []
-		const list = (messages: ReadonlyArray<ChannelMessage>, header?: Native.NoTextInput<ConversationScreenMessage, unknown>) => {
+		const list = (messages: ReadonlyArray<ChannelMessage>, header?: Native.NoTextInput<ConversationScreenMessage>) => {
 			const all = [...messages.filter((m) => !sending.has(m.id)), ...mine.map((p) => p.message)]
 			const options = { sending, ...(thread === null ? { onOpenThread: (id: string) => ConversationScreenMessage.PressedThread({ id }) } : {}) }
 			return VirtualList(h, {

@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { ActivityFilter, ActivityInbox } from "../../../../ActivityInbox.ts"
+import { only } from "../../../../Emit.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -68,11 +69,12 @@ export const ActivityPageNoDeps = Html.component({
 						now: h.props.now,
 						agentId: "team-chat-activity",
 					},
-					onEmit: {
+					// a row is a link, which opens the message itself
+					onEmit: only({
 						RequestedFilter: ({ filter }) => ActivityPageMessage.RequestedFilterInbox({ filter }),
 						RequestedMarkRead: ({ id }) => ActivityPageMessage.RequestedMarkReadInbox({ id }),
 						RequestedMarkAllRead: ({ ids }) => ActivityPageMessage.RequestedMarkAllReadInbox({ ids }),
-					},
+					}),
 				}),
 			}),
 		)

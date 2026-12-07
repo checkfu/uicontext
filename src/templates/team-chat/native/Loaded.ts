@@ -13,17 +13,17 @@ const styles = themed((t) => ({
 	failed: { flex: 1, justifyContent: "center" },
 } as const))
 
-export interface LoadedOptions<A, M> {
+export interface LoadedOptions<A, M, R = never> {
 	/** what's loading, read once to a screen reader: "Loading messages" */
 	readonly label: string
 	/** the sentence when it fails: "Couldn't load this conversation." */
 	readonly failed: string
 	/** what Try again sends */
 	readonly retry: M
-	readonly ready: (value: A) => Native.NoTextInput<M, unknown>
+	readonly ready: (value: A) => Native.NoTextInput<M, R>
 }
 
-export const Loaded = <M, A, E>(h: Native.H<M>, result: AsyncResult.AsyncResult<A, E>, options: LoadedOptions<A, M>): Native.NoTextInput<M, unknown> => {
+export const Loaded = <M, A, E, R = never>(h: Native.H<M>, result: AsyncResult.AsyncResult<A, E>, options: LoadedOptions<A, M, R>): Native.NoTextInput<M, R> => {
 	const s = styles(themeOf(h))
 	if (AsyncResult.isSuccess(result)) return options.ready(result.value)
 	if (AsyncResult.isFailure(result)) {
