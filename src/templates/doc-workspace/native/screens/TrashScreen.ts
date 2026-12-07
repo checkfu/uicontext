@@ -1,0 +1,61 @@
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Button } from "../../../../native/Button.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { themeOf, themeSource } from "../../../../native/Theme.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { since } from "../../../shared/clock.ts"
+import { ListTrash } from "../../queries/ListTrash.ts"
+import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+import { RestorePage } from "../commands.ts"
+import { listStyles, PageRow } from "../rows.ts"
+
+// The trash: pages moved there, newest first, each with Restore. Restoring says so in a toast with
+// Open. Deleting for good stays in the browser.
+
+const TrashMessage = UiSchema.TaggedEnum({
+	PressedPage: { page: Schema.String },
+	PressedRestore: { page: Schema.String },
+	Restored: { page: Schema.String, title: Schema.String },
+})
+
+export const TrashScreen = Native.component({
+	name: "TrashScreen",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({}),
+	message: TrashMessage,
+	reads: { theme: themeSource },
+	queries: { trash: { query: ListTrash, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedPage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
+		PressedRestore: ($, { page }) => {
+			const title = AsyncResult.getOrElse($.queries.trash, () => []).find((t) => t.page.id === page)?.page.title || "Untitled"
+			return $.run(RestorePage.make({ page }).pipe(Command.map((restored) => TrashMessage.Restored({ page: restored, title }))))
+		},
+		Restored: ($, { page, title }) => $.send(ToastProvider, showToast({ id: `restored:${page}`, title: `Restored ${title}`, variant: "success" })),
+	},
+	view: (h) => {
+		const s = listStyles(themeOf(h))
+		const result = h.queries.trash
+		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 4 })))
+		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(EmptyState(h, { title: "Couldn't load the trash", hint: "Check your connection and try again." }))
+		if (result.value.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "The trash is empty", hint: "Pages you delete wait here.", headingLevel: 2 }))
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			...result.value.map(({ page, children, deletedAt }) => PageRow(h, {
+				key: page.id,
+				icon: page.icon ?? "📄",
+				title: page.title,
+				detail: children.length === 0 ? undefined : `With ${children.length} ${children.length === 1 ? "page" : "pages"} inside`,
+				when: since(deletedAt, h.props.now),
+				onPress: TrashMessage.PressedPage({ page: page.id }),
+				end: Button(h, { label: "Restore", size: "sm", onPress: TrashMessage.PressedRestore({ page: page.id }), testID: `restore-${page.id}` }),
+				testID: `trash-${page.id}`,
+			})),
+		)
+	},
+})

@@ -7,6 +7,8 @@ import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.t
 import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
+import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
+import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
@@ -123,5 +125,33 @@ describe("agent studio on a phone", () => {
 				yield* play.expect(Locator.testId("workspace-row-audit-export")).toExist()
 			}),
 			{ routes: StudioRoute },
+		))
+})
+
+describe("doc workspace on a phone", () => {
+	it("finds a page with search, edits a line, stars it, and goes back to the wiki", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				yield* play.expect(role("heading", { name: "Oakline wiki" })).toExist()
+				yield* play.fire(Locator.testId("search"), "press", press)
+				yield* play.fire(Locator.testId("search-field"), "input", { value: "carry over" })
+				yield* play.fire(Locator.testId("hit-p-pto"), "press", press)
+				yield* play.expect(role("heading", { name: "Paid time off" })).toExist()
+
+				const pto = Locator.testId("page-p-pto")
+				yield* play.fire(Locator.testId("page-edit").pipe(Locator.inside(pto)), "press", press)
+				yield* play.fire(role("button", { name: /^Edit: Rest is part of the job/u }), "press", press)
+				yield* play.fire(Locator.testId("page-draft").pipe(Locator.inside(pto)), "input", { value: "Rest is part of the job. Plan it early." })
+				yield* play.fire(Locator.testId("page-draft-save").pipe(Locator.inside(pto)), "press", press)
+				yield* play.expect(Locator.text("Rest is part of the job. Plan it early.")).toExist()
+				yield* play.fire(Locator.testId("page-done").pipe(Locator.inside(pto)), "press", press)
+
+				yield* play.fire(role("button", { name: "Star" }).pipe(Locator.inside(pto)), "press", press)
+				yield* play.expect(role("button", { name: "Starred" }).pipe(Locator.inside(pto))).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Oakline wiki" })).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
 		))
 })

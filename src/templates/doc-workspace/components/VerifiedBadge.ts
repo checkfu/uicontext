@@ -8,7 +8,7 @@ import { Menu } from "../../../Menu.ts"
 import { Popover } from "../../../Popover.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { me, nameOf, people, Verification } from "../domain/Doc.ts"
+import { me, nameOf, people, REMIND_WITHIN, Verification, verificationLabel, verificationState, type VerificationState } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -22,30 +22,12 @@ import { localeSource } from "../../../Locale.ts"
 // above the page to check it and verify again. The owner changes from the owner menu.
 
 const DAY = 86_400_000
-/** Verifications that run out sooner than this ask their owner to look again. */
-export const REMIND_WITHIN = 7 * DAY
-
-export type VerificationState = "none" | "verified" | "expiring" | "expired"
-
-/** Where a page's verification stands at `now`. */
-export const verificationState = (verification: Verification | undefined, now: string): VerificationState => {
-	if (verification === undefined) return "none"
-	if (verification.until === null) return "verified"
-	const left = Date.parse(verification.until) - Date.parse(now)
-	return left < 0 ? "expired" : left < REMIND_WITHIN ? "expiring" : "verified"
-}
 
 const day = (iso: string, withYear = false) =>
 	formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) })
 const plus = (now: string, days: number) => new Date(Date.parse(now) + days * DAY).toISOString()
 
-/** "Verified until Mar 3", "Verification expired Nov 20", "Verified". */
-export const verificationLabel = (verification: Verification | undefined, now: string) => {
-	const state = verificationState(verification, now)
-	if (verification === undefined || state === "none") return "Not verified"
-	if (verification.until === null) return "Verified"
-	return state === "expired" ? `Expired ${day(verification.until)}` : `Verified until ${day(verification.until)}`
-}
+export { REMIND_WITHIN, verificationLabel, verificationState, type VerificationState }
 
 export const VerifiedBadgeMessage = UiSchema.TaggedEnum({
 	ToggledVerifyMenu: { open: Schema.Boolean },

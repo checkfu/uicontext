@@ -1,0 +1,77 @@
+import * as Native from "@effect/ui-native/Native"
+import { Command, Router, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../native/Avatar.ts"
+import { Button } from "../../../../native/Button.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Skeleton } from "../../../../native/Skeleton.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { accessOptions, nameOf, roles, teamspaceRoles } from "../../domain/Doc.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+
+// A teamspace on a phone: what it's for, who may find it, what members may do with its pages, and
+// its members. Changing them stays in the browser.
+
+const TeamspaceMessage = UiSchema.TaggedEnum({ PressedPages: { page: Schema.String } })
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	content: { padding: t.space.xl, gap: t.space.xl },
+	head: { gap: t.space.sm },
+	icon: { fontSize: 40, lineHeight: 48 },
+	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
+	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	muted: { ...t.type.body, color: t.color.muted },
+	section: { gap: t.space.sm },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
+	member: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control },
+	name: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
+	loading: { padding: t.space.xl, gap: t.space.lg },
+} as const))
+
+export const TeamspaceScreen = Native.component({
+	name: "TeamspaceScreen",
+	props: Schema.Struct({ id: Schema.String }),
+	model: Schema.Struct({}),
+	message: TeamspaceMessage,
+	reads: { theme: themeSource },
+	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
+}).make({
+	init: () => ({}),
+	update: {
+		PressedPages: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
+	},
+	view: (h) => {
+		const s = styles(themeOf(h))
+		const result = h.queries.workspace
+		if (AsyncResult.isInitial(result)) return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 4 })))
+		const space = AsyncResult.isSuccess(result) ? result.value.teamspaces.find((t) => t.id === h.props.id) : undefined
+		if (space === undefined) return h.view.style(s.screen).children(EmptyState(h, { title: "Teamspace not found", hint: "It may have been removed, or you aren't a member." }))
+		const access = accessOptions.find((a) => a.value === space.access)
+		const pageAccess = roles.find((r) => r.value === space.pageAccess)?.label ?? space.pageAccess
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			h.view.style(s.head).children(
+				h.text.style(s.icon).prop("importantForAccessibility", "no").children(space.icon),
+				h.text.style(s.title).prop("role", "heading").children(space.name),
+				space.description !== "" && h.text.style(s.body).children(space.description),
+			),
+			Button(h, { label: "Open its pages", onPress: TeamspaceMessage.PressedPages({ page: space.page }) }),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children("Access"),
+				h.text.style(s.body).children(access?.label ?? space.access),
+				access !== undefined && h.text.style(s.muted).children(access.description),
+				h.text.style(s.muted).children(`Members ${pageAccess.charAt(0).toLowerCase()}${pageAccess.slice(1)} its pages.`),
+			),
+			h.view.style(s.section).children(
+				h.text.style(s.heading).prop("role", "heading").children(`${space.members.length} ${space.members.length === 1 ? "member" : "members"}`),
+				...space.members.map((m) => h.view.key(m.person).style(s.member).children(
+					Avatar(h, { id: m.person, name: nameOf(m.person), size: "sm", decorative: true }),
+					h.text.style(s.name).prop("numberOfLines", 1).children(nameOf(m.person)),
+					h.text.style(s.muted).children(teamspaceRoles.find((r) => r.value === m.role)?.label ?? m.role),
+				)),
+			),
+		)
+	},
+})

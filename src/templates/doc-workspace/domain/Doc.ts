@@ -2,6 +2,7 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { Item, type Property, Value } from "../../../domain/Record.ts"
+import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import type { DatabaseView } from "../../../domain/Database.ts"
@@ -23,6 +24,30 @@ export const Verification = Schema.Struct({
 	until: Schema.NullOr(Schema.String),
 })
 export type Verification = typeof Verification.Type
+
+const DAY = 86_400_000
+/** Verifications that run out sooner than this ask their owner to look again. */
+export const REMIND_WITHIN = 7 * DAY
+
+export type VerificationState = "none" | "verified" | "expiring" | "expired"
+
+/** Where a page's verification stands at `now`. */
+export const verificationState = (verification: Verification | undefined, now: string): VerificationState => {
+	if (verification === undefined) return "none"
+	if (verification.until === null) return "verified"
+	const left = Date.parse(verification.until) - Date.parse(now)
+	return left < 0 ? "expired" : left < REMIND_WITHIN ? "expiring" : "verified"
+}
+
+const verifiedDay = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric" })
+
+/** "Verified until Mar 3", "Verification expired Nov 20", "Verified". */
+export const verificationLabel = (verification: Verification | undefined, now: string) => {
+	const state = verificationState(verification, now)
+	if (verification === undefined || state === "none") return "Not verified"
+	if (verification.until === null) return "Verified"
+	return state === "expired" ? `Expired ${verifiedDay(verification.until)}` : `Verified until ${verifiedDay(verification.until)}`
+}
 
 /** A page with its body. */
 export const Page = Schema.Struct({

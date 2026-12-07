@@ -1,0 +1,239 @@
+import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
+import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { ancestorsOf, type TreePage } from "../../../domain/PageTree.ts"
+import { AppFrame, type FrameLink, type FrameSection } from "../../../native/AppFrame.ts"
+import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
+import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { Toaster } from "../../../native/Toast.ts"
+import { localeSource } from "../../../locale/key.ts"
+import { clock, sampleNow } from "../../shared/clock.ts"
+import { company, homePage, me } from "../domain/Doc.ts"
+import { GetChat } from "../queries/GetChat.ts"
+import { GetInbox } from "../queries/GetInbox.ts"
+import { GetPage } from "../queries/GetPage.ts"
+import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { ListTrash } from "../queries/ListTrash.ts"
+import { SearchPages } from "../queries/SearchPages.ts"
+import { askHref, DocWorkspaceRoute, homeHref, inboxHref, pageHref, pageRoute, teamspaceHref, todayHref, trashHref } from "../routes.ts"
+import { DocsLive } from "../services/Docs.ts"
+import {
+	AskQuestion, ClearChat, CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage,
+} from "./commands.ts"
+import { AskScreen } from "./screens/AskScreen.ts"
+import { InboxScreen } from "./screens/InboxScreen.ts"
+import { PageScreen } from "./screens/PageScreen.ts"
+import { Search } from "./screens/Search.ts"
+import { TeamspaceScreen } from "./screens/TeamspaceScreen.ts"
+import { TodayScreen } from "./screens/TodayScreen.ts"
+import { TrashScreen } from "./screens/TrashScreen.ts"
+
+// The company brain on a phone: a stack of screens over the same routes, queries and service as the
+// browser's. The wiki is the bottom screen and a page pushes over it. The tab bar holds Home, Ask
+// and Inbox; the drawer the favorites, the teamspaces, private pages, Today and the trash. Search
+// and New page sit on every screen's bar; search's Ask carries its words to Ask.
+
+/** what the screens need, together */
+type Screens =
+	| GetWorkspace | GetPage | GetInbox | GetChat | ListTrash
+	| ViewPage | EditPage | CreatePage | TrashPage | RestorePage | FavoritePage | VerifyPage
+	| PostComment | EditComment | DeleteComment | ResolveThread | AskQuestion | ClearChat | OpenDailyNote
+	| Router.Services
+
+const DocMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(DocWorkspaceRoute) },
+	Ticked: { now: Schema.String },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+	PressedSearch: {},
+	ClosedSearch: {},
+	OpenedHit: { page: Schema.String, block: Schema.NullOr(Schema.String) },
+	AskedSearch: { question: Schema.String },
+	PressedNewPage: {},
+	CreatedPage: { id: Schema.String },
+})
+
+const DocModel = Schema.Struct({
+	stack: RouterStack.Stack(DocWorkspaceRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+	/** how many times search opened, naming each opening; null while it's closed */
+	searching: Schema.NullOr(Schema.Number),
+	/** a question search handed to Ask, and how many so far: each starts Ask over with it */
+	ask: Schema.Struct({ question: Schema.NullOr(Schema.String), n: Schema.Number }),
+	opened: Schema.Number,
+})
+
+const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route).pipe(Command.asNoop)
+
+const topOf = (stack: RouterStack.Stack<DocWorkspaceRoute>) => stack[stack.length - 1]!.route
+
+/** The wiki page Home shows: the start page, or the first top-level page. */
+const homeOf = (pages: ReadonlyArray<TreePage>) =>
+	pages.some((p) => p.id === homePage)
+		? homePage
+		: (pages.find((p) => (p.parent ?? null) === null && p.section !== "private") ?? pages.find((p) => (p.parent ?? null) === null))?.id ?? homePage
+
+/** The link a route lights up, in the drawer and the tab bar: a page lights its top-level page. */
+const currentLink = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string): string | undefined => {
+	switch (route._tag) {
+		case "Home": return "home"
+		case "Ask": return "ask"
+		case "Inbox": return "inbox"
+		case "Trash": return "trash"
+		case "Today": return "today"
+		case "Teamspace": return `teamspace:${route.params.id}`
+		case "Page": {
+			if (route.params.id === home) return "home"
+			if (route.params.id.startsWith("daily-")) return "today"
+			return `page:${ancestorsOf(pages, route.params.id).at(-1) ?? route.params.id}`
+		}
+		default: return undefined
+	}
+}
+
+const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home: string): string => {
+	switch (route._tag) {
+		case "Home": return pages.find((p) => p.id === home)?.title || "Home"
+		case "Page": return pages.find((p) => p.id === route.params.id)?.title || "Untitled"
+		case "Ask": return "Ask AI"
+		case "Inbox": return "Inbox"
+		case "Trash": return "Trash"
+		case "Today": return "Today"
+		case "Teamspace": return "Teamspace"
+		default: return "Page not found"
+	}
+}
+
+const DocShell = Native.component({
+	name: "DocShell",
+	props: Schema.Struct({ stack: RouterStack.Stack(DocWorkspaceRoute) }),
+	model: DocModel,
+	message: DocMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: {
+		workspace: { query: GetWorkspace, args: () => ({}) },
+		inbox: { query: GetInbox, args: () => ({}) },
+	},
+}).make({
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, searching: null, ask: { question: null, n: 0 }, opened: 0 }),
+	update: {
+		// a link from the drawer closes it as the screen changes
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(DocWorkspaceRoute, stack, navigation), drawer: false }),
+		Ticked: ($, { now }) => $.evolve({ now }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		Opened: ($, { href }) => Option.match(DocWorkspaceRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		PressedSearch: ($) => $.evolve({ searching: $.model.opened, opened: (n) => n + 1, drawer: false }),
+		ClosedSearch: ($) => $.evolve({ searching: null }),
+		OpenedHit: ($, { page, block }) => $.evolve({ searching: null }).run(push(pageRoute(page, block))),
+		AskedSearch: ($, { question }) =>
+			$.evolve({ searching: null, ask: (a) => ({ question, n: a.n + 1 }) }).run(push(DocWorkspaceRoute.Ask())),
+		// a new page starts private, at the top; More on a page makes one inside it
+		PressedNewPage: ($) => $.evolve({ drawer: false }).run(CreatePage.make({ parent: null, section: "private" }).pipe(Command.map((id) => DocMessage.CreatedPage({ id })))),
+		CreatedPage: ($, { id }) => $.run(push(pageRoute(id))),
+	},
+	subscriptions: ({ model }) => [
+		RouterStack.subscription(DocWorkspaceRoute, model.stack, (navigation) => DocMessage.Navigated({ navigation })),
+		clock((now) => DocMessage.Ticked({ now })),
+	],
+	view: (h, model) => {
+		const top = topOf(model.stack)
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
+		const pages = workspace?.pages ?? []
+		const home = homeOf(pages)
+		const waiting = AsyncResult.getOrElse(h.queries.inbox, () => [])
+		const byId = new Map(pages.map((p) => [p.id, p]))
+		const pageLink = (prefix: string, p: TreePage): FrameLink => ({ id: `${prefix}${p.id}`, label: `${p.icon === undefined ? "" : `${p.icon} `}${p.title || "Untitled"}`, href: pageHref(p.id) })
+		const places: ReadonlyArray<FrameLink> = [
+			{ id: "home", label: "Home", href: homeHref(), icon: "doc" },
+			{ id: "ask", label: "Ask AI", href: askHref(), icon: "spark" },
+			{ id: "inbox", label: "Inbox", href: inboxHref(), icon: "inbox", count: waiting.length > 0 ? waiting.length : undefined },
+		]
+		const topLevel = (section: "workspace" | "private") => pages.filter((p) => (p.parent ?? null) === null && (p.section ?? "workspace") === section && p.id !== home)
+		const favorites = (workspace?.favorites ?? []).flatMap((id) => {
+			const p = byId.get(id)
+			return p === undefined ? [] : [pageLink("fav:", p)]
+		})
+		const sections: ReadonlyArray<FrameSection> = [
+			{ items: places },
+			{ label: "Favorites", items: favorites },
+			{ label: "Teamspaces", items: [
+				...topLevel("workspace").map((p) => pageLink("page:", p)),
+				...(workspace?.teamspaces ?? []).map((t) => ({ id: `teamspace:${t.id}`, label: `${t.name} members`, href: teamspaceHref(t.id), icon: "people" as const })),
+			] },
+			{ label: "Private", items: topLevel("private").map((p) => pageLink("page:", p)) },
+			{ items: [
+				{ id: "today", label: "Today", href: todayHref(), icon: "calendar" },
+				{ id: "trash", label: "Trash", href: trashHref(), icon: "trash", count: workspace !== null && workspace.trashed > 0 ? workspace.trashed : undefined },
+			], end: true },
+		]
+		const link = DocWorkspaceRoute.print
+		return Toaster(h, {
+			children: [
+				AppFrame(h, {
+					app: { name: company, mark: "O", href: link(DocWorkspaceRoute.Home()) },
+					sections,
+					tabBar: places,
+					current: currentLink(top, pages, home),
+					title: titleOf(top, pages, home),
+					account: { name: me.name, meta: "Head of Product" },
+					navigate: (href) => DocMessage.Opened({ href }),
+					drawer: { open: model.drawer, onOpenChange: (open) => DocMessage.ChangedDrawer({ open }) },
+					...(model.stack.length > 1 ? { back: { onPress: DocMessage.PressedBack() } } : {}),
+					actions: h.view.style({ flexDirection: "row" }).children(
+						Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: DocMessage.PressedSearch(), testID: "search" }),
+						Button(h, { label: "New page", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: DocMessage.PressedNewPage(), testID: "new-page" }),
+					),
+					main: Stack(h, {
+						entries: model.stack,
+						screen: (s, { route }): Native.NoTextInput<never, Screens> =>
+							DocWorkspaceRoute.match(route, {
+								Home: () => PageScreen(s, { key: `page:${home}`, props: { id: home, now: model.now, block: null } }),
+								Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: model.now, block: search.block ?? null } }),
+								Ask: () => AskScreen(s, { key: `ask:${model.ask.n}`, props: { question: model.ask.question } }),
+								Inbox: () => InboxScreen(s, { key: "inbox", props: { now: model.now } }),
+								Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
+								Trash: () => TrashScreen(s, { key: "trash", props: { now: model.now } }),
+								Today: () => TodayScreen(s, { key: "today" }),
+								NotFound: () => PageScreen(s, { key: `page:${home}`, props: { id: home, now: model.now, block: null } }),
+							}),
+					}),
+				}),
+				model.searching !== null && Search(h, {
+					key: `search:${model.searching}`,
+					props: { now: model.now },
+					onEmit: {
+						Opened: ({ page, block }) => DocMessage.OpenedHit({ page, block }),
+						Asked: ({ question }) => DocMessage.AskedSearch({ question }),
+						Closed: () => DocMessage.ClosedSearch(),
+					},
+				}),
+			],
+		})
+	},
+})
+
+const DocNoDeps = Native.component({
+	name: "DocWorkspaceNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(DocWorkspaceRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => DocShell(h, { props: { stack: h.props.stack } }) }),
+})
+
+const services = Layer.mergeAll(
+	GetWorkspace.layer, GetPage.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
+	ViewPage.layer, EditPage.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
+	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
+)
+
+/** The root for a native entry: the stack comes from the Router the entry provides. */
+export const DocWorkspaceNative = DocNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(DocsLive))))

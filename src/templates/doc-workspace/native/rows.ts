@@ -1,0 +1,57 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import { themed, themeOf } from "../../../native/Theme.ts"
+
+// A row that opens a page, shared by the phone's lists: its icon, title, a line under it, and the
+// time at the end.
+
+export interface PageRowOptions<M> {
+	readonly key: string
+	readonly icon: string
+	readonly title: string
+	readonly detail?: string | undefined
+	readonly when?: string | undefined
+	readonly onPress: M
+	/** after the text: a Restore button */
+	readonly end?: Native.NoTextInput<M>
+	readonly testID?: string | undefined
+}
+
+const styles = themed((t) => ({
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	pressed: { backgroundColor: t.color.hover },
+	icon: { fontSize: t.font.lg, width: 28, textAlign: "center" },
+	text: { flex: 1, minWidth: 0, gap: 2 },
+	top: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
+	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg, flex: 1 },
+	when: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	detail: { ...t.type.body, color: t.color.muted },
+} as const))
+
+export const PageRow = <M>(h: Native.H<M>, options: PageRowOptions<M>) => {
+	const s = styles(themeOf(h))
+	return Pressable(h, { onPress: options.onPress, props: { pressedStyle: s.pressed } })
+		.key(options.key)
+		.style(s.row)
+		.prop("role", "link")
+		.prop("accessibilityLabel", [options.title, options.detail, options.when].filter((x) => x !== undefined && x !== "").join(". "))
+		.prop("testID", options.testID ?? options.key)
+		.children(
+			h.text.style(s.icon).prop("importantForAccessibility", "no").children(options.icon),
+			h.view.style(s.text).children(
+				h.view.style(s.top).children(
+					h.text.style(s.title).prop("numberOfLines", 1).children(options.title || "Untitled"),
+					options.when !== undefined && h.text.style(s.when).children(options.when),
+				),
+				options.detail !== undefined && options.detail !== "" && h.text.style(s.detail).prop("numberOfLines", 2).children(options.detail),
+			),
+			options.end,
+		)
+}
+
+export const listStyles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	content: { paddingBottom: t.space.xxl },
+	group: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.lg, paddingBottom: t.space.xs },
+	loading: { padding: t.space.xl, gap: t.space.lg },
+} as const))
