@@ -120,7 +120,8 @@ describe("native parity", () => {
 				expanded: /\bopenItems\(props\b/u,
 				closed: /\bNative\.component\(NavLogic\b/u,
 				// an approval's answer in flight, or refused, is its core's rule
-				outcome: /\b(?:sending|refusalOf)\(props\)/u,
+				// as is a delegation's request in flight, or refused
+				outcome: /\b(?:sending|refusalOf)\(props\)|\b(?:inFlight|refusal)\(props, model\)/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])

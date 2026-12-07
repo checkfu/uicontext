@@ -59,6 +59,7 @@ import { countLabels } from "./en/count.ts"
 import { csvImportLabels } from "./en/csvImport.ts"
 import { datePickerLabels } from "./en/datePicker.ts"
 import { dateRangePickerLabels } from "./en/dateRangePicker.ts"
+import { delegationLabels } from "./en/delegation.ts"
 import { dateTimePickerLabels } from "./en/dateTimePicker.ts"
 import { deliverableLabels } from "./en/deliverable.ts"
 import { descriptionListLabels } from "./en/descriptionList.ts"
@@ -297,6 +298,7 @@ export const en = {
 	...csvImportLabels,
 	...datePickerLabels,
 	...dateRangePickerLabels,
+	...delegationLabels,
 	...dateTimePickerLabels,
 	...deliverableLabels,
 	...descriptionListLabels,
