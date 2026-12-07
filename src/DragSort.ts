@@ -1,6 +1,6 @@
 import { Mount } from "effect/ui"
 import { Effect, Queue, Stream } from "effect"
-import { elevation, motion } from "./tokens.stylex.ts"
+import { color, elevation, motion } from "./tokens.stylex.ts"
 
 // Drag items within and between lists, by pointer. The item lifts into a copy that follows the
 // pointer 1:1, its neighbours slide apart to show where it will land, and on release the copy settles
@@ -13,6 +13,7 @@ import { elevation, motion } from "./tokens.stylex.ts"
 // - `data-drag-list` on the element inside a zone that holds its items, when it scrolls
 // - `data-drag-item="<id>"` on each item; add `data-drag-fixed` to one that can't be picked up
 // - `data-drag-unordered` on a zone whose order the owner decides, so nothing makes room in it
+// - `data-drag-scope="<id>"` on items that move only among themselves (rows of one group)
 // A zone with the pointer over it carries `data-drag-over` for its own highlight.
 
 export type DragSortEvent =
@@ -22,7 +23,7 @@ export type DragSortEvent =
 
 /** The attributes that mark an item and a zone. */
 export const dragSortAttrs = {
-	item: (id: string, fixed = false) => ({ "data-drag-item": id, "data-drag-fixed": fixed ? "" : undefined }),
+	item: (id: string, fixed = false, scope?: string) => ({ "data-drag-item": id, "data-drag-fixed": fixed ? "" : undefined, "data-drag-scope": scope }),
 	zone: (id: string, ordered = true) => ({ "data-drag-zone": id, "data-drag-unordered": ordered ? undefined : "" }),
 	list: { "data-drag-list": "" },
 } as const
@@ -123,8 +124,12 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 					let drag: Drag | null = null
 					let settling: (() => void) | null = null
 
+					/** the scope of the item being dragged: only items in it make room */
+					let scope: string | null = null
 					const itemsIn = (zone: HTMLElement) =>
-						[...zone.querySelectorAll<HTMLElement>("[data-drag-item]")].filter((el) => zoneOf(el) === zone)
+						[...zone.querySelectorAll<HTMLElement>("[data-drag-item]")].filter(
+							(el) => zoneOf(el) === zone && (scope === null || el.getAttribute("data-drag-scope") === scope),
+						)
 
 					const gapOf = (zone: HTMLElement) => {
 						const gap = parseFloat(getComputedStyle(listOf(zone)).rowGap)
@@ -206,7 +211,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							pos < lo + EDGE ? -SPEED * Math.min(1, (lo + EDGE - pos) / EDGE) : pos > hi - EDGE ? SPEED * Math.min(1, (pos - hi + EDGE) / EDGE) : 0
 						let moved = false
 						const zone = d.target?.zone
-						const down = zone === undefined ? null : scrollerOf(listOf(zone), zone, "y")
+						const down = zone === undefined ? null : scrollerOf(listOf(zone), node, "y")
 						if (down !== null) {
 							const r = down.getBoundingClientRect()
 							const by = speed(d.y, r.top, r.bottom)
@@ -252,6 +257,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						const from = zoneOf(source)
 						const id = source.getAttribute("data-drag-item")
 						if (from === null || id === null) return
+						scope = source.getAttribute("data-drag-scope")
 						view.getSelection()?.removeAllRanges()
 						const box = source.getBoundingClientRect()
 						const clone = source.cloneNode(true) as HTMLElement
@@ -259,7 +265,10 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						for (const el of [clone, ...clone.querySelectorAll("[id]")]) el.removeAttribute("id")
 						clone.setAttribute("aria-hidden", "true")
 						clone.inert = true
-						const radius = getComputedStyle(source).borderRadius
+						const look = getComputedStyle(source)
+						const radius = look.borderRadius
+						// a see-through row lifts on the page's own surface
+						const clear = look.backgroundColor === "transparent" || look.backgroundColor === "rgba(0, 0, 0, 0)"
 						Object.assign(clone.style, {
 							position: "fixed",
 							left: "0px",
@@ -276,6 +285,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							opacity: "1",
 							borderRadius: radius,
 							boxShadow: elevation.menu,
+							...(clear ? { backgroundColor: color.overlay } : {}),
 							cursor: "grabbing",
 						})
 						node.append(clone)

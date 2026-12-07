@@ -10,6 +10,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { channelSidebarLabels } from "./locale/en/channelSidebar.ts"
+import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(channelSidebarLabels)
 
@@ -84,12 +85,9 @@ export const ChannelSidebarProps = Schema.Struct({
 })
 export type ChannelSidebarProps = typeof ChannelSidebarProps.Type
 
-const Drop = Schema.Struct({ section: Schema.String, index: Schema.Number })
-
 const ChannelSidebarModel = Schema.Struct({
-	/** the row being dragged, and where it would land */
+	/** the row being dragged */
 	dragging: Schema.NullOr(Schema.String),
-	drop: Schema.NullOr(Drop),
 })
 type ChannelSidebarModel = typeof ChannelSidebarModel.Type
 
@@ -98,7 +96,8 @@ const ChannelSidebarMessage = UiSchema.TaggedEnum({
 	ClickedUnreadsOnly: {},
 	StartedDrag: { row: Schema.String },
 	EndedDrag: {},
-	DraggedOver: { section: Schema.String, index: Schema.Number },
+	/** a pointer dropped the row in a section, before another row or (null) last */
+	DroppedBefore: { row: Schema.String, section: Schema.String, before: Schema.NullOr(Schema.String) },
 	Dropped: { row: Schema.String, section: Schema.String, index: Schema.Number },
 	PressedRowKey: { row: Schema.String, key: Schema.String },
 	PressedJumpKey: { key: Schema.String, unread: Schema.Boolean },
@@ -116,7 +115,25 @@ export const ChannelSidebarEvents = UiSchema.TaggedEnum({
 })
 export type ChannelSidebarEvents = typeof ChannelSidebarEvents.Type
 
-const DRAG_TYPE = "application/x-conversation"
+/**
+ * Where a row dropped at `index` in `section` (counted with the row itself where it is) lands among
+ * the others, or null when it can't move or stays put.
+ */
+const landing = (props: ChannelSidebarProps, row: string, section: string, index: number): number | null => {
+	const from = findRow(props, row)
+	if (props.movable !== true || from === undefined || !props.sections.some((s) => s.id === section)) return null
+	const at = from.section.id === section && index > from.index ? index - 1 : index
+	return from.section.id === section && at === from.index ? null : at
+}
+
+/** A row dragged by pointer: picked up, dropped in a section before another row (or last), or put back. */
+const RowDrag = dragSort("ChannelSidebar.Drag", (event) =>
+	event.phase === "start"
+		? ChannelSidebarMessage.StartedDrag({ row: event.item })
+		: event.phase === "drop"
+			? ChannelSidebarMessage.DroppedBefore({ row: event.item, section: event.zone, before: event.before })
+			: ChannelSidebarMessage.EndedDrag(),
+)
 
 const isLoud = (row: SidebarRow) => (row.mentions ?? 0) > 0
 const isUnread = (row: SidebarRow) => isLoud(row) || (row.unread === true && row.muted !== true)
@@ -224,7 +241,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	headerDrop: { backgroundColor: color.selected },
+	// the section a dragged row is over
+	sectionOver: { backgroundColor: { default: null, ":is([data-drag-over])": color.hover }, borderRadius: corner.control },
 	chevron: {
 		flexShrink: 0,
 		transitionProperty: "transform",
@@ -256,19 +274,8 @@ const styles = stylex.create({
 		color: color.fg,
 		backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } },
 	},
-	rowDragging: { opacity: 0.4 },
-	// where a dragged row would land: a line above the row it would go before
-	dropLine: {
-		"::before": {
-			content: "''",
-			position: "absolute",
-			insetInline: space.md,
-			insetBlockStart: -1,
-			blockSize: 2,
-			borderRadius: corner.pill,
-			backgroundColor: color.info,
-		},
-	},
+	// a finger resting on a row picks it up rather than opening the link's preview
+	rowMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	hash: { "::before": { content: "'#'" } },
 	icon: { position: "relative", display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 20, blockSize: 20, color: "inherit", fontSize: 15, lineHeight: 1 },
 	// two faces offset on the diagonal, the front one ringed in the sidebar's background; one initial each, so both read
@@ -374,9 +381,9 @@ export const ChannelSidebar = Html.component({
 	message: ChannelSidebarMessage,
 	events: ChannelSidebarEvents,
 	reads: { locale: localeSource },
-	restore: () => ({ dragging: null, drop: null }),
+	restore: () => ({ dragging: null }),
 }).make({
-	init: () => ({ dragging: null, drop: null }),
+	init: () => ({ dragging: null }),
 	subscriptions: ($) => [
 		SidebarAgent($),
 		// Alt+Up and Alt+Down move between conversations from anywhere, as long as nothing else took the key
@@ -391,17 +398,17 @@ export const ChannelSidebar = Html.component({
 			return found === undefined ? $.model : $.emit(ChannelSidebarEvents.RequestedToggleSection({ section, collapsed: found.collapsed !== true }))
 		},
 		ClickedUnreadsOnly: ($) => $.emit(ChannelSidebarEvents.RequestedUnreadsOnly({ on: $.props.unreadsOnly !== true })),
-		StartedDrag: ($, { row }) => ($.props.movable === true ? $.evolve({ dragging: row, drop: null }) : $.model),
-		EndedDrag: ($) => $.evolve({ dragging: null, drop: null }),
-		DraggedOver: ($, { section, index }) =>
-			$.model.dragging === null || ($.model.drop?.section === section && $.model.drop.index === index) ? $.model : $.evolve({ drop: { section, index } }),
+		StartedDrag: ($, { row }) => ($.props.movable === true ? $.evolve({ dragging: row }) : $.model),
+		EndedDrag: ($) => $.evolve({ dragging: null }),
+		DroppedBefore: ($, { row, section, before }) => {
+			const rows = $.props.sections.find((s) => s.id === section)?.rows ?? []
+			const found = before === null ? -1 : rows.findIndex((r) => r.id === before)
+			const at = landing($.props, row, section, found === -1 ? rows.length : found)
+			return at === null ? $.evolve({ dragging: null }) : $.evolve({ dragging: null }).emit(ChannelSidebarEvents.RequestedMove({ row, section, index: at }))
+		},
 		Dropped: ($, { row, section, index }) => {
-			const from = findRow($.props, row)
-			if ($.props.movable !== true || from === undefined || !$.props.sections.some((s) => s.id === section)) return $.evolve({ dragging: null, drop: null })
-			// the index is where the row lands among the others, so a row dropped below itself shifts up one
-			const at = from.section.id === section && index > from.index ? index - 1 : index
-			if (from.section.id === section && at === from.index) return $.evolve({ dragging: null, drop: null })
-			return $.evolve({ dragging: null, drop: null }).emit(ChannelSidebarEvents.RequestedMove({ row, section, index: at }))
+			const at = landing($.props, row, section, index)
+			return at === null ? $.evolve({ dragging: null }) : $.evolve({ dragging: null }).emit(ChannelSidebarEvents.RequestedMove({ row, section, index: at }))
 		},
 		PressedRowKey: ($, { row, key }) => {
 			const from = findRow($.props, row)
@@ -423,10 +430,10 @@ export const ChannelSidebar = Html.component({
 			return $.model
 		},
 	},
-	view: (h, model) => {
+	view: (h) => {
 		const props = h.props
 		const all = props.sections.flatMap((s) => shownRows(s, props))
-		const dropLine = (section: string, index: number) => model.drop?.section === section && model.drop.index === index
+		const nav = h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) })
 		return h.div.attrs(sx(styles.root)).children(
 			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
 				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly && styles.unreadsOn) })
@@ -434,7 +441,7 @@ export const ChannelSidebar = Html.component({
 					.children(t(h, "channelSidebar.unreads")),
 			),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children((props.unreadsOnly === true && all.length === 0) ? t(h, "channelSidebar.youReAllCaught") : null),
-			h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
+			(props.movable === true ? nav.onMount(RowDrag({})) : nav).children(
 				...props.sections.map((section) => {
 					const rows = shownRows(section, props)
 					if (props.unreadsOnly === true && rows.length === 0) return null
@@ -444,44 +451,30 @@ export const ChannelSidebar = Html.component({
 						type: "button",
 						"aria-expanded": `${!collapsed}`,
 						"aria-controls": listId,
-						...sx(styles.header, model.dragging !== null && dropLine(section.id, section.rows.length) && styles.headerDrop),
+						...sx(styles.header),
 					}).on("click", ChannelSidebarMessage.ClickedSection({ section: section.id }))
-					const headerDrop = props.movable === true
-						? header
-							.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-							.on("dragover", ChannelSidebarMessage.DraggedOver({ section: section.id, index: section.rows.length }))
-							.on("drop", ({ data }) => data[DRAG_TYPE] === undefined ? undefined : ChannelSidebarMessage.Dropped({ row: data[DRAG_TYPE], section: section.id, index: section.rows.length }))
-						: header
-					return h.section.key(section.id).attrs(sx(styles.section)).children(
-						h.h3.attrs(sx(styles.heading)).children(headerDrop.children(
+					return h.section.key(section.id).attrs({ ...(props.movable === true ? dragSortAttrs.zone(section.id) : {}), ...sx(styles.section, props.movable === true && styles.sectionOver) }).children(
+						h.h3.attrs(sx(styles.heading)).children(header.children(
 							Glyph16(h, glyphs.chevron, collapsed ? styles.chevronClosed : styles.chevron),
 							section.label,
 						)),
-						h.ul.attrs({ id: listId, "aria-label": section.label, ...sx(styles.list) }).children(
+						h.ul.attrs({ id: listId, "aria-label": section.label, ...dragSortAttrs.list, ...sx(styles.list) }).children(
 							...rows.map((row) => {
-								const index = section.rows.findIndex((r) => r.id === row.id)
 								const current = row.id === props.current
 								const unread = row.unread === true && row.muted !== true
 								const link = h.a.attrs({
 									href: row.href,
 									"aria-current": current ? "page" : undefined,
 									...sx(styles.row, unread && styles.rowUnread, row.muted === true && !isLoud(row) && styles.rowMuted, current && styles.rowCurrent,
-										model.dragging === row.id && styles.rowDragging),
+										props.movable === true && styles.rowMovable),
 								})
 								const moving = props.movable === true
 									? link
-										.draggable({ [DRAG_TYPE]: row.id }, { effectAllowed: "move" })
-										.on("dragstart", ChannelSidebarMessage.StartedDrag({ row: row.id }))
-										.on("dragend", ChannelSidebarMessage.EndedDrag())
-										.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-										.on("dragover", ({ y, height }) => ChannelSidebarMessage.DraggedOver({ section: section.id, index: y > height / 2 ? index + 1 : index }))
-										.on("drop", ({ data, y, height }) => data[DRAG_TYPE] === undefined ? undefined
-											: ChannelSidebarMessage.Dropped({ row: data[DRAG_TYPE], section: section.id, index: y > height / 2 ? index + 1 : index }))
 										.on("keydown", ({ key, alt, shift }) => alt && shift && (key === "ArrowUp" || key === "ArrowDown")
 											? ChannelSidebarMessage.PressedRowKey({ row: row.id, key })
 											: undefined, { preventDefault: true })
 									: link
-								return h.li.key(row.id).attrs(sx(styles.item, model.dragging !== null && model.dragging !== row.id && dropLine(section.id, index) && styles.dropLine)).children(
+								return h.li.key(row.id).attrs({ ...(props.movable === true ? dragSortAttrs.item(row.id) : {}), ...sx(styles.item) }).children(
 									moving.children(...Spoken(h, spoken(h, row),
 										ConversationIcon(h, row),
 										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),

@@ -74,6 +74,7 @@ import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { recordListLabels } from "./locale/en/recordList.ts"
+import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(recordListLabels)
 
@@ -215,6 +216,7 @@ export const RecordListMessage = UiSchema.TaggedEnum({
 	MovedRow: { item: Schema.String, before: Schema.NullOr(Schema.String) },
 	StartedDrag: { item: Schema.String },
 	EndedDrag: {},
+	/** `on`: the row it lands beside, or "" for the end */
 	DroppedRow: { item: Schema.String, on: Schema.String, below: Schema.Boolean },
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, key: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, key: Schema.String, retry: Schema.Number },
@@ -226,7 +228,6 @@ export const RecordListEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
 export type RecordListEvents = typeof RecordListEvents.Type
 
 const NONE = ":none"
-const DRAG_TYPE = "application/x-list-row"
 
 /** The action a single key runs, if one claims it. */
 const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
@@ -375,6 +376,13 @@ const holds = (value: Value, choice: string) =>
 const Cell = Html.ref("RecordList.cell", "div")
 const Editor = Html.ref("RecordList.editor", "input")
 const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
+
+/** A row dragged by pointer, within its group: picked up, dropped before another (or last), or put back. */
+const RowDrag = dragSort("RecordList.Drag", (event) => {
+	if (event.phase === "start") return RecordListMessage.StartedDrag({ item: event.item })
+	if (event.phase === "cancel") return RecordListMessage.EndedDrag()
+	return RecordListMessage.DroppedRow({ item: event.item, on: event.before ?? "", below: event.before === null })
+})
 
 const focusCell = (item: string, key: string, retry = 0) =>
 	HtmlCommand.focus(cellRef(item, key), ({ found }) => RecordListMessage.CompletedFocus({ found, item, key, retry }))
@@ -608,7 +616,8 @@ const styles = stylex.create({
 	rowAttention: {
 		backgroundColor: { default: `color-mix(in srgb, ${color.warning} 4%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
-	rowDragging: { opacity: 0.5 },
+	// a finger resting on a row picks it up rather than selecting its text
+	rowMovable: { userSelect: { default: null, "@media (pointer: coarse)": "none" }, WebkitTouchCallout: "none" },
 	group: {
 		display: "flex",
 		alignItems: "center",
@@ -1443,6 +1452,8 @@ export const RecordList = Html.component({
 			EndedDrag: () => $.evolve({ dragging: null }),
 			DroppedRow: ({ item, on, below }) => {
 				if (item === on) return $.evolve({ dragging: null })
+				// no row to land before: the end
+				if (on === "") return reorder(item, null)
 				const ids = layout.order.map((i) => i.id).filter((id) => id !== item)
 				const at = ids.indexOf(on)
 				return reorder(item, below ? (ids[at + 1] ?? null) : on)
@@ -1786,26 +1797,16 @@ export const RecordList = Html.component({
 									item.attention === true && !isSelected && styles.rowAttention,
 									model.peek === item.id && styles.rowPeeked,
 									props.fresh?.includes(item.id) === true && !isSelected && styles.rowFresh,
-									model.dragging === item.id && styles.rowDragging,
+									props.reorderable === true && styles.rowMovable,
 								),
+								...(props.reorderable === true ? dragSortAttrs.item(item.id, item.locked !== undefined, entry.group ?? undefined) : {}),
 							})
 							.children(
 								...starts.map((c) => cellView(item, c.column, c.property, false)),
 								title,
 								...ends.map((c) => cellView(item, c.column, c.property, true)),
 							)
-						return props.reorderable === true
-							? row
-									.draggable({ [DRAG_TYPE]: item.id })
-									.on("dragstart", RecordListMessage.StartedDrag({ item: item.id }))
-									.on("dragend", RecordListMessage.EndedDrag())
-									.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-									.on("drop", ({ data, y, height }) =>
-										data[DRAG_TYPE] === undefined
-											? undefined
-											: RecordListMessage.DroppedRow({ item: data[DRAG_TYPE], on: item.id, below: y > height / 2 }),
-									)
-							: row
+						return row
 					}
 
 					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>) => {
@@ -1844,7 +1845,8 @@ export const RecordList = Html.component({
 					const rowElement = (key: string) => h.div.key(key)
 					const sized = { keys: layout.keys, itemSize: props.rowHeight ?? 40, initialCount: 40, overscan: 6 }
 					const virtualProps = model.scroll === null ? sized : { ...sized, scrollTo: model.scroll }
-					return h.div.attrs(sx(styles.body)).children(
+					const body = h.div.attrs(sx(styles.body))
+					return (props.reorderable === true ? body.onMount(RowDrag({})) : body).children(
 						VirtualList(h, {
 							props: virtualProps,
 							view: (virtualList) =>
@@ -1858,6 +1860,7 @@ export const RecordList = Html.component({
 												role: "treegrid",
 												"aria-label": props.label,
 												"aria-multiselectable": selectable ? "true" : undefined,
+												...(props.reorderable === true ? dragSortAttrs.zone("rows") : {}),
 												...sx(styles.grid),
 											})
 											.on(
@@ -1871,7 +1874,7 @@ export const RecordList = Html.component({
 											.children(
 												virtualList
 													.list(h.div)
-													.attrs({ role: "rowgroup", ...sx(styles.rows) })
+													.attrs({ role: "rowgroup", ...dragSortAttrs.list, ...sx(styles.rows) })
 													.children(
 														...virtualList.items.map((index) => {
 															const entry = layout.entries[index]!
