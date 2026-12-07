@@ -16,7 +16,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
-import { AskAgent, ConversationScreen, conversationTitle, PostMessage } from "./screens/ConversationScreen.ts"
+import { AskAgent, ConversationScreen, conversationTitle, PostMessage, ReactToMessage } from "./screens/ConversationScreen.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
 import { YouScreen } from "./screens/YouScreen.ts"
 
@@ -59,26 +59,47 @@ const notYet = (s: Native.H<never>) =>
 	s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "On the web for now", hint: "Open the team chat in a browser for this.", headingLevel: 2 }))
 
 /** What the screens need, together: each branch of the stack's match needs only its own. */
-type Screens = GetWorkspace | GetConversation | GetThread | GetMe | GetActivity | PostMessage | AskAgent | MarkActivityRead | Router.Services
+type Screens = GetWorkspace | GetConversation | GetThread | GetMe | GetActivity | PostMessage | AskAgent | ReactToMessage | MarkActivityRead | Router.Services
 
 const TeamChatNativeNoDeps = Native.component({
 	name: "TeamChatNative",
 	props: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute) }),
-	model: Schema.Struct({ stack: RouterStack.Stack(TeamChatRoute), drawer: Schema.Boolean, now: Schema.String }),
+	model: Schema.Struct({
+		stack: RouterStack.Stack(TeamChatRoute),
+		drawer: Schema.Boolean,
+		now: Schema.String,
+		/** a tab pressed over pushed screens: Back to the root, then this */
+		tab: Schema.NullOr(Schema.String),
+	}),
 	message: TeamChatNativeMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow }),
+	init: ($) => ({ stack: $.props.stack, drawer: false, now: sampleNow, tab: null }),
 	update: {
-		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(TeamChatRoute, stack, navigation), drawer: () => false }),
+		Navigated: ($, { navigation }) => {
+			const stack = RouterStack.follow(TeamChatRoute, $.model.stack, navigation)
+			const tab = $.model.tab
+			if (tab === null) return $.evolve({ stack: () => stack, drawer: () => false })
+			if (stack.length > 1) return $.evolve({ stack: () => stack, drawer: () => false }).run(Router.Back.make().pipe(Command.asNoop))
+			const route = TeamChatRoute.parse(tab)
+			const here = TeamChatRoute.print(stack[0]!.route) === tab
+			return $.evolve({ stack: () => stack, drawer: () => false, tab: () => null }).run(
+				...(here || Option.isNone(route) ? [] : [Router.replace(TeamChatRoute, route.value).pipe(Command.asNoop)]),
+			)
+		},
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: () => open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
-		// a tab starts its own screen fresh; anything else goes on top
+		// a tab starts its own screen fresh, back at the root; anything else goes on top
 		Opened: ($, { href }) =>
 			Option.match(TeamChatRoute.parse(href), {
 				onNone: () => $.model,
-				onSome: (route) => $.run((tabHrefs.has(href) ? Router.replace(TeamChatRoute, route) : Router.push(TeamChatRoute, route)).pipe(Command.asNoop)),
+				onSome: (route) =>
+					!tabHrefs.has(href)
+						? $.run(Router.push(TeamChatRoute, route).pipe(Command.asNoop))
+						: $.model.stack.length > 1
+							? $.evolve({ tab: () => href }).run(Router.Back.make().pipe(Command.asNoop))
+							: $.run(Router.replace(TeamChatRoute, route).pipe(Command.asNoop)),
 			}),
 		Ticked: ($, { now }) => $.evolve({ now: () => now }),
 	},
@@ -151,7 +172,7 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, MarkActivityRead.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, MarkActivityRead.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )

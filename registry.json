@@ -52589,6 +52589,11 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
+          "path": "src/native/Messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -55789,9 +55794,24 @@
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
+        },
+        {
+          "path": "src/locale/en/readReceipts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/readReceipts.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -55867,6 +55887,21 @@
           "path": "src/native/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
+        },
+        {
+          "path": "src/native/Messaging.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
+          "path": "src/native/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Reactions.ts"
+        },
+        {
+          "path": "src/native/ReadReceipts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ReadReceipts.ts"
         },
         {
           "path": "src/native/Sheet.ts",

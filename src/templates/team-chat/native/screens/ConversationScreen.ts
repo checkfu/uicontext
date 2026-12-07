@@ -3,11 +3,12 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Duration, Effect, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { ChannelMessage } from "../../../../Channel.core.ts"
+import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
 import { Composer } from "../../../../native/Composer.ts"
+import { Receipt, SeenBy } from "../../../../native/ReadReceipts.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { agentsIn, type Conversation, MessagesTag, type Person, SavedTag, ToolsTag } from "../../domain/Chat.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
@@ -28,6 +29,10 @@ export const ConversationScreenMessage = UiSchema.TaggedEnum({
 	Sent: { text: Schema.String, broadcast: Schema.Boolean },
 	PressedThread: { id: Schema.String },
 	PressedRetry: {},
+	PressedResend: { id: Schema.String },
+	Reacted: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	ChangedPicker: { message: Schema.String, open: Schema.Boolean },
+	SettledReaction: { key: Schema.Number },
 	Posted: { id: Schema.String },
 	FailedPost: { id: Schema.String, reason: Schema.String },
 	Answered: {},
@@ -62,6 +67,18 @@ export class AskAgent extends Command.Service<AskAgent>()("team-chat/native/AskA
 		Stream.fromEffect(Effect.andThen(Effect.sleep(Duration.millis(1200)), Effect.as(chat.askAgent(ask), ConversationScreenMessage.Answered())))))
 }
 
+/** Adds or takes back the reader's reaction; `key` names it until the refetch shows it. */
+export class ReactToMessage extends Command.Service<ReactToMessage>()("team-chat/native/ReactToMessage", {
+	args: { key: Schema.Number, message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
+	success: ConversationScreenMessage,
+	mode: "queue",
+	invalidates: () => [MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ key, ...reaction }) => Effect.as(chat.react(reaction), ConversationScreenMessage.SettledReaction({ key }))))
+}
+
+const Toggle = Schema.Struct({ key: Schema.Number, message: Schema.String, emoji: Schema.String, on: Schema.Boolean })
+
 const Post = Schema.Struct({ message: ChannelMessage, parent: Schema.NullOr(Schema.String), failed: Schema.NullOr(Schema.String) })
 
 const styles = themed((t) => ({
@@ -71,6 +88,7 @@ const styles = themed((t) => ({
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 	parent: { borderBottomWidth: t.stroke.hairline, borderColor: t.color.line, paddingBottom: t.space.md },
 	count: { ...t.type.meta, color: t.color.muted, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
+	reason: { ...t.type.meta, color: t.color.muted },
 } as const))
 
 const isDm = (conversation: Conversation) => conversation.kind === "dm" || conversation.kind === "group"
@@ -86,7 +104,7 @@ export const ConversationScreen = Native.component({
 		thread: Schema.NullOr(Schema.String),
 		now: Schema.String,
 	}),
-	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number }),
+	model: Schema.Struct({ posts: Schema.Array(Post), sent: Schema.Number, toggles: Schema.Array(Toggle), reactions: Schema.Number, picking: Schema.NullOr(Schema.String) }),
 	message: ConversationScreenMessage,
 	reads: { theme: themeSource, locale: localeSource },
 	queries: {
@@ -96,7 +114,7 @@ export const ConversationScreen = Native.component({
 		me: { query: GetMe, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ posts: [], sent: 0 }),
+	init: () => ({ posts: [], sent: 0, toggles: [], reactions: 0, picking: null }),
 	update: {
 		Sent: ($, { text, broadcast }) => {
 			const body = text.trim()
@@ -117,6 +135,20 @@ export const ConversationScreen = Native.component({
 				...asked.map((agent, i) => AskAgent.make({ conversation: conversation.id, parent, agent: agent.id, question: body, id: `${id}-${agent.id}-${i}`, at: $.props.now })),
 			)
 		},
+		PressedResend: ($, { id }) => {
+			const post = $.model.posts.find((p) => p.message.id === id)
+			if (post === undefined || post.failed === null) return $.model
+			const { message, parent } = post
+			return $.evolve({ posts: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: null } : p)) }).run(
+				PostMessage.make({ conversation: $.props.id, id, body: message.body, at: message.at, ...(parent === null ? {} : { parent }) }),
+			)
+		},
+		Reacted: ($, { message, emoji, on }) => {
+			const key = $.model.reactions
+			return $.evolve({ toggles: (all) => [...all, { key, message, emoji, on }], reactions: (n) => n + 1, picking: () => null }).run(ReactToMessage.make({ key, message, emoji, on }))
+		},
+		ChangedPicker: ($, { message, open }) => $.evolve({ picking: (now) => (open ? message : now === message ? null : now) }),
+		SettledReaction: ($, { key }) => $.evolve({ toggles: (all) => all.filter((t) => t.key !== key) }),
 		Posted: ($, { id }) => $.evolve({ posts: (all) => all.filter((p) => p.message.id !== id) }),
 		FailedPost: ($, { id, reason }) => $.evolve({ posts: (all) => all.map((p) => (p.message.id === id ? { ...p, failed: reason } : p)) }),
 		Answered: ($) => $.model,
@@ -129,15 +161,48 @@ export const ConversationScreen = Native.component({
 		const mine = model.posts.filter((p) => p.parent === thread)
 		const sending = new Map(mine.map((p) => [p.message.id, p.failed] as const))
 		const people = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.people : []
-		const list = (messages: ReadonlyArray<ChannelMessage>, header?: Native.NoTextInput<ConversationScreenMessage>) => {
-			const all = [...messages.filter((m) => !sending.has(m.id)), ...mine.map((p) => p.message)]
-			const options = { sending, ...(thread === null ? { onOpenThread: (id: string) => ConversationScreenMessage.PressedThread({ id }) } : {}) }
+		const me = AsyncResult.isSuccess(h.queries.me) ? h.queries.me.value.person : undefined
+		// the reader's reactions show at once, until the refetch has them
+		const reacted = (m: ChannelMessage): ChannelMessage => {
+			const toggles = model.toggles.filter((t) => t.message === m.id)
+			return toggles.length === 0 ? m : { ...m, reactions: toggles.reduce((all, t) => toggleReaction(all, t.emoji, t.on, me?.name), m.reactions ?? []) }
+		}
+		const react = {
+			picking: model.picking,
+			onToggle: (message: string, emoji: string, on: boolean) => ConversationScreenMessage.Reacted({ message, emoji, on }),
+			onPicker: (message: string, open: boolean) => ConversationScreenMessage.ChangedPicker({ message, open }),
+		}
+		/** Under the reader's last message: sending, not sent, who has seen it, or sent. */
+		const receipt = (all: ReadonlyArray<ChannelMessage>, direct: boolean, last: ChannelMessage) => {
+			const state = sending.get(last.id)
+			if (state === null) return Receipt(h, { status: "sending", start: true })
+			if (state !== undefined) {
+				return h.view.children(
+					Receipt(h, { status: "failed", start: true, onRetry: ConversationScreenMessage.PressedResend({ id: last.id }) }),
+					h.text.style(s.reason).children(state),
+				)
+			}
+			const after = all.slice(all.indexOf(last) + 1).map((m) => m.actor).filter((a) => a.id !== me?.id).reverse()
+			const seen = [...new Map(after.map((a) => [a.id, { id: a.id, name: a.name, kind: a.kind }] as const)).values()]
+			return seen.length > 0 ? SeenBy(h, { people: seen, direct, start: true }) : Receipt(h, { status: "sent", start: true })
+		}
+		const list = (messages: ReadonlyArray<ChannelMessage>, conversation: Conversation, header?: Native.NoTextInput<ConversationScreenMessage>) => {
+			const all = [...messages.filter((m) => !sending.has(m.id)), ...mine.map((p) => p.message)].map(reacted)
+			const last = all.findLast((m) => m.actor.id === me?.id && m.deleted !== true)
+			const agent = conversation.kind === "app" && people.some((p) => p.kind === "agent" && conversation.members.includes(p.id))
+			const options = {
+				sending,
+				react,
+				...(agent && me !== undefined ? { bubbles: { me: me.id, mentions: people.filter((p) => p.kind === "agent").map((p) => p.name) } } : {}),
+				...(thread === null ? { onOpenThread: (id: string) => ConversationScreenMessage.PressedThread({ id }) } : {}),
+			}
+			const under = (m: ChannelMessage) => (m === last ? { below: receipt(all, conversation.kind === "dm" || agent, m) } : {})
 			return VirtualList(h, {
 				props: { keys: all.map((m) => m.id), itemSize: 72, initialCount: 24, followEnd: true, scrollTo: { target: { _tag: "End" } } },
 				view: (v) =>
 					v.list(h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", thread === null ? "Messages" : "Replies")).children(
 						header ?? null,
-						...v.items.map((index) => v.item({ element: MessageRow(h, all[index]!, all[index - 1], options), index })),
+						...v.items.map((index) => v.item({ element: MessageRow(h, all[index]!, all[index - 1], { ...options, ...under(all[index]!) }), index })),
 					),
 			})
 		}
@@ -167,7 +232,7 @@ export const ConversationScreen = Native.component({
 					const readOnly = detail.conversation.readOnly === true
 					if (thread === null) {
 						return h.view.style(s.screen).children(
-							list(detail.messages),
+							list(detail.messages, detail.conversation),
 							!readOnly && composer(isDm(detail.conversation) ? `Message ${detail.conversation.name}` : `Message ${name}`),
 						)
 					}
@@ -177,8 +242,8 @@ export const ConversationScreen = Native.component({
 							failed: "Couldn't load this thread.",
 							retry: ConversationScreenMessage.PressedRetry(),
 							ready: ({ parent, replies }) =>
-								list(replies, h.view.style(s.parent).children(
-									MessageRow(h, parent, undefined, {}),
+								list(replies, detail.conversation, h.view.style(s.parent).children(
+									MessageRow(h, reacted(parent), undefined, { react }),
 									h.text.style(s.count).children(`${replies.length} ${replies.length === 1 ? "reply" : "replies"}`),
 								)),
 						}),

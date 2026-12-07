@@ -50,7 +50,7 @@ const isDm = (row: SidebarRow) => row.kind === "dm" || row.kind === "group"
 /** What a screen reader hears for a row: "design-crit, unread, 1 mention". */
 const said = (row: SidebarRow) =>
 	[
-		row.kind === "dm" || row.kind === "group" ? row.name : `${row.kind === "private" ? "private channel" : "channel"} ${row.name}`,
+		row.kind === "dm" || row.kind === "group" || row.kind === "app" ? row.name : `${row.kind === "private" ? "private channel" : "channel"} ${row.name}`,
 		row.unread === true ? "unread" : undefined,
 		row.mentions !== undefined && row.mentions > 0 ? `${row.mentions} ${row.mentions === 1 ? "mention" : "mentions"}` : undefined,
 		row.muted === true ? "muted" : undefined,

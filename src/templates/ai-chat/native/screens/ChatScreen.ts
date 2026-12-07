@@ -9,6 +9,7 @@ import { localeSource } from "../../../../locale/key.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { Bubble, BubbleGroup } from "../../../../native/Messaging.ts"
 import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ArtifactKind, type ChatNode, ChatsTag, type Conversation, pathOf, ROOT } from "../../domain/Chat.ts"
@@ -88,8 +89,7 @@ const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.panel },
 	list: { flex: 1 },
 	content: { paddingVertical: t.space.lg, gap: t.space.lg },
-	user: { alignSelf: "flex-end", maxWidth: "85%", marginHorizontal: t.space.lg, paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderRadius: t.corner.card, borderCurve: "continuous", backgroundColor: t.color.raised },
-	userText: { ...t.type.body, fontSize: t.font.base, color: t.color.fg },
+	user: { paddingHorizontal: t.space.lg },
 	answer: { paddingHorizontal: t.space.lg, gap: t.space.sm },
 	answerText: { ...t.type.body, fontSize: t.font.base, color: t.color.fg },
 	status: { ...t.type.meta, color: t.color.muted },
@@ -191,7 +191,7 @@ export const ChatScreen = Native.component({
 		const path = treeOf(AsyncResult.getOrElse(result, () => undefined), working)
 		const bubble = (node: ChatNode) => {
 			if (node.role === "user") {
-				return h.view.key(node.id).style(s.user).prop("testID", `message-${node.id}`).children(h.text.style(s.userText).prop("selectable", true).children(node.body))
+				return h.view.key(node.id).style(s.user).prop("testID", `message-${node.id}`).children(BubbleGroup(h, { mine: true, children: Bubble(h, { mine: true, tone: "tint", text: node.body }) }))
 			}
 			const live = working !== null && working.status === "running" && working.id === node.id
 			const status = live ? doing(working) : undefined

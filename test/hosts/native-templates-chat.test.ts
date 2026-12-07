@@ -49,10 +49,13 @@ describe("team chat on a phone", () => {
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
 
 				const channel = Locator.testId("conversation-design-crit")
+				// the reader's last message: who has read on since
+				yield* play.expect(Locator.text("Seen by").pipe(Locator.inside(channel))).toExist()
 				yield* play.fire(field.pipe(Locator.inside(channel)), "input", { value: "Shipping the new pricing page today" })
 				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", tap)
 				yield* play.expect(Locator.text("Shipping the new pricing page today")).toExist()
 				expect(play.root.get(field.pipe(Locator.inside(channel))).props?.value ?? "").toBe("")
+				yield* play.expect(Locator.text("Sent", { exact: true }).pipe(Locator.inside(channel))).toExist()
 
 				// the list lays out on a screen tall enough for the whole channel
 				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(channel)), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
@@ -67,6 +70,32 @@ describe("team chat on a phone", () => {
 				yield* play.fire(role("button", { name: "Back to #design-crit" }), "press", tap)
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
 				expect(play.root.model()?.stack.length).toBe(2)
+			}),
+		))
+
+	it("reacts to a message, and talks to an agent in bubbles", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				yield* play.fire(role("link", { name: "channel design-crit, unread, 1 mention" }), "press", tap)
+				const channel = Locator.testId("conversation-design-crit")
+				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(channel)), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
+				const message = Locator.testId("message-design-crit-4")
+				yield* play.fire(message, "longPress", tap)
+				yield* play.fire(role("button", { name: "React with 🎉" }), "press", tap)
+				yield* play.expect(role("group", { name: "Reactions" }).pipe(Locator.inside(message))).toExist()
+				yield* play.expect(Locator.text("🎉").pipe(Locator.inside(message))).toExist()
+
+				// a tab over a pushed screen goes back to its root
+				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
+				expect(play.root.model()?.stack.length).toBe(1)
+				yield* play.fire(role("link", { name: "Scout" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Scout" })).toExist()
+				const agent = Locator.testId("conversation-agent-scout")
+				yield* play.fire(field.pipe(Locator.inside(agent)), "input", { value: "Who owns the pricing page?" })
+				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(agent)), "press", tap)
+				yield* play.expect(Locator.text("Who owns the pricing page?").pipe(Locator.inside(agent))).toExist()
+				yield* play.expect(Locator.text("Sent", { exact: true }).pipe(Locator.inside(agent))).toExist()
 			}),
 		))
 
