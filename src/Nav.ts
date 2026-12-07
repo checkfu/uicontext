@@ -673,11 +673,12 @@ const styles = stylex.create({
 		position: "absolute",
 		top: 3,
 		insetInlineEnd: space.xs,
-		opacity: { default: 0, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.siblingBefore(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
+		// shown on a row's hover, and always on a touch screen, which has no hover to show it
+		opacity: { default: 0, "@media (pointer: coarse)": 1, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.siblingBefore(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 	},
 	moreOpen: { opacity: 1 },
 	add: {
-		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
+		opacity: { default: 0, "@media (pointer: coarse)": 1, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		// a finger gets 44px around the small "+"
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
