@@ -1,5 +1,5 @@
 import { inFrame, type Paint, type Shape } from "../../../canvas/Scene.ts"
-import type { FileVersion } from "../../../canvas/VersionHistory.ts"
+import type { FileVersion } from "../../../domain/FileVersion.ts"
 import { sampleNow } from "../../shared/clock.ts"
 import type { Collaborator, ColorToken, DesignFile, DesignPage, NumberToken, PinnedThread, TextToken } from "../domain/Design.ts"
 

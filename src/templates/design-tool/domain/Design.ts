@@ -1,9 +1,8 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { Shape } from "../../../canvas/Scene.ts"
-import { FileVersion } from "../../../canvas/VersionHistory.ts"
-import { CanvasWire } from "../../../canvas/Viewport.ts"
-import { CommentThread } from "../../../Comments.ts"
+import { CanvasWire, type Paint, Shape } from "../../../canvas/Scene.ts"
+import { CommentThread } from "../../../domain/Comment.ts"
+import { FileVersion } from "../../../domain/FileVersion.ts"
 import { Actor } from "../../../domain/Actor.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 
@@ -101,3 +100,62 @@ export const resolveTokens = (shapes: ReadonlyArray<Shape>, colors: ReadonlyArra
 		if (!(s.fills ?? []).some((p) => p.token !== undefined) && !(s.strokes ?? []).some((p) => p.token !== undefined)) return s
 		return { ...s, ...(s.fills && { fills: fix(s.fills)! }), ...(s.strokes && { strokes: fix(s.strokes)! }) }
 	})
+
+/** What a layer is, as the properties panel heads it: "Auto layout", "Component set", "Text". */
+export const layerKind = (shape: Shape): string =>
+	shape.componentSet === true ? "Component set" : shape.kind === "frame" && shape.layout !== undefined ? "Auto layout" : shape.kind[0]!.toUpperCase() + shape.kind.slice(1)
+
+export interface LayerFact {
+	readonly term: string
+	readonly value: string
+}
+
+export interface LayerSection {
+	readonly title: string
+	readonly facts: ReadonlyArray<LayerFact>
+}
+
+const paintText = (p: Paint) => `${p.token ?? p.color.toUpperCase()}${(p.opacity ?? 1) < 1 ? ` · ${Math.round((p.opacity ?? 1) * 100)}%` : ""}${p.visible === false ? " · hidden" : ""}`
+
+/**
+ * A layer's properties to read, by section, as the properties panel shows them: position against its
+ * frame, size and auto layout, appearance, fill, stroke, effects and type. Sections with nothing to
+ * say are left out.
+ */
+export const layerFacts = (shape: Shape, parent: Shape | null): ReadonlyArray<LayerSection> => {
+	const n = (v: number) => formatNumber(Math.round(v * 10) / 10, "en-US")
+	const layout = shape.layout
+	const sections: Array<LayerSection> = [
+		{ title: "Position", facts: [
+			{ term: "X", value: n(shape.x - (parent?.x ?? 0)) },
+			{ term: "Y", value: n(shape.y - (parent?.y ?? 0)) },
+			...((shape.rotation ?? 0) !== 0 ? [{ term: "Rotation", value: `${n(shape.rotation ?? 0)}°` }] : []),
+		] },
+		{ title: layout === undefined ? "Layout" : "Auto layout", facts: [
+			{ term: "Width", value: n(shape.w) },
+			{ term: "Height", value: n(shape.h) },
+			...(layout === undefined ? [] : [
+				{ term: "Direction", value: layout.direction === "row" ? "Horizontal" : "Vertical" },
+				{ term: "Gap", value: n(layout.gap) },
+				{ term: "Padding", value: layout.padding.map(n).join(" ") },
+			]),
+		] },
+		{ title: "Appearance", facts: [
+			{ term: "Opacity", value: `${Math.round((shape.opacity ?? 1) * 100)}%` },
+			...((shape.radius ?? 0) > 0 ? [{ term: "Corner radius", value: n(shape.radius ?? 0) }] : []),
+		] },
+		{ title: shape.kind === "text" ? "Text color" : "Fill", facts: (shape.fills ?? []).map((p, i) => ({ term: `${i + 1}`, value: paintText(p) })) },
+		{ title: "Stroke", facts: [
+			...(shape.strokes ?? []).map((p, i) => ({ term: `${i + 1}`, value: paintText(p) })),
+			...((shape.strokes ?? []).length > 0 ? [{ term: "Weight", value: n(shape.strokeWidth ?? 1) }] : []),
+		] },
+		{ title: "Effects", facts: (shape.effects ?? []).map((e) => ({ term: e.kind === "drop-shadow" ? "Drop shadow" : e.kind === "inner-shadow" ? "Inner shadow" : "Blur", value: e.kind === "blur" ? n(e.blur) : `${n(e.x)}, ${n(e.y)} · blur ${n(e.blur)} · ${e.color.toUpperCase()}` })) },
+		{ title: "Text", facts: shape.font === undefined ? [] : [
+			...(shape.text === undefined ? [] : [{ term: "Content", value: shape.text }]),
+			{ term: "Font", value: `${shape.font.family} ${shape.font.weight}` },
+			{ term: "Size", value: n(shape.font.size) },
+			{ term: "Line height", value: n(shape.font.lineHeight) },
+		] },
+	]
+	return sections.filter((s) => s.facts.length > 0)
+}

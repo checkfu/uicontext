@@ -5,6 +5,7 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, space } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
+import { FileVersion } from "../domain/FileVersion.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "../Locale.ts"
 import { versionHistoryLabels } from "../locale/en/versionHistory.ts"
@@ -15,17 +16,7 @@ const { t } = labels(versionHistoryLabels)
 // stand out; autosaves between them fold into one line until opened. Each row shows who and when;
 // picking one previews it, and Restore brings it back as a new version, so nothing is lost.
 
-export const FileVersion = Schema.Struct({
-	id: Schema.String,
-	/** null for an autosave */
-	name: Schema.NullOr(Schema.String),
-	/** a line about what changed */
-	note: Schema.optional(Schema.String),
-	author: Schema.String,
-	/** ISO time */
-	at: Schema.String,
-})
-export type FileVersion = typeof FileVersion.Type
+export { FileVersion }
 
 const minute = 60_000
 const dayMs = 24 * 60 * minute
