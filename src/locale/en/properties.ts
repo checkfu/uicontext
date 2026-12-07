@@ -1,0 +1,18 @@
+export const propertiesLabels = {
+	"properties.appearance": "Appearance",
+	"properties.autoLayout": "Auto layout",
+	"properties.fill": "Fill",
+	"properties.fillColor": "Fill {color}",
+	"properties.gap": "Gap",
+	"properties.height": "Height",
+	"properties.nothingSelected": "Select a layer to edit it.",
+	"properties.opacity": "Opacity",
+	"properties.position": "Position",
+	"properties.radius": "Corner radius",
+	"properties.rotation": "Rotation",
+	"properties.size": "Size",
+	"properties.stroke": "Stroke weight",
+	"properties.width": "Width",
+	"properties.x": "X",
+	"properties.y": "Y",
+} as const

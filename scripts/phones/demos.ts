@@ -128,6 +128,7 @@ import { ToggleGroup } from "../../src/native/ToggleGroup.ts"
 import { PersonaAvatar } from "../../src/native/Persona.ts"
 import { CanvasViewport } from "../../src/native/canvas/Viewport.ts"
 import { LayerTree } from "../../src/native/canvas/LayerTree.ts"
+import { Properties } from "../../src/native/canvas/Properties.ts"
 import { Toolbar as CanvasToolbar } from "../../src/native/canvas/Toolbar.ts"
 import { designTools } from "../../src/canvas/tools.ts"
 import type { Shape as CanvasShape } from "../../src/canvas/Scene.ts"
@@ -775,6 +776,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 		})),
 		CanvasToolbar(h, { tool: "select", groups: designTools, onToolChange: none }),
 	)),
+	properties: screen((h) => Properties(h, { shapes: canvasShapes, selection: ["card"], palette: ["#5B5BD6", "#F5A524", "#E5484D", "#30A46C", "#18181B"], onChange: none })),
 	"layer-tree": screen((h) => LayerTree(h, {
 		props: { label: "Layers", shapes: canvasShapes, selection: ["card"] },
 	})),

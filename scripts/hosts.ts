@@ -502,6 +502,12 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
 		views: ["src/native/TabBar.ts"],
 	},
+	// the browser edits a layer with the inspector's many controls; a phone gets one sheet of fields
+	properties: {
+		title: "Properties",
+		description: "A canvas layer's position, size, turn, opacity, radius, gap and fill, to edit on a phone.",
+		views: ["src/native/canvas/Properties.ts"],
+	},
 }
 
 /** Blocks with a phone counterpart, keyed by the block's name: each installs as `<block>-native`. */

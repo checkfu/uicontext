@@ -108,6 +108,7 @@ import { inspectorLabels } from "./en/inspector.ts"
 import { jsonViewerLabels } from "./en/jsonViewer.ts"
 import { keyHintsLabels } from "./en/keyHints.ts"
 import { layerTreeLabels } from "./en/layerTree.ts"
+import { propertiesLabels } from "./en/properties.ts"
 import { lightboxLabels } from "./en/lightbox.ts"
 import { lineItemsLabels } from "./en/lineItems.ts"
 import { localeLabels } from "./en/locale.ts"
@@ -350,6 +351,7 @@ export const en = {
 	...jsonViewerLabels,
 	...keyHintsLabels,
 	...layerTreeLabels,
+	...propertiesLabels,
 	...lightboxLabels,
 	...lineItemsLabels,
 	...localeLabels,

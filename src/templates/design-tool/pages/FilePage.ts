@@ -9,6 +9,7 @@ import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, 
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
+import { fieldChanges } from "../../../canvas/Properties.ts"
 import {
 	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape,
 	type ShapePatch,
@@ -865,32 +866,7 @@ export const FilePageNoDeps = Html.component({
 			case "EditedNumber":
 			case "ShiftedNumber": {
 				const { field, live } = message
-				const index = indexScene(m.canvas.shapes)
-				const value = (s: Shape, current: number) => message._tag === "EditedNumber" ? message.value : current + message.by
-				const parentOf = (s: Shape) => index.byId.get(s.parent ?? "")
-				let changes: ReadonlyArray<CanvasChange>
-				if (field === "x" || field === "y") {
-					changes = selected(m).map((s) => {
-						const offset = parentOf(s)?.[field] ?? 0
-						const to = value(s, s[field] - offset) + offset
-						return resizeChanges(m.canvas.shapes, [s.id], { x: s.x, y: s.y, w: s.w, h: s.h }, { x: field === "x" ? to : s.x, y: field === "y" ? to : s.y, w: s.w, h: s.h })
-					})
-				} else if (field === "w" || field === "h") {
-					changes = selected(m).map((s) => {
-						const to = Math.max(1, value(s, s[field]))
-						return resizeChanges(m.canvas.shapes, [s.id], { x: s.x, y: s.y, w: s.w, h: s.h }, { x: s.x, y: s.y, w: field === "w" ? to : s.w, h: field === "h" ? to : s.h })
-					})
-				} else if (field === "opacity") {
-					changes = patchSelected(m, (s) => ({ opacity: Math.min(1, Math.max(0, value(s, (s.opacity ?? 1) * 100) / 100)) }))
-				} else if (field === "gap") {
-					changes = patchSelected(m, (s) => (s.layout === undefined ? null : { layout: { ...s.layout, gap: Math.max(0, value(s, s.layout.gap)) } }))
-				} else if (field === "rotation") {
-					changes = patchSelected(m, (s) => ({ rotation: value(s, s.rotation ?? 0) }))
-				} else if (field === "radius") {
-					changes = patchSelected(m, (s) => ({ radius: Math.max(0, value(s, s.radius ?? 0)) }))
-				} else {
-					changes = patchSelected(m, (s) => ({ strokeWidth: Math.max(0, value(s, s.strokeWidth ?? 1)) }))
-				}
+				const changes = fieldChanges(m.canvas.shapes, selected(m).map((s) => s.id), field, (current) => (message._tag === "EditedNumber" ? message.value : current + message.by))
 				return apply(changes, live, scrubGroup(field))
 			}
 			case "PickedAlign":

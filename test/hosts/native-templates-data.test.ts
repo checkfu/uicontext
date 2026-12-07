@@ -77,6 +77,10 @@ describe("design tool on a phone", () => {
 				yield* play.expect(role("heading", { name: "Position" })).toExist()
 				yield* play.expect(Locator.text("Small steps,\nevery day")).toExist()
 				yield* play.expect(Locator.text("Inter 700")).toExist()
+				// the fields edit the layer: X moves it, and the canvas shows it there
+				yield* play.fire(Locator.testId("property-x"), "input", { value: "40" })
+				yield* play.fire(Locator.testId("property-x"), "blur", {})
+				expect(Locator.get(play.root.container, Locator.testId("shape-welcome-title"))!.props!["left"]).toBe(40)
 			}),
 			{ routes: DesignRoute },
 		))

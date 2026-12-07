@@ -12,6 +12,7 @@ import { CanvasTool, CanvasViewportEvents } from "../../../../canvas/Viewport.co
 import { Button } from "../../../../native/Button.ts"
 import { CanvasViewport } from "../../../../native/canvas/Viewport.ts"
 import { LayerTree } from "../../../../native/canvas/LayerTree.ts"
+import { Properties } from "../../../../native/canvas/Properties.ts"
 import { Toolbar } from "../../../../native/canvas/Toolbar.ts"
 import { Comments } from "../../../../native/Comments.ts"
 import { DescriptionList } from "../../../../native/DescriptionList.ts"
@@ -218,11 +219,20 @@ export const CanvasScreen = Native.component({
 		const parent = selected?.parent === undefined || selected.parent === null ? null : (index.byId.get(selected.parent) ?? null)
 		const inspect = selected === undefined
 			? []
-			: layerFacts(selected, parent).map((section) =>
-				h.view.key(section.title).style(s.section).children(
-					h.text.style(s.heading).prop("role", "heading").children(section.title),
-					DescriptionList(h, { items: section.facts.map((f) => ({ term: f.term, value: f.value })), label: section.title }),
-				))
+			: [
+				h.view.key("properties").style(s.section).children(Properties(h, {
+					shapes: layers,
+					selection: [selected.id],
+					palette: file.colors.map((c) => c.light),
+					onChange: (changes, group) => CanvasMessage.Answered({ event: CanvasViewportEvents.RequestedChange({ changes, group }), base: page.shapes }),
+				})),
+				// what the fields above don't edit, to read: paints, effects, text
+				...layerFacts(selected, parent).filter((section) => !["Position", "Layout", "Appearance"].includes(section.title)).map((section) =>
+					h.view.key(section.title).style(s.section).children(
+						h.text.style(s.heading).prop("role", "heading").children(section.title),
+						DescriptionList(h, { items: section.facts.map((f) => ({ term: f.term, value: f.value })), label: section.title }),
+					)),
+			]
 
 		const tree = LayerTree(h, {
 			key: `layers:${page.id}`,
