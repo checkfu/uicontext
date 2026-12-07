@@ -8,7 +8,6 @@ import { a11yState } from "../AccessibilityState.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { themed, themeOf } from "../Theme.ts"
-import { a11yState } from "../AccessibilityState.ts"
 
 const { t } = labels(toolbarLabels)
 
