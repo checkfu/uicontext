@@ -93,6 +93,18 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	comments: {
+		title: "Comments",
+		core: "src/Comments.core.ts",
+		views: { native: ["src/native/Comments.ts"] },
+		props: "CommentsProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's comments; a phone has no agent transport yet",
+				mac: "a phone has no keycaps to draw",
+			},
+		},
+	},
 	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },
 	switch: { title: "Switch", views: { native: ["src/native/Switch.ts"] } },

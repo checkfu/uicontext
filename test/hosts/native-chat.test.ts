@@ -3,7 +3,10 @@ import { UiSchema } from "effect/ui"
 import { Locator, Play } from "effect/ui/testing"
 import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
+import { CommentsEvents, type CommentsProps } from "../../src/Comments.core.ts"
+import type { Actor } from "../../src/domain/Actor.ts"
 import { MembersEvents, type MembersProps } from "../../src/Members.core.ts"
+import { Comments } from "../../src/native/Comments.ts"
 import { toggleReaction } from "../../src/Channel.core.ts"
 import { Reaction } from "../../src/domain/Comment.ts"
 import { Members } from "../../src/native/Members.ts"
@@ -147,6 +150,84 @@ describe("members on native", () => {
 				yield* play.fire(Locator.testId("member-search"), "input", { value: "zz" })
 				yield* play.fire(role("button", { name: "Clear search" }), "press", press)
 				yield* play.expect(Locator.text("12 members")).toExist()
+			}),
+		))
+})
+
+const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
+const alan: Actor = { id: "alan", name: "Alan Turing", kind: "person" }
+const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
+
+const comments: CommentsProps = {
+	label: "Comments on ENG-12",
+	me: ada,
+	mentionables: [ada, alan, scout],
+	now: "2026-12-04T10:00:00Z",
+	locale: "en",
+	timeZone: "UTC",
+	threads: [
+		{
+			id: "th1",
+			comments: [
+				{ id: "c1", actor: alan, body: "Can @Scout check the export?", at: "2026-12-04T09:00:00Z", reactions: [{ emoji: "👍", count: 1, mine: false }] },
+				{ id: "c2", actor: ada, body: "On it.", at: "2026-12-04T09:30:00Z", mine: true },
+			],
+		},
+		{ id: "th2", resolved: true, comments: [{ id: "c3", actor: alan, body: "Fixed.", at: "2026-12-03T09:00:00Z" }] },
+	],
+}
+
+describe("comments on native", () => {
+	it("replies with a mention picked from the list, and shows the reply at once", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Comments, comments)
+				yield* play.expect(Locator.text("Can @Scout check the export?")).toExist()
+				yield* play.expect(Locator.text("1 hour ago")).toExist()
+				yield* play.fire(Locator.testId("comment-box-th1"), "input", { value: "@sc" })
+				yield* play.fire(role("button", { name: "Scout" }), "press", press)
+				expect(play.root.model()?.drafts["th1"]).toBe("@Scout ")
+				yield* play.expect(Locator.text("Scout will start work when you post.")).toExist()
+				yield* play.fire(Locator.testId("comment-box-th1"), "input", { value: "@Scout go ahead" })
+				yield* play.fire(Locator.testId("post-th1"), "press", press)
+				const post = play.root.emitted.find((e) => e._tag === "RequestedPost")
+				expect(post).toMatchObject({ thread: "th1", body: "@Scout go ahead", mentions: ["scout"] })
+				yield* play.expect(Locator.text("Posting…")).toExist()
+			}),
+		))
+
+	it("edits and deletes your own comment, asking before a delete", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Comments, comments)
+				yield* play.expect(Locator.testId("edit-c1")).toBeAbsent()
+				yield* play.fire(Locator.testId("edit-c2"), "press", press)
+				yield* play.fire(Locator.testId("comment-edit"), "input", { value: "On it, today." })
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				expect(play.root.emitted.find((e) => e._tag === "RequestedEdit")).toMatchObject({ comment: "c2", body: "On it, today." })
+				yield* play.expect(Locator.text("Saving…")).toExist()
+				const again = yield* Play.make(Comments, comments)
+				yield* again.fire(Locator.testId("delete-c2"), "press", press)
+				yield* again.expect(Locator.text("Delete this comment? This can't be undone.")).toExist()
+				yield* again.fire(role("button", { name: "Keep" }), "press", press)
+				yield* again.expect(Locator.text("Delete this comment? This can't be undone.")).toBeAbsent()
+				yield* again.fire(Locator.testId("delete-c2"), "press", press)
+				yield* again.fire(role("button", { name: "Delete" }), "press", press)
+				expect(again.root.emitted.find((e) => e._tag === "RequestedDelete")).toMatchObject({ comment: "c2" })
+			}),
+		))
+
+	it("resolves a thread, shows resolved ones on request, and reacts", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Comments, comments)
+				yield* play.expect(Locator.text("Fixed.")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Show 1 resolved" }), "press", press)
+				yield* play.expect(Locator.text("Fixed.")).toExist()
+				yield* play.fire(Locator.testId("resolve-th1"), "press", press)
+				expect(play.root.emitted).toContainEqual(CommentsEvents.RequestedResolve({ thread: "th1", resolved: true }))
+				yield* play.fire(role("button", { name: /^👍 1/u }), "press", press)
+				expect(play.root.emitted).toContainEqual(CommentsEvents.RequestedReaction({ comment: "c1", emoji: "👍", on: true }))
 			}),
 		))
 })
