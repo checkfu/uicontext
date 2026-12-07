@@ -12,18 +12,17 @@ import { find, mount } from "./harness.ts"
 const fields: ReadonlyArray<Property> = [{ key: "stage", label: "Stage", kind: "text" }]
 const records: ReadonlyArray<Item> = ["Export drops the last row", "Sign-in link expires early", "Badges lack contrast", "Search ignores accents", "Draft release notes", "Bulk move issues"]
 	.map((title, i) => ({ id: `i${i + 1}`, title, values: { stage: i % 2 === 0 ? "Draft" : "Review" } }))
-const ignore = () => undefined
-const events = { RequestedEdit: ignore, RequestedOpen: ignore, RequestedAction: ignore, RequestedCreate: ignore, RequestedView: ignore, RequestedReorder: ignore, Selected: ignore }
 
 const Host = Html.component({
 	name: "SkeletonSizeHost",
 	props: Schema.Struct({ piece: Schema.Literals(["grid", "list"]), loading: Schema.Boolean }),
 	model: Schema.Struct({}),
+	message: Schema.Never,
 }).make({
 	init: () => ({}),
 	view: (h) => {
 		const props = { label: "Issues", records, fields, loading: h.props.loading }
-		return h.div.children(h.props.piece === "grid" ? DataGrid(h, { props, onEmit: events }) : RecordList(h, { props, onEmit: events }))
+		return h.div.children(h.props.piece === "grid" ? DataGrid(h, { props, onEmit: () => undefined }) : RecordList(h, { props, onEmit: () => undefined }))
 	},
 })
 
