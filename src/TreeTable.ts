@@ -309,8 +309,9 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
-	compact: { blockSize: { default: 32, "@media (pointer: coarse)": 44 } },
-	comfortable: { blockSize: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 44 } },
+	// a touch row is 44px inside its rule, so the cells that clip still hold a 44px target
+	compact: { blockSize: { default: 32, "@media (pointer: coarse)": 45 } },
+	comfortable: { blockSize: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 45 } },
 	numeric: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	// the tree's cell holds a finger-sized chevron, so it doesn't clip; its name ellipsizes instead
 	treeCell: { overflow: "visible" },
