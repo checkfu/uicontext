@@ -4,6 +4,7 @@ import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import type * as Native from "@effect/ui-native/Native"
 import { labels } from "../locale/labels.ts"
 import { sheetLabels } from "../locale/en/sheet.ts"
+import { layoutOf } from "./Layout.ts"
 import { alpha, themed, themeOf } from "./Theme.ts"
 
 const { t } = labels(sheetLabels)
@@ -11,6 +12,9 @@ const { t } = labels(sheetLabels)
 // Sheet on a phone: a panel over the screen, from the bottom (the default) or an edge, in a native
 // modal window. Back on Android, a press on the dimmed screen and the close button ask to close. The
 // caller owns whether it's open: pass `open`, and store what `onOpenChange` asks for.
+//
+// From a medium window up (its component reads `layout: layoutSource`), a sheet from the bottom is
+// a dialog in the middle of the screen, and one from an edge keeps a width a hand can reach across.
 //
 //   Sheet(h, { open: model.filters, title: "Filters", onOpenChange: (open) => Msg.ChangedFilters({ open }),
 //     children: [...], footer: [...] })
@@ -42,10 +46,15 @@ export interface SheetOptions<M, R = never> {
 
 const widths = { sm: "70%", md: "85%", lg: "100%" } as const
 
+/** A side sheet's width on a tablet, where a share of the screen would be a wall. */
+const wideWidths = { sm: 320, md: 400, lg: 560 } as const
+
 const styles = themed((t) => ({
 	frame: { flex: 1 },
 	scrim: { position: "absolute", inset: 0, backgroundColor: alpha("#000000", 0.4) },
 	bottom: { flex: 1, justifyContent: "flex-end" },
+	center: { flex: 1, justifyContent: "center", alignItems: "center", padding: t.space.xxl },
+	panelCenter: { width: "100%", maxWidth: 560, maxHeight: "85%", borderRadius: t.corner.modal, borderCurve: "continuous", overflow: "hidden" },
 	side: { flex: 1, flexDirection: "row" },
 	sideEnd: { justifyContent: "flex-end" },
 	panel: {
@@ -79,19 +88,25 @@ const styles = themed((t) => ({
 export const Sheet = <M, R = never>(h: Native.H<M>, options: SheetOptions<M, R>) => {
 	if (!options.open) return null
 	const s = styles(themeOf(h))
+	const wide = layoutOf(h).size !== "compact"
 	const side = options.side === "right" ? "end" : options.side === "left" ? "start" : (options.side ?? "bottom")
+	// on a tablet a sheet from the bottom stands in the middle, as a dialog
+	const center = side === "bottom" && wide
 	const close = options.onOpenChange(false)
 	const scrim = Pressable(h, close === undefined ? {} : { onPress: close })
 		.style(s.scrim)
 		.prop("accessibilityLabel", t(h, "sheet.close"))
 		.prop("importantForAccessibility", "no")
 	const panel = h.view
-		.style({ ...s.panel, ...(side === "bottom" ? s.panelBottom : { ...s.panelSide, width: widths[options.size ?? "md"] }) })
+		.style({
+			...s.panel,
+			...(center ? s.panelCenter : side === "bottom" ? s.panelBottom : { ...s.panelSide, width: (wide ? wideWidths : widths)[options.size ?? "md"] }),
+		})
 		.prop("accessibilityViewIsModal", true)
 		.prop("accessibilityLabel", options.title === "" ? undefined : options.title)
 		.children(
 			SafeArea(h).style(side === "bottom" ? s.scrollBottom : s.scrollSide).children(
-				side === "bottom" && h.view.style(s.handle).prop("importantForAccessibility", "no"),
+				side === "bottom" && !center && h.view.style(s.handle).prop("importantForAccessibility", "no"),
 				h.view.style(s.header).children(
 					h.view.style(s.headings).children(
 						options.title !== "" && h.text.style(s.title).prop("role", "heading").children(options.title),
@@ -110,12 +125,18 @@ export const Sheet = <M, R = never>(h: Native.H<M>, options: SheetOptions<M, R>)
 	const modal = Modal(h, {
 		onRequestClose: () => options.onOpenChange(false),
 		transparent: true,
-		animationType: side === "bottom" ? "slide" : "fade",
+		animationType: side === "bottom" && !center ? "slide" : "fade",
 		statusBarTranslucent: true,
 	}).children(
 		h.view
 			.style(s.frame)
-			.children(scrim, h.view.style({ ...(side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) }).prop("pointerEvents", "box-none").children(panel)),
+			.children(
+				scrim,
+				h.view
+					.style({ ...(center ? s.center : side === "bottom" ? s.bottom : s.side), ...(side === "end" ? s.sideEnd : {}) })
+					.prop("pointerEvents", "box-none")
+					.children(panel),
+			),
 	)
 	return options.key === undefined ? modal : modal.key(options.key)
 }

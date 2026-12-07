@@ -3,13 +3,15 @@ import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Button } from "./Button.ts"
+import { LayoutProvider, layoutSource } from "./Layout.ts"
 import { Sheet } from "./Sheet.ts"
 import { Switch } from "./Switch.ts"
 import { TextField } from "./TextField.ts"
 import { ThemeProvider, themed, themeOf, themeSource } from "./Theme.ts"
 
-// A first screen to start from: the theme around it, a field, a setting and a sheet. index.js mounts
-// it; replace it with the app's own root, kept in the theme provider so every piece reads one theme.
+// A first screen to start from: the theme and the layout around it, a field, a setting and a sheet.
+// index.js mounts it; replace it with the app's own root, kept in the providers so every piece reads
+// one theme and knows whether it's on a phone or a tablet.
 
 const Message = UiSchema.TaggedEnum({
 	ChangedName: { value: Schema.String },
@@ -19,7 +21,8 @@ const Message = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	body: { gap: t.space.xl, padding: t.space.xl },
+	// a form keeps a readable width on a tablet
+	body: { gap: t.space.xl, padding: t.space.xl, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	card: { gap: t.space.lg, padding: t.space.xl, borderRadius: t.corner.card, backgroundColor: t.color.panel, borderWidth: t.stroke.hairline, borderColor: t.color.line },
 	actions: { flexDirection: "row", gap: t.space.md, justifyContent: "flex-end" },
@@ -30,7 +33,7 @@ const Screen = Native.component({
 	name: "Screen",
 	model: Schema.Struct({ name: Schema.String, digest: Schema.Boolean, sheet: Schema.Boolean }),
 	message: Message,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 }).make({
 	init: () => ({ name: "", digest: true, sheet: false }),
 	update: {
@@ -55,7 +58,7 @@ const Screen = Native.component({
 			Sheet(h, {
 				open: model.sheet,
 				title: "Details",
-				description: "Sheets come up from the bottom and close with Back.",
+				description: "On a phone sheets come up from the bottom; on a tablet they open in the middle.",
 				onOpenChange: (open) => Message.ChangedSheet({ open }),
 				children: [h.text.style(s.text).children(model.name === "" ? "No name yet." : `Signed in as ${model.name}.`)],
 				footer: [Button(h, { label: "Done", tone: "accent", onPress: Message.ChangedSheet({ open: false }) })],
@@ -67,5 +70,5 @@ const Screen = Native.component({
 export const Starter = Native.component({ name: "Starter", model: Schema.Struct({}), message: Schema.Never }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => Screen(h, {}) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => Screen(h, {}) }) }),
 })

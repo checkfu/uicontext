@@ -1,12 +1,18 @@
 import { SafeArea } from "@effect/ui-native/kit/SafeArea"
 import type * as Native from "@effect/ui-native/Native"
+import { layoutOf, sidebarShows } from "./Layout.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 
-// AppShell on a phone: the regions of an app's screen, one screen at a time. A bar on top, the page
-// (usually the kit's Stack of screens), a tab bar along the bottom, the navigation in a drawer from
-// the start edge, and a side panel as a sheet from the bottom. Every region but the page is optional,
-// and the shell keeps them inside the safe area. AppFrame fills it with the app's links.
+// AppShell on a phone or a tablet: the regions of an app's screen. A bar on top, the page (usually
+// the kit's Stack of screens), a tab bar along the bottom, the navigation in a drawer from the start
+// edge, and a side panel as a sheet from the bottom. Every region but the page is optional, and the
+// shell keeps them inside the safe area. AppFrame fills it with the app's links.
+//
+// It follows the layout its component reads (`reads: { layout: layoutSource }`, from Layout.ts):
+// from a medium window up the navigation stays beside the page in place of the drawer and the tab
+// bar, and a `detail` pane, such as the record a list opened, shows beside the page. Spanned across
+// a hinge, the page and its detail take a screen each.
 //
 //   AppShell(h, { label: "Northstar navigation", header: bar, main: Stack(h, { ... }), tabs: TabBar(h, { ... }),
 //     navigation: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }), title: "Northstar", content: links } })
@@ -15,6 +21,10 @@ import { themed, themeOf } from "./Theme.ts"
 export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, Status = never, Nav = never, Panel = never> {
 	/** the page: a screen, or the kit's Stack of them */
 	readonly main: Native.NoTextInput<M, Main>
+	/** a second pane beside the page, such as the record a list opened; for a window that splits */
+	readonly detail?: Native.NoTextInput<M, Main>
+	/** the detail pane's accessible name */
+	readonly detailLabel?: string | undefined
 	/** the page's accessible name: the screen it shows */
 	readonly mainLabel?: string | undefined
 	/** the bar over the page: the screen's title, the way back, the navigation button */
@@ -48,7 +58,16 @@ export interface AppShellOptions<M, Main = never, Head = never, Tabs = never, St
 const styles = themed((t) => ({
 	// the safe area's padding shows the bars' color above the bar and below the tab bar
 	root: { flex: 1, backgroundColor: t.color.panel },
+	row: { flex: 1, minHeight: 0, flexDirection: "row" },
+	column: { flex: 1, minWidth: 0, minHeight: 0 },
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },
+	// a list beside its record: wide enough for a row's title and meta, the rest for the record
+	list: { flexGrow: 0, flexShrink: 0, flexBasis: 360, minHeight: 0, backgroundColor: t.color.app, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	detail: { flex: 1, minWidth: 0, minHeight: 0, backgroundColor: t.color.app },
+	sidebar: { width: t.density.sidebar, minHeight: 0, backgroundColor: t.color.sidebar, borderEndWidth: t.stroke.hairline, borderColor: t.color.line },
+	sidebarTitle: { ...t.type.cardTitle, color: t.color.fg, minHeight: t.density.header, paddingHorizontal: t.space.lg, textAlignVertical: "center", lineHeight: t.density.header },
+	sidebarBody: { paddingHorizontal: t.space.sm, paddingBottom: t.space.lg, gap: t.space.lg },
+	sidebarFooter: { flexDirection: "row", paddingHorizontal: t.space.lg, paddingVertical: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
 export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = never, Nav = never, Panel = never>(
@@ -56,17 +75,44 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	options: AppShellOptions<M, Main, Head, Tabs, Status, Nav, Panel>,
 ) => {
 	const s = styles(themeOf(h))
+	const layout = layoutOf(h)
 	const navigation = options.navigation
 	const panel = options.panel
+	const beside = navigation !== undefined && sidebarShows(layout)
+	const detail = options.detail
+	const page = (style: object) => h.view.style(style).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
+	const second = detail !== undefined && h.view.key("detail").style(s.detail).prop("accessibilityLabel", options.detailLabel).children(detail)
+	const hinge = layout.hinge
+	// one screen: the bar over the page and its detail; spanned: the page, its bar and tabs on the
+	// first screen and the detail on the second, a hinge's width apart
+	const content =
+		hinge !== null && detail !== undefined
+			? h.view.style(s.row).children(
+					h.view.key("first").style({ ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }).children(options.header, page(s.main), options.status, options.tabs),
+					second,
+				)
+			: h.view.style(s.column).children(
+					options.header,
+					detail === undefined ? page(s.main) : h.view.style(s.row).children(page(s.list), second),
+					options.status,
+					!beside && options.tabs,
+				)
 	return SafeArea(h)
 		.style(s.root)
 		.prop("testID", options.testID)
 		.children(
-			options.header,
-			h.view.style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main),
-			options.status,
-			options.tabs,
+			beside
+				? h.view.style(s.row).children(
+						h.view.key("sidebar").style(s.sidebar).prop("role", "navigation").children(
+							h.text.style(s.sidebarTitle).prop("role", "heading").prop("numberOfLines", 1).children(navigation.title),
+							h.scroll.style(s.column).contentContainerStyle(s.sidebarBody).children(navigation.content),
+							navigation.footer !== undefined && h.view.style(s.sidebarFooter).children(navigation.footer),
+						),
+						content,
+					)
+				: content,
 			navigation !== undefined &&
+				!beside &&
 				Sheet(h, {
 					key: "navigation",
 					open: navigation.open,
@@ -80,6 +126,8 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 				Sheet(h, {
 					key: "panel",
 					open: panel.open,
+					// beside a page wide enough, the panel comes in from the end edge as the browser's does
+					...(layout.size === "compact" ? {} : { side: "end" as const, size: "sm" as const }),
 					title: panel.label,
 					onOpenChange: (open) => (open ? undefined : panel.closed),
 					children: panel.content,

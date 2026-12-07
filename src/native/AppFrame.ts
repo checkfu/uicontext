@@ -8,6 +8,7 @@ import { appFrameLabels } from "../locale/en/appFrame.ts"
 import { pageHeaderLabels } from "../locale/en/pageHeader.ts"
 import { AppShell } from "./AppShell.ts"
 import { Icon, PathIcon } from "./Icon.ts"
+import { layoutOf, sidebarShows } from "./Layout.ts"
 import { TabBar } from "./TabBar.ts"
 import { themed, themeOf } from "./Theme.ts"
 
@@ -17,6 +18,10 @@ const { t } = labels({ ...appFrameLabels, ...pageHeaderLabels })
 // links become a drawer from the start edge, its main places a tab bar, and the page the kit's Stack
 // of screens, which NativeRouter fills from the routes.ts the browser uses. A bar on top names the
 // screen and leads with the way back on a pushed screen, or the drawer's button on a first one.
+//
+// On a tablet or a phone on its side (the app's root reads `layout: layoutSource` under a
+// LayoutProvider) the links stay beside the page and the tab bar goes, as in the browser. Where the
+// window `splits` (Layout.ts), the app can pass the record its list opened as `detail`, beside it.
 //
 // The app's root holds the stack, as the browser's holds the route:
 //
@@ -74,6 +79,10 @@ export interface AppFrameOptions<M, Main = never, Panel = never, Top = never, St
 	readonly main: Native.NoTextInput<M, Main>
 	/** the page's accessible name: the screen it shows */
 	readonly mainLabel?: string | undefined
+	/** beside the page where the window splits: the record the page's list opened, or a hint to pick one */
+	readonly detail?: Native.NoTextInput<M, Main>
+	/** the detail's accessible name */
+	readonly detailLabel?: string | undefined
 	/** an end panel, as a sheet from the bottom: an assistant, a record's details */
 	readonly panel?: { readonly open: boolean; readonly label: string; readonly content: Native.NoTextInput<M, Panel>; readonly closed: M } | undefined
 	/** the main places, as a tab bar along the bottom: up to five links, each with an icon */
@@ -168,6 +177,8 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 	const { app, current, drawer, account } = options
 	// `sidebar: false` leaves the drawer out, and its button
 	const nav = options.sidebar === false ? undefined : drawer
+	// on a tablet the links stay beside the page: no drawer to open, and the tab bar's places join them
+	const beside = nav !== undefined && sidebarShows(layoutOf(h))
 	const close = nav === undefined ? undefined : nav.onOpenChange(false)
 
 	// a link in the drawer: the app follows it, or the Router does; the drawer closes as the screen changes
@@ -199,10 +210,13 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 			.prop("accessibilityState", { selected: here })
 			.children(...body)
 	}
+	const linked = new Set(options.sections.flatMap((section) => section.items.map((item) => item.id)))
+	const tabsOnly = beside ? (options.tabBar ?? []).filter((tab) => !linked.has(tab.id)) : []
+	const sections = tabsOnly.length === 0 ? options.sections : [{ items: tabsOnly }, ...options.sections]
 	const links =
 		options.sidebar !== undefined && options.sidebar !== false
 			? options.sidebar
-			: options.sections.map((section, index) =>
+			: sections.map((section, index) =>
 					h.view
 						.key(section.label ?? `section-${index}`)
 						.style(s.section)
@@ -224,7 +238,7 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 						Icon(h, "back", { size: 20, color: theme.color.accent }),
 						back.label !== undefined && h.text.style(s.backLabel).prop("numberOfLines", 1).prop("importantForAccessibility", "no").children(back.label),
 					)
-			: nav !== undefined
+			: nav !== undefined && !beside
 				? Pressable(h, { onPress: nav.onOpenChange(true), props: { pressedStyle: s.barPressed, hitSlop: 4 } })
 						.key("menu")
 						.style(s.barButton)
@@ -270,6 +284,7 @@ export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = n
 	return AppShell(h, {
 		main: options.main,
 		mainLabel: options.mainLabel,
+		...(options.detail === undefined ? {} : { detail: options.detail, detailLabel: options.detailLabel }),
 		header,
 		status: options.status,
 		tabs: options.tabBar === undefined || options.tabBar.length === 0 ? undefined : tabBar(options.tabBar),

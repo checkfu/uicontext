@@ -1,0 +1,193 @@
+import * as Native from "@effect/ui-native/Native"
+import { TestDevice } from "@effect/ui-native/testing"
+import { UiSchema } from "effect/ui"
+import { Locator, Play, TestHost } from "effect/ui/testing"
+import { Effect, Layer, Schema, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import { layoutFor, sizeClassOf, splitStack } from "../../src/layout/key.ts"
+import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
+import { type Hinge, LayoutProvider, layoutOf, layoutSource, splits } from "../../src/native/Layout.ts"
+import { Sheet } from "../../src/native/Sheet.ts"
+import { ThemeProvider, themeSource } from "../../src/native/Theme.ts"
+import { role, styleOf } from "./native.ts"
+
+// One app at the sizes it meets: a phone upright and on its side, a tablet each way, and two screens
+// spanned across a hinge. The frame picks a drawer or a sidebar, one pane or two, and a sheet from
+// the bottom or a dialog, from the size class the layout provider shares.
+
+const phone = { width: 390, height: 844 }
+const phoneSideways = { width: 844, height: 390 }
+const tabletUpright = { width: 820, height: 1180 }
+const tablet = { width: 1180, height: 820 }
+const spanned = { width: 1114, height: 705 }
+const hinge: Hinge = { start: 540, width: 34 }
+
+const Msg = UiSchema.TaggedEnum({ ChangedDrawer: { open: Schema.Boolean }, Opened: { href: Schema.String }, ClosedSheet: {} })
+
+const inbox = { id: "inbox", label: "Inbox", href: "/inbox", icon: "inbox" as const }
+const issues = { id: "issues", label: "Issues", href: "/issues", icon: "issues" as const }
+const sections: ReadonlyArray<FrameSection> = [{ items: [issues] }, { label: "Teams", items: [{ id: "web", label: "Web", href: "/web" }] }]
+
+const Shell = Native.component({
+	name: "Shell",
+	props: Schema.Struct({ sheet: Schema.Boolean }),
+	model: Schema.Struct({ drawer: Schema.Boolean, sheet: Schema.Boolean }),
+	message: Msg,
+	reads: { theme: themeSource, layout: layoutSource },
+}).make({
+	init: ($) => ({ drawer: false, sheet: $.props.sheet }),
+	update: {
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
+		Opened: ($) => $.model,
+		ClosedSheet: ($) => $.evolve({ sheet: false }),
+	},
+	view: (h, model) =>
+		h.view.style({ flex: 1 }).children(
+			AppFrame(h, {
+				app: { name: "Northstar", mark: "N", href: "/" },
+				sections,
+				tabBar: [inbox, issues],
+				current: "issues",
+				title: "Issues",
+				navigate: (href) => Msg.Opened({ href }),
+				drawer: { open: model.drawer, onOpenChange: (open) => Msg.ChangedDrawer({ open }) },
+				main: h.text.children("issue list"),
+				...(splits(layoutOf(h)) ? { detail: h.text.children("issue detail"), detailLabel: "Issue" } : {}),
+			}),
+			Sheet(h, { open: model.sheet, title: "New issue", onOpenChange: () => Msg.ClosedSheet(), children: h.text.children("form") }),
+		),
+})
+
+const App = Native.component({
+	name: "App",
+	props: Schema.Struct({ hinge: Schema.NullOr(Schema.Struct({ start: Schema.Number, width: Schema.Number })), sheet: Schema.Boolean }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { props: { hinge: h.props.hinge }, view: () => Shell(h, { props: { sheet: h.props.sheet } }) }) }),
+})
+
+const at = <A, E>(size: { readonly width: number; readonly height: number }, journey: (play: Play.Play) => Effect.Effect<A, E, unknown>, options: { readonly hinge?: Hinge; readonly sheet?: boolean } = {}) =>
+	Effect.gen(function* () {
+		const device = yield* TestDevice.TestDevice
+		device.resize(size)
+		const play = yield* Play.make(App, { hinge: options.hinge ?? null, sheet: options.sheet ?? false })
+		return yield* journey(play)
+	}).pipe(
+		(effect) => effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
+		Effect.scoped,
+		Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+		Effect.runPromise,
+	)
+
+const drawerButton = role("button", { name: "Show navigation" })
+const sidebar = role("navigation")
+const tab = role("tab", { name: "Inbox" })
+
+describe("size classes", () => {
+	it("names a window by its width, as the browser's container queries do", () => {
+		expect([phone, phoneSideways, tabletUpright, tablet].map((s) => sizeClassOf(s.width))).toEqual(["compact", "medium", "medium", "expanded"])
+		expect(sizeClassOf(639)).toBe("compact")
+		expect(sizeClassOf(640)).toBe("medium")
+		expect(sizeClassOf(1024)).toBe("expanded")
+		expect(splits(layoutFor(820, 1180))).toBe(false)
+		expect(splits(layoutFor(1114, 705, hinge))).toBe(true)
+	})
+
+	it("splits a stack at the first record a list opened", () => {
+		const entry = (route: string) => ({ route })
+		const isRecord = (route: string) => route.startsWith("issue:")
+		expect(splitStack([entry("issues")], isRecord)).toEqual({ list: [entry("issues")], detail: undefined })
+		expect(splitStack([entry("issues"), entry("issue:1"), entry("issue:2")], isRecord)).toEqual({ list: [entry("issues")], detail: entry("issue:2") })
+		// a link straight to a record has no list to sit beside
+		expect(splitStack([entry("issue:1")], isRecord)).toEqual({ list: [entry("issue:1")], detail: undefined })
+	})
+})
+
+describe("the frame at each size", () => {
+	it("on a phone upright: one pane, the drawer's button and the tab bar", () =>
+		at(phone, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(drawerButton).toExist()
+				yield* play.expect(tab).toExist()
+				yield* play.expect(sidebar).toBeAbsent()
+				yield* play.expect(Locator.text("issue detail")).toBeAbsent()
+			})))
+
+	it("on a phone on its side: the links beside the page, and no tab bar under it", () =>
+		at(phoneSideways, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(drawerButton).toBeAbsent()
+				yield* play.expect(tab).toBeAbsent()
+				// the tab bar's places the sections don't list join the sidebar
+				yield* play.expect(role("link", { name: "Inbox" })).toExist()
+				yield* play.expect(Locator.text("issue detail")).toBeAbsent()
+			})))
+
+	it("on a tablet upright: a sidebar and one pane", () =>
+		at(tabletUpright, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(Locator.text("issue detail")).toBeAbsent()
+			})))
+
+	it("on a tablet on its side: the sidebar, the list and its record", () =>
+		at(tablet, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.expect(Locator.text("issue list")).toExist()
+				yield* play.expect(Locator.text("issue detail")).toExist()
+			})))
+
+	it("across two screens: the list on one and its record on the other, the links in a drawer", () =>
+		at(spanned, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(drawerButton).toExist()
+				yield* play.expect(sidebar).toBeAbsent()
+				yield* play.expect(Locator.text("issue detail")).toExist()
+			}), { hinge }))
+
+	it("follows the window as it turns", () =>
+		Effect.gen(function* () {
+			const device = yield* TestDevice.TestDevice
+			const play = yield* Play.make(App, { hinge: null, sheet: false })
+			yield* play.expect(drawerButton).toExist()
+			device.resize(tablet)
+			yield* play.expect(Locator.text("issue detail")).toExist()
+			yield* play.expect(drawerButton).toBeAbsent()
+			device.resize(phone)
+			yield* play.expect(drawerButton).toExist()
+			yield* play.expect(Locator.text("issue detail")).toBeAbsent()
+		}).pipe(
+			(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
+			Effect.scoped,
+			Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))),
+			Effect.runPromise,
+		))
+})
+
+describe("a sheet at each size", () => {
+	const panel = role("heading", { name: "New issue" })
+	const styled = (name: string, match: (style: Readonly<Record<string, unknown>>) => boolean) =>
+		Locator.make(name, (root) => Locator.elements(root).filter((node) => match(styleOf(node))))
+	const handle = styled("handle", (s) => s["width"] === 36 && s["height"] === 5)
+	const dialog = styled("dialog", (s) => s["maxWidth"] === 560)
+	it("comes up from the bottom of a phone, with its handle", () =>
+		at(phone, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(panel).toExist()
+				expect(play.root.all(handle)).toHaveLength(1)
+				expect(play.root.all(dialog)).toHaveLength(0)
+			}), { sheet: true }))
+
+	it("stands in the middle of a tablet, as a dialog", () =>
+		at(tablet, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(panel).toExist()
+				expect(play.root.all(dialog)).toHaveLength(1)
+				expect(play.root.all(handle)).toHaveLength(0)
+			}), { sheet: true }))
+})

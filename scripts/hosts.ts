@@ -355,7 +355,7 @@ export const nativeOnly: Readonly<Record<string, { readonly title: string; reado
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
-export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts"]
+export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts", "src/native/Layout.ts"]
 
 /**
  * Pieces that only mean something in a browser, with why. Every other catalog piece gets a native
