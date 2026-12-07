@@ -30,6 +30,7 @@ import { EmptyState } from "./States.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
 import { calendarLabels } from "./locale/en/calendar.ts"
+import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(calendarLabels)
 
@@ -100,9 +101,8 @@ const CalendarModel = Schema.Struct({
 	dismissed: Schema.Array(Schema.String),
 	/** refused requests already posted as toasts */
 	toasted: Schema.Array(Schema.String),
-	/** the chip being dragged, and the day it's over */
+	/** the chip being dragged */
 	dragging: Schema.NullOr(Schema.String),
-	over: Schema.NullOr(Schema.String),
 	/** the day whose every record shows, after its "more" */
 	expanded: Schema.NullOr(Schema.String),
 	/** a sentence for screen readers about the last move */
@@ -121,7 +121,6 @@ export const CalendarMessage = UiSchema.TaggedEnum({
 	MovedRecord: { item: Schema.String, day: Schema.String },
 	PressedChipKey: { item: Schema.String, key: Schema.String },
 	StartedDrag: { item: Schema.String },
-	DraggedOver: { day: Schema.String },
 	DroppedRecord: { item: Schema.String, day: Schema.String },
 	EndedDrag: {},
 	ClickedCreate: { day: Schema.String },
@@ -144,7 +143,14 @@ export const CalendarEvents = UiSchema.TaggedEnum({
 	RequestedMonth: { month: Schema.String },
 })
 
-const DRAG_TYPE = "application/x-calendar-record"
+/** A chip dragged by pointer onto another day, or put back. */
+const ChipDrag = dragSort("Calendar.Drag", (event) =>
+	event.phase === "start"
+		? CalendarMessage.StartedDrag({ item: event.item })
+		: event.phase === "drop"
+			? CalendarMessage.DroppedRecord({ item: event.item, day: event.zone })
+			: CalendarMessage.EndedDrag(),
+)
 const pad = (n: number) => String(n).padStart(2, "0")
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/u
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}/u
@@ -412,7 +418,11 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	outside: { backgroundColor: color.raised },
-	dayOver: { backgroundColor: color.hover, boxShadow: `inset 0 0 0 2px ${color.focusRing}` },
+	// the day a dragged chip is over
+	dayOver: {
+		backgroundColor: { default: null, ":is([data-drag-over])": color.hover },
+		boxShadow: { default: null, ":is([data-drag-over])": `inset 0 0 0 2px ${color.focusRing}` },
+	},
 	// the day's number, or a button with it that adds a record on that day
 	dayHead: {
 		display: "flex",
@@ -499,7 +509,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	chipPending: { opacity: 0.6 },
-	chipDragging: { opacity: 0.4 },
+	// a finger resting on a chip picks it up rather than opening the link's preview
+	chipMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	chipRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
 	chipTime: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -538,7 +549,7 @@ export const Calendar = Html.component({
 	events: CalendarEvents,
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
-	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null, over: null }),
+	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null }),
 }).make({
 	init: () => ({
 		today: null,
@@ -548,7 +559,6 @@ export const Calendar = Html.component({
 		dismissed: [],
 		toasted: [],
 		dragging: null,
-		over: null,
 		expanded: null,
 		said: "",
 	}),
@@ -567,7 +577,7 @@ export const Calendar = Html.component({
 		/** asks to put a record on `day`; nothing when it's locked or already there */
 		const reschedule = (itemId: string, day: string, refocus: boolean) => {
 			const item = props.records.find((i) => i.id === itemId)
-			const cleared = { dragging: null, over: null }
+			const cleared = { dragging: null }
 			if (item === undefined || date === undefined || lockedReason(props, item, date) !== undefined) {
 				return $.evolve(cleared)
 			}
@@ -613,9 +623,8 @@ export const Calendar = Html.component({
 				return reschedule(item, shiftDay(current, step), true)
 			},
 			StartedDrag: ({ item }) => $.evolve({ dragging: item }),
-			DraggedOver: ({ day }) => (model.over === day ? $.model : $.evolve({ over: day })),
 			DroppedRecord: ({ item, day }) => reschedule(item, day, false),
-			EndedDrag: () => (model.dragging === null && model.over === null ? $.model : $.evolve({ dragging: null, over: null })),
+			EndedDrag: () => (model.dragging === null ? $.model : $.evolve({ dragging: null })),
 			ClickedCreate: ({ day }) =>
 				props.create === undefined || props.readOnly !== undefined || date === undefined
 					? $.model
@@ -719,13 +728,14 @@ export const Calendar = Html.component({
 				agenda && styles.agendaChip,
 				shown._tag === "Pending" && styles.chipPending,
 				shown._tag === "Refused" && styles.chipRefused,
-				model.dragging === item.id && styles.chipDragging,
+				movable && !agenda && styles.chipMovable,
 			)
 			const base = {
 				title: tip(item, locked),
 				"aria-label": [timeOf(item), titleOf(item)].filter((part) => part !== undefined).join(" "),
 				"aria-keyshortcuts": movable ? "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown" : undefined,
 				"aria-busy": shown._tag === "Pending" ? "true" : undefined,
+				...(movable && !agenda ? dragSortAttrs.item(item.id) : {}),
 				...look,
 			} satisfies Html.Attributes
 			// a chip's own handler keeps its keys from the calendar's, so it pages the month itself
@@ -735,21 +745,15 @@ export const Calendar = Html.component({
 					: (key === "PageUp" || key === "PageDown") && !alt && !ctrl && !meta
 						? CalendarMessage.PressedPageKey({ key, shift })
 						: undefined
-			const drag = <B extends { draggable: (data: Readonly<Record<string, string>>) => B }>(b: B) =>
-				movable && !agenda ? b.draggable({ [DRAG_TYPE]: item.id }) : b
 			return item.href === undefined
-				? drag(h.button.ref(agenda ? Chip.at(`agenda:${item.id}`) : Chip.at(item.id)))
+				? h.button.ref(agenda ? Chip.at(`agenda:${item.id}`) : Chip.at(item.id))
 						.attrs({ type: "button", ...base })
 						.on("click", CalendarMessage.ActivatedRecord({ item: item.id }))
 						.on("keydown", keys, { preventDefault: true })
-						.on("dragstart", CalendarMessage.StartedDrag({ item: item.id }))
-						.on("dragend", CalendarMessage.EndedDrag())
 						.children(...chipBody(item, agenda ? styles.agendaMark : styles.chipMark))
-				: (movable && !agenda ? h.a.draggable({ [DRAG_TYPE]: item.id }) : h.a)
+				: h.a
 						.attrs({ href: item.href, ...base })
 						.on("keydown", keys, { preventDefault: true })
-						.on("dragstart", CalendarMessage.StartedDrag({ item: item.id }))
-						.on("dragend", CalendarMessage.EndedDrag())
 						.children(...chipBody(item, agenda ? styles.agendaMark : styles.chipMark))
 		}
 		const agendaDays = weeks.flat().filter((day) => day.startsWith(month) && (days.get(day)?.length ?? 0) > 0)
@@ -797,7 +801,6 @@ export const Calendar = Html.component({
 						: undefined,
 				{ preventDefault: true },
 			)
-			.on("dragend", CalendarMessage.EndedDrag())
 			.children(
 				h.div.attrs(sx(styles.head, props.controls === false && props.links === undefined && styles.live)).children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), nav),
 				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? model.said),
@@ -828,7 +831,7 @@ export const Calendar = Html.component({
 								}),
 							),
 						),
-						h.tbody.children(
+						(props.readOnly === undefined ? h.tbody.onMount(ChipDrag({})) : h.tbody).children(
 							...weeks.map((week) =>
 								h.tr.key(week[0]!).children(
 									...week.map((day) => {
@@ -847,12 +850,11 @@ export const Calendar = Html.component({
 										const shown = open || records.length <= perDay ? records : records.slice(0, perDay - 1)
 										const hidden = records.length - shown.length
 										const cell = h.td.key(day)
-										return (props.readOnly === undefined ? cell.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" }) : cell)
-											.attrs(sx(styles.day, outside && styles.outside, model.over === day && model.dragging !== null && styles.dayOver))
-											.on("dragover", () => CalendarMessage.DraggedOver({ day }))
-											.on("drop", ({ data }) =>
-												data[DRAG_TYPE] === undefined ? undefined : CalendarMessage.DroppedRecord({ item: data[DRAG_TYPE], day }),
-											)
+										return cell
+											.attrs({
+												...(props.readOnly === undefined ? dragSortAttrs.zone(day, false) : {}),
+												...sx(styles.day, outside && styles.outside, props.readOnly === undefined && styles.dayOver),
+											})
 											.children(
 												canCreate
 													? h.button

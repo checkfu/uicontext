@@ -418,7 +418,8 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						const item = target?.closest<HTMLElement>("[data-drag-item]")
 						if (item === null || item === undefined || !node.contains(item) || item.hasAttribute("data-drag-fixed")) return
 						const ignored = target?.closest(IGNORE)
-						if (ignored !== null && ignored !== undefined && item.contains(ignored)) return
+						// a control inside the item keeps its press; an item that is itself a button drags
+						if (ignored !== null && ignored !== undefined && ignored !== item && item.contains(ignored)) return
 						const touch = event.pointerType === "touch"
 						const p: Press = { id: event.pointerId, touch, x: event.clientX, y: event.clientY, item, timer: 0 }
 						if (touch) {
