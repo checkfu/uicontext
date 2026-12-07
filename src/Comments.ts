@@ -74,6 +74,8 @@ export const CommentsProps = Schema.Struct({
 	cannotComment: Schema.optional(Schema.String),
 	/** a box for a new thread at the end; true by default (one running thread, as an issue has) */
 	newThread: Schema.optional(Schema.Boolean),
+	/** the text a new discussion is about, such as the selection, quoted above its box */
+	quote: Schema.optional(Schema.String),
 	/** what shows when there's no open discussion; an empty string shows nothing */
 	empty: Schema.optional(Schema.String),
 	/** a thread longer than this folds its middle replies behind "Show N more replies"; 6 by default */
@@ -324,7 +326,7 @@ const styles = stylex.create({
 	commentPending: { opacity: 0.55 },
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1 },
 	// in a narrow column the time and tools wrap under the name rather than squeezing it to nothing
-	head: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 0, minHeight: 22, fontSize: font.sm },
+	head: { position: "relative", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 0, minHeight: 22, fontSize: font.sm },
 	// the name gives way first; the time stays whole on the same line
 	name: { fontWeight: 600, color: color.fg, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agentName: { color: color.agent },
@@ -338,13 +340,23 @@ const styles = stylex.create({
 		fontSize: font.xs,
 	},
 	meta: { flexShrink: 0, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	// the reaction picker and the tools, shown on hover of the comment (its marker), on keyboard
+	// focus, and always on touch screens. With a mouse they float over the end of the head, so a
+	// narrow column keeps no empty row for them.
 	tools: {
 		marginInlineStart: "auto",
 		flexShrink: 0,
 		display: "flex",
+		alignItems: "center",
 		gap: space.xxs,
-		// on hover of the comment (its marker), on keyboard focus, and always on touch screens
-		opacity: { default: 0, ":focus-within": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
+		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
+		position: { default: null, "@media (hover: hover) and (pointer: fine)": "absolute" },
+		insetBlockStart: { default: null, "@media (hover: hover) and (pointer: fine)": -3 },
+		insetInlineEnd: { default: null, "@media (hover: hover) and (pointer: fine)": 0 },
+		padding: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
+		borderRadius: corner.control,
+		backgroundColor: { default: null, "@media (hover: hover) and (pointer: fine)": color.overlay },
+		boxShadow: { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 ${stroke.hairline} ${color.line}` },
 	},
 	tool: {
 		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
@@ -491,13 +503,8 @@ const styles = stylex.create({
 	barTool: { flexShrink: 0, marginInlineStart: "auto" },
 	body: { minWidth: 0, overflowWrap: "anywhere" },
 	reactions: { paddingTop: space.xxs },
-	// the picker of a comment nobody reacted to yet waits for hover or focus, like the tools
-	idleReact: {
-		marginInlineStart: "auto",
-		marginBlock: { default: 0, "@media (pointer: coarse)": -9 },
-		opacity: { default: 0, ":focus-within": 1, ":has([data-popup-open])": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 1 },
-	},
-	toolsAfterReact: { marginInlineStart: 0 },
+	idleReact: { display: "flex", marginBlock: { default: 0, "@media (pointer: coarse)": -9 } },
+	quoteInBox: { marginInline: 0, marginTop: 0 },
 	fold: {
 		alignSelf: "flex-start",
 		marginInline: space.xl,
@@ -842,6 +849,7 @@ export const Comments = Html.component({
 			// with no reactions yet, "Add a reaction" sits with the comment's tools instead of holding an
 			// empty row under every comment
 			const idleReactions = reactions.length === 0 && may(props, "react") && !editing
+			const ownTools = comment.mine === true && !editing && !deleting && !saving
 			return h.article
 				.key(comment.id)
 				.attrs({
@@ -868,23 +876,22 @@ export const Comments = Html.component({
 							saving
 								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? t(h, "comments.deleting") : t(h, "comments.saving"))
 								: comment.edited && h.span.attrs(sx(styles.meta)).children(t(h, "comments.edited")),
-							// the picker and the tools stay together, so a narrow head wraps them as one group
-							idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
-							comment.mine === true &&
-								!editing &&
-								!deleting &&
-								!saving &&
-								h.span.attrs(sx(styles.tools, idleReactions && styles.toolsAfterReact)).children(
-									h.button
-										.ref(EditButton.at(comment.id))
-										.attrs({ type: "button", "aria-label": t(h, "comments.editComment"), ...sx(styles.tool) })
-										.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
-										.children(t(h, "comments.edit")),
-									h.button
-										.ref(DeleteButton.at(comment.id))
-										.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
-										.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
-										.children(t(h, "comments.delete")),
+							// the picker and the tools stay together, as one group
+							(idleReactions || ownTools) &&
+								h.span.attrs(sx(styles.tools)).children(
+									idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
+									ownTools &&
+										h.button
+											.ref(EditButton.at(comment.id))
+											.attrs({ type: "button", "aria-label": t(h, "comments.editComment"), ...sx(styles.tool) })
+											.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
+											.children(t(h, "comments.edit")),
+									ownTools &&
+										h.button
+											.ref(DeleteButton.at(comment.id))
+											.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
+											.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
+											.children(t(h, "comments.delete")),
 								),
 						),
 						editing
@@ -986,6 +993,7 @@ export const Comments = Html.component({
 				.attrs(sx(styles.box, alone && styles.boxAlone))
 				.on("submit", CommentsMessage.PostedComment({ thread: box === NEW ? null : box }))
 				.children(
+					box === NEW && props.quote !== undefined && h.blockquote.attrs(sx(styles.quote, styles.quoteInBox)).children(props.quote),
 					...refused.map((r) =>
 						h.div
 							.key(r.request)
