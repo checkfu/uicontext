@@ -9,6 +9,7 @@ import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
 import { round } from "./Scale.ts"
 import { localeOf } from "../Locale.ts"
+import { EnterNew } from "../Motion.ts"
 
 // Progress Ring: progress toward a goal as a ring. `ProgressRing` is one, with its share in the middle;
 // `RadialChart` nests several, each named beside the rings with its value, so nothing hides behind a
@@ -110,7 +111,7 @@ export const ProgressRing = <M>(h: Html.H<M>, options: {
 		"aria-valuetext": meterText(datum, options.format, localeOf(h, options.locale)),
 		...sx(styles.ring, styles.size(`${size}px`), options.style),
 	}).children(
-		h.svg.attrs({ viewBox: "0 0 100 100", "aria-hidden": "true", ...sx(styles.svg) }).children(Ring(h, "ring", 50 - width / 2 - 1, width, datum, 0)),
+		h.svg.attrs({ viewBox: "0 0 100 100", "aria-hidden": "true", ...sx(styles.svg) }).onMount(EnterNew({ key: "" })).children(Ring(h, "ring", 50 - width / 2 - 1, width, datum, 0)),
 		h.div.attrs({ "aria-hidden": "true", ...sx(styles.center) }).children(
 			h.span.attrs(sx(styles.value, styles.valueSize(`${Math.max(12, Math.round(size * 0.22))}px`))).children(formatValue(share(options.value, options.max), { style: "percent", digits: 0 }, localeOf(h, options.locale))),
 			size >= 80 && options.caption !== undefined && h.span.attrs(sx(styles.caption)).children(options.caption),
@@ -134,7 +135,7 @@ export const RadialChart = <M>(h: Html.H<M>, options: {
 	const gap = width * 0.45
 	return h.figure.attrs({ "aria-label": options.label, ...sx(styles.group, options.style) }).children(
 		h.div.attrs({ "aria-hidden": "true", ...sx(styles.ring, styles.size(`${size}px`)) }).children(
-			h.svg.attrs({ viewBox: "0 0 100 100", ...sx(styles.svg) }).children(
+			h.svg.attrs({ viewBox: "0 0 100 100", ...sx(styles.svg) }).onMount(EnterNew({ key: "" })).children(
 				...rings.map((ring, i) => Ring(h, ring.id, 50 - width / 2 - 1 - i * (width + gap), width, ring, i)),
 			),
 		),

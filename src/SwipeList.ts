@@ -7,6 +7,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { swipeListLabels } from "./locale/en/swipeList.ts"
+import { EnterNew } from "./Motion.ts"
 
 const { t } = labels(swipeListLabels)
 
@@ -205,7 +206,7 @@ export const SwipeList = Html.component({
 			action === undefined
 				? null
 				: h.button.attrs({ type: "button", "aria-label": `${action.label}: ${item.title}`, ...sx(styles.action) }).on("click", Message.Pressed({ id: item.id, side })).children(action.label)
-		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.list) }).children(
+		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.list) }).onMount(EnterNew({ key: "" })).children(
 			props.items.map((item) => {
 				const round = model.rounds.find((r) => r.id === item.id)?.n ?? 0
 				const leaving = model.leaving?.id === item.id ? model.leaving.side : null

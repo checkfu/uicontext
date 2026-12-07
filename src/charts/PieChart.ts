@@ -11,6 +11,7 @@ import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry,
 import { round } from "./Scale.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { pieChartLabels } from "../locale/en/pieChart.ts"
+import { EnterNew } from "../Motion.ts"
 
 const { t } = labels(pieChartLabels)
 
@@ -250,7 +251,7 @@ export const PieChart = Html.component({
 					.on("pointerleave", PieChartMessage.LeftChart())
 					.on("blur", PieChartMessage.BlurredChart())
 					.children(
-						h.svg.attrs({ viewBox: "-6 -6 212 212", "aria-hidden": "true", ...sx(styles.svg, frameStyles.enterFade) }).children(...paths),
+						h.svg.attrs({ viewBox: "-6 -6 212 212", "aria-hidden": "true", ...sx(styles.svg, frameStyles.enterFade) }).onMount(EnterNew({ key: "" })).children(...paths),
 						donut && h.div.attrs({ "aria-hidden": "true", ...sx(styles.center) }).children(...center),
 					),
 				legend,

@@ -14,6 +14,7 @@ import { FrameIcon } from "../../../AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
 import { scheduledHref } from "../routes.ts"
 import { localeOf } from "../../../Locale.ts"
+import { EnterNew } from "../../../Motion.ts"
 
 // One task's conversation: your request, the job said back, each stretch of work folded into
 // "Worked for 2m 30s", the file it made, its "Done —" reply, and anything waiting on you: an app it
@@ -125,7 +126,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 				))
 		}
 	}
-	return h.ol.attrs({ "aria-label": options.task.title, ...sx(styles.list) }).children(
+	return h.ol.attrs({ "aria-label": options.task.title, ...sx(styles.list) }).onMount(EnterNew({ key: options.task.id })).children(
 		detail.entries.map(row),
 		h.li.key("reading").attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.working) }).children((reading && lastRun === undefined) ? Thinking(h, "Reading your request…") : null),
 	)

@@ -15,6 +15,7 @@ import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
 import { localeOf } from "../../../Locale.ts"
+import { EnterNew } from "../../../Motion.ts"
 
 // A conversation with one bot or several, drawn like messaging a coworker: your messages in ink on
 // the end side, each bot's in a wash of its own color on the start side, under its face and name
@@ -102,7 +103,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 	const botOf = (id: string) => options.bots.find((b) => b.id === id)
 	const reportOf = (id: string | undefined) => (id === undefined ? undefined : options.reports.find((r) => r.id === id))
 	const names = options.bots.map((b) => b.name)
-	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(blocksOf(options.entries).map((block) => {
+	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).onMount(EnterNew({ key: options.label })).children(blocksOf(options.entries).map((block) => {
 		switch (block._tag) {
 			case "Divider":
 				return h.li.key(block.key).attrs({ "data-anchor": "", ...sx(styles.item) }).children(TimeDivider(h, dividerLabel(block.at, options.now, localeOf(h, undefined) ?? "en-US"), block.at))

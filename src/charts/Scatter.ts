@@ -11,6 +11,7 @@ import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, Legend, Me
 import { linear, niceTicks, round } from "./Scale.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { scatterLabels } from "../locale/en/scatter.ts"
+import { EnterNew } from "../Motion.ts"
 
 const { t } = labels(scatterLabels)
 
@@ -271,7 +272,7 @@ export const ScatterChart = Html.component({
 					.on("pointerleave", Message.Left())
 					.on("blur", Message.Blurred())
 					.children(
-						h.svg.attrs({ direction: "ltr", width: String(width), height: String(height), viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true", ...sx(frameStyles.svg, frameStyles.enterFade) }).children(
+						h.svg.attrs({ direction: "ltr", width: String(width), height: String(height), viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true", ...sx(frameStyles.svg, frameStyles.enterFade) }).onMount(EnterNew({ key: "" })).children(
 							...yTicks.values.map((v) => h.g.key(`y${v}`).children(
 								h.line.attrs({ x1: String(margin.left), x2: String(plotRight), y1: String(round(sy0(v))), y2: String(round(sy0(v))), ...sx(v === 0 ? frameStyles.axis : frameStyles.grid) }),
 								h.svgText.attrs({ x: String(margin.left - 8), y: String(round(sy0(v)) + 4), "text-anchor": "end", ...sx(frameStyles.tick) }).children(yLabel(v)),

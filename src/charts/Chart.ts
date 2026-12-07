@@ -29,6 +29,7 @@ import {
 import { bands, decimate, linear, monotonePath, niceStep, niceTicks, round, stack, type Ticks, timeTicks, unitFor } from "./Scale.ts"
 import { labels, localeSource, withLocale } from "../Locale.ts"
 import { chartLabels } from "../locale/en/chart.ts"
+import { EnterNew } from "../Motion.ts"
 
 const { t } = labels(chartLabels)
 
@@ -816,6 +817,8 @@ const drawPlot = <M>(h: Html.H<M>, props: ChartProps, layout: Layout, active: nu
 			...(measured ? { viewBox: `0 0 ${width} ${height}` } : { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none" }),
 			...sx(frameStyles.svg),
 		})
+		// the chart shows at rest when drawn; a series shown later fades in
+		.onMount(EnterNew({ key: "" }))
 		.children(
 			h.g.children(...grid),
 			wash,

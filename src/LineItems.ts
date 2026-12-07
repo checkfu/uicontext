@@ -9,6 +9,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { lineItemsLabels } from "./locale/en/lineItems.ts"
+import { EnterNew } from "./Motion.ts"
 
 const { t } = labels(lineItemsLabels)
 
@@ -358,7 +359,7 @@ export const LineItems = Html.component({
 				h.span.attrs(sx(styles.headEnd)).children(t(h, "lineItems.amount")),
 				h.span,
 			),
-			h.ol.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.grid) }).children(
+			h.ol.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.grid) }).onMount(EnterNew({ key: "" })).children(
 				rows.map((row, i) => {
 					const n = i + 1
 					const name = row.description.trim() === "" ? `line ${n}` : `line ${n}, ${row.description.trim()}`

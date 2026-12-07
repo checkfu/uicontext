@@ -7,6 +7,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { retrievalResultsLabels } from "./locale/en/retrievalResults.ts"
+import { EnterNew } from "./Motion.ts"
 
 const { t, tParts } = labels(retrievalResultsLabels)
 
@@ -259,7 +260,7 @@ export const RetrievalResults = Html.component({
 							.on("click", RetrievalResultsMessage.PickedSource({ source: s.source }))
 							.children(h.span.attrs(sx(styles.sourceName)).children(s.source), h.span.attrs(sx(styles.sourceCount)).children(formatNumber(s.count, localeOf(h, props.locale))))),
 				),
-			shown.length === 0 ? h.p.attrs(sx(styles.empty)).children(t(h, "retrievalResults.nothingWasFound")) : h.ol.attrs({ "aria-label": props.label, ...sx(styles.list) }).children(...items),
+			shown.length === 0 ? h.p.attrs(sx(styles.empty)).children(t(h, "retrievalResults.nothingWasFound")) : h.ol.attrs({ "aria-label": props.label, ...sx(styles.list) }).onMount(EnterNew({ key: "" })).children(...items),
 		)
 	},
 })

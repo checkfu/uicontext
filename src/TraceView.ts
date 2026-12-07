@@ -10,6 +10,7 @@ import { choice, color, corner, density, font, motion, space, stroke } from "./t
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { traceViewLabels } from "./locale/en/traceView.ts"
+import { EnterNew } from "./Motion.ts"
 
 const { t, tParts } = labels(traceViewLabels)
 
@@ -319,7 +320,7 @@ export const TraceView = Html.component({
 								h.span.key(String(t)).attrs(sx(styles.tick, styles.ltr, i === 0 && styles.tickFirst, i === ticks.length - 1 && t / total > 0.9 && styles.tickLast, values.at(percent((t / total) * 100)))).children(fmt(t))),
 						),
 					),
-					h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree) }).children(
+					h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree) }).onMount(EnterNew({ key: props.label })).children(
 						rows.map((row) => {
 							const s = byId.get(row.node.id)!
 							const failed = summary.failing.has(s.id)

@@ -8,6 +8,7 @@ import type { ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { round } from "./Scale.ts"
 import { localeOf } from "../Locale.ts"
+import { EnterNew } from "../Motion.ts"
 
 // K-GAUGE: one reading on a half dial between a floor and a ceiling, with the stretches that mean
 // something marked on the track: a latency budget, an SLO's error rate, a CSAT score, a CPU's load.
@@ -117,7 +118,7 @@ export const Gauge = <M>(h: Html.H<M>, options: GaugeOptions) => {
 		"aria-valuetext": valueText,
 		...sx(styles.root, styles.size(`${options.size ?? 200}px`), options.style),
 	}).children(
-		h.svg.attrs({ viewBox: "0 0 100 62", "aria-hidden": "true", direction: "ltr", ...sx(styles.svg) }).children(
+		h.svg.attrs({ viewBox: "0 0 100 62", "aria-hidden": "true", direction: "ltr", ...sx(styles.svg) }).onMount(EnterNew({ key: "" })).children(
 			h.path.attrs({ d: arc(0, 1), "stroke-width": "10", ...sx(styles.track) }),
 			...bands.map((b, i) => {
 				const to = gaugeShare(b.upTo, min, options.max)

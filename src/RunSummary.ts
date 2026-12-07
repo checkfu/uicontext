@@ -5,6 +5,7 @@ import { color, corner, font, motion, space, stroke, density } from "./tokens.st
 import { Spoken } from "./Spoken.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { runSummaryLabels } from "./locale/en/runSummary.ts"
+import { EnterNew } from "./Motion.ts"
 
 const { t } = labels(runSummaryLabels)
 
@@ -163,6 +164,6 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 		summary,
 		options.receipts.length === 0
 			? h.p.attrs(sx(styles.empty, styles.list)).children(options.running ? t(h, "runSummary.gettingStarted") : t(h, "runSummary.noSteps"))
-			: h.ol.attrs({ "aria-label": t(h, "runSummary.steps"), ...sx(styles.list) }).children(options.receipts.map((r) => Receipt(h, r))),
+			: h.ol.attrs({ "aria-label": t(h, "runSummary.steps"), ...sx(styles.list) }).onMount(EnterNew({ key: "" })).children(options.receipts.map((r) => Receipt(h, r))),
 	)
 }
