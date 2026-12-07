@@ -4,6 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -17,7 +18,8 @@ import { BoardScreen } from "./screens/BoardScreen.ts"
 
 // The whiteboard on a phone is a viewer: the team's boards, and a board you pan and zoom around,
 // tap a shape to inspect it, and read and add comments. Drawing and editing stay in the browser.
-// Same routes, queries and Boards service as the browser's.
+// Same routes, queries and Boards service as the browser's. On a tablet the boards sit in a sidebar
+// and a board keeps the rest of the width.
 
 const WhiteboardMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(BoardRoute) },
@@ -35,12 +37,23 @@ const WhiteboardModel = Schema.Struct({
 
 const topOf = (stack: RouterStack.Stack<BoardRoute>) => stack[stack.length - 1]!.route
 
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: BoardRoute, now: string) =>
+	BoardRoute.match(route, {
+		Home: () => BoardList(s, { key: "list", props: {} }),
+		Board: ({ params }) => BoardScreen(s, { key: `board:${params.id}`, props: { id: params.id, now } }),
+		NotFound: () => BoardList(s, { key: "list", props: {} }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
+
 const WhiteboardShell = Native.component({
 	name: "WhiteboardShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(BoardRoute) }),
 	model: WhiteboardModel,
 	message: WhiteboardMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { boards: { query: ListBoards, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
@@ -75,12 +88,7 @@ const WhiteboardShell = Native.component({
 			...(model.stack.length > 1 ? { back: { onPress: WhiteboardMessage.PressedBack() } } : {}),
 			main: Stack(h, {
 				entries: model.stack,
-				screen: (s, { route }) =>
-					BoardRoute.match(route, {
-						Home: () => BoardList(s, { key: "list", props: {} }),
-						Board: ({ params }) => BoardScreen(s, { key: `board:${params.id}`, props: { id: params.id, now: model.now } }),
-						NotFound: () => BoardList(s, { key: "list", props: {} }),
-					}),
+				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			}),
 		})
 	},
@@ -94,7 +102,7 @@ const WhiteboardNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => WhiteboardShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => WhiteboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(ListBoards.layer, GetBoard.layer, SaveThreads.layer)

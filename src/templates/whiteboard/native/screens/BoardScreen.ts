@@ -18,6 +18,7 @@ import { Drawing, Icon, Shape as Path } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { layoutOf, layoutSource } from "../../../../native/Layout.ts"
 import { wrapText } from "../../components/exportSvg.ts"
 import { type Board, BoardThread } from "../../domain/Board.ts"
 import { GetBoard } from "../../queries/GetBoard.ts"
@@ -138,7 +139,7 @@ const drawShape = (h: H, theme: Theme, index: SceneIndex, s: Shape, o: { readonl
 			.prop("accessibilityState", { selected })
 			.prop("testID", `shape-${s.id}`)
 			.children(...children.filter((c) => c !== null))
-	const turn: Native.ViewStyle = (s.rotation ?? 0) === 0 ? {} : { transform: [{ rotate: `${s.rotation}deg` }] }
+	const turn: Native.ViewStyle = (s.rotation ?? 0) === 0 ? {} : { transform: [{ rotate: `${s.rotation ?? 0}deg` }] }
 	if (isConnector(s)) {
 		const [a, b] = connectorEnds(index, s)
 		const via = connectorVia(s)
@@ -225,7 +226,7 @@ export const BoardScreen = Native.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: BoardModel,
 	message: BoardMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: { board: { query: GetBoard, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({ viewport: null, camera: null, base: null, selected: null, sheet: null, threads: null, outcomes: [] }),
@@ -312,10 +313,13 @@ export const BoardScreen = Native.component({
 			selected === undefined ? null : Button(h, { label: "Inspect", emphasis: "ghost", onPress: BoardMessage.PressedInspect() }),
 			Button(h, { label: open.length === 0 ? "Comments" : `Comments ${open.length}`, icon: Icon(h, "chat"), emphasis: "ghost", onPress: BoardMessage.PressedComments() }),
 		)
+		// on a tablet the details and comments come in from the side, leaving the board in view
+		const side = layoutOf(h).size === "compact" ? "bottom" : "end"
 		const sheet = model.sheet === "inspect" && selected !== undefined
 			? Sheet(h, {
 				key: "inspect",
 				open: true,
+				side,
 				title: selected.name,
 				description: "View only. Edit this board in the browser.",
 				onOpenChange: (o) => (o ? undefined : BoardMessage.ClosedSheet()),
@@ -325,7 +329,8 @@ export const BoardScreen = Native.component({
 				? Sheet(h, {
 					key: "comments",
 					open: true,
-					size: "lg",
+					side,
+					size: side === "end" ? "md" : "lg",
 					title: selected === undefined ? "Comments" : `Comments on ${selected.name}`,
 					onOpenChange: (o) => (o ? undefined : BoardMessage.ClosedSheet()),
 					children: h.scroll.keyboardShouldPersistTaps("handled").children(

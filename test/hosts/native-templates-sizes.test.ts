@@ -12,9 +12,11 @@ import { Crm } from "../../src/templates/crm/services/Crm.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
+import { WhiteboardNative } from "../../src/templates/whiteboard/native/App.ts"
+import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
-import { role } from "./native.ts"
+import { role, styleOf } from "./native.ts"
 
 // The templates at the sizes they meet: a phone upright and on its side, a tablet, and two screens
 // across a hinge. Each mounts as its main.ts does, in a layout provider.
@@ -173,5 +175,28 @@ describe("storefront at each size", () => {
 				yield* play.fire(firstOrder, "press", tap)
 				yield* play.expect(role("heading", { name: "Order" })).toExist()
 				yield* play.expect(role("heading", { name: "Account" })).toBeAbsent()
+			})))
+})
+
+describe("whiteboard at each size", () => {
+	const firstBoard = Locator.make("first board", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("board-row-")).slice(0, 1))
+	const sidePanel = Locator.make("side panel", (root) => Locator.elements(root).filter((node) => styleOf(node)["width"] === 400 && styleOf(node)["height"] === "100%"))
+
+	it("on a tablet: the boards in a sidebar, and comments from the side, leaving the board in view", () =>
+		at("tablet", WhiteboardNative, BoardRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.fire(firstBoard, "press", tap)
+				yield* play.fire(role("button", { name: /^Comments/u }), "press", tap)
+				yield* play.expect(sidePanel).toExist()
+			})))
+
+	it("on a phone: comments come up from the bottom", () =>
+		at("phone", WhiteboardNative, BoardRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(firstBoard, "press", tap)
+				yield* play.fire(role("button", { name: /^Comments/u }), "press", tap)
+				yield* play.expect(role("heading", { name: /^Comments/u })).toExist()
+				yield* play.expect(sidePanel).toBeAbsent()
 			})))
 })
