@@ -169,16 +169,14 @@ describe("gallery on native", () => {
 		s.expect(Locator.text("–")).toExist()
 	})
 
-	it("a press emits RequestedOpen; a cover that fails gives way to the record's initial", () =>
-		run(
-			Effect.gen(function* () {
-				const play = yield* Play.make(Gallery, projects)
-				yield* play.fire(role("button", { name: "Beacon" }), "press", { x: 0, y: 0 })
-				yield* play.fire(Locator.tag("image").pipe(Locator.inside(Locator.testId("gallery-card-r1"))), "error", { error: "404" })
-				expect(play.root.model()?.broken).toEqual(["r1"])
-				yield* play.expect(Locator.tag("image").pipe(Locator.inside(Locator.testId("gallery-card-r1")))).toBeAbsent()
-			}),
-		))
+	it("a cover that fails gives way to the record's initial", () => {
+		const s = Scene.start(Gallery, projects)
+		const atlasCover = Locator.tag("image").pipe(Locator.inside(Locator.testId("gallery-card-r1")))
+		s.expect(atlasCover).toExist()
+		s.fire(atlasCover, "error", { error: "404" })
+		s.expect(atlasCover).toBeAbsent()
+		s.expect(Locator.text("A")).toExist()
+	})
 
 	it("with no records, shows the empty state", () => {
 		const s = Scene.start(Gallery, { label: "Projects", records: [], fields: [], empty: { title: "No projects", hint: "Add one." } })

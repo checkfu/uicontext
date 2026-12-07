@@ -123,8 +123,21 @@ export const Lightbox = Native.component(LightboxLogic, {
 				),
 			)
 
-		// a press on the picture zooms in there; the pan around it takes drags and swipes
-		const stagePress = Pressable(h, { onPress: (p) => LightboxCoreMessage.ClickedStage(at(p.x, p.y)) })
+		// the picture; a press on it zooms in there, and the pan around it takes drags and swipes
+		const picture =
+			item === undefined
+				? h.view
+				: h.view
+						.style(s.stage)
+						.prop("accessibilityLabel", item.alt)
+						.prop("role", "img")
+						.on("layout", ({ layout }) => NativeMessage.MeasuredStage({ x: layout.x, y: layout.y, width: layout.width, height: layout.height }))
+						.children(
+							Image(h, { source: { uri: item.src, width: item.width, height: item.height }, resizeMode: "contain" })
+								.key(item.id)
+								.style({ ...s.fill, ...(model.zoomed ? zoomAt(model.x, model.y) : {}) })
+								.prop("importantForAccessibility", "no"),
+						)
 		const viewer =
 			!model.open || item === undefined
 				? null
@@ -143,7 +156,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 									tool(t(h, "sheet.close"), LightboxCoreMessage.ChangedOpen({ open: false }), "close"),
 								),
 								Pan(h, {
-									element: stagePress,
+									element: Pressable(h, { element: picture, onPress: (p) => LightboxCoreMessage.ClickedStage(at(p.x, p.y)) }),
 									props: { threshold: 12 },
 									// zoomed, a drag looks around; otherwise a sideways fling goes on or back
 									onMove: (g) => (model.zoomed ? LightboxCoreMessage.MovedOnStage(at(g.moveX, g.moveY)) : undefined),
@@ -151,20 +164,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 										model.zoomed || n < 2 || Math.abs(g.dx) < SWIPE || Math.abs(g.dx) < Math.abs(g.dy) * 1.5
 											? undefined
 											: LightboxCoreMessage.Swiped({ by: (g.dx < 0) !== rtl ? 1 : -1 }),
-								})
-									.style(s.stage)
-									.prop("accessibilityLabel", item.alt)
-									.prop("role", "img")
-									.on("layout", ({ layout }) => NativeMessage.MeasuredStage({ x: layout.x, y: layout.y, width: layout.width, height: layout.height }))
-									.children(
-										Image(h, { source: { uri: item.src, width: item.width, height: item.height }, resizeMode: "contain" })
-											.key(item.id)
-											.style({
-												...s.fill,
-												...(model.zoomed ? zoomAt(model.x, model.y) : {}),
-											})
-											.prop("importantForAccessibility", "no"),
-									),
+								}),
 								h.view.style(s.caption).children(
 									h.text.style(s.captionText).children(item.caption ?? item.alt),
 									item.credit !== undefined && h.text.style(s.credit).children(item.credit),
