@@ -11,19 +11,15 @@ import { me, queueOrder, statusLabel } from "../../src/templates/helpdesk/domain
 import { HelpdeskNative } from "../../src/templates/helpdesk/native/App.ts"
 import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk } from "../../src/templates/helpdesk/services/Helpdesk.ts"
-<<<<<<< HEAD
 import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
 import { pageOf, slotsOf } from "../../src/templates/scheduling/native/screens/Book.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { Scheduling } from "../../src/templates/scheduling/services/Scheduling.ts"
 import { sampleClock, sampleNow } from "../../src/templates/shared/clock.ts"
-=======
-import { sampleNow } from "../../src/templates/shared/clock.ts"
 import { inStock } from "../../src/templates/storefront/domain/Shop.ts"
 import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
 import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { Store } from "../../src/templates/storefront/services/Store.ts"
->>>>>>> 5e676616 (Storefront on a phone: shop, product, bag, checkout and orders in a stack)
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TablesNative } from "../../src/templates/tables/native/App.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
@@ -113,7 +109,6 @@ describe("crm on native", () => {
 		))
 })
 
-<<<<<<< HEAD
 /** The first company and contact, and an owner the company doesn't have, as the sample base starts. */
 const base = await Effect.gen(function* () {
 	const base = yield* Base
@@ -175,7 +170,8 @@ describe("scheduling on native", () => {
 			}),
 			{ routes: SchedulingRoute },
 		))
-=======
+})
+
 describe("storefront on native", () => {
 	/** the shop's first product, as the sample service starts: in stock first, then the most reviewed */
 	const first = Effect.gen(function* () {
@@ -206,5 +202,4 @@ describe("storefront on native", () => {
 			{ routes: StoreRoute },
 		)
 	})
->>>>>>> 5e676616 (Storefront on a phone: shop, product, bag, checkout and orders in a stack)
 })
