@@ -56,8 +56,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	sheet: { title: "Sheet", views: { native: ["src/native/Sheet.ts"] } },
 }
 
-/** Files every native piece draws with, installed with each: the theme and its generated values. */
-export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts"]
+/** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
+export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts"]
 
 /**
  * Pieces that only mean something in a browser, with why. Every other catalog piece gets a native

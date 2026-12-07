@@ -1,0 +1,83 @@
+import * as Native from "@effect/ui-native/Native"
+import * as View from "effect/ui/View"
+import { iconPaths, type IconName } from "../icons/paths.ts"
+import { themeOf } from "./Theme.ts"
+
+// The browser's line icons on a phone, drawn by the native SVG views the app's react-native-svg
+// registers (`npx expo install react-native-svg`), from the same path data as AppFrame's FrameIcon.
+// Hidden from screen readers unless given a label.
+//
+//   Icon(h, "check")
+//   Icon(h, "trash", { size: 20, color: t.color.danger, label: "Delete" })
+//   PathIcon(h, "M4.4 7.2l1.8 1.8 3.4-3.6", { viewBox: 14 })
+
+export type { IconName }
+export { iconPaths }
+
+export interface IconOptions {
+	/** width and height in points; 15 by default, as in the browser */
+	readonly size?: number
+	/** the line's color; the theme's ink by default */
+	readonly color?: string
+	/** a name for screen readers; without one the icon is decoration and stays hidden */
+	readonly label?: string
+	/** the line's width on the path's own grid; the theme's icon stroke by default */
+	readonly strokeWidth?: number
+	/** the side of the square grid the path is drawn on; 24 by default */
+	readonly viewBox?: number
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+type Brush = { readonly type: 0; readonly payload: unknown } | { readonly type: 2 } | null
+
+// react-native-svg's brush: none, the SVG view's `color`, or a solid color
+const brush = (value: unknown, host: Native.ViewHost): Brush =>
+	value === undefined || value === null || value === "none" ? null : value === "currentColor" ? { type: 2 } : { type: 0, payload: host.color(value) }
+
+const svg = Native.defineView(() => new Native.ViewElement<any, never, Native.ViewEvents, "svgIcon">("svgIcon"), {
+	viewName: "RNSVGSvgView",
+	defaults: { align: "xMidYMid", meetOrSlice: 0, minX: 0, minY: 0 },
+})
+
+// round caps and joins (1 in react-native-svg's enums); `propList` marks the props set here, not inherited
+const path = Native.defineView(() => new Native.Element<any, never, {}, "svgPath">("svgPath"), {
+	viewName: "RNSVGPath",
+	defaults: { strokeLinecap: 1, strokeLinejoin: 1, fillOpacity: 1, strokeOpacity: 1, propList: ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin"] },
+	props: {
+		fill: (n, value, host) => host.set(n, "fill", brush(value, host)),
+		stroke: (n, value, host) => host.set(n, "stroke", brush(value, host)),
+	},
+})
+
+export type IconElement<M> = Native.ViewElement<M, never, Native.ViewEvents, string>
+
+const optionsOf = (options: number | IconOptions | undefined): IconOptions => (typeof options === "number" ? { size: options } : (options ?? {}))
+
+/** Any line drawing as an icon: path data on a square grid, stroked like the kit's icons. */
+export const PathIcon = <M>(h: Native.H<M>, d: string, options?: number | IconOptions): IconElement<M> => {
+	const t = themeOf(h)
+	const o = optionsOf(options)
+	const size = o.size ?? 15
+	const grid = o.viewBox ?? 24
+	// the browser draws 1.65 on the 24 grid for the default theme's 1.5; a theme's stroke moves it
+	const strokeWidth = o.strokeWidth ?? (1.65 * t.icon.stroke) / 1.5
+	const line = View.withFields(path as Native.Element<M, never, {}, "svgPath">, {
+		elementProps: { d, fill: "none", stroke: o.color ?? t.color.fg, strokeWidth },
+	})
+	const root = (svg as Native.ViewElement<M, never, Native.ViewEvents, "svgIcon">)
+		.style({ width: size, height: size, flexShrink: 0 })
+		.props({ bbWidth: size, bbHeight: size, vbWidth: grid, vbHeight: grid })
+		.prop("testID", o.testID)
+	const named =
+		o.label === undefined
+			? root.prop("accessible", false).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true)
+			: root.prop("accessible", true).prop("role", "img").prop("accessibilityLabel", o.label)
+	return named.children(line) as IconElement<M>
+}
+
+/**
+ * One of the kit's icons by name, as the browser's `FrameIcon(h, name, size)` draws it. The third
+ * argument is the size, or options.
+ */
+export const Icon = <M>(h: Native.H<M>, name: IconName, options?: number | IconOptions): IconElement<M> => PathIcon(h, iconPaths[name], options)
