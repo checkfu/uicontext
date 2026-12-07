@@ -6,11 +6,13 @@ import { only } from "../../../../Emit.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { companyFields, companyItem, dealFields, dealItem, personFields, personItem } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, dealHref, dealsViewRoute, personHref } from "../../routes.ts"
 
 // The deals, the companies or the people on a phone: a record list that draws only the rows on
@@ -20,6 +22,7 @@ import { companyHref, CrmRoute, dealHref, dealsViewRoute, personHref } from "../
 export const RecordsKind = Schema.Literals(["deal", "company", "person"])
 
 const RecordsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedView: { view: Schema.String },
 	PressedRecord: { id: Schema.String },
 })
@@ -60,6 +63,7 @@ export const Records = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		// the tabs swap the view in place, so Back leaves the list rather than walking its tabs
 		PickedView: ($, { view }) => {
 			const first = AsyncResult.getOrElse($.queries.views, () => [])[0]?.id
@@ -75,7 +79,10 @@ export const Records = Native.component({
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
-		const loading = kind === "deal" ? AsyncResult.isInitial(h.queries.deals) : kind === "company" ? AsyncResult.isInitial(h.queries.companies) : AsyncResult.isInitial(h.queries.people)
+		const shownResult = kind === "deal" ? h.queries.deals : kind === "company" ? h.queries.companies : h.queries.people
+		const loading = AsyncResult.isInitial(shownResult)
+		// a failure says so, where an empty list would otherwise show
+		if (AsyncResult.isFailure(shownResult)) return h.view.style(s.screen).children(QueryView(h, shownResult, { label: "Loading records", fill: true, retry: RecordsMessage.PressedRetry(), ready: () => null }))
 
 		const list = () =>
 			h.view.style(s.list).children(

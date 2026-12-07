@@ -9,7 +9,7 @@ import { EmailNative } from "../../src/templates/email/native/App.ts"
 import { MailRoute } from "../../src/templates/email/routes.ts"
 import { Mail } from "../../src/templates/email/services/Mail.ts"
 import { sampleClock } from "../../src/templates/shared/clock.ts"
-import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../src/templates/shared/sample.ts"
 import { IssueTrackerNative } from "../../src/templates/issue-tracker/native/App.ts"
 import { IssueTrackerRoute } from "../../src/templates/issue-tracker/routes.ts"
 import { Issues } from "../../src/templates/issue-tracker/services/Issues.ts"
@@ -40,6 +40,18 @@ const firstImportant = await Effect.gen(function* () {
 }).pipe(Effect.provide(Mail.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("email on native", () => {
+	it("says when the mail, a conversation or settings can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				for (const path of ["/", "/mail/inbox/x", "/settings"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: MailRoute },
+		))
+
 	it("opens a conversation, archives it with Undo, and comes back to the list", () =>
 		run(
 			Effect.gen(function* () {

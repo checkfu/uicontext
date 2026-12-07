@@ -7,22 +7,22 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { only } from "../../../../Emit.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Chip, ChipList } from "../../../../native/Chip.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Members } from "../../../../native/Members.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { SettingsBody, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TagInput } from "../../../../native/TagInput.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { knownTags, macroVariables, me, Priority, priorityLabel, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { HelpdeskRoute } from "../../routes.ts"
 import { SettingsChange } from "../../services/Helpdesk.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { ChangeSettings } from "../../writes.ts"
 
 // Helpdesk settings on a phone: SLA targets, macros, the team and the channels, one tab at a time as
@@ -51,6 +51,7 @@ type MacroDraft = typeof MacroDraft.Type
 const blankMacro: MacroDraft = { id: null, name: "", body: "Hi {{customer.first_name}},\n\n\n\n{{agent.first_name}}", status: "keep", tags: [] }
 
 const SettingsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedTab: { tab: Schema.String },
 	EditedSla: { priority: Priority, key: Target, hours: Schema.String },
 	PressedSaveSla: { priority: Priority },
@@ -68,7 +69,6 @@ const SettingsMessage = UiSchema.TaggedEnum({
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	loading: { gap: t.space.md },
 	slas: { gap: t.space.xxl },
 	sla: { gap: t.space.md, padding: t.space.md },
 	slaFields: { flexDirection: "row", gap: t.space.sm },
@@ -107,6 +107,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ outcome: null, slas: {}, macro: null, deleting: false }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		PickedTab: ($, { tab }) =>
 			$.evolve({ outcome: null }).run(Router.replace(HelpdeskRoute, tab === "slas" ? HelpdeskRoute.Settings() : HelpdeskRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		EditedSla: ($, { priority, key, hours: value }) => $.evolve({ slas: (s) => ({ ...s, [slaKey(priority, key)]: value }), outcome: null }),
@@ -165,9 +166,7 @@ export const SettingsScreen = Native.component({
 		const header = SegmentedControl(h, { value: tab, label: "Settings", fullWidth: true, options: tabs, onChange: (value) => SettingsMessage.PickedTab({ tab: value }) })
 		if (!AsyncResult.isSuccess(result)) {
 			return h.view.style(s.screen).children(SettingsBody(h, { title: "Settings", titleInBar: true, children: [header,
-				AsyncResult.isFailure(result)
-					? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
-					: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
+				QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null }),
 			] }))
 		}
 		const settings = result.value

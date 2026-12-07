@@ -7,9 +7,8 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Detail } from "../../../../native/Detail.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { type Theme, themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { companyFields, companyItem, type Deal, dealFields, dealItem, personFields, personItem, stageLabel, type Touch, teammateName } from "../../domain/Crm.ts"
 import { GetCompany } from "../../queries/GetCompany.ts"
@@ -17,6 +16,7 @@ import { GetDeal } from "../../queries/GetDeal.ts"
 import { GetPerson } from "../../queries/GetPerson.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { companyHref, CrmRoute, dealHref, personHref } from "../../routes.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { EditRecord } from "../../writes.ts"
 
 // A deal, a company or a person on a phone, pushed over its list: the name and the fields as rows,
@@ -25,6 +25,7 @@ import { EditRecord } from "../../writes.ts"
 // (a deal's company and contacts, a company's deals and people) open over this one.
 
 const RecordMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
@@ -48,7 +49,6 @@ const styles = themed((t) => ({
 	relatedPressed: { backgroundColor: t.color.hover },
 	relatedTitle: { ...t.type.body, color: t.color.fg, flex: 1 },
 	relatedMeta: { ...t.type.meta, color: t.color.muted },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const edited = (outcomes: RecordModel["outcomes"], request: string, outcome: Outcome) => [...outcomes.filter((x) => x.request !== request), outcome]
@@ -72,14 +72,16 @@ const relatedRow = <M>(h: Native.H<M>, s: ReturnType<typeof styles>, key: string
 const section = <M, R>(h: Native.H<M>, s: ReturnType<typeof styles>, title: string, rows: ReadonlyArray<Native.NoTextInput<M, R>>) =>
 	h.view.style(s.section).children(rows.length > 0 && h.text.style(s.heading).prop("role", "heading").children(title), ...rows)
 
-const waiting = <M>(h: Native.H<M>, theme: Theme) => {
-	const s = styles(theme)
-	return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 160 })))
-}
-
-const gone = <M>(h: Native.H<M>, theme: Theme, missing: boolean, noun: string) =>
+/** A record's query until it arrives: placeholders, then the failure with Try again, or that it's gone. */
+const loadingOrGone = <A, E>(h: Native.H<RecordMessage>, theme: Theme, result: AsyncResult.AsyncResult<A, E>, noun: string) =>
 	h.view.style(styles(theme).screen).children(
-		EmptyState(h, missing ? { title: `This ${noun} is gone`, hint: "It may have been deleted or merged." } : { title: `Couldn't load this ${noun}`, hint: "Check your connection and go back." }),
+		QueryView(h, result, {
+			label: `Loading the ${noun}`,
+			fill: true,
+			retry: RecordMessage.PressedRetry(),
+			copy: { CrmNotFound: { sentence: `This ${noun} is gone.`, nextStep: "It may have been deleted or merged." } },
+			ready: () => null,
+		}),
 	)
 
 const detail = <M, B, A>(h: Native.H<M>, options: {
@@ -115,6 +117,7 @@ export const DealScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(EditRecord.make({ kind: "deal", id: item, key, value }).pipe(Command.match({
 				onSuccess: () => RecordMessage.SucceededEdit({ request }),
@@ -129,8 +132,7 @@ export const DealScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) return waiting(h, theme)
-		if (!AsyncResult.isSuccess(result)) return gone(h, theme, Option.exists(AsyncResult.error(result), (e) => e._tag === "CrmNotFound"), "deal")
+		if (!AsyncResult.isSuccess(result)) return loadingOrGone(h, theme, result, "deal")
 		const { deal, company, contacts, touches } = result.value
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
 		return detail(h, {
@@ -162,6 +164,7 @@ export const CompanyScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(EditRecord.make({ kind: "company", id: item, key, value }).pipe(Command.match({
 				onSuccess: () => RecordMessage.SucceededEdit({ request }),
@@ -176,8 +179,7 @@ export const CompanyScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) return waiting(h, theme)
-		if (!AsyncResult.isSuccess(result)) return gone(h, theme, Option.exists(AsyncResult.error(result), (e) => e._tag === "CrmNotFound"), "company")
+		if (!AsyncResult.isSuccess(result)) return loadingOrGone(h, theme, result, "company")
 		const { company, people, deals, touches } = result.value
 		return detail(h, {
 			record: companyItem(company, companyHref(company.id), deals, people.length),
@@ -209,6 +211,7 @@ export const PersonScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(EditRecord.make({ kind: "person", id: item, key, value }).pipe(Command.match({
 				onSuccess: () => RecordMessage.SucceededEdit({ request }),
@@ -223,8 +226,7 @@ export const PersonScreen = Native.component({
 		const theme = themeOf(h)
 		const s = styles(theme)
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) return waiting(h, theme)
-		if (!AsyncResult.isSuccess(result)) return gone(h, theme, Option.exists(AsyncResult.error(result), (e) => e._tag === "CrmNotFound"), "person")
+		if (!AsyncResult.isSuccess(result)) return loadingOrGone(h, theme, result, "person")
 		const { person, company, deals, touches } = result.value
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
 		return detail(h, {

@@ -1,19 +1,19 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { replyDraft, ReplyMode } from "../../components/drafts.ts"
 import { bytes, fullTime } from "../../components/format.ts"
 import { ChangeReceipt, displayName, Draft, type Message, Outgoing, snippetOf, type Thread, ThreadChange } from "../../domain/Mail.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { ChangeThreads, MarkRead } from "../../writes.ts"
+import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { Compose } from "./Compose.ts"
 
 // A conversation on a phone, pushed over its mailbox. Earlier messages fold to a line; a press opens
@@ -21,6 +21,7 @@ import { Compose } from "./Compose.ts"
 // to the list with Undo in a toast.
 
 const ThreadMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedMessage: { id: Schema.String },
 	PressedChange: { change: ThreadChange, title: Schema.String, leaves: Schema.Boolean },
 	SucceededChange: { receipt: ChangeReceipt, title: Schema.String, leaves: Schema.Boolean },
@@ -70,7 +71,6 @@ const styles = themed((t) => ({
 	fileName: { ...t.type.meta, color: t.color.fg },
 	bar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.panel },
 	tools: { flexDirection: "row", gap: t.space.xs },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const ThreadScreen = Native.component({
@@ -83,6 +83,7 @@ export const ThreadScreen = Native.component({
 }).make({
 	init: ($) => $.set({ toggled: [], replying: null, seq: 0, busy: false }).run(MarkRead.make({ id: $.props.id })),
 	update: {
+		PressedRetry: ($) => $.run(ReloadMail.make()),
 		PressedMessage: ($, { id }) => $.evolve({ toggled: (t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]) }),
 		PressedChange: ($, { change, title, leaves }) =>
 			$.model.busy ? $.model : $.evolve({ busy: leaves }).run(
@@ -114,13 +115,9 @@ export const ThreadScreen = Native.component({
 		const { now } = h.props
 		const result = h.queries.thread
 
-		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 3 }), Skeleton(h, { shape: "rect", height: 120 })))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "MailNotFound")
 			return h.view.style(s.screen).children(
-				EmptyState(h, missing ? { title: "This conversation is gone", hint: "It may have been deleted." } : { title: "Couldn't load this conversation", hint: "Check your connection and go back." }),
+				QueryView(h, result, { label: "Loading the conversation", fill: true, retry: ThreadMessage.PressedRetry(), copy: { MailNotFound: { sentence: "This conversation is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
 			)
 		}
 		const thread = result.value

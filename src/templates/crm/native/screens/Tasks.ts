@@ -9,9 +9,9 @@ import { Button } from "../../../../native/Button.ts"
 import { Checkbox } from "../../../../native/Checkbox.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { due, localDate } from "../../components/format.ts"
 import { me, type Task, teammateName } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
@@ -19,6 +19,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { ListTasks } from "../../queries/ListTasks.ts"
 import { CrmRoute, dealHref, personHref } from "../../routes.ts"
 import { CreateTask } from "../commands.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { SetTaskDone } from "../../writes.ts"
 
 // What to do, on a phone: overdue first, then today, the week ahead and later. A tick shows at once
@@ -30,6 +31,7 @@ const Scope = Schema.Literals(["mine", "everyone"])
 const When = Schema.Literals(["today", "tomorrow", "week"])
 
 const TasksMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedScope: { scope: Schema.String },
 	ToggledTask: { id: Schema.String, done: Schema.Boolean },
 	SettledToggle: {},
@@ -75,7 +77,6 @@ const styles = themed((t) => ({
 	linkPressed: { opacity: 0.6 },
 	when: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	whenLate: { color: t.color.danger, fontWeight: t.weight.medium },
-	loading: { gap: t.space.md },
 } as const))
 
 export const TasksScreen = Native.component({
@@ -92,6 +93,7 @@ export const TasksScreen = Native.component({
 }).make({
 	init: () => ({ scope: "mine", ticked: {}, title: "", when: "today", error: null, adding: false }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		PickedScope: ($, { scope }) => $.evolve({ scope: Schema.is(Scope)(scope) ? scope : "mine" }),
 		ToggledTask: ($, { id, done }) =>
 			$.evolve({ ticked: (t) => ({ ...t, [id]: done }) }).run(SetTaskDone.make({ id, done }).pipe(Command.match({
@@ -162,20 +164,18 @@ export const TasksScreen = Native.component({
 			)
 		}
 
-		const body = AsyncResult.isInitial(result)
-			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 52 }))))
-			: !AsyncResult.isSuccess(result)
-				? EmptyState(h, { title: "Couldn't load tasks", hint: "Check your connection and try again." })
-				: groups.length === 0
-					? EmptyState(h, { title: "You're all caught up", hint: "Tasks you add here, or on an email, show up on their due date." })
-					: h.view.style({ gap: theme.space.xl }).children(groups.map((g) =>
-						h.view.key(g.id).style(s.group).children(
-							h.view.style(s.groupHead).prop("accessible", true).prop("role", "heading").prop("accessibilityLabel", `${g.label}, ${g.tasks.length}`).children(
-								h.text.style({ ...s.groupLabel, ...(g.late ? s.late : {}) }).children(g.label),
-								h.text.style(s.groupCount).children(String(g.tasks.length)),
-							),
-							h.view.style(s.list).children(g.tasks.map((t, i) => row(t, i === 0))),
-						)))
+		const body = !AsyncResult.isSuccess(result)
+			? QueryView(h, result, { label: "Loading tasks", retry: TasksMessage.PressedRetry(), ready: () => null })
+			: groups.length === 0
+				? EmptyState(h, { title: "You're all caught up", hint: "Tasks you add here, or on an email, show up on their due date." })
+				: h.view.style({ gap: theme.space.xl }).children(groups.map((g) =>
+					h.view.key(g.id).style(s.group).children(
+						h.view.style(s.groupHead).prop("accessible", true).prop("role", "heading").prop("accessibilityLabel", `${g.label}, ${g.tasks.length}`).children(
+							h.text.style({ ...s.groupLabel, ...(g.late ? s.late : {}) }).children(g.label),
+							h.text.style(s.groupCount).children(String(g.tasks.length)),
+						),
+						h.view.style(s.list).children(g.tasks.map((t, i) => row(t, i === 0))),
+					)))
 
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).keyboardShouldPersistTaps("handled").children(
 			SegmentedControl(h, {

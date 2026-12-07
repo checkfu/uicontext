@@ -10,9 +10,9 @@ import { Badge } from "../../../../native/Badge.ts"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { clockTime, day, localDate } from "../../components/format.ts"
 import { type Person, teammateName, type Touch } from "../../domain/Crm.ts"
@@ -21,6 +21,7 @@ import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListEmails } from "../../queries/ListEmails.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { companyHref, CrmRoute, dealHref, personHref } from "../../routes.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CreateTask } from "../commands.ts"
 
 // The emails logged against deals and people, on a phone. The inbox lists them newest first, with
@@ -30,6 +31,7 @@ import { CreateTask } from "../commands.ts"
 const Folder = Schema.Literals(["all", "in", "out"])
 
 const InboxMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	TypedSearch: { query: Schema.String },
 	PickedFolder: { folder: Schema.String },
 	PressedEmail: { id: Schema.String },
@@ -48,7 +50,6 @@ const styles = themed((t) => ({
 	time: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	subject: { ...t.type.body, color: t.color.fg },
 	preview: { ...t.type.meta, color: t.color.muted },
-	loading: { padding: t.space.lg, gap: t.space.md },
 	letter: { padding: t.space.xl, gap: t.space.lg },
 	heading: { ...t.type.pageTitle, fontSize: t.font.xl, color: t.color.fg },
 	meta: { flexDirection: "row", alignItems: "center", gap: t.space.md },
@@ -68,9 +69,6 @@ const ROW = 84
 /** Who an email is from, as its row names them. */
 const fromLine = (e: Touch, contact: Person | undefined) => (e.direction === "in" ? contact?.name ?? "A contact" : `To ${contact?.name ?? "a contact"}`)
 
-const loadingRows = <M>(h: Native.H<M>) =>
-	h.view.style(styles(themeOf(h)).loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
-
 export const InboxScreen = Native.component({
 	name: "InboxScreen",
 	props: Schema.Struct({ now: Schema.String }),
@@ -84,6 +82,7 @@ export const InboxScreen = Native.component({
 }).make({
 	init: () => ({ query: "", folder: "all" }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		TypedSearch: ($, { query }) => $.evolve({ query }),
 		PickedFolder: ($, { folder }) => $.evolve({ folder: Schema.is(Folder)(folder) ? folder : "all" }),
 		PressedEmail: ($, { id }) => $.run(Router.push(CrmRoute, CrmRoute.Email({ params: { id } })).pipe(Command.asNoop)),
@@ -121,22 +120,20 @@ export const InboxScreen = Native.component({
 				)
 		}
 
-		const body = AsyncResult.isInitial(h.queries.emails)
-			? loadingRows(h)
-			: !AsyncResult.isSuccess(h.queries.emails)
-				? EmptyState(h, { title: "Couldn't load emails", hint: "Check your connection and try again." })
-				: shown.length === 0
-					? EmptyState(h, emails.length === 0
-						? { title: "No emails logged yet", hint: "Emails you log on a deal or a person show here." }
-						: { title: "No emails match", hint: "Try another word, or show all emails." })
-					: VirtualList(h, {
-						key: `${model.folder}:${needle}`,
-						props: { keys: shown.map((e) => e.id), itemSize: ROW, initialCount: 12 },
-						view: (list) =>
-							list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
-								list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
-							),
-					})
+		const body = !AsyncResult.isSuccess(h.queries.emails)
+			? QueryView(h, h.queries.emails, { label: "Loading emails", retry: InboxMessage.PressedRetry(), ready: () => null })
+			: shown.length === 0
+				? EmptyState(h, emails.length === 0
+					? { title: "No emails logged yet", hint: "Emails you log on a deal or a person show here." }
+					: { title: "No emails match", hint: "Try another word, or show all emails." })
+				: VirtualList(h, {
+					key: `${model.folder}:${needle}`,
+					props: { keys: shown.map((e) => e.id), itemSize: ROW, initialCount: 12 },
+					view: (list) =>
+						list.list(h.scroll.style(s.list).contentContainerStyle(s.content)).children(
+							list.items.map((index) => list.item({ element: h.view.key(shown[index]!.id), index }).children(row(shown[index]!))),
+						),
+				})
 
 		return h.view.style(s.screen).children(
 			h.view.style(s.tools).children(
@@ -155,6 +152,7 @@ export const InboxScreen = Native.component({
 })
 
 const EmailMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PressedLink: { href: Schema.String },
 	PressedFollowUp: {},
 	SucceededFollowUp: { title: Schema.String },
@@ -191,12 +189,13 @@ export const EmailScreen = Native.component({
 			$.evolve({ busy: false }).send(ToastProvider, showToast({ id: `task:${title}`, title: "Follow-up added for tomorrow", description: title, variant: "success" })),
 		FailedFollowUp: ($, { reason }) =>
 			$.evolve({ busy: false }).send(ToastProvider, showToast({ id: `task-failed:${reason}`, title: "Couldn't add the follow-up", description: reason, variant: "danger" })),
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const { id, now } = h.props
 		const today = localDate(now)
-		if (AsyncResult.isInitial(h.queries.emails)) return h.view.style(s.screen).children(loadingRows(h))
+		if (!AsyncResult.isSuccess(h.queries.emails)) return h.view.style(s.screen).children(QueryView(h, h.queries.emails, { label: "Loading the email", fill: true, retry: EmailMessage.PressedRetry(), ready: () => null }))
 		const open = AsyncResult.getOrElse(h.queries.emails, () => []).find((e) => e.id === id)
 		if (open === undefined) {
 			return h.view.style(s.screen).children(EmptyState(h, { title: "This email isn't here", hint: "It may have been removed." }))

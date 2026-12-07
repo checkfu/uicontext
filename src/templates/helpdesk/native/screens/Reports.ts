@@ -4,16 +4,14 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays, formatRange } from "../../../../dates/DateMath.ts"
 import { localeRead } from "../../../../locale/labels.ts"
-import { Button } from "../../../../native/Button.ts"
-import { Callout } from "../../../../native/Callout.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { layoutOf, layoutSource, pageWidth } from "../../../../native/Layout.ts"
 import { PieChart } from "../../../../native/PieChart.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { StatTile } from "../../../../native/StatTile.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { count, duration, localDate } from "../../components/format.ts"
 import { changeOf, hours, reportOf } from "../../components/report.ts"
@@ -77,14 +75,7 @@ export const Reports = Native.component({
 		})
 		const page = (children: ReadonlyArray<Native.NoTextInput<ReportsMessage, unknown> | null>) =>
 			h.view.style(s.screen).children(h.scroll.style(s.scroll).contentContainerStyle(s.content).prop("testID", "reports").children(picker, ...children))
-		if (AsyncResult.isFailure(result)) {
-			return page([Callout(h, { tone: "danger", title: "Couldn't load the report." }, Button(h, { label: "Try again", onPress: ReportsMessage.PressedRetry() }))])
-		}
-		if (!AsyncResult.isSuccess(result)) {
-			return page([h.view.key("loading").style({ gap: theme.space.lg }).prop("role", "progressbar").prop("accessibilityLabel", "Loading the report").children(
-				...[0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: i === 0 ? 120 : 240 }))),
-			)])
-		}
+		if (!AsyncResult.isSuccess(result)) return page([QueryView(h, result, { label: "Loading the report", retry: ReportsMessage.PressedRetry(), ready: () => null })])
 		if (result.value.length === 0) {
 			return page([EmptyState(h, { title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved." })])
 		}

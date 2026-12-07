@@ -2,18 +2,19 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatMoney } from "../../../../domain/Format.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { type Customer, type Org, planLabels, statuses, type Ticket } from "../../domain/Helpdesk.ts"
 import { GetOrg } from "../../queries/GetOrg.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, ticketRoute } from "../../routes.ts"
 
 // The companies people write in from: a list by name, and one company with its people and tickets.
@@ -35,13 +36,12 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	section: { gap: t.space.sm },
 	line: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const money = (dollars: number) => formatMoney(dollars, "USD", { maximumFractionDigits: 0 }, "en-US")
 const seats = (n: number) => (n === 1 ? "1 seat" : `${n} seats`)
 
-const OrgsMessage = UiSchema.TaggedEnum({ PressedOrg: { id: Schema.String } })
+const OrgsMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedOrg: { id: Schema.String } })
 
 export const Orgs = Native.component({
 	name: "Orgs",
@@ -53,11 +53,12 @@ export const Orgs = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		PressedOrg: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Org({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.orgs)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
+		if (!AsyncResult.isSuccess(h.queries.orgs)) return h.view.style(s.screen).children(QueryView(h, h.queries.orgs, { label: "Loading organizations", fill: true, retry: OrgsMessage.PressedRetry(), ready: () => null }))
 		const orgs = [...AsyncResult.getOrElse(h.queries.orgs, () => [])].sort((a, b) => a.name.localeCompare(b.name))
 		if (orgs.length === 0) return EmptyState(h, { title: "No organizations yet", hint: "Companies show here once their people write in." })
 		const row = (o: Org) =>
@@ -83,7 +84,7 @@ export const Orgs = Native.component({
 	},
 })
 
-const OrgMessage = UiSchema.TaggedEnum({ PressedTicket: { id: Schema.String }, PressedPerson: { id: Schema.String } })
+const OrgMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedTicket: { id: Schema.String }, PressedPerson: { id: Schema.String } })
 
 export const OrgScreen = Native.component({
 	name: "OrgScreen",
@@ -95,16 +96,17 @@ export const OrgScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id)).pipe(Command.asNoop)),
 		PressedPerson: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) return h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 120 }))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
-			return EmptyState(h, missing ? { title: "This organization is gone", hint: "It may have been removed." } : { title: "Couldn't load this organization", hint: "Check your connection and go back." })
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the organization", fill: true, retry: OrgMessage.PressedRetry(), copy: { HelpdeskNotFound: { sentence: "This organization is gone.", nextStep: "It may have been removed." } }, ready: () => null }),
+			)
 		}
 		const { org, people, tickets } = result.value
 		const person = (c: Customer) =>

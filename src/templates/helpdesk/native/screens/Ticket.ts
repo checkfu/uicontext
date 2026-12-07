@@ -1,16 +1,15 @@
 import * as Native from "@effect/ui-native/Native"
 import { Command, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { Detail } from "../../../../native/Detail.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
 import { knownTags, me, type Post, slaSentence, team, ticketFields, ticketItem } from "../../domain/Helpdesk.ts"
@@ -19,6 +18,7 @@ import { GetTicket } from "../../queries/GetTicket.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { EditTicket } from "../commands.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { PostToTicket } from "../../components/commands.ts"
 
 // One ticket on a phone, pushed over the queue: its subject and fields as rows, then the
@@ -29,6 +29,7 @@ import { PostToTicket } from "../../components/commands.ts"
 const Kind = Schema.Literals(["reply", "note"])
 
 const TicketMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	RequestedEdit: Edit.fields,
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
@@ -55,7 +56,6 @@ const styles = themed((t) => ({
 	when: { ...t.type.meta, color: t.color.muted },
 	body: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	composer: { gap: t.space.md },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const TicketScreen = Native.component({
@@ -72,6 +72,7 @@ export const TicketScreen = Native.component({
 }).make({
 	init: () => ({ outcomes: [], kind: "reply" as const, send: null }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(
 				EditTicket.make({ id: item, key, value }).pipe(Command.match({
@@ -101,13 +102,9 @@ export const TicketScreen = Native.component({
 		const s = styles(theme)
 		const { now } = h.props
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) {
-			return h.view.style(s.screen).children(h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 160 })))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
 			return h.view.style(s.screen).children(
-				EmptyState(h, missing ? { title: "This ticket is gone", hint: "It may have been deleted." } : { title: "Couldn't load this ticket", hint: "Check your connection and go back." }),
+				QueryView(h, result, { label: "Loading the ticket", fill: true, retry: TicketMessage.PressedRetry(), copy: { HelpdeskNotFound: { sentence: "This ticket is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
 			)
 		}
 		const { ticket, posts, requester } = result.value

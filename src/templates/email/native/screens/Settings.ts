@@ -4,16 +4,15 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { RadioGroup } from "../../../../native/RadioGroup.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { SettingList } from "../../../../native/SettingList.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../native/Settings.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { localDay } from "../../components/format.ts"
 import { count, type Filter, FilterAction, filterActions, inBox, matches, parseSearch, Settings } from "../../domain/Mail.ts"
@@ -21,6 +20,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute } from "../../routes.ts"
+import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { SaveSettings } from "../../writes.ts"
 
 // Mail settings on a phone: the vacation reply, signatures and filters, one tab at a time as in the
@@ -52,6 +52,7 @@ const SettingsModel = Schema.Struct({
 })
 
 const SettingsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedTab: { tab: Schema.String },
 	Switched: { id: Schema.String, on: Schema.Boolean },
 	PickedChoice: { id: Schema.String, value: Schema.String },
@@ -83,7 +84,6 @@ const styles = themed((t) => ({
 	footer: { flexDirection: "row", justifyContent: "space-between", gap: t.space.sm },
 	filterQuery: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	filterAction: { ...t.type.body, color: t.color.muted },
-	loading: { gap: t.space.md },
 } as const))
 
 export const SettingsScreen = Native.component({
@@ -100,6 +100,7 @@ export const SettingsScreen = Native.component({
 }).make({
 	init: () => ({ edit: null, saving: false, error: null, filter: null, seq: 0 }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadMail.make()),
 		PickedTab: ($, { tab }) => $.run(Router.replace(MailRoute, MailRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
 		Switched: ($, { id, on }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, vacation: id === "vacation-on" ? { ...s.vacation, on } : { ...s.vacation, contactsOnly: on } }))),
 		PickedChoice: ($, { value }) => $.evolve(editing($.model.edit, $.queries.settings, (s) => ({ ...s, defaultSignature: value === "none" ? null : value }))),
@@ -156,9 +157,7 @@ export const SettingsScreen = Native.component({
 					titleInBar: true,
 					children: [
 						header,
-						AsyncResult.isFailure(result)
-							? EmptyState(h, { title: "Settings didn't load", hint: "Check your connection and try again." })
-							: h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 48 })))),
+						QueryView(h, result, { label: "Loading settings", retry: SettingsMessage.PressedRetry(), ready: () => null }),
 					],
 				}),
 			)

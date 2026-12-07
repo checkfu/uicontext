@@ -9,11 +9,12 @@ import { Avatar } from "../../../../native/Avatar.ts"
 import { Chart } from "../../../../native/Chart.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { TileRow } from "../../../../native/TileRow.ts"
 import { count, daysBetween, localDate, money, moneyShort, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 
 // How sales is doing, on a phone: won, deals won, win rate and days to win over the last 3, 6 or 12
@@ -24,6 +25,7 @@ const Months = Schema.Literals(["3", "6", "12"])
 const Measure = Schema.Literals(["amount", "count"])
 
 const ReportsMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedMonths: { months: Schema.String },
 	PickedMeasure: { measure: Schema.String },
 })
@@ -47,7 +49,6 @@ const styles = themed((t) => ({
 	personName: { ...t.type.body, color: t.color.fg },
 	personMeta: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	personWon: { ...t.type.body, fontWeight: t.weight.semibold, color: t.color.fg, fontVariant: ["tabular-nums"] },
-	loading: { gap: t.space.md },
 } as const))
 
 const monthsOf = (range: DateRange) => {
@@ -83,6 +84,7 @@ export const ReportsScreen = Native.component({
 }).make({
 	init: () => ({ months: "6", measure: "amount" }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		PickedMonths: ($, { months }) => $.evolve({ months: Schema.is(Months)(months) ? months : "6" }),
 		PickedMeasure: ($, { measure }) => $.evolve({ measure: Schema.is(Measure)(measure) ? measure : "amount" }),
 	},
@@ -104,13 +106,8 @@ export const ReportsScreen = Native.component({
 				onChange: (months) => ReportsMessage.PickedMonths({ months }),
 			}),
 		)
-		if (AsyncResult.isInitial(result)) {
-			return h.scroll.style(s.screen).contentContainerStyle(s.content).children(head, h.view.style(s.loading).children(
-				[0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: i === 0 ? 120 : 220 }))),
-			))
-		}
 		if (!AsyncResult.isSuccess(result)) {
-			return h.view.style(s.screen).children(EmptyState(h, { title: "Couldn't load the report", hint: "Check your connection and try again." }))
+			return h.scroll.style(s.screen).contentContainerStyle(s.content).children(head, QueryView(h, result, { label: "Loading the report", retry: ReportsMessage.PressedRetry(), ready: () => null }))
 		}
 		const deals = result.value
 		if (deals.length === 0) {

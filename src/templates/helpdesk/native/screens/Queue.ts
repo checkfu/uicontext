@@ -7,12 +7,13 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { Tabs } from "../../../../native/Tabs.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { me, priorities, QueueView, queueOrder, queueViews, slaSentence, slaState, slaText, statuses, statusLabel, team, type Ticket } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, ticketRoute, viewRoute } from "../../routes.ts"
 
 // The queue on a phone: its views as tabs, each view's tickets in working order (the nearest SLA
@@ -20,6 +21,7 @@ import { HelpdeskRoute, ticketRoute, viewRoute } from "../../routes.ts"
 // who owns it; a tap opens the ticket over the queue. Past 50 rows only what's on screen is drawn.
 
 const QueueMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedView: { view: QueueView },
 	PressedTicket: { id: Schema.String },
 })
@@ -43,7 +45,6 @@ const styles = themed((t) => ({
 	preview: { ...t.type.body, color: t.color.muted },
 	end: { alignItems: "flex-end", gap: t.space.xs },
 	sla: { ...t.type.meta, fontVariant: ["tabular-nums"], fontWeight: t.weight.semibold },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const statusGlyph = (ticket: Ticket) => {
@@ -64,6 +65,7 @@ export const Queue = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		// the tabs swap the view in place, so Back leaves the queue rather than walking its tabs
 		PickedView: ($, { view }) => $.run(Router.replace(HelpdeskRoute, viewRoute(view)).pipe(Command.asNoop)),
 		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id, $.props.view)).pipe(Command.asNoop)),
@@ -107,7 +109,7 @@ export const Queue = Native.component({
 		}
 
 		const list = () => {
-			if (AsyncResult.isInitial(h.queries.tickets)) return h.view.style(s.loading).children([0, 1, 2, 3, 4].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
+			if (!AsyncResult.isSuccess(h.queries.tickets)) return h.view.style(s.screen).children(QueryView(h, h.queries.tickets, { label: "Loading tickets", fill: true, retry: QueueMessage.PressedRetry(), ready: () => null }))
 			if (shown.length === 0) return EmptyState(h, { title: about.empty, hint: about.hint })
 			if (shown.length <= 50) return h.scroll.style(s.list).contentContainerStyle(s.content).prop("accessibilityLabel", about.label).children(shown.map(row))
 			return VirtualList(h, {

@@ -42,6 +42,18 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | Layer.Success<Retur
 const press = { x: 0, y: 0 }
 
 describe("helpdesk on native", () => {
+	it("says when the queue, a ticket, a customer or the articles can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(HelpdeskNative, RouterStack.props(HelpdeskRoute))
+				for (const path of ["/", "/tickets/x", "/customers/x", "/articles"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: HelpdeskRoute },
+		))
+
 	it("reports on the last month, and by week over a quarter", () =>
 		run(
 			Effect.gen(function* () {
@@ -159,6 +171,18 @@ const book = await Effect.gen(function* () {
 }).pipe(Effect.provide(Crm.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("crm on native", () => {
+	it("says when the pipeline, a deal, the inbox, tasks or reports can't load, and offers to try again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(CrmNative, RouterStack.props(CrmRoute))
+				for (const path of ["/", "/deals/x", "/inbox", "/tasks", "/reports"]) {
+					yield* (yield* Router.Router).navigate(path)
+					yield* play.expect(role("button", { name: "Try again" })).toExist()
+				}
+			}).pipe(Effect.provideService(SampleOutage, true)),
+			{ routes: CrmRoute },
+		))
+
 	it("opens a company, then its deal, moves the deal's stage, and creates a deal", () =>
 		run(
 			Effect.gen(function* () {

@@ -2,16 +2,17 @@ import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../native/Avatar.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { GlyphView } from "../../../../native/Glyph.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { type Customer, statuses, type Ticket } from "../../domain/Helpdesk.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, ticketRoute } from "../../routes.ts"
 
 // The people who write in: a list by name, and one person with their details and tickets.
@@ -34,10 +35,9 @@ const styles = themed((t) => ({
 	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
 	section: { gap: t.space.sm },
 	ticket: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
-const CustomersMessage = UiSchema.TaggedEnum({ PressedCustomer: { id: Schema.String } })
+const CustomersMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedCustomer: { id: Schema.String } })
 
 export const Customers = Native.component({
 	name: "Customers",
@@ -49,11 +49,12 @@ export const Customers = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		PressedCustomer: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Customer({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.customers)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
+		if (!AsyncResult.isSuccess(h.queries.customers)) return h.view.style(s.screen).children(QueryView(h, h.queries.customers, { label: "Loading customers", fill: true, retry: CustomersMessage.PressedRetry(), ready: () => null }))
 		const people = [...AsyncResult.getOrElse(h.queries.customers, () => [])].sort((a, b) => a.name.localeCompare(b.name))
 		if (people.length === 0) return EmptyState(h, { title: "No customers yet", hint: "People show here once they write in." })
 		const row = (c: Customer) =>
@@ -78,7 +79,7 @@ export const Customers = Native.component({
 	},
 })
 
-const CustomerMessage = UiSchema.TaggedEnum({ PressedTicket: { id: Schema.String } })
+const CustomerMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedTicket: { id: Schema.String } })
 
 export const CustomerScreen = Native.component({
 	name: "CustomerScreen",
@@ -90,15 +91,16 @@ export const CustomerScreen = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		PressedTicket: ($, { id }) => $.run(Router.push(HelpdeskRoute, ticketRoute(id)).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.detail
-		if (AsyncResult.isInitial(result)) return h.view.style(s.loading).children(Skeleton(h, { lines: 2 }), Skeleton(h, { shape: "rect", height: 120 }))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
-			return EmptyState(h, missing ? { title: "This customer is gone", hint: "They may have been removed." } : { title: "Couldn't load this customer", hint: "Check your connection and go back." })
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the customer", fill: true, retry: CustomerMessage.PressedRetry(), copy: { HelpdeskNotFound: { sentence: "This customer is gone.", nextStep: "They may have been removed." } }, ready: () => null }),
+			)
 		}
 		const { customer, org, tickets } = result.value
 		const ticket = (t: Ticket) => {

@@ -1,17 +1,18 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
-import { Option, Schema } from "effect"
+import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { Badge } from "../../../../native/Badge.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { since } from "../../../shared/clock.ts"
 import { agentName, type Article, sections } from "../../domain/Helpdesk.ts"
 import { GetArticle } from "../../queries/GetArticle.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute } from "../../routes.ts"
 
 // The help center on a phone: articles under their sections, and one article to read. Writing and
@@ -30,12 +31,11 @@ const styles = themed((t) => ({
 	heading: { ...t.type.pageTitle, color: t.color.fg },
 	paragraph: { ...t.type.body, fontSize: t.font.lg, lineHeight: 24, color: t.color.fg },
 	strong: { fontWeight: t.weight.semibold },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 const views = (n: number) => (n === 1 ? "1 view" : `${formatNumber(n, "en-US")} views`)
 
-const ArticlesMessage = UiSchema.TaggedEnum({ PressedArticle: { id: Schema.String } })
+const ArticlesMessage = UiSchema.TaggedEnum({ PressedRetry: {}, PressedArticle: { id: Schema.String } })
 
 export const Articles = Native.component({
 	name: "Articles",
@@ -47,11 +47,12 @@ export const Articles = Native.component({
 }).make({
 	init: () => ({}),
 	update: {
+		PressedRetry: ($) => $.run(ReloadDesk.make()),
 		PressedArticle: ($, { id }) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.Article({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h) => {
 		const s = styles(themeOf(h))
-		if (AsyncResult.isInitial(h.queries.articles)) return h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 }))))
+		if (!AsyncResult.isSuccess(h.queries.articles)) return h.view.style(s.screen).children(QueryView(h, h.queries.articles, { label: "Loading articles", fill: true, retry: ArticlesMessage.PressedRetry(), ready: () => null }))
 		const all = AsyncResult.getOrElse(h.queries.articles, () => [])
 		if (all.length === 0) return EmptyState(h, { title: "No articles yet", hint: "Write one on the web." })
 		const row = (a: Article) =>
@@ -80,23 +81,25 @@ export const Articles = Native.component({
 /** `**bold**` spans in a line of Markdown, as runs of text. */
 const runs = (line: string) => line.split(/(\*\*[^*]+\*\*)/u).filter((r) => r !== "").map((r) => (r.startsWith("**") ? { bold: true, text: r.slice(2, -2) } : { bold: false, text: r }))
 
+const ArticleScreenMessage = UiSchema.TaggedEnum({ PressedRetry: {} })
+
 export const ArticleScreen = Native.component({
 	name: "ArticleScreen",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: ArticleScreenMessage,
 	reads: { theme: themeSource },
 	queries: { article: { query: GetArticle, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),
-	update: ($) => $.model,
+	update: { PressedRetry: ($) => $.run(ReloadDesk.make()) },
 	view: (h) => {
 		const s = styles(themeOf(h))
 		const result = h.queries.article
-		if (AsyncResult.isInitial(result)) return h.view.style(s.loading).children(Skeleton(h, { lines: 1 }), Skeleton(h, { lines: 6 }))
 		if (!AsyncResult.isSuccess(result)) {
-			const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
-			return EmptyState(h, missing ? { title: "This article is gone", hint: "It may have been deleted." } : { title: "Couldn't load this article", hint: "Check your connection and go back." })
+			return h.view.style(s.screen).children(
+				QueryView(h, result, { label: "Loading the article", fill: true, retry: ArticleScreenMessage.PressedRetry(), copy: { HelpdeskNotFound: { sentence: "This article is gone.", nextStep: "It may have been deleted." } }, ready: () => null }),
+			)
 		}
 		const a = result.value
 		const paragraph = (text: string, i: number) =>

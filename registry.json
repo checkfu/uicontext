@@ -62074,6 +62074,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -62152,6 +62157,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/recordList.ts",
@@ -62252,6 +62262,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RecordList.ts",
@@ -62417,6 +62432,11 @@
           "path": "src/templates/crm/queries/ListViews.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/queries/ListViews.ts"
+        },
+        {
+          "path": "src/templates/crm/queries/ReloadCrm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/queries/ReloadCrm.ts"
         },
         {
           "path": "src/templates/crm/routes.ts",
@@ -63023,6 +63043,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -63066,6 +63091,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
           "path": "src/locale/en/settings.ts",
@@ -63131,6 +63161,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/RadioGroup.ts",
@@ -63253,14 +63288,34 @@
           "target": "~/src/ui/uicontext/components/templates/email/queries/GetThread.ts"
         },
         {
+          "path": "src/templates/email/queries/ListContacts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/ListContacts.ts"
+        },
+        {
+          "path": "src/templates/email/queries/ListDrafts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/ListDrafts.ts"
+        },
+        {
           "path": "src/templates/email/queries/ListLabels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/queries/ListLabels.ts"
         },
         {
+          "path": "src/templates/email/queries/ListOutbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/ListOutbox.ts"
+        },
+        {
           "path": "src/templates/email/queries/ListThreads.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/queries/ListThreads.ts"
+        },
+        {
+          "path": "src/templates/email/queries/ReloadMail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/queries/ReloadMail.ts"
         },
         {
           "path": "src/templates/email/routes.ts",
@@ -64279,6 +64334,11 @@
           "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
+          "path": "src/domain/Rejection.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Rejection.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -64317,11 +64377,6 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
-        },
-        {
-          "path": "src/locale/en/callout.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
         },
         {
           "path": "src/locale/en/chart.ts",
@@ -64384,6 +64439,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
         },
         {
+          "path": "src/locale/en/queryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
+        },
+        {
           "path": "src/locale/en/settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
@@ -64442,11 +64502,6 @@
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
-        },
-        {
-          "path": "src/native/Callout.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Callout.ts"
         },
         {
           "path": "src/native/Chart.ts",
@@ -64517,6 +64572,11 @@
           "path": "src/native/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PieChart.ts"
+        },
+        {
+          "path": "src/native/QueryView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/QueryView.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",

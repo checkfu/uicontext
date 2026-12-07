@@ -8,9 +8,9 @@ import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
-import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { listTime } from "../../components/format.ts"
 import { isImportant, listMail, Split } from "../../components/listing.ts"
@@ -19,6 +19,7 @@ import { displayName, Draft, Outgoing, type ThreadSummary } from "../../domain/M
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute, threadRoute } from "../../routes.ts"
+import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { Compose } from "./Compose.ts"
 
 // A mailbox on a phone: the inbox split into Important and Other, any other box or label, or search
@@ -26,6 +27,7 @@ import { Compose } from "./Compose.ts"
 // switches box; Compose writes a new message in a sheet. Only the rows on screen are drawn.
 
 const MailListMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedSplit: { split: Split },
 	PressedRow: { id: Schema.String },
 	TypedSearch: { text: Schema.String },
@@ -81,7 +83,6 @@ const styles = themed((t) => ({
 	subject: { ...t.type.body, color: t.color.fg },
 	snippet: { ...t.type.body, color: t.color.muted },
 	compose: { position: "absolute", end: t.space.xl, bottom: t.space.xl },
-	loading: { padding: t.space.xl, gap: t.space.lg },
 } as const))
 
 export const MailList = Native.component({
@@ -97,6 +98,7 @@ export const MailList = Native.component({
 }).make({
 	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0 }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadMail.make()),
 		PickedSplit: ($, { split }) => $.evolve({ split }),
 		PressedRow: ($, { id }) => $.run(go(threadRoute($.props.box, id, $.props.query))),
 		TypedSearch: ($, { text }) => $.evolve({ search: text }),
@@ -138,8 +140,8 @@ export const MailList = Native.component({
 
 		// the headings and rows in one list, each heading pinned while its rows pass under it
 		const entries = groups.flatMap((g) => [{ key: `g-${g.key}`, group: g.label } as const, ...g.rows.map((t) => ({ key: t.id, thread: t }) as const)])
-		const body = AsyncResult.isInitial(threads)
-			? h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 56 }))))
+		const body = !AsyncResult.isSuccess(threads)
+			? QueryView(h, threads, { label: "Loading mail", fill: true, retry: MailListMessage.PressedRetry(), ready: () => null })
 			: entries.length === 0
 				? EmptyState(h, searching
 					? { title: query === "" ? "Search your mail" : "Nothing found", hint: query === "" ? "Words, people, or from: and has:attachment." : "Try fewer words, or search all mail." }

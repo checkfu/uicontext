@@ -10,12 +10,14 @@ import { Edit } from "../../../../domain/RecordQuery.ts"
 import { Board } from "../../../../native/Board.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { due, localDate, moneyShort } from "../../components/format.ts"
 import { type Deal, dealFields, dealItem, isOpen, me, stageLabel, weighted } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { CrmRoute, dealHref } from "../../routes.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { EditRecord } from "../../writes.ts"
 
 // The pipeline on a phone: open deals in columns by stage, side by side, with what the pipeline is
@@ -24,6 +26,7 @@ import { EditRecord } from "../../writes.ts"
 // the deal over the board. Mine or everyone's, as on the web.
 
 const PipelineMessage = UiSchema.TaggedEnum({
+	PressedRetry: {},
 	PickedOwner: { owner: Schema.String },
 	RequestedEdit: Edit.fields,
 	SucceededMove: { request: Schema.String, name: Schema.String, to: Schema.String },
@@ -68,6 +71,7 @@ export const PipelineScreen = Native.component({
 }).make({
 	init: () => ({ owner: "mine", outcomes: [] }),
 	update: {
+		PressedRetry: ($) => $.run(ReloadCrm.make()),
 		PickedOwner: ($, { owner }) => $.evolve({ owner: owner === "everyone" ? "everyone" : "mine" }),
 		RequestedEdit: ($, { request, item, key, value }) => {
 			const deal = AsyncResult.getOrElse($.queries.deals, () => []).find((d) => d.id === item)
@@ -91,6 +95,9 @@ export const PipelineScreen = Native.component({
 		const deals = AsyncResult.getOrElse(h.queries.deals, () => [])
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
 		const loading = !AsyncResult.isSuccess(h.queries.deals) || AsyncResult.isInitial(h.queries.companies)
+		// a failure says so, where the board would otherwise wait
+		const loaded = AsyncResult.all([h.queries.deals, h.queries.companies])
+		if (AsyncResult.isFailure(loaded)) return h.view.style(s.screen).children(QueryView(h, loaded, { label: "Loading the pipeline", fill: true, retry: PipelineMessage.PressedRetry(), ready: () => null }))
 		const mine = model.owner === "everyone" ? deals : deals.filter((d) => d.owner === me.id)
 		const recent = addDays(today, -30)
 		const companyName = new Map(companies.map((c) => [c.id, c.name]))
