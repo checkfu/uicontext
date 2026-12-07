@@ -1,0 +1,118 @@
+import { Link } from "@effect/ui-native/kit/Link"
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import { labels } from "../locale/labels.ts"
+import { chipLabels } from "../locale/en/chip.ts"
+import { Icon } from "./Icon.ts"
+import { themed, themeOf } from "./Theme.ts"
+
+const { t } = labels(chipLabels)
+
+// Chip on a phone: a small rounded label you can act on: a filter that's on ("Status: Open ×"), a link
+// to a collection, a choice among several ("Remote"). With `onPress` it's a button, and with
+// `selected` too a toggle that says whether it's on; with `href` it's a link the Router follows; with
+// `onRemove` it has a × button named for what it removes. ChipList wraps chips in rows.
+//
+//   ChipList(h, { label: "Filters" }, [
+//     Chip(h, { label: "Status: Open", onRemove: Msg.Cleared({ id: "status" }) }),
+//     Chip(h, { label: "Remote", selected: model.remote, onPress: Msg.ToggledRemote() }),
+//   ])
+
+export interface ChipOptions<M> {
+	readonly label: string
+	/** A small icon or a dot before the label. */
+	readonly icon?: Native.NoTextInput<M, unknown>
+	/** Makes the chip a button; with `selected`, a toggle that says whether it's on. */
+	readonly onPress?: M
+	readonly selected?: boolean
+	/** Makes the chip a link. */
+	readonly href?: string
+	/** Adds a × button that removes it, named "Remove <label>". */
+	readonly onRemove?: M
+	/** What the × says, when "Remove <label>" isn't right: "Clear the status filter". */
+	readonly removeLabel?: string
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+const styles = themed((t) => ({
+	list: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.xs },
+	chip: {
+		flexDirection: "row",
+		alignItems: "center",
+		alignSelf: "flex-start",
+		gap: t.space.xs,
+		minWidth: 0,
+		maxWidth: "100%",
+		height: t.density.control - 8,
+		paddingHorizontal: t.space.md,
+		borderWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		borderRadius: t.corner.pill,
+		backgroundColor: t.color.panel,
+	},
+	// a chip you press is a whole touch target tall
+	pressable: { height: t.density.control },
+	pressed: { backgroundColor: t.color.hover, transform: [{ scale: t.motion.press }] },
+	selected: { borderColor: t.color.fg, backgroundColor: t.color.fg },
+	removable: { paddingEnd: 0, gap: 0 },
+	label: { ...t.type.control, fontWeight: t.weight.regular, fontSize: t.font.sm, flexShrink: 1, color: t.color.fg },
+	labelSelected: { color: t.color.panel },
+	icon: { opacity: 0.8 },
+	// the × is as tall as a touch target, and hangs past the chip rather than growing it
+	remove: { width: t.density.control - 4, height: t.density.control, marginVertical: -4, alignItems: "center", justifyContent: "center", borderRadius: t.corner.pill },
+	removePressed: { backgroundColor: t.color.hover },
+} as const))
+
+/** A small rounded label: a toggle with `onPress`, a link with `href`, removable with `onRemove`. */
+export const Chip = <M>(h: Native.H<M>, options: ChipOptions<M>) => {
+	const theme = themeOf(h)
+	const s = styles(theme)
+	const toggle = options.onPress !== undefined && options.selected === true
+	const ink = toggle ? theme.color.panel : theme.color.fg
+	const inner = [
+		toggle ? Icon(h, "check", { size: 12, color: ink }) : null,
+		options.icon === undefined ? null : h.view.style(s.icon).prop("importantForAccessibility", "no-hide-descendants").prop("accessibilityElementsHidden", true).children(options.icon),
+		h.text.style({ ...s.label, ...(toggle ? s.labelSelected : {}) }).prop("numberOfLines", 1).children(options.label),
+	]
+	if (options.onRemove !== undefined) {
+		const removeLabel = options.removeLabel ?? t(h, "chip.removeLabel", { label: options.label })
+		return h.view.style({ ...s.chip, ...s.removable }).prop("testID", options.testID).children(
+			...inner,
+			Pressable(h, { onPress: options.onRemove, props: { pressedStyle: s.removePressed } })
+				.style(s.remove)
+				.prop("role", "button")
+				.prop("accessibilityLabel", removeLabel)
+				.children(Icon(h, "close", { size: 12, color: theme.color.muted })),
+		)
+	}
+	if (options.href !== undefined) {
+		return Link(h, { href: options.href, props: { pressedStyle: s.pressed } })
+			.style({ ...s.chip, ...s.pressable })
+			.prop("role", "link")
+			.prop("accessibilityLabel", options.label)
+			.prop("testID", options.testID)
+			.children(...inner)
+	}
+	if (options.onPress !== undefined) {
+		return Pressable(h, { onPress: options.onPress, props: { pressedStyle: options.selected === true ? { transform: s.pressed.transform } : s.pressed } })
+			.style({ ...s.chip, ...s.pressable, ...(options.selected === true ? s.selected : {}) })
+			.prop("role", "button")
+			.prop("accessibilityLabel", options.label)
+			.prop("accessibilityState", options.selected === undefined ? undefined : { selected: options.selected })
+			.prop("testID", options.testID)
+			.children(...inner)
+	}
+	return h.view.style(s.chip).prop("accessible", true).prop("accessibilityLabel", options.label).prop("testID", options.testID).children(...inner)
+}
+
+export interface ChipListOptions {
+	/** What the chips are: "Active filters", "Collections". */
+	readonly label: string
+	/** names it for tests: `Locator.testId(...)` */
+	readonly testID?: string
+}
+
+/** Chips in wrapping rows, as a list a screen reader can name. */
+export const ChipList = <M>(h: Native.H<M>, options: ChipListOptions, chips: ReadonlyArray<Native.NoTextInput<M, unknown>>) =>
+	h.view.style(styles(themeOf(h)).list).prop("role", "list").prop("accessibilityLabel", options.label).prop("testID", options.testID).children(...chips)

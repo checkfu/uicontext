@@ -17,6 +17,10 @@ import type { ProgressOptions as WebProgressOptions } from "../../src/Progress.t
 import type { MeterBreakdownOptions as WebMeterBreakdownOptions, MeterOptions as WebMeterOptions } from "../../src/Meter.ts"
 import type { CalloutOptions as WebCalloutOptions } from "../../src/Callout.ts"
 import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States.ts"
+import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
+import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
+import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
+import { Chip, ChipList, type ChipListOptions, type ChipOptions } from "../../src/native/Chip.ts"
 import { Button } from "../../src/native/Button.ts"
 import { Callout, type CalloutOptions } from "../../src/native/Callout.ts"
 import { EmptyState, type EmptyStateOptions } from "../../src/native/EmptyState.ts"
@@ -45,6 +49,10 @@ parity<Covers<SkeletonListOptions, Omit<WebSkeletonListOptions, "style">>>(true)
 parity<Covers<ProgressOptions, Omit<WebProgressOptions, "style">>>(true)
 parity<Covers<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
 parity<Covers<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
+// a chip's `icon` is any content on either host, each its own kind
+parity<Covers<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">>>(true)
+parity<Covers<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
+parity<Covers<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
 parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
 
@@ -75,6 +83,13 @@ const draws = {
 	note: (h: Native.H<Message>) => Callout(h, {}, "Only admins can change this."),
 	empty: (h: Native.H<Message>) =>
 		EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", headingLevel: 2, actions: Button(h, { label: "Connect an app" }) }),
+	avatar: (h: Native.H<Message>) => Avatar(h, { id: "ada", name: "Ada Lovelace", image: "https://example.com/ada.jpg", presence: "away", testID: "avatar" }),
+	agent: (h: Native.H<Message>) => Avatar(h, { id: "bot", name: "Triage agent", agent: true, size: "lg", testID: "avatar" }),
+	chips: (h: Native.H<Message>) =>
+		ChipList(h, { label: "Filters" }, [
+			Chip(h, { label: "Status: Open", onRemove: Message.Removed() }),
+			Chip(h, { label: "Remote", selected: true, onPress: Message.Toggled() }),
+		]),
 } as const
 
 type Draw = keyof typeof draws
@@ -196,5 +211,25 @@ describe("native feedback pieces", () => {
 		s.expect(Locator.text("Connected apps show here.")).toExist()
 		s.expect(role("button", { name: "Connect an app" })).toExist()
 		expect(styleOf(s.get(Locator.text("∅"))).importantForAccessibility).toBe("no")
+	})
+
+	it("Avatar: one image named with presence; initials under the picture; an agent shows its mark", () => {
+		const s = start("avatar")
+		s.expect(role("img", { name: "Ada Lovelace, away" })).toExist()
+		s.expect(Locator.text("AL")).toExist()
+		expect(styleOf(s.get(Locator.tag("avatarImage"))).source).toEqual([{ uri: "https://example.com/ada.jpg" }])
+		start("agent").expect(role("img", { name: "Triage agent" })).toExist().expect(Locator.tag("svgIcon")).toExist()
+	})
+
+	it("Chip: a named list; × removes, and a selected toggle says so and sends its press", () => {
+		const s = start("chips")
+		s.expect(role("list", { name: "Filters" })).toExist()
+		s.fire(role("button", { name: "Remove Status: Open" }), "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 1, toggled 0")).toExist()
+		const remote = role("button", { name: "Remote" })
+		expect(styleOf(s.get(remote)).accessibilityState).toEqual({ selected: true })
+		expect(styleOf(s.get(remote)).height).toBeGreaterThanOrEqual(44)
+		s.fire(remote, "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
 	})
 })

@@ -23,6 +23,8 @@ export interface IconOptions {
 	readonly label?: string
 	/** the line's width on the path's own grid; the theme's icon stroke by default */
 	readonly strokeWidth?: number
+	/** a color to fill the shape with, for a solid mark, which then draws no line; none by default */
+	readonly fill?: string
 	/** the side of the square grid the path is drawn on; 24 by default */
 	readonly viewBox?: number
 	/** names it for tests: `Locator.testId(...)` */
@@ -63,7 +65,7 @@ export const PathIcon = <M>(h: Native.H<M>, d: string, options?: number | IconOp
 	// the browser draws 1.65 on the 24 grid for the default theme's 1.5; a theme's stroke moves it
 	const strokeWidth = o.strokeWidth ?? (1.65 * t.icon.stroke) / 1.5
 	const line = View.withFields(path as Native.Element<M, never, {}, "svgPath">, {
-		elementProps: { d, fill: "none", stroke: o.color ?? t.color.fg, strokeWidth },
+		elementProps: { d, fill: o.fill ?? "none", stroke: o.fill === undefined ? (o.color ?? t.color.fg) : "none", strokeWidth },
 	})
 	const root = (svg as Native.ViewElement<M, never, Native.ViewEvents, "svgIcon">)
 		.style({ width: size, height: size, flexShrink: 0 })

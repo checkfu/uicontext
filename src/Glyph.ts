@@ -5,6 +5,7 @@ import { initials } from "./domain/Format.ts"
 import { Glyph } from "./domain/Glyph.ts"
 import { color, corner, font, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { agentMark, agentSpark } from "./icons/paths.ts"
 
 const styles = stylex.create({
 	icon: { flexShrink: 0 },
@@ -149,8 +150,8 @@ const HUES = [215, 255, 330, 15, 38, 150, 185, 280]
 // The agent mark: a four-point spark with a small companion, drawn on a 24-unit grid so it stays
 // crisp from 14px to 40px. It sits on a neutral raised tile with a hairline ring, not a colored disc,
 // so a thread full of agents stays calm and their names do the identifying.
-const AGENT_MARK = "M12 4.25c.5 3.9 2.35 5.75 6.25 6.25-3.9.5-5.75 2.35-6.25 6.25-.5-3.9-2.35-5.75-6.25-6.25 3.9-.5 5.75-2.35 6.25-6.25Z"
-const AGENT_SPARK = "M18.25 15.5c.2 1.45.8 2.05 2.25 2.25-1.45.2-2.05.8-2.25 2.25-.2-1.45-.8-2.05-2.25-2.25 1.45-.2 2.05-.8 2.25-2.25Z"
+const AGENT_MARK = agentMark
+const AGENT_SPARK = agentSpark
 
 /** The agent mark on its own, at `size` px: for an avatar, an empty state or a button. */
 export const AgentMark = <M>(h: Html.H<M>, size = 16) =>

@@ -74,6 +74,8 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "TagInputProps",
 		skips: { native: { name: "a phone has no form to submit the tags in" } },
 	},
+	avatar: { title: "Avatar", views: { native: ["src/native/Avatar.ts"] } },
+	chip: { title: "Chip", views: { native: ["src/native/Chip.ts"] } },
 	skeleton: { title: "Skeleton", views: { native: ["src/native/Skeleton.ts"] } },
 	progress: { title: "Progress", views: { native: ["src/native/Progress.ts"] } },
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
