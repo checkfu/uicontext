@@ -1431,9 +1431,10 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontVariantNumeric: "tabular-nums",
 	},
+	// fits inside a row's 31px under its hairline, so a loading row is as tall as a loaded one
 	skeleton: {
 		height: 10,
-		marginBlock: 11,
+		marginBlock: 10,
 		borderRadius: corner.tag,
 		backgroundColor: color.hover,
 	},
