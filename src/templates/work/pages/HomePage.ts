@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { buttonStyle } from "../../../Button.ts"
@@ -17,6 +17,7 @@ import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
+import { StartTask } from "../writes.ts"
 
 // `/`: what you're working on today. A heading, the plugins' commands as cards, and the composer:
 // describe the outcome you want, pick Work (it does it in your apps) or Ask (it only answers), tick
@@ -38,17 +39,6 @@ export const HomePageMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: Schema.String },
 })
 type HomePageMessage = typeof HomePageMessage.Type
-
-export class StartTask extends Command.Service<StartTask>()("work/StartTask", {
-	args: { text: Schema.String, mode: WorkMode, without: Schema.Array(Schema.String), request: Schema.String },
-	success: HomePageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ text, mode, without, request }) =>
-		work.start(text, { mode, without }).pipe(Effect.match({
-			onSuccess: (task) => HomePageMessage.SucceededStartTask({ request, task: task.id }),
-			onFailure: ({ reason }) => HomePageMessage.FailedStartTask({ request, reason }),
-		}))))
-}
 
 const HomePageProps = Schema.Struct({
 	apps: Schema.Array(App),
@@ -112,7 +102,10 @@ const startText = (text: string, command: string | undefined, plugins: ReadonlyA
 
 const begin = ($: { readonly model: HomePageModel; readonly props: HomePageProps }, text: string, mode: WorkMode, request?: string) => {
 	const id = request ?? `start-${$.model.seq + 1}`
-	return { id, run: StartTask.make({ text, mode, without: [...$.model.without], request: id }) }
+	return { id, run: StartTask.make({ text, mode, without: [...$.model.without] }).pipe(Command.match({
+		onSuccess: (task) => HomePageMessage.SucceededStartTask({ request: id, task: task.id }),
+		onFailure: ({ reason }) => HomePageMessage.FailedStartTask({ request: id, reason }),
+	})) }
 }
 
 export const HomePageNoDeps = Html.component({

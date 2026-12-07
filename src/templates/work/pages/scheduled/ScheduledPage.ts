@@ -15,6 +15,7 @@ import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
 
 // `/scheduled`: work that runs on its own. Each scheduled task says what it does and when in plain
 // words, when it last ran and runs next; pause it, run it now, or delete it. New makes one.
@@ -42,22 +43,6 @@ export class CreateSchedule extends Command.Service<CreateSchedule>()("work/Crea
 			onSuccess: () => ScheduledPageMessage.SucceededCreateSchedule(),
 			onFailure: ({ reason }) => ScheduledPageMessage.FailedCreateSchedule({ reason }),
 		}))))
-}
-export class RunSchedule extends Command.Service<RunSchedule>()("work/RunSchedule", {
-	args: { id: Schema.String },
-	success: ScheduledPageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ id }) =>
-		work.runSchedule(id).pipe(Effect.match({
-			onSuccess: (task) => ScheduledPageMessage.SucceededRunSchedule({ id, task: task.id }),
-			onFailure: ({ reason }) => ScheduledPageMessage.FailedRunSchedule({ id, reason }),
-		}))))
-}
-export class PauseSchedule extends Command.Service<PauseSchedule>()("work/PauseSchedule", { args: { id: Schema.String, paused: Schema.Boolean } }) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ id, paused }) => work.pauseSchedule(id, paused)))
-}
-export class DeleteSchedule extends Command.Service<DeleteSchedule>()("work/DeleteSchedule", { args: { id: Schema.String } }) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ id }) => work.deleteSchedule(id)))
 }
 
 const ScheduledPageProps = Schema.Struct({
@@ -122,7 +107,10 @@ export const ScheduledPageNoDeps = Html.component({
 		SucceededCreateSchedule: ($) => $.evolve({ creating: false, saving: false }),
 		FailedCreateSchedule: ($, { reason }) => $.evolve({ saving: false, error: reason }),
 		ToggledPause: ($, { id, paused }) => $.run(PauseSchedule.make({ id, paused })),
-		ClickedRunNow: ($, { id }) => ($.model.starting !== null ? $.model : $.evolve({ starting: id, notice: null }).run(RunSchedule.make({ id }))),
+		ClickedRunNow: ($, { id }) => ($.model.starting !== null ? $.model : $.evolve({ starting: id, notice: null }).run(RunSchedule.make({ id }).pipe(Command.match({
+			onSuccess: (task) => ScheduledPageMessage.SucceededRunSchedule({ id, task: task.id }),
+			onFailure: ({ reason }) => ScheduledPageMessage.FailedRunSchedule({ id, reason }),
+		})))),
 		SucceededRunSchedule: ($, { task }) => $.evolve({ starting: null }).run(Router.push(WorkRoute, WorkRoute.Task({ params: { task } })).pipe(Command.asNoop)),
 		FailedRunSchedule: ($, { reason }) => $.evolve({ starting: null, notice: reason }),
 		ClickedDelete: ($, { id }) => $.run(DeleteSchedule.make({ id })),

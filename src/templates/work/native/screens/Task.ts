@@ -15,7 +15,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { agentName, type App, type Deliverable, type Entry, type TaskDetail } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
-import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../commands.ts"
+import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
 // folded into "Worked for 2m 30s", the file it made, its reply, and anything waiting on you: apps it

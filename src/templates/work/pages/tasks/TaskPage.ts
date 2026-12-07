@@ -31,6 +31,7 @@ import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
 
 // `/tasks/:task`: one task. The conversation in the middle; beside it the rail (Progress, Outputs,
 // Context), the agent's browser, or a file open in the viewer. A file can expand to fill the page.
@@ -73,39 +74,6 @@ export const TaskPageMessage = UiSchema.TaggedEnum({
 })
 type TaskPageMessage = typeof TaskPageMessage.Type
 
-export class SendFollowUp extends Command.Service<SendFollowUp>()("work/SendFollowUp", {
-	args: { task: Schema.String, text: Schema.String, request: Schema.String },
-	success: TaskPageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ task, text, request }) =>
-		work.send(task, text).pipe(Effect.match({
-			onSuccess: () => TaskPageMessage.SucceededSendFollowUp({ request }),
-			onFailure: ({ reason }) => TaskPageMessage.FailedSendFollowUp({ request, reason }),
-		}))))
-}
-
-export class AnswerAsk extends Command.Service<AnswerAsk>()("work/AnswerAsk", {
-	args: { task: Schema.String, entry: Schema.String, choice: Schema.String },
-	success: TaskPageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ task, entry, choice }) =>
-		work.answer(task, entry, choice).pipe(Effect.match({
-			onSuccess: () => TaskPageMessage.SucceededAnswerAsk({ entry }),
-			onFailure: ({ reason }) => TaskPageMessage.FailedAnswerAsk({ entry, reason }),
-		}))))
-}
-
-export class GrantApps extends Command.Service<GrantApps>()("work/GrantApps", {
-	args: { task: Schema.String, entry: Schema.String, allow: Schema.Boolean },
-	success: TaskPageMessage,
-}) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ task, entry, allow }) =>
-		work.grant(task, entry, allow).pipe(Effect.match({
-			onSuccess: () => TaskPageMessage.SucceededGrantApps({ entry }),
-			onFailure: ({ reason }) => TaskPageMessage.FailedGrantApps({ entry, reason }),
-		}))))
-}
-
 export class ScheduleTask extends Command.Service<ScheduleTask>()("work/ScheduleTask", {
 	args: { draft: ScheduleDraft, task: Schema.String },
 	success: TaskPageMessage,
@@ -129,12 +97,6 @@ export class DownloadFile extends Command.Service<DownloadFile>()("work/Download
 		)))
 }
 
-export class StopTask extends Command.Service<StopTask>()("work/StopTask", { args: { task: Schema.String } }) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ task }) => work.stop(task)))
-}
-export class MarkTaskRead extends Command.Service<MarkTaskRead>()("work/MarkTaskRead", { args: { task: Schema.String } }) {
-	static readonly layer = this.toLayer(Work.useSync((work) => ({ task }) => work.markRead(task)))
-}
 export class SelectTab extends Command.Service<SelectTab>()("work/SelectTab", { args: { task: Schema.String, tab: Schema.String } }) {
 	static readonly layer = this.toLayer(Work.useSync((work) => ({ task, tab }) => work.selectTab(task, tab)))
 }
@@ -244,7 +206,10 @@ const TaskAgent = Agent.contract({
 
 const send = ($: { readonly model: TaskPageModel; readonly props: TaskPageProps }, text: string, request?: string) => {
 	const id = request ?? `send-${$.model.seq + 1}`
-	return { id, run: SendFollowUp.make({ task: $.props.task.id, text, request: id }) }
+	return { id, run: SendFollowUp.make({ task: $.props.task.id, text }).pipe(Command.match({
+		onSuccess: () => TaskPageMessage.SucceededSendFollowUp({ request: id }),
+		onFailure: ({ reason }) => TaskPageMessage.FailedSendFollowUp({ request: id, reason }),
+	})) }
 }
 
 const without = (all: Readonly<Record<string, Outcome>>, key: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== key))
@@ -285,12 +250,18 @@ export const TaskPageNoDeps = Html.component({
 		},
 		SucceededSendFollowUp: ($, { request }) => $.evolve({ send: accepted(request) }),
 		FailedSendFollowUp: ($, { request, reason }) => $.evolve({ send: refused(request, reason) }),
-		PickedAsk: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) }).run(AnswerAsk.make({ task: $.props.task.id, entry, choice })),
+		PickedAsk: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) }).run(AnswerAsk.make({ task: $.props.task.id, entry, choice }).pipe(Command.match({
+			onSuccess: () => TaskPageMessage.SucceededAnswerAsk({ entry }),
+			onFailure: ({ reason }) => TaskPageMessage.FailedAnswerAsk({ entry, reason }),
+		}))),
 		SucceededAnswerAsk: ($, { entry }) => $.evolve({ answers: (all) => without(all, entry) }),
 		FailedAnswerAsk: ($, { entry, reason }) => $.evolve({ answers: (all) => ({ ...all, [entry]: refused(entry, reason) }) }),
 		ClickedGrant: ($, { entry, allow }) => ($.model.answers[entry]?._tag === "Pending"
 			? $.model
-			: $.evolve({ answers: (all) => ({ ...all, [entry]: pending(entry) }) }).run(GrantApps.make({ task: $.props.task.id, entry, allow }))),
+			: $.evolve({ answers: (all) => ({ ...all, [entry]: pending(entry) }) }).run(GrantApps.make({ task: $.props.task.id, entry, allow }).pipe(Command.match({
+				onSuccess: () => TaskPageMessage.SucceededGrantApps({ entry }),
+				onFailure: ({ reason }) => TaskPageMessage.FailedGrantApps({ entry, reason }),
+			})))),
 		SucceededGrantApps: ($, { entry }) => $.evolve({ answers: (all) => without(all, entry) }),
 		FailedGrantApps: ($, { entry, reason }) => $.evolve({ answers: (all) => without(all, entry), notice: reason }),
 		ToggledRun: ($, { entry, open }) => $.evolve({ runs: (all) => ({ ...all, [entry]: open }) }),

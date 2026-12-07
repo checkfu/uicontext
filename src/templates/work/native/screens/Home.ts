@@ -12,7 +12,7 @@ import { since } from "../../../shared/clock.ts"
 import { agentName, type Task, type TaskState } from "../../domain/Work.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
-import { StartTask } from "../commands.ts"
+import { StartTask } from "../../writes.ts"
 
 // Your tasks on a phone: the composer to hand over a new one on top, then what needs you, what's in
 // progress and what's done. A task opens over the list; a new one opens as it starts.
@@ -59,7 +59,7 @@ export const HomeScreen = Native.component({
 	init: () => ({ error: null }),
 	update: {
 		Sent: ($, { text, mode }) =>
-			$.evolve({ error: null }).run(StartTask.make({ text, mode: mode === "ask" ? "ask" : "work" }).pipe(Command.match({
+			$.evolve({ error: null }).run(StartTask.make({ text, mode: mode === "ask" ? "ask" : "work", without: [] }).pipe(Command.match({
 				onSuccess: (task) => HomeMessage.Started({ task: task.id }),
 				onFailure: (e) => HomeMessage.FailedStart({ reason: e.reason }),
 			}))),

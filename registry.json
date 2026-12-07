@@ -52506,6 +52506,11 @@
           "target": "~/src/ui/uicontext/components/templates/work/services/seed.ts"
         },
         {
+          "path": "src/templates/work/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/work/writes.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -59147,11 +59152,6 @@
           "target": "~/src/ui/uicontext/components/templates/work/native/App.ts"
         },
         {
-          "path": "src/templates/work/native/commands.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/work/native/commands.ts"
-        },
-        {
           "path": "src/templates/work/native/main.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/work/native/main.ts"
@@ -59195,6 +59195,11 @@
           "path": "src/templates/work/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/work/services/seed.ts"
+        },
+        {
+          "path": "src/templates/work/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/work/writes.ts"
         },
         {
           "path": "src/theme/key.ts",

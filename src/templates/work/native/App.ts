@@ -16,10 +16,10 @@ import { WatchOverview } from "../queries/WatchOverview.ts"
 import { WatchTask } from "../queries/WatchTask.ts"
 import { WorkRoute } from "../routes.ts"
 import { WorkLive } from "../services/Work.ts"
-import { AnswerAsk, DeleteSchedule, GrantApps, MarkTaskRead, PauseSchedule, RunSchedule, SendFollowUp, StartTask, StopTask } from "./commands.ts"
 import { HomeScreen } from "./screens/Home.ts"
 import { ScheduledScreen } from "./screens/Scheduled.ts"
 import { TaskScreen } from "./screens/Task.ts"
+import { AnswerAsk, DeleteSchedule, GrantApps, MarkTaskRead, PauseSchedule, RunSchedule, SendFollowUp, StartTask, StopTask } from "../writes.ts"
 
 // Work on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Tasks is the bottom screen, with the composer that starts one; a task pushes over it. The tab bar

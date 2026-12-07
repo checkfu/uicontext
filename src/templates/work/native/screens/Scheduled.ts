@@ -12,7 +12,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since, timeZone } from "../../../shared/clock.ts"
 import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WorkRoute } from "../../routes.ts"
-import { DeleteSchedule, PauseSchedule, RunSchedule } from "../commands.ts"
+import { DeleteSchedule, PauseSchedule, RunSchedule } from "../../writes.ts"
 
 // Scheduled tasks on a phone: what Work runs on its own, each with its schedule said as a sentence,
 // when it runs next, a switch to pause it, Run now (which opens the task it starts) and Delete,
