@@ -189,11 +189,12 @@ export const inColumnOf = (from: Block | undefined, block: Block): Block =>
 
 let counter = 0
 // a phone's JavaScript engine may have no crypto
-const platformCrypto = (globalThis as { readonly crypto?: { readonly randomUUID?: () => string } }).crypto
+const platformCrypto = () => (globalThis as { readonly crypto?: { readonly randomUUID?: () => string } }).crypto
 /** A fresh block id. Random, so two people's new blocks never collide. */
 export const newBlockId: MakeId = () => {
 	counter += 1
-	const random = platformCrypto?.randomUUID === undefined ? Math.random().toString(36).slice(2, 10) : platformCrypto.randomUUID().slice(0, 8)
+	const crypto = platformCrypto()
+	const random = crypto?.randomUUID === undefined ? Math.random().toString(36).slice(2, 10) : crypto.randomUUID().slice(0, 8)
 	return `b${Date.now().toString(36)}${counter.toString(36)}${random}`
 }
 
