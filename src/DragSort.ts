@@ -14,18 +14,26 @@ import { color, elevation, motion } from "./tokens.stylex.ts"
 // - `data-drag-item="<id>"` on each item; add `data-drag-fixed` to one that can't be picked up
 // - `data-drag-unordered` on a zone whose order the owner decides, so nothing makes room in it
 // - `data-drag-scope="<id>"` on items that move only among themselves (rows of one group)
+// - `data-drag-into="<id>"` on something an item drops onto rather than among, like a tree's row
+//   (before it, inside it or after it, by where on it the pointer is). The owner hears `over`, `leave`
+//   and `dropOn` with the pointer's height on it, and draws its own mark; nothing makes room.
 // A zone with the pointer over it carries `data-drag-over` for its own highlight.
 
 export type DragSortEvent =
 	| { readonly phase: "start"; readonly item: string }
 	| { readonly phase: "drop"; readonly item: string; readonly zone: string; readonly before: string | null }
 	| { readonly phase: "cancel"; readonly item: string }
+	/** the pointer is `y` down a drop target `height` tall */
+	| { readonly phase: "over"; readonly item: string; readonly into: string; readonly y: number; readonly height: number }
+	| { readonly phase: "leave"; readonly item: string; readonly into: string }
+	| { readonly phase: "dropOn"; readonly item: string; readonly into: string; readonly y: number; readonly height: number }
 
 /** The attributes that mark an item and a zone. */
 export const dragSortAttrs = {
 	item: (id: string, fixed = false, scope?: string) => ({ "data-drag-item": id, "data-drag-fixed": fixed ? "" : undefined, "data-drag-scope": scope }),
 	zone: (id: string, ordered = true) => ({ "data-drag-zone": id, "data-drag-unordered": ordered ? undefined : "" }),
 	list: { "data-drag-list": "" },
+	into: (id: string) => ({ "data-drag-into": id }),
 } as const
 
 /** how long a finger rests before it picks an item up, and how far it may wander meanwhile */
@@ -49,6 +57,14 @@ interface Measure {
 interface Target {
 	readonly zone: HTMLElement
 	readonly index: number | null
+}
+
+/** a drop target under the pointer, and the pointer's height on it */
+interface Into {
+	readonly el: HTMLElement
+	readonly id: string
+	readonly y: number
+	readonly height: number
 }
 
 const zoneOf = (el: Element) => el.closest<HTMLElement>("[data-drag-zone]")
@@ -116,6 +132,9 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						x: number
 						y: number
 						target: Target | null
+						into: Into | null
+						/** what the pointer was last over, whose scroller the edges scroll */
+						near: HTMLElement | null
 						frame: number
 						readonly measured: Map<HTMLElement, Measure>
 						readonly shifted: Set<HTMLElement>
@@ -210,7 +229,7 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						const speed = (pos: number, lo: number, hi: number) =>
 							pos < lo + EDGE ? -SPEED * Math.min(1, (lo + EDGE - pos) / EDGE) : pos > hi - EDGE ? SPEED * Math.min(1, (pos - hi + EDGE) / EDGE) : 0
 						let moved = false
-						const zone = d.target?.zone
+						const zone = d.target?.zone ?? d.near ?? undefined
 						const down = zone === undefined ? null : scrollerOf(listOf(zone), node, "y")
 						if (down !== null) {
 							const r = down.getBoundingClientRect()
@@ -244,19 +263,49 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						d.frame = view.requestAnimationFrame(frame)
 						edgeScroll(d)
 						const middle = place(d)
+						if (overInto(d)) return
 						const target = targetAt(d, middle)
 						if (target?.zone === d.target?.zone && target?.index === d.target?.index) return
 						d.target?.zone.removeAttribute("data-drag-over")
 						target?.zone.setAttribute("data-drag-over", "")
 						d.target = target
+						if (target !== null) d.near = target.zone
 						shiftAll(d, target)
+					}
+
+					/** Tracks the drop target under the pointer; true while there is one. */
+					const overInto = (d: Drag) => {
+						const hit = doc.elementFromPoint(d.x, d.y)?.closest<HTMLElement>("[data-drag-into]") ?? null
+						const el = hit !== null && node.contains(hit) ? hit : null
+						const was = d.into
+						if (el === null) {
+							if (was !== null) {
+								d.into = null
+								emit({ phase: "leave", item: d.id, into: was.id })
+							}
+							return false
+						}
+						const box = el.getBoundingClientRect()
+						const into: Into = { el, id: el.getAttribute("data-drag-into") ?? "", y: Math.round(d.y - box.top), height: Math.round(box.height) }
+						if (was !== null && was.el === el && was.y === into.y && was.height === into.height) return true
+						if (was !== null && was.el !== el) emit({ phase: "leave", item: d.id, into: was.id })
+						d.into = into
+						d.near = el
+						if (d.target !== null) {
+							d.target.zone.removeAttribute("data-drag-over")
+							d.target = null
+							shiftAll(d, null)
+						}
+						emit({ phase: "over", item: d.id, into: into.id, y: into.y, height: into.height })
+						return true
 					}
 
 					const start = (p: Press, x: number, y: number) => {
 						const source = p.item
-						const from = zoneOf(source)
+						// an item outside every zone (a tree's row) drops only onto targets
+						const from = zoneOf(source) ?? node
 						const id = source.getAttribute("data-drag-item")
-						if (from === null || id === null) return
+						if (id === null) return
 						scope = source.getAttribute("data-drag-scope")
 						view.getSelection()?.removeAllRanges()
 						const box = source.getBoundingClientRect()
@@ -310,6 +359,8 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 							x,
 							y,
 							target: null,
+							into: null,
+							near: null,
 							frame: 0,
 							measured: new Map(),
 							shifted: new Set(),
@@ -375,6 +426,11 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						}
 						node.addEventListener("click", swallow, { capture: true, once: true })
 						view.setTimeout(() => node.removeEventListener("click", swallow, { capture: true }), 0)
+						const into = d.into
+						if (into !== null && !cancelled) {
+							emit({ phase: "dropOn", item: d.id, into: into.id, y: into.y, height: into.height })
+							return settleAfter(d)
+						}
 						const target = d.target
 						const others = target === null ? [] : itemsIn(target.zone).filter((el) => el !== d.source)
 						const sourceAt = itemsIn(d.from).indexOf(d.source)
@@ -387,7 +443,11 @@ export const dragSort = <M>(name: string, toMessage: (event: DragSortEvent) => M
 						}
 						const before = target.index === null ? null : (others[target.index]?.getAttribute("data-drag-item") ?? null)
 						emit({ phase: "drop", item: d.id, zone: target.zone.getAttribute("data-drag-zone") ?? "", before })
-						// wait for the owner to draw the new order, then land the copy there
+						settleAfter(d)
+					}
+
+					/** Waits for the owner to draw the new order, then lands the copy there. */
+					const settleAfter = (d: Drag) => {
 						let waited = false
 						const observer = new MutationObserver((records) => {
 							if (records.every((r) => d.clone.contains(r.target))) return

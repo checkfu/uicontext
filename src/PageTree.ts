@@ -14,6 +14,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { pageTreeLabels } from "./locale/en/pageTree.ts"
+import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(pageTreeLabels)
 
@@ -432,7 +433,28 @@ const FollowFocus = Mount.make("PageTree.FollowFocus", { args: { want: Schema.Bo
 	)
 })
 
-const DRAG_TYPE = "application/x-page"
+/**
+ * A page dragged by pointer. Rows are drop targets keyed by row key ("section:path"); a section's
+ * title is one keyed by the section alone.
+ */
+const PageDrag = dragSort("PageTree.Drag", (event) => {
+	switch (event.phase) {
+		case "start":
+			return PageTreeMessage.StartedDrag({ page: event.item })
+		case "cancel":
+			return PageTreeMessage.EndedDrag()
+		case "drop":
+			return undefined
+		case "over":
+			return event.into.includes(":") ? PageTreeMessage.DraggedOver({ key: event.into, y: event.y, height: event.height }) : undefined
+		case "leave":
+			return PageTreeMessage.LeftDrop({ key: event.into })
+		case "dropOn":
+			return event.into.includes(":")
+				? PageTreeMessage.DroppedOnRow({ key: event.into, page: event.item, y: event.y, height: event.height })
+				: PageTreeMessage.DroppedOnSection({ section: event.into as PageSection, page: event.item })
+	}
+})
 
 /** How long a drag rests on a closed page before it opens to show its subpages. */
 export const WaitBeforeExpand = Command.make("PageTree.WaitBeforeExpand", { args: { key: Schema.String } }, ({ key }) =>
@@ -516,6 +538,8 @@ const styles = stylex.create({
 	caretClosed: { rotate: "0deg", opacity: 1 },
 	list: { display: "flex", flexDirection: "column", gap: space.px, margin: 0, padding: 0, listStyle: "none" },
 	li: { position: "relative", display: "flex", flexDirection: "column", minWidth: 0 },
+	// a finger resting on a row picks it up rather than opening the link's preview
+	rowMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	row: {
 		position: "relative",
 		boxSizing: "border-box",
@@ -927,23 +951,13 @@ export const PageTree = Html.component({
 						drop === "inside" && styles.dropInside,
 						pageRow,
 						indent(row.level),
+						movable && !renaming && styles.rowMovable,
 					),
+					...(movable && !renaming ? dragSortAttrs.item(page.id) : {}),
+					...(row.section !== "favorites" ? dragSortAttrs.into(row.key) : {}),
 				})
 				.on("click", PageTreeMessage.ClickedRow({ key: row.key }))
-			const draggable = movable && !renaming ? base
-							.draggable({ [DRAG_TYPE]: page.id }, { effectAllowed: "move" })
-							.on("dragstart", PageTreeMessage.StartedDrag({ page: page.id }))
-							.on("dragend", PageTreeMessage.EndedDrag()) : base
-			const target =
-				row.section !== "favorites"
-					? draggable
-							.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-							.on("dragover", ({ y, height }) => PageTreeMessage.DraggedOver({ key: row.key, y, height }))
-							.on("dragleave", PageTreeMessage.LeftDrop({ key: row.key }))
-							.on("drop", ({ data, y, height }) =>
-								data[DRAG_TYPE] === undefined ? undefined : PageTreeMessage.DroppedOnRow({ key: row.key, page: data[DRAG_TYPE], y, height }),
-							)
-					: draggable
+			const target = base
 			const onKey = (press: { readonly key: string; readonly shift: boolean; readonly ctrl: boolean; readonly meta: boolean; readonly alt: boolean }) => {
 				if (renaming) return undefined
 				const { key, shift, alt, ctrl, meta } = press
@@ -1019,7 +1033,8 @@ export const PageTree = Html.component({
 						),
 				)
 		}
-		return h.div.attrs({ "data-page-tree": "", ...sx(styles.tree) }).children(
+		const tree = h.div.attrs({ "data-page-tree": "", ...sx(styles.tree) })
+		return (may(props, "move") ? tree.onMount(PageDrag({})) : tree).children(
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(model.said ?? ""),
 			...sections.map((section) => {
 				const closed = model.closed.includes(section)
@@ -1036,7 +1051,14 @@ export const PageTree = Html.component({
 				}
 				const tops = byParent.get(null) ?? []
 				const title = h.button
-					.attrs({ type: "button", id: titleId, "aria-expanded": `${!closed}`, "aria-controls": closed || rows.length === 0 ? undefined : treeId, ...sx(styles.title) })
+					.attrs({
+						type: "button",
+						id: titleId,
+						"aria-expanded": `${!closed}`,
+						"aria-controls": closed || rows.length === 0 ? undefined : treeId,
+						...(section === "favorites" ? {} : dragSortAttrs.into(section)),
+						...sx(styles.title),
+					})
 					.on("click", PageTreeMessage.ClickedSection({ section }))
 					.children(
 						h.span.children(sectionTitle(props, section, h)),
@@ -1048,11 +1070,7 @@ export const PageTree = Html.component({
 					.children(
 						h.div.attrs(sx(styles.head)).children(
 							h.h2.attrs(sx(styles.heading)).children(
-								section === "favorites"
-									? title
-									: title
-											.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-											.on("drop", ({ data }) => (data[DRAG_TYPE] === undefined ? undefined : PageTreeMessage.DroppedOnSection({ section, page: data[DRAG_TYPE] }))),
+								title,
 							),
 							section !== "favorites" &&
 								may(props, "create") &&

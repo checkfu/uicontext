@@ -1,9 +1,9 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Locator, TestHost } from "effect/ui/testing"
+import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Nav, type NavSection } from "../src/Nav.ts"
+import { Nav, NavEvents, NavMessage, type NavSection } from "../src/Nav.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-NAV moves: a thing placed twice (links), putting items in order among siblings by drag, Alt+arrows
@@ -62,6 +62,10 @@ const Host = Html.component({
 			h.output.children(model.heard.join(" ")),
 		),
 })
+
+/** the Nav alone, for the moves a pointer drop asks for */
+const story = <A>(f: (s: Story.Steps<typeof Nav>) => A) =>
+	Effect.runPromise(Effect.scoped(Effect.map(Story.make(Nav, { label: "Workspace", sections, current: "ideas", expanded: ["roadmap"] }), f)))
 
 const key = (k: string, alt = false) => ({ key: k, shift: false, ctrl: false, meta: false, alt })
 const rows = (root: TestHost.TestRoot<any, any, any, any>) => root.all(Locator.attr("role", "treeitem"))
@@ -136,68 +140,38 @@ describe("K-NAV moves", () => {
 		))
 
 	it("drops on a row's top edge before it, its bottom edge after it, and its middle inside it", () =>
-		run(
-			Effect.gen(function* () {
-				const root = yield* TestHost.mount(Host, { current: "ideas" })
-				yield* TestHost.settle
-				const drop = (href: string, y: number, dragged: string) =>
-					Locator.fire(pageRow(root, href), "drop", {
-						data: { "application/x-nav-item": dragged },
-						files: [],
-						x: 10,
-						y,
-						width: 200,
-						height: 28,
-					})
-				drop("/p/roadmap", 2, "ideas")
-				yield* TestHost.settle
-				expect(last(root)).toBe("move:ideas>null^roadmap")
-				drop("/p/roadmap", 26, "ideas")
-				yield* TestHost.settle
-				// after Roadmap is before Notes
-				expect(last(root)).toBe("move:ideas>null^notes")
-				drop("/p/notes", 14, "ideas")
-				yield* TestHost.settle
-				expect(last(root)).toBe("move:ideas>notes")
-				// Q1 below Q2: among Roadmap's children, last
-				drop("/p/q2", 26, "q1")
-				yield* TestHost.settle
-				expect(last(root)).toBe("move:q1>roadmap^null")
-				// dropping Notes just above Ideas, where it already is, asks nothing
-				const before = heard(root)
-				drop("/p/ideas", 2, "notes")
-				yield* TestHost.settle
-				drop("/p/notes", 14, "notes")
-				yield* TestHost.settle
-				expect(heard(root)).toBe(before)
-			}),
-		))
+		story((s) => {
+			const drop = (id: string, y: number, dragged: string) => s.send(NavMessage.DroppedOnItem({ id, dragged, y, height: 28 }))
+			const moved = (id: string, into: string | null, before: string | null | undefined) =>
+				s.emitted(NavEvents.RequestedMove({ id, link: id, into, section: "pages", before }))
+			drop("roadmap", 2, "ideas")
+			moved("ideas", null, "roadmap")
+			// after Roadmap is before Notes
+			drop("roadmap", 26, "ideas")
+			moved("ideas", null, "notes")
+			drop("notes", 14, "ideas")
+			moved("ideas", "notes", undefined)
+			// Q1 below Q2: among Roadmap's children, last
+			drop("q2", 26, "q1")
+			moved("q1", "roadmap", null)
+			// dropping Notes just above Ideas, where it already is, asks nothing
+			drop("ideas", 2, "notes")
+			drop("notes", 14, "notes")
+			expect(s.current.emitted).toEqual([])
+		}))
 
 	it("shows where a drag would land, from the Model, and clears it when the drag leaves or ends", () =>
-		run(
-			Effect.gen(function* () {
-				const root = yield* TestHost.mount(Host, { current: "ideas" })
-				yield* TestHost.settle
-				const classOf = () => String(pageRow(root, "/p/notes").attrs?.["class"])
-				const plain = classOf()
-				Locator.fire(pageRow(root, "/p/notes"), "dragover", { x: 10, y: 2, width: 200, height: 28 })
-				yield* TestHost.settle
-				const above = classOf()
-				expect(above).not.toBe(plain)
-				Locator.fire(pageRow(root, "/p/notes"), "dragover", { x: 10, y: 14, width: 200, height: 28 })
-				yield* TestHost.settle
-				const inside = classOf()
-				expect(inside).not.toBe(above)
-				Locator.fire(pageRow(root, "/p/notes"), "dragleave", {})
-				yield* TestHost.settle
-				expect(classOf()).toBe(plain)
-				Locator.fire(pageRow(root, "/p/notes"), "dragover", { x: 10, y: 26, width: 200, height: 28 })
-				yield* TestHost.settle
-				Locator.fire(pageRow(root, "/p/ideas"), "dragend", { dropped: false })
-				yield* TestHost.settle
-				expect(classOf()).toBe(plain)
-			}),
-		))
+		story((s) => {
+			s.send(NavMessage.DraggedOver({ id: "notes", y: 2, height: 28 }))
+			expect(s.model.drop).toEqual({ id: "notes", place: "before" })
+			s.send(NavMessage.DraggedOver({ id: "notes", y: 14, height: 28 }))
+			expect(s.model.drop).toEqual({ id: "notes", place: "into" })
+			s.send(NavMessage.LeftDrop({ id: "notes" }))
+			expect(s.model.drop).toBeNull()
+			s.send(NavMessage.DraggedOver({ id: "notes", y: 26, height: 28 }))
+			s.send(NavMessage.EndedDrag())
+			expect(s.model.drop).toBeNull()
+		}))
 
 	it("lets agents place an item among siblings, checking where it goes", () =>
 		run(

@@ -14,6 +14,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { navLabels } from "./locale/en/nav.ts"
+import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(navLabels)
 
@@ -135,7 +136,7 @@ const NavModel = Schema.Struct({
 })
 type NavModel = typeof NavModel.Type
 
-const NavMessage = UiSchema.TaggedEnum({
+export const NavMessage = UiSchema.TaggedEnum({
 	ClickedSection: { section: Schema.String },
 	ClickedSectionAdd: { section: Schema.String },
 	PressedRowKey: { id: Schema.String, key: Schema.String },
@@ -601,6 +602,8 @@ const styles = stylex.create({
 	muted: { color: color.faint },
 	dropping: { backgroundColor: color.selected, outline: `1px dashed ${color.accent}` },
 	// where a drop lands: a line above or below the row, or the row itself for inside
+	// a finger resting on a row picks it up rather than opening the link's preview
+	rowMovable: { WebkitTouchCallout: "none", userSelect: "none" },
 	dropBefore: { boxShadow: `inset 0 2px 0 0 ${color.accent}` },
 	dropAfter: { boxShadow: `inset 0 -2px 0 0 ${color.accent}` },
 	withMore: { paddingInlineEnd: 32 },
@@ -757,7 +760,24 @@ const styles = stylex.create({
 
 const levels = [styles.l1, styles.l2, styles.l3, styles.l4, styles.l5] as const
 const dropStyles = { before: styles.dropBefore, after: styles.dropAfter, into: styles.dropping } as const
-const DRAG_TYPE = "application/x-nav-item"
+/** An item dragged by pointer onto a row (by item id) or a section's title (""), or put back. */
+const ItemDrag = dragSort("Nav.Drag", (event) => {
+	switch (event.phase) {
+		case "start":
+		case "drop":
+			return undefined
+		case "cancel":
+			return NavMessage.EndedDrag()
+		case "over":
+			return event.into === "" ? undefined : NavMessage.DraggedOver({ id: event.into, y: event.y, height: event.height })
+		case "leave":
+			return NavMessage.LeftDrop({ id: event.into })
+		case "dropOn":
+			return event.into === ""
+				? NavMessage.MovedItem({ id: event.item, into: null })
+				: NavMessage.DroppedOnItem({ id: event.into, dragged: event.item, y: event.y, height: event.height })
+	}
+})
 
 // --- the component -----------------------------------------------------------------------------------
 
@@ -1028,8 +1048,12 @@ export const Nav = Html.component({
 							item.muted && styles.muted,
 							actions.length > 0 && styles.withMore,
 							model.drop?.id === item.id && dropStyles[model.drop.place],
+							item.movable === true && styles.rowMovable,
 							stylex.defaultMarker(),
 						),
+						...(item.movable === true ? dragSortAttrs.item(item.id) : {}),
+						// a drop target when it takes items inside, or when its siblings can be put in order around it
+						...(item.accepts === true || row.section.reorderable === true ? dragSortAttrs.into(item.id) : {}),
 					} satisfies Html.Attributes
 					const onKey = (press: {
 						readonly key: string
@@ -1057,25 +1081,7 @@ export const Nav = Html.component({
 									.attrs(attrs)
 									.on("click", NavMessage.ActivatedItem({ id: item.id }))
 							: h.a.ref(Link.at(item.id)).attrs({ ...attrs, href: item.href })
-					const draggable =
-						item.movable === true
-							? base
-									.draggable({ [DRAG_TYPE]: item.id }, { effectAllowed: "move" })
-									.on("dragend", NavMessage.EndedDrag())
-							: base
-					// a drop target when it takes items inside, or when its siblings can be put in order around it
-					const target =
-						item.accepts === true || row.section.reorderable === true
-							? draggable
-									.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-									.on("dragover", ({ y, height }) => NavMessage.DraggedOver({ id: item.id, y, height }))
-									.on("dragleave", NavMessage.LeftDrop({ id: item.id }))
-									.on("drop", ({ data, y, height }) =>
-										data[DRAG_TYPE] === undefined
-											? undefined
-											: NavMessage.DroppedOnItem({ id: item.id, dragged: data[DRAG_TYPE], y, height }),
-									)
-							: draggable
+					const target = base
 					const childRows = rows.filter((r) => r.parent === item.id)
 					return h.li
 						.key(item.id)
@@ -1113,8 +1119,9 @@ export const Nav = Html.component({
 						)
 				}
 
+				const nav = h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) })
 				// one tooltip group: after the first add button's tip, the next ones show at once
-				return TooltipProvider(h, { props: {}, view: () => h.nav.attrs({ "aria-label": props.label, ...sx(styles.nav) }).children(
+				return TooltipProvider(h, { props: {}, view: () => (props.sections.some((s) => s.items.some((i) => i.movable === true)) ? nav.onMount(ItemDrag({})) : nav).children(
 					...props.sections.map((section) => {
 						const closed = model.closed.includes(section.id)
 						const rows = visibleRows(props, model, section)
@@ -1130,19 +1137,11 @@ export const Nav = Html.component({
 							section.title !== undefined &&
 							h.div.attrs(sx(styles.header)).children(
 								h.h2.attrs(sx(styles.heading)).children(
-									(section.accepts === true
-										? h.button
-												.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
-												.on("drop", ({ data }) =>
-													data[DRAG_TYPE] === undefined
-														? undefined
-														: NavMessage.MovedItem({ id: data[DRAG_TYPE], into: null }),
-												)
-										: h.button
-									)
+									h.button
 										.attrs({
 											type: "button",
 											id: titleId,
+											...(section.accepts === true ? dragSortAttrs.into("") : {}),
 											"aria-expanded": `${!closed}`,
 											"aria-controls": closed || section.items.length === 0 ? undefined : treeId,
 											...sx(styles.title),

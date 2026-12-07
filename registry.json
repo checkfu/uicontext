@@ -13842,6 +13842,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/DragSort.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DragSort.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -21290,6 +21295,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/DragSort.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DragSort.ts"
         },
         {
           "path": "src/Emit.ts",
