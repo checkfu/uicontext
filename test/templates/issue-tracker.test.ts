@@ -154,7 +154,7 @@ describe("issue tracker: delegating to the agent", () => {
 			expect(yield* issues.agentWork("WEB-41")).toBeNull()
 			yield* issues.delegate("WEB-41")
 			expect((yield* issues.agentWork("WEB-41"))?.status).toMatch(/^(queued|running)$/u)
-			expect((yield* Effect.flip(issues.delegate("WEB-41"))).reason).toBe("Scout is already working on WEB-41.")
+			expect(yield* Effect.flip(issues.delegate("WEB-41"))).toMatchObject({ reason: "Scout is already working on WEB-41." })
 			yield* issues.promptAgent("WEB-41", "Keep the old API")
 			yield* issues.stopAgent("WEB-41")
 			expect((yield* issues.agentWork("WEB-41"))?.status).toBe("stopped")
@@ -178,6 +178,22 @@ describe("issue tracker: comments", () => {
 			expect(reacted?.reactions).toEqual([expect.objectContaining({ emoji: "👍", count: 1, mine: true })])
 			yield* issues.reactToComment("WEB-41", comment.id, "👍", false)
 			expect((yield* issues.get("WEB-41")).threads.flatMap((t) => t.comments).find((c) => c.id === comment.id)?.reactions ?? []).toEqual([])
+		})))
+})
+
+describe("issue tracker: links", () => {
+	it("attaches a link once, records it, and removes it", () =>
+		run(Effect.gen(function* () {
+			const issues = yield* Issues
+			expect((yield* issues.get("WEB-40")).links.length).toBe(2)
+			yield* issues.attachLink("WEB-41", { url: "https://github.com/northwind/web/pull/490", title: "" })
+			const after = yield* issues.get("WEB-41")
+			expect(after.links).toEqual([expect.objectContaining({ url: "https://github.com/northwind/web/pull/490" })])
+			expect(after.activity.at(-1)?.action).toBe("linked github.com/northwind/web/pull/490")
+			expect(yield* Effect.flip(issues.attachLink("WEB-41", { url: "https://github.com/northwind/web/pull/490", title: "Again" }))).toMatchObject({ reason: "That link is already on WEB-41." })
+			expect(yield* Effect.flip(issues.attachLink("WEB-41", { url: "javascript:alert(1)", title: "" }))).toMatchObject({ reason: "That isn’t a web address." })
+			yield* issues.detachLink("WEB-41", after.links[0]!.id)
+			expect((yield* issues.get("WEB-41")).links).toEqual([])
 		})))
 })
 

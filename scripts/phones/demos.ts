@@ -25,6 +25,7 @@ import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Approval } from "../../src/native/Approval.ts"
 import { Ask } from "../../src/native/Ask.ts"
 import { Delegation } from "../../src/native/Delegation.ts"
+import { RecordLinks } from "../../src/native/RecordLinks.ts"
 import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { PlanReview } from "../../src/native/PlanReview.ts"
@@ -950,6 +951,17 @@ export const demos: Readonly<Record<string, Demo>> = {
 		Suggest(h, { key: "label", props: { id: "s2", field: "Label", value: { value: "bug", label: "Bug" }, status: "auto-applied", source: "Triage" } }),
 		Suggest(h, { key: "duplicate", props: { id: "s3", field: "Duplicate of", value: { value: "WEB-31", label: "WEB-31" }, status: "pending", layout: "card", title: "Looks like a duplicate of WEB-31", reason: "Same steps, same browser, filed a day apart.", acceptLabel: "Mark as duplicate" } }),
 	)),
+	"record-links": padded((h) => RecordLinks(h, {
+		props: {
+			id: "ENG-42",
+			can: ["attach", "detach"],
+			links: [
+				{ id: "l1", url: "https://github.com/acme/checkout/pull/311", title: "Round each line before the sum" },
+				{ id: "l2", url: "https://www.figma.com/file/k2/checkout-totals" },
+				{ id: "l3", url: "https://docs.example.com/checkout/rounding", title: "How totals are rounded" },
+			],
+		},
+	})),
 	delegation: padded((h) => Delegation(h, {
 		props: {
 			id: "ENG-42",

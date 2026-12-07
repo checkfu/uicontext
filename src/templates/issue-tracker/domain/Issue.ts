@@ -1,4 +1,5 @@
 import { Query } from "effect/ui"
+import { RecordLink } from "../../../RecordLinks.core.ts"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { Item, SavedView, Value, View, type FieldShortcut, type Property, type PropertyOption } from "../../../domain/Record.ts"
@@ -26,6 +27,8 @@ export const IssueDetail = /* @__PURE__ */ Schema.Struct({
 	threads: Schema.Array(CommentThread),
 	/** oldest first */
 	activity: Schema.Array(ActivityEntry),
+	/** the pull requests, designs and docs it points at */
+	links: Schema.Array(RecordLink),
 })
 export type IssueDetail = typeof IssueDetail.Type
 

@@ -4,6 +4,7 @@ import type { ActivityEntry, ActivityValue } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { Comment, CommentThread } from "../../../domain/Comment.ts"
 import { toggleReaction } from "../../../Channel.core.ts"
+import { normalizeUrl, type RecordLink, titleOf } from "../../../RecordLinks.core.ts"
 import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import {
@@ -29,6 +30,7 @@ import { cycleName, type NewUpdate, type ProjectUpdate, teamOf, type Workspace }
 import { sampleClock } from "../../shared/clock.ts"
 import {
 	seedActivity,
+	seedLinks,
 	seedCounters,
 	seedCycles,
 	seedDescriptions,
@@ -65,6 +67,9 @@ export class Issues extends Context.Service<Issues, {
 	readonly editComment: (issue: string, comment: string, body: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly deleteComment: (issue: string, comment: string) => Effect.Effect<void, IssueNotFound>
 	/** adds the signed-in person's reaction to a comment (`on`), or takes it back */
+	/** attaches a link (an http(s) address, and a title that may be empty) to an issue */
+	readonly attachLink: (issue: string, link: { readonly url: string; readonly title: string }) => Effect.Effect<void, IssueRefused | IssueNotFound>
+	readonly detachLink: (issue: string, link: string) => Effect.Effect<void, IssueNotFound>
 	readonly reactToComment: (issue: string, comment: string, emoji: string, on: boolean) => Effect.Effect<void, IssueNotFound>
 	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
@@ -102,6 +107,7 @@ export class Issues extends Context.Service<Issues, {
 		const descriptions = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Block>>>>(seedDescriptions)
 		const threads = yield* Ref.make(seedThreads(time))
 		const activity = yield* Ref.make(seedActivity(time))
+		const links = yield* Ref.make<Readonly<Record<string, ReadonlyArray<RecordLink>>>>(seedLinks)
 		const views = yield* Ref.make(seedViews)
 		const workspace = yield* Ref.make<Workspace>({ cycles: seedCycles(time), projects: seedProjects(time) })
 		const inbox = yield* Ref.make(seedNotifications(time))
@@ -175,6 +181,7 @@ export class Issues extends Context.Service<Issues, {
 					description: (yield* Ref.get(descriptions))[issue.id] ?? [],
 					threads: (yield* Ref.get(threads))[issue.id] ?? [],
 					activity: (yield* Ref.get(activity))[issue.id] ?? [],
+					links: (yield* Ref.get(links))[issue.id] ?? [],
 				}
 			})),
 			create: ({ title, values, description }) => roundTrip(Effect.gen(function* () {
@@ -288,6 +295,21 @@ export class Issues extends Context.Service<Issues, {
 					...t, comments: t.comments.map((c) => (c.id === comment ? { ...c, body: body.trim(), edited: true } : c)),
 				})))
 			})),
+			attachLink: (issue, { url, title }) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const mine = (yield* Ref.get(links))[found.id] ?? []
+				if (normalizeUrl(url) === null) return yield* new IssueRefused({ reason: "That isn’t a web address." })
+				if (mine.some((l) => l.url === url)) return yield* new IssueRefused({ reason: `That link is already on ${found.id}.` })
+				const link: RecordLink = { id: yield* freshId("link"), url, ...(title.trim() === "" ? {} : { title: title.trim() }) }
+				yield* Ref.update(links, (all) => ({ ...all, [found.id]: [...mine, link] }))
+				yield* record(found.id, { action: `linked ${titleOf(link)}` })
+			})),
+			detachLink: (issue, link) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(issue)
+				const gone = ((yield* Ref.get(links))[found.id] ?? []).find((l) => l.id === link)
+				yield* Ref.update(links, (all) => ({ ...all, [found.id]: (all[found.id] ?? []).filter((l) => l.id !== link) }))
+				if (gone !== undefined) yield* record(found.id, { action: `removed the link ${titleOf(gone)}` })
+			})),
 			reactToComment: (issue, comment, emoji, on) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(issue)
 				yield* changeThreads(found.id, (all) => all.map((t) => ({
@@ -356,7 +378,8 @@ export class Issues extends Context.Service<Issues, {
 							yield* record(issue.id, changeEntry(suggestion.key, issue.values[suggestion.key] ?? null, value, yield* Ref.get(workspace)))
 					}
 				}
-				yield* Ref.update(decided, (all) => [...all, { ...suggestion, status: accept ? "accepted" : "dismissed" }])
+				const answered: TriageSuggestion = { ...suggestion, status: accept ? "accepted" : "dismissed" }
+				yield* Ref.update(decided, (all) => [...all, answered])
 			})),
 			agentWork: (id) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)

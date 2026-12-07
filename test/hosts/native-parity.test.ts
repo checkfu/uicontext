@@ -72,6 +72,7 @@ describe("native parity", () => {
 			const helpers: Readonly<Record<string, RegExp>> = {
 				tools: /\bcan(?:Read|Done)\(props\)/u,
 				records: /\b(?:shownRecords\(|(?:layoutOf|rowsOf)\(props\b)/u,
+				links: /\bshownLinks\(props\b/u,
 				cardFields: /\bshownFields\(props\)/u,
 				// the cores' rules read the range and the step
 				min: /\b(?:rulesOf|slotsOf|problemOf|boundsOf)\(props\b/u,

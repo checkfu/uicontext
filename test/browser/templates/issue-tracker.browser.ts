@@ -150,6 +150,22 @@ describe("issue tracker template", () => {
 		expect(mine()).not.toBeNull()
 	})
 
+	it("attaches a link to an issue, and refuses the same link twice", async () => {
+		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-40" } }))
+		const section = () => root.querySelector<HTMLElement>('section[aria-labelledby="issue-WEB-40-links"]')
+		await until(() => (section()?.textContent ?? "").includes("Checkout states"), "the links load")
+		const add = () => [...section()!.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Add link")!
+		await userEvent.click(add())
+		await userEvent.keyboard("github.com/northwind/web/pull/482{Enter}")
+		await until(() => (section()?.textContent ?? "").includes("That link is already on WEB-40."), "the same link is refused")
+		await userEvent.click([...section()!.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Edit and try again")!)
+		const url = section()!.querySelector<HTMLInputElement>('input[inputmode="url"]')!
+		await until(() => document.activeElement === url && url.value.endsWith("/pull/482"), "the address comes back, with focus")
+		await userEvent.clear(url)
+		await userEvent.keyboard("github.com/northwind/web/pull/483{Enter}")
+		await until(() => section()?.querySelector('a[href="https://github.com/northwind/web/pull/483"]') != null, "the new link shows")
+	})
+
 	it("delegates an issue to the agent, which reports its steps, takes a message and stops", async () => {
 		const root = start(IssueTrackerRoute.Issue({ params: { id: "WEB-41" } }))
 		const panel = () => root.querySelector<HTMLElement>('section[aria-labelledby="delegation-WEB-41"]')?.textContent ?? ""

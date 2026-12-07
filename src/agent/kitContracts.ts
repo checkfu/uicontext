@@ -66,6 +66,7 @@ export interface KitContracts {
 	readonly PlanReview: "ClickedApprove"
 	readonly ProjectKnowledge: "ClickedRemoveFile" | "SubmittedInstructions"
 	readonly PullRequestCard: "ClickedMerge" | "ClickedRerun" | "ClickedReview"
+	readonly RecordLinks: "ClickedRemove"
 	readonly RecordList: "ActivatedRow" | "ClickedAction" | "ClickedPeek" | "CommittedEdit" | "MovedRow" | "RequestedSelection" | "ToggledGroup"
 	readonly RoutineCard: "ClickedApprove" | "ClickedDecline" | "ClickedDelete" | "ClickedEditSchedule" | "ClickedPause" | "ClickedResume" | "ClickedTest" | "ConfirmedDelete" | "PickedTimeZone" | "SubmittedSchedule" | "UpdatedSchedule"
 	readonly RoutineEditor: "ClickedTestRun" | "RequestedChange" | "ToggledActive"

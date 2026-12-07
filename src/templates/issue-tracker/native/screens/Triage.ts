@@ -82,7 +82,7 @@ const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query
 		.slice(0, 12)
 }
 
-const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: M, failed: (reason: string) => M) =>
+const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: NoInfer<M>, failed: (reason: string) => M) =>
 	DecideSuggestion.make({ id, accept, value }).pipe(
 		Command.match({ onSuccess: () => ok, onFailure: ({ reason }) => failed(reason) }),
 		Command.afterRefetch("3 seconds"),

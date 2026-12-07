@@ -153,6 +153,7 @@ import { qrCodeLabels } from "./en/qrCode.ts"
 import { queryViewLabels } from "./en/queryView.ts"
 import { radarLabels } from "./en/radar.ts"
 import { reactionsLabels } from "./en/reactions.ts"
+import { recordLinksLabels } from "./en/recordLinks.ts"
 import { recordListLabels } from "./en/recordList.ts"
 import { recurrenceEditorLabels } from "./en/recurrenceEditor.ts"
 import { repeatingFieldsLabels } from "./en/repeatingFields.ts"
@@ -397,6 +398,7 @@ export const en = {
 	...queryViewLabels,
 	...radarLabels,
 	...reactionsLabels,
+	...recordLinksLabels,
 	...recordListLabels,
 	...recurrenceEditorLabels,
 	...repeatingFieldsLabels,

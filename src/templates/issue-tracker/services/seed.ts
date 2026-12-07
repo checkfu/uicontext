@@ -1,4 +1,5 @@
 import type { Actor } from "../../../domain/Actor.ts"
+import type { RecordLink } from "../../../RecordLinks.core.ts"
 import { defaultView, type Item, type SavedView, type Value } from "../../../domain/Record.ts"
 import type { ActivityEntry } from "../../../domain/Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
@@ -365,6 +366,15 @@ export const seedThreads = (time: SampleTime): Readonly<Record<string, ReadonlyA
 		] },
 	],
 })
+
+/** What a few issues point at: the fix's pull request, the design, the doc it came from. */
+export const seedLinks: Readonly<Record<string, ReadonlyArray<RecordLink>>> = {
+	"WEB-40": [
+		{ id: "link-web40-1", url: "https://github.com/northwind/web/pull/482", title: "Keep the pay button live after a failed retry" },
+		{ id: "link-web40-2", url: "https://www.figma.com/file/n7Kx2/checkout-states", title: "Checkout states" },
+	],
+	"PLT-44": [{ id: "link-plt44-1", url: "https://docs.northwind.dev/webhooks/retries" }],
+}
 
 export const seedActivity = (time: SampleTime): Readonly<Record<string, ReadonlyArray<ActivityEntry>>> => ({
 	"WEB-40": [

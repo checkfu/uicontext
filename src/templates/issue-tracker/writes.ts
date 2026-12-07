@@ -107,3 +107,20 @@ export class DecideSuggestion extends Command.Service<DecideSuggestion>()("issue
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, accept, value }) => issues.decideSuggestion(id, { accept, value })))
 }
+
+/** Attaches a link to an issue, or removes one: the issue's links, on either host. */
+export class ChangeLinks extends Command.Service<ChangeLinks>()("issue-tracker/ChangeLinks", {
+	args: {
+		issue: Schema.String,
+		change: Schema.Union([
+			Schema.TaggedStruct("Attach", { url: Schema.String, title: Schema.String }),
+			Schema.TaggedStruct("Detach", { link: Schema.String }),
+		]),
+	},
+	error: Schema.Union([IssueRefused, IssueNotFound]),
+	mode: "queue",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
+		change._tag === "Attach" ? issues.attachLink(issue, change) : issues.detachLink(issue, change.link)))
+}

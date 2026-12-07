@@ -21,7 +21,9 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
-import { ChangeAgentWork, ChangeComment, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { ChangeAgentWork, ChangeComment, ChangeLinks, DecideSuggestion, EditIssue } from "../../writes.ts"
+import { RecordLinks } from "../../../../native/RecordLinks.ts"
+import { Open } from "@effect/ui-native/kit/Linking"
 import { Reacting, withReacting } from "../../domain/Reacting.ts"
 import { ListSuggestions } from "../../queries/ListSuggestions.ts"
 import { TriageSuggestions } from "../suggestions.ts"
@@ -43,6 +45,12 @@ const IssueMessage = UiSchema.TaggedEnum({
 	RequestedAgentWork: { request: Schema.String, change: Schema.Literals(["Delegate", "Prompt", "Stop"]), body: Schema.String },
 	AnsweredAgentWork: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
 	TickedAgent: {},
+	RequestedLinks: { request: Schema.String, change: Schema.Union([
+		Schema.TaggedStruct("Attach", { url: Schema.String, title: Schema.String }),
+		Schema.TaggedStruct("Detach", { link: Schema.String }),
+	]) },
+	AnsweredLinks: { request: Schema.String, reason: Schema.NullOr(Schema.String) },
+	PressedLink: { url: Schema.String },
 	DecidedSuggestion: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
 	SucceededSuggestion: {},
 	FailedSuggestion: { id: Schema.String, reason: Schema.String },
@@ -53,7 +61,7 @@ const reasonOf = (e: { readonly _tag: string; readonly reason?: string }) =>
 
 const IssueProps = Schema.Struct({ id: Schema.String, now: Schema.String })
 
-const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: M, failed: (reason: string) => M) =>
+const decideSuggestion = <M>(id: string, accept: boolean, value: string, ok: NoInfer<M>, failed: (reason: string) => M) =>
 	DecideSuggestion.make({ id, accept, value }).pipe(
 		Command.match({ onSuccess: () => ok, onFailure: ({ reason }) => failed(reason) }),
 		Command.afterRefetch("3 seconds"),
@@ -82,7 +90,7 @@ const answer = (request: string, write: ReturnType<typeof ChangeComment.make>) =
 export const IssueScreen = Native.component({
 	name: "IssueScreen",
 	props: IssueProps,
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), notices: Schema.Record(Schema.String, Schema.String) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), reacting: Schema.Array(Reacting), agentOutcome: Schema.NullOr(Outcome), linksOutcome: Schema.NullOr(Outcome), notices: Schema.Record(Schema.String, Schema.String) }),
 	message: IssueMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -93,7 +101,7 @@ export const IssueScreen = Native.component({
 		suggestions: { query: ListSuggestions, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, notices: {} }),
+	init: () => ({ outcomes: [], reacting: [], agentOutcome: null, linksOutcome: null, notices: {} }),
 	// the agent reports as it works: read its session every couple of seconds until it ends
 	subscriptions: ({ queries }) => [
 		working(AsyncResult.getOrElse(queries.agent, () => null)) && Subscription.make("IssueScreen/agent", null, () =>
@@ -134,6 +142,18 @@ export const IssueScreen = Native.component({
 			),
 		SucceededSuggestion: ($) => $.model,
 		FailedSuggestion: ($, { id, reason }) => $.evolve({ notices: (n) => ({ ...n, [id]: reason }) }),
+		RequestedLinks: ($, { request, change }) =>
+			$.evolve({ linksOutcome: pending(request) }).run(
+				ChangeLinks.make({ issue: $.props.id, change }).pipe(
+					Command.match({
+						onSuccess: () => IssueMessage.AnsweredLinks({ request, reason: null }),
+						onFailure: (e) => IssueMessage.AnsweredLinks({ request, reason: reasonOf(e) }),
+					}),
+					Command.afterRefetch("3 seconds"),
+				),
+			),
+		AnsweredLinks: ($, { request, reason }) => $.evolve({ linksOutcome: reason === null ? accepted(request) : refused(request, reason) }),
+		PressedLink: ($, { url }) => $.run(Open.make({ url }).pipe(Command.asNoop)),
 		TickedAgent: ($) => $.run(RefreshAgentWork.make({ id: $.props.id })),
 		RequestedDeleteComment: ($, { request, comment }) => $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] }).run(answer(request, ChangeComment.make({ issue: $.props.id, change: { _tag: "Delete", comment } }))),
 	},
@@ -145,7 +165,7 @@ export const IssueScreen = Native.component({
 				QueryView(h, result, { label: "Loading the issue", fill: true, retry: IssueMessage.PressedRetry(), copy: { IssueNotFound: { sentence: "This issue is gone.", nextStep: "It may have been deleted or moved." } }, ready: () => null }),
 			)
 		}
-		const { issue, description, threads, activity }: IssueDetail = result.value
+		const { issue, description, threads, activity, links }: IssueDetail = result.value
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), issues)
 		const text = toMarkdown(description).trim()
@@ -174,6 +194,16 @@ export const IssueScreen = Native.component({
 							suggestions: AsyncResult.getOrElse(h.queries.suggestions, () => []),
 							notices: model.notices,
 							onDecide: (id, accept, value) => IssueMessage.DecidedSuggestion({ id, accept, value }),
+						}),
+						h.text.style(s.heading).prop("role", "heading").children("Links"),
+						RecordLinks(h, {
+							key: `links:${issue.id}`,
+							props: { id: issue.id, links, can: ["attach", "detach"], outcome: model.linksOutcome },
+							onEmit: {
+								RequestedAttach: ({ request, url, title }) => IssueMessage.RequestedLinks({ request, change: { _tag: "Attach", url, title } }),
+								RequestedDetach: ({ request, link }) => IssueMessage.RequestedLinks({ request, change: { _tag: "Detach", link } }),
+								RequestedOpen: ({ url }) => IssueMessage.PressedLink({ url }),
+							},
 						}),
 						Delegation(h, {
 							key: `agent:${issue.id}`,
