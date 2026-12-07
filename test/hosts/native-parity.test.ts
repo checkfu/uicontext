@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { catalog } from "../../scripts/catalog.ts"
-import { multiHost, nativeShared, webOnly } from "../../scripts/hosts.ts"
+import { multiHost, nativeOnly, nativeShared, webOnly } from "../../scripts/hosts.ts"
 
 // Native views stay in step with the browser's. Every file in src/native is a piece's view the
 // manifest (scripts/hosts.ts) names, or the theme they share; a piece is native, web-only or still to
@@ -19,7 +19,7 @@ const importsOf = (source: string) => [...source.matchAll(/(?:from|import)\s*\(?
 
 describe("native parity", () => {
 	it("names every native file in the manifest", () => {
-		const named = new Set([...nativeViews.map(([, file]) => file), ...nativeShared, "src/native/Starter.ts"])
+		const named = new Set([...nativeViews.map(([, file]) => file), ...Object.values(nativeOnly).flatMap((piece) => piece.views), ...nativeShared, "src/native/Starter.ts"])
 		expect(nativeFiles.filter((file) => !named.has(file))).toEqual([])
 	})
 
@@ -27,6 +27,8 @@ describe("native parity", () => {
 		expect(nativeViews.map(([name]) => name).filter((name) => !catalogNames.has(name))).toEqual([])
 		expect(Object.keys(webOnly).filter((name) => !catalogNames.has(name))).toEqual([])
 		expect(nativeViews.map(([name]) => name).filter((name) => name in webOnly)).toEqual([])
+		// a piece only a phone has takes a name no browser piece uses
+		expect(Object.keys(nativeOnly).filter((name) => catalogNames.has(name) || name in multiHost)).toEqual([])
 	})
 
 	it("keeps native views off the browser and the terminal", () => {

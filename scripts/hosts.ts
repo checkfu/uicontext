@@ -174,6 +174,15 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"scroll-area": { title: "Scroll Area", views: { native: ["src/native/ScrollArea.ts"] } },
 }
 
+/** Pieces only a phone has, installed as `<name>-native`: a name the catalog doesn't use. */
+export const nativeOnly: Readonly<Record<string, { readonly title: string; readonly description: string; readonly views: readonly string[] }>> = {
+	"tab-bar": {
+		title: "Tab Bar",
+		description: "An app's main places along the bottom of a phone screen, each an icon over a name, with counts.",
+		views: ["src/native/TabBar.ts"],
+	},
+}
+
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
 export const nativeShared = ["src/native/Theme.ts", "src/native/tokens.ts", "src/native/Icon.ts"]
 

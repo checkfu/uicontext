@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { PageHeader, type PageHeaderOptions } from "../../src/native/PageHeader.ts"
 import { ScrollArea, type ScrollAreaOptions } from "../../src/native/ScrollArea.ts"
+import { TabBar } from "../../src/native/TabBar.ts"
 import { Tabs, type TabsOptions } from "../../src/native/Tabs.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PageHeader as WebPageHeader } from "../../src/PageHeader.ts"
@@ -29,19 +30,21 @@ parity<Covers<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>,
 const Message = UiSchema.TaggedEnum({
 	ChangedTab: { tab: Schema.String },
 	PressedBack: {},
+	PressedPlace: { id: Schema.String },
 })
 
 const Screen = Native.component({
 	name: "Screen",
 	props: Schema.Struct({ variant: Schema.optional(Schema.Literals(["segmented", "underline"])), shared: Schema.optional(Schema.Boolean) }),
-	model: Schema.Struct({ tab: Schema.String, backs: Schema.Number }),
+	model: Schema.Struct({ tab: Schema.String, backs: Schema.Number, place: Schema.String }),
 	message: Message,
 	reads: { theme: themeSource },
 }).make({
-	init: () => ({ tab: "open", backs: 0 }),
+	init: () => ({ tab: "open", backs: 0, place: "home" }),
 	update: {
 		ChangedTab: ($, { tab }) => $.evolve({ tab: () => tab }),
 		PressedBack: ($) => $.evolve({ backs: (n) => n + 1 }),
+		PressedPlace: ($, { id }) => $.evolve({ place: () => id }),
 	},
 	view: (h, model) =>
 		h.view.children(
@@ -65,6 +68,15 @@ const Screen = Native.component({
 				panel: (tab) => h.text.children(`panel ${tab}`),
 			}),
 			ScrollArea(h, { label: "Members", children: h.text.children(`backs ${model.backs}`) }),
+			TabBar(h, {
+				current: model.place,
+				onPress: (id) => Message.PressedPlace({ id }),
+				items: [
+					{ id: "home", label: "Home", icon: "chat" },
+					{ id: "activity", label: "Activity", icon: "bell", count: 3, noun: "mention" },
+					{ id: "you", label: "You", icon: "person", dot: true },
+				],
+			}),
 		),
 })
 
@@ -119,6 +131,16 @@ describe("native navigation and layout", () => {
 		const area = s.get(role("region", { name: "Members" }))
 		expect(styleOf(area).keyboardShouldPersistTaps).toBe("handled")
 		expect(styleOf(area).fadingEdgeLength).toBe(24)
+	})
+
+	it("TabBar: each place a tab, the current one selected, a count read with its noun", () => {
+		const s = Scene.start(Screen, {})
+		expect(styleOf(s.get(role("tab", { name: "Home" }))).accessibilityState).toEqual({ selected: true })
+		const activity = role("tab", { name: "Activity, 3 mentions" })
+		expect(styleOf(s.get(activity)).accessibilityState).toEqual({ selected: false })
+		s.fire(activity, "press", tap)
+		expect(styleOf(s.get(activity)).accessibilityState).toEqual({ selected: true })
+		expect(styleOf(s.get(Locator.text("Activity"))).color).toBe(light.color.accent)
 	})
 
 	it("draws in the scheme the theme provider shares", () => {
