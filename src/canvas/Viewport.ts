@@ -22,6 +22,7 @@ import {
 	HandleName, handles, indexScene, isConnector, isContainer, isHidden, isInside, isLocked, moveChanges, nextName, patch, reparent,
 	resizeBox, resizeChanges, runCommand, type SceneIndex, selectionBounds, Shape, type ShapeKind, topmost,
 } from "./Scene.ts"
+import { cornersOnScreen, handlePoints, isBoard, marqueeCandidates, pickTarget } from "./Hit.ts"
 import { headPath, inkOutline, inkSize, labelBox, routePath, shapePaths, sketchRoute, stickyHeight } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
 import { countLabel, labels, localeSource, withNotes } from "../Locale.ts"
@@ -514,42 +515,7 @@ const Track = /* @__PURE__ */ Mount.makeStream("CanvasViewport.Track", {}, (node
 const DraftRef = /* @__PURE__ */ Html.ref("CanvasViewport.draft", "textarea")
 const silent = () => Component.noop
 
-// --- picking --------------------------------------------------------------------------------------
-
-/** Whether a top-level frame acts as a board: its children are picked directly. */
-const isBoard = (shape: Shape) => (shape.kind === "frame" || shape.kind === "component") && (shape.parent ?? null) === null
-
-/**
- * The shape a click on `leaf` selects: inside the entered container, its child; Mod picks the leaf;
- * otherwise the topmost shape, or a board's child. A board's empty area picks nothing.
- */
-export const pickTarget = (index: SceneIndex, leafId: string | null, scope: string | null, deep: boolean): string | null => {
-	if (leafId === null) return null
-	const leaf = index.byId.get(leafId)
-	if (leaf === undefined || isLocked(index, leaf)) return null
-	const chain = [leaf, ...ancestorsOf(index, leaf.id)]
-	if (deep) return leaf.id
-	if (scope !== null) {
-		const at = chain.findIndex((s) => s.id === scope)
-		if (at > 0) return chain[at - 1]!.id
-		if (at === 0) return null
-	}
-	const root = chain[chain.length - 1]!
-	if (isBoard(root)) {
-		if (chain.length > 1) {
-			const child = chain[chain.length - 2]!
-			// a component set is a board whose components are boards of their own
-			if (root.componentSet === true && chain.length > 2) return chain[chain.length - 3]!.id
-			return child.id
-		}
-		return (index.children.get(root.id) ?? []).length === 0 ? root.id : null
-	}
-	return root.id
-}
-
-/** The shapes a marquee in `scope` can select: the scope's children, or the page's (boards open up). */
-const marqueeCandidates = (index: SceneIndex, scope: string | null) =>
-	(index.children.get(scope) ?? []).filter((s) => !isHidden(index, s) && !isLocked(index, s))
+// --- rules --------------------------------------------------------------------------------------
 
 const canEdit = (props: CanvasViewportProps) => (props.can ?? ["edit", "comment"]).includes("edit") && (props.mode ?? "design") !== "inspect"
 const canComment = (props: CanvasViewportProps) => (props.can ?? ["edit", "comment"]).includes("comment")
@@ -1610,12 +1576,6 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 }
 
 /** The four corners of a shape's box, turned with it, in screen units. */
-const cornersOnScreen = (camera: Camera, b: Box, rotation: number): ReadonlyArray<Point> => {
-	const c = center(b)
-	return [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }]
-		.map((p) => toScreen(camera, rotatePoint(p, c, rotation)))
-}
-
 const polygon = (points: ReadonlyArray<Point>) => points.map((p) => `${round(p.x, 1)},${round(p.y, 1)}`).join(" ")
 
 // a curved arrow for the rotate zones; StyleX types list cursor keywords only, so the url passes as one
@@ -1631,11 +1591,7 @@ const handleStyles = stylex.create({
 const SelectionBox = (h: H, camera: Camera, b: Box, rotation: number, options: { readonly resizable: boolean; readonly rotatable: boolean; readonly link: boolean }) => {
 	const corners = cornersOnScreen(camera, b, rotation)
 	const c = toScreen(camera, center(b))
-	const mid = (a: Point, z: Point) => ({ x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 })
-	const at: Record<HandleName, Point> = {
-		nw: corners[0]!, ne: corners[1]!, se: corners[2]!, sw: corners[3]!,
-		n: mid(corners[0]!, corners[1]!), e: mid(corners[1]!, corners[2]!), s: mid(corners[2]!, corners[3]!), w: mid(corners[3]!, corners[0]!),
-	}
+	const at = handlePoints(camera, b, rotation)
 	const edgeLine = (name: HandleName, a: Point, z: Point) =>
 		h.line.key(`edge-${name}`).attrs({ x1: String(a.x), y1: String(a.y), x2: String(z.x), y2: String(z.y), stroke: "transparent", "stroke-width": "8", "data-handle": name, ...sx(styles.handle, handleStyles[name]) })
 	return h.g.key("selection").children(
@@ -2096,5 +2052,6 @@ export const framePresets = [
 export const framePresetLabel = (from: object, preset: (typeof framePresets)[number]) => t(from, `viewport.device.${preset.value}`)
 
 export { round as roundCanvas }
+export { pickTarget } from "./Hit.ts"
 export { inkSize, labelBox, stickyHeight } from "./Sketch.ts"
 export type { Box, Point }

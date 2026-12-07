@@ -33132,7 +33132,7 @@
       "name": "canvas-model",
       "type": "registry:item",
       "title": "Canvas Model",
-      "description": "The scene, camera and undo behind every canvas, as pure functions you can test on a server.",
+      "description": "The scene, camera, hit-testing and undo behind every canvas, as pure functions you can test on a server.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -33179,9 +33179,19 @@
           "target": "~/src/ui/uicontext/components/canvas/History.ts"
         },
         {
+          "path": "src/canvas/Hit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
+        },
+        {
           "path": "src/canvas/Scene.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Scene.ts"
+        },
+        {
+          "path": "src/canvas/Sketch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
         },
         {
           "path": "src/canvas/Snap.ts",
@@ -38442,6 +38452,11 @@
           "path": "src/canvas/History.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/History.ts"
+        },
+        {
+          "path": "src/canvas/Hit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
         },
         {
           "path": "src/canvas/InspectPanel.ts",

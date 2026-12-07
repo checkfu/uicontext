@@ -403,10 +403,11 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"image-annotator": ["Image Annotator", "Numbered notes pinned to places on a picture, listed beside it, such as feedback on a design or a bug on a screenshot.", "src/ImageAnnotator.ts", "src/touch.stylex.ts"],
 		"canvas-model": [
 			"Canvas Model",
-			"The scene, camera and undo behind every canvas, as pure functions you can test on a server.",
+			"The scene, camera, hit-testing and undo behind every canvas, as pure functions you can test on a server.",
 			"src/canvas/Scene.ts",
 			"src/canvas/Camera.ts",
 			"src/canvas/Snap.ts",
+			"src/canvas/Hit.ts",
 			"src/canvas/History.ts",
 			"src/canvas/Editor.ts",
 		],
