@@ -5,6 +5,7 @@ import { type Block, headingsOf, type Inline, indentOf, numbering, plainText } f
 import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery.ts"
 import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
+import { RecordChart } from "../../../native/RecordChart.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
 import { type Collection, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 import { a11yState } from "../../../native/AccessibilityState.ts"
@@ -179,7 +180,8 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 						RequestedCreate: () => options.onDatabase(id, { _tag: "Create" }),
 					},
 					slots: {
-						view: h.view.children(
+						// a chart tab draws its chart, read-only; its settings are on the database's own screen
+						view: saved.view.layout === "chart" ? RecordChart(h, { key: `${block.id}:chart`, props: { label: `${collection.title} · ${saved.label}`, properties: schema.fields, items: rows, ...(saved.view.chart === undefined ? {} : { config: saved.view.chart }), editable: false, height: 160 } }) : h.view.children(
 							...rows.slice(0, PREVIEW).map((item) => {
 								const detail = shown.map((field) => formatValue(field, item.values[field.key])).filter((v) => v !== "").join(" · ")
 								return h.view.key(item.id).style(s.record).children(

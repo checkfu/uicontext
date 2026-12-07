@@ -116,6 +116,7 @@ export const layoutNames: Record<ViewLayout, string> = {
 	gallery: "Gallery",
 	timeline: "Timeline",
 	form: "Form",
+	chart: "Chart",
 }
 
 /** A short mark for each layout, as the layout switcher shows it. */
@@ -127,6 +128,7 @@ export const layoutGlyph: Record<ViewLayout, string> = {
 	gallery: "◫",
 	timeline: "≡",
 	form: "✎",
+	chart: "▮",
 }
 
 /** Layouts that group their records: a list's sections, a board's columns, a grid's group rows. */

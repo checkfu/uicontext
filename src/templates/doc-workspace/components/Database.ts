@@ -12,6 +12,7 @@ import { ViewToolbar } from "../../../Filter.ts"
 import { Gallery } from "../../../Gallery.ts"
 import { InlineDatabase } from "../../../InlineDatabase.ts"
 import { localeOf, localeSource } from "../../../Locale.ts"
+import { RecordChart } from "../../../RecordChart.ts"
 import { RecordList } from "../../../RecordList.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
@@ -130,6 +131,12 @@ export const Database = Html.component({
 						props: { label, agentId, records, fields, view, size: "small", create: schema.create, locale },
 						onEmit: only({ RequestedCreate: () => DatabaseMessage.AddedRecord() }),
 					}))
+				case "chart":
+					return RecordChart(h, {
+						key,
+						props: { label: `${label} · ${saved.label}`, properties: fields, items: filterItems(records, view.filter, fields), ...(view.chart === undefined ? {} : { config: view.chart }), loading: h.props.loading === true, height: full === true ? 360 : 240 },
+						onEmit: only({ RequestedConfig: ({ config }) => DatabaseMessage.ChangedView({ view: { ...view, chart: config } }) }),
+					})
 				default:
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
 						key,
@@ -157,7 +164,7 @@ export const Database = Html.component({
 							agentId: `${agentId}:view`,
 							fields,
 							view,
-							layouts: ["table", "board", "list", "calendar", "gallery"],
+							layouts: ["table", "board", "list", "calendar", "gallery", "chart"],
 							count: h.props.loading === true ? undefined : { shown, total: records.length, noun: { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` } },
 							display: true,
 							locale,

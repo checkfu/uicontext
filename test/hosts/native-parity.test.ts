@@ -98,6 +98,8 @@ describe("native parity", () => {
 				commands: /\b(?:typeahead\(model, props\)|fieldMenuItems\(props\b)/u,
 				// the editor's block menu offers the kinds the app allows
 				blockTypes: /\bfieldMenuItems\(props\b/u,
+				// a record chart's settings, made safe for its properties, are the core's
+				config: /\bconfigOf\(props\)/u,
 				channels: /\btypeahead\(model, props\)/u,
 				emoji: /\btypeahead\(model, props\)/u,
 				// Stop shows while the agent runs

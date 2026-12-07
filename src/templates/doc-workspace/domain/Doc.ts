@@ -342,6 +342,7 @@ const tasks: DatabaseSchema = {
 		{ id: "mine", label: "My tasks", view: defaultView("list", { filter: owned(mine), sort: [{ key: "due", direction: "asc" }], groupBy: "status" }) },
 		{ id: "board", label: "Board", view: defaultView("board", { groupBy: "status" }) },
 		{ id: "calendar", label: "Calendar", view: defaultView("calendar", { start: "due" }) },
+		{ id: "chart", label: "By owner", view: defaultView("chart", { chart: { kind: "bar", groupBy: "owner", stackBy: "status", aggregate: "count" } }) },
 	],
 }
 
@@ -367,6 +368,7 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 			{ id: "mine", label: "My accounts", view: defaultView("table", { filter: owned(mine) }) },
 			{ id: "board", label: "Pipeline", view: defaultView("board", { groupBy: "stage" }) },
 			{ id: "renewals", label: "Renewals", view: defaultView("calendar", { start: "renews" }) },
+			{ id: "arr", label: "ARR by stage", view: defaultView("chart", { chart: { kind: "hbar", groupBy: "stage", aggregate: "sum", field: "arr" } }) },
 		],
 	},
 }
@@ -383,7 +385,7 @@ export const shownView = (collection: Pick<Collection, "schema" | "views" | "vie
 	return views.find((v) => v.id === collection.view) ?? views[0]!
 }
 
-const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar"]
+const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar", "chart"]
 
 /** A collection's views as an inline database's tabs. */
 export const tabsOf = (views: ReadonlyArray<SavedView>): ReadonlyArray<DatabaseView> =>

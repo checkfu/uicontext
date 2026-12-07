@@ -1,0 +1,17 @@
+export const recordChartLabels = {
+	"recordChart.chart": "Chart",
+	"recordChart.checked": "Checked",
+	"recordChart.datesBy": "Dates by",
+	"recordChart.groupBy": "Group by",
+	"recordChart.hideNoValue": "Hide no value",
+	"recordChart.loading": "Loading the chart",
+	"recordChart.noRecords": "No records to chart.",
+	"recordChart.noValue": "No value",
+	"recordChart.none": "None",
+	"recordChart.of": "Of",
+	"recordChart.settings": "Chart settings",
+	"recordChart.sort": "Sort",
+	"recordChart.stackBy": "Stack by",
+	"recordChart.unchecked": "Unchecked",
+	"recordChart.value": "Value",
+} as const

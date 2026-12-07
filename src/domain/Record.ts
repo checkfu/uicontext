@@ -1,11 +1,12 @@
 import { Schema } from "effect"
 import { Glyph } from "./Glyph.ts"
+import { RecordChartConfig } from "./RecordChartConfig.ts"
 
 // Records and fields: the structured data every record view shares. A field is a typed attribute
 // ("Status", a select); a record is one item with a value per field. A view says how records are
 // shown: a layout with its filter, sort, grouping and hidden fields. List, Data Grid, Board,
 // Calendar, Gallery, Timeline and Form View all take `records`, `fields` and `view` and emit the
-// same events, so switching a grid to a board is changing `view.layout`.
+// same events, so switching a grid to a board is changing `view.layout`. A chart reads the same records.
 //
 // The record views and Property.ts also know these by their older names: Item (Record), Property
 // (Field), Value (FieldValue), PropertyKind (FieldKind) and PropertyOption (FieldOption).
@@ -225,7 +226,7 @@ export const emptyFilter: Filter = { conditions: [], match: "all" }
 
 // --- views -------------------------------------------------------------------------------------------
 
-export const ViewLayout = /* @__PURE__ */ Schema.Literals(["table", "list", "board", "calendar", "gallery", "timeline", "form"])
+export const ViewLayout = /* @__PURE__ */ Schema.Literals(["table", "list", "board", "calendar", "gallery", "timeline", "form", "chart"])
 export type ViewLayout = typeof ViewLayout.Type
 
 /** One field as a form asks for it. Fields a form doesn't list aren't asked for. */
@@ -290,6 +291,8 @@ export const View = /* @__PURE__ */ Schema.Struct({
 	form: Schema.optional(FormConfig),
 	/** what each field's column adds up to under the rows, by field key: "sum", "count_empty" (see domain/Calculation.ts) */
 	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+	/** a chart's settings: what it groups by and how it adds up (see domain/RecordChart.ts) */
+	chart: Schema.optional(RecordChartConfig),
 })
 export type View = typeof View.Type
 
@@ -320,6 +323,7 @@ export const defaultView = (layout: ViewLayout = "table", parts: ViewInput = {})
 	if (parts.cover !== undefined) view.cover = parts.cover
 	if (parts.form !== undefined) view.form = parts.form
 	if (parts.calculations !== undefined) view.calculations = parts.calculations
+	if (parts.chart !== undefined) view.chart = parts.chart
 	return view
 }
 
@@ -343,6 +347,7 @@ export const ViewInput = /* @__PURE__ */ Schema.Struct({
 	cover: Schema.optional(Schema.String),
 	form: Schema.optional(FormConfig),
 	calculations: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+	chart: Schema.optional(RecordChartConfig),
 })
 export type ViewInput = typeof ViewInput.Type
 

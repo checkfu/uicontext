@@ -12,6 +12,7 @@ import { Board } from "../../../../native/Board.ts"
 import { Calendar } from "../../../../native/Calendar.ts"
 import { Gallery } from "../../../../native/Gallery.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
+import { RecordChart } from "../../../../native/RecordChart.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
@@ -116,6 +117,12 @@ export const DatabaseScreen = Native.component({
 								})
 							case "gallery":
 								return Gallery(h, { key, props: { label, records, fields, view, create: schema.create }, onEmit: only({ RequestedCreate: () => DatabaseMessage.PressedNew() }) })
+							case "chart":
+								return RecordChart(h, {
+									key,
+									props: { label: `${label} · ${saved.label}`, properties: fields, items: counted, ...(view.chart === undefined ? {} : { config: view.chart }) },
+									onEmit: only({ RequestedConfig: ({ config }) => DatabaseMessage.ChangedView({ view: { ...view, chart: config } }) }),
+								})
 							default:
 								// a table's every column doesn't fit a phone: a few fields per row, as the card shows
 								return RecordList(h, {
@@ -136,7 +143,7 @@ export const DatabaseScreen = Native.component({
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,
-							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
+							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery", "chart"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
 							onEmit: only({
 								RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }),
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),

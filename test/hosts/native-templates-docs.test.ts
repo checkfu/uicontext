@@ -299,4 +299,20 @@ describe("doc workspace on a phone", () => {
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
+
+	it("charts a database's records, and keeps a change of the chart on its view", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/databases/tasks")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.fire(role("button", { name: "By owner" }).pipe(Locator.inside(screen)), "press", press)
+				const chart = Locator.testId("record-chart")
+				yield* play.expect(Locator.text("Count").pipe(Locator.inside(chart))).toExist()
+				yield* play.fire(role("button", { name: "Chart settings" }), "press", press)
+				yield* play.fire(role("button", { name: "Count values" }), "press", press)
+				yield* play.expect(Locator.text("Count values of Status").pipe(Locator.inside(chart))).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
 })

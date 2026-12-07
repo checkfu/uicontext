@@ -88,6 +88,7 @@ import { ConfirmDialog, Dialog } from "../../src/native/Dialog.ts"
 import { EmptyState } from "../../src/native/EmptyState.ts"
 import { Gallery } from "../../src/native/Gallery.ts"
 import { InlineDatabase } from "../../src/native/InlineDatabase.ts"
+import { RecordChart } from "../../src/native/RecordChart.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
 import { Inbox } from "../../src/native/Inbox.ts"
@@ -757,6 +758,9 @@ export const demos: Readonly<Record<string, Demo>> = {
 					)),
 			),
 		},
+	})),
+	"record-chart": padded((h) => RecordChart(h, {
+		props: { label: "Points by status", properties: fields, items: issues, config: { kind: "bar", groupBy: "status", stackBy: "labels", aggregate: "sum", field: "points" } },
 	})),
 	lightbox: scene((h) => Lightbox(h, { props: photos }), press("Hall, open full size")),
 	canvas: scene((h) => h.view.style({ flex: 1 }).children(
