@@ -1,0 +1,102 @@
+import * as Native from "@effect/ui-native/Native"
+import { Command, UiSchema } from "effect/ui"
+import { Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { relativeTime } from "../../../../domain/Time.ts"
+import { Button } from "../../../../native/Button.ts"
+import { EmptyState } from "../../../../native/EmptyState.ts"
+import { SkeletonList } from "../../../../native/Skeleton.ts"
+import { Switch } from "../../../../native/Switch.ts"
+import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { nextRunOf, routineLine, timeZone } from "../../domain/Bot.ts"
+import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
+import { ChangeRoutine } from "../commands.ts"
+
+// Every routine on a phone, under the bot that runs it: when it runs, when it runs next, a switch
+// to turn it off, and Run now. A refusal says why in a toast.
+
+const ScheduleMessage = UiSchema.TaggedEnum({
+	ToggledRoutine: { routine: Schema.String, active: Schema.Boolean },
+	PressedRunNow: { routine: Schema.String, name: Schema.String },
+	Completed: { routine: Schema.String, ran: Schema.NullOr(Schema.String) },
+	Failed: { routine: Schema.String, reason: Schema.String },
+})
+
+const styles = themed((t) => ({
+	screen: { flex: 1, backgroundColor: t.color.app },
+	content: { paddingBottom: t.space.xxl },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
+	row: { gap: t.space.sm, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	top: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg, flex: 1 },
+	line: { ...t.type.body, color: t.color.muted },
+	foot: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+	next: { ...t.type.meta, color: t.color.faint, flex: 1 },
+	loading: { padding: t.space.xl },
+} as const))
+
+export const ScheduleScreen = Native.component({
+	name: "ScheduleScreen",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({ busy: Schema.Array(Schema.String) }),
+	message: ScheduleMessage,
+	reads: { theme: themeSource },
+	queries: {
+		bots: { query: WatchBots, args: () => ({}) },
+		routines: { query: WatchRoutines, args: () => ({}) },
+	},
+}).make({
+	init: () => ({ busy: [] }),
+	update: {
+		ToggledRoutine: ($, { routine, active }) => $.evolve({ busy: (b) => [...b, routine] }).run(
+			ChangeRoutine.make({ routine, change: active ? "on" : "off" }).pipe(Command.match({
+				onSuccess: () => ScheduleMessage.Completed({ routine, ran: null }),
+				onFailure: (e) => ScheduleMessage.Failed({ routine, reason: e.reason }),
+			})),
+		),
+		PressedRunNow: ($, { routine, name }) => $.evolve({ busy: (b) => [...b, routine] }).run(
+			ChangeRoutine.make({ routine, change: "run" }).pipe(Command.match({
+				onSuccess: () => ScheduleMessage.Completed({ routine, ran: name }),
+				onFailure: (e) => ScheduleMessage.Failed({ routine, reason: e.reason }),
+			})),
+		),
+		Completed: ($, { routine, ran }) => {
+			const done = $.evolve({ busy: (b) => b.filter((x) => x !== routine) })
+			return ran === null ? done : done.send(ToastProvider, showToast({ id: `ran:${routine}`, title: `Running ${ran}`, variant: "success" }))
+		},
+		Failed: ($, { routine, reason }) =>
+			$.evolve({ busy: (b) => b.filter((x) => x !== routine) }).send(ToastProvider, showToast({ id: `refused:${routine}`, title: reason, variant: "danger" })),
+	},
+	view: (h, model) => {
+		const s = styles(themeOf(h))
+		if (AsyncResult.isInitial(h.queries.routines)) return h.view.style(s.screen).children(h.view.style(s.loading).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 5 })))
+		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
+		const routines = AsyncResult.getOrElse(h.queries.routines, () => [])
+		if (routines.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No routines yet", hint: "Ask a bot to do something every day or every week." }))
+		const format = { timeZone, locale: "en-US" }
+		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			bots.flatMap((bot) => {
+				const mine = routines.filter((r) => r.bot === bot.id)
+				return mine.length === 0 ? [] : [
+					h.text.key(`h-${bot.id}`).style(s.heading).prop("role", "heading").children(bot.paused ? `${bot.name} · Paused` : bot.name),
+					...mine.map((r) => {
+						const next = bot.paused ? undefined : nextRunOf(r, h.props.now)
+						const busy = model.busy.includes(r.id)
+						return h.view.key(r.id).style(s.row).prop("testID", `routine-${r.id}`).children(
+							h.view.style(s.top).children(
+								h.text.style(s.name).children(r.name),
+								Switch(h, { checked: r.active, ariaLabel: `${r.name} on`, disabled: busy || bot.paused, onToggle: (active) => ScheduleMessage.ToggledRoutine({ routine: r.id, active }) }),
+							),
+							h.text.style(s.line).children(routineLine(r)),
+							h.view.style(s.foot).children(
+								h.text.style(s.next).children(next === undefined ? "Not scheduled" : `Next ${relativeTime(next, h.props.now, format)}`),
+								Button(h, { label: "Run now", size: "sm", emphasis: "outline", disabled: busy || bot.paused, onPress: ScheduleMessage.PressedRunNow({ routine: r.id, name: r.name }) }),
+							),
+						)
+					}),
+				]
+			}),
+		)
+	},
+})

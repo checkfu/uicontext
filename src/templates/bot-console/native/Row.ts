@@ -1,0 +1,54 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import type * as Native from "@effect/ui-native/Native"
+import { Avatar } from "../../../native/Avatar.ts"
+import { themed, themeOf } from "../../../native/Theme.ts"
+import type { Bot } from "../domain/Bot.ts"
+
+// One line of a list on a phone: a bot's face, a title, a line of state under it and a time at the
+// end. The whole row opens where you act on it.
+
+const styles = themed((t) => ({
+	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.control + 12, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	pressed: { backgroundColor: t.color.hover },
+	text: { flex: 1, minWidth: 0, gap: 2 },
+	title: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg },
+	line: { ...t.type.body, color: t.color.muted },
+	when: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
+	heading: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold, paddingHorizontal: t.space.xl, paddingTop: t.space.xl, paddingBottom: t.space.sm },
+	empty: { ...t.type.body, color: t.color.faint, paddingHorizontal: t.space.xl, paddingVertical: t.space.sm },
+} as const))
+
+export interface RowOptions<M> {
+	readonly key: string
+	readonly bot: Bot | undefined
+	readonly title: string
+	readonly line: string
+	readonly when?: string | undefined
+	readonly onPress: M
+	readonly testID?: string | undefined
+}
+
+export const Row = <M>(h: Native.H<M>, o: RowOptions<M>) => {
+	const s = styles(themeOf(h))
+	return Pressable(h, { onPress: o.onPress, props: { pressedStyle: s.pressed } })
+		.key(o.key)
+		.style(s.row)
+		.prop("role", "button")
+		.prop("accessibilityLabel", [o.title, o.line, o.when].filter((x) => x !== undefined && x !== "").join(". "))
+		.prop("testID", o.testID)
+		.children(
+			o.bot !== undefined && Avatar(h, { id: o.bot.id, name: o.bot.name, agent: true, size: "md", decorative: true }),
+			h.view.style(s.text).children(
+				h.text.style(s.title).prop("numberOfLines", 1).children(o.title),
+				o.line !== "" && h.text.style(s.line).prop("numberOfLines", 2).children(o.line),
+			),
+			o.when !== undefined && h.text.style(s.when).children(o.when),
+		)
+}
+
+/** A section's heading, with how many rows it holds. */
+export const Heading = <M>(h: Native.H<M>, key: string, title: string, count?: number) =>
+	h.text.key(key).style(styles(themeOf(h)).heading).prop("role", "heading").children(count !== undefined && count > 0 ? `${title} · ${count}` : title)
+
+/** What a section says when it has no rows. */
+export const Empty = <M>(h: Native.H<M>, key: string, text: string) => h.text.key(key).style(styles(themeOf(h)).empty).children(text)

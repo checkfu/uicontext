@@ -3,6 +3,8 @@ import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
+import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
+import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
@@ -74,5 +76,27 @@ describe("team assistant on a phone", () => {
 				yield* play.expect(channel).toExist()
 			}),
 			{ routes: TeamAssistantRoute },
+		))
+})
+
+describe("bot console on a phone", () => {
+	it("opens a card that needs you from Today, answers it, and finds the routines", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.expect(role("heading", { name: "Needs input · 3" })).toExist()
+				yield* play.fire(Locator.testId("waiting-mae-refund"), "press", press)
+				const card = Locator.testId("action-mae-refund")
+				yield* play.expect(role("heading", { name: "Reply to Dana Whitfield" })).toExist()
+				yield* play.fire(role("button", { name: "Refund & send" }).pipe(Locator.inside(card)), "press", press)
+				yield* play.expect(role("button", { name: "Refund & send" }).pipe(Locator.inside(card))).toBeAbsent()
+				yield* play.expect(Locator.text("Refund & send · Bea Navarro").pipe(Locator.inside(card))).toExist()
+
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Needs input · 2" })).toExist()
+				yield* play.fire(role("tab", { name: /^Routines/u }), "press", press)
+				yield* play.expect(role("heading", { name: "Mae" })).toExist()
+			}),
+			{ routes: BotsRoute },
 		))
 })

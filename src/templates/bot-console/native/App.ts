@@ -1,0 +1,187 @@
+import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Native from "@effect/ui-native/Native"
+import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
+import { Layer, Option, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { localeSource } from "../../../locale/key.ts"
+import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { Button } from "../../../native/Button.ts"
+import { Icon } from "../../../native/Icon.ts"
+import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { showToast, Toaster, ToastProvider } from "../../../native/Toast.ts"
+import { clock, sampleNow } from "../../shared/clock.ts"
+import { company, me } from "../domain/Bot.ts"
+import { ListMemory } from "../queries/ListMemory.ts"
+import { ListSkills } from "../queries/ListSkills.ts"
+import { WatchBots, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
+import { WatchSession } from "../queries/WatchSession.ts"
+import { botHref, BotsRoute, directoryHref, scheduleHref, todayHref } from "../routes.ts"
+import { BotsLive } from "../services/Bots.ts"
+import { AnswerAction, ChangeRoutine, CreateBot, MarkBotRead, MarkReportRead, MessageBot, StopReply } from "./commands.ts"
+import { BotScreen } from "./screens/BotScreen.ts"
+import { Directory } from "./screens/Directory.ts"
+import { Learned } from "./screens/Learned.ts"
+import { NewBot } from "./screens/NewBot.ts"
+import { ReportScreen } from "./screens/ReportScreen.ts"
+import { ScheduleScreen } from "./screens/Schedule.ts"
+import { Today } from "./screens/Today.ts"
+
+// Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
+// Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes
+// over a list, and its report, memory and skills over it. New bot is on every screen's bar.
+
+const BotsMessage = UiSchema.TaggedEnum({
+	Navigated: { navigation: RouterStack.Navigation(BotsRoute) },
+	Ticked: { now: Schema.String },
+	ChangedDrawer: { open: Schema.Boolean },
+	PressedBack: {},
+	Opened: { href: Schema.String },
+	PressedNewBot: {},
+	ClosedNewBot: {},
+	CreatedBot: { bot: Schema.String, name: Schema.String },
+	/** the toast's Open, on a new bot */
+	PressedOpenBot: { bot: Schema.String },
+})
+
+const BotsModel = Schema.Struct({
+	stack: RouterStack.Stack(BotsRoute),
+	now: Schema.String,
+	drawer: Schema.Boolean,
+	/** the new bot's sheet, while open, with a count that names each opening */
+	creating: Schema.NullOr(Schema.Number),
+	opened: Schema.Number,
+})
+
+const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
+const topOf = (stack: RouterStack.Stack<BotsRoute>) => stack[stack.length - 1]!.route
+
+/** The link a route lights up, in the drawer and the tab bar. */
+const currentLink = (route: BotsRoute): string | undefined => {
+	switch (route._tag) {
+		case "Today": return "today"
+		case "Directory": return "bots"
+		case "Schedule": return "routines"
+		case "Bot": case "Report": case "Routine": case "Memory": case "Skills": return `bot:${route.params.bot}`
+		default: return undefined
+	}
+}
+
+const BotsShell = Native.component({
+	name: "BotsShell",
+	props: Schema.Struct({ stack: RouterStack.Stack(BotsRoute) }),
+	model: BotsModel,
+	message: BotsMessage,
+	reads: { theme: themeSource, locale: localeSource },
+	queries: {
+		bots: { query: WatchBots, args: () => ({}) },
+		waiting: { query: WatchWaiting, args: () => ({}) },
+	},
+}).make({
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
+	update: {
+		// a link from the drawer closes it as the screen changes
+		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(BotsRoute, stack, navigation), drawer: false }),
+		Ticked: ($, { now }) => $.evolve({ now }),
+		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
+		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
+		Opened: ($, { href }) => Option.match(BotsRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.evolve({ drawer: false }).run(push(route)) }),
+		PressedNewBot: ($) => $.evolve({ creating: $.model.opened, opened: (n) => n + 1, drawer: false }),
+		ClosedNewBot: ($) => $.evolve({ creating: null }),
+		CreatedBot: ($, { bot, name }) =>
+			$.evolve({ creating: null }).send(ToastProvider, showToast({ id: `created:${bot}`, title: `Made ${name}`, variant: "success" })),
+		PressedOpenBot: ($, { bot }) => $.run(push(BotsRoute.Bot({ params: { bot } }))),
+	},
+	subscriptions: ({ model }) => [
+		RouterStack.subscription(BotsRoute, model.stack, (navigation) => BotsMessage.Navigated({ navigation })),
+		clock((now) => BotsMessage.Ticked({ now })),
+	],
+	view: (h, model) => {
+		const top = topOf(model.stack)
+		const bots = AsyncResult.getOrElse(h.queries.bots, () => [])
+		const waiting = AsyncResult.getOrElse(h.queries.waiting, () => []).length
+		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
+		const title = (() => {
+			switch (top._tag) {
+				case "Directory": return "Bots"
+				case "Schedule": return "Routines"
+				case "Bot": case "Routine": return nameOf(top.params.bot)
+				case "Report": return "Report"
+				case "Memory": return `${nameOf(top.params.bot)}'s memory`
+				case "Skills": return `${nameOf(top.params.bot)}'s skills`
+				default: return "Today"
+			}
+		})()
+		const places: FrameSection = { items: [
+			{ id: "today", label: "Today", href: todayHref(), icon: "sun", ...(waiting > 0 ? { count: waiting } : {}) },
+			{ id: "bots", label: "Bots", href: directoryHref(), icon: "bot" },
+			{ id: "routines", label: "Routines", href: scheduleHref(), icon: "clock" },
+		] }
+		const sections: ReadonlyArray<FrameSection> = [
+			places,
+			{ label: "Bots", items: bots.map((b) => ({ id: `bot:${b.id}`, label: b.name, href: botHref(b.id), icon: "bot" as const })) },
+		]
+		const now = model.now
+		return Toaster(h, {
+			action: (toast) => (toast.id.startsWith("created:") ? { label: "Open", message: BotsMessage.PressedOpenBot({ bot: toast.id.slice("created:".length) }) } : undefined),
+			children: [
+				AppFrame(h, {
+					app: { name: company, mark: "B", href: todayHref() },
+					sections,
+					tabBar: places.items,
+					current: currentLink(top),
+					title,
+					account: { name: me.name, meta: company },
+					navigate: (href) => BotsMessage.Opened({ href }),
+					drawer: { open: model.drawer, onOpenChange: (open) => BotsMessage.ChangedDrawer({ open }) },
+					...(model.stack.length > 1 ? { back: { onPress: BotsMessage.PressedBack() } } : {}),
+					actions: Button(h, { label: "New bot", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: BotsMessage.PressedNewBot(), testID: "new-bot" }),
+					main: Stack(h, {
+						entries: model.stack,
+						screen: (s, { route }) =>
+							BotsRoute.match(route, {
+								Today: () => Today(s, { key: "today", props: { now } }),
+								Directory: () => Directory(s, { key: "bots", props: { now } }),
+								Schedule: () => ScheduleScreen(s, { key: "routines", props: { now } }),
+								Bot: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
+								// a routine's editor stays in the browser for now: a phone opens its bot
+								Routine: ({ params }) => BotScreen(s, { key: `bot:${params.bot}`, props: { bot: params.bot, now } }),
+								Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report } }),
+								Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
+								Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
+								// groups, new groups and connections stay in the browser for now: a phone shows the bots
+								Group: () => Directory(s, { key: "bots", props: { now } }),
+								NewGroup: () => Directory(s, { key: "bots", props: { now } }),
+								Connections: () => Directory(s, { key: "bots", props: { now } }),
+								New: () => Today(s, { key: "today", props: { now } }),
+								NotFound: () => Today(s, { key: "today", props: { now } }),
+							}),
+					}),
+				}),
+				model.creating !== null && NewBot(h, {
+					key: `new:${model.creating}`,
+					props: {},
+					onEmit: { Created: ({ bot, name }) => BotsMessage.CreatedBot({ bot, name }), Closed: () => BotsMessage.ClosedNewBot() },
+				}),
+			],
+		})
+	},
+})
+
+const BotsNoDeps = Native.component({
+	name: "BotConsoleNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(BotsRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => BotsShell(h, { props: { stack: h.props.stack } }) }),
+})
+
+const services = Layer.mergeAll(
+	WatchBots.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
+	MessageBot.layer, StopReply.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, CreateBot.layer,
+)
+
+/** The root for a native entry: the stack comes from the Router the entry provides. */
+export const BotConsoleNative = BotsNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(BotsLive))))
