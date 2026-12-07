@@ -42,6 +42,8 @@ const DatabaseProps = Schema.Struct({
 	found: Collection,
 	/** now, to open the calendar on this month */
 	now: Schema.String,
+	/** the records are on their way: the count waits for them */
+	loading: Schema.optional(Schema.Boolean),
 	/** on a screen of its own: no Open, and the records take the room they need */
 	full: Schema.optional(Schema.Boolean),
 })
@@ -93,12 +95,12 @@ export const Database = Html.component({
 		const key = `${block}:${saved.id}:${view.layout}`
 		const label = found.title
 		const agentId = `doc-workspace-database:${block}`
-		const edit = only({
+		const edit = {
 			RequestedEdit: ({ item, key, value }: { readonly item: string; readonly key: string; readonly value: Value }) => DatabaseMessage.EditedRecord({ item, key, value }),
 			RequestedCreate: () => DatabaseMessage.AddedRecord(),
 			// a column resized or sorted from its header stays with the tab
 			RequestedView: ({ view }: { readonly view: View }) => DatabaseMessage.ChangedView({ view }),
-		})
+		}
 		// rows in a page take the room they need; on its own screen the grid scrolls inside the window
 		const tall = (rows: number) => (full === true ? "70svh" : `${Math.max(3, rows + 2) * ROW + 46}px`)
 
@@ -108,13 +110,13 @@ export const Database = Html.component({
 					return Board(h, {
 						key,
 						props: { label, agentId, columnWidth: "narrow", records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, locale },
-						onEmit: edit,
+						onEmit: only(edit),
 					})
 				case "list":
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(RecordList(h, {
 						key,
-						props: { label, agentId, records, fields, view, columns: schema.card, create: schema.create, rowHeight: ROW, locale },
-						onEmit: edit,
+						props: { label, agentId, records, fields, view, columns: schema.card.map((k) => ({ key: k })), create: schema.create, rowHeight: ROW, locale },
+						onEmit: only(edit),
 					}))
 				case "calendar":
 					return Calendar(h, {
@@ -132,14 +134,14 @@ export const Database = Html.component({
 					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
 						key,
 						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: true }, selectable: false, resizable: true, rowHeight: ROW, create: schema.create, calculate: true, locale },
-						onEmit: edit,
+						onEmit: only(edit),
 					}))
 			}
 		}
 
 		return InlineDatabase(h, {
 			key: block,
-			props: { block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(full === true ? { openable: false } : {}) },
+			props: { block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(h.props.loading === true ? { loading: true } : {}), ...(full === true ? { openable: false } : {}) },
 			onEmit: only({
 				RequestedView: ({ view }) => DatabaseMessage.PickedView({ view }),
 				RequestedTitle: ({ title }) => DatabaseMessage.Renamed({ title }),
@@ -156,7 +158,7 @@ export const Database = Html.component({
 							fields,
 							view,
 							layouts: ["table", "board", "list", "calendar", "gallery"],
-							count: { shown, total: records.length, noun: { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` } },
+							count: h.props.loading === true ? undefined : { shown, total: records.length, noun: { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` } },
 							display: true,
 							locale,
 						},

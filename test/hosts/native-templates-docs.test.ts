@@ -295,7 +295,7 @@ describe("doc workspace on a phone", () => {
 				// what All tasks adds up, as the browser's grid shows under its columns
 				yield* play.expect(Locator.text("Status · Values 5").pipe(Locator.inside(screen))).toExist()
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
-				yield* play.expect(role("tab", { name: "All tasks", selected: true }).pipe(Locator.inside(database))).toExist()
+				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(database))).toExist()
 			}),
 			{ routes: DocWorkspaceRoute },
 		))

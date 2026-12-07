@@ -81,7 +81,7 @@ export const DatabaseScreen = Native.component({
 				fill: true,
 				copy: { Unreachable: "Couldn’t load this database.", PageNotFound: "This database no longer exists." },
 				retry: DatabaseMessage.PressedRetry(),
-				ready: ({ collection, page }) => {
+				ready: ({ collection, page }, { refreshing }) => {
 					const schema = schemaOf(collection)
 					const views = viewsOf(collection)
 					const saved = shownView(collection)
@@ -91,11 +91,11 @@ export const DatabaseScreen = Native.component({
 					const label = collection.title
 					const shown = filterItems(records, view.filter, fields).length
 					const noun = { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` }
-					const edit = only({
+					const edit = {
 						RequestedEdit: ({ request, item, key, value }: { readonly request: string; readonly item: string; readonly key: string; readonly value: Value }) =>
 							DatabaseMessage.RequestedEdit({ request, item, key, value }),
 						RequestedCreate: () => DatabaseMessage.PressedNew(),
-					})
+					}
 					const key = `${saved.id}:${view.layout}`
 					// what the view adds up, as the browser's grid shows under its columns
 					const counted = filterItems(records, view.filter, fields)
@@ -107,7 +107,7 @@ export const DatabaseScreen = Native.component({
 					const laidOut = () => {
 						switch (view.layout) {
 							case "board":
-								return Board(h, { key, props: { label, records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes }, onEmit: edit })
+								return Board(h, { key, props: { label, records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes }, onEmit: only(edit) })
 							case "calendar":
 								return Calendar(h, {
 									key,
@@ -120,8 +120,8 @@ export const DatabaseScreen = Native.component({
 								// a table's every column doesn't fit a phone: a few fields per row, as the card shows
 								return RecordList(h, {
 									key,
-									props: { label, records, fields, view, columns: schema.card, create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
-									onEmit: edit,
+									props: { label, records, fields, view, columns: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
+									onEmit: only(edit),
 								})
 						}
 					}
@@ -136,7 +136,7 @@ export const DatabaseScreen = Native.component({
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,
-							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery"], count: { shown, total: records.length, noun } },
+							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
 							onEmit: only({
 								RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }),
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),

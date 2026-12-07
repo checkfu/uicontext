@@ -703,7 +703,7 @@ export const PagePageNoDeps = Html.component({
 										const collection = block.embed!.id
 										return Database(h, {
 											key: block.id,
-											props: { block: block.id, collection, now: h.props.now, found: collections[collection] ?? { title: block.embed!.title, items: [], view: "all" } },
+											props: { block: block.id, collection, now: h.props.now, found: collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }, loading: collections[collection] === undefined },
 										})
 									}),
 								},

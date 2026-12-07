@@ -1141,7 +1141,7 @@ const styles = stylex.create({
 		display: "flex",
 		justifyContent: "flex-end",
 		width: "100%",
-		height: 26,
+		height: `calc(${density.control} - 6px)`,
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -1158,8 +1158,7 @@ const styles = stylex.create({
 	},
 	// "Calculate" shows only when the pointer is over the row, or the button has focus; a touch screen always shows it
 	calcEmpty: {
-		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": 0, ":focus-visible": 1 },
-		":hover": { opacity: 1 },
+		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": 0, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1 },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 	},

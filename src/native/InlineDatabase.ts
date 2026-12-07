@@ -1,11 +1,11 @@
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import * as Native from "@effect/ui-native/Native"
 import { formatNumber } from "../domain/Format.ts"
-import { InlineDatabaseLogic, InlineDatabaseMessage, may } from "../InlineDatabase.core.ts"
+import { type DatabaseLayout, InlineDatabaseLogic, InlineDatabaseMessage, may } from "../InlineDatabase.core.ts"
 import { labels } from "../locale/labels.ts"
 import { inlineDatabaseLabels } from "../locale/en/inlineDatabase.ts"
 import { Button } from "./Button.ts"
-import { Icon } from "./Icon.ts"
+import { Icon, type IconName } from "./Icon.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf } from "./Theme.ts"
 
@@ -25,7 +25,7 @@ const { t } = labels(inlineDatabaseLabels)
 //     slots: { view: preview },
 //   })
 
-const layoutIcon = { table: "grid", board: "board", gallery: "files", list: "list", calendar: "calendar" } as const
+const layoutIcon: Record<DatabaseLayout, IconName> = { table: "grid", board: "board", gallery: "files", list: "issues", calendar: "calendar" }
 
 const styles = themed((t) => ({
 	frame: {
@@ -73,18 +73,18 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 	view: (h, model) => {
 		const theme = themeOf(h)
 		const s = styles(theme)
-		const p = h.props
-		const loading = p.loading === true
-		const tabs = p.views.length > 1 &&
+		const props = h.props
+		const loading = props.loading === true
+		const tabs = props.views.length > 1 &&
 			h.scroll
 				.horizontal()
 				.style(s.tabs)
 				.contentContainerStyle(s.tabsContent)
 				.prop("role", "tablist")
-				.prop("accessibilityLabel", t(h, "inlineDatabase.titleViews", { title: p.title }))
+				.prop("accessibilityLabel", t(h, "inlineDatabase.titleViews", { title: props.title }))
 				.children(
-					...p.views.map((v) => {
-						const on = v.id === p.view
+					...props.views.map((v) => {
+						const on = v.id === props.view
 						return Pressable(h, { onPress: InlineDatabaseMessage.ClickedView({ view: v.id }), props: { pressedStyle: s.tabPressed } })
 							.key(v.id)
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
@@ -101,7 +101,7 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 		const create = (label: string) =>
 			Button(h, { label, size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: InlineDatabaseMessage.ClickedCreate() })
 
-		return h.view.style(s.frame).prop("testID", `database-${p.block}`).children(
+		return h.view.style(s.frame).prop("testID", `database-${props.block}`).children(
 			h.view.style(s.header).children(
 				model.renaming
 					? h.view.style(s.rename).children(TextField(h, {
@@ -112,20 +112,20 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 						onChange: (value) => InlineDatabaseMessage.UpdatedTitleDraft({ value }),
 						onSubmit: InlineDatabaseMessage.PressedTitleKey({ key: "Enter" }),
 					}))
-					: may(p, "edit")
+					: may(props, "edit")
 						? Pressable(h, { onPress: InlineDatabaseMessage.ClickedTitle(), props: { pressedStyle: s.titlePressed } })
 							.style(s.title)
 							.prop("role", "button")
-							.prop("accessibilityLabel", p.title)
+							.prop("accessibilityLabel", props.title)
 							.prop("accessibilityHint", t(h, "inlineDatabase.rename"))
-							.children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(p.title))
-						: h.view.style(s.title).children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(p.title)),
-				!model.renaming && p.count !== undefined && h.text.style(s.count).children(formatNumber(p.count)),
+							.children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(props.title))
+						: h.view.style(s.title).children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(props.title)),
+				!model.renaming && props.count !== undefined && h.text.style(s.count).children(formatNumber(props.count)),
 				h.view.style(s.spacer),
 				model.renaming
 					? Button(h, { label: t(h, "inlineDatabase.done"), size: "sm", emphasis: "ghost", onPress: InlineDatabaseMessage.BlurredTitle() })
-					: p.openable !== false && Button(h, {
-						label: t(h, "inlineDatabase.openTitleAsA", { title: p.title }),
+					: props.openable !== false && Button(h, {
+						label: t(h, "inlineDatabase.openTitleAsA", { title: props.title }),
 						iconOnly: true,
 						size: "sm",
 						emphasis: "ghost",
@@ -139,16 +139,16 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 				.prop("accessibilityState", loading ? { busy: true } : undefined)
 				.children(
 					loading
-						? h.view.style(s.loading).prop("accessibilityLabel", t(h, "inlineDatabase.loadingTitle", { title: p.title })).children(
+						? h.view.style(s.loading).prop("accessibilityLabel", t(h, "inlineDatabase.loadingTitle", { title: props.title })).children(
 							h.view.style({ ...s.bar, width: "80%" }),
 							h.view.style({ ...s.bar, width: "60%" }),
 							h.view.style({ ...s.bar, width: "70%" }),
 						)
-						: p.count === 0 && p.empty !== undefined
-							? h.view.style(s.empty).children(h.text.style(s.emptyText).children(p.empty))
+						: props.count === 0 && props.empty !== undefined
+							? h.view.style(s.empty).children(h.text.style(s.emptyText).children(props.empty))
 							: h.slots.view,
 				),
-			may(p, "create") && h.view.style({ alignItems: "flex-start" }).children(create(`+ ${p.create ?? t(h, "inlineDatabase.new")}`)),
+			may(props, "create") && h.view.style({ alignItems: "flex-start" }).children(create(`+ ${props.create ?? t(h, "inlineDatabase.new")}`)),
 		)
 	},
 })
