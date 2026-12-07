@@ -1,11 +1,12 @@
-import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import { Stack } from "@effect/ui-native/kit/Stack"
+import * as Dimensions from "@effect/ui-native/kit/Dimensions"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { addDays } from "../../../dates/DateMath.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -74,7 +75,7 @@ const DashboardShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(DashboardRoute) }),
 	model: DashboardModel,
 	message: DashboardMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { notices: { query: ListNotices, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, width: 0, drawer: false }),
@@ -105,7 +106,7 @@ const DashboardShell = Native.component({
 			{ id: "notifications", label: "Notifications", href: link(DashboardRoute.Notifications()), icon: "bell", ...(unread === 0 ? {} : { count: unread }) },
 		] }
 		return Toaster(h, {
-			children: [
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: company.name, mark: company.mark, href: link(DashboardRoute.Overview()) },
 					sections: [places],
@@ -134,7 +135,7 @@ const DashboardShell = Native.component({
 							}),
 					}),
 				}),
-			],
+			),
 		})
 	},
 })
@@ -147,7 +148,7 @@ const DashboardNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => DashboardShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DashboardShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(GetOverview.layer, ListCustomers.layer, GetCustomer.layer, ListNotices.layer, AddNote.layer, MarkRead.layer, RetryPayments.layer)

@@ -5,6 +5,20 @@ import { type Route, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, it } from "vitest"
+import { AgentStudioNative } from "../../src/templates/agent-studio/native/App.ts"
+import { StudioRoute } from "../../src/templates/agent-studio/routes.ts"
+import { AiChatNative } from "../../src/templates/ai-chat/native/App.ts"
+import { AiChatRoute } from "../../src/templates/ai-chat/routes.ts"
+import { DesignToolNative } from "../../src/templates/design-tool/native/App.ts"
+import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
+import { DashboardNative } from "../../src/templates/saas-dashboard/native/App.ts"
+import { DashboardRoute } from "../../src/templates/saas-dashboard/routes.ts"
+import { TablesNative } from "../../src/templates/tables/native/App.ts"
+import { TablesRoute } from "../../src/templates/tables/routes.ts"
+import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
+import { TeamAssistantRoute } from "../../src/templates/team-assistant/routes.ts"
+import { WorkNative } from "../../src/templates/work/native/App.ts"
+import { WorkRoute } from "../../src/templates/work/routes.ts"
 import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
 import { themeFor } from "../../src/native/Theme.ts"
 import { AnalyticsNative } from "../../src/templates/analytics/native/App.ts"
@@ -362,4 +376,24 @@ describe("helpdesk at each size", () => {
 				yield* play.expect(role("heading", { name: "Tickets" })).toExist()
 				yield* play.expect(firstTicket).toExist()
 			})))
+})
+
+describe("every template on a tablet", () => {
+	const apps: ReadonlyArray<readonly [string, unknown, Route.AnyUnion]> = [
+		["agent studio", AgentStudioNative, StudioRoute],
+		["ai chat", AiChatNative, AiChatRoute],
+		["design tool", DesignToolNative, DesignRoute],
+		["dashboard", DashboardNative, DashboardRoute],
+		["tables", TablesNative, TablesRoute],
+		["team assistant", TeamAssistantNative, TeamAssistantRoute],
+		["work", WorkNative, WorkRoute],
+	]
+	for (const [name, App, routes] of apps) {
+		it(`${name}: the links beside the page, and no drawer button`, () =>
+			at("tablet", App, routes, (play) =>
+				Effect.gen(function* () {
+					yield* play.expect(sidebar).toExist()
+					yield* play.expect(drawerButton).toBeAbsent()
+				})))
+	}
 })

@@ -3,6 +3,7 @@ import * as NativeApp from "@effect/ui-native/NativeApp"
 import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { RouterStack } from "effect/ui"
 import { Layer, Schema } from "effect"
+import { LayoutProvider } from "../../../native/Layout.ts"
 import { ThemeProvider } from "../../../native/Theme.ts"
 import { AiChatRoute } from "../routes.ts"
 import { AiChatNative } from "./App.ts"
@@ -18,7 +19,7 @@ const Root = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => AiChatNative(h, { key: "app", props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => AiChatNative(h, { key: "app", props: { stack: h.props.stack } }) }) }),
 })
 
 NativeApp.register(

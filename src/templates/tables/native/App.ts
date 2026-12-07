@@ -1,12 +1,12 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { crmMe, noun, TableName, tableOf, tableSlug } from "../domain/Base.ts"
@@ -60,7 +60,6 @@ const screen = (s: Native.H<never>, route: TablesRoute) =>
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const TablesShell = Native.component({
@@ -68,7 +67,7 @@ const TablesShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(TablesRoute) }),
 	model: TablesModel,
 	message: TablesMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		companies: { query: ListRecords, args: () => ({ table: "Companies" as const }) },
 		contacts: { query: ListRecords, args: () => ({ table: "Contacts" as const }) },
@@ -144,7 +143,7 @@ const TablesNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => TablesShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => TablesShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, GetRecord.layer, EditRecord.layer, CreateRecord.layer)

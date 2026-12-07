@@ -5,6 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameLink, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -48,7 +49,7 @@ const WorkShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(WorkRoute) }),
 	model: WorkModel,
 	message: WorkMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { overview: { query: WatchOverview, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
@@ -124,7 +125,7 @@ const WorkNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => WorkShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => WorkShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

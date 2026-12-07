@@ -83,39 +83,32 @@ export const AppShell = <M, Main = never, Head = never, Tabs = never, Status = n
 	// the navigation as a column beside the page, or undefined for a drawer
 	const beside = navigation !== undefined && sidebarShows(layout) ? navigation : undefined
 	const detail = options.detail
-	const page = h.view.style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
+	const page = h.view.key("page").style(s.main).prop("role", "main").prop("accessibilityLabel", options.mainLabel).children(options.main)
 	const tabs = beside === undefined && options.tabs
 	const hinge = layout.hinge
-	// one pane: the bar, the page, then the status and tabs under it. Split: the page keeps its bar and
-	// tabs, and the detail has its own bar beside it; across a hinge each takes a screen.
-	const content =
-		detail === undefined
-			? h.view.style(s.column).children(options.header, page, options.status, tabs)
-			: h.view.style(s.row).children(
-					h.view
-						.key("first")
-						.style(hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width })
-						.children(options.header, page, options.status, tabs),
+	// One tree at every size, so turning the device keeps each screen and what's in it: the sidebar,
+	// then the page under its bar with the status and tabs, then the detail under its own bar. One
+	// pane fills the width; split, the page is a list's width, or across a hinge one screen's.
+	const first = detail === undefined ? s.column : hinge === null ? s.list : { ...s.column, flex: 0, width: hinge.start, marginEnd: hinge.width }
+	return SafeArea(h)
+		.style(s.root)
+		.prop("testID", options.testID)
+		.children(
+			h.view.key("frame").style(s.row).children(
+				beside !== undefined &&
+					h.view.key("sidebar").style(s.sidebar).prop("role", "navigation").children(
+						h.text.style(s.sidebarTitle).prop("role", "heading").prop("numberOfLines", 1).children(beside.title),
+						h.scroll.style(s.column).contentContainerStyle(s.sidebarBody).children(beside.content),
+						beside.footer !== undefined && h.view.style(s.sidebarFooter).children(beside.footer),
+					),
+				h.view.key("first").style(first).children(options.header, page, options.status, tabs),
+				detail !== undefined &&
 					h.view
 						.key("detail")
 						.style(s.detail)
 						.prop("accessibilityLabel", options.detailLabel)
 						.children(options.detailHeader, h.view.style(s.main).children(detail)),
-				)
-	return SafeArea(h)
-		.style(s.root)
-		.prop("testID", options.testID)
-		.children(
-			beside !== undefined
-				? h.view.style(s.row).children(
-						h.view.key("sidebar").style(s.sidebar).prop("role", "navigation").children(
-							h.text.style(s.sidebarTitle).prop("role", "heading").prop("numberOfLines", 1).children(beside.title),
-							h.scroll.style(s.column).contentContainerStyle(s.sidebarBody).children(beside.content),
-							beside.footer !== undefined && h.view.style(s.sidebarFooter).children(beside.footer),
-						),
-						content,
-					)
-				: content,
+			),
 			navigation !== undefined &&
 				beside === undefined &&
 				Sheet(h, {

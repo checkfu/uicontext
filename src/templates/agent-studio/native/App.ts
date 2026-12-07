@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -59,7 +60,7 @@ const StudioShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(StudioRoute) }),
 	model: StudioModel,
 	message: StudioMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
@@ -89,7 +90,7 @@ const StudioShell = Native.component({
 		] }
 		const title = top._tag === "Workspace" ? workspaces.find((w) => w.id === top.params.id)?.title ?? "Workspace" : top._tag === "Usage" ? "Usage" : "Workspaces"
 		return Toaster(h, {
-			children: [
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: "Agent studio", mark: "A", href: link(StudioRoute.Home()) },
 					sections: [places],
@@ -117,7 +118,7 @@ const StudioShell = Native.component({
 					props: {},
 					onEmit: { Created: ({ id }) => StudioMessage.CreatedWorkspace({ id }), Closed: () => StudioMessage.ClosedNew() },
 				}),
-			],
+			),
 		})
 	},
 })
@@ -130,7 +131,7 @@ const StudioNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => StudioShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => StudioShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

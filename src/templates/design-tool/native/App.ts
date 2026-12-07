@@ -4,6 +4,7 @@ import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame } from "../../../native/AppFrame.ts"
+import { LayoutProvider, layoutSource } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -40,7 +41,7 @@ const DesignShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(DesignRoute) }),
 	model: DesignModel,
 	message: DesignMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { file: { query: GetFile, args: () => ({ id: FILE }) } },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false }),
@@ -89,7 +90,7 @@ const DesignNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => DesignShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DesignShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

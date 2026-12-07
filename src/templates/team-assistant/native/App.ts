@@ -2,11 +2,11 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
-import type * as View from "effect/ui/View"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameLink } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { LayoutProvider, layoutSource, type ServicesOf } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -49,7 +49,6 @@ const screen = (s: Native.H<never>, route: TeamAssistantRoute, now: string) =>
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const AssistantShell = Native.component({
@@ -57,7 +56,7 @@ const AssistantShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(TeamAssistantRoute) }),
 	model: Schema.Struct({ stack: RouterStack.Stack(TeamAssistantRoute), now: Schema.String, drawer: Schema.Boolean }),
 	message: AssistantMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		channels: { query: ListChannels, args: () => ({}) },
 		settings: { query: GetSettings, args: () => ({}) },
@@ -130,7 +129,7 @@ const AssistantNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => AssistantShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => AssistantShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(
