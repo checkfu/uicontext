@@ -1,5 +1,6 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
+import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -47,6 +48,20 @@ const tableAt = (route: TablesRoute): TableName =>
 	route._tag === "Home" || route._tag === "NotFound" ? "Companies" : (tableOf(route.params.table) ?? "Companies")
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: TablesRoute) =>
+	TablesRoute.match(route, {
+		Home: () => TableScreen(s, { key: "list:Companies", props: { table: "Companies", view: null } }),
+		Table: () => TableScreen(s, { key: `list:${tableAt(route)}`, props: { table: tableAt(route), view: null } }),
+		View: ({ params }) => TableScreen(s, { key: `list:${tableAt(route)}`, props: { table: tableAt(route), view: params.view } }),
+		Record: ({ params }) => RecordScreen(s, { key: `record:${tableAt(route)}:${params.id}`, props: { table: tableAt(route), id: params.id } }),
+		NotFound: () => TableScreen(s, { key: "list:Companies", props: { table: "Companies", view: null } }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const TablesShell = Native.component({
 	name: "TablesShell",
@@ -115,14 +130,7 @@ const TablesShell = Native.component({
 			}),
 			main: Stack(h, {
 				entries: model.stack,
-				screen: (s, { route }) =>
-					TablesRoute.match(route, {
-						Home: () => TableScreen(s, { key: "list:Companies", props: { table: "Companies", view: null } }),
-						Table: () => TableScreen(s, { key: `list:${tableAt(route)}`, props: { table: tableAt(route), view: null } }),
-						View: ({ params }) => TableScreen(s, { key: `list:${tableAt(route)}`, props: { table: tableAt(route), view: params.view } }),
-						Record: ({ params }) => RecordScreen(s, { key: `record:${tableAt(route)}:${params.id}`, props: { table: tableAt(route), id: params.id } }),
-						NotFound: () => TableScreen(s, { key: "list:Companies", props: { table: "Companies", view: null } }),
-					}),
+				screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route),
 			}),
 		})
 	},

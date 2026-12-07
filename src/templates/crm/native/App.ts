@@ -1,5 +1,6 @@
 import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
+import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -76,6 +77,31 @@ const titleOf = (route: CrmRoute): string => {
 	}
 }
 
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: CrmRoute, now: string) =>
+	CrmRoute.match(route, {
+		Deals: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		DealsView: ({ params }) => Records(s, { key: "deals", props: { kind: "deal", view: params.view } }),
+		Deal: ({ params }) => DealScreen(s, { key: `deal:${params.id}`, props: { id: params.id, now } }),
+		Companies: () => Records(s, { key: "companies", props: { kind: "company", view: null } }),
+		Company: ({ params }) => CompanyScreen(s, { key: `company:${params.id}`, props: { id: params.id, now } }),
+		People: () => Records(s, { key: "people", props: { kind: "person", view: null } }),
+		Person: ({ params }) => PersonScreen(s, { key: `person:${params.id}`, props: { id: params.id, now } }),
+		// the board, inbox, tasks, reports and import stay in the browser for now: a phone shows
+		// the deals, grouped by stage
+		Pipeline: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		Inbox: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		Email: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		Tasks: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		Reports: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		Import: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+		NotFound: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
+	})
+
+/** What every screen needs, so the stack asks for all of it. */
+type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+type ScreenServices = ServicesOf<ReturnType<typeof screen>>
+
 const CrmShell = Native.component({
 	name: "CrmShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(CrmRoute) }),
@@ -130,25 +156,7 @@ const CrmShell = Native.component({
 					actions: Button(h, { label: "New deal", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: CrmMessage.PressedNewDeal(), testID: "new-deal" }),
 					main: Stack(h, {
 						entries: model.stack,
-						screen: (s, { route }) =>
-							CrmRoute.match(route, {
-								Deals: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								DealsView: ({ params }) => Records(s, { key: "deals", props: { kind: "deal", view: params.view } }),
-								Deal: ({ params }) => DealScreen(s, { key: `deal:${params.id}`, props: { id: params.id, now: model.now } }),
-								Companies: () => Records(s, { key: "companies", props: { kind: "company", view: null } }),
-								Company: ({ params }) => CompanyScreen(s, { key: `company:${params.id}`, props: { id: params.id, now: model.now } }),
-								People: () => Records(s, { key: "people", props: { kind: "person", view: null } }),
-								Person: ({ params }) => PersonScreen(s, { key: `person:${params.id}`, props: { id: params.id, now: model.now } }),
-								// the board, inbox, tasks, reports and import stay in the browser for now: a phone shows
-								// the deals, grouped by stage
-								Pipeline: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								Inbox: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								Email: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								Tasks: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								Reports: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								Import: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-								NotFound: () => Records(s, { key: "deals", props: { kind: "deal", view: null } }),
-							}),
+						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 					}),
 				}),
 				model.creating !== null && NewDeal(h, {
