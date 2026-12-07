@@ -16,6 +16,8 @@ const styles = themed((t) => ({
 	text: { flex: 1, minWidth: 0, gap: 2 },
 	key: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	title: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
+	glyphSlot: { width: 16 },
+	avatarSlot: { width: 20 },
 } as const))
 
 /** The row's words for a screen reader: its key and title, then its status, priority and assignee. */
@@ -48,7 +50,8 @@ export const IssueRow = <M>(h: Native.H<M>, { issue, fields, onPress }: { readon
 				h.text.style(s.key).children(issue.id),
 				h.text.style(s.title).prop("numberOfLines", 2).children(issue.title),
 			),
-			priorityGlyph !== undefined && GlyphView(h, priorityGlyph, 16),
-			assignee !== undefined && Avatar(h, { id: assignee.id, name: assignee.name, size: "xs", decorative: true }),
+			// an empty priority or assignee keeps its place, so the column lines up down the list
+			priorityGlyph !== undefined ? GlyphView(h, priorityGlyph, 16) : h.view.style(s.glyphSlot),
+			assignee !== undefined ? Avatar(h, { id: assignee.id, name: assignee.name, size: "xs", decorative: true }).style({ alignSelf: "center" }) : h.view.style(s.avatarSlot),
 		)
 }
