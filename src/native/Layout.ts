@@ -70,7 +70,10 @@ const LayoutOwner = Native.component({
 	},
 	subscriptions: ($) => [
 		Dimensions.onChange(({ window }) => LayoutMessage.Resized({ width: window.width, height: window.height })),
-		$.props.hinge !== undefined && Subscription.make("hinge", $.props.hinge, reporting),
+		// keyed by where the hinge sits, so a move swaps the report
+		$.props.hinge !== undefined &&
+			Subscription.make("hinge", $.props.hinge === null ? null : [$.props.hinge.start, $.props.hinge.width], (at) =>
+				reporting(Array.isArray(at) ? { start: at[0] as number, width: at[1] as number } : null)),
 	],
 	parts: (p, model) => valueOf(p.props, model, p.reads.outer),
 })

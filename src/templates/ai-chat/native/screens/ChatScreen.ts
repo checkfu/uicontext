@@ -206,7 +206,7 @@ export const ChatScreen = Native.component({
 						title: "How can I help today?",
 						headingLevel: 2,
 						// the browser's prompts: a press sends one
-						actions: ChipList(h, { label: "Suggestions" }, suggestions.slice(0, 4).map((x) => Chip(h, { label: x.title, onPress: ChatScreenMessage.Sent({ text: x.prompt }) }).key(x.id))).style(s.prompts),
+						actions: ChipList(h, { label: "Suggestions" }, suggestions.slice(0, 4).map((x) => Chip(h, { label: x.title, onPress: ChatScreenMessage.Sent({ text: x.prompt ?? x.title }) }).key(x.id))).style(s.prompts),
 					}))
 					: ConversationView(h, {
 							key: "conversation",

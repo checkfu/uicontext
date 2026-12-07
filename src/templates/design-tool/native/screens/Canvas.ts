@@ -67,6 +67,7 @@ const styles = themed((t) => ({
 	text: { position: "absolute" },
 	layer: { position: "absolute" },
 	scene: { position: "absolute", top: 0, bottom: 0, start: 0, end: 0 },
+	// eslint-disable-next-line no-restricted-syntax -- canvas coordinates: the scene's x runs left to right in any language
 	run: { position: "absolute", top: 0, left: 0 },
 	clip: { position: "absolute", overflow: "hidden" },
 	pin: { position: "absolute", width: 28, height: 28, marginStart: -14, marginTop: -28, alignItems: "center", justifyContent: "center" },

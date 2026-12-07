@@ -64,7 +64,7 @@ const styles = themed((t) => ({
 	root: { flex: 1, backgroundColor: t.color.panel },
 	bare: { backgroundColor: t.color.app },
 	// behind the top inset: the bar's color, whatever the root's
-	backdrop: { position: "absolute", top: 0, left: 0, right: 0, height: "50%", backgroundColor: t.color.panel },
+	backdrop: { position: "absolute", top: 0, start: 0, end: 0, height: "50%", backgroundColor: t.color.panel },
 	row: { flex: 1, minHeight: 0, flexDirection: "row" },
 	column: { flex: 1, minWidth: 0, minHeight: 0 },
 	main: { flex: 1, minHeight: 0, backgroundColor: t.color.app },

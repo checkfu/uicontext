@@ -170,7 +170,7 @@ const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "
 export const AppFrame = <M, Main = never, Panel = never, Top = never, Status = never, Actions = never, Side = never>(
 	h: Native.H<M>,
 	options: AppFrameOptions<M, Main, Panel, Top, Status, Actions, Side>,
-) => WithLayout<M, Main | Panel | Top | Status | Actions | Side>(h, { key: "frame", view: (layout) => frameAt(h, options, layout) })
+) => WithLayout(h, { key: "frame", view: (layout) => frameAt(h, options, layout) })
 
 const frameAt = <M, Main, Panel, Top, Status, Actions, Side>(
 	h: Native.H<M>,
