@@ -19,7 +19,7 @@ import {
 import { type Style, sx } from "../Sx.ts"
 import { color, font, family } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
-import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
+import { ConnectionNotice, ConnectionStatus, connectionStatus } from "./Connection.ts"
 import { LocaleProvider, type LocaleProviderProps, localeSource } from "../Locale.ts"
 import { Toaster } from "../Toast.ts"
 
@@ -202,7 +202,7 @@ export const createApp = <
 		reads: { locale: localeSource },
 		queries: { me: { query: Me, args: () => (auth === false ? undefined : {}) } },
 	}).make({
-		init: ($) => ({ route: $.props.route, connection: currentConnectionStatus() }),
+		init: ($) => ({ route: $.props.route, connection: "online" }),
 		update: {
 			// a whole Model: `evolve` can't check a field whose type is the app's own route union
 			ChangedRoute: ($, { route }) => ({ ...$.model, route: route as Route }),

@@ -92,6 +92,22 @@ describe("createApp", () => {
 			}),
 		))
 
+	it("says so while the browser is offline", () =>
+		run(
+			Effect.gen(function* () {
+				const app = createApp({ routes: AppRoute, page: (h) => h.p.children("Home") })
+				const root = yield* mount(app.App, "/", server({}).layer)
+				yield* settle
+				expect(root.text()).not.toContain("offline")
+				yield* TestHost.setOnline(false)
+				yield* settle
+				expect(root.text()).toContain("You're offline")
+				yield* TestHost.setOnline(true)
+				yield* settle
+				expect(root.text()).not.toContain("offline")
+			}),
+		))
+
 	it("reads the session from the routes the app names", () =>
 		run(
 			Effect.gen(function* () {

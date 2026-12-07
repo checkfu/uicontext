@@ -1,7 +1,6 @@
-import { Subscription } from "effect/ui"
-import type { Html } from "effect/ui/html"
+import { type Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Schema, Stream } from "effect"
+import { Layer, Schema } from "effect"
 import { Socket } from "effect/socket"
 import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space, family } from "../tokens.stylex.ts"
@@ -52,28 +51,15 @@ export const connection = <A, E, R>(
 export const ConnectionStatus = /* @__PURE__ */ Schema.Literals(["online", "offline"])
 export type ConnectionStatus = typeof ConnectionStatus.Type
 
-/** The browser's status now. On a server, and wherever it can't tell, "online". */
-export const currentConnectionStatus = (): ConnectionStatus =>
-	typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "online"
-
-// Where there is no window to hear (a server, a test host), the status never changes.
-const changes: Stream.Stream<ConnectionStatus> = Stream.suspend(() =>
-	typeof globalThis.addEventListener !== "function"
-		? Stream.never
-		: Stream.merge(
-				Stream.fromEventListener(globalThis as unknown as EventTarget, "online").pipe(Stream.map((): ConnectionStatus => "online")),
-				Stream.fromEventListener(globalThis as unknown as EventTarget, "offline").pipe(Stream.map((): ConnectionStatus => "offline")),
-			),
-)
-
 /**
- * A Subscription that reports each change of the browser's status as the component's message. Start
- * the Model from `currentConnectionStatus()` in `init`.
+ * A Subscription that reports the browser's status as the component's message: once when it starts,
+ * then on each change. The host's connectivity signal drives it, so a test sets it with
+ * `HtmlScene.connectivity`. Start the Model at "online"; a server never runs it.
  *
  *   subscriptions: () => [connectionStatus((status) => AppMessage.ChangedConnection({ status }))]
  */
 export const connectionStatus = <Msg>(toMessage: (status: ConnectionStatus) => Msg) =>
-	Subscription.make("uicontext/ConnectionStatus", [], () => changes.pipe(Stream.map(toMessage)))
+	HtmlSubscription.onConnectivity((online) => toMessage(online ? "online" : "offline"))
 
 const styles = stylex.create({
 	notice: {
