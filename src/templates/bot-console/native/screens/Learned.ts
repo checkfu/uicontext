@@ -3,30 +3,24 @@ import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { only } from "../../../../Emit.ts"
-import { accepted, Outcome, refused } from "../../../../domain/Outcome.ts"
-import { Badge } from "../../../../native/Badge.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { SkillLibrary } from "../../../../native/Skills.ts"
+import { skillRequest } from "../../../../Skills.core.ts"
 import { MemoryViewer } from "../../../../native/Memory.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { type Skill, timeZone } from "../../domain/Bot.ts"
+import { timeZone } from "../../domain/Bot.ts"
 import { ListMemory } from "../../queries/ListMemory.ts"
 import { ReloadBots } from "../../queries/ReloadBots.ts"
 import { ListSkills } from "../../queries/ListSkills.ts"
-import { ChangeBotMemory, MemoryChange } from "../../writes.ts"
+import { ChangeBotMemory, ChangeBotSkill, MemoryChange, SkillChange } from "../../writes.ts"
 
 // What a bot has learned, on a phone: its memory, to correct, forget, approve or reset as in the
-// browser, or its skills to read.
+// browser, or its skills to switch on or off, keep when it drafted one, or remove.
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { paddingBottom: t.space.xxl },
 	memory: { padding: t.space.xl, paddingBottom: t.space.xxl },
-	row: { gap: t.space.xs, paddingHorizontal: t.space.xl, paddingVertical: t.space.md, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-	name: { ...t.type.body, fontSize: t.font.lg, fontWeight: t.weight.medium, color: t.color.fg, flex: 1 },
-	desc: { ...t.type.body, color: t.color.muted },
-	meta: { ...t.type.meta, color: t.color.faint },
 } as const))
 
 const LearnedMessage = UiSchema.TaggedEnum({
@@ -34,6 +28,8 @@ const LearnedMessage = UiSchema.TaggedEnum({
 	RequestedMemory: { change: MemoryChange, request: Schema.optional(Schema.String) },
 	SucceededMemory: { request: Schema.optional(Schema.String) },
 	FailedMemory: { request: Schema.optional(Schema.String), reason: Schema.String },
+	RequestedSkill: { change: SkillChange, request: Schema.String },
+	SucceededSkill: { request: Schema.String },
 })
 
 const LearnedModel = Schema.Struct({
@@ -65,22 +61,15 @@ export const Learned = Native.component({
 			),
 		SucceededMemory: ($, { request }) => $.evolve({ pending: null, outcome: request === undefined ? $.model.outcome : accepted(request) }),
 		FailedMemory: ($, { request, reason }) => $.evolve({ pending: null, refusal: reason, outcome: request === undefined ? $.model.outcome : refused(request, reason) }),
+		RequestedSkill: ($, { change, request }) =>
+			$.evolve({ outcome: pending(request) }).run(ChangeBotSkill.make({ bot: $.props.bot, change }).pipe(Command.map(() => LearnedMessage.SucceededSkill({ request })))),
+		SucceededSkill: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 	},
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const memory = h.props.show === "memory"
 		const result: AsyncResult.AsyncResult<unknown, unknown> = memory ? h.queries.memory : h.queries.skills
 		if (!AsyncResult.isSuccess(result)) return h.view.style(s.screen).children(QueryView(h, result, { label: memory ? "Loading its memory" : "Loading its skills", fill: true, retry: LearnedMessage.PressedRetry(), ready: () => null }))
-
-		const skillRow = (k: Skill) => h.view.key(k.id).style(s.row).prop("accessible", true).prop("accessibilityLabel", [k.name, k.enabled === false ? "Off" : undefined, k.description].filter((x) => x !== undefined).join(". ")).children(
-			h.view.style(s.top).children(
-				h.text.style(s.name).children(k.name),
-				k.draft === true && Badge(h, { label: "Draft", tone: "warning", size: "sm" }),
-				k.enabled === false && Badge(h, { label: "Off", size: "sm" }),
-			),
-			h.text.style(s.desc).children(k.description),
-			(k.origin !== undefined || k.usage !== undefined) && h.text.style(s.meta).children([k.origin, k.usage].filter((x) => x !== undefined).join(" · ")),
-		)
 
 		if (memory) {
 			const ask = (change: typeof MemoryChange.Type, request?: string) => LearnedMessage.RequestedMemory({ change, ...(request === undefined ? {} : { request }) })
@@ -102,8 +91,20 @@ export const Learned = Native.component({
 				}),
 			}))
 		}
-		const skills = AsyncResult.getOrElse(h.queries.skills, () => [])
-		if (skills.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "No skills yet", hint: "Skills it learns show here." }))
-		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(skills.map(skillRow))
+		const skill = (change: typeof SkillChange.Type) => LearnedMessage.RequestedSkill({ change, request: skillRequest(change._tag.toLowerCase(), change.skill) })
+		return h.scroll.style(s.screen).contentContainerStyle(s.memory).keyboardShouldPersistTaps("handled").children(SkillLibrary(h, {
+			key: `skills-${h.props.bot}`,
+			props: {
+				id: h.props.bot, label: "Skills", skills: AsyncResult.getOrElse(h.queries.skills, () => []),
+				can: ["enable", "accept", "delete"], outcome: model.outcome,
+				empty: { title: "No skills yet", hint: "Show it how you do something once, and it saves the steps as a skill." },
+			},
+			onEmit: only({
+				RequestedEnable: ({ skill: id, on }) => skill({ _tag: "Enable", skill: id, on }),
+				RequestedAccept: ({ skill: id }) => skill({ _tag: "Accept", skill: id }),
+				RequestedDecline: ({ skill: id }) => skill({ _tag: "Delete", skill: id }),
+				RequestedDelete: ({ skill: id }) => skill({ _tag: "Delete", skill: id }),
+			}),
+		}))
 	},
 })

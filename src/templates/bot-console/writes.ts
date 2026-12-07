@@ -2,6 +2,7 @@ import { Command } from "effect/ui"
 import { Schema } from "effect"
 import { Bot, BotDraft, BotRefused } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
+import { SkillsTag } from "./queries/ListSkills.ts"
 import { Bots } from "./services/Bots.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -56,4 +57,19 @@ export class ChangeBotMemory extends Command.Service<ChangeBotMemory>()("bot-con
 	invalidates: () => [MemoryTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeMemory(bot, change)))
+}
+
+/** What a person can do to a bot's skill: switch it, keep one the bot drafted, or remove it. */
+export const SkillChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Enable", { skill: Schema.String, on: Schema.Boolean }),
+	Schema.TaggedStruct("Accept", { skill: Schema.String }),
+	Schema.TaggedStruct("Delete", { skill: Schema.String }),
+])
+
+/** Changes a bot's skills; the skill list reads again after. */
+export class ChangeBotSkill extends Command.Service<ChangeBotSkill>()("bot-console/ChangeBotSkill", {
+	args: { bot: Schema.String, change: SkillChange },
+	invalidates: () => [SkillsTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeSkill(bot, change)))
 }

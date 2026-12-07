@@ -28,6 +28,7 @@ import { Delegation } from "../../src/native/Delegation.ts"
 import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
+import { SkillLibrary } from "../../src/native/Skills.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
 import { Checks } from "../../src/native/Checks.ts"
 import { ToolCallGroup } from "../../src/native/ToolCallGroup.ts"
@@ -1008,6 +1009,18 @@ export const demos: Readonly<Record<string, Demo>> = {
 			other: "Somewhere else",
 			can: ["answer"],
 			expires: "Waiting since 8:02 AM",
+		},
+	})),
+	skills: padded((h) => SkillLibrary(h, {
+		props: {
+			id: "wren",
+			label: "Wren's skills",
+			skills: [
+				{ id: "draft", name: "Book a table", description: "Book for the team on Fridays, near the office.", draft: true, enabled: false, origin: "Drafted by Wren" },
+				{ id: "menus", name: "Check café menus", description: "Every Monday, read the menus and list what changed.", enabled: true, usage: "Used 4 times this week" },
+				{ id: "receipts", name: "File receipts", description: "Sort receipts by month and total them.", enabled: false },
+			],
+			can: ["enable", "accept", "delete", "edit"],
 		},
 	})),
 	memory: padded((h) => MemoryViewer(h, {

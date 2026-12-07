@@ -30621,6 +30621,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Skills.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skills.core.ts"
+        },
+        {
           "path": "src/Skills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skills.ts"
@@ -30684,6 +30689,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -38647,6 +38657,11 @@
           "path": "src/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Skeleton.ts"
+        },
+        {
+          "path": "src/Skills.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skills.core.ts"
         },
         {
           "path": "src/Skills.ts",
@@ -48048,6 +48063,11 @@
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -48767,6 +48787,204 @@
       ]
     },
     {
+      "name": "skills-core",
+      "type": "registry:item",
+      "title": "Skills core",
+      "description": "The skills's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Skills.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skills.core.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Skill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Skill.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "skills-native",
+      "type": "registry:item",
+      "title": "Skills for Effect UI Native",
+      "description": "The skills for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Skills.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skills.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Notice.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Notice.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Skill.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Skill.ts"
+        },
+        {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
+        },
+        {
+          "path": "src/locale/en/formControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/skills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
+        },
+        {
+          "path": "src/native/EmptyState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Skills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skills.ts"
+        },
+        {
+          "path": "src/native/StatusBadge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/TextField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "memory-core",
       "type": "registry:item",
       "title": "Memory core",
@@ -49099,6 +49317,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
           "path": "src/native/Button.ts",
@@ -49648,6 +49871,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
         },
         {
           "path": "src/native/Button.ts",
@@ -64607,11 +64835,6 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
-          "path": "src/Toast.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Toast.core.ts"
-        },
-        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -64735,11 +64958,6 @@
           "path": "src/locale/en/stream.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/stream.ts"
-        },
-        {
-          "path": "src/locale/en/toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -64870,11 +65088,6 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
-        },
-        {
-          "path": "src/native/Toast.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -68104,6 +68317,11 @@
           "path": "src/Blocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
           "path": "src/Menu.core.ts",
@@ -71937,6 +72155,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/Skills.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Skills.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -72107,6 +72330,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
         },
         {
+          "path": "src/locale/en/skills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/skills.ts"
+        },
+        {
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
@@ -72150,11 +72378,6 @@
           "path": "src/native/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
-        },
-        {
-          "path": "src/native/Badge.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Badge.ts"
         },
         {
           "path": "src/native/Button.ts",
@@ -72235,6 +72458,11 @@
           "path": "src/native/Skeleton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
+          "path": "src/native/Skills.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skills.ts"
         },
         {
           "path": "src/native/StatusBadge.ts",

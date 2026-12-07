@@ -28,7 +28,7 @@ import { NewBot } from "./screens/NewBot.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
 import { ScheduleScreen } from "./screens/Schedule.ts"
 import { Today } from "./screens/Today.ts"
-import { ChangeBotMemory, ChangeRoutine, CreateBot, MarkReportRead } from "../writes.ts"
+import { ChangeBotMemory, ChangeBotSkill, ChangeRoutine, CreateBot, MarkReportRead } from "../writes.ts"
 
 // Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes
@@ -201,7 +201,7 @@ const BotsNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	WatchBots.layer, WatchReports.layer, WatchRoutines.layer, WatchWaiting.layer, WatchSession.layer, ListMemory.layer, ListSkills.layer,
-	MessageBot.layer, StopReply.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, CreateBot.layer,
+	MessageBot.layer, StopReply.layer, AnswerAction.layer, MarkBotRead.layer, MarkReportRead.layer, ChangeRoutine.layer, ChangeBotMemory.layer, ChangeBotSkill.layer, CreateBot.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

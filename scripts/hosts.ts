@@ -284,6 +284,17 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	skills: {
+		title: "Skills",
+		core: "src/Skills.core.ts",
+		views: { native: ["src/native/Skills.ts"] },
+		props: "SkillLibraryProps",
+		skips: { native: {
+			scopes: "picking a scope stays in the browser; a phone shows the scope it's given",
+			scope: "picking a scope stays in the browser; a phone shows the scope it's given",
+			agentId: "agents reach the browser's library; a phone has no WebMCP",
+		} },
+	},
 	memory: {
 		title: "Memory",
 		core: "src/Memory.core.ts",
