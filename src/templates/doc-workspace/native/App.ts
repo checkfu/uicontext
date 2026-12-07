@@ -1,4 +1,3 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
@@ -6,7 +5,9 @@ import { AsyncResult } from "effect/reactivity"
 import { ancestorsOf, type TreePage } from "../../../domain/PageTree.ts"
 import { AppFrame, type FrameLink, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
@@ -34,14 +35,8 @@ import { TrashScreen } from "./screens/TrashScreen.ts"
 // The company brain on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The wiki is the bottom screen and a page pushes over it. The tab bar holds Home, Ask
 // and Inbox; the drawer the favorites, the teamspaces, private pages, Today and the trash. Search
-// and New page sit on every screen's bar; search's Ask carries its words to Ask.
-
-/** what the screens need, together */
-type Screens =
-	| GetWorkspace | GetPage | GetInbox | GetChat | ListTrash
-	| ViewPage | EditPage | CreatePage | TrashPage | RestorePage | FavoritePage | VerifyPage
-	| PostComment | EditComment | DeleteComment | ResolveThread | AskQuestion | ClearChat | OpenDailyNote
-	| Router.Services
+// and New page sit on every screen's bar; search's Ask carries its words to Ask. On a tablet the
+// places sit in a sidebar, and a page opened from the inbox sits beside it.
 
 const DocMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(DocWorkspaceRoute) },
@@ -70,7 +65,7 @@ const DocModel = Schema.Struct({
 
 const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route).pipe(Command.asNoop)
 
-const topOf = (stack: RouterStack.Stack<DocWorkspaceRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<DocWorkspaceRoute>>) => stack[stack.length - 1]!.route
 
 /** The wiki page Home shows: the start page, or the first top-level page. */
 const homeOf = (pages: ReadonlyArray<TreePage>) =>
@@ -109,12 +104,28 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 	}
 }
 
+/** Each route's screen. */
+const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now: string; readonly home: string; readonly ask: { readonly question: string | null; readonly n: number } }) =>
+	DocWorkspaceRoute.match(route, {
+		Home: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
+		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null } }),
+		Ask: () => AskScreen(s, { key: `ask:${o.ask.n}`, props: { question: o.ask.question } }),
+		Inbox: () => InboxScreen(s, { key: "inbox", props: { now: o.now } }),
+		Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
+		Trash: () => TrashScreen(s, { key: "trash", props: { now: o.now } }),
+		Today: () => TodayScreen(s, { key: "today" }),
+		NotFound: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
+	})
+
+/** What the screens need, together. */
+type Screens = ServicesOf<ReturnType<typeof screen>>
+
 const DocShell = Native.component({
 	name: "DocShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(DocWorkspaceRoute) }),
 	model: DocModel,
 	message: DocMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		inbox: { query: GetInbox, args: () => ({}) },
@@ -142,10 +153,18 @@ const DocShell = Native.component({
 		clock((now) => DocMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => null)
 		const pages = workspace?.pages ?? []
 		const home = homeOf(pages)
+		// a page reads best at full width; one opened from the inbox sits beside it
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => route._tag === "Page",
+			lists: (route) => route._tag === "Inbox",
+			screen: (s, { route }): Native.NoTextInput<never, Screens> => screen(s, route, { now: model.now, home, ask: model.ask }),
+			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a mention to read the page." }),
+		})
+		const top = topOf(panes.list)
 		const waiting = AsyncResult.getOrElse(h.queries.inbox, () => [])
 		const byId = new Map(pages.map((p) => [p.id, p]))
 		const pageLink = (prefix: string, p: TreePage): FrameLink => ({ id: `${prefix}${p.id}`, label: `${p.icon === undefined ? "" : `${p.icon} `}${p.title || "Untitled"}`, href: pageHref(p.id) })
@@ -174,35 +193,24 @@ const DocShell = Native.component({
 		]
 		const link = DocWorkspaceRoute.print
 		return Toaster(h, {
-			children: [
+			// one view around the frame and search, so the toaster sees what both need
+			children: h.view.style({ flex: 1 }).children(
 				AppFrame(h, {
 					app: { name: company, mark: "O", href: link(DocWorkspaceRoute.Home()) },
 					sections,
 					tabBar: places,
-					current: currentLink(top, pages, home),
+					current: currentLink(topOf(model.stack), pages, home),
 					title: titleOf(top, pages, home),
 					account: { name: me.name, meta: "Head of Product" },
 					navigate: (href) => DocMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => DocMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: DocMessage.PressedBack() } } : {}),
+					...(panes.list.length > 1 ? { back: { onPress: DocMessage.PressedBack() } } : {}),
 					actions: h.view.style({ flexDirection: "row" }).children(
 						Button(h, { label: "Search", iconOnly: true, emphasis: "ghost", icon: Icon(h, "search", 20), onPress: DocMessage.PressedSearch(), testID: "search" }),
 						Button(h, { label: "New page", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: DocMessage.PressedNewPage(), testID: "new-page" }),
 					),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, Screens> =>
-							DocWorkspaceRoute.match(route, {
-								Home: () => PageScreen(s, { key: `page:${home}`, props: { id: home, now: model.now, block: null } }),
-								Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: model.now, block: search.block ?? null } }),
-								Ask: () => AskScreen(s, { key: `ask:${model.ask.n}`, props: { question: model.ask.question } }),
-								Inbox: () => InboxScreen(s, { key: "inbox", props: { now: model.now } }),
-								Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
-								Trash: () => TrashScreen(s, { key: "trash", props: { now: model.now } }),
-								Today: () => TodayScreen(s, { key: "today" }),
-								NotFound: () => PageScreen(s, { key: `page:${home}`, props: { id: home, now: model.now, block: null } }),
-							}),
-					}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record, pages, home) }),
 				}),
 				model.searching !== null && Search(h, {
 					key: `search:${model.searching}`,
@@ -213,7 +221,7 @@ const DocShell = Native.component({
 						Closed: () => DocMessage.ClosedSearch(),
 					},
 				}),
-			],
+			),
 		})
 	},
 })
@@ -226,7 +234,7 @@ const DocNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => DocShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => DocShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

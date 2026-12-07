@@ -13,6 +13,7 @@ import { Icon } from "../../../../native/Icon.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { since } from "../../../shared/clock.ts"
@@ -85,7 +86,8 @@ const blockText = (block: Block) =>
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl },
+	// a page keeps a readable measure on a tablet
+	content: { padding: t.space.xl, paddingBottom: t.space.xxl * 2, gap: t.space.xl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
 	trail: { ...t.type.meta, color: t.color.muted },
 	head: { gap: t.space.sm },
 	icon: { fontSize: 40, lineHeight: 48 },
@@ -110,7 +112,7 @@ export const PageScreen = Native.component({
 	props: PageProps,
 	model: PageModel,
 	message: PageMessage,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
 		detail: { query: GetPage, args: ({ props }) => ({ id: props.id }) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

@@ -8,6 +8,8 @@ import { describe, it } from "vitest"
 import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
 import { BotConsoleNative } from "../../src/templates/bot-console/native/App.ts"
 import { BotsRoute } from "../../src/templates/bot-console/routes.ts"
+import { DocWorkspaceNative } from "../../src/templates/doc-workspace/native/App.ts"
+import { DocWorkspaceRoute } from "../../src/templates/doc-workspace/routes.ts"
 import { CrmNative } from "../../src/templates/crm/native/App.ts"
 import { CrmRoute } from "../../src/templates/crm/routes.ts"
 import { Crm } from "../../src/templates/crm/services/Crm.ts"
@@ -214,5 +216,22 @@ describe("bot console at each size", () => {
 				yield* play.expect(role("heading", { name: "Mae" })).toExist()
 				yield* play.expect(role("heading", { name: "Today" })).toExist()
 				yield* play.expect(role("button", { name: /^Back/u })).toBeAbsent()
+			})))
+})
+
+describe("docs at each size", () => {
+	const firstMention = Locator.make("first mention", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("inbox-")).slice(0, 1))
+	const page = Locator.make("a page", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("page-p-")).slice(0, 1))
+
+	it("on a tablet: a page opened from the inbox sits beside it", () =>
+		at("tablet", DocWorkspaceNative, DocWorkspaceRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.fire(role("link", { name: /^Inbox/u }), "press", tap)
+				yield* play.expect(Locator.text("Nothing open")).toExist()
+				yield* play.fire(firstMention, "press", tap)
+				yield* play.expect(page).toExist()
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.expect(Locator.text("Nothing open")).toBeAbsent()
 			})))
 })

@@ -7,6 +7,7 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { TextField } from "../../../../native/TextField.ts"
+import { layoutSource } from "../../../../native/Layout.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { since } from "../../../shared/clock.ts"
 import { noFilters, type SearchHit } from "../../domain/Brain.ts"
@@ -47,7 +48,7 @@ export const Search = Native.component({
 	model: Schema.Struct({ query: Schema.String }),
 	message: SearchMessage,
 	events: SearchEvents,
-	reads: { theme: themeSource },
+	reads: { theme: themeSource, layout: layoutSource },
 	queries: {
 		hits: { query: SearchPages, args: ({ model }) => (model.query.trim() === "" ? undefined : { query: model.query.trim(), filters: noFilters }) },
 	},
