@@ -65,8 +65,12 @@ export const LayoutProvider = <M, R = never>(h: Native.H<M>, options: {
 		view: options.view,
 	}) as View.Content<M, R>
 
-/** What a stack's screens need together, from the function that draws each: `ServicesOf<ReturnType<typeof screen>>`. */
-export type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
+/**
+ * What a stack's screens need together, from the function that draws each:
+ * `ServicesOf<ReturnType<typeof screen>>`. A screen may be a component or a view around one.
+ */
+export type ServicesOf<C> =
+	C extends Native.ViewElement<unknown, infer R, infer _E, string> ? R : C extends View.Child<never, infer R> ? R : never
 
 /**
  * A router's stack as the window shows it. On a phone, or anywhere a window doesn't split, the

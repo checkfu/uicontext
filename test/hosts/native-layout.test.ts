@@ -74,7 +74,7 @@ const at = <A, E>(size: { readonly width: number; readonly height: number }, jou
 		const device = yield* TestDevice.TestDevice
 		device.resize(size)
 		const play = yield* Play.make(App, { hinge: options.hinge ?? null, sheet: options.sheet ?? false })
-		return yield* journey(play)
+		return yield* journey(play as never)
 	}).pipe(
 		(effect) => effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
 		Effect.scoped,

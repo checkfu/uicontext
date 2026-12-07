@@ -63,7 +63,7 @@ const CrmModel = Schema.Struct({
 
 const push = (route: CrmRoute) => Router.push(CrmRoute, route).pipe(Command.asNoop)
 
-const topOf = (stack: RouterStack.Stack<CrmRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<CrmRoute>>) => stack[stack.length - 1]!.route
 
 /** A screen the tab bar or the drawer opens, rather than one pushed over a list. */
 const isPlace = (route: CrmRoute) => !(route._tag === "Deal" || route._tag === "Company" || route._tag === "Person" || route._tag === "Email")

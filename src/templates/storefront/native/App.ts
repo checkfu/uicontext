@@ -1,12 +1,11 @@
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { EmptyState } from "../../../native/EmptyState.ts"
+import { LayoutProvider, layoutSource, type ServicesOf, stackPanes } from "../../../native/Layout.ts"
 import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -36,7 +35,8 @@ import { Shop } from "./screens/Shop.ts"
 // The shop on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds Shop, Bag and Account; the drawer adds the collections. A product,
 // checkout and an order push over their tab; Account leads to addresses and returns. The merchant's
-// screens stay in the browser: a phone says so and links to them.
+// screens stay in the browser: a phone says so and links to them. On a tablet the places sit in a
+// sidebar, and held sideways an order opens beside the account's list of them.
 
 const StorefrontMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(StoreRoute) },
@@ -58,7 +58,7 @@ const StorefrontModel = Schema.Struct({
 const link = (route: StoreRoute) => StoreRoute.print(route)
 const bagHref = link(StoreRoute.Cart())
 
-const topOf = (stack: RouterStack.Stack<StoreRoute>) => stack[stack.length - 1]!.route
+const topOf = (stack: ReadonlyArray<RouterStack.Entry<StoreRoute>>) => stack[stack.length - 1]!.route
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: StoreRoute): string | undefined => {
@@ -106,7 +106,6 @@ const screen = (s: Native.H<never>, route: StoreRoute, now: string) => {
 }
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const StorefrontShell = Native.component({
@@ -114,7 +113,7 @@ const StorefrontShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(StoreRoute) }),
 	model: StorefrontModel,
 	message: StorefrontMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: {
 		collections: { query: ListCollections, args: () => ({}) },
 		catalog: { query: ListCatalog, args: () => ({}) },
@@ -143,7 +142,15 @@ const StorefrontShell = Native.component({
 		clock((now) => StorefrontMessage.Ticked({ now })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		// a product keeps the whole width; an order opens beside the account
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => route._tag === "AccountOrder",
+			lists: (route) => route._tag === "Account",
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
+			empty: EmptyState(h, { title: "No order open", hint: "Pick one from your orders." }),
+		})
+		const top = topOf(panes.list)
 		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
 		const catalog = AsyncResult.getOrElse(h.queries.catalog, () => [])
 		const bag = itemCount(AsyncResult.getOrElse(h.queries.cart, () => ({ lines: [], promo: null })))
@@ -188,11 +195,9 @@ const StorefrontShell = Native.component({
 					account: { name: shopper.name, meta: shopper.email },
 					navigate: (href) => StorefrontMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => StorefrontMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: StorefrontMessage.PressedBack() } } : {}),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
-					}),
+					...(panes.list.length > 1 ? { back: { onPress: StorefrontMessage.PressedBack() } } : {}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
 			],
 		})
@@ -207,7 +212,7 @@ const StorefrontNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => StorefrontShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => StorefrontShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

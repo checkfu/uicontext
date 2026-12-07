@@ -10,6 +10,8 @@ import { CrmNative } from "../../src/templates/crm/native/App.ts"
 import { CrmRoute } from "../../src/templates/crm/routes.ts"
 import { Crm } from "../../src/templates/crm/services/Crm.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { StorefrontNative } from "../../src/templates/storefront/native/App.ts"
+import { StoreRoute } from "../../src/templates/storefront/routes.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
 import { role } from "./native.ts"
@@ -46,7 +48,7 @@ const at = (size: keyof typeof sizes, App: unknown, routes: Route.AnyUnion, jour
 		const device = yield* TestDevice.TestDevice
 		device.resize(sizes[size])
 		const play = yield* Play.make(sized(App, routes, size === "spanned"), RouterStack.props(routes as never) as never)
-		yield* journey(play)
+		yield* journey(play as never)
 	}).pipe(
 		(effect) => effect as Effect.Effect<void, unknown, Scope.Scope | TestHost.TestHost | TestDevice.TestDevice>,
 		Effect.scoped,
@@ -145,5 +147,31 @@ describe("crm at each size", () => {
 			Effect.gen(function* () {
 				yield* play.expect(role("heading", { name: "Pipeline" })).toExist()
 				yield* play.expect(Locator.text("Nothing open")).toBeAbsent()
+			})))
+})
+
+describe("storefront at each size", () => {
+	const firstOrder = Locator.make("first order", (root) => Locator.elements(root).filter((node) => String(node.props?.testID ?? "").startsWith("order-row-")).slice(0, 1))
+
+	it("on a tablet: an order opens beside the account, and addresses take the page", () =>
+		at("tablet", StorefrontNative, StoreRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(role("link", { name: "Account" }), "press", tap)
+				yield* play.expect(Locator.text("No order open")).toExist()
+				yield* play.fire(firstOrder, "press", tap)
+				yield* play.expect(role("heading", { name: "Order" })).toExist()
+				yield* play.expect(role("heading", { name: "Account" })).toExist()
+				yield* play.fire(Locator.testId("account-addresses"), "press", tap)
+				yield* play.expect(role("heading", { name: "Addresses" })).toExist()
+				yield* play.expect(Locator.text("No order open")).toBeAbsent()
+			})))
+
+	it("on a phone: the order pushes over the account", () =>
+		at("phone", StorefrontNative, StoreRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(role("tab", { name: /^Account/u }), "press", tap)
+				yield* play.fire(firstOrder, "press", tap)
+				yield* play.expect(role("heading", { name: "Order" })).toExist()
+				yield* play.expect(role("heading", { name: "Account" })).toBeAbsent()
 			})))
 })
