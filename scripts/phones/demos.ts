@@ -41,6 +41,7 @@ import { SearchList } from "../../src/native/SearchList.ts"
 import { SwipeList } from "../../src/native/SwipeList.ts"
 import { TabBar } from "../../src/native/TabBar.ts"
 import { Tabs } from "../../src/native/Tabs.ts"
+import { ViewToolbar } from "../../src/native/ViewToolbar.ts"
 import { Timeline } from "../../src/native/Timeline.ts"
 import { TreeView } from "../../src/native/TreeView.ts"
 import { Avatar } from "../../src/native/Avatar.ts"
@@ -578,6 +579,19 @@ export const demos: Readonly<Record<string, Demo>> = {
 	"activity-inbox": scene((h) => ActivityInbox(h, { props: { items: activity, filter: "all", now: "2026-12-07T10:00:00Z" } })),
 	"tree-view": padded((h) => TreeView(h, { props: { label: "Files", nodes: tree, expanded: ["src"], selected: "app" } })),
 	"search-list": padded((h) => SearchList(h, { props: { label: "Find a ticket", items: tickets } })),
+	"view-toolbar": scene((h) => {
+		const saved = { layout: "list" as const, filter: { match: "all" as const, conditions: [] }, sort: [], groupBy: null, hidden: [] }
+		return ViewToolbar(h, {
+			props: {
+				label: "Issues",
+				fields,
+				view: { layout: "list", groupBy: "status", filter: { match: "all", conditions: [{ key: "labels", op: "is", value: ["bug"] }] } },
+				views: [{ id: "all", label: "All issues", view: saved }, { id: "mine", label: "Mine", view: saved }, { id: "bugs", label: "Bugs", view: saved }],
+				active: "all",
+				count: { shown: 2, total: 3 },
+			},
+		})
+	}),
 	"record-list": scene((h) => RecordList(h, { props: { label: "Issues", records: issues, fields, view: { groupBy: "status" }, create: "New issue" } })),
 	"record-detail": scene((h) => Detail(h, {
 		props: { record: { id: "t1", title: "Fix the login loop", values: { status: "todo", labels: ["bug"], points: 3, urgent: false } }, fields, position: { index: 2, count: 40, previous: "t0", next: "t2" } },
