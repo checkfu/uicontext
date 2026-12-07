@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest"
 import { ActivityInboxEvents, type ActivityItem } from "../../src/ActivityInbox.core.ts"
 import type { DescriptionListOptions as WebDescriptionListOptions } from "../../src/DescriptionList.ts"
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
+import { SearchList } from "../../src/native/SearchList.ts"
+import { TreeView } from "../../src/native/TreeView.ts"
+import { SearchListEvents } from "../../src/SearchList.core.ts"
+import { type TreeNode, TreeViewEvents } from "../../src/TreeView.core.ts"
 import { DescriptionList, type DescriptionListOptions } from "../../src/native/DescriptionList.ts"
 import { SettingList } from "../../src/native/SettingList.ts"
 import { SwipeList } from "../../src/native/SwipeList.ts"
@@ -231,6 +235,68 @@ describe("native lists and records", () => {
 				const play = yield* Play.make(ActivityInbox, { items: activity, filter: "threads", now })
 				yield* play.expect(role("status")).toExist()
 				yield* play.expect(Locator.text("No threads yet.")).toExist()
+			}),
+		))
+
+	const nodes: ReadonlyArray<TreeNode> = [
+		{ id: "src", parent: null, label: "src" },
+		{ id: "app", parent: "src", label: "App.ts", meta: "2 KB" },
+		{ id: "docs", parent: null, label: "docs", hasChildren: true },
+		{ id: "readme", parent: null, label: "README.md", disabled: true },
+	]
+
+	it("TreeView: a tap selects a row and opens or closes a folder; an open folder still loading says so", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TreeView, { label: "Files", nodes, expanded: ["docs"], selected: "src" })
+				yield* play.expect(role("button", { name: "App.ts, 2 KB" })).toBeAbsent()
+				yield* play.expect(Locator.text("Loading…")).toExist()
+				yield* play.fire(role("button", { name: "src" }), "press", press)
+				yield* play.fire(role("button", { name: "docs" }), "press", press)
+				const readme = yield* Effect.exit(play.fire(role("button", { name: "README.md" }), "press", press))
+				expect(readme._tag).toBe("Failure")
+				expect(play.root.emitted).toEqual([
+					TreeViewEvents.RequestedSelect({ id: "src" }),
+					TreeViewEvents.RequestedExpanded({ expanded: ["docs", "src"] }),
+					TreeViewEvents.RequestedSelect({ id: "docs" }),
+					TreeViewEvents.RequestedExpanded({ expanded: [] }),
+				])
+			}),
+		))
+
+	it("TreeView: an open folder shows its children; the selected row says so", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TreeView, { label: "Files", nodes, expanded: ["src"], selected: "app" })
+				yield* play.expect(role("button", { name: "App.ts, 2 KB" })).toExist()
+				const selected = Locator.make("selected", (root) => Locator.elements(root).filter((n) => (n.props?.accessibilityState as { selected?: boolean } | undefined)?.selected === true))
+				yield* play.expect(selected).toExist()
+				yield* play.expect(Locator.text("App.ts").pipe(Locator.inside(selected))).toExist()
+			}),
+		))
+
+	const tickets = [
+		{ value: "1042", key: "#1042", label: "Refund not received", detail: "Open" },
+		{ value: "1043", key: "#1043", label: "Login loop", detail: "Pending" },
+		{ value: "1044", key: "#1044", label: "Old ticket", disabled: true },
+	]
+
+	it("SearchList: typing filters on key, label and detail and says how many; a tap picks", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SearchList, { label: "Find a ticket", items: tickets })
+				const field = Locator.tag("input")
+				yield* play.fire(field, "input", { value: "pend" })
+				yield* play.expect(role("button", { name: "#1042, Refund not received, Open" })).toBeAbsent()
+				yield* play.expect(Locator.text("1 result")).toExist()
+				yield* play.fire(role("button", { name: "#1043, Login loop, Pending" }), "press", press)
+				yield* play.fire(field, "input", { value: "zzz" })
+				yield* play.expect(Locator.text("No results for “zzz”")).toExist()
+				expect(play.root.emitted).toEqual([
+					SearchListEvents.Searched({ query: "pend" }),
+					SearchListEvents.Picked({ value: "1043" }),
+					SearchListEvents.Searched({ query: "zzz" }),
+				])
 			}),
 		))
 })

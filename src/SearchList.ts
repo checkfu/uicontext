@@ -1,17 +1,19 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Combobox } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { only } from "./Emit.ts"
-import { Glyph, GlyphView } from "./Glyph.ts"
-import { countLabel, labels, localeSource } from "./Locale.ts"
+import { GlyphView } from "./Glyph.ts"
+import { SearchListLogic, SearchListMessage as Message, type SearchListProps, shownOf } from "./SearchList.core.ts"
+import { countLabel, labels } from "./Locale.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { searchLabels } from "./locale/en/search.ts"
 
 const { t } = labels(searchLabels)
+
+export { SearchListEvents, SearchListItem, SearchListProps, searchListMatches } from "./SearchList.core.ts"
 
 // Search List: a filter box over a list you pick one from, drawn in place, for a dialog or a panel:
 // "Merge into…", "Move to project…", "Mark as a duplicate of…". Typing filters the list, the arrow
@@ -27,51 +29,6 @@ const { t } = labels(searchLabels)
 // The list filters itself on the key, label and detail. To filter some other way, as to show a
 // shortlist before anything is typed, pass `filter: "none"`, listen for `Searched` and pass the
 // items to show.
-
-export const SearchListItem = Schema.Struct({
-	value: Schema.String,
-	label: Schema.String,
-	/** a short handle before the label: "ENG-12", "#1042" */
-	key: Schema.optional(Schema.String),
-	/** a quieter second line: "Open · Same requester · Mon" */
-	detail: Schema.optional(Schema.String),
-	glyph: Schema.optional(Glyph),
-	disabled: Schema.optional(Schema.Boolean),
-})
-export type SearchListItem = typeof SearchListItem.Type
-
-export const SearchListProps = Schema.Struct({
-	/** names the box and the list for screen readers: "Find a ticket" */
-	label: Schema.String,
-	items: Schema.Array(SearchListItem),
-	/** the picked item, marked with a check, for a pick a button confirms */
-	selected: Schema.optional(Schema.NullOr(Schema.String)),
-	placeholder: Schema.optional(Schema.String),
-	/** "none": the app filters, on `Searched`, and passes the items to show */
-	filter: Schema.optional(Schema.Literals(["contains", "none"])),
-	/** what the list says when nothing is left; "No results for “…”" by default */
-	empty: Schema.optional(Schema.String),
-	/** this list's id for agents, unique on the page */
-	agentId: Schema.optional(Schema.String),
-})
-export type SearchListProps = typeof SearchListProps.Type
-
-export const SearchListEvents = UiSchema.TaggedEnum({
-	/** the text in the box changed */
-	Searched: { query: Schema.String },
-	/** the person or an agent picked an item, by click or Enter */
-	Picked: { value: Schema.String },
-})
-
-const Message = UiSchema.TaggedEnum({ Typed: { query: Schema.String }, Picked: { value: Schema.String } })
-
-/** The items whose key, label or detail hold the text, case ignored. */
-export const searchListMatches = (items: ReadonlyArray<SearchListItem>, query: string) => {
-	const needle = query.trim().toLocaleLowerCase()
-	return needle === "" ? items : items.filter((i) => [i.key, i.label, i.detail].some((s) => s !== undefined && s.toLocaleLowerCase().includes(needle)))
-}
-
-const shownOf = (model: { readonly query: string }, props: SearchListProps) => (props.filter === "none" ? props.items : searchListMatches(props.items, model.query))
 
 /** Agents type to filter and pick an item by value, as a person would. */
 const SearchListAgent = Agent.contract({
@@ -169,21 +126,8 @@ const searchIcon = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M10.5 10.5L14 14", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
 	)
 
-export const SearchList = Html.component({
-	name: "SearchList",
-	props: SearchListProps,
-	model: Schema.Struct({ query: Schema.String }),
-	message: Message,
-	events: SearchListEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ query: "" }),
+export const SearchList = Html.component(SearchListLogic).make({
 	subscriptions: ($) => [SearchListAgent($)],
-	update: {
-		Typed: ($, { query }) => $.evolve({ query }).emit(SearchListEvents.Searched({ query })),
-		Picked: ($, { value }) =>
-			$.props.items.some((i) => i.value === value && i.disabled !== true) ? $.emit(SearchListEvents.Picked({ value })) : $.model,
-	},
 	view: (h, model) => {
 		const props = h.props
 		const shown = shownOf(model, props)
