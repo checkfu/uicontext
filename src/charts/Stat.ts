@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
-import type { ChartFormat } from "./Data.ts"
+import type { ChartFormat, StatChange } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
@@ -19,14 +19,7 @@ const { t } = labels(statLabels)
 // The change's color says whether it's good, not which way it went: latency going down is green.
 // Its words say both for screen readers: "Up 8.4% vs October, an improvement".
 
-export interface StatChange {
-	/** the change: a fraction for `percent` (0.084 is 8.4%), or an amount in the stat's own format */
-	readonly value: number
-	/** what it's compared with: "vs October", "vs last week" */
-	readonly period: string
-	/** `percent` (the default) or `absolute`, in the stat's own format */
-	readonly as?: "percent" | "absolute" | undefined
-}
+export type { StatChange }
 
 export interface StatOptions {
 	readonly label: string

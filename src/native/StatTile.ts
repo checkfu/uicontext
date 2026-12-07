@@ -1,6 +1,5 @@
 import type * as Native from "@effect/ui-native/Native"
-import type { ChartFormat } from "../charts/Data.ts"
-import type { StatChange } from "../charts/Stat.ts"
+import type { ChartFormat, StatChange } from "../charts/Data.ts"
 import { formatDelta, formatShort } from "../charts/Format.ts"
 import { localeRead } from "../locale/labels.ts"
 import { Skeleton } from "./Skeleton.ts"

@@ -92,3 +92,13 @@ export const barShares = (values: ReadonlyArray<number>): ReadonlyArray<number> 
 
 /** A row's share of the total, as a percent: "38%", or "4.5%" under a tenth. */
 export const sharePercent = (n: number, locale?: string) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: n < 0.1 ? 1 : 0 }).format(n)
+
+/** A stat's change against a period, as the browser's Stat and the phone's StatTile take it. */
+export interface StatChange {
+	/** the change: a fraction for `percent` (0.084 is 8.4%), or an amount in the stat's own format */
+	readonly value: number
+	/** what it's compared with: "vs October", "vs last week" */
+	readonly period: string
+	/** `percent` (the default) or `absolute`, in the stat's own format */
+	readonly as?: "percent" | "absolute" | undefined
+}
