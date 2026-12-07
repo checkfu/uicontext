@@ -18,6 +18,7 @@ import { ListSkills } from "../queries/ListSkills.ts"
 import { WatchBots, WatchReports, WatchRoutines, WatchWaiting } from "../queries/WatchBots.ts"
 import { WatchSession } from "../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, scheduleHref, todayHref } from "../routes.ts"
+import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { BotsLive } from "../services/Bots.ts"
 import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "./commands.ts"
 import { BotScreen } from "./screens/BotScreen.ts"
@@ -84,11 +85,11 @@ const screen = (s: Native.H<never>, route: BotsRoute, now: string) =>
 		Report: ({ params }) => ReportScreen(s, { key: `report:${params.report}`, props: { report: params.report } }),
 		Memory: ({ params }) => Learned(s, { key: `memory:${params.bot}`, props: { bot: params.bot, show: "memory" } }),
 		Skills: ({ params }) => Learned(s, { key: `skills:${params.bot}`, props: { bot: params.bot, show: "skills" } }),
-		// groups, new groups and connections stay in the browser for now: a phone shows the bots
+		// a group shows the bots; making a bot or a group and the connections stay in the browser for now
 		Group: () => Directory(s, { key: "bots", props: { now } }),
-		NewGroup: () => Directory(s, { key: "bots", props: { now } }),
-		Connections: () => Directory(s, { key: "bots", props: { now } }),
-		New: () => Today(s, { key: "today", props: { now } }),
+		NewGroup: () => WebOnly(s, { title: "New group", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		Connections: () => WebOnly(s, { title: "Connections", href: webUrl("bot-console", BotsRoute.print(route)) }),
+		New: () => WebOnly(s, { title: "New bot", href: webUrl("bot-console", BotsRoute.print(route)) }),
 		NotFound: () => Today(s, { key: "today", props: { now } }),
 	})
 
@@ -137,7 +138,10 @@ const BotsShell = Native.component({
 		const nameOf = (id: string) => bots.find((b) => b.id === id)?.name ?? "Bot"
 		const titleOf = (route: BotsRoute) => {
 			switch (route._tag) {
-				case "Directory": return "Bots"
+				case "Directory": case "Group": return "Bots"
+				case "Connections": return "Connections"
+				case "New": return "New bot"
+				case "NewGroup": return "New group"
 				case "Schedule": return "Routines"
 				case "Bot": case "Routine": return nameOf(route.params.bot)
 				case "Report": return "Report"

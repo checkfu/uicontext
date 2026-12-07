@@ -1,5 +1,5 @@
 import { TestDevice } from "@effect/ui-native/testing"
-import { RouterStack } from "effect/ui"
+import { Router, RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import { describe, it } from "vitest"
@@ -113,6 +113,18 @@ describe("bot console on a phone", () => {
 				yield* play.fire(Locator.testId("new-bot-draft"), "press", press)
 				yield* play.fire(Locator.testId("new-bot-create"), "press", press)
 				yield* play.expect(Locator.text("Made ")).toExist()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("sends the connections to the browser under their own title", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/connections")
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* play.expect(Locator.testId("web-only")).toExist()
+				yield* play.expect(role("link", { name: "Open Connections on the web" })).toExist()
+				yield* play.expect(role("heading", { name: "Today" })).toBeAbsent()
 			}),
 			{ routes: BotsRoute },
 		))

@@ -18,6 +18,7 @@ import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ListNotices } from "../queries/ListNotices.ts"
 import { DashboardRoute } from "../routes.ts"
+import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { DashboardLive } from "../services/Dashboard.ts"
 import { AddNote, MarkRead, RetryPayments } from "../writes.ts"
 import { CustomerScreen } from "./screens/Customer.ts"
@@ -52,13 +53,18 @@ const currentLink = (route: DashboardRoute): string | undefined => {
 	switch (route._tag) {
 		case "Customers": case "Customer": case "Billing": return "customers"
 		case "Notifications": return "notifications"
-		default: return "overview"
+		case "Overview": case "NotFound": return "overview"
+		default: return undefined
 	}
 }
 
 const titleOf = (route: DashboardRoute): string => {
 	switch (route._tag) {
-		case "Customers": case "Billing": return "Accounts"
+		case "Customers": return "Accounts"
+		case "Billing": return "Billing"
+		case "Search": return "Search"
+		case "Docs": return "Docs"
+		case "Settings": case "SettingsTab": return "Settings"
 		case "Customer": return "Account"
 		case "Notifications": return "Notifications"
 		default: return "Overview"
@@ -117,14 +123,14 @@ const DashboardShell = Native.component({
 							DashboardRoute.match(route, {
 								Overview: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
 								Customers: () => Customers(s, { key: "customers", props: {} }),
-								Billing: () => Customers(s, { key: "customers", props: {} }),
+								Billing: () => WebOnly(s, { title: "Billing", href: webUrl("saas-dashboard", link(route)) }),
 								Customer: ({ params }) => CustomerScreen(s, { key: `customer:${params.id}`, props: { id: params.id, now: model.now } }),
 								Notifications: () => Notifications(s, { key: "notifications", props: { now: model.now } }),
-								// settings, docs and search stay in the browser for now
-								Search: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
-								Docs: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
-								Settings: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
-								SettingsTab: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
+								// billing, settings, docs and search stay in the browser for now
+								Search: () => WebOnly(s, { title: "Search", href: webUrl("saas-dashboard", link(route)) }),
+								Docs: () => WebOnly(s, { title: "Docs", href: webUrl("saas-dashboard", link(route)) }),
+								Settings: () => WebOnly(s, { title: "Settings", href: webUrl("saas-dashboard", link(route)) }),
+								SettingsTab: () => WebOnly(s, { title: "Settings", href: webUrl("saas-dashboard", link(route)) }),
 								NotFound: () => Overview(s, { key: "overview", props: { range, now: model.now, width } }),
 							}),
 					}),

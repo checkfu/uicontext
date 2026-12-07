@@ -21,6 +21,7 @@ import { ListEvents } from "../queries/ListEvents.ts"
 import { ListUsers } from "../queries/ListUsers.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { AnalyticsRoute } from "../routes.ts"
+import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
 import { narrowing, ReportKey, ReportMessage, reportSource, ReportValue } from "./report.ts"
 import { EventScreen, EventsScreen } from "./screens/Events.ts"
@@ -88,6 +89,7 @@ const titleOf = (route: AnalyticsRoute): string => {
 		case "User": return "Person"
 		case "Events": return "Events"
 		case "Event": return route.params.name
+		case "Settings": case "SettingsTab": return "Settings"
 		default: return "Overview"
 	}
 }
@@ -118,8 +120,8 @@ const screen = (s: Native.H<never>, route: AnalyticsRoute) =>
 		Events: () => EventsScreen(s, { key: "events", props: {} }),
 		Event: ({ params }) => EventScreen(s, { key: `event:${params.name}`, props: { name: params.name } }),
 		// settings stay in the browser: a phone reads the reports
-		Settings: () => OverviewScreen(s, { key: "overview", props: {} }),
-		SettingsTab: () => OverviewScreen(s, { key: "overview", props: {} }),
+		Settings: () => WebOnly(s, { title: "Settings", href: webUrl("analytics", AnalyticsRoute.print(route)) }),
+		SettingsTab: () => WebOnly(s, { title: "Settings", href: webUrl("analytics", AnalyticsRoute.print(route)) }),
 		NotFound: () => OverviewScreen(s, { key: "overview", props: {} }),
 	})
 
@@ -179,9 +181,9 @@ const AnalyticsShell = Native.component({
 		] }
 		const report = h.reads.report
 		const { range } = report
-		// the period and the segment, over every report but a person's page
+		// the period and the segment, over every report but a person's page and the settings
 		const narrowed = report.day !== null || report.segment.length > 0
-		const bar = top._tag === "User"
+		const bar = top._tag === "User" || top._tag === "Settings" || top._tag === "SettingsTab"
 			? null
 			: h.view.style(s.bar).children(
 				SegmentedControl(h, {
