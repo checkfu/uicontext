@@ -371,7 +371,7 @@ export const ProjectKnowledge = Html.component({
 					: h.ul.key("files").attrs({ "aria-label": t(h, "projectKnowledge.files"), ...sx(styles.files) }).children(
 						...p.files.map((f) => {
 							const kind = fileKind(f.name, f.type)
-							return h.li.key(f.id).attrs(sx(styles.row)).children(
+							return h.li.key(f.id).attrs(sx(styles.row, stylex.defaultMarker())).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge, kind === "PDF" && styles.pdf, (kind === "DOC" || kind === "DOCX") && styles.doc, (kind === "CSV" || kind === "XLSX") && styles.sheet) }).children(kind),
 								h.span.attrs(sx(styles.fileText)).children(
 									// cut in the middle at whatever width the card has, so the version and extension stay

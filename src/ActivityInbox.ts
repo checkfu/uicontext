@@ -183,7 +183,7 @@ export const ActivityInbox = Html.component(ActivityInboxLogic).make({
 			),
 			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(shown.length === 0 ? props.filter === "all" ? t(h, "activityInbox.nothingYetMentionsReplies") : t(h, "activityInbox.noTolowercaseYet", { toLowerCase: filterLabels[props.filter].toLowerCase() }) : null),
 			!(shown.length === 0) && h.ul.attrs({ "aria-label": filterLabels[props.filter], ...sx(styles.list) }).children(
-					...shown.map((item) => h.li.key(item.id).attrs(sx(styles.item, item.unread && styles.unread)).children(
+					...shown.map((item) => h.li.key(item.id).attrs(sx(styles.item, item.unread && styles.unread, stylex.defaultMarker())).children(
 						h.span.attrs(sx(styles.face)).children(
 							Avatar(h, { id: item.actor.id, name: item.actor.name, agent: item.actor.kind !== "person" }, 36),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindMark) }).children(item.kind === "reaction" ? (item.emoji ?? "").split(" ")[0] ?? "" : kindGlyph[item.kind]),

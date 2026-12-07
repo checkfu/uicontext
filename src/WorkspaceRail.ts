@@ -284,7 +284,7 @@ export const WorkspaceRail = <M>(h: Html.H<M>, options: WorkspaceRailOptions<M>)
 					href: p.href,
 					"aria-label": spoken(p.label, p),
 					"aria-current": p.id === options.current ? "page" : undefined,
-					...sx(styles.place, p.id === options.current && styles.placeCurrent),
+					...sx(styles.place, p.id === options.current && styles.placeCurrent, stylex.defaultMarker()),
 				}).children(
 					h.span.attrs(sx(styles.placeIcon, p.id === options.current && styles.placeIconCurrent)).children(RailIconView(h, p.icon), Marker(h, p)),
 					h.span.attrs({ "aria-hidden": "true" }).children(p.label),
