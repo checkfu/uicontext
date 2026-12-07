@@ -346,7 +346,7 @@ export const ConfirmDialog = <M>(
 		/** keeps the confirm button disabled, as until a name is typed */
 		readonly confirmDisabled?: boolean
 		/** More content between the description and the buttons, such as a field to type the name. */
-		readonly body?: View.Input<M, never>
+		readonly body?: View.Children<M, never>
 		/** names the confirmation among dialogs in the same view, "confirm" by default; its title may change */
 		readonly key?: string
 	},
