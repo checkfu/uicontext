@@ -3,7 +3,7 @@ import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, RouterStack, UiSchema } from "effect/ui"
 import { Effect, Layer, Schema } from "effect"
-import { ThemeProvider } from "../../../native/Theme.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { MailTag } from "../domain/Mail.ts"
@@ -40,11 +40,13 @@ class UndoToast extends Command.Service<UndoToast>()("email/native/UndoToast", {
 
 const EmailNativeModel = Schema.Struct({ stack: RouterStack.Stack(MailRoute), now: Schema.String })
 
-const EmailNativeNoDeps = Native.component({
-	name: "EmailNative",
+// inside the theme provider, so the toasts and the screens read the theme it shares
+const EmailShell = Native.component({
+	name: "EmailShell",
 	props: Schema.Struct({ stack: RouterStack.Stack(MailRoute) }),
 	model: EmailNativeModel,
 	message: EmailNativeMessage,
+	reads: { theme: themeSource },
 }).make({
 	init: ($) => ({ stack: $.props.stack, now: sampleNow }),
 	update: {
@@ -57,31 +59,39 @@ const EmailNativeNoDeps = Native.component({
 		clock((now) => EmailNativeMessage.Ticked({ now })),
 	],
 	view: (h, model) =>
-		ThemeProvider(h, {
-			view: (t) =>
-				Toaster(h, {
-					action: (toast) => (toast.id.startsWith("change:") || toast.id.startsWith("send:") ? { label: "Undo", message: EmailNativeMessage.PressedUndo({ toast: toast.id }) } : undefined),
-					children: SafeArea(h).style({ flex: 1, backgroundColor: t.color.app }).children(
-						Stack(h, {
-							entries: model.stack,
-							screen: (s, { route }) =>
-								MailRoute.match(route, {
-									Inbox: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-									Box: ({ params }) => MailList(s, { key: "list", props: { box: params.box, query: null, now: model.now } }),
-									Label: ({ params }) => MailList(s, { key: "list", props: { box: `label:${params.label}`, query: null, now: model.now } }),
-									Search: ({ search }) => MailList(s, { key: "list", props: { box: "all", query: search.q ?? "", now: model.now } }),
-									Thread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: params.box, id: params.id, query: null, now: model.now } }),
-									LabelThread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: `label:${params.label}`, id: params.id, query: null, now: model.now } }),
-									SearchThread: ({ params, search }) => ThreadScreen(s, { key: "thread", props: { box: "all", id: params.id, query: search.q ?? "", now: model.now } }),
-									// settings stay in the browser for now: a phone opens the inbox
-									Settings: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-									SettingsTab: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-									NotFound: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
-								}),
+		Toaster(h, {
+			action: (toast) => (toast.id.startsWith("change:") || toast.id.startsWith("send:") ? { label: "Undo", message: EmailNativeMessage.PressedUndo({ toast: toast.id }) } : undefined),
+			children: SafeArea(h).style({ flex: 1, backgroundColor: themeOf(h).color.app }).children(
+				Stack(h, {
+					entries: model.stack,
+					screen: (s, { route }) =>
+						MailRoute.match(route, {
+							Inbox: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
+							Box: ({ params }) => MailList(s, { key: "list", props: { box: params.box, query: null, now: model.now } }),
+							Label: ({ params }) => MailList(s, { key: "list", props: { box: `label:${params.label}`, query: null, now: model.now } }),
+							Search: ({ search }) => MailList(s, { key: "list", props: { box: "all", query: search.q ?? "", now: model.now } }),
+							Thread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: params.box, id: params.id, query: null, now: model.now } }),
+							LabelThread: ({ params }) => ThreadScreen(s, { key: "thread", props: { box: `label:${params.label}`, id: params.id, query: null, now: model.now } }),
+							SearchThread: ({ params, search }) => ThreadScreen(s, { key: "thread", props: { box: "all", id: params.id, query: search.q ?? "", now: model.now } }),
+							// settings stay in the browser for now: a phone opens the inbox
+							Settings: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
+							SettingsTab: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
+							NotFound: () => MailList(s, { key: "list", props: { box: "inbox", query: null, now: model.now } }),
 						}),
-					),
 				}),
+			),
 		}),
+})
+
+const EmailNativeNoDeps = Native.component({
+	name: "EmailNative",
+	props: Schema.Struct({ stack: RouterStack.Stack(MailRoute) }),
+	model: Schema.Struct({}),
+	message: Schema.Never,
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => ThemeProvider(h, { view: () => EmailShell(h, { props: { stack: h.props.stack } }) }),
 })
 
 const services = Layer.mergeAll(ListThreads.layer, ListLabels.layer, GetThread.layer, ChangeThreads.layer, MarkRead.layer, SendDraft.layer, UndoToast.layer)

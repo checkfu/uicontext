@@ -2,7 +2,7 @@ import { TestDevice } from "@effect/ui-native/testing"
 import { RouterStack } from "effect/ui"
 import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
-import { describe, expect, it } from "vitest"
+import { describe, it } from "vitest"
 import { isImportant } from "../../src/templates/email/components/listing.ts"
 import { inBox, sortTime } from "../../src/templates/email/domain/Mail.ts"
 import { EmailNative } from "../../src/templates/email/native/App.ts"
@@ -64,7 +64,7 @@ describe("email on native", () => {
 				yield* play.fire(Locator.testId("compose-send"), "press", press)
 				yield* play.expect(Locator.text("Sending…")).toExist()
 				yield* play.expect(Locator.testId("compose-to")).toBeAbsent()
-				expect(play.root.model()?.stack.length).toBe(1)
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
 			}),
 			{ routes: MailRoute },
 		))
