@@ -72,6 +72,7 @@ import {
 	mentionStyle,
 	PAGE_GLYPH,
 	headingAnchor,
+	textDirection,
 	textStyle,
 	tocLevels,
 } from "./EditorBlocks.ts"
@@ -323,6 +324,13 @@ const textContainer = (block: Block) => {
 	return container
 }
 
+/** Sets the block's own reading direction from its text, or lets it follow the page. */
+const readsIn = (node: HTMLElement, block: Block) => {
+	const dir = isTextBlock(block) ? textDirection(plainText(block.content)) : undefined
+	if (dir === undefined) node.removeAttribute("dir")
+	else node.dir = dir
+}
+
 const marker = (block: Block) => {
 	const span = el("span", classOf(...markerStyle(block)))
 	span.contentEditable = "false"
@@ -346,6 +354,7 @@ const drawBlock = (
 	const node = el(isTextBlock(block) ? (blockTag(block) as keyof HTMLElementTagNameMap) : "div", classOf(...blockStyle(block, first, hidden)))
 	node.dataset.block = block.id
 	node.dataset.type = block.type
+	readsIn(node, block)
 	if (number !== undefined) node.dataset.number = String(number)
 	switch (block.type) {
 		case "divider": {
@@ -1445,7 +1454,10 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 					if (blockEl === undefined) return block
 					adopt(blockEl)
 					const container = containerOf(block.id)
-					return container === null ? block : { ...block, content: readInline(container) }
+					if (container === null) return block
+					const next = { ...block, content: readInline(container) }
+					readsIn(blockEl, next)
+					return next
 				})
 			}
 		}

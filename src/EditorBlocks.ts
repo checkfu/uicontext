@@ -519,6 +519,17 @@ export const tocLevels: Record<1 | 2 | 3, Style | false> = { 1: false, 2: blockS
 /** The element id a heading is linked by. */
 export const headingAnchor = (id: string) => `heading-${id}`
 
+/**
+ * The direction a block's text reads in, from its first letter: English in an Arabic page reads left
+ * to right, Arabic in an English one right to left. Undefined for a line with no letters yet, which
+ * follows the page, so an empty line in an Arabic app starts at the right.
+ */
+export const textDirection = (text: string): "ltr" | "rtl" | undefined => {
+	const first = /\p{L}/u.exec(text)?.[0]
+	if (first === undefined) return undefined
+	return /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(first) ? "rtl" : "ltr"
+}
+
 export const markerStyle = (_block: Block): ReadonlyArray<Style> => [blockStyles.marker]
 
 export const textStyle = (block: Block): ReadonlyArray<Style> => [
@@ -664,7 +675,7 @@ export const BlocksView = <M>(
 	const numbers = numbering(options.blocks)
 	const view = (block: Block, index: number) => {
 		// a collapsed toggle's blocks sit in its closed disclosure, so nothing is hidden by style here
-		const attrs = { "data-block": block.id, ...sx(...blockStyle(block, index === 0, false)) }
+		const attrs = { "data-block": block.id, dir: textDirection(plainText(block.content)), ...sx(...blockStyle(block, index === 0, false)) }
 		switch (block.type) {
 			case "divider":
 				return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))

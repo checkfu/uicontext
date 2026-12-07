@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { textDirection } from "../src/EditorBlocks.ts"
 import {
 	backspaceAtStart,
 	type Block,
@@ -154,3 +155,13 @@ describe("read-only toggles", () => {
 	})
 })
 
+
+describe("reading direction", () => {
+	it("follows a block's first letter, and the page when it has none", () => {
+		expect(textDirection("We deploy from main.")).toBe("ltr")
+		expect(textDirection("نشر من الفرع الرئيسي")).toBe("rtl")
+		expect(textDirection("12. שלום")).toBe("rtl")
+		expect(textDirection("١٢٣ ")).toBeUndefined()
+		expect(textDirection("")).toBeUndefined()
+	})
+})
