@@ -56,8 +56,9 @@ export const settingsStyles = stylex.create({
 })
 
 /**
- * The page's scrolling body with its title and a sentence about the page. With `headingLevel: 2` it's
- * one part of a page that has its own title: a titled section, no scrolling body of its own.
+ * The page's scrolling body with its title and a sentence about the page. It centers and pads itself,
+ * so it goes in AppFrame's `main` as is, not inside `frame.content`. With `headingLevel: 2` it's one
+ * part of a page that has its own title: a titled section, no scrolling body of its own.
  */
 export const SettingsBody = <M, C extends View.Children<M>>(
 	h: Html.H<M>,
