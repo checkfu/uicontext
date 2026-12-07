@@ -58,7 +58,7 @@ export const TableScreen = Native.component({
 		const { table } = h.props
 		const views = AsyncResult.getOrElse(h.queries.views, () => []).filter((v) => v.view.layout !== "form")
 		const saved = views.find((v) => v.id === h.props.view) ?? views[0]
-		const failed = [h.queries.records, h.queries.fields, h.queries.views].some((r) => !AsyncResult.isInitial(r) && !AsyncResult.isSuccess(r))
+		const failed = AsyncResult.isFailure(h.queries.records) || AsyncResult.isFailure(h.queries.fields) || AsyncResult.isFailure(h.queries.views)
 		const loading = !AsyncResult.isSuccess(h.queries.records) || !AsyncResult.isSuccess(h.queries.fields) || saved === undefined
 
 		const list = () =>

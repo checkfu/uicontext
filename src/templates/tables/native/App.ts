@@ -30,7 +30,6 @@ const TablesMessage = UiSchema.TaggedEnum({
 	Opened: { href: Schema.String },
 	PressedNew: {},
 	Created: { table: TableName, id: Schema.String },
-	FailedCreate: {},
 })
 
 const TablesModel = Schema.Struct({
@@ -76,14 +75,10 @@ const TablesShell = Native.component({
 			if ($.model.adding) return $.model
 			const table = tableAt(topOf($.model.stack))
 			return $.evolve({ adding: true, drawer: false }).run(
-				CreateRecord.make({ table, title: `New ${noun[table][0]}` }).pipe(Command.match({
-					onSuccess: ({ id }) => TablesMessage.Created({ table, id }),
-					onFailure: () => TablesMessage.FailedCreate(),
-				})),
+				CreateRecord.make({ table, title: `New ${noun[table][0]}` }).pipe(Command.map(({ id }) => TablesMessage.Created({ table, id }))),
 			)
 		},
 		Created: ($, { table, id }) => $.evolve({ adding: false }).run(push(recordRoute(table, id))),
-		FailedCreate: ($) => $.evolve({ adding: false }),
 	},
 	subscriptions: ({ model }) => [RouterStack.subscription(TablesRoute, model.stack, (navigation) => TablesMessage.Navigated({ navigation }))],
 	view: (h, model) => {
