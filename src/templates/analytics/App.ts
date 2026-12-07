@@ -12,7 +12,7 @@ import { Toaster } from "../../Toast.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, PageBar, AppFrame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { localDate } from "./components/format.ts"
 import { SegmentBar } from "./components/SegmentBar.ts"
 import { Dimension, me, project, Segment } from "./domain/Analytics.ts"
@@ -211,5 +211,5 @@ export const AnalyticsApp = AnalyticsNoDeps.pipe(Component.provide(AnalyticsLive
 /** The whole app on its own in-memory Router, starting at `route` (the overview by default), from the `fixture` sample. */
 export const AnalyticsTemplate = AnalyticsApp.pipe(Component.provide((props: { readonly route?: AnalyticsRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) })
-		: Layer.mergeAll(Router.memory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) }), Layer.succeed(AnalyticsFixture, props.fixture))))
+		? inMemory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) })
+		: Layer.mergeAll(inMemory({ routes: AnalyticsRoute, url: AnalyticsRoute.print(props.route ?? AnalyticsRoute.Overview()) }), Layer.succeed(AnalyticsFixture, props.fixture))))

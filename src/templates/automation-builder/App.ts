@@ -10,7 +10,7 @@ import { sx } from "../../Sx.ts"
 import { space } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { builder } from "./domain/Workflow.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
 import { HistoryPage, resetsAfter } from "./pages/history/HistoryPage.ts"
@@ -173,4 +173,4 @@ export const AutomationBuilderApp = AutomationBuilderNoDeps.pipe(Component.provi
 
 /** The whole app on its own in-memory Router, starting at `route` (the workflow list by default). */
 export const AutomationBuilder = AutomationBuilderApp.pipe(Component.provide((props: { readonly route?: WorkflowRoute | undefined }) =>
-	Router.memory({ routes: WorkflowRoute, url: WorkflowRoute.print(props.route ?? WorkflowRoute.Workflows()) })))
+	inMemory({ routes: WorkflowRoute, url: WorkflowRoute.print(props.route ?? WorkflowRoute.Workflows()) })))

@@ -13,7 +13,7 @@ import { Toaster } from "../../Toast.ts"
 import { corner, elevation, space } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { TrackWidth } from "../shared/width.ts"
 import { ComposeMode, ComposeWindow } from "./components/Compose.ts"
 import { newDraft } from "./components/drafts.ts"
@@ -391,5 +391,5 @@ export const EmailApp = EmailNoDeps.pipe(Component.provide(
 /** The whole app on its own in-memory Router, starting at `route` (the inbox by default), from the `fixture` sample. */
 export const EmailTemplate = EmailApp.pipe(Component.provide((props: { readonly route?: MailRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: MailRoute, url: MailRoute.print(props.route ?? MailRoute.Inbox()) })
-		: Layer.mergeAll(Router.memory({ routes: MailRoute, url: MailRoute.print(props.route ?? MailRoute.Inbox()) }), Layer.succeed(MailFixture, props.fixture))))
+		? inMemory({ routes: MailRoute, url: MailRoute.print(props.route ?? MailRoute.Inbox()) })
+		: Layer.mergeAll(inMemory({ routes: MailRoute, url: MailRoute.print(props.route ?? MailRoute.Inbox()) }), Layer.succeed(MailFixture, props.fixture))))

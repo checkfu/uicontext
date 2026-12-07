@@ -9,7 +9,7 @@ import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { BoardsTag } from "./domain/Board.ts"
 import { BoardPage } from "./pages/BoardPage.ts"
 import { GetBoard } from "./queries/GetBoard.ts"
@@ -125,4 +125,4 @@ export const WhiteboardNoDeps = Html.component({
 export const WhiteboardApp = WhiteboardNoDeps.pipe(Component.provide(Layer.mergeAll(GetBoard.layer, ListBoards.layer, CreateBoard.layer).pipe(Layer.provideMerge(BoardsLive))))
 
 export const Whiteboard = WhiteboardApp.pipe(Component.provide((props: { readonly route?: BoardRoute | undefined }) =>
-	Router.memory({ routes: BoardRoute, url: BoardRoute.print(props.route ?? BoardRoute.Home({ search: {} })) })))
+	inMemory({ routes: BoardRoute, url: BoardRoute.print(props.route ?? BoardRoute.Home({ search: {} })) })))

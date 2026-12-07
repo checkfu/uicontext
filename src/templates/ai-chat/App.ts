@@ -12,7 +12,7 @@ import { Toaster } from "../../Toast.ts"
 import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { TrackWidth } from "../shared/width.ts"
 import { SettingsSheet } from "./components/SettingsSheet.ts"
 import { Sidebar } from "./components/Sidebar.ts"
@@ -214,5 +214,5 @@ export const AiChatApp = AiChatNoDeps.pipe(
 /** The whole app on its own in-memory Router, starting at `route` (a new chat by default), from the `fixture` sample. */
 export const AiChat = AiChatApp.pipe(Component.provide((props: { readonly route?: AiChatRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) })
-		: Layer.mergeAll(Router.memory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) }), Layer.succeed(ChatsFixture, props.fixture))))
+		? inMemory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) })
+		: Layer.mergeAll(inMemory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) }), Layer.succeed(ChatsFixture, props.fixture))))

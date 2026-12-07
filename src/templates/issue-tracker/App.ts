@@ -14,7 +14,7 @@ import { Toaster } from "../../Toast.ts"
 import { color, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame, FrameIcon, type FrameIconName, type FrameSection } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
@@ -386,5 +386,5 @@ export const IssueTrackerApp = IssueTrackerNoDeps.pipe(Component.provide(rootLay
 
 /** The whole app on its own in-memory Router, starting at `route` (the first view by default). */
 export const IssueTracker = IssueTrackerApp.pipe(Component.provide((props: { readonly route?: IssueTrackerRoute | undefined }) =>
-	Router.memory({ routes: IssueTrackerRoute, url: IssueTrackerRoute.print(props.route ?? IssueTrackerRoute.Issues()) })))
+	inMemory({ routes: IssueTrackerRoute, url: IssueTrackerRoute.print(props.route ?? IssueTrackerRoute.Issues()) })))
 

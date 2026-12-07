@@ -16,7 +16,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { Sidebar } from "./components/Sidebar.ts"
 import { AppAccess as AccessSchema, me } from "./domain/Work.ts"
 import { HomePage } from "./pages/HomePage.ts"
@@ -214,5 +214,5 @@ export const WorkApp = WorkAppNoDeps.pipe(
 /** The whole app on its own in-memory Router, starting at `route` (a new task by default), from the `fixture` sample. */
 export const WorkTemplate = WorkApp.pipe(Component.provide((props: { readonly route?: WorkRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) })
-		: Layer.mergeAll(Router.memory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) }), Layer.succeed(WorkFixture, props.fixture))))
+		? inMemory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) })
+		: Layer.mergeAll(inMemory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) }), Layer.succeed(WorkFixture, props.fixture))))

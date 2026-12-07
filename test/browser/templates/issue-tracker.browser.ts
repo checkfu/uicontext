@@ -1,7 +1,8 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { IssueTracker } from "../../../src/templates/issue-tracker/App.ts"
+import { Router } from "effect/ui"
+import { IssueTracker, IssueTrackerApp } from "../../../src/templates/issue-tracker/App.ts"
 import { IssueTrackerRoute } from "../../../src/templates/issue-tracker/routes.ts"
 import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
@@ -152,5 +153,25 @@ describe("issue tracker template", () => {
 		if (parsed._tag === "None") throw new Error("The catch-all route parses every path.")
 		const other = start(parsed.value)
 		await until(() => text(other).includes("Page not found"), "the not-found page shows")
+	})
+})
+
+describe("issue tracker template: under an app's Router", () => {
+	it("leaves its links to that Router", async () => {
+		const mounted = mount(IssueTrackerApp, {}, {
+			width: 1280, height: 800,
+			layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Router.memory({ routes: IssueTrackerRoute, url: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) })),
+		})
+		dispose = mounted.dispose
+		const link = await find<HTMLAnchorElement>(mounted.root, `a[href="${IssueTrackerRoute.print(IssueTrackerRoute.Triage())}"]`)
+		let taken: boolean | null = null
+		const after = (event: MouseEvent) => {
+			taken = event.defaultPrevented
+			event.preventDefault()
+		}
+		window.addEventListener("click", after)
+		await userEvent.click(link)
+		window.removeEventListener("click", after)
+		expect(taken).toBe(false)
 	})
 })

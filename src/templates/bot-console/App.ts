@@ -13,7 +13,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, FrameIcon } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
 import { BotPage } from "./pages/bots/BotPage.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
@@ -193,4 +193,4 @@ export const BotsApp = BotsAppNoDeps.pipe(Component.provide(
 
 /** The whole app on its own in-memory Router, starting at `route` (Today by default). */
 export const BotsTemplate = BotsApp.pipe(Component.provide((props: { readonly route?: BotsRoute | undefined }) =>
-	Router.memory({ routes: BotsRoute, url: BotsRoute.print(props.route ?? BotsRoute.Today()) })))
+	inMemory({ routes: BotsRoute, url: BotsRoute.print(props.route ?? BotsRoute.Today()) })))

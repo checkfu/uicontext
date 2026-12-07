@@ -9,7 +9,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, type FrameLink, PageBar } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { RestoreTickets, UnmergeTicket, undoOf, unmergeOf } from "./components/commands.ts"
 import { inView, me, QueueView, queueViews, Status, statuses } from "./domain/Helpdesk.ts"
 import { ArticlePage } from "./pages/articles/ArticlePage.ts"
@@ -251,6 +251,6 @@ export const HelpdeskApp = HelpdeskNoDeps.pipe(Component.provide(
 /** The whole app on its own in-memory Router, starting at `route` (the queue by default), from the `fixture` sample. */
 export const HelpdeskTemplate = HelpdeskApp.pipe(Component.provide((props: { readonly route?: HelpdeskRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: HelpdeskRoute, url: HelpdeskRoute.print(props.route ?? HelpdeskRoute.Queue()) })
-		: Layer.mergeAll(Router.memory({ routes: HelpdeskRoute, url: HelpdeskRoute.print(props.route ?? HelpdeskRoute.Queue()) }), Layer.succeed(HelpdeskFixture, props.fixture))))
+		? inMemory({ routes: HelpdeskRoute, url: HelpdeskRoute.print(props.route ?? HelpdeskRoute.Queue()) })
+		: Layer.mergeAll(inMemory({ routes: HelpdeskRoute, url: HelpdeskRoute.print(props.route ?? HelpdeskRoute.Queue()) }), Layer.succeed(HelpdeskFixture, props.fixture))))
 

@@ -12,7 +12,7 @@ import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
 import { space } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { BagLines, FreeShipping, Summary } from "./components/Bag.ts"
 import { SHOP_NAME, ShopFrame } from "./components/ShopFrame.ts"
 import { itemCount, totalsOf, variantLabel, withEdits } from "./domain/Shop.ts"
@@ -404,5 +404,5 @@ export const StorefrontApp = StorefrontNoDeps.pipe(Component.provide(layers))
 /** The whole shop on its own in-memory Router, starting at `route` (home by default), from the `fixture` sample. */
 export const StorefrontTemplate = StorefrontApp.pipe(Component.provide((props: { readonly route?: StoreRoute | undefined; readonly fixture?: StoreFixture | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: StoreRoute, url: StoreRoute.print(props.route ?? StoreRoute.Home()) })
-		: Layer.mergeAll(Router.memory({ routes: StoreRoute, url: StoreRoute.print(props.route ?? StoreRoute.Home()) }), Layer.succeed(StoreFixtureRef, props.fixture))))
+		? inMemory({ routes: StoreRoute, url: StoreRoute.print(props.route ?? StoreRoute.Home()) })
+		: Layer.mergeAll(inMemory({ routes: StoreRoute, url: StoreRoute.print(props.route ?? StoreRoute.Home()) }), Layer.succeed(StoreFixtureRef, props.fixture))))

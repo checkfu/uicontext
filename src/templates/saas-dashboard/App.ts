@@ -20,7 +20,7 @@ import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space, weight } from "../../tokens.stylex.ts"
 import { clock, sampleClock, sampleNow, since } from "../shared/clock.ts"
 import { frame, AppFrame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { CustomerCard, NoCustomer } from "./components/CustomerCard.ts"
 import { count, localDate, perMonth } from "./components/format.ts"
 import { atRisk, company, type Customer, CustomersTag, me, type Notice, NoticesTag, statusLabel } from "./domain/Dashboard.ts"
@@ -368,5 +368,5 @@ export const DashboardApp = DashboardNoDeps.pipe(Component.provide(Layer.mergeAl
 /** The whole app on its own in-memory Router, starting at `route` (the overview by default). */
 export const DashboardTemplate = DashboardApp.pipe(Component.provide((props: { readonly route?: DashboardRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) })
-		: Layer.mergeAll(Router.memory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) }), Layer.succeed(DashboardFixture, props.fixture))))
+		? inMemory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) })
+		: Layer.mergeAll(inMemory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) }), Layer.succeed(DashboardFixture, props.fixture))))

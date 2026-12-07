@@ -14,7 +14,7 @@ import { Button } from "../../Button.ts"
 import { Menu } from "../../Menu.ts"
 import { ancestorsOf, PageSection, sectionOf, type TreePage } from "../../PageTree.ts"
 import { SkeletonList } from "../../Skeleton.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { HostFrame } from "../shared/hostFrame.ts"
 import { hostFrameLabels } from "../../locale/en/hostFrame.ts"
 import { pageTreeLabels } from "../../locale/en/pageTree.ts"
@@ -346,5 +346,5 @@ export const DocWorkspaceApp = DocWorkspaceNoDeps.pipe(
 /** The whole app on its own in-memory Router, starting at `route` (the wiki by default), from the `fixture` sample. */
 export const DocWorkspace = DocWorkspaceApp.pipe(Component.provide((props: { readonly route?: DocWorkspaceRoute | undefined; readonly fixture?: "sample" | "worst" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) })
-		: Layer.mergeAll(Router.memory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) }), Layer.succeed(DocsFixture, props.fixture))))
+		? inMemory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) })
+		: Layer.mergeAll(inMemory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) }), Layer.succeed(DocsFixture, props.fixture))))

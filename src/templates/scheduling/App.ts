@@ -9,7 +9,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { BookingTag, CalendarTag, me } from "./domain/Scheduling.ts"
 import { AvailabilityPage } from "./pages/availability/AvailabilityPage.ts"
 import { BookPage } from "./pages/book/BookPage.ts"
@@ -181,5 +181,5 @@ export const SchedulingApp = SchedulingNoDeps.pipe(Component.provide(
 /** The whole app on its own in-memory Router, starting at `route` (the calendar by default), from the `fixture` sample. */
 export const SchedulingTemplate = SchedulingApp.pipe(Component.provide((props: { readonly route?: SchedulingRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: SchedulingRoute, url: SchedulingRoute.print(props.route ?? SchedulingRoute.Calendar()) })
-		: Layer.mergeAll(Router.memory({ routes: SchedulingRoute, url: SchedulingRoute.print(props.route ?? SchedulingRoute.Calendar()) }), Layer.succeed(SchedulingFixture, props.fixture))))
+		? inMemory({ routes: SchedulingRoute, url: SchedulingRoute.print(props.route ?? SchedulingRoute.Calendar()) })
+		: Layer.mergeAll(inMemory({ routes: SchedulingRoute, url: SchedulingRoute.print(props.route ?? SchedulingRoute.Calendar()) }), Layer.succeed(SchedulingFixture, props.fixture))))

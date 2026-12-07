@@ -11,7 +11,7 @@ import { sx } from "../../Sx.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { FilePage } from "./pages/FilePage.ts"
 import { GetFile } from "./queries/GetFile.ts"
 import { ReloadFile } from "./queries/ReloadFile.ts"
@@ -116,4 +116,4 @@ export const DesignToolApp = DesignToolNoDeps.pipe(Component.provide(GetFile.lay
 
 /** The whole app on its own in-memory Router, starting at `route` (the file's first page by default). */
 export const DesignTool = DesignToolApp.pipe(Component.provide((props: { readonly route?: DesignRoute | undefined }) =>
-	Router.memory({ routes: DesignRoute, url: DesignRoute.print(props.route ?? DesignRoute.File()) })))
+	inMemory({ routes: DesignRoute, url: DesignRoute.print(props.route ?? DesignRoute.File()) })))

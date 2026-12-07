@@ -9,7 +9,7 @@ import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
 import { RecordPage } from "./pages/tables/records/RecordPage.ts"
 import { TablePage } from "./pages/tables/TablePage.ts"
@@ -232,4 +232,4 @@ export const TablesApp = TablesNoDeps.pipe(Component.provide(
 
 /** The whole app on its own in-memory Router, starting at `route` (the first table by default). */
 export const Tables = TablesApp.pipe(Component.provide((props: { readonly route?: TablesRoute | undefined }) =>
-	Router.memory({ routes: TablesRoute, url: TablesRoute.print(props.route ?? TablesRoute.Home()) })))
+	inMemory({ routes: TablesRoute, url: TablesRoute.print(props.route ?? TablesRoute.Home()) })))

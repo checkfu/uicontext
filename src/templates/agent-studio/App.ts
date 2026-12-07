@@ -15,7 +15,7 @@ import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke, weight, typography } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
 import { currentCall, diffSize, me, statusOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
 import { HomePage } from "./pages/HomePage.ts"
@@ -410,6 +410,6 @@ export const AgentStudioApp = AgentStudioNoDeps.pipe(
 /** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */
 export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | "no-repos" | undefined }) =>
 	props.fixture === undefined
-		? Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })
-		: Layer.mergeAll(Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) }), Layer.succeed(WorkspacesFixture, props.fixture))))
+		? inMemory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })
+		: Layer.mergeAll(inMemory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) }), Layer.succeed(WorkspacesFixture, props.fixture))))
 

@@ -7,7 +7,7 @@ import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { me } from "./domain/Team.ts"
 import { ChannelPage } from "./pages/channels/ChannelPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
@@ -118,4 +118,4 @@ export const TeamAssistantApp = TeamAssistantNoDeps.pipe(
 
 /** The whole app on its own in-memory Router, starting at `route` (the first channel by default). */
 export const TeamAssistant = TeamAssistantApp.pipe(Component.provide((props: { readonly route?: TeamAssistantRoute | undefined }) =>
-	Router.memory({ routes: TeamAssistantRoute, url: TeamAssistantRoute.print(props.route ?? TeamAssistantRoute.Home()) })))
+	inMemory({ routes: TeamAssistantRoute, url: TeamAssistantRoute.print(props.route ?? TeamAssistantRoute.Home()) })))

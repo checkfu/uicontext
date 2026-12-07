@@ -18,7 +18,7 @@ import { sx } from "../../Sx.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, font, motion, space, stroke, density, weight } from "../../tokens.stylex.ts"
 import { clock, sampleNow, timeZone } from "../shared/clock.ts"
-import { followLinks } from "../shared/links.ts"
+import { followLinks, inMemory } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
 import { StatusPanel } from "./components/StatusPanel.ts"
 import { type Conversation, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
@@ -498,4 +498,4 @@ export const TeamChatApp = TeamChatNoDeps.pipe(
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */
 export const TeamChat = TeamChatApp.pipe(Component.provide((props: { readonly route?: TeamChatRoute | undefined }) =>
-	Router.memory({ routes: TeamChatRoute, url: TeamChatRoute.print(props.route ?? TeamChatRoute.Home()) })))
+	inMemory({ routes: TeamChatRoute, url: TeamChatRoute.print(props.route ?? TeamChatRoute.Home()) })))
