@@ -198,7 +198,7 @@ describe("comments on native", () => {
 				yield* play.expect(Locator.text("1 hour ago")).toExist()
 				yield* play.fire(Locator.testId("comment-box-th1"), "input", { value: "@sc" })
 				yield* play.fire(role("button", { name: "Scout" }), "press", press)
-				expect(play.root.model()?.drafts["th1"]).toBe("@Scout ")
+				expect((play.root.get(Locator.testId("comment-box-th1")) as { readonly props?: { readonly value?: unknown } }).props?.value).toBe("@Scout ")
 				yield* play.expect(Locator.text("Scout will start work when you post.")).toExist()
 				yield* play.fire(Locator.testId("comment-box-th1"), "input", { value: "@Scout go ahead" })
 				yield* play.fire(Locator.testId("post-th1"), "press", press)

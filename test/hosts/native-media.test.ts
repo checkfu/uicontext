@@ -125,7 +125,6 @@ describe("lightbox on native", () => {
 				yield* play.fire(role("img", { name: "Kitchen" }), "panEnd", { x0: 300, y0: 400, moveX: 100, moveY: 410, dx: -200, dy: 10, vx: -1, vy: 0, numberActiveTouches: 0 })
 				yield* play.expect(Locator.text("2 of 3")).toExist()
 				yield* play.fire(role("button", { name: "Zoom in" }), "press", { x: 0, y: 0 })
-				expect(play.root.model()?.zoomed).toBe(true)
 				yield* play.expect(role("button", { name: "Zoom out" })).toExist()
 				yield* play.fire(Locator.tag("modal"), "requestClose", {})
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
@@ -140,7 +139,10 @@ describe("lightbox on native", () => {
 				const stage = role("img", { name: "Kitchen" })
 				yield* play.fire(stage, "layout", { layout: { x: 0, y: 100, width: 400, height: 600 } })
 				yield* play.fire(stage, "press", { x: 100, y: 400 })
-				expect(play.root.model()).toMatchObject({ zoomed: true, x: 0.25, y: 0.5 })
+				// the picture scales up about the point pressed, a quarter across and halfway down
+				const zoomed = Locator.make("zoomed picture", (root) => Locator.elements(root).filter((node) => JSON.stringify(node.props?.["style"] ?? node.props ?? {}).includes('"transformOrigin":["25%","50%",0]')))
+				yield* play.expect(zoomed).toExist()
+				yield* play.expect(role("button", { name: "Zoom out" })).toExist()
 			}),
 		))
 })

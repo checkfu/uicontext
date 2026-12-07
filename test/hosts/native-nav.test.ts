@@ -277,7 +277,7 @@ describe("native app frame", () => {
 				yield* play.expect(role("button", { name: "Show navigation" })).toBeAbsent()
 				yield* play.fire(role("button", { name: "Back to Issues" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Issues" })).toExist()
-				expect(play.root.model()?.stack.length).toBe(2)
+				expect((yield* Router.Router).location().index).toBe(1)
 			}),
 		))
 
@@ -293,7 +293,7 @@ describe("native app frame", () => {
 				yield* play.fire(role("link", { name: "Settings" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Settings" })).toExist()
 				yield* play.expect(Locator.text("settings screen")).toExist()
-				expect(play.root.model()?.drawer).toBe(false)
+				yield* play.expect(role("heading", { name: "Northstar" })).toBeAbsent()
 			}),
 		))
 })

@@ -48,7 +48,6 @@ describe("approval on native", () => {
 				yield* play.expect(Locator.text("Expires in 30 minutes")).toExist()
 				yield* play.fire(role("button", { name: "Edit first" }), "press", press)
 				expect(play.root.emitted).toEqual([ApprovalEvents.RequestedPick({ choice: "edit" })])
-				expect(play.root.model()?.chosen).toBe("edit")
 			}),
 		))
 

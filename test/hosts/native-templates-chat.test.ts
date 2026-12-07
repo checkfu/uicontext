@@ -1,4 +1,4 @@
-import type { Route, Router } from "effect/ui"
+import { type Route, Router } from "effect/ui"
 import * as NativeRouter from "@effect/ui-native/NativeRouter"
 import { TestDevice } from "@effect/ui-native/testing"
 import * as RouterStack from "effect/ui/RouterStack"
@@ -69,7 +69,7 @@ describe("team chat on a phone", () => {
 
 				yield* play.fire(role("button", { name: "Back to #design-crit" }), "press", tap)
 				yield* play.expect(role("heading", { name: "#design-crit" })).toExist()
-				expect(play.root.model()?.stack.length).toBe(2)
+				expect((yield* Router.Router).location().index).toBe(1)
 			}),
 		))
 
@@ -88,7 +88,7 @@ describe("team chat on a phone", () => {
 
 				// a tab over a pushed screen goes back to its root
 				yield* play.fire(role("tab", { name: "Home" }), "press", tap)
-				expect(play.root.model()?.stack.length).toBe(1)
+				expect((yield* Router.Router).location().index).toBe(0)
 				yield* play.fire(role("link", { name: "Scout" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Scout" })).toExist()
 				const agent = Locator.testId("conversation-agent-scout")
@@ -138,7 +138,7 @@ describe("team chat on a phone", () => {
 				yield* play.fire(Locator.tag("input").pipe(Locator.inside(Locator.testId("search"))), "input", { value: "pricing" })
 				yield* Effect.sleep("300 millis")
 				yield* play.expect(Locator.text("pricing page")).toExist()
-				expect(play.root.model()?.stack.length).toBe(2)
+				expect((yield* Router.Router).location().index).toBe(1)
 			}),
 		))
 
@@ -153,7 +153,7 @@ describe("team chat on a phone", () => {
 				yield* play.expect(role("heading", { name: "Activity" })).toExist()
 				yield* play.fire(role("tab", { name: "You" }), "press", tap)
 				yield* play.expect(role("heading", { name: "Maya Chen" })).toExist()
-				expect(play.root.model()?.stack.length).toBe(1)
+				expect((yield* Router.Router).location().index).toBe(0)
 			}),
 		))
 })
@@ -213,7 +213,7 @@ describe("AI chat on a phone", () => {
 				yield* play.fire(role("link", { name: "Postgres or SQLite for the admin tool" }), "press", tap)
 				yield* tick(10)
 				yield* play.expect(role("heading", { name: "Postgres or SQLite for the admin tool" })).toExist()
-				expect(play.root.model()?.stack.length).toBe(1)
+				expect((yield* Router.Router).location().index).toBe(0)
 
 				yield* play.fire(field, "input", { value: "Convert 350°F to Celsius" })
 				yield* play.fire(role("button", { name: "Send" }), "press", tap)
