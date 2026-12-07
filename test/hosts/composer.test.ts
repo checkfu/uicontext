@@ -1,11 +1,13 @@
 import { OpenTui } from "@effect/ui-opentui"
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, Story, TestHost } from "effect/ui/testing"
+import { Locator, Play, Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
 import { ComposerEvents, ComposerLogic, ComposerMessage } from "../../src/Composer.core.ts"
+import { Composer as NativeComposer } from "../../src/native/Composer.ts"
 import { Composer } from "../../src/tui/Composer.ts"
+import { role } from "./native.ts"
 import { Conversation, type ConversationLine } from "../../src/tui/Conversation.ts"
 
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
@@ -89,6 +91,52 @@ describe("conversation in the terminal", () => {
 				yield* play.expect(Locator.text("✦ Scout")).toHaveCount(2)
 				yield* play.expect(Locator.text("Signups doubled ▍")).toExist()
 				yield* play.expect(Locator.text("Thinking…")).toExist()
+			}),
+		))
+})
+
+describe("composer on native", () => {
+	const press = { x: 0, y: 0 }
+	const field = Locator.testId("composer-field")
+
+	it("types, taps a mention, and sends with the Send button", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(NativeComposer, composer)
+				yield* play.expect(role("button", { name: "Send" })).toExist()
+				yield* play.fire(field, "input", { value: "@ad" })
+				yield* play.fire(role("button", { name: "Ada Lovelace" }), "press", press)
+				expect(play.root.model()?.draft).toBe("@Ada Lovelace ")
+				yield* play.fire(field, "input", { value: "@Ada Lovelace hi" })
+				yield* play.expect(Locator.text("Ada Lovelace")).toBeAbsent()
+				yield* play.fire(role("button", { name: "Send" }), "press", press)
+				expect(play.root.model()?.draft).toBe("")
+				expect(play.root.emitted).toContainEqual(ComposerEvents.RequestedSend({ text: "@Ada Lovelace hi", mode: null, queued: false, mentions: [ada] }))
+			}),
+		))
+
+	it("formats the selection, switches modes, and stops a running agent", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(NativeComposer, { ...composer, running: true, formatting: true, modes: [{ id: "agent", label: "Agent" }, { id: "ask", label: "Ask" }] })
+				yield* play.fire(role("button", { name: "Stop" }), "press", press)
+				expect(play.root.emitted).toContainEqual(ComposerEvents.RequestedStop())
+				yield* play.fire(role("tab", { name: "Ask" }), "press", press)
+				expect(play.root.model()?.mode).toBe("ask")
+				yield* play.fire(field, "input", { value: "ship it" })
+				yield* play.fire(field, "selectionChange", { selection: { start: 5, end: 7 } })
+				yield* play.fire(role("button", { name: "Show formatting" }), "press", press)
+				yield* play.fire(role("button", { name: "Bold" }), "press", press)
+				expect(play.root.model()?.draft).toBe("ship **it**")
+			}),
+		))
+
+	it("says why it can't send, and takes no text then", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(NativeComposer, { ...composer, disabledReason: "You've used this week's limit" })
+				yield* play.expect(Locator.text("You've used this week's limit")).toExist()
+				expect(play.root.get(field).props?.editable).toBe(false)
 			}),
 		))
 })

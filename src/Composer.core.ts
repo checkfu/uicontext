@@ -6,10 +6,12 @@ import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.core.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn, pathMatches, pathsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { localeSource } from "./locale/key.ts"
+import { themeSource } from "./theme/key.ts"
 
 // The composer's core: the draft, the "@", "#", ":" and "/" suggestions, Markdown formatting, sending
 // and its outcome, Stop, and scheduling. It runs on any host. The browser draws it as a form with
-// attachments (./Composer.ts) and the terminal as a field (../tui/Composer.ts); each maps its own keys
+// attachments (./Composer.ts), the terminal as a field (../tui/Composer.ts) and a phone as a growing
+// field with a Send button (../native/Composer.ts); each maps its own keys
 // onto these messages and adds what only it can do, such as focus, the selection and files.
 
 /** A file the person attached: plain facts about it, and a preview URL for an image. */
@@ -392,7 +394,8 @@ const ComposerDefinition = Component.define({
 	model: ComposerModel,
 	message: ComposerMessage,
 	events: ComposerEvents,
-	reads: { locale: localeSource },
+	// the browser's styles come from the cascade; native reads the theme its provider shares
+	reads: { locale: localeSource, theme: themeSource },
 	/** `tools`: controls beside the attach button, such as a model picker, a mic or a context meter */
 	slots: ["tools"],
 	restore: (model, props) => ({
@@ -422,7 +425,7 @@ const emptied = { draft: "", caret: null, files: [], broadcast: false }
 
 /**
  * The composer with no view. Hosts finish it with their own (`Html.component(ComposerLogic)`,
- * `OpenTui.component(ComposerLogic)`), and a `Story` tests every rule here with no host at all.
+ * `OpenTui.component(ComposerLogic)`, `Native.component(ComposerLogic)`), and a `Story` tests every rule here with no host at all.
  * Keys arrive by name ("ArrowDown", "Enter", "Escape"), whatever the host calls them.
  */
 export const ComposerLogic = ComposerDefinition.logic({

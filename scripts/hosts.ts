@@ -55,7 +55,20 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	composer: {
 		title: "Composer",
 		core: "src/Composer.core.ts",
-		views: { tui: ["src/tui/Composer.ts", "src/tui/Conversation.ts"] },
+		views: { tui: ["src/tui/Composer.ts", "src/tui/Conversation.ts"], native: ["src/native/Composer.ts"] },
+		props: "ComposerProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's composer; a phone has no agent transport yet",
+				attachments: "files attach in the browser only until a native file picker lands",
+				dropAnywhere: "a phone has no drag and drop of files",
+				editLast: "a phone has no Up key",
+				hints: "a phone has no keys to hint",
+				send: "Return starts a new line on a phone; the Send button sends",
+				initialDraft: "the core reads it as the field mounts",
+				outcome: "the core settles it; the view shows the refusal the model keeps",
+			},
+		},
 	},
 	button: { title: "Button", views: { native: ["src/native/Button.ts"] } },
 	input: { title: "Text Field", views: { native: ["src/native/TextField.ts"] } },

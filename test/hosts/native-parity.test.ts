@@ -55,6 +55,14 @@ describe("native parity", () => {
 				max: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
 				unavailable: /\brulesOf\(props\b/u,
 				step: /\bslotsOf\(props\b/u,
+				// the composer's typeahead reads what "@", "#", ":" and "/" offer
+				mentionables: /\btypeahead\(model, props\)/u,
+				paths: /\btypeahead\(model, props\)/u,
+				commands: /\btypeahead\(model, props\)/u,
+				channels: /\btypeahead\(model, props\)/u,
+				emoji: /\btypeahead\(model, props\)/u,
+				// Stop shows while the agent runs
+				running: /\bshowsStop\(model, props\)/u,
 			}
 			const reads = (key: string) => used(key) || (helpers[key]?.test(source) ?? false)
 			expect(keys.filter((key) => !reads(key) && !(key in skips)), "props the native view ignores without a reason").toEqual([])
