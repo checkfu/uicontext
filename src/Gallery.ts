@@ -1,19 +1,18 @@
-import { Component, Mount, UiSchema } from "effect/ui"
+import { Component, Mount } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
 import { inlineKey } from "./Direction.ts"
+import { GalleryEvents, GalleryLogic, GalleryMessage, type GalleryModel, GalleryProps, shownFields, shownRecords, titleOf } from "./Gallery.core.ts"
 import { galleryVars } from "./gallery.stylex.ts"
 import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { filterItems } from "./Filter.ts"
-import { formatValue, sortItems, ValueView } from "./Property.ts"
+import { formatValue, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { labels, localeOf, withLocale } from "./Locale.ts"
 import { galleryLabels } from "./locale/en/gallery.ts"
 
 const { t } = labels(galleryLabels)
@@ -27,54 +26,7 @@ const { t } = labels(galleryLabels)
 // image fails to load, shows its initial on a tint, so every card in a row lines up. The card is
 // read-only here; the record's page is where it's edited. Agents see the cards and open one by id.
 
-export const GalleryProps = Schema.Struct({
-	/** what these records are, for screen readers and agents: "Projects" */
-	label: Schema.String,
-	/** the records to show as cards */
-	records: Schema.Array(Item),
-	/** the fields a card may show, in order; the title is the record's own */
-	fields: Schema.Array(Property),
-	/** how records show: `cover` is the image field, with `filter`, `sort`, `hidden` and `order` */
-	view: Schema.optional(ViewInput),
-	/** how many fields a card shows at most; 4 by default */
-	cardFields: Schema.optional(Schema.Number),
-	/** how wide a card is: small fits more in a row, large shows bigger covers; medium by default */
-	size: Schema.optional(Schema.Literals(["small", "medium", "large"])),
-	/** fill the cover box and crop ("cover", photos), or show the whole image ("contain", logos); cover by default */
-	fit: Schema.optional(Schema.Literals(["cover", "contain"])),
-	/** how tightly cards sit: `comfortable` (the default) or `compact`, with less padding and smaller gaps */
-	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
-	/** a last card with this label ("New project"), emitting `RequestedCreate` */
-	create: Schema.optional(Schema.String),
-	/** shows placeholder cards while the records load */
-	loading: Schema.optional(Schema.Boolean),
-	/** what to say when no card is left to show, with an optional hint */
-	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
-	/** the locale numbers and dates are formatted in; the browser's by default */
-	locale: Schema.optional(Schema.String),
-	/** this gallery's id for agents, unique on the page; `gallery:<label>` by default */
-	agentId: Schema.optional(Schema.String),
-})
-export type GalleryProps = typeof GalleryProps.Type
-
-// the cards come from props; the model keeps only which covers failed to load
-const GalleryModel = Schema.Struct({ broken: Schema.Array(Schema.String) })
-type GalleryModel = typeof GalleryModel.Type
-
-export const GalleryMessage = UiSchema.TaggedEnum({
-	ActivatedRecord: { item: Schema.String },
-	ClickedCreate: {},
-	FailedCover: { item: Schema.String },
-})
-
-/** The record-view events: a gallery asks to open a record, or to create one. */
-/** What a gallery asks of its host: to open a record, or add one from the last card. */
-export const GalleryEvents = UiSchema.TaggedEnum({
-	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Project({ params: { id: item } })))` */
-	RequestedOpen: RecordViewEvents.RequestedOpen,
-	/** a new record, from the `create` card */
-	RequestedCreate: RecordViewEvents.RequestedCreate,
-})
+export { GalleryEvents, GalleryMessage, GalleryProps, titleOf }
 
 const SNAPSHOT_CARDS = 12
 
@@ -120,22 +72,6 @@ const CardArrows = Mount.makeStream("Gallery.CardArrows", {}, (list: HTMLElement
 		),
 	),
 )
-
-const shownFields = (props: GalleryProps) =>
-	visibleFields(props.fields, viewOf(props.view, "gallery"))
-		.filter((p) => p.key !== props.view?.cover)
-		.slice(0, Math.max(0, props.cardFields ?? 4))
-
-/** The cards the view's filter lets through, in its order. */
-const shownRecords = (props: GalleryProps) => {
-	const view = viewOf(props.view, "gallery")
-	return sortItems(filterItems(props.records, view.filter, props.fields), props.fields, view.sort, props.locale)
-}
-
-export const titleOf = (item: Item) => {
-	const title = item.title === "" ? "Unnamed record" : item.title
-	return item.prefix === undefined ? title : `${item.prefix} ${title}`
-}
 
 const GalleryAgent = Agent.contract({
 	component: "Gallery",
@@ -309,24 +245,8 @@ const styles = stylex.create({
 })
 
 /** Records as cards, each opening its record. */
-export const Gallery = Html.component({
-	name: "Gallery",
-	props: GalleryProps,
-	model: GalleryModel,
-	message: GalleryMessage,
-	events: GalleryEvents,
-	reads: { locale: localeSource },
-	slots: ["empty"],
-}).make({
-	init: () => ({ broken: [] }),
+export const Gallery = Html.component(GalleryLogic).make({
 	subscriptions: ($) => [GalleryAgent($)],
-	update: {
-		ActivatedRecord: ($, { item }) =>
-			$.props.records.some((i) => i.id === item) ? $.emit(GalleryEvents.RequestedOpen({ item })) : $.model,
-		ClickedCreate: ($) => ($.props.create === undefined ? $.model : $.emit(GalleryEvents.RequestedCreate({}))),
-		FailedCover: ($, { item }) =>
-			$.model.broken.includes(item) ? $.model : $.evolve({ broken: (b) => [...b.slice(-199), item] }),
-	},
 	view: (h, model) => {
 		const props = h.props
 		const records = shownRecords(withLocale(h, props))

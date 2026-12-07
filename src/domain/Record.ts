@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { Glyph } from "../Glyph.ts"
+import { Glyph } from "./Glyph.ts"
 
 // Records and fields: the structured data every record view shares. A field is a typed attribute
 // ("Status", a select); a record is one item with a value per field. A view says how records are

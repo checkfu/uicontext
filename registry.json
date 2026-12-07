@@ -15315,6 +15315,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -16407,6 +16412,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -16554,6 +16564,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -16618,7 +16633,6 @@
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/gallery",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/toast",
         "checkfu/uicontext/view-toolbar"
@@ -16690,6 +16704,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -16748,9 +16767,7 @@
       "registryDependencies": [
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/glyphs",
-        "checkfu/uicontext/skeleton",
-        "checkfu/uicontext/view-toolbar"
+        "checkfu/uicontext/skeleton"
       ],
       "files": [
         {
@@ -16767,6 +16784,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Gallery.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Gallery.core.ts"
         },
         {
           "path": "src/Gallery.ts",
@@ -16799,9 +16821,24 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
           "path": "src/gallery.stylex.ts",
@@ -16837,6 +16874,11 @@
           "path": "src/slot.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/slot.stylex.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -17088,6 +17130,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -17206,6 +17253,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -17565,7 +17617,6 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
         "checkfu/uicontext/view-toolbar"
       ],
@@ -17619,6 +17670,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -17675,7 +17731,6 @@
         "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/popover",
@@ -17727,6 +17782,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -17787,7 +17847,6 @@
       "registryDependencies": [
         "checkfu/uicontext/button",
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/sheet"
       ],
@@ -17821,6 +17880,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -17869,7 +17933,6 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/segmented-control"
       ],
       "files": [
@@ -17932,6 +17995,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -20584,7 +20652,6 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice"
       ],
       "files": [
@@ -20627,6 +20694,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -32149,7 +32221,6 @@
       "title": "Domain",
       "description": "The shared schemas every piece speaks: actors, records, messages, run status, outcomes, permissions and time.",
       "dependencies": [
-        "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "files": [
@@ -32157,21 +32228,6 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/domain/Actor.ts",
@@ -32242,11 +32298,6 @@
           "path": "src/locale/en/upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -32767,6 +32818,11 @@
           "path": "src/FormView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormView.ts"
+        },
+        {
+          "path": "src/Gallery.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Gallery.core.ts"
         },
         {
           "path": "src/Gallery.ts",
@@ -37553,6 +37609,134 @@
       ]
     },
     {
+      "name": "gallery-core",
+      "type": "registry:item",
+      "title": "Gallery core",
+      "description": "The gallery's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Gallery.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Gallery.core.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "gallery-native",
+      "type": "registry:item",
+      "title": "Gallery for the native",
+      "description": "The gallery on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Gallery.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Gallery.core.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
+          "path": "src/locale/en/gallery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/gallery.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Gallery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Gallery.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
       "name": "lightbox-core",
       "type": "registry:item",
       "title": "Lightbox core",
@@ -37763,7 +37947,6 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
@@ -37799,6 +37982,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -41576,6 +41764,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -42055,6 +42248,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -42307,7 +42505,6 @@
         "checkfu/uicontext/editor",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fact-grid",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-database",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/kbd",
@@ -42373,6 +42570,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -42972,6 +43174,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -43116,7 +43323,6 @@
         "checkfu/uicontext/dropzone",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/line-chart",
@@ -43162,6 +43368,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -43683,7 +43894,6 @@
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fields",
         "checkfu/uicontext/files",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/kbd",
@@ -43755,6 +43965,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -43994,7 +44209,6 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/event-details",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/page-keys",
@@ -44042,6 +44256,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -44223,7 +44442,6 @@
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/form-layout",
         "checkfu/uicontext/form-wizard",
-        "checkfu/uicontext/glyphs",
         "checkfu/uicontext/input",
         "checkfu/uicontext/line-chart",
         "checkfu/uicontext/locale",
@@ -44282,6 +44500,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -44716,6 +44939,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",

@@ -108,6 +108,13 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 			},
 		},
 	},
+	gallery: {
+		title: "Gallery",
+		core: "src/Gallery.core.ts",
+		views: { native: ["src/native/Gallery.ts"] },
+		props: "GalleryProps",
+		skips: { native: { agentId: "agents reach the browser's gallery; a phone has no agent transport yet" } },
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 }
 

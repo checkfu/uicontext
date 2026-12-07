@@ -4,8 +4,10 @@ import { Locator, Play, Scene, Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import type { FrameIconName } from "../../src/AppFrame.ts"
+import { GalleryEvents, GalleryLogic, GalleryMessage, type GalleryProps } from "../../src/Gallery.core.ts"
 import { LightboxCoreMessage, LightboxEvents, LightboxLogic, type LightboxProps } from "../../src/Lightbox.core.ts"
 import { Button } from "../../src/native/Button.ts"
+import { Gallery } from "../../src/native/Gallery.ts"
 import { Lightbox } from "../../src/native/Lightbox.ts"
 import { Icon, type IconName, iconPaths, PathIcon } from "../../src/native/Icon.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
@@ -130,4 +132,59 @@ describe("lightbox on native", () => {
 				expect(play.root.model()).toMatchObject({ zoomed: true, x: 0.25, y: 0.5 })
 			}),
 		))
+})
+
+// ---- Gallery ----------------------------------------------------------------------------------------
+
+const projects: GalleryProps = {
+	label: "Projects",
+	records: [
+		{ id: "r1", title: "Atlas", prefix: "PRJ-1", values: { cover: "https://example.com/atlas.jpg", status: "live", budget: 12000 } },
+		{ id: "r2", title: "Beacon", values: { status: "draft", budget: null } },
+		{ id: "r3", title: "Comet", values: { cover: "https://example.com/comet.jpg", status: "live", budget: 300 } },
+	],
+	fields: [
+		{ key: "cover", label: "Cover", kind: "attachment" },
+		{ key: "status", label: "Status", kind: "select", options: [{ value: "live", label: "Live" }, { value: "draft", label: "Draft" }] },
+		{ key: "budget", label: "Budget", kind: "number" },
+	],
+	view: { cover: "cover", sort: [{ key: "title", direction: "desc" }] },
+	create: "New project",
+}
+
+describe("gallery core", () => {
+	it("opens a known record and creates from the last card", () => {
+		const s = Story.start(GalleryLogic, projects)
+		s.send(GalleryMessage.ActivatedRecord({ item: "r2" })).emitted(GalleryEvents.RequestedOpen({ item: "r2" }))
+		s.send(GalleryMessage.ClickedCreate()).emitted(GalleryEvents.RequestedCreate({}))
+		s.send(GalleryMessage.FailedCover({ item: "r1" }))
+		expect(s.model.broken).toEqual(["r1"])
+	})
+})
+
+describe("gallery on native", () => {
+	it("draws the cards in the view's order with their fields; a press asks to open, the last card to create", () => {
+		const s = Scene.start(Gallery, projects)
+		expect(s.all(role("button")).map((n) => n.props?.accessibilityLabel)).toEqual(["Comet", "Beacon", "PRJ-1 Atlas", "New project"])
+		s.expect(Locator.text("Draft")).toExist()
+		// an empty value shows a dash, so fields line up
+		s.expect(Locator.text("–")).toExist()
+	})
+
+	it("a press emits RequestedOpen; a cover that fails gives way to the record's initial", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(Gallery, projects)
+				yield* play.fire(role("button", { name: "Beacon" }), "press", { x: 0, y: 0 })
+				yield* play.fire(Locator.tag("image").pipe(Locator.inside(Locator.testId("gallery-card-r1"))), "error", { error: "404" })
+				expect(play.root.model()?.broken).toEqual(["r1"])
+				yield* play.expect(Locator.tag("image").pipe(Locator.inside(Locator.testId("gallery-card-r1")))).toBeAbsent()
+			}),
+		))
+
+	it("with no records, shows the empty state", () => {
+		const s = Scene.start(Gallery, { label: "Projects", records: [], fields: [], empty: { title: "No projects", hint: "Add one." } })
+		s.expect(Locator.text("No projects")).toExist()
+		s.expect(Locator.text("Add one.")).toExist()
+	})
 })
