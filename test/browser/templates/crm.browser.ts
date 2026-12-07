@@ -48,13 +48,13 @@ describe("crm template", () => {
 
 	it("shows each stage's total and the forecast, moves a deal with the keyboard, and undoes the move", async () => {
 		const root = start()
-		await until(() => column(root, "Lead")?.querySelector("[draggable]") != null, "the pipeline loads")
+		await until(() => column(root, "Lead")?.querySelector("[data-drag-item]:not([data-drag-fixed])") != null, "the pipeline loads")
 		expect(text(root)).toContain("Weighted forecast")
 		const lead = column(root, "Lead")!
 		const header = () => column(root, "Lead")!.querySelector("header")!.textContent ?? ""
 		const before = header()
 		expect(before).toMatch(/\$[\d.]+K/u)
-		const card = lead.querySelector<HTMLElement>("[draggable]")!
+		const card = lead.querySelector<HTMLElement>("[data-drag-item]:not([data-drag-fixed])")!
 		const name = card.textContent ?? ""
 		card.focus()
 		await userEvent.keyboard(`{${mod}>}{ArrowRight}{/${mod}}`)
@@ -116,7 +116,7 @@ describe("crm template", () => {
 
 	it("holds a thousand deals and very long names", async () => {
 		const root = start(undefined, "worst", 1100)
-		await until(() => column(root, "Lead")?.querySelector("[draggable]") != null, "the pipeline loads")
+		await until(() => column(root, "Lead")?.querySelector("[data-drag-item]:not([data-drag-fixed])") != null, "the pipeline loads")
 		expect(text(root)).toMatch(/Lead\d{3}/u)
 		const frame = root.querySelector<HTMLElement>("[data-shell-frame]")!
 		expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1)
