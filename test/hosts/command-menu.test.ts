@@ -86,7 +86,8 @@ describe("command menu on native", () => {
 				yield* play.fire(role("button", { name: "Back" }), "press", press)
 				yield* play.expect(Locator.text("New issue")).toExist()
 				yield* play.fire(role("button", { name: "Go to inbox" }), "press", press)
-				expect(play.root.model()?.open).toBe(false)
+				yield* play.expect(Locator.text("New issue")).toBeAbsent()
+				expect(play.root.emitted).toContainEqual(CommandMenuEvents.RequestedClose())
 				expect(play.root.emitted).toContainEqual(CommandMenuEvents.RequestedCommand({ id: "go-inbox" }))
 			}),
 		))
@@ -102,12 +103,14 @@ describe("command menu on native", () => {
 				// Return runs the highlighted match: Change status opens its page
 				yield* play.fire(Locator.testId("command-query"), "submit", { value: "status" })
 				yield* play.expect(Locator.text("Todo")).toExist()
-				expect(play.root.model()?.page).toEqual(["status"])
+				yield* play.expect(role("button", { name: "Back" })).toExist()
 				yield* play.fire(Locator.testId("command-query"), "input", { value: "zzz" })
 				yield* play.expect(Locator.text("Nothing matches “zzz”. Try fewer letters.")).toExist()
 				yield* play.fire(role("button", { name: "Close" }), "press", press)
 				yield* play.expect(Locator.text("Todo")).toBeAbsent()
-				expect(play.root.model()?.page).toEqual([])
+				// on a page, Close steps back to the first page, with the query cleared
+				yield* play.expect(role("button", { name: "Back" })).toBeAbsent()
+				yield* play.expect(Locator.text("New issue")).toExist()
 			}),
 		))
 })

@@ -95,6 +95,10 @@ describe("conversation in the terminal", () => {
 describe("composer on native", () => {
 	const press = { x: 0, y: 0 }
 	const field = Locator.testId("composer-field")
+	// what the field shows, and whether a mode's tab is on
+	const shown = (play: { readonly root: { readonly get: (l: Locator.Locator) => unknown } }) => (play.root.get(field) as { readonly props?: { readonly value?: unknown } }).props?.value
+	const selected = (play: { readonly root: { readonly get: (l: Locator.Locator) => unknown } }, name: string) =>
+		(play.root.get(role("tab", { name })) as { readonly props?: { readonly accessibilityState?: { readonly selected?: boolean } } }).props?.accessibilityState?.selected === true
 
 	it("types, taps a mention, and sends with the Send button", () =>
 		run(
@@ -103,11 +107,11 @@ describe("composer on native", () => {
 				yield* play.expect(role("button", { name: "Send" })).toExist()
 				yield* play.fire(field, "input", { value: "@ad" })
 				yield* play.fire(role("button", { name: "Ada Lovelace" }), "press", press)
-				expect(play.root.model()?.draft).toBe("@Ada Lovelace ")
+				expect(shown(play)).toBe("@Ada Lovelace ")
 				yield* play.fire(field, "input", { value: "@Ada Lovelace hi" })
 				yield* play.expect(Locator.text("Ada Lovelace")).toBeAbsent()
 				yield* play.fire(role("button", { name: "Send" }), "press", press)
-				expect(play.root.model()?.draft).toBe("")
+				expect(shown(play)).toBe("")
 				expect(play.root.emitted).toContainEqual(ComposerEvents.RequestedSend({ text: "@Ada Lovelace hi", mode: null, queued: false, mentions: [ada] }))
 			}),
 		))
@@ -119,12 +123,13 @@ describe("composer on native", () => {
 				yield* play.fire(role("button", { name: "Stop" }), "press", press)
 				expect(play.root.emitted).toContainEqual(ComposerEvents.RequestedStop())
 				yield* play.fire(role("tab", { name: "Ask" }), "press", press)
-				expect(play.root.model()?.mode).toBe("ask")
+				expect(selected(play, "Ask")).toBe(true)
+				expect(selected(play, "Agent")).toBe(false)
 				yield* play.fire(field, "input", { value: "ship it" })
 				yield* play.fire(field, "selectionChange", { selection: { start: 5, end: 7 } })
 				yield* play.fire(role("button", { name: "Show formatting" }), "press", press)
 				yield* play.fire(role("button", { name: "Bold" }), "press", press)
-				expect(play.root.model()?.draft).toBe("ship **it**")
+				expect(shown(play)).toBe("ship **it**")
 			}),
 		))
 
