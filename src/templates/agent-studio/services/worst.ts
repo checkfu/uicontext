@@ -1,4 +1,4 @@
-import type { CheckRun } from "../../../Checks.ts"
+import type { CheckRun } from "../../../domain/Checks.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import type { Repo, Turn, Workspace } from "../domain/Workspace.ts"
 import { repos, settingsAfter, settingsBefore } from "./seed.ts"

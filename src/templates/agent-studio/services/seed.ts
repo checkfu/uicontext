@@ -1,8 +1,7 @@
-import type { CheckRun } from "../../../Checks.ts"
-import { changeCount } from "../../../DiffStat.ts"
-import type { ReviewComment } from "../../../DiffReview.ts"
-import type { TerminalEntry } from "../../../Shell.ts"
-import type { ToolCall } from "../../../ToolCallGroup.ts"
+import type { CheckRun } from "../../../domain/Checks.ts"
+import { changeCount, type ReviewComment } from "../../../domain/Diff.ts"
+import type { TerminalEntry } from "../../../domain/Terminal.ts"
+import type { ToolCall } from "../../../domain/ToolCall.ts"
 import type { SampleTime } from "../../shared/sample.ts"
 import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceFile } from "../domain/Workspace.ts"
 

@@ -10,6 +10,7 @@ import { color, font, space } from "../../../../src/tokens.stylex.ts"
 export const example = {
 	title: "An agent at work",
 	description: "Press Run: each call shows what's happening now, then reads in the past tense. When the last one finishes the group folds into one line; press it to open the receipts again.",
+	uses: "button",
 }
 
 const plan: ReadonlyArray<ToolCall> = [

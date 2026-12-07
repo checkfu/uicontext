@@ -3,11 +3,13 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { diffLines } from "./Diff.ts"
+import { changeCount, sumChanges } from "./domain/Diff.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { diffStatLabels } from "./locale/en/diffStat.ts"
 
 const { t } = labels(diffStatLabels)
+
+export { changeCount, sumChanges }
 
 // Diff Stat: the size of a change, "+297 −2", in green and red. It goes everywhere a change is
 // named: a workspace row, a file in a list, a pull request, a branch. Numbers never truncate and use
@@ -26,21 +28,6 @@ export interface DiffStatOptions {
 	readonly size?: "xs" | "sm"
 	readonly locale?: string
 }
-
-/** Lines added and removed between two texts. */
-export const changeCount = (before: string, after: string) => {
-	let additions = 0
-	let deletions = 0
-	for (const line of diffLines(before, after)) {
-		if (line.op === "insert") additions++
-		if (line.op === "delete") deletions++
-	}
-	return { additions, deletions }
-}
-
-/** The totals of several changes. */
-export const sumChanges = (changes: ReadonlyArray<{ readonly additions: number; readonly deletions: number }>) =>
-	changes.reduce((sum, c) => ({ additions: sum.additions + c.additions, deletions: sum.deletions + c.deletions }), { additions: 0, deletions: 0 })
 
 /** "297 lines added, 2 removed": the stat in words; in the reader's language when given `h`. */
 export const diffStatText = (additions: number, deletions: number, locale?: string, from: object = {}) => {

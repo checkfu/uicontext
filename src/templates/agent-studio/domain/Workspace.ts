@@ -1,11 +1,9 @@
 import { Effect, Schema, SubscriptionRef } from "effect"
-import { CheckRun, checksSummary } from "../../../Checks.ts"
-import { DiffSide } from "../../../Diff.ts"
-import { ReviewComment } from "../../../DiffReview.ts"
-import { changeCount, sumChanges } from "../../../DiffStat.ts"
-import { TerminalEntry } from "../../../Shell.ts"
-import { ToolCall } from "../../../ToolCallGroup.ts"
-import type { WorkspaceStatus } from "../../../WorkspaceList.ts"
+import { CheckRun, checksSummary } from "../../../domain/Checks.ts"
+import { changeCount, DiffSide, ReviewComment, sumChanges } from "../../../domain/Diff.ts"
+import { TerminalEntry } from "../../../domain/Terminal.ts"
+import { ToolCall } from "../../../domain/ToolCall.ts"
+import type { WorkspaceStatus } from "../../../domain/Workspace.ts"
 
 // The agent studio's nouns. A repository holds workspaces; a workspace is one agent on one task, in
 // its own branch and worktree: its conversation (turns of tool calls and answers), the files it

@@ -11,6 +11,7 @@ import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
+import { TerminalEntry } from "./domain/Terminal.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -36,17 +37,7 @@ const mono = stylex.create({
 // Terminal
 // ---------------------------------------------------------------------------
 
-export const TerminalEntry = Schema.Struct({
-	id: Schema.String,
-	/** what was run; leave out for output with no command (a banner, a log line) */
-	command: Schema.optional(Schema.String),
-	cwd: Schema.optional(Schema.String),
-	/** in order; `error` marks standard error */
-	output: Schema.Array(Schema.Struct({ text: Schema.String, error: Schema.optional(Schema.Boolean) })),
-	/** null while it runs */
-	exitCode: Schema.optional(Schema.NullOr(Schema.Number)),
-})
-export type TerminalEntry = typeof TerminalEntry.Type
+export { TerminalEntry }
 
 // ANSI: commands color their output with SGR escapes (`\x1b[31m`). The terminal reads the common
 // ones (16 colors, 256 and true colors folded to the nearest of those, bold, dim, italic, underline,

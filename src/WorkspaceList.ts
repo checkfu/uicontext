@@ -12,6 +12,7 @@ import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { workspaceListLabels } from "./locale/en/workspaceList.ts"
+import { WorkspaceStatus } from "./domain/Workspace.ts"
 
 const { t } = labels(workspaceListLabels)
 
@@ -26,8 +27,7 @@ const { t } = labels(workspaceListLabels)
 //   WorkspaceList(h, { props: { label: "Workspaces", groups, current: "ws-4" },
 //     onEmit: { RequestedOpen: ..., RequestedArchive: ..., RequestedNew: ..., RequestedToggleGroup: ... } })
 
-export const WorkspaceStatus = Schema.Literals(["setup", "running", "waiting", "checks", "failed", "conflicts", "ready", "merged", "idle", "stopped"])
-export type WorkspaceStatus = typeof WorkspaceStatus.Type
+export { WorkspaceStatus }
 
 export const WorkspaceRow = Schema.Struct({
 	id: Schema.String,

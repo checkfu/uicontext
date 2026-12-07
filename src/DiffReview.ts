@@ -9,6 +9,7 @@ import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
+import { ReviewComment, ReviewCommentState } from "./domain/Diff.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { diffReviewLabels } from "./locale/en/diffReview.ts"
 
@@ -23,22 +24,7 @@ const { t } = labels(diffReviewLabels)
 //   DiffReview(h, { props: { id: "ws-4", files, comments, can: ["comment", "send"] },
 //     onEmit: { RequestedAddComment: ..., RequestedDeleteComment: ..., RequestedSend: ..., RequestedLayout: ... } })
 
-export const ReviewCommentState = Schema.Literals(["draft", "sent", "addressed", "resolved"])
-export type ReviewCommentState = typeof ReviewCommentState.Type
-
-export const ReviewComment = Schema.Struct({
-	id: Schema.String,
-	path: Schema.String,
-	side: DiffSide,
-	line: Schema.Number,
-	body: Schema.String,
-	/** who wrote it, by name */
-	author: Schema.String,
-	state: ReviewCommentState,
-	/** the agent's answer once it acted on the comment */
-	reply: Schema.optional(Schema.String),
-})
-export type ReviewComment = typeof ReviewComment.Type
+export { ReviewComment, ReviewCommentState }
 
 export const ReviewFile = Schema.Struct({
 	path: Schema.String,

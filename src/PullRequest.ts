@@ -15,6 +15,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { pullRequestLabels } from "./locale/en/pullRequest.ts"
+import { PullRequestCheck } from "./domain/Checks.ts"
 
 const english = pullRequestLabels
 const { t } = labels(english)
@@ -24,19 +25,9 @@ type LabelKey = keyof typeof english
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
 // failed check; the app owns the pull request and answers each through `outcome`.
 
-// A check's status is the code host's own: passed, failed, pending (still running or not yet
-// started; the host doesn't say which) and skipped. It reports a check the host runs, not a run this
-// app performs, so it keeps the host's words rather than RunStatus.
-export const PullRequestCheck = Schema.Struct({
-	name: Schema.String,
-	status: Schema.Literals(["passed", "failed", "pending", "skipped"]),
-	href: Schema.optional(Schema.String),
-	/** a short line under its name: "2 tests failed", "Waiting for a runner" */
-	description: Schema.optional(Schema.String),
-	/** it must pass before the pull request can merge */
-	required: Schema.optional(Schema.Boolean),
-})
-export type PullRequestCheck = typeof PullRequestCheck.Type
+export { PullRequestCheck }
+
+
 
 export const PullRequestCardProps = Schema.Struct({
 	/** the pull request's id in the app, sent back with `RequestedReview` */

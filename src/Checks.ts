@@ -9,7 +9,7 @@ import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
-import { PullRequestCheck } from "./PullRequest.ts"
+import { CheckRun, type ChecksState, checksSummary } from "./domain/Checks.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -27,22 +27,7 @@ const { t } = labels(checksLabels)
 //   Checks(h, { props: { id: "512", checks, autoFix: false, autoMerge: true, can: ["rerun", "auto"] },
 //     onEmit: { RequestedRerun: ..., RequestedAutoFix: ..., RequestedAutoMerge: ... } })
 
-export const CheckRun = Schema.Struct({
-	...PullRequestCheck.fields,
-	/** milliseconds it ran */
-	duration: Schema.optional(Schema.Number),
-})
-export type CheckRun = typeof CheckRun.Type
-
-export type ChecksState = "none" | "pending" | "passed" | "failed"
-
-/** How many checks are in each state, and the state of the whole: failed beats pending beats passed. */
-export const checksSummary = (checks: ReadonlyArray<Pick<CheckRun, "status">>) => {
-	const count = (status: CheckRun["status"]) => checks.filter((c) => c.status === status).length
-	const counts = { pending: count("pending"), passed: count("passed"), failed: count("failed"), skipped: count("skipped") }
-	const state: ChecksState = checks.length === 0 ? "none" : counts.failed > 0 ? "failed" : counts.pending > 0 ? "pending" : "passed"
-	return { state, counts }
-}
+export { CheckRun, type ChecksState, checksSummary }
 
 /** "2 failed", "3 of 5 running", "All 6 passed": the checks in a few words. */
 export const checksText = (checks: ReadonlyArray<Pick<CheckRun, "status">>, locale?: string, from: object = {}) => {

@@ -21268,6 +21268,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -21313,9 +21318,6 @@
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/diff"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -21341,6 +21343,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -21423,6 +21430,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -22422,6 +22434,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -26885,6 +26902,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -27618,6 +27640,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -27706,6 +27733,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
         },
         {
           "path": "src/locale/en/count.ts",
@@ -27913,7 +27945,6 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
-        "checkfu/uicontext/pull-request",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tool-call-group"
       ],
@@ -27952,6 +27983,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -32856,6 +32892,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -32874,6 +32915,11 @@
           "path": "src/domain/Deliverable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -32961,14 +33007,29 @@
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
         },
         {
           "path": "src/locale/en/upload.ts",
@@ -34811,6 +34872,11 @@
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
         },
         {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
@@ -34829,6 +34895,11 @@
           "path": "src/domain/Deliverable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -34916,14 +34987,29 @@
           "target": "~/src/ui/uicontext/components/domain/Skill.ts"
         },
         {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
         },
         {
           "path": "src/editor.stylex.ts",
@@ -49767,6 +49853,16 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Diff.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Diff.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -49777,14 +49873,34 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Terminal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Terminal.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/domain/Workspace.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Workspace.ts"
         },
         {
           "path": "src/locale/en/upload.ts",
