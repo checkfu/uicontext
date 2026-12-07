@@ -16,7 +16,7 @@ const { t } = labels(galleryLabels)
 
 const COLUMNS = { small: 3, medium: 2, large: 1 } as const
 
-type Cell = Native.NoTextInput<typeof GalleryMessage.Type, unknown>
+type Cell = Native.NoTextInput<typeof GalleryMessage.Type>
 
 const styles = themed((t) => ({
 	scroll: { flex: 1 },

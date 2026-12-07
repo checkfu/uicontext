@@ -50,7 +50,7 @@ const styles = themed((t) => ({
 	pressed: { opacity: 0.6 },
 } as const))
 
-export const Callout = <M>(h: Native.H<M>, options: CalloutOptions, content: string | Native.NoTextInput<M, unknown>) => {
+export const Callout = <M>(h: Native.H<M>, options: CalloutOptions, content: string | Native.NoTextInput<M>) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const tone = options.tone ?? "neutral"

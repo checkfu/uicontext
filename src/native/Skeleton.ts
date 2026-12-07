@@ -135,7 +135,7 @@ export const SkeletonList = <M>(h: Native.H<M>, options: SkeletonListOptions) =>
 	const s = styles(themeOf(h))
 	const count = Math.max(1, Math.floor(options.count ?? 3))
 	const shape = options.shape ?? "text"
-	const rows: ReadonlyArray<Native.NoTextInput<M, unknown>> =
+	const rows: ReadonlyArray<Native.NoTextInput<M>> =
 		shape === "block"
 			? [Skeleton(h, { height: 96 })]
 			: Array.from({ length: count }, (_, i) =>

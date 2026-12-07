@@ -24,13 +24,13 @@ export interface PageHeaderOptions<M> {
 	/** A sentence under the title on what the page is for. */
 	readonly description?: string
 	/** Buttons at the end of the title row, such as New or Share. */
-	readonly actions?: Native.NoTextInput<M, unknown>
+	readonly actions?: Native.NoTextInput<M>
 	/** Where the page sits, above the title. On a phone `back` usually says it better. */
-	readonly breadcrumb?: Native.NoTextInput<M, unknown>
+	readonly breadcrumb?: Native.NoTextInput<M>
 	/** Something right after the title, such as a status badge or a favorite button. */
-	readonly accessory?: Native.NoTextInput<M, unknown>
+	readonly accessory?: Native.NoTextInput<M>
 	/** A line of facts under the title: an owner, a date, a count. */
-	readonly metadata?: Native.NoTextInput<M, unknown>
+	readonly metadata?: Native.NoTextInput<M>
 	/** `compact` for dense screens and sheets: a smaller title and tighter gaps; `comfortable` by default. */
 	readonly density?: "comfortable" | "compact"
 	/** The screen under this one: a back button named for it, and what a press sends (the Router's Back). */

@@ -28,7 +28,7 @@ export interface SettingsBodyOptions<M> {
 	/** 2 when it's part of a screen with its own title: no scroll of its own, and its sections' headings follow one level down */
 	readonly headingLevel?: 1 | 2
 	/** the screen's sections */
-	readonly children: Native.NoTextInput<M, unknown>
+	readonly children: Native.NoTextInput<M>
 }
 
 export interface SettingsSectionOptions<M> {
@@ -37,13 +37,13 @@ export interface SettingsSectionOptions<M> {
 	/** a sentence under the heading */
 	readonly description?: string
 	/** content beside the heading, such as a button */
-	readonly aside?: Native.NoTextInput<M, unknown>
+	readonly aside?: Native.NoTextInput<M>
 	/** the frame around the children: `plain` by default; `false` leaves them unframed */
 	readonly card?: "plain" | "padded" | "flush" | false
 	/** 3 in a page block that's part of another screen; 2 by default */
 	readonly headingLevel?: 2 | 3
 	/** the section's rows or fields */
-	readonly children: Native.NoTextInput<M, unknown>
+	readonly children: Native.NoTextInput<M>
 }
 
 export interface SettingsSaveBarOptions<M> {

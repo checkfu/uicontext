@@ -101,7 +101,7 @@ export const ToggleGroup = <M>(h: Native.H<M>, options: ToggleGroupOptions<M>) =
 					.prop("accessibilityLabel", item.label)
 					.children(
 						// an icon is a native element, such as Icon(h, "check"); the browser's type is wider
-						item.icon as Native.NoTextInput<M, unknown>,
+						item.icon as Native.NoTextInput<M>,
 						iconOnly ? null : h.text.style({ ...s.label, ...(on ? s.labelOn : {}) }).prop("numberOfLines", 1).children(item.label),
 					)
 			}),

@@ -21,7 +21,7 @@ const { t } = labels(chipLabels)
 export interface ChipOptions<M> {
 	readonly label: string
 	/** A small icon or a dot before the label. */
-	readonly icon?: Native.NoTextInput<M, unknown>
+	readonly icon?: Native.NoTextInput<M>
 	/** Makes the chip a button; with `selected`, a toggle that says whether it's on. */
 	readonly onPress?: M
 	readonly selected?: boolean
@@ -114,5 +114,5 @@ export interface ChipListOptions {
 }
 
 /** Chips in wrapping rows, as a list a screen reader can name. */
-export const ChipList = <M>(h: Native.H<M>, options: ChipListOptions, chips: ReadonlyArray<Native.NoTextInput<M, unknown>>) =>
+export const ChipList = <M>(h: Native.H<M>, options: ChipListOptions, chips: ReadonlyArray<Native.NoTextInput<M>>) =>
 	h.view.style(styles(themeOf(h)).list).prop("role", "list").prop("accessibilityLabel", options.label).prop("testID", options.testID).children(...chips)

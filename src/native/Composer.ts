@@ -109,7 +109,7 @@ export const Composer = Native.component(ComposerLogic).make({
 		const placeholder = props.placeholder ?? ((props.mentionables ?? []).length > 0 ? t(h, "composer.writeAMessageTo") : t(h, "composer.writeAMessage"))
 		const queue = props.busy === true
 
-		const suggestion = (id: string, index: number, pick: ComposerMessage, text: string, detail?: string, lead?: Native.NoTextInput<ComposerMessage, unknown>) =>
+		const suggestion = (id: string, index: number, pick: ComposerMessage, text: string, detail?: string, lead?: Native.NoTextInput<ComposerMessage>) =>
 			Pressable(h, { onPress: pick, props: { pressedStyle: s.pressed } })
 				.key(id)
 				.style({ ...s.suggestion, ...(index === active ? s.suggestionOn : {}) })

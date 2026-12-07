@@ -124,7 +124,7 @@ export const Lightbox = Native.component(LightboxLogic, {
 			)
 
 		// a press on the picture zooms in there; the pan around it takes drags and swipes
-		const stagePress = Pressable(h, { element: h.view, onPress: (p) => LightboxCoreMessage.ClickedStage(at(p.x, p.y)) })
+		const stagePress = Pressable(h, { onPress: (p) => LightboxCoreMessage.ClickedStage(at(p.x, p.y)) })
 		const viewer =
 			!model.open || item === undefined
 				? null
