@@ -1,4 +1,5 @@
 import { mkdir, rm, writeFile } from "node:fs/promises"
+import type { Effect as Run } from "effect"
 import { fileURLToPath } from "node:url"
 import "./phones/native-loader.ts"
 import { multiHost } from "./hosts.ts"
@@ -29,7 +30,7 @@ const slugs = native.filter((slug) => demos[slug] !== undefined)
 const Screen = Native.component({ name: "PhoneScreen", props: Schema.Struct({ slug: Schema.String }), model: Schema.Struct({}), message: Message, reads: { theme: themeSource } }).make({
 	init: () => ({}),
 	update: { Noop: ($) => $.model },
-	view: (h) => demos[h.props.slug]!.view(h),
+	view: (h) => h.view.style({ flex: 1 }).children(demos[h.props.slug]!.view(h)),
 })
 
 const Phone = Native.component({
@@ -51,7 +52,7 @@ const draw = (slug: string, name: string, scheme: "light" | "dark") =>
 		// drawn before the scope closes, which unmounts the tree
 		const t = themeFor({ name, scheme, reduceMotion: false, fonts: {} })
 		return screen(play.root.container, t.color.app, t.color.fg)
-	}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
+	}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), (run) => Effect.runPromise(run as Run.Effect<string, unknown>))
 
 await rm(out, { recursive: true, force: true })
 for (const slug of slugs) {

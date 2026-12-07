@@ -61,7 +61,9 @@ export type Message = typeof Message.Type
 const noop = Message.Noop()
 const none = () => noop
 
-type Draw = (h: Native.H<Message>) => Native.NoTextInput<Message, unknown>
+// a demo may draw pieces that need what the app gives them (a router, the toast provider)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Draw = (h: Native.H<Message>) => Native.NoTextInput<Message, any>
 
 export interface Demo {
 	readonly view: Draw
@@ -75,9 +77,9 @@ const styles = themed((t: Theme) => ({
 } as const))
 
 /** A screen of stacked rows, padded like an app's. */
-const screen = (...rows: ReadonlyArray<Draw>): Demo => ({ view: (h) => h.view.style(styles(themeOf(h)).body).children(rows.map((row) => row(h))) })
+const screen = (...rows: ReadonlyArray<Draw>): Demo => ({ view: (h) => h.view.style(styles(themeOf(h)).body).children(...rows.map((row) => row(h))) })
 
-const row = (...items: ReadonlyArray<Draw>): Draw => (h) => h.view.style(styles(themeOf(h)).row).children(items.map((item) => item(h)))
+const row = (...items: ReadonlyArray<Draw>): Draw => (h) => h.view.style(styles(themeOf(h)).row).children(...items.map((item) => item(h)))
 
 /** A stateful piece, optionally pressed into a state first. */
 const scene = (view: Draw, act?: Demo["act"]): Demo => (act === undefined ? { view } : { view, act })
@@ -163,7 +165,7 @@ const MenuScreen = Native.component({ name: "PhoneContextMenu", model: Schema.St
 				entries,
 				onStateChange: none,
 				onSelect: none,
-				view: (area) => [area(h.view, "website").children(h.text.children("Website"))],
+				view: () => [h.text.children("Website")],
 			}),
 		),
 })
@@ -279,11 +281,12 @@ export const demos: Readonly<Record<string, Demo>> = {
 		(h) => Avatar(h, { id: "bot", name: "Triage agent", agent: true, size: "lg" }),
 		(h) => Avatar(h, { id: "cy", name: "Cy Park" }),
 	)),
+	// a chip that links needs the app's router; these only press
 	chip: screen((h) => ChipList(h, { label: "Filters" }, [
 		Chip(h, { label: "Status: Open", onRemove: noop }),
 		Chip(h, { label: "Remote", selected: true, onPress: noop }),
 		Chip(h, { label: "Full time", onPress: noop }),
-	])),
+	] as never)),
 	skeleton: screen(
 		(h) => SkeletonGroup(h, { label: "Loading issues" }).children(Skeleton(h, { shape: "circle" }), Skeleton(h, { text: "base", lines: 3 })),
 		(h) => SkeletonList(h, { label: "Loading members", shape: "rows", count: 3 }),
@@ -350,7 +353,7 @@ export const demos: Readonly<Record<string, Demo>> = {
 	"date-picker": padded((h) => DatePicker(h, { props: { label: "Due date", value: "2026-12-09", today: "2026-12-07", locale: "en-US" } })),
 	"time-picker": padded((h) => TimePicker(h, { props: { label: "Start", value: "09:30", locale: "en-US", step: 900 } })),
 	"command-menu": padded((h) => CommandMenu(h, { props: { commands, trigger: "Search" } }), press("Search")),
-	// the toaster is the screen's root, which takes any content
-	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as ReturnType<Draw>, press("Archive")),
+	// the toaster's body is the app's; drawn here as one view
+	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as never, press("Archive")),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
 }

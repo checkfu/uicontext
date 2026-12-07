@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { dirname, resolve } from "node:path"
-import { plugin } from "bun"
 
 // Lets Bun load the React Native sources a few kit views import (Image's asset registry): picks the
 // phone's file variant and strips Flow types, as NativeVitest does for the tests.
@@ -16,9 +15,17 @@ g["__DEV__"] ??= false
 g["nativeModuleProxy"] ??= {}
 g["__turboModuleProxy"] ??= (name: string) => (name === "PlatformConstants" ? { getConstants: () => ({}) } : null)
 
-plugin({
+// Bun's plugin API, typed here as the repository has no Bun types
+interface Args { readonly path: string; readonly importer: string }
+interface Build {
+	onResolve: (options: { filter: RegExp }, resolve: (args: Args) => { path: string } | undefined) => void
+	onLoad: (options: { filter: RegExp }, load: (args: Args) => { contents: string; loader: "js" }) => void
+}
+const bun = (globalThis as unknown as { readonly Bun: { plugin: (plugin: unknown) => void; resolveSync: (path: string, from: string) => string } }).Bun
+
+bun.plugin({
 	name: "react-native-sources",
-	setup(build) {
+	setup(build: Build) {
 		build.onResolve({ filter: /.*/ }, (args) => {
 			const fromNative = native.test(args.importer)
 			if (fromNative && args.path.startsWith(".")) {
@@ -26,7 +33,7 @@ plugin({
 				return file === undefined ? undefined : { path: file }
 			}
 			if (!fromNative && !/^(?:react-native|@react-native\/)/u.test(args.path)) return undefined
-			const found = Bun.resolveSync(args.path, dirname(args.importer))
+			const found = bun.resolveSync(args.path, dirname(args.importer))
 			if (!native.test(found) || !found.endsWith(".js")) return { path: found }
 			return { path: pick(found.slice(0, -3), variants) ?? found }
 		})
