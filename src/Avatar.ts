@@ -8,7 +8,7 @@ import { formatNumber, initials } from "./domain/Format.ts"
 import { AgentMark } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -59,7 +59,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		overflow: "hidden",
 		borderRadius: corner.pill,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontWeight: weight.semibold,
 		letterSpacing: "0.01em",
 		lineHeight: 1,
@@ -195,7 +195,7 @@ const groupStyles = stylex.create({
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: color.fg,
 		boxShadow: `0 0 0 2px ${avatarVars.ring}`,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontWeight: weight.semibold,
 		fontVariantNumeric: "tabular-nums",
 		letterSpacing: "-0.01em",

@@ -5,7 +5,7 @@ import { Clock, Context, Deferred, Duration, Effect, Layer, Schema, Stream, Subs
 import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight, family } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -276,7 +276,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	name: { color: color.muted },
-	value: { margin: 0, color: color.fg, fontFamily: font.mono, fontVariantLigatures: "none", overflowWrap: "anywhere" },
+	value: { margin: 0, color: color.fg, fontFamily: family.mono, fontVariantLigatures: "none", overflowWrap: "anywhere" },
 	fullValue: { margin: 0, maxBlockSize: "12rem", overflow: "auto", overscrollBehavior: "contain", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	more: { margin: 0, fontSize: font.sm, color: color.faint },
 	remember: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.muted },

@@ -16,7 +16,7 @@ import { Slider } from "../../../src/Slider.ts"
 import { sx } from "../../../src/Sx.ts"
 import { scheme } from "../../../src/themes.stylex.ts"
 import { tint } from "../../../src/tints.stylex.ts"
-import { color, corner, density, font, motion, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, density, font, motion, space, family } from "../../../src/tokens.stylex.ts"
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
@@ -444,7 +444,7 @@ const styles = stylex.create({
 	swatchButtonOpen: { borderColor: color.focusRing },
 	swatch: { width: 20, height: 20, borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px ${tint.fgSoft}`, flexShrink: 0 },
 	fill: (value: string) => ({ backgroundColor: value }),
-	hex: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	hex: { fontFamily: family.mono, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	grow: { flex: "1", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	small: { fontSize: font.xs, color: color.muted },
 	scale: { display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: 2, borderRadius: corner.tag, overflow: "hidden" },
@@ -528,7 +528,7 @@ const styles = stylex.create({
 		borderRadius: corner.modal,
 		backgroundColor: color.app,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.base,
 	},
 	hidden: { display: "none" },
@@ -554,7 +554,7 @@ const styles = stylex.create({
 	exportLead: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, maxWidth: "60ch" },
 	steps: { display: "grid", gap: space.lg, margin: 0, paddingInlineStart: space.xl, color: color.fg, fontSize: font.sm },
 	step: { display: "grid", gap: space.sm, minWidth: 0 },
-	code: { fontFamily: font.mono, fontSize: "0.92em" },
+	code: { fontFamily: family.mono, fontSize: "0.92em" },
 })
 
 // ---- view ------------------------------------------------------------------------------------------

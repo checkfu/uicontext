@@ -13,7 +13,7 @@ import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { shareLabels } from "./locale/en/share.ts"
 
@@ -698,7 +698,7 @@ const styles = stylex.create({
 	footer: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	invite: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: space.xs },
 	inviteRow: { display: "flex", alignItems: "center", gap: space.sm, alignSelf: "stretch" },
-	inviteInput: { flexGrow: 1, minWidth: 0, height: density.control, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	inviteInput: { flexGrow: 1, minWidth: 0, height: density.control, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	spacer: { flexGrow: 1 },
 	copied: { color: color.success, fontSize: font.sm },
 })

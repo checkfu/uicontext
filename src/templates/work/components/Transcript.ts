@@ -8,7 +8,7 @@ import { PermissionRequest } from "../../../PermissionSheet.ts"
 import { RunSummary } from "../../../RunSummary.ts"
 import { Thinking } from "../../../Stream.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, family } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
@@ -26,7 +26,7 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.xl, margin: 0, padding: 0, listStyle: "none", width: "100%", maxWidth: 720, marginInline: "auto",
 		boxSizing: "border-box", paddingTop: space.xxl, paddingBottom: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 639px)": space.lg } },
 	mine: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: space.xs },
-	command: { color: color.faint, fontSize: font.xs, fontFamily: font.mono },
+	command: { color: color.faint, fontSize: font.xs, fontFamily: family.mono },
 	text: { margin: 0, fontSize: 15, lineHeight: 1.6, overflowWrap: "break-word", maxWidth: "65ch" },
 	plan: { color: color.fg },
 	working: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 24 },

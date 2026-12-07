@@ -15,7 +15,7 @@ import { RadioGroup } from "../../../../../RadioGroup.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Switch } from "../../../../../Switch.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
-import { color, font, space, weight } from "../../../../../tokens.stylex.ts"
+import { color, font, space, weight, family } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { day, Pill, type Tone } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
@@ -117,7 +117,7 @@ const DiscountsAgent = Agent.contract({
 })
 
 const styles = stylex.create({
-	code: { fontFamily: font.mono, fontWeight: weight.semibold, letterSpacing: "0.02em", textAlign: "start" },
+	code: { fontFamily: family.mono, fontWeight: weight.semibold, letterSpacing: "0.02em", textAlign: "start" },
 	usage: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	body: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlock: space.lg },
 	codeRow: { display: "flex", gap: space.sm, alignItems: "start" },

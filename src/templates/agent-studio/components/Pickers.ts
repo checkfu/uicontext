@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { type Effort, effortName, type Mode, type ModelInfo, models } from "../domain/Workspace.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 
@@ -32,7 +32,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	strong: { color: color.fg, fontWeight: weight.semibold },
-	mono: { fontFamily: font.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
+	mono: { fontFamily: family.mono, fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" } },
 	caret: { position: "absolute", insetInlineEnd: 6, pointerEvents: "none", color: color.faint },
 	modes: { display: "inline-flex", alignItems: "center", gap: 2, padding: 2, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	mode: {

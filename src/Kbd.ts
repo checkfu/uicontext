@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, visuallyHidden } from "./Sx.ts"
-import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "./tokens.stylex.ts"
 
 // Kbd: a keyboard key, or a combination such as ⌘K, as small keycaps beside a label, in a menu or
 // in a tooltip. A combination is a <kbd> of <kbd>s, as HTML defines it. The caps show symbols and
@@ -114,7 +114,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xxs,
 		verticalAlign: "middle",
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontStyle: "normal",
 	},
 	cap: {

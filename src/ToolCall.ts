@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -153,7 +153,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		whiteSpace: "pre-wrap",

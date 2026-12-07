@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, family } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { qrCodeLabels } from "./locale/en/qrCode.ts"
 
@@ -349,7 +349,7 @@ export interface QrCodeOptions {
 const styles = stylex.create({
 	root: { margin: 0, display: "inline-grid", justifyItems: "center", gap: space.sm, maxInlineSize: "100%" },
 	frame: { display: "block", maxInlineSize: "100%", blockSize: "auto", borderRadius: corner.control, backgroundColor: "#ffffff" },
-	caption: { maxInlineSize: "100%", fontSize: font.sm, fontFamily: font.mono, color: color.muted, overflowWrap: "anywhere", textAlign: "center", userSelect: "all" },
+	caption: { maxInlineSize: "100%", fontSize: font.sm, fontFamily: family.mono, color: color.muted, overflowWrap: "anywhere", textAlign: "center", userSelect: "all" },
 	tooLong: { margin: 0, padding: space.md, fontSize: font.sm, color: color.danger, borderRadius: corner.control, backgroundColor: color.hover },
 })
 

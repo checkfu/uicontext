@@ -7,7 +7,7 @@ import { buttonStyle } from "../../Button.ts"
 import { motionStyles } from "../../Motion.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, Brand, BrandLink, sectionStyles } from "./Section.ts"
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		zIndex: 10,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`,
 		backdropFilter: "saturate(1.4) blur(12px)",
 		borderBlockEndWidth: stroke.hairline,
@@ -164,7 +164,7 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: elevation.menu,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	panelPlain: { gridTemplateColumns: "minmax(0, 1fr)", inlineSize: "min(28rem, calc(100vw - 2rem))" },
 	panelLinks: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.xxs, margin: 0, padding: space.md, listStyle: "none" },

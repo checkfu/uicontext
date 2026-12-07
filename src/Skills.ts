@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -326,7 +326,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		lineHeight: 1.55,
@@ -378,7 +378,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
-	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 	invalid: { borderColor: color.danger },
 	row: { display: "flex", gap: space.sm, alignItems: "center" },

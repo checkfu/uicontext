@@ -8,7 +8,7 @@ import { formatKeys } from "../../../Kbd.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, density, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import type { BoardMember, LinkAccess } from "../domain/Board.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { localeOf } from "../../../Locale.ts"
@@ -29,7 +29,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.hover,
 		color: color.fg,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -58,7 +58,7 @@ const styles = stylex.create({
 	size: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	keys: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", columnGap: space.lg, rowGap: space.xs, margin: 0, fontSize: font.sm },
 	keyName: { margin: 0, color: color.fg },
-	keyValue: { margin: 0, color: color.muted, fontFamily: font.mono, fontSize: font.xs, textAlign: "end" },
+	keyValue: { margin: 0, color: color.muted, fontFamily: family.mono, fontSize: font.xs, textAlign: "end" },
 	keyGroup: { gridColumnStart: "1", gridColumnEnd: "-1", marginTop: space.sm, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint },
 })
 

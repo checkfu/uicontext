@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { CommandCards, type Plugin, PluginMenu } from "../../../../src/PluginMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 export const example = {
@@ -37,7 +37,7 @@ const Message = UiSchema.TaggedEnum({ PickedCommand: { command: Schema.String },
 const styles = stylex.create({
 	frame: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%" },
 	bar: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 48, paddingInline: space.md, borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
-	text: { minWidth: 0, overflowWrap: "anywhere", color: color.muted, fontSize: font.sm, fontFamily: font.mono },
+	text: { minWidth: 0, overflowWrap: "anywhere", color: color.muted, fontSize: font.sm, fontFamily: family.mono },
 })
 
 export const PluginMenuWorstCase = Html.component({

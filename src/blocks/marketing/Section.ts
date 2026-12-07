@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, typography, weight } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { Brand, brandLetter } from "../Brand.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -29,7 +29,7 @@ export const sectionStyles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		backgroundColor: color.panel,
 	},
 	muted: { backgroundColor: color.app },

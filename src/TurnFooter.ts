@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { formatNumber, middleTruncate } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, family } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
@@ -93,7 +93,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	pressable: { cursor: "pointer", transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast },
-	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono },
+	name: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono },
 })
 
 const timeOf = (iso: string, timeZone: string | undefined, locale: string | undefined) =>

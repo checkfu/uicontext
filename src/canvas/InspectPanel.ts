@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../CopyButton.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import type { Paint, Shape } from "./Scene.ts"
 import { labels, localeSource } from "../Locale.ts"
@@ -96,7 +96,7 @@ const styles = stylex.create({
 		overscrollBehavior: "contain",
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		lineHeight: 1.6,
 		whiteSpace: "pre",

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight, typography } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight, typography, family } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -66,7 +66,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minHeight: "100%",
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	column: { display: "grid", gap: space.xxl, maxWidth: 1040, marginInline: "auto", padding: { default: space.xl, "@container (min-width: 720px)": 40 } },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.xl, flexWrap: "wrap" },

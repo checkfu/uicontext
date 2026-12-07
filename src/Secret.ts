@@ -9,7 +9,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { secretLabels } from "./locale/en/secret.ts"
@@ -145,7 +145,7 @@ const styles = stylex.create({
 	lockSaved: { color: color.success },
 	form: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	inputRow: { display: "flex", alignItems: "stretch", gap: space.sm, minWidth: 0 },
-	input: { flexGrow: 1, minWidth: 0, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	input: { flexGrow: 1, minWidth: 0, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	textarea: {
 		height: "auto",
 		minHeight: 96,
@@ -226,7 +226,7 @@ const styles = stylex.create({
 		flexWrap: "wrap",
 		fontWeight: weight.medium,
 	},
-	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
+	mono: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	facts: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	expired: { color: color.danger },
 	kind: {

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -56,7 +56,7 @@ export type BlogPostProps = typeof BlogPostProps.Type
 export const BlogPostMessage = UiSchema.TaggedEnum({ ScrolledTo: { id: Schema.String } })
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", inlineSize: "100%", backgroundColor: color.panel, color: color.fg, fontFamily: font.sans },
+	root: { containerType: "inline-size", inlineSize: "100%", backgroundColor: color.panel, color: color.fg, fontFamily: family.sans },
 	inner: {
 		boxSizing: "border-box",
 		maxInlineSize: `calc(${rhythm.page} + 2 * ${rhythm.gutter})`,
@@ -139,13 +139,13 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: corner.card,
 		backgroundColor: color.raised,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.sm,
 		lineHeight: 1.65,
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	code: { fontFamily: font.mono, fontSize: "0.875em", paddingInline: "0.35em", paddingBlock: "0.1em", borderRadius: corner.tag, backgroundColor: color.raised, overflowWrap: "anywhere" },
+	code: { fontFamily: family.mono, fontSize: "0.875em", paddingInline: "0.35em", paddingBlock: "0.1em", borderRadius: corner.tag, backgroundColor: color.raised, overflowWrap: "anywhere" },
 	link: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textUnderlineOffset: 3, textDecorationThickness: 1, overflowWrap: "anywhere" },
 	note: {
 		display: "flex",

@@ -7,7 +7,7 @@ import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { formatNumber, initials } from "./domain/Format.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -280,15 +280,15 @@ const styles = stylex.create({
 		paddingBlock: 1,
 		borderRadius: corner.tag,
 		backgroundColor: color.selected,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		color: color.fg,
 	},
 	facts: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
 	fact: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
-	add: { color: color.success, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
-	del: { color: color.danger, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
+	add: { color: color.success, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
+	del: { color: color.danger, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
 	checks: { fontSize: font.sm },
 	summary: {
 		display: "inline-flex",

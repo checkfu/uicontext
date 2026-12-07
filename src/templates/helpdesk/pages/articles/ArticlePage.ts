@@ -13,7 +13,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -80,7 +80,7 @@ const styles = stylex.create({
 	title: { fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.01em", minBlockSize: 44 },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	section: { width: "14rem", maxWidth: "100%" },
-	text: { flexGrow: 1, minBlockSize: 320, resize: "vertical", fontFamily: font.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.6 },
+	text: { flexGrow: 1, minBlockSize: 320, resize: "vertical", fontFamily: family.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.6 },
 	status: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	previewTitle: { margin: 0, fontSize: font.xxl, fontWeight: weight.semibold, letterSpacing: "-0.015em", textWrap: "balance" },
@@ -88,7 +88,7 @@ const styles = stylex.create({
 	previewEmpty: { margin: 0, color: color.faint, fontSize: font.sm },
 	paper: { display: "grid", gap: space.md, maxWidth: "65ch" },
 	link: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, padding: space.sm, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.xs, color: color.muted },
-	url: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono },
+	url: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono },
 	paneSwitch: { display: { default: "none", "@container (max-width: 900px)": "flex" } },
 	hide: { display: "none" },
 })

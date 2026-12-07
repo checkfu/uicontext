@@ -13,7 +13,7 @@ import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outc
 import { Input } from "../../../../src/FormControls.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 import { brand, previewState, Settle, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
@@ -142,7 +142,7 @@ const app = stylex.create({
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 640px)": "200px minmax(0, 1fr)" },
 		minHeight: 460,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	side: {
 		display: { default: "none", "@container (min-width: 640px)": "flex" },

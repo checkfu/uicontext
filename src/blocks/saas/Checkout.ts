@@ -8,7 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -181,7 +181,7 @@ const silent = () => Component.noop
 const clampSeats = (n: number, props: CheckoutProps) => Math.min(props.maxSeats, Math.max(props.minSeats, Math.round(n)))
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", boxSizing: "border-box", inlineSize: "100%", color: color.fg, fontFamily: font.sans },
+	root: { containerType: "inline-size", boxSizing: "border-box", inlineSize: "100%", color: color.fg, fontFamily: family.sans },
 	layout: {
 		display: "grid",
 		gap: { default: space.xxl, "@container (min-width: 880px)": 48 },

@@ -23,7 +23,7 @@ import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
 import { detach, instanceShapes, reinstance, toComponent, variantsOf, variantWith } from "../components/instances.ts"
@@ -384,7 +384,7 @@ const styles = stylex.create({
 		minHeight: 0,
 		backgroundColor: color.panel,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		overflow: "hidden",
 	},
 	top: {

@@ -6,7 +6,7 @@ import { buttonStyle } from "../../../../src/Button.ts"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 import { Popover, PopoverTrigger } from "../../../../src/Popover.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, family } from "../../../../src/tokens.stylex.ts"
 import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
@@ -15,7 +15,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
 	text: { margin: 0, fontSize: font.sm, color: color.muted },
 	line: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	link: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono, fontSize: font.xs },
+	link: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono, fontSize: font.xs },
 })
 
 const Message = UiSchema.TaggedEnum({ Toggled: { which: Schema.String, open: Schema.Boolean } })

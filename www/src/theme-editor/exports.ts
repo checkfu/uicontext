@@ -29,7 +29,9 @@ const defaults = cssValues({
 /** The groups whose values differ from the token set's. */
 export const changedGroups = (tokens: Tokens): ReadonlyArray<Group> => {
 	const values = cssValues(tokens)
-	return groups.filter((g) => Object.entries(values[g]).some(([k, v]) => defaults[g][k] !== v))
+	const changed = groups.filter((g) => Object.entries(values[g]).some(([k, v]) => defaults[g][k] !== v))
+	// font.sans and font.mono read the families: a theme that sets them sets the scale beside them
+	return changed.includes("family") && !changed.includes("font") ? groups.filter((g) => g === "font" || changed.includes(g)) : changed
 }
 
 export const themeFileName = "theme.stylex.ts"
@@ -64,13 +66,15 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 		"// Colors switch with the element's color-scheme, so light and dark both come from here.",
 		...(href === null ? [] : ["//", `// ${fonts[spec.font].label} loads from a stylesheet. Add it to index.html's <head>:`, `//   <link rel="stylesheet" href="${href}">`]),
 		`import * as stylex from "@stylexjs/stylex"`,
-		...(changed.some((g) => !chartGroups.includes(g)) ? [`import { ${changed.filter((g) => !chartGroups.includes(g)).join(", ")} } from "./tokens.stylex.ts"`] : []),
+		...(changed.some((g) => !chartGroups.includes(g)) ? [`import { ${[...new Set([...changed.filter((g) => !chartGroups.includes(g)), ...(changed.includes("font") ? ["family" as const] : [])])].join(", ")} } from "./tokens.stylex.ts"`] : []),
 		// the chart palette lives with the charts: drop it if the app has none
 		...(changed.some((g) => chartGroups.includes(g)) ? [`import { chart, series } from "./charts/chart.stylex.ts"`] : []),
 		...(tinted ? [`import { tint } from "./tints.stylex.ts"`] : []),
 		"",
 		...changed.flatMap((g) => [
 			`export const theme${capital(g)} = stylex.createTheme(${g}, {`,
+			// the stacks are the family group's; the scale keeps their first names
+			...(g === "font" ? ["\tsans: family.sans,", "\tmono: family.mono,"] : []),
 			...Object.entries(values[g]).map(([k, v]) =>
 				isTouchRole(g, k) ? `\t${k}: { default: ${lit(v)}, "@media (pointer: coarse)": ${lit(`max(${v}, ${touchTarget})`)} },` : `\t${k}: ${lit(v)},`),
 			"})",

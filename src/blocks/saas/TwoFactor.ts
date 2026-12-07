@@ -8,7 +8,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx, liveRegion } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
 import { errorOf, FocusById, isPending, outcomeOf } from "./form.ts"
@@ -75,7 +75,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised,
 	},
-	key: { fontFamily: font.mono, fontSize: font.sm, color: color.fg, letterSpacing: "0.04em", overflowWrap: "anywhere", minWidth: 0 },
+	key: { fontFamily: family.mono, fontSize: font.sm, color: color.fg, letterSpacing: "0.04em", overflowWrap: "anywhere", minWidth: 0 },
 	codes: {
 		display: "grid",
 		gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.raised,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.base,
 		fontVariantNumeric: "tabular-nums",
 		textAlign: "center",

@@ -5,7 +5,7 @@ import { buttonStyle } from "./Button.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -74,8 +74,8 @@ const styles = stylex.create({
 		color: color.success,
 	},
 	merged: { backgroundColor: `color-mix(in srgb, ${color.done} 14%, transparent)`, color: color.done },
-	base: { flexShrink: 0, fontFamily: font.mono, fontSize: font.xs },
-	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono, fontSize: font.xs, color: color.fg },
+	base: { flexShrink: 0, fontFamily: family.mono, fontSize: font.xs },
+	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono, fontSize: font.xs, color: color.fg },
 	arrow: { flexShrink: 0, color: color.faint },
 	end: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginInlineStart: "auto" },
 	chip: {

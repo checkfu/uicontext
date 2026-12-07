@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "../../Anchor.ts"
-import { color, corner, elevation, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -83,7 +83,7 @@ const styles = stylex.create({
 		backgroundColor: color.overlay,
 		color: color.fg,
 		boxShadow: elevation.menu,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		// enters from its target's side; leaves faster
 		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
 		transform: { default: "translateY(-4px) scale(0.98)", ":popover-open": { default: "none", "@starting-style": "translateY(-4px) scale(0.98)" } },

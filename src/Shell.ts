@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { CopyButton } from "./CopyButton.ts"
-import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { StatusBadge } from "./StatusBadge.ts"
@@ -30,7 +30,7 @@ const { t } = labels(shellLabels)
 //   a <pre> with line numbers from CSS counters.
 
 const mono = stylex.create({
-	block: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, tabSize: 4 },
+	block: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.55, tabSize: 4 },
 })
 
 // ---------------------------------------------------------------------------
@@ -552,7 +552,7 @@ const treeStyles = stylex.create({
 	},
 	chevronOpen: { rotate: "90deg" },
 	icon: { flexShrink: 0, width: 10, color: color.faint },
-	mark: { flexShrink: 0, width: 12, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.semibold, textAlign: "center" },
+	mark: { flexShrink: 0, width: 12, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, fontWeight: weight.semibold, textAlign: "center" },
 	added: { color: color.success },
 	modified: { color: color.warning },
 	deleted: { color: color.danger },
@@ -764,7 +764,7 @@ const editorStyles = stylex.create({
 		flexGrow: 1,
 		minWidth: 0,
 		margin: 0,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		fontWeight: weight.medium,

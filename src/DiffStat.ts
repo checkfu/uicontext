@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke, family } from "./tokens.stylex.ts"
 import { changeCount, sumChanges } from "./domain/Diff.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { diffStatLabels } from "./locale/en/diffStat.ts"
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		flexShrink: 0,
 		whiteSpace: "nowrap",
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantNumeric: "tabular-nums",
 		lineHeight: 1.4,
 	},

@@ -7,7 +7,7 @@ import { Icon } from "../../../../src/blocks/saas/Icons.ts"
 import { type Notice, NotificationCenter } from "../../../../src/blocks/saas/NotificationCenter.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 import { previewState, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ const worstNotices: ReadonlyArray<Notice> = Array.from({ length: 120 }, (_, i) =
 }))
 
 const app = stylex.create({
-	frame: { containerType: "inline-size", minHeight: 620, color: color.fg, fontFamily: font.sans },
+	frame: { containerType: "inline-size", minHeight: 620, color: color.fg, fontFamily: family.sans },
 	bar: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, height: 56, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.panel },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 600, fontSize: font.sm, marginInlineEnd: "auto" },
 	page: { padding: space.xxl, display: "grid", gap: space.md, maxWidth: 640 },

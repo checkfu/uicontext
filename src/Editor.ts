@@ -9,7 +9,7 @@ import { Menu, type MenuEntry } from "./Menu.ts"
 import { type Style, sx, varName } from "./Sx.ts"
 import { toolbarFade } from "./editor.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import {
 	Block,
 	BlockColor,
@@ -715,7 +715,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	itemDescription: { fontSize: font.xs, color: color.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: font.mono, fontVariantLigatures: "none" },
+	hint: { flexShrink: 0, fontSize: font.xs, color: color.faint, fontFamily: family.mono, fontVariantLigatures: "none" },
 	empty: { paddingBlock: space.md, paddingInline: space.lg, fontSize: font.sm, color: color.faint },
 	toolbar: {
 		display: "flex",
@@ -763,7 +763,7 @@ const styles = stylex.create({
 	i: { fontStyle: "italic" },
 	u: { textDecorationLine: "underline" },
 	s: { textDecorationLine: "line-through" },
-	mono: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
+	mono: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.sm },
 	sep: { width: 1, alignSelf: "stretch", marginBlock: space.xs, marginInline: space.xxs, backgroundColor: color.line },
 	turn: {
 		height: 28,

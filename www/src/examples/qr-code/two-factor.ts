@@ -3,14 +3,14 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 import { QrCode } from "../../../../src/QrCode.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xl, inlineSize: "min(100%, 36rem)" },
 	steps: { display: "grid", gap: space.sm, flexBasis: "14rem", flexGrow: 1, minInlineSize: 0 },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
-	key: { margin: 0, fontFamily: font.mono, fontSize: font.base, letterSpacing: "0.06em", overflowWrap: "anywhere" },
+	key: { margin: 0, fontFamily: family.mono, fontSize: font.base, letterSpacing: "0.06em", overflowWrap: "anywhere" },
 })
 
 // the app makes the secret; the code is only its otpauth URI

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { type Style, sx } from "../../../Sx.ts"
 import { Tip } from "../../../Tip.ts"
-import { color, corner, font, motion, space, density, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, density, weight, family } from "../../../tokens.stylex.ts"
 import type { Label } from "../domain/Mail.ts"
 
 // The mail client's small parts: its icons, an icon button with a tooltip that names its shortcut,
@@ -70,7 +70,7 @@ export const styles = stylex.create({
 	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	kbd: { fontFamily: font.sans, fontSize: font.xs, color: color.faint },
+	kbd: { fontFamily: family.sans, fontSize: font.xs, color: color.faint },
 	press: { transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(${motion.press})` } },
 })

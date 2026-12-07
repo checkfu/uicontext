@@ -17,7 +17,7 @@ import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { chrome } from "../components/chrome.ts"
 import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
 import { type ExportFormat, ExportDialog, HelpDialog, ShareDialog } from "../components/Dialogs.ts"
@@ -417,7 +417,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		backgroundColor: color.panel,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	rootPhone: { gridTemplateRows: "52px minmax(0, 1fr)" },
 	stage: { position: "relative", minWidth: 0, minHeight: 0 },
@@ -518,7 +518,7 @@ const styles = stylex.create({
 	emptyCenter: { position: "absolute", insetInline: 0, top: "34%", display: "grid", justifyItems: "center", gap: space.sm, textAlign: "center" },
 	emptyTitle: { margin: 0, fontSize: 44, color: color.muted },
 	emptyLine: { margin: 0, fontSize: 20 },
-	emptyActions: { display: "grid", gap: space.xxs, marginTop: space.md, pointerEvents: "auto", fontFamily: font.sans },
+	emptyActions: { display: "grid", gap: space.xxs, marginTop: space.md, pointerEvents: "auto", fontFamily: family.sans },
 	emptyHint: { position: "absolute", display: "grid", gap: 2, fontSize: 17, lineHeight: 1.2 },
 	hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 })

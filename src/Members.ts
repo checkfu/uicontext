@@ -29,7 +29,7 @@ import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { countLabel, labels } from "./Locale.ts"
@@ -245,7 +245,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		overflowWrap: "anywhere",

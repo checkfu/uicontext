@@ -9,7 +9,7 @@ import { fieldId, focusField, make } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RadioGroup } from "../../../../src/RadioGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 // Create a workspace: a name, the URL it lives at, and where its data is kept. The URL follows the
 // name until it's edited, and a debounced check asks the server whether it's free while you type;
@@ -88,7 +88,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	lead: { margin: 0, fontSize: font.sm, color: color.muted },
 	done: { display: "grid", gap: space.md, padding: space.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
-	url: { fontFamily: font.mono, fontSize: font.sm, overflowWrap: "anywhere" },
+	url: { fontFamily: family.mono, fontSize: font.sm, overflowWrap: "anywhere" },
 })
 
 const FORM = "create"

@@ -15,7 +15,7 @@ import { eventTints } from "../../../../schedule/TimeGrid.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { choice, color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { choice, color, corner, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { SwatchPicker } from "../../../../SwatchPicker.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -91,7 +91,7 @@ const styles = stylex.create({
 	cardHead: { display: "flex", alignItems: "start", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	meta: { margin: 0, fontSize: font.sm, color: color.muted },
-	link: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
+	link: { fontFamily: family.mono, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
 	form: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlockEnd: space.lg },
 	lengths: { display: "flex", flexWrap: "wrap", gap: space.md },

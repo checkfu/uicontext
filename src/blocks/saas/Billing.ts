@@ -12,7 +12,7 @@ import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, font, space, stroke, density, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -121,7 +121,7 @@ const styles = stylex.create({
 	wideOnly: { display: { default: "none", "@container (min-width: 640px)": "table-cell" } },
 	// on a phone the download keeps its icon and drops the word
 	pdfWord: { display: { default: "none", "@container (min-width: 480px)": "inline" } },
-	invoiceNumber: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	invoiceNumber: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	invoiceDate: { whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	description: { color: color.muted, maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	download: {

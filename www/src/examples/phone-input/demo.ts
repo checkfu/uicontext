@@ -6,12 +6,12 @@ import { Button } from "../../../../src/Button.ts"
 import { FormField } from "../../../../src/FormControls.ts"
 import { PhoneInput } from "../../../../src/PhoneInput.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	form: { display: "grid", gap: space.lg, inlineSize: "min(100%, 24rem)" },
 	note: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
-	value: { fontFamily: font.mono, color: color.fg },
+	value: { fontFamily: family.mono, color: color.fg },
 })
 
 const Message = UiSchema.TaggedEnum({

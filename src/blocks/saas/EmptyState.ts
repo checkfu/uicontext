@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { localeSource } from "../../Locale.ts"
 
@@ -50,7 +50,7 @@ const styles = stylex.create({
 		paddingInline: space.xl,
 		textAlign: "center",
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		borderRadius: `calc(${corner.card} + 4px)`,
 	},
 	framed: { borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong },

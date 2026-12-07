@@ -10,7 +10,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
@@ -292,14 +292,14 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		backgroundColor: color.raised,
 	},
-	codeName: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	codeName: { fontFamily: family.mono, fontSize: font.xs, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	code: {
 		margin: 0,
 		paddingBlock: space.md,
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		maxHeight: "70dvh",
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.sm,
 		lineHeight: 1.6,
 		fontVariantLigatures: "none",
@@ -1111,7 +1111,7 @@ const panelStyles = stylex.create({
 		paddingBlock: space.lg,
 		backgroundColor: color.panel,
 		color: color.fg,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.sm,
 		lineHeight: 1.65,
 		fontVariantLigatures: "none",

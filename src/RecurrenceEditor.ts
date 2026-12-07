@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatList, formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { recurrenceEditorLabels } from "./locale/en/recurrenceEditor.ts"
@@ -393,7 +393,7 @@ const styles = stylex.create({
 	zone: { fontSize: font.xs, color: color.muted },
 	note: { margin: 0, fontSize: font.xs, color: color.muted },
 	problem: { margin: 0, fontSize: font.xs, color: color.danger },
-	cron: { inlineSize: "min(100%, 16rem)", fontFamily: font.mono, direction: "ltr" },
+	cron: { inlineSize: "min(100%, 16rem)", fontFamily: family.mono, direction: "ltr" },
 	runs: {
 		display: "grid",
 		gap: space.xxs,

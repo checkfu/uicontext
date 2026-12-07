@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
@@ -65,7 +65,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	label: { margin: 0, fontSize: font.sm, color: color.muted, fontWeight: weight.medium, minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" },
 	link: {

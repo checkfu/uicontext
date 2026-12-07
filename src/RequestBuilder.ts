@@ -10,7 +10,7 @@ import { Input, Select } from "./FormControls.ts"
 import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { requestBuilderLabels } from "./locale/en/requestBuilder.ts"
@@ -170,8 +170,8 @@ const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
 	title: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold, color: color.fg },
 	line: { display: "grid", gridTemplateColumns: { default: "7.5rem minmax(0, 1fr) auto", "@container (max-width: 480px)": "6.5rem minmax(0, 1fr)" }, gap: space.sm, alignItems: "center" },
-	method: { fontFamily: font.mono, fontWeight: weight.semibold },
-	url: { fontFamily: font.mono, direction: "ltr" },
+	method: { fontFamily: family.mono, fontWeight: weight.semibold },
+	url: { fontFamily: family.mono, direction: "ltr" },
 	send: {
 		position: "relative",
 		minBlockSize: density.control,
@@ -192,7 +192,7 @@ const styles = stylex.create({
 		gridColumnStart: { default: null, "@container (max-width: 480px)": "1" },
 		gridColumnEnd: { default: null, "@container (max-width: 480px)": "-1" },
 	},
-	resolved: { margin: 0, fontFamily: font.mono, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
+	resolved: { margin: 0, fontFamily: family.mono, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
 	unknown: { color: color.danger },
 	tabs: { display: "flex", gap: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, overflowX: "auto", overscrollBehavior: "contain" },
 	tab: {
@@ -223,7 +223,7 @@ const styles = stylex.create({
 	rows: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "grid", gridTemplateColumns: `auto minmax(0, 2fr) minmax(0, 3fr) ${density.control}`, gap: space.sm, alignItems: "center" },
 	check: { inlineSize: 16, blockSize: 16, margin: 0, accentColor: color.fg },
-	mono: { fontFamily: font.mono },
+	mono: { fontFamily: family.mono },
 	icon: {
 		position: "relative",
 		display: "inline-grid",
@@ -251,7 +251,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
 		outline: { default: "none", ":focus-visible": "2px solid transparent" },
@@ -280,15 +280,15 @@ const styles = stylex.create({
 	},
 	response: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, minInlineSize: 0 },
 	responseHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, fontSize: font.sm },
-	status: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.tag, fontFamily: font.mono, fontSize: font.sm, fontWeight: weight.semibold },
+	status: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: corner.tag, fontFamily: family.mono, fontSize: font.sm, fontWeight: weight.semibold },
 	s2: { color: color.success, backgroundColor: tint.successWash },
 	s3: { color: color.info, backgroundColor: tint.infoWash },
 	s4: { color: color.warning, backgroundColor: tint.warningSoft },
 	s5: { color: color.danger, backgroundColor: tint.dangerWash },
 	fact: { color: color.muted, fontVariantNumeric: "tabular-nums", unicodeBidi: "plaintext" },
 	grow: { flexGrow: 1 },
-	pre: { margin: 0, padding: space.md, maxBlockSize: `calc(${density.row} * 9)`, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
-	headerList: { display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: space.lg, rowGap: space.xs, margin: 0, fontFamily: font.mono, fontSize: font.xs, direction: "ltr" },
+	pre: { margin: 0, padding: space.md, maxBlockSize: `calc(${density.row} * 9)`, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", direction: "ltr", textAlign: "start" },
+	headerList: { display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr)", columnGap: space.lg, rowGap: space.xs, margin: 0, fontFamily: family.mono, fontSize: font.xs, direction: "ltr" },
 	headerKey: { color: color.muted },
 	headerValue: { margin: 0, color: color.fg, overflowWrap: "anywhere" },
 	waiting: { margin: 0, padding: space.md, fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.card },

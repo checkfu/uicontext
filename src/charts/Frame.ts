@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import { quietTheme, slotThemes } from "./slots.ts"
 import type { ChartColor, ChartStatus } from "./Data.ts"
@@ -162,7 +162,7 @@ export const frameStyles = stylex.create({
 		gap: space.md,
 		minWidth: 0,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.sm,
 	},
 	top: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: space.md, minWidth: 0 },
@@ -196,7 +196,7 @@ export const frameStyles = stylex.create({
 	},
 	grid: { stroke: chart.grid, strokeWidth: 1, shapeRendering: "crispEdges" },
 	axis: { stroke: chart.axis, strokeWidth: 1, shapeRendering: "crispEdges" },
-	tick: { fill: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", fontFamily: font.sans },
+	tick: { fill: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", fontFamily: family.sans },
 	tickStrong: { fill: color.fg },
 	cursor: { stroke: color.muted, strokeWidth: 1, opacity: 0.5, shapeRendering: "crispEdges", pointerEvents: "none" },
 	band: { fill: color.hover, pointerEvents: "none" },

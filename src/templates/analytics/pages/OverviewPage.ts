@@ -15,7 +15,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, space, stroke, typography } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, typography, family } from "../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
@@ -69,7 +69,7 @@ const styles = stylex.create({
 	up: { color: color.success },
 	down: { color: color.danger },
 	muted: { color: color.faint },
-	snippet: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, fontFamily: font.mono, fontSize: font.xs, overflowX: "auto", whiteSpace: "pre", textAlign: "start" },
+	snippet: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, fontFamily: family.mono, fontSize: font.xs, overflowX: "auto", whiteSpace: "pre", textAlign: "start" },
 	setup: { display: "grid", gap: space.lg, maxWidth: 640, marginInline: "auto", paddingBlock: space.xxl, textAlign: "center" },
 	setupActions: { display: "flex", gap: space.sm, justifyContent: "center", flexWrap: "wrap" },
 })

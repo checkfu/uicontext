@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { sx, liveRegion } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 import { callTool } from "../_shared/agent.ts"
 import { SupportTicket } from "./ticket.ts"
 
@@ -50,7 +50,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		color: color.fg,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		whiteSpace: "pre-wrap",
 		overflowWrap: "anywhere",

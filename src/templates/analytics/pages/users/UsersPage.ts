@@ -16,7 +16,7 @@ import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { dateTime, money, number } from "../../components/format.ts"
@@ -82,7 +82,7 @@ const styles = stylex.create({
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: weight.semibold },
 	events: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	event: { display: "flex", alignItems: "baseline", gap: space.md, paddingBlock: space.sm, borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line, fontSize: font.sm },
-	eventName: { fontFamily: font.mono, fontSize: font.xs, color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none" },
+	eventName: { fontFamily: family.mono, fontSize: font.xs, color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none" },
 	eventDetail: { flexGrow: 1, minWidth: 0, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	eventTime: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 })

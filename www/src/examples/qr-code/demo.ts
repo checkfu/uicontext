@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 import { QrCode } from "../../../../src/QrCode.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, stroke, family } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	card: {
@@ -12,7 +12,7 @@ const styles = stylex.create({
 	},
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
-	link: { margin: 0, fontSize: font.sm, fontFamily: font.mono, overflowWrap: "anywhere" },
+	link: { margin: 0, fontSize: font.sm, fontFamily: family.mono, overflowWrap: "anywhere" },
 })
 
 const link = "https://birchwood.example/join/7Hq2-Rk9w"

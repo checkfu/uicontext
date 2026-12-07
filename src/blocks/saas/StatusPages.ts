@@ -7,7 +7,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../FormControls.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon, type IconName } from "./Icons.ts"
@@ -28,7 +28,7 @@ const styles = stylex.create({
 		minHeight: "100%",
 		inlineSize: "100%",
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	top: { display: "flex", paddingInline: { default: space.xl, "@container (min-width: 560px)": space.xxl }, paddingBlockStart: space.xl },
 	column: {
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	// the status code, for the people who look for it: small, above the headline
-	code: { margin: 0, fontFamily: font.mono, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	code: { margin: 0, fontFamily: family.mono, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	text: { display: "grid", gap: space.sm },
 	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: 1.2, fontWeight: `calc(${weight.semibold} + 50)`, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },
@@ -54,7 +54,7 @@ const styles = stylex.create({
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "center" },
 	search: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: space.sm, inlineSize: "100%" },
 	ref: { display: "flex", alignItems: "center", justifyContent: "center", gap: space.sm, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
-	refCode: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.raised },
+	refCode: { fontFamily: family.mono, fontSize: font.xs, color: color.fg, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.raised },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	form: { display: "grid", gap: space.lg, inlineSize: "100%", textAlign: "start" },
 })

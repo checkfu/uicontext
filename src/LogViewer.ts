@@ -6,7 +6,7 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
 import { logViewerLabels } from "./locale/en/logViewer.ts"
 
@@ -155,7 +155,7 @@ const styles = stylex.create({
 	},
 	frame: { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel, overflow: "hidden" },
 	// one grid for every line, so times, levels and sources line up in columns
-	list: { display: "grid", gridTemplateColumns: "auto auto auto minmax(0, 1fr)", margin: 0, padding: 0, paddingBlock: space.xs, listStyle: "none", fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, minInlineSize: "max-content" },
+	list: { display: "grid", gridTemplateColumns: "auto auto auto minmax(0, 1fr)", margin: 0, padding: 0, paddingBlock: space.xs, listStyle: "none", fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, minInlineSize: "max-content" },
 	listWrap: { minInlineSize: 0 },
 	line: {
 		display: "grid",

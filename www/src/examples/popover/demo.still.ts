@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, elevation, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, elevation, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 // The share popover as it looks open, drawn at rest under its button.
 
@@ -24,7 +24,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	text: { margin: 0, fontSize: font.sm, color: color.muted },
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	link: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono, fontSize: font.xs },
+	link: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono, fontSize: font.xs },
 })
 
 export const SharePopoverStill = <M>(h: Html.H<M>) =>

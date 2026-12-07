@@ -9,7 +9,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { type Change, Decision, type DiffLine, type Hunk, type Op, applyDecisions, diff, diffLines, diffWords, hunks, words, DiffSide } from "./domain/Diff.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -91,7 +91,7 @@ const styles = stylex.create({
 		margin: 0,
 		minWidth: 0,
 		flexShrink: 1,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		fontWeight: weight.medium,
@@ -108,7 +108,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		gap: space.sm,
 		flexShrink: 0,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		fontWeight: weight.medium,
@@ -122,8 +122,8 @@ const styles = stylex.create({
 	body: { overflowX: "auto" },
 	table: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed" },
 	// code reads character by character here: `===` must not become one glyph
-	mono: { fontFamily: font.mono, fontSize: { default: font.sm, [tiny]: font.xs }, lineHeight: 1.6, fontVariantLigatures: "none" },
-	prose: { fontFamily: font.sans, fontSize: font.base, lineHeight: 1.6 },
+	mono: { fontFamily: family.mono, fontSize: { default: font.sm, [tiny]: font.xs }, lineHeight: 1.6, fontVariantLigatures: "none" },
+	prose: { fontFamily: family.sans, fontSize: font.base, lineHeight: 1.6 },
 	num: {
 		position: "relative",
 		paddingInline: { default: space.sm, [tiny]: space.xs },
@@ -131,7 +131,7 @@ const styles = stylex.create({
 		color: color.faint,
 		userSelect: "none",
 		verticalAlign: "top",
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		fontVariantNumeric: "tabular-nums",
@@ -174,11 +174,11 @@ const styles = stylex.create({
 		paddingInline: { default: space.lg, [tiny]: space.md },
 		backgroundColor: color.raised,
 		color: color.faint,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 	},
-	decided: { fontFamily: font.sans, fontWeight: weight.medium },
+	decided: { fontFamily: family.sans, fontWeight: weight.medium },
 	accepted: { color: color.success },
 	rejected: { color: color.muted },
 	// quieter ink, not opacity, so dimmed lines still read at 4.5:1
@@ -188,7 +188,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.lg, [tiny]: space.md },
 		color: color.faint,
 		fontSize: font.xs,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		backgroundColor: color.raised,
 	},
 	gapRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.md, minHeight: `calc(${density.row} - 4px)` },
@@ -249,7 +249,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",
@@ -269,7 +269,7 @@ const styles = stylex.create({
 		borderBlockStyle: "solid",
 		borderBlockColor: color.line,
 		backgroundColor: color.raised,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.base,
 		whiteSpace: "normal",
 	},
@@ -1207,7 +1207,7 @@ const fileStyles = stylex.create({
 		minHeight: 28,
 		paddingInline: space.sm,
 		color: color.muted,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		overflowWrap: "anywhere",
@@ -1223,7 +1223,7 @@ const fileStyles = stylex.create({
 		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		textAlign: "start",
@@ -1244,7 +1244,7 @@ const fileStyles = stylex.create({
 		gap: 3,
 		flexShrink: 0,
 		color: color.info,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.xs,
 		fontVariantNumeric: "tabular-nums",
 	},

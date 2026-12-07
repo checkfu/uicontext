@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, elevation, font, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke, weight, family } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
@@ -308,7 +308,7 @@ const styles = stylex.create({
 	},
 	dt: { fontSize: font.sm, color: color.muted },
 	dd: { margin: 0, fontSize: font.sm, minWidth: 0, overflowWrap: "anywhere" },
-	parsed: { marginInlineStart: space.md, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint },
+	parsed: { marginInlineStart: space.md, fontFamily: family.mono, fontVariantLigatures: "none", fontSize: font.xs, color: color.faint },
 	zone: { color: color.muted },
 	list: { display: "flex", flexDirection: "column", gap: space.lg },
 	results: { display: "flex", flexWrap: "wrap", gap: `${space.xs} ${space.lg}`, margin: 0, padding: 0, listStyle: "none" },
@@ -342,7 +342,7 @@ const styles = stylex.create({
 	select: { height: density.control },
 	previewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm, color: color.muted },
 	previewError: { margin: 0, fontSize: font.sm, color: color.danger },
-	secret: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	secret: { fontFamily: family.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	hint: { margin: 0, fontSize: font.sm, color: color.faint },
 })
 

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Kbd } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, weight, family } from "./tokens.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
@@ -201,7 +201,7 @@ const styles = stylex.create({
 	stat: { gridRow: "1", gridColumn: "3", display: "flex", alignItems: "center", gap: space.xs },
 	sub: { gridRow: "2", gridColumn: "2", display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	subText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
-	branch: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: font.mono },
+	branch: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	age: { gridRow: "2", gridColumn: "3", justifySelf: "end", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	needs: { color: color.warning, fontWeight: weight.medium },
 	bad: { color: color.danger, fontWeight: weight.medium },

@@ -8,7 +8,7 @@ import { Menu } from "../Menu.ts"
 import { isTypingTarget } from "../PageKeys.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import {
 	boxToScreen, Camera, centerOn, fitBounds, fitWidth, gridSpacing, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds,
@@ -1196,7 +1196,7 @@ const styles = stylex.create({
 		// a ring inside the edge when the keyboard brings focus here; none for a click
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		color: color.fg,
 	},
 	select: { cursor: "default" },

@@ -5,11 +5,11 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { EnvEditor, EnvVar } from "../../../../src/EnvEditor.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.lg, inlineSize: "min(100%, 44rem)" },
-	file: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.fg },
+	file: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.fg },
 	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 })

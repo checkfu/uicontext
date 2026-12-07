@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema, Stream } from "effect"
 import { Socket } from "effect/socket"
 import { sx, liveRegion } from "../Sx.ts"
-import { color, corner, font, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, family } from "../tokens.stylex.ts"
 
 // The app's link to its server, and whether the browser is online.
 //
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		backgroundColor: color.fg,
 		color: color.panel,
 		fontSize: font.sm,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 })
 

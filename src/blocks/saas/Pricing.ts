@@ -6,7 +6,7 @@ import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx, visuallyHidden } from "../../Sx.ts"
-import { color, corner, elevation, font, space, stroke, typography, weight } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, typography, weight, family } from "../../tokens.stylex.ts"
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	column: {
 		display: "grid",

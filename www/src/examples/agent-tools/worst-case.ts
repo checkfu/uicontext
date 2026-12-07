@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import * as Agent from "../../../../src/agent/Agent.ts"
 import { Button } from "../../../../src/Button.ts"
 import { liveRegion, sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../../src/tokens.stylex.ts"
 import { callTool } from "../_shared/agent.ts"
 import { worstActors } from "../_shared/worst-data.ts"
 
@@ -46,7 +46,7 @@ const styles = stylex.create({
 	picked: { margin: 0, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere" },
 	output: {
 		margin: 0, maxBlockSize: "16rem", overflow: "auto", overscrollBehavior: "contain", padding: space.md, borderRadius: corner.control,
-		backgroundColor: color.raised, color: color.fg, fontFamily: font.mono, fontSize: font.xs, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+		backgroundColor: color.raised, color: color.fg, fontFamily: family.mono, fontSize: font.xs, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
 	},
 })
 

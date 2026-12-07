@@ -8,7 +8,7 @@ import { EmptyState } from "../../../../States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { BagLines, FreeShipping, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { arrival, countries, deliveryOptions, itemCount, money, subtotalOf, totalsOf, localDay } from "../../domain/Shop.ts"
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	codeError: { margin: 0, color: color.danger, fontSize: font.sm, minBlockSize: 0 },
 	grow: { flexGrow: 1, minInlineSize: 0 },
 	applied: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingInline: space.lg, minBlockSize: 40, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },
-	code: { fontFamily: font.mono, fontWeight: weight.semibold },
+	code: { fontFamily: family.mono, fontWeight: weight.semibold },
 	problem: { margin: 0, color: color.warning, fontSize: font.sm },
 	checkout: { inlineSize: "100%", boxSizing: "border-box", justifyContent: "center" },
 	note: { margin: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },

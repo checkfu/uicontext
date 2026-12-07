@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { textAnnotatorLabels } from "./locale/en/textAnnotator.ts"
 
@@ -172,7 +172,7 @@ const styles = stylex.create({
 	},
 	labelCurrent: { borderColor: color.fg },
 	swatch: { inlineSize: 10, blockSize: 10, borderRadius: corner.pill, flexShrink: 0 },
-	key: { fontSize: font.xs, color: color.muted, fontFamily: font.mono },
+	key: { fontSize: font.xs, color: color.muted, fontFamily: family.mono },
 	link: {
 		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.sm,

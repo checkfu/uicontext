@@ -8,7 +8,7 @@ import { PieChart } from "../charts/PieChart.ts"
 import { Stat } from "../charts/Stat.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke, weight, typography } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography, family } from "../tokens.stylex.ts"
 import { only } from "../Emit.ts"
 import { localeOf, localeSource } from "../Locale.ts"
 
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		padding: { default: space.lg, "@container (min-width: 720px)": space.xxl },
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, letterSpacing: "-0.02em" },

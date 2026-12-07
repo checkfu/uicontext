@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, weight } from "../tokens.stylex.ts"
+import { color, font, motion, weight, family } from "../tokens.stylex.ts"
 import { series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatValue, tickFormatter } from "./Format.ts"
@@ -101,7 +101,7 @@ const styles = stylex.create({
 	dim: { fillOpacity: 0.22 },
 	active: { fillOpacity: 1, stroke: color.fg, strokeWidth: 2 },
 	hit: { fill: "transparent", cursor: "pointer" },
-	title: { fill: color.muted, fontSize: font.xs, fontFamily: font.sans, fontWeight: weight.medium },
+	title: { fill: color.muted, fontSize: font.xs, fontFamily: family.sans, fontWeight: weight.medium },
 })
 
 const margin = { top: 26, right: 20, bottom: 44, left: 56 }

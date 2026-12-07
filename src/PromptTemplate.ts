@@ -6,7 +6,7 @@ import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { promptTemplateLabels } from "./locale/en/promptTemplate.ts"
 
@@ -144,7 +144,7 @@ const styles = stylex.create({
 		margin: 0,
 		borderWidth: 0,
 		padding: `calc(${space.md} + ${stroke.control})`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.6,
 		whiteSpace: "pre-wrap",
@@ -160,7 +160,7 @@ const styles = stylex.create({
 		margin: 0,
 		borderWidth: 0,
 		padding: `calc(${space.md} + ${stroke.control})`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.6,
 		whiteSpace: "pre-wrap",
@@ -209,7 +209,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -228,7 +228,7 @@ const styles = stylex.create({
 		padding: space.md,
 		borderRadius: corner.control,
 		backgroundColor: color.app,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.sm,
 		lineHeight: 1.6,
 		whiteSpace: "pre-wrap",

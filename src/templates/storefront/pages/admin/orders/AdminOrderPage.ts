@@ -14,7 +14,7 @@ import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Stepper } from "../../../../../Stepper.ts"
 import { sx } from "../../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
@@ -136,7 +136,7 @@ const styles = stylex.create({
 	struck: { textDecorationLine: "line-through", color: color.faint },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap", justifyContent: "flex-end" },
 	tracking: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
-	mono: { fontFamily: font.mono, color: color.fg },
+	mono: { fontFamily: family.mono, color: color.fg },
 	sums: { display: "grid", gap: space.sm, margin: 0, fontSize: font.sm },
 	sumRow: { display: "flex", justifyContent: "space-between", gap: space.md, color: color.muted },
 	sumValue: { margin: 0, color: color.fg, fontVariantNumeric: "tabular-nums" },

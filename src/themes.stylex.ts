@@ -45,8 +45,8 @@ export const midnightColor = stylex.createTheme(color, {
 	scrim: "light-dark(#00000066, #00000066)",
 })
 export const midnightFont = stylex.createTheme(font, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	sans: family.sans,
+	mono: family.mono,
 	xs: "11px",
 	sm: "12px",
 	base: "13px",
@@ -360,6 +360,16 @@ export const inkMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
+export const inkFont = stylex.createTheme(font, {
+	sans: family.sans,
+	mono: family.mono,
+	xs: "11px",
+	sm: "13px",
+	base: "14px",
+	lg: "16px",
+	xl: "20px",
+	xxl: "26px",
+})
 export const inkTint = stylex.createTheme(tint, {
 	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
@@ -400,7 +410,7 @@ export const inkTint = stylex.createTheme(tint, {
 })
 export const inkScheme = scheme.dark
 /** Every group Ink sets. */
-export const ink = [inkColor, inkSignal, inkFamily, inkTypography, inkWeight, inkStroke, inkCorner, inkElevation, inkDensity, inkIcon, inkMotion, inkTint] as const
+export const ink = [inkColor, inkSignal, inkFamily, inkTypography, inkWeight, inkStroke, inkCorner, inkElevation, inkDensity, inkIcon, inkMotion, inkFont, inkTint] as const
 
 // Slate: starts light
 export const slateColor = stylex.createTheme(color, {
@@ -549,6 +559,16 @@ export const slateMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
+export const slateFont = stylex.createTheme(font, {
+	sans: family.sans,
+	mono: family.mono,
+	xs: "11px",
+	sm: "13px",
+	base: "14px",
+	lg: "16px",
+	xl: "20px",
+	xxl: "26px",
+})
 export const slateTint = stylex.createTheme(tint, {
 	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
@@ -589,7 +609,7 @@ export const slateTint = stylex.createTheme(tint, {
 })
 export const slateScheme = scheme.light
 /** Every group Slate sets. */
-export const slate = [slateColor, slateSignal, slateFamily, slateTypography, slateWeight, slateStroke, slateCorner, slateElevation, slateDensity, slateIcon, slateMotion, slateTint] as const
+export const slate = [slateColor, slateSignal, slateFamily, slateTypography, slateWeight, slateStroke, slateCorner, slateElevation, slateDensity, slateIcon, slateMotion, slateFont, slateTint] as const
 
 // Paper: starts light
 export const paperColor = stylex.createTheme(color, {
@@ -622,8 +642,8 @@ export const paperColor = stylex.createTheme(color, {
 	scrim: "light-dark(#00000066, #00000066)",
 })
 export const paperFont = stylex.createTheme(font, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	sans: family.sans,
+	mono: family.mono,
 	xs: "11px",
 	sm: "12px",
 	base: "15px",
@@ -821,8 +841,8 @@ export const parchmentColor = stylex.createTheme(color, {
 	scrim: "light-dark(#00000066, #00000066)",
 })
 export const parchmentFont = stylex.createTheme(font, {
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	sans: family.sans,
+	mono: family.mono,
 	xs: "11px",
 	sm: "13px",
 	base: "15px",
@@ -1136,6 +1156,16 @@ export const carbonMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
+export const carbonFont = stylex.createTheme(font, {
+	sans: family.sans,
+	mono: family.mono,
+	xs: "11px",
+	sm: "13px",
+	base: "14px",
+	lg: "16px",
+	xl: "20px",
+	xxl: "26px",
+})
 export const carbonTint = stylex.createTheme(tint, {
 	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
@@ -1176,7 +1206,7 @@ export const carbonTint = stylex.createTheme(tint, {
 })
 export const carbonScheme = scheme.dark
 /** Every group Carbon sets. */
-export const carbon = [carbonColor, carbonSignal, carbonFamily, carbonTypography, carbonWeight, carbonStroke, carbonCorner, carbonElevation, carbonDensity, carbonIcon, carbonMotion, carbonTint] as const
+export const carbon = [carbonColor, carbonSignal, carbonFamily, carbonTypography, carbonWeight, carbonStroke, carbonCorner, carbonElevation, carbonDensity, carbonIcon, carbonMotion, carbonFont, carbonTint] as const
 
 // Glass: starts in the system scheme
 export const glassColor = stylex.createTheme(color, {
@@ -1325,6 +1355,16 @@ export const glassMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
+export const glassFont = stylex.createTheme(font, {
+	sans: family.sans,
+	mono: family.mono,
+	xs: "11px",
+	sm: "13px",
+	base: "14px",
+	lg: "16px",
+	xl: "20px",
+	xxl: "26px",
+})
 export const glassTint = stylex.createTheme(tint, {
 	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
@@ -1365,7 +1405,7 @@ export const glassTint = stylex.createTheme(tint, {
 })
 export const glassScheme = scheme.system
 /** Every group Glass sets. */
-export const glass = [glassColor, glassSignal, glassFamily, glassTypography, glassWeight, glassStroke, glassCorner, glassElevation, glassDensity, glassIcon, glassMotion, glassTint] as const
+export const glass = [glassColor, glassSignal, glassFamily, glassTypography, glassWeight, glassStroke, glassCorner, glassElevation, glassDensity, glassIcon, glassMotion, glassFont, glassTint] as const
 
 // Sunburst: starts light
 export const sunburstColor = stylex.createTheme(color, {
@@ -1396,16 +1436,6 @@ export const sunburstColor = stylex.createTheme(color, {
 	brand: "light-dark(#141414, #ffd21f)",
 	brandFg: "light-dark(#ffd21f, #141414)",
 	scrim: "light-dark(#00000066, #00000066)",
-})
-export const sunburstFont = stylex.createTheme(font, {
-	sans: "\"Space Grotesk\", \"Space Grotesk Fallback\", ui-sans-serif, system-ui, sans-serif",
-	mono: "\"Space Mono\", \"Space Mono Fallback\", ui-monospace, Menlo, monospace",
-	xs: "11px",
-	sm: "13px",
-	base: "14px",
-	lg: "16px",
-	xl: "20px",
-	xxl: "26px",
 })
 export const sunburstSignal = stylex.createTheme(signal, {
 	accent: "light-dark(#ffd21f, #ffd21f)",
@@ -1524,6 +1554,16 @@ export const sunburstMotion = stylex.createTheme(motion, {
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
+export const sunburstFont = stylex.createTheme(font, {
+	sans: family.sans,
+	mono: family.mono,
+	xs: "11px",
+	sm: "13px",
+	base: "14px",
+	lg: "16px",
+	xl: "20px",
+	xxl: "26px",
+})
 export const sunburstTint = stylex.createTheme(tint, {
 	fgWash: `color-mix(in srgb, ${color.fg} 8%, transparent)`,
 	fgSoft: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
@@ -1564,7 +1604,7 @@ export const sunburstTint = stylex.createTheme(tint, {
 })
 export const sunburstScheme = scheme.light
 /** Every group Sunburst sets. */
-export const sunburst = [sunburstColor, sunburstFont, sunburstSignal, sunburstFamily, sunburstTypography, sunburstWeight, sunburstStroke, sunburstCorner, sunburstElevation, sunburstDensity, sunburstIcon, sunburstMotion, sunburstTint] as const
+export const sunburst = [sunburstColor, sunburstSignal, sunburstFamily, sunburstTypography, sunburstWeight, sunburstStroke, sunburstCorner, sunburstElevation, sunburstDensity, sunburstIcon, sunburstMotion, sunburstFont, sunburstTint] as const
 
 // The first themes' names, now languages of their own.
 export const trackerColor = midnightColor
@@ -1606,5 +1646,6 @@ export const builderElevation = carbonElevation
 export const builderDensity = carbonDensity
 export const builderIcon = carbonIcon
 export const builderMotion = carbonMotion
+export const builderFont = carbonFont
 export const builderTint = carbonTint
 export const builderScheme = carbonScheme

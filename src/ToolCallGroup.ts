@@ -7,7 +7,7 @@ import { formatNumber, middleTruncate } from "./domain/Format.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { ToolCall, ToolCallKind } from "./domain/ToolCall.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { countLabel, given, labels, localeOf, localeSource } from "./Locale.ts"
@@ -175,7 +175,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		paddingInline: space.xs,
 		borderRadius: corner.tag,
@@ -202,7 +202,7 @@ const styles = stylex.create({
 		overscrollBehavior: "contain",
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		lineHeight: 1.5,
 		whiteSpace: "pre-wrap",

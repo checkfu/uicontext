@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, motion, space, weight } from "../tokens.stylex.ts"
+import { color, font, motion, space, weight, family } from "../tokens.stylex.ts"
 import { chart } from "./chart.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -31,7 +31,7 @@ export interface GaugeBand {
 const sweep = stylex.keyframes({ from: { strokeDashoffset: 100 } })
 
 const styles = stylex.create({
-	root: { display: "inline-grid", justifyItems: "center", gap: space.xs, margin: 0, minInlineSize: 0, fontFamily: font.sans, color: color.fg },
+	root: { display: "inline-grid", justifyItems: "center", gap: space.xs, margin: 0, minInlineSize: 0, fontFamily: family.sans, color: color.fg },
 	size: (size: string) => ({ inlineSize: size }),
 	svg: { display: "block", inlineSize: "100%", blockSize: "auto", overflow: "visible" },
 	track: { fill: "none", stroke: chart.grid, strokeLinecap: "round" },
@@ -48,9 +48,9 @@ const styles = stylex.create({
 	danger: { stroke: color.danger },
 	neutral: { stroke: chart.s1 },
 	target: { stroke: color.fg, strokeWidth: 2, strokeLinecap: "round" },
-	ends: { fill: color.muted, fontSize: 5.5, fontFamily: font.sans, fontVariantNumeric: "tabular-nums" },
+	ends: { fill: color.muted, fontSize: 5.5, fontFamily: family.sans, fontVariantNumeric: "tabular-nums" },
 	reading: { display: "grid", justifyItems: "center", gap: 2 },
-	number: { fill: color.fg, fontSize: 13, fontWeight: weight.semibold, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", fontFamily: font.sans },
+	number: { fill: color.fg, fontSize: 13, fontWeight: weight.semibold, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", fontFamily: family.sans },
 	label: { fontSize: font.sm, color: color.muted, textAlign: "center" },
 	verdict: { fontSize: font.xs, fontWeight: weight.semibold },
 	goodText: { color: color.success },

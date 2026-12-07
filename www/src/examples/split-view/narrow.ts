@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { SplitView } from "../../../../src/SplitView.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, density, font, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, family } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	// a phone-width frame, so the one-at-a-time layout shows on any screen
@@ -35,7 +35,7 @@ const styles = stylex.create({
 	failed: { color: color.danger },
 	detail: { display: "grid", gap: space.sm, paddingBlock: space.sm, paddingInline: space.lg },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	log: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	log: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.app, fontFamily: family.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 })
 
 const runs = [

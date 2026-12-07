@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { signaturePadLabels } from "./locale/en/signaturePad.ts"
 
@@ -166,8 +166,8 @@ const styles = stylex.create({
 	surface: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", touchAction: "none", cursor: "crosshair", display: "block", direction: "ltr" },
 	ink: { fill: "none", stroke: color.fg, strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" },
 	line: { stroke: color.lineStrong, strokeWidth: 1 },
-	sign: { fill: color.faint, fontSize: 14, fontFamily: font.sans },
-	nameUnder: { fill: color.muted, fontSize: 13, fontFamily: font.sans },
+	sign: { fill: color.faint, fontSize: 14, fontFamily: family.sans },
+	nameUnder: { fill: color.muted, fontSize: 13, fontFamily: family.sans },
 	typed: { fill: color.fg, fontSize: 64, fontFamily: "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive", fontStyle: "italic", unicodeBidi: "plaintext" },
 	input: {
 		boxSizing: "border-box",

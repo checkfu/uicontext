@@ -51,6 +51,10 @@ const g = primitive.gray
 export type Pair = { readonly light: string; readonly dark: string }
 const pair = (light: string, dark: string): Pair => ({ light, dark })
 
+// The default stacks: the family group's sans and mono.
+const sans = '"Inter Variable", "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif'
+const mono = '"JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace'
+
 export const semantic = {
 	color: {
 		// zinc neutrals: white panels on a near-white app, gray wells for nested content
@@ -119,9 +123,8 @@ export const semantic = {
 		indigo: pair("#4f46e5", "#a5b4fc"),
 		purple: pair("#6d3fd6", "#c4b5fd"),
 	},
+	// the type scale; the stacks are the family group's (font.sans and font.mono read them)
 	font: {
-		sans: '"Inter Variable", "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif',
-		mono: '"JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace',
 		xs: "11px",
 		sm: "13px",
 		base: "14px",
@@ -206,7 +209,7 @@ export const roles = {
 		danger: semantic.color.danger,
 		info: semantic.color.info,
 	},
-	family: { sans: semantic.font.sans, mono: semantic.font.mono, serif },
+	family: { sans, mono, serif },
 	typography: {
 		display: typeRole("sans", 32, 700, 38, -0.8),
 		pageTitle: typeRole("sans", 24, 600, 30, -0.5),
@@ -751,7 +754,6 @@ export const themes = {
 			agent: pair("#6a35c9", semantic.color.agent.dark),
 			neutral: pair("#4f4836", "#c4b896"),
 		}),
-		font: { sans: grotesk, mono: groteskMono },
 		signal: { accent: only("#ffd21f"), onAccent: only("#141414"), success: only("#b6f04a"), warning: only("#ff9f43"), danger: only("#ff7eb6"), info: only("#62dbe8") },
 		family: { sans: grotesk, mono: groteskMono, serif },
 		typography: {

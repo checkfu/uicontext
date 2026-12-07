@@ -11,7 +11,7 @@ import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "./upload/Receive.ts"
@@ -146,7 +146,7 @@ const styles = stylex.create({
 		pointerEvents: "none",
 		backgroundColor: `color-mix(in srgb, ${color.panel} 70%, transparent)`,
 	},
-	commandName: { fontFamily: font.mono, fontVariantLigatures: "none", fontWeight: weight.medium, whiteSpace: "nowrap" },
+	commandName: { fontFamily: family.mono, fontVariantLigatures: "none", fontWeight: weight.medium, whiteSpace: "nowrap" },
 	commandText: { flexGrow: 1, minWidth: 0, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	field: { position: "relative", display: "grid", minWidth: 0 },
 	textarea: {
@@ -215,7 +215,7 @@ const styles = stylex.create({
 	optionActive: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	optionName: { flexGrow: 1, minWidth: 0, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionKind: { color: color.faint, fontSize: font.xs },
-	optionPath: { fontFamily: font.mono, fontSize: font.sm, fontWeight: weight.regular },
+	optionPath: { fontFamily: family.mono, fontSize: font.sm, fontWeight: weight.regular },
 	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: 16, lineHeight: 1 },
 	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		color: color.muted, fontSize: font.sm, cursor: "pointer" },

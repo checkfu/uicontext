@@ -10,7 +10,7 @@ import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { SearchList } from "../../../SearchList.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, corner, elevation, font, space, stroke } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke, family } from "../../../tokens.stylex.ts"
 import { Effort, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { EmptyState } from "../../../States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
@@ -146,7 +146,7 @@ const styles = stylex.create({
 	spacer: { flexGrow: 1 },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.sm, fontSize: font.sm, color: color.danger },
 	create: { gap: space.sm },
-	branchButton: { fontFamily: font.mono, fontSize: font.xs },
+	branchButton: { fontFamily: family.mono, fontSize: font.xs },
 	branchList: { display: "flex", flexDirection: "column", gap: space.xs, inlineSize: "min(88vw, 340px)" },
 	branchHint: { margin: 0, paddingInline: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, color: color.faint },
 	hint: { opacity: 0.7, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },

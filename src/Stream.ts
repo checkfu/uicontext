@@ -6,7 +6,7 @@ import { buttonStyle } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import type { Actor } from "./domain/Actor.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -137,7 +137,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		color: color.muted,
 		fontSize: font.xs,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 	},
 	codeName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	codeLines: { color: color.faint },
@@ -153,7 +153,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-pressed=true])": color.selected },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([aria-pressed=true])": color.fg, ":disabled": color.faint },
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
@@ -184,7 +184,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInline: space.lg,
 		overflowX: "auto",
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		lineHeight: 1.6,

@@ -10,7 +10,7 @@ import { formatCount } from "../domain/Format.ts"
 import { Detail, DetailEvents } from "../Detail.ts"
 import { Edit, ItemAction, ValueView } from "../Property.ts"
 import { Prose } from "../Prose.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, family } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
 import { localeSource } from "../Locale.ts"
@@ -37,7 +37,7 @@ const styles = stylex.create({
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2,
 	},
 	selected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	key: { color: color.faint, fontSize: font.xs, fontFamily: font.mono, fontVariantNumeric: "tabular-nums" },
+	key: { color: color.faint, fontSize: font.xs, fontFamily: family.mono, fontVariantNumeric: "tabular-nums" },
 	name: { display: "grid", gap: space.px, minWidth: 0, overflowWrap: "anywhere" },
 })
 

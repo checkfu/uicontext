@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { type Style, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import {
 	type Block,
 	columnRuns,
@@ -182,7 +182,7 @@ export const blockStyles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: "0.85em",
 		lineHeight: 1.6,
@@ -194,7 +194,7 @@ export const blockStyles = stylex.create({
 		position: "absolute",
 		top: space.md,
 		insetInlineStart: space.xl,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		color: color.faint,
@@ -318,7 +318,7 @@ export const blockStyles = stylex.create({
 	underline: { textDecorationLine: "underline" },
 	strike: { textDecorationLine: "line-through" },
 	inlineCode: {
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: "0.85em",
 		paddingInline: "0.3em",

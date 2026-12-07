@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { envEditorLabels } from "./locale/en/envEditor.ts"
@@ -143,8 +143,8 @@ const styles = stylex.create({
 		animationDuration: motion.base,
 		animationTimingFunction: motion.easeOut,
 	},
-	key: { fontFamily: font.mono, gridColumnStart: { default: null, "@container (max-width: 520px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 520px)": "-1" } },
-	value: { fontFamily: font.mono },
+	key: { fontFamily: family.mono, gridColumnStart: { default: null, "@container (max-width: 520px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 520px)": "-1" } },
+	value: { fontFamily: family.mono },
 	actions: { display: "flex", justifyContent: "flex-end", gap: 2 },
 	icon: {
 		position: "relative",
@@ -189,7 +189,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	hint: { margin: 0, fontSize: font.xs, color: color.muted },
-	code: { fontFamily: font.mono },
+	code: { fontFamily: family.mono },
 })
 
 

@@ -16,7 +16,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
-import { color, corner, font, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -96,7 +96,7 @@ const styles = stylex.create({
 	form: { display: "grid", gap: space.lg },
 	body2: { minBlockSize: 180, resize: "vertical", lineHeight: 1.55 },
 	vars: { display: "flex", flexWrap: "wrap", gap: space.xs },
-	var: { fontFamily: font.mono, fontSize: font.xs },
+	var: { fontFamily: family.mono, fontSize: font.xs },
 	empty: { padding: space.xl, margin: 0, color: color.muted, fontSize: font.sm },
 })
 

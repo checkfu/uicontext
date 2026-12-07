@@ -11,7 +11,7 @@ import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Switch } from "../../../src/Switch.ts"
 import { tint } from "../../../src/tints.stylex.ts"
-import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { only } from "../../../src/Emit.ts"
 
@@ -193,7 +193,7 @@ const styles = stylex.create({
 	shareTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	shareNote: { margin: 0, color: color.faint, fontSize: font.xs },
 	shareRow: { display: "flex", alignItems: "center", gap: space.sm },
-	url: { flexGrow: 1, minInlineSize: 0, fontFamily: font.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, color: color.muted },
+	url: { flexGrow: 1, minInlineSize: 0, fontFamily: family.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, color: color.muted },
 })
 
 export const FormViewSection = Html.component({

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, font, motion, space, weight } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, family } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
@@ -37,7 +37,7 @@ export interface FunnelOptions<M> {
 const grow = stylex.keyframes({ from: { transform: "scaleX(0)" } })
 
 const styles = stylex.create({
-	root: { containerType: "inline-size", inlineSize: "100%", display: "grid", gap: 0, margin: 0, padding: 0, listStyle: "none", minWidth: 0, fontFamily: font.sans, color: color.fg },
+	root: { containerType: "inline-size", inlineSize: "100%", display: "grid", gap: 0, margin: 0, padding: 0, listStyle: "none", minWidth: 0, fontFamily: family.sans, color: color.fg },
 	step: { display: "block", minWidth: 0 },
 	row: {
 		display: "grid",

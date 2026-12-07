@@ -10,7 +10,7 @@ import { Avatar } from "../Glyph.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
 import { tint } from "../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationViewport } from "../ConversationViewport.ts"
 import { Diff, diffWords } from "../Diff.ts"
@@ -250,10 +250,10 @@ const styles = stylex.create({
 		lineHeight: 1.5,
 		overflowWrap: "anywhere",
 	},
-	mono: { fontFamily: font.mono, fontSize: font.xs },
+	mono: { fontFamily: family.mono, fontSize: font.xs },
 	removedLine: { backgroundColor: tint.dangerWash, color: color.muted },
 	addedLine: { backgroundColor: tint.successWash, color: color.fg },
-	sign: { fontFamily: font.mono, fontSize: font.xs, userSelect: "none" },
+	sign: { fontFamily: family.mono, fontSize: font.xs, userSelect: "none" },
 	minus: { color: color.danger },
 	plus: { color: color.success },
 	del: { textDecorationLine: "line-through", textDecorationColor: `color-mix(in srgb, ${color.danger} 70%, transparent)` },

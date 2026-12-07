@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, corner, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, weight, family } from "./tokens.stylex.ts"
 import { hintHost } from "./hint.stylex.ts"
 
 // CellHint: why a focusable cell, card or bar can't be changed (or a note about its value), where
@@ -40,7 +40,7 @@ const styles = stylex.create({
 		backgroundColor: color.fg,
 		color: color.app,
 		boxShadow: elevation.raised,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.xs,
 		fontWeight: weight.medium,
 		fontStyle: "normal",

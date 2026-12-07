@@ -15,7 +15,7 @@ import { StatusBadge } from "../../src/StatusBadge.ts"
 import * as stylex from "@stylexjs/stylex"
 import { EmptyState } from "../../src/States.ts"
 import { sx } from "../../src/Sx.ts"
-import { choice, color, corner, elevation, font, priority, space, status } from "../../src/tokens.stylex.ts"
+import { choice, color, corner, elevation, font, priority, space, status, family } from "../../src/tokens.stylex.ts"
 
 // The Themes preview: the theme's tokens as swatches and a type ramp, so the theme dots above it
 // show what changes.
@@ -32,7 +32,7 @@ const tokenStyles = stylex.create({
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	group: { display: "grid", gap: space.md },
 	groupTitle: { margin: 0, fontSize: font.xs, fontWeight: 500, color: color.muted },
@@ -46,7 +46,7 @@ const tokenStyles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 	},
-	name: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	name: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	ramp: { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: space.lg, color: color.fg },
 	xxl: { fontSize: font.xxl, fontWeight: 600, letterSpacing: "-0.02em" },
 	xl: { fontSize: font.xl, fontWeight: 600 },
@@ -91,7 +91,7 @@ const tokenStyles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		color: color.muted,
 	},

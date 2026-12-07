@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { iconStroke } from "./IconStroke.ts"
 import { sx, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, family } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
 import { jsonViewerLabels } from "./locale/en/jsonViewer.ts"
@@ -184,7 +184,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.panel,
 	},
-	tree: { margin: 0, padding: 0, listStyle: "none", minInlineSize: "max-content", fontFamily: font.mono, fontSize: font.sm, lineHeight: 1.5 },
+	tree: { margin: 0, padding: 0, listStyle: "none", minInlineSize: "max-content", fontFamily: family.mono, fontSize: font.sm, lineHeight: 1.5 },
 	row: {
 		display: "flex",
 		alignItems: "center",

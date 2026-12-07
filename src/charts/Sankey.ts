@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, visuallyHidden } from "../Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "../tokens.stylex.ts"
 import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
@@ -150,7 +150,7 @@ const W = 1000
 const BAR = 14
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.md, margin: 0, minInlineSize: 0, fontFamily: font.sans, color: color.fg },
+	root: { display: "grid", gap: space.md, margin: 0, minInlineSize: 0, fontFamily: family.sans, color: color.fg },
 	plot: { position: "relative", minInlineSize: "34rem" },
 	scroll: { overflowX: "auto", overscrollBehavior: "contain" },
 	height: (h: string) => ({ blockSize: h }),

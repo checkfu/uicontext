@@ -6,14 +6,14 @@ import { buttonStyle } from "../../../../src/Button.ts"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 import { Popover, PopoverTrigger } from "../../../../src/Popover.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	content: { display: "grid", gap: space.sm, padding: space.md, inlineSize: 300, maxInlineSize: "100%", boxSizing: "border-box" },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	text: { margin: 0, fontSize: font.sm, color: color.muted },
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
-	link: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono, fontSize: font.xs },
+	link: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono, fontSize: font.xs },
 })
 
 const Message = UiSchema.TaggedEnum({ ToggledShare: { open: Schema.Boolean } })

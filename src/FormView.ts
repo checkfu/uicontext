@@ -21,7 +21,7 @@ import {
 import { Input, Select, Textarea } from "./FormControls.ts"
 import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
@@ -596,7 +596,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		inlineSize: "100%",
 		minInlineSize: 0,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		color: color.fg,
 	},
 	share: {

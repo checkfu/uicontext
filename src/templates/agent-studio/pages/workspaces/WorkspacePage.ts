@@ -21,7 +21,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -319,7 +319,7 @@ const styles = stylex.create({
 	titleBox: { display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: weight.semibold, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
-	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: font.mono },
+	metaBranch: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	hideSmall: { display: { default: "inline", "@container (max-width: 560px)": "none" } },
 	status: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0 },
@@ -429,7 +429,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	prTitleField: { fontWeight: weight.semibold, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
-	prBodyField: { minBlockSize: 160, resize: "vertical", fontFamily: font.mono, lineHeight: 1.5 },
+	prBodyField: { minBlockSize: 160, resize: "vertical", fontFamily: family.mono, lineHeight: 1.5 },
 	prFormActions: { display: "flex", gap: space.xs, justifyContent: "flex-end" },
 	review: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", fontSize: font.sm, color: color.muted },
 	reviewText: { flexGrow: 1, flexBasis: 0, minWidth: "12rem", margin: 0 },

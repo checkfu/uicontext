@@ -16,7 +16,7 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { frame } from "../../../AppFrame.ts"
 import {
@@ -644,7 +644,7 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.popover} - 4px)`, backgroundColor: color.overlay, boxShadow: elevation.menu, maxHeight: "20rem", overflowY: "auto", overscrollBehavior: "contain" },
 	suggestion: { display: "flex", alignItems: "baseline", gap: space.md, minHeight: 36, paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.tag, cursor: "pointer", fontSize: font.sm, boxSizing: "border-box" },
 	suggestionOn: { backgroundColor: color.hover },
-	token: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, overflowWrap: "anywhere" },
+	token: { fontFamily: family.mono, fontSize: font.xs, color: color.fg, overflowWrap: "anywhere" },
 	tokenHint: { color: color.muted, fontSize: font.xs, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	title: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 32 },
 	titleText: { margin: 0, fontSize: font.lg, fontWeight: weight.semibold, letterSpacing: "-0.01em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

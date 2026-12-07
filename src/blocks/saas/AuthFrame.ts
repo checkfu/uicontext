@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke, density, weight } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, density, weight, family } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 import { type Brand, brandLetter } from "../Brand.ts"
 
@@ -36,7 +36,7 @@ export const authStyles = stylex.create({
 		minHeight: "100%",
 		inlineSize: "100%",
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 	},
 	// a container can't query itself, so the grid is the screen's child
 	layout: { display: "grid", flexGrow: 1, minHeight: "100%" },

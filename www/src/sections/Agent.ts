@@ -6,7 +6,7 @@ import { AgentRegistry } from "../../../src/agent/Agent.ts"
 import { Button } from "../../../src/Button.ts"
 import { AgentCard, AgentEditor } from "../../../src/AgentEditor.ts"
 import { sx, liveRegion } from "../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { formatCount } from "../../../src/domain/Format.ts"
 
@@ -89,9 +89,9 @@ const styles = stylex.create({
 	muted: { margin: 0, fontSize: font.sm, color: color.muted },
 	seen: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	entry: { display: "flex", flexDirection: "column", gap: space.xxs, fontSize: font.sm, color: color.fg },
-	id: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	id: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	action: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "baseline", color: color.muted },
-	code: { fontFamily: font.mono, fontSize: font.xs, color: color.fg },
+	code: { fontFamily: family.mono, fontSize: font.xs, color: color.fg },
 })
 
 const sources = [

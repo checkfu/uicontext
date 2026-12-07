@@ -6,7 +6,7 @@ import { CopyButton } from "./CopyButton.ts"
 import type { RunStatus } from "./domain/Run.ts"
 import { Ring } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { agentPlanLabels } from "./locale/en/agentPlan.ts"
@@ -142,7 +142,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
 		whiteSpace: "pre-wrap",

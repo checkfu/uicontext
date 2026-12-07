@@ -1,5 +1,7 @@
 import { chart, series } from "../../../src/charts/chart.stylex.ts"
 import type { ThemeValues } from "../../../src/themeValues.ts"
+import { tint as tintVars } from "../../../src/tints.stylex.ts"
+import { tintValues } from "../../../src/tokenValues.ts"
 import {
 	choice, color, corner, density, elevation, family, font, icon, motion, priority, signal, space, status, stroke, typography, weight,
 } from "../../../src/tokens.stylex.ts"
@@ -341,7 +343,7 @@ export const deriveTokens = (spec: ThemeSpec): Tokens => {
 		status: group(semantic.status, "status"),
 		priority: group(semantic.priority, "priority"),
 		choice: group(semantic.choice, "choice"),
-		font: { sans: fonts[spec.font].sans, mono: fonts[spec.font].mono, ...sizes },
+		font: sizes,
 		space: spaces,
 	}
 }
@@ -432,6 +434,15 @@ export const customProperties = (tokens: Tokens): Readonly<Record<string, string
 			const property = propertyOf(group[key])
 			if (property !== undefined) out[property] = value
 		}
+	}
+	// set beside the families and colors, so they read these rather than the page's
+	for (const key of ["sans", "mono"] as const) {
+		const property = propertyOf(variables.font[key])
+		if (property !== undefined) out[property] = variables.family[key]
+	}
+	for (const [key, { role, percent }] of Object.entries(tintValues)) {
+		const property = propertyOf(tintVars[key as keyof typeof tintValues])
+		if (property !== undefined) out[property] = `color-mix(in srgb, ${variables.color[role]} ${percent}%, transparent)`
 	}
 	return out
 }

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../../src/Avatar.ts"
 import { ScrollArea } from "../../../../src/ScrollArea.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space, stroke, family } from "../../../../src/tokens.stylex.ts"
 import { workspace, worstPeople } from "../_shared/people.ts"
 import { longUrl } from "../_shared/worst-data.ts"
 
@@ -15,7 +15,7 @@ const styles = stylex.create({
 	list: { margin: 0, padding: space.xs, listStyle: "none" },
 	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: 36, paddingInline: space.sm, fontSize: font.base, color: color.fg },
 	name: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	log: { margin: 0, padding: space.md, fontFamily: font.mono, fontSize: font.xs, color: color.fg, whiteSpace: "pre" },
+	log: { margin: 0, padding: space.md, fontFamily: family.mono, fontSize: font.xs, color: color.fg, whiteSpace: "pre" },
 	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
 })
 

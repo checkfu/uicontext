@@ -8,7 +8,7 @@ import { Button } from "./Button.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -205,7 +205,7 @@ const styles = stylex.create({
 		borderColor: "transparent",
 	},
 	sourceCount: { color: color.faint, fontVariantNumeric: "tabular-nums" },
-	scopeToken: { fontFamily: font.mono, color: color.muted },
+	scopeToken: { fontFamily: family.mono, color: color.muted },
 	group: { paddingInline: space.md, paddingBlockStart: space.md, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: weight.semibold, color: color.muted, listStyle: "none" },
 	answer: {
 		display: "flex",

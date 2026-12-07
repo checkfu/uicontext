@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect"
 import { contrastRatio } from "./contrast.ts"
 import { type ColorPair, colorValues, tintValues } from "./tokenValues.ts"
 import { tint } from "./tints.stylex.ts"
-import { choice, color, font, priority, status } from "./tokens.stylex.ts"
+import { choice, color, family, font, priority, status } from "./tokens.stylex.ts"
 
 // An app's own theme from a few choices: its accent, and any token it wants to change. The result
 // sets the same variables a StyleX theme does, as custom properties on one element, so it nests and
@@ -104,6 +104,8 @@ export const createAppTheme = (options: AppThemeOptions): AppTheme => {
 	write(priority, options.priority)
 	write(choice, options.choice)
 	write(font, options.font)
+	// font.sans and font.mono are the family group's stacks under their first names: set both
+	write(family, { sans: options.font?.sans, mono: options.font?.mono })
 	// the tints mix the color roles: set beside them, they read this theme's roles, not the page's
 	for (const [key, { role, percent }] of Object.entries(tintValues)) {
 		vars[propertyOf(tint[key as keyof typeof tintValues])] = `color-mix(in srgb, ${color[role]} ${percent}%, transparent)`

@@ -2,13 +2,13 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { DiffStat } from "../../../../src/DiffStat.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, family } from "../../../../src/tokens.stylex.ts"
 
 export const example = { title: "Change sizes", description: "Plain beside a file, boxed beside a branch name, one side left out when it's zero, and a change too big to read twice." }
 
 const styles = stylex.create({
 	list: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.xl, rowGap: space.md, inlineSize: "min(100%, 26rem)", margin: 0 },
-	term: { margin: 0, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono, fontSize: font.sm, color: color.fg },
+	term: { margin: 0, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: family.mono, fontSize: font.sm, color: color.fg },
 	value: { margin: 0, justifySelf: "end" },
 })
 

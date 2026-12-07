@@ -100,6 +100,10 @@ const groupVars = (name: string, values: Record<string, string | Pair>) => {
 }
 
 
+/** The font group: its sizes, and sans and mono as the family group's, under their first names. */
+const fontVars = (head: string, sizes: Record<string, string | Pair>) =>
+	`${head}({\n\tsans: family.sans,\n\tmono: family.mono,\n${Object.entries(sizes).map(([k, v]) => `\t${k}: ${valueSource("font", k, v)},`).join("\n")}\n})\n`
+
 const tokensFile =
 	header +
 	`import * as stylex from "@stylexjs/stylex"
@@ -113,12 +117,15 @@ const tokensFile =
 		groupVars("status", semantic.status),
 		groupVars("priority", semantic.priority),
 		groupVars("choice", semantic.choice),
-		groupVars("font", semantic.font),
 		groupVars("space", semantic.space),
 		`// Design language roles: type, strokes, corners, elevation, density, icons and motion by what they
 // are for. Every theme sets them.
 `,
 		...roleGroups.map((group) => groupVars(group, roleGroupValues(group, defaults))),
+		`// The type scale. Its sans and mono are the family group's, kept here by their first names; a
+// theme sets the scale again beside its families, so they read the theme's.
+`,
+		fontVars("export const font = stylex.defineVars", semantic.font),
 	].join("\n")
 
 writeFileSync(join(root, "src/tokens.stylex.ts"), tokensFile)
@@ -272,6 +279,8 @@ const themeGroups = (name: (typeof themeNames)[number]): ThemeGroups => {
 	}
 	// every role group, so a language nested in another never borrows the outer one's roles
 	for (const group of roleGroups) out[group] = roleGroupValues(group, values)
+	// the scale, always: its sans and mono read the families set beside it
+	out["font"] = { ...semantic.font, ...((theme["font"] ?? {}) as Record<string, string>) }
 	return out
 }
 
@@ -301,7 +310,9 @@ export const scheme = stylex.create({
 			const theme = themes[name]
 			const groups = allThemeGroups[name]!
 			const parts = Object.entries(groups).map(([group, entries]) =>
-				`export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
+				group === "font"
+					? fontVars(`export const ${name}Font = stylex.createTheme(font, `, entries).replace(/\n$/u, "").replace("createTheme(font, ({", "createTheme(font, {").replace(/\}\)$/u, "})")
+					: `export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
 			)
 			// a theme that sets colors sets the tints beside them, so they mix its roles, not the page's
 			if ("color" in groups) parts.push(`export const ${name}Tint = stylex.createTheme(tint, {\n${tintBody}\n})`)

@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
-import { color, corner, font, space, stroke, weight, typography } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, typography, family } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { addressLines, arrival, countryOf, returnable, variantLabel, localDay } from "../../domain/Shop.ts"
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	cardTitle: { margin: 0, fontSize: font.base, fontFamily: typography.cardTitleFamily, fontWeight: typography.cardTitleWeight, letterSpacing: typography.cardTitleTracking },
 	text: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
 	lines: { whiteSpace: "pre-line" },
-	tracking: { margin: 0, fontSize: font.sm, fontFamily: font.mono, overflowWrap: "anywhere" },
+	tracking: { margin: 0, fontSize: font.sm, fontFamily: family.mono, overflowWrap: "anywhere" },
 	stepWhen: { color: color.muted, fontSize: font.sm },
 	returnRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 6.5rem", alignItems: "center", gap: space.md },
 	returnLabel: { fontSize: font.sm, overflowWrap: "anywhere" },

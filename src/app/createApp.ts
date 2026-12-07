@@ -17,7 +17,7 @@ import {
 	SignOut,
 } from "../Session.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font } from "../tokens.stylex.ts"
+import { color, font, family } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
 import { LocaleProvider, type LocaleProviderProps, localeSource } from "../Locale.ts"
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		height: "100%",
 		backgroundColor: color.app,
 		color: color.fg,
-		fontFamily: font.sans,
+		fontFamily: family.sans,
 		fontSize: font.base,
 	},
 	// the Toaster's wrappers take no box, so the shell fills the root as before

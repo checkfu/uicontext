@@ -4,7 +4,7 @@ import { Markdown, MarkdownParser } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { proseLabels } from "./locale/en/prose.ts"
 
@@ -31,7 +31,7 @@ const styles = stylex.create({
 	},
 	// inline code: a quiet gray chip, no border
 	code: {
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: "0.875em",
 		paddingBlock: 1,
@@ -48,7 +48,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,
 		lineHeight: 1.6,

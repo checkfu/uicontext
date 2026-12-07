@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, corner, font, motion, space, weight } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, weight, family } from "../tokens.stylex.ts"
 import { chart, series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
@@ -85,7 +85,7 @@ const styles = stylex.create({
 	ring: { fill: "none", stroke: chart.grid, strokeWidth: 1 },
 	spoke: { stroke: chart.grid, strokeWidth: 1 },
 	spokeOn: { stroke: color.muted },
-	axisLabel: { fill: color.muted, fontSize: 19, fontFamily: font.sans },
+	axisLabel: { fill: color.muted, fontSize: 19, fontFamily: family.sans },
 	axisLabelOn: { fill: color.fg, fontWeight: weight.semibold },
 	shape: {
 		fill: seriesVar.color,

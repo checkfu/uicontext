@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 
 // OneTimeCode: the boxes for a verification code from an email, a text or an authenticator app. Typing
@@ -44,7 +44,7 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is(:disabled, [readonly])": color.raised },
 		color: { default: color.fg, ":disabled": color.muted },
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: 22,
 		fontWeight: weight.medium,
 		fontVariantNumeric: "tabular-nums",

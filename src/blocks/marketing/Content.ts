@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, family } from "../../tokens.stylex.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The pages that change every week: the changelog and the blog's index. (The article itself is
@@ -74,7 +74,7 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	version: {
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		paddingInline: space.sm,
 		paddingBlock: space.xxs,

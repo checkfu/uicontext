@@ -13,7 +13,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
-import { color, corner, font, motion, space, stroke, weight } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, weight, family } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
@@ -53,7 +53,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	current: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
-	name: { fontFamily: font.mono, fontSize: font.xs, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	name: { fontFamily: family.mono, fontSize: font.xs, fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "flex", gap: space.sm, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	spark: { gridRowStart: "1", gridRowEnd: "3", gridColumnStart: "2", alignSelf: "center" },
 	up: { color: color.success },
@@ -61,7 +61,7 @@ const styles = stylex.create({
 	detail: { display: "grid", gap: space.lg, minWidth: 0 },
 	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, "@container (max-width: 639px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
-	title: { margin: 0, fontFamily: font.mono, fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
+	title: { margin: 0, fontFamily: family.mono, fontSize: font.lg, fontWeight: weight.semibold, overflowWrap: "anywhere" },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },
 	figures: { display: "flex", gap: space.xl, flexWrap: "wrap" },
 	figure: { display: "grid", gap: 2 },

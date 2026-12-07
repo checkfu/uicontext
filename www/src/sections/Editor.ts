@@ -6,7 +6,7 @@ import { Block, fromMarkdown, toMarkdown } from "../../../src/Blocks.ts"
 import { Editor, EditorChangeToken, type MentionOption } from "../../../src/Editor.ts"
 import { BlocksView } from "../../../src/EditorBlocks.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space, family } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { only } from "../../../src/Emit.ts"
 
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		padding: space.md,
 		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		fontFamily: font.mono,
+		fontFamily: family.mono,
 		fontSize: font.xs,
 		color: color.muted,
 		whiteSpace: "pre-wrap",

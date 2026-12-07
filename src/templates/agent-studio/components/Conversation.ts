@@ -8,7 +8,7 @@ import { type ToolCall, ToolCallGroup } from "../../../ToolCallGroup.ts"
 import { TurnFooter } from "../../../TurnFooter.ts"
 import { sx } from "../../../Sx.ts"
 import { tint } from "../../../tints.stylex.ts"
-import { color, corner, font, space, stroke, weight } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, weight, family } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
 import { type Chat, MAIN_CHAT, modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
 import { formatCount } from "../../../domain/Format.ts"
@@ -41,7 +41,7 @@ const styles = stylex.create({
 	tag: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: weight.semibold, backgroundColor: color.selected, color: color.muted },
 	askTag: { backgroundColor: tint.infoSoft, color: color.info },
 	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
-	reviewPath: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },
+	reviewPath: { fontFamily: family.mono, fontSize: font.xs, color: color.muted },
 	text: { fontSize: font.base, lineHeight: 1.6, color: color.fg, minWidth: 0 },
 	setup: { display: "flex", flexDirection: "column", gap: space.xs },
 	setupTitle: { margin: 0, fontSize: font.xs, fontWeight: weight.semibold, color: color.faint, textTransform: "uppercase", letterSpacing: "0.04em" },
@@ -68,7 +68,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	refPath: { fontFamily: font.mono },
+	refPath: { fontFamily: family.mono },
 	refSize: { color: color.faint },
 })
 

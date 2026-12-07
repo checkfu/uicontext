@@ -64,17 +64,6 @@ export const choice = stylex.defineVars({
 	purple: "light-dark(#6d3fd6, #c4b5fd)",
 })
 
-export const font = stylex.defineVars({
-	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
-	xs: "11px",
-	sm: "13px",
-	base: "14px",
-	lg: "16px",
-	xl: "20px",
-	xxl: "26px",
-})
-
 export const space = stylex.defineVars({
 	px: "1px",
 	xxs: "2px",
@@ -214,4 +203,18 @@ export const motion = stylex.defineVars({
 	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
+})
+
+// The type scale. Its sans and mono are the family group's, kept here by their first names; a
+// theme sets the scale again beside its families, so they read the theme's.
+
+export const font = stylex.defineVars({
+	sans: family.sans,
+	mono: family.mono,
+	xs: "11px",
+	sm: "13px",
+	base: "14px",
+	lg: "16px",
+	xl: "20px",
+	xxl: "26px",
 })

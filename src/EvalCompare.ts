@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { tint } from "./tints.stylex.ts"
-import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke, weight, family } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { evalCompareLabels } from "./locale/en/evalCompare.ts"
 import { EnterNew } from "./Motion.ts"
@@ -194,7 +194,7 @@ const styles = stylex.create({
 		animationTimingFunction: motion.easeOut,
 	},
 	prompt: { display: "grid", gap: space.xs },
-	caseId: { fontSize: font.xs, color: color.muted, fontFamily: font.mono },
+	caseId: { fontSize: font.xs, color: color.muted, fontFamily: family.mono },
 	input: { margin: 0, fontSize: font.sm, fontWeight: weight.medium, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	expected: { margin: 0, fontSize: font.xs, color: color.muted },
 	outputs: {
