@@ -64803,6 +64803,7 @@
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
+        "checkfu/uicontext/members",
         "checkfu/uicontext/memory",
         "checkfu/uicontext/messaging",
         "checkfu/uicontext/persona-avatar",
@@ -64833,6 +64834,11 @@
           "path": "src/EnterNew.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EnterNew.ts"
+        },
+        {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
         },
         {
           "path": "src/Spoken.ts",
@@ -64920,6 +64926,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
           "path": "src/templates/bot-console/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/App.ts"
@@ -64958,6 +64969,11 @@
           "path": "src/templates/bot-console/components/SkillsPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/SkillsPanel.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/TeamPanel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/TeamPanel.ts"
         },
         {
           "path": "src/templates/bot-console/components/tint.ts",
@@ -65040,6 +65056,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
         },
         {
+          "path": "src/templates/bot-console/queries/ListTeam.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeam.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ReloadBots.ts"
@@ -65075,6 +65096,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
         },
         {
+          "path": "src/templates/bot-console/team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/team.ts"
+        },
+        {
           "path": "src/templates/bot-console/writes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/writes.ts"
@@ -65103,6 +65129,11 @@
           "path": "src/templates/shared/words.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/words.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -73806,6 +73837,11 @@
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/Memory.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Memory.core.ts"
@@ -74006,6 +74042,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
           "path": "src/locale/en/memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/memory.ts"
@@ -74134,6 +74175,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
         },
         {
           "path": "src/native/Memory.ts",
@@ -74276,6 +74322,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Schedule.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Team.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/Today.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Today.ts"
@@ -74294,6 +74345,11 @@
           "path": "src/templates/bot-console/queries/ListSkills.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListTeam.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListTeam.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ReloadBots.ts",
@@ -74329,6 +74385,11 @@
           "path": "src/templates/bot-console/services/voices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
+        },
+        {
+          "path": "src/templates/bot-console/team.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/team.ts"
         },
         {
           "path": "src/templates/bot-console/writes.ts",

@@ -170,6 +170,7 @@ export const BotScreen = Native.component({
 			h.view.style(s.tools).children(
 				Button(h, { label: "Memory", size: "sm", emphasis: "ghost", icon: Icon(h, "brain", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Memory({ params: { bot: h.props.bot } }) }) }),
 				Button(h, { label: "Skills", size: "sm", emphasis: "ghost", icon: Icon(h, "spark", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Skills({ params: { bot: h.props.bot } }) }) }),
+				Button(h, { label: "Team", size: "sm", emphasis: "ghost", icon: Icon(h, "people", { size: 14, color: t.color.muted }), onPress: BotScreenMessage.PressedOpen({ route: BotsRoute.Team({ params: { bot: h.props.bot } }) }) }),
 			),
 			entries.length === 0
 				? h.view.style(s.list).children(EmptyState(h, { title: `Say hello to ${bot?.name ?? "this bot"}`, hint: bot?.role ?? "Ask it anything it can do.", headingLevel: 2 }))

@@ -24,6 +24,7 @@ import { MemoryPanel } from "../../components/MemoryPanel.ts"
 import { ProfilePanel } from "../../components/Profile.ts"
 import { ReportBody } from "../../components/Report.ts"
 import { SkillsPanel } from "../../components/SkillsPanel.ts"
+import { TeamPanel } from "../../components/TeamPanel.ts"
 import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
@@ -455,6 +456,7 @@ export const BotPageNoDeps = Html.component({
 				})
 				case "Memory": return MemoryPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Skills": return SkillsPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
+				case "Team": return TeamPanel(h, { key: `${where}-${bot.id}`, props: { bot } })
 				case "Routine": return routine === undefined
 					? h.p.attrs(sx(styles.none)).children("This routine was deleted.")
 					: RoutineEditor(h, {

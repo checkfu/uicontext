@@ -422,3 +422,27 @@ export const KeptPage = /* @__PURE__ */ Schema.Struct({
 	url: Schema.NullOr(Schema.String),
 })
 export type KeptPage = typeof KeptPage.Type
+
+/** Who may do what with a bot: owners and managers change it and approve what others teach it; collaborators talk to it and teach it. */
+export const SeatRole = /* @__PURE__ */ Schema.Literals(["owner", "manager", "collaborator"])
+export type SeatRole = typeof SeatRole.Type
+
+export const seatRoles: ReadonlyArray<{ readonly value: SeatRole; readonly label: string; readonly description: string }> = [
+	{ value: "owner", label: "Owner", description: "Everything, including who has a seat and deleting the bot." },
+	{ value: "manager", label: "Manager", description: "Changes the bot and approves what others teach it." },
+	{ value: "collaborator", label: "Collaborator", description: "Talks to the bot and teaches it; a manager approves what it learns." },
+]
+
+/** A person with a seat on a bot. */
+export const Seat = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String, role: SeatRole })
+export type Seat = typeof Seat.Type
+
+/** A bot's team: whether everyone in the company can find it, and who has a seat. */
+export const BotTeam = /* @__PURE__ */ Schema.Struct({
+	/** listed for the whole company to find and add */
+	shared: Schema.Boolean,
+	seats: Schema.Array(Seat),
+	/** invitations nobody has accepted yet */
+	invited: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.String, role: SeatRole })),
+})
+export type BotTeam = typeof BotTeam.Type

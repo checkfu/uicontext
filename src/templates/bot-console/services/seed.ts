@@ -1,5 +1,5 @@
 import { nextRun, type Schedule } from "../../../domain/Schedule.ts"
-import type { Bot, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
+import type { Bot, BotTeam, Entry, Group, GroupSession, KeptPage, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone, waitsOnPerson } from "../domain/Bot.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -19,6 +19,7 @@ export interface State {
 	readonly memory: Readonly<Record<string, ReadonlyArray<MemoryEntry>>>
 	readonly skills: Readonly<Record<string, ReadonlyArray<Skill>>>
 	readonly pages: ReadonlyArray<KeptPage>
+	readonly teams: Readonly<Record<string, BotTeam>>
 }
 
 const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
@@ -552,7 +553,10 @@ export const seed = (now: number): State => {
 				{ id: "m7", text: "Flag any coffee under 14 days of stock.", state: "remembered", savedAt: at(60 * 24 * 30), source: { label: "Instructions" }, group: "Rules" },
 				{ id: "m8", text: "Halden delivers in 5 days if ordered by Thursday.", state: "remembered", savedAt: at(60 * 24 * 6), source: { label: "Supplier email" }, group: "Suppliers" },
 			],
-			mae: [{ id: "m9", text: "Refunds under $25 can go out with an apology; anything more asks Bea.", state: "proposed", savedAt: at(60 * 4), source: { label: "Chat" }, group: "Rules" }],
+			mae: [
+				{ id: "m9", text: "Refunds under $25 can go out with an apology; anything more asks Bea.", state: "proposed", savedAt: at(60 * 4), source: { label: "Chat" }, group: "Rules" },
+				{ id: "m10", text: "Wholesale customers get replies within the hour.", state: "proposed", savedAt: at(60 * 2), source: { label: "Taught in chat" }, author: "Ana Ruiz", group: "Rules" },
+			],
 		},
 		skills: {
 			juno: [
@@ -561,6 +565,17 @@ export const seed = (now: number): State => {
 				{ id: "risks", name: "Risk sweep", description: "Flags anything a bot has said twice without a fix.", enabled: false, draft: true, origin: "Proposed by Juno", version: "v1" },
 			],
 			mae: [{ id: "saved", name: "Saved replies", description: "Answers delivery, grind and subscription questions from the saved replies.", enabled: true, origin: "Written by Bea", version: "v4" }],
+		},
+		teams: {
+			mae: {
+				shared: true,
+				seats: [
+					{ id: "bea", name: "Bea Navarro", email: "bea@northfield.example", role: "owner" },
+					{ id: "ana", name: "Ana Ruiz", email: "ana@northfield.example", role: "collaborator" },
+					{ id: "tomas", name: "Tomás Lind", email: "tomas@northfield.example", role: "manager" },
+				],
+				invited: [{ id: "inv-1", email: "kei@northfield.example", role: "collaborator" }],
+			},
 		},
 		pages: [
 			{

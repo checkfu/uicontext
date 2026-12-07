@@ -2,7 +2,7 @@ import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from
 import type { ApprovalField } from "../../../domain/Approval.ts"
 import type { Schedule } from "../../../domain/Schedule.ts"
 import {
-	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine,
+	type Bot, type BotDraft, type BotTeam, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type KeptPage, type MemoryEntry, parseSchedule, type Report, type Routine, type SeatRole,
 	me, routineName, type Screen, type Session, type Skill, slugOf, waitsOnPerson,
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
@@ -21,6 +21,14 @@ export type MemoryChange =
 	| { readonly _tag: "Forget"; readonly entry: string }
 	| { readonly _tag: "Approve"; readonly entry: string }
 	| { readonly _tag: "Reset" }
+/** What an owner or manager can do to a bot's team. */
+export type TeamChange =
+	| { readonly _tag: "Share"; readonly on: boolean }
+	| { readonly _tag: "Invite"; readonly email: string; readonly role: SeatRole }
+	| { readonly _tag: "Role"; readonly person: string; readonly role: SeatRole }
+	| { readonly _tag: "Remove"; readonly person: string }
+	| { readonly _tag: "Revoke"; readonly invitation: string }
+
 /** What a person can do to a kept page: make a link, turn it off, or remove the page. */
 export type PageChange = "Share" | "Unshare" | "Remove"
 
@@ -161,6 +169,9 @@ export class Bots extends Context.Service<Bots, {
 	/** the pages bots keep, newest first */
 	readonly pages: Effect.Effect<ReadonlyArray<KeptPage>, Unreachable>
 	readonly changePage: (page: string, change: PageChange) => Effect.Effect<void, BotRefused>
+	/** who has a seat on a bot; a bot nobody shared has only you */
+	readonly team: (bot: string) => Effect.Effect<BotTeam, Unreachable>
+	readonly changeTeam: (bot: string, change: TeamChange) => Effect.Effect<void, BotRefused>
 }>()("bot-console/Bots") {
 	/**
 	 * An in-memory company of six bots with a short delay on every call. A message runs a script: the
@@ -662,6 +673,31 @@ export class Bots extends Context.Service<Bots, {
 					: all.map((k) => (k.id !== change.skill ? k : change._tag === "Accept" ? { ...k, draft: false, enabled: true } : { ...k, enabled: change.on }))
 				return { ...s, skills: { ...s.skills, [bot]: next } }
 			})),
+			team: (bot) => sampleRead(Effect.map(read, (s) => teamOf(s, bot))),
+			changeTeam: (bot, change) => roundTrip(Effect.gen(function* () {
+				const team = teamOf(yield* read, bot)
+				const owners = team.seats.filter((x) => x.role === "owner")
+				const next = ((): BotTeam | string => {
+					switch (change._tag) {
+						case "Share": return { ...team, shared: change.on }
+						case "Invite": {
+							const email = change.email.trim().toLowerCase()
+							if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(email)) return "That isn't an email address."
+							if (team.seats.some((x) => x.email === email) || team.invited.some((x) => x.email === email)) return `${email} already has a seat.`
+							return { ...team, invited: [...team.invited, { id: nextId("inv-"), email, role: change.role }] }
+						}
+						case "Role":
+							if (owners.length === 1 && owners[0]!.id === change.person && change.role !== "owner") return "A bot needs an owner. Make someone else owner first."
+							return { ...team, seats: team.seats.map((x) => (x.id === change.person ? { ...x, role: change.role } : x)) }
+						case "Remove":
+							if (owners.length === 1 && owners[0]!.id === change.person) return "A bot needs an owner. Make someone else owner first."
+							return { ...team, seats: team.seats.filter((x) => x.id !== change.person) }
+						case "Revoke": return { ...team, invited: team.invited.filter((x) => x.id !== change.invitation) }
+					}
+				})()
+				if (typeof next === "string") return yield* new BotRefused({ reason: next })
+				yield* update((s) => ({ ...s, teams: { ...s.teams, [bot]: next } }))
+			})),
 			pages: sampleRead(Effect.map(read, (s) => [...s.pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))),
 			changePage: (page, change) => roundTrip(Effect.gen(function* () {
 				const found = (yield* read).pages.find((p) => p.id === page)
@@ -676,6 +712,10 @@ export class Bots extends Context.Service<Bots, {
 		})
 	}))
 }
+
+/** A bot's team; one nobody shared has only its maker, as owner. */
+const teamOf = (s: State, bot: string): BotTeam =>
+	s.teams[bot] ?? { shared: false, seats: [{ id: me.id, name: me.name, email: "bea@northfield.example", role: "owner" }], invited: [] }
 
 /** "every day at 7:00 AM": a schedule inside a sentence. */
 export const routineWords = (schedule: Schedule) => {

@@ -5,6 +5,7 @@ import { scheduleSentence } from "../../src/ScheduledTasks.ts"
 import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"
+import { membersOf, taughtByOthers } from "../../src/templates/bot-console/team.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Bots' sample service: what a backend must do for the template to work, checked against the
@@ -63,6 +64,32 @@ describe("bots: sample service", () => {
 			yield* bots.changePage("support-week", "Remove")
 			expect((yield* bots.pages).map((p) => p.id)).toEqual(["green-coffee"])
 			expect((yield* Effect.flip(bots.changePage("support-week", "Share"))).reason).toBe("That page is gone.")
+		})))
+
+	it("seats a team: invites, changes roles, keeps an owner, and lists the bot for the company", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			expect((yield* bots.team("sol")).seats.map((x) => `${x.id}:${x.role}`)).toEqual(["bea:owner"])
+			const mae = yield* bots.team("mae")
+			expect(mae.shared).toBe(true)
+			expect(mae.seats.map((x) => x.role)).toEqual(["owner", "collaborator", "manager"])
+			expect((yield* Effect.flip(bots.changeTeam("mae", { _tag: "Invite", email: "nope", role: "collaborator" }))).reason).toBe("That isn't an email address.")
+			expect((yield* Effect.flip(bots.changeTeam("mae", { _tag: "Invite", email: "Ana@northfield.example", role: "manager" }))).reason).toBe("ana@northfield.example already has a seat.")
+			yield* bots.changeTeam("mae", { _tag: "Invite", email: "lu@northfield.example", role: "manager" })
+			expect((yield* bots.team("mae")).invited.map((i) => i.email)).toEqual(["kei@northfield.example", "lu@northfield.example"])
+			expect((yield* Effect.flip(bots.changeTeam("mae", { _tag: "Remove", person: "bea" }))).reason).toBe("A bot needs an owner. Make someone else owner first.")
+			yield* bots.changeTeam("mae", { _tag: "Role", person: "tomas", role: "owner" })
+			yield* bots.changeTeam("mae", { _tag: "Remove", person: "bea" })
+			expect((yield* bots.team("mae")).seats.map((x) => x.id)).toEqual(["ana", "tomas"])
+			yield* bots.changeTeam("sol", { _tag: "Share", on: true })
+			expect((yield* bots.team("sol")).shared).toBe(true)
+		})))
+
+	it("says what collaborators taught that waits for a manager", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			expect(taughtByOthers(yield* bots.memory("mae")).map((e) => e.author)).toEqual(["Ana Ruiz"])
+			expect(membersOf(yield* bots.team("mae")).editable).toEqual(["ana", "tomas"])
 		})))
 
 	it("prints and reads the pages' addresses", () => {

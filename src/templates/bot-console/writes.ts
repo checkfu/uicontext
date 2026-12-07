@@ -1,9 +1,10 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Bot, BotDraft, BotRefused } from "./domain/Bot.ts"
+import { Bot, BotDraft, BotRefused, SeatRole } from "./domain/Bot.ts"
 import { MemoryTag } from "./queries/ListMemory.ts"
 import { SkillsTag } from "./queries/ListSkills.ts"
 import { PagesTag } from "./queries/ListPages.ts"
+import { TeamTag } from "./queries/ListTeam.ts"
 import { Bots } from "./services/Bots.ts"
 
 // The writes both hosts make, over the template's service. Each answers with the service's own
@@ -82,4 +83,22 @@ export class ChangePage extends Command.Service<ChangePage>()("bot-console/Chang
 	invalidates: () => [PagesTag],
 }) {
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ page, change }) => bots.changePage(page, change)))
+}
+
+/** What an owner or manager can do to a bot's team: list it for the company, invite, change a role, remove a seat or an invitation. */
+export const TeamChange = /* @__PURE__ */ Schema.Union([
+	Schema.TaggedStruct("Share", { on: Schema.Boolean }),
+	Schema.TaggedStruct("Invite", { email: Schema.String, role: SeatRole }),
+	Schema.TaggedStruct("Role", { person: Schema.String, role: SeatRole }),
+	Schema.TaggedStruct("Remove", { person: Schema.String }),
+	Schema.TaggedStruct("Revoke", { invitation: Schema.String }),
+])
+
+/** Changes a bot's team; the team reads again after. */
+export class ChangeTeam extends Command.Service<ChangeTeam>()("bot-console/ChangeTeam", {
+	args: { bot: Schema.String, change: TeamChange },
+	error: BotRefused,
+	invalidates: () => [TeamTag],
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot, change }) => bots.changeTeam(bot, change)))
 }

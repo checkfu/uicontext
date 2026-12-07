@@ -113,13 +113,28 @@ describe("bot console on a phone", () => {
 			Effect.gen(function* () {
 				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
 				yield* (yield* Router.Router).navigate("/bots/mae/memory")
-				yield* play.expect(role("heading", { name: "To review (1)" })).toExist()
+				yield* play.expect(role("heading", { name: "To review (2)" })).toExist()
 				yield* play.fire(role("button", { name: /^Approve: Refunds under \$25/u }), "press", press)
-				yield* play.expect(role("heading", { name: "To review (1)" })).toBeAbsent()
+				yield* play.expect(role("heading", { name: "To review (1)" })).toExist()
 				const forget = role("button", { name: /^Forget: Refunds under \$25/u })
 				yield* play.fire(forget, "press", press)
 				yield* play.fire(role("button", { name: "Forget" }), "press", press)
 				yield* play.expect(forget).toBeAbsent()
+			}),
+			{ routes: BotsRoute },
+		))
+
+	it("shows a bot's team, what others taught it, and lists it for the company", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(BotConsoleNative, RouterStack.props(BotsRoute))
+				yield* (yield* Router.Router).navigate("/bots/sol/team")
+				yield* play.expect(Locator.text("Only the people below can find Sol.")).toExist()
+				yield* play.fire(Locator.testId("team-shared"), "change", { checked: true })
+				yield* play.expect(Locator.text("Anyone at the company can find Sol and ask for a seat.")).toExist()
+				yield* (yield* Router.Router).navigate("/bots/mae/team")
+				yield* play.expect(Locator.text("1 thing taught by others waits for a manager")).toExist()
+				yield* play.expect(Locator.text("Ana Ruiz")).toExist()
 			}),
 			{ routes: BotsRoute },
 		))
