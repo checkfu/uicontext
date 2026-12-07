@@ -111,7 +111,7 @@ const LoadStills = Mount.make("Landing.LoadStills", {}, (node: HTMLElement) =>
 	}).pipe(Effect.as(Component.noop)))
 
 const MEDIUM = "@media (max-width: 70rem)"
-const PHONE = "@media (max-width: 40rem)"
+const PHONE = "@media (max-width: 639px)"
 const HOVER = "@media (hover: hover) and (pointer: fine)"
 const COARSE = "@media (pointer: coarse)"
 // tabs that don't fit scroll sideways, fading at each edge that has more, where the browser can tie
