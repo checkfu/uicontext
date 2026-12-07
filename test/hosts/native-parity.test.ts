@@ -34,6 +34,24 @@ describe("native parity", () => {
 		expect(Object.keys(blockNative).filter((name) => !(name in blocks) || catalogNames.has(name) || name in nativeOnly)).toEqual([])
 	})
 
+	it("checks that each stateless native piece takes its web piece's options", () => {
+		// a piece with no core takes the browser one's options, less what only a browser has: a
+		// `parity<Accepts<...>>` line in these tests holds one of its exports to that
+		const tests = readdirSync(join(root, "test/hosts")).filter((f) => f.endsWith(".test.ts")).map((f) => readFileSync(join(root, "test/hosts", f), "utf8")).join("\n")
+		const checked = new Set(tests.split("\n").filter((line) => line.startsWith("parity<Accepts<")).flatMap((line) => line.match(/\b[A-Z]\w*/gu) ?? []))
+		// a phone's shell is the screen's regions, laid out by the device; the browser's is a component
+		// that keeps widths and keyboard shortcuts, so the two take different options
+		const differ = new Set(["app-shell"])
+		const unchecked = Object.entries(multiHost)
+			.filter(([name, piece]) => piece.core === undefined && piece.views.native !== undefined && !differ.has(name))
+			.filter(([, piece]) => {
+				const options = piece.views.native!.flatMap((file) => [...readFileSync(join(root, file), "utf8").matchAll(/^export (?:interface|type|const) (\w+)\b/gmu)].map((m) => m[1]!))
+				return !options.some((name) => checked.has(name))
+			})
+			.map(([name]) => name)
+		expect(unchecked).toEqual([])
+	})
+
 	it("keeps native views off the browser and the terminal", () => {
 		for (const file of nativeFiles) {
 			const reached = importsOf(readFileSync(join(root, file), "utf8")).filter((s) => BROWSER.some((host) => host.test(s)))

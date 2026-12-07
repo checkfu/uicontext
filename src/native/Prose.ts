@@ -80,15 +80,18 @@ const parse = (text: string) => {
 
 const LISTS = new Set(["bulleted", "numbered", "todo"])
 
+export const ProseProps = /* @__PURE__ */ Schema.Struct({
+	text: Schema.String,
+	/** "reading": a size up, for a conversation; "body" by default */
+	size: Schema.optional(Schema.Literals(["body", "reading"])),
+	/** a reply still arriving: a caret after its last words */
+	streaming: Schema.optional(Schema.Boolean),
+})
+export type ProseProps = typeof ProseProps.Type
+
 export const Prose = Native.component({
 	name: "Prose",
-	props: Schema.Struct({
-		text: Schema.String,
-		/** "reading": a size up, for a conversation; "body" by default */
-		size: Schema.optional(Schema.Literals(["body", "reading"])),
-		/** a reply still arriving: a caret after its last words */
-		streaming: Schema.optional(Schema.Boolean),
-	}),
+	props: ProseProps,
 	model: Schema.Struct({}),
 	message: ProseMessage,
 	reads: { theme: themeSource },

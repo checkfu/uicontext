@@ -18,26 +18,24 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PageHeader as WebPageHeader } from "../../src/PageHeader.ts"
 import type { ScrollAreaOptions as WebScrollAreaOptions } from "../../src/ScrollArea.ts"
 import type { Tabs as WebTabs } from "../../src/Tabs.ts"
-import { role, run as runOnHost, styleOf } from "./native.ts"
+import { role, run as runOnHost, styleOf, type Accepts, parity } from "./native.ts"
 
 // Navigation and layout on a phone: tabs over their panels, a screen's header with its way back, and
 // a box that scrolls. What each says to a screen reader, what a press sends, and that the browser's
 // options reach them.
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // the `*Style` options are StyleX's
-parity<Covers<TabsOptions<never, string>, Omit<Parameters<typeof WebTabs<never, string, never>>[1], "style" | "toolbarStyle" | "listStyle" | "tabStyle" | "currentStyle" | "panelStyle">>>(true)
+parity<Accepts<TabsOptions<never, string>, Omit<Parameters<typeof WebTabs<never, string, never>>[1], "style" | "toolbarStyle" | "listStyle" | "tabStyle" | "currentStyle" | "panelStyle">>>(true)
 // StyleX is the browser's; the stack moves a screen reader to a screen that comes to the top, so there's no focus to ask for
-parity<Covers<PageHeaderOptions<never>, Omit<Parameters<typeof WebPageHeader<never>>[1], "titleStyle" | "focus">>>(true)
+parity<Accepts<PageHeaderOptions<never>, Omit<Parameters<typeof WebPageHeader<never>>[1], "titleStyle" | "focus">>>(true)
 // StyleX is the browser's; text on a phone sits in a text element, so children are views
-parity<Covers<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>, "style">>>(true)
+parity<Accepts<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>, "style">>>(true)
 
 // left out: the rail, the brand slot, stored widths, keyboard shortcuts, the agent and document tabs
 // are a desktop's; `sidebarId` places the browser's drawer button, which the phone's bar always has;
 // the panel opens as a sheet, so it has no ⌘. toggle and always its own header
-parity<Covers<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
+parity<Accepts<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
 	"agentId" | "rail" | "sidebarHeader" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
 
 const Message = UiSchema.TaggedEnum({

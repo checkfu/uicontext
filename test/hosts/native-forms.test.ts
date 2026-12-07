@@ -30,28 +30,26 @@ import type { RadioGroupOptions as WebRadioGroupOptions } from "../../src/RadioG
 import type { SegmentedControlOptions as WebSegmentedControlOptions } from "../../src/SegmentedControl.ts"
 import type { ToggleOptions as WebToggleOptions } from "../../src/Toggle.ts"
 import type { ToggleGroupOptions as WebToggleGroupOptions } from "../../src/ToggleGroup.ts"
-import { role, run, styleOf } from "./native.ts"
+import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // The form controls on a phone: what each says to a screen reader, what a press sends back, and
 // that the browser's options reach them. The browser's own tests cover the same pieces there.
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // `style` is StyleX's
-parity<Covers<ToggleOptions<never>, Omit<WebToggleOptions, "style">>>(true)
-parity<Covers<ToggleGroupOptions<never>, Omit<WebToggleGroupOptions<never>, "style">>>(true)
+parity<Accepts<ToggleOptions<never>, Omit<WebToggleOptions, "style">>>(true)
+parity<Accepts<ToggleGroupOptions<never>, Omit<WebToggleGroupOptions<never>, "style">>>(true)
 // a form submits `name`; `field` and `style` are the browser's FormField and StyleX
-parity<Covers<SegmentedControlOptions<never>, Omit<WebSegmentedControlOptions<never>, "name" | "field" | "style">>>(true)
+parity<Accepts<SegmentedControlOptions<never>, Omit<WebSegmentedControlOptions<never>, "name" | "field" | "style">>>(true)
 // `id` ties the browser's descriptions to their options; a phone reads each option's description as its hint
-parity<Covers<RadioGroupOptions<never>, Omit<WebRadioGroupOptions<never>, "id" | "name" | "field" | "style">>>(true)
-parity<Covers<CheckboxOptions<never>, Omit<WebCheckboxOptions<never>, "name" | "value" | "field" | "style">>>(true)
-parity<Covers<CheckboxGroupOptions<never>, Omit<WebCheckboxGroupOptions<never>, "id" | "name" | "style">>>(true)
+parity<Accepts<RadioGroupOptions<never>, Omit<WebRadioGroupOptions<never>, "id" | "name" | "field" | "style">>>(true)
+parity<Accepts<CheckboxOptions<never>, Omit<WebCheckboxOptions<never>, "name" | "value" | "field" | "style">>>(true)
+parity<Accepts<CheckboxGroupOptions<never>, Omit<WebCheckboxGroupOptions<never>, "id" | "name" | "style">>>(true)
 // `scrub` drags the label, which a phone scrolls instead; a long press on − or + takes the large step
-parity<Covers<NumberInputOptions<never>, Omit<WebNumberInputOptions<never>, "name" | "style" | "scrub">>>(true)
-parity<Covers<OneTimeCodeOptions<never>, Omit<WebOneTimeCodeOptions<never>, "name" | "style">>>(true)
-parity<Covers<SliderOptions<never, number>, Omit<WebSliderOptions<never, number>, "name" | "style">>>(true)
-parity<Covers<SliderOptions<never, readonly [number, number]>, Omit<WebSliderOptions<never, readonly [number, number]>, "name" | "style">>>(true)
+parity<Accepts<NumberInputOptions<never>, Omit<WebNumberInputOptions<never>, "name" | "style" | "scrub">>>(true)
+parity<Accepts<OneTimeCodeOptions<never>, Omit<WebOneTimeCodeOptions<never>, "name" | "style">>>(true)
+parity<Accepts<SliderOptions<never, number>, Omit<WebSliderOptions<never, number>, "name" | "style">>>(true)
+parity<Accepts<SliderOptions<never, readonly [number, number]>, Omit<WebSliderOptions<never, readonly [number, number]>, "name" | "style">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	Saved: {},

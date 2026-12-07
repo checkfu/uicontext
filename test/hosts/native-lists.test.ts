@@ -29,19 +29,17 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import { type SettingItem, SettingListEvents } from "../../src/SettingList.core.ts"
 import type { SettingsSaveBar as WebSettingsSaveBar } from "../../src/Settings.ts"
 import { type SwipeItem, SwipeListEvents } from "../../src/SwipeList.core.ts"
-import { role, run, styleOf } from "./native.ts"
+import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // Lists and records on a phone: what each says to a screen reader, and that a press asks the app
 // for the same change the browser's would. The browser's own tests cover the same pieces there.
 
 // ---- Parity with the browser's options -----------------------------------------------------------
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // `style` is StyleX's; an item's value is a native child, not a DOM one
-parity<Covers<Omit<DescriptionListOptions<never>, "items">, Omit<WebDescriptionListOptions<never>, "style" | "items">>>(true)
-parity<Covers<SettingsSaveBarOptions<never>, Parameters<typeof WebSettingsSaveBar<never>>[1]>>(true)
+parity<Accepts<Omit<DescriptionListOptions<never>, "items">, Omit<WebDescriptionListOptions<never>, "style" | "items">>>(true)
+parity<Accepts<SettingsSaveBarOptions<never>, Parameters<typeof WebSettingsSaveBar<never>>[1]>>(true)
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 

@@ -12,7 +12,7 @@ import { TextField, type TextFieldOptions } from "../../src/native/TextField.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { SheetOptions as WebSheetOptions } from "../../src/Sheet.ts"
 import type { SwitchOptions as WebSwitchOptions } from "../../src/Switch.ts"
-import { role, styleOf } from "./native.ts"
+import { role, styleOf, type Accepts, parity } from "./native.ts"
 
 // The native pilot pieces, drawn on the test host: what each says to a screen reader, what a press
 // sends, and that the theme's scheme reaches them. The browser's own tests cover the same pieces there.
@@ -23,17 +23,15 @@ import { role, styleOf } from "./native.ts"
 // ones that only mean something in a browser. A new browser option fails here until native takes it
 // or this list says why it can't.
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // `type` and `style` are a form's and StyleX's
-parity<Covers<ButtonOptions<never>, Omit<WebButtonOptions, "type" | "style">>>(true)
+parity<Accepts<ButtonOptions<never>, Omit<WebButtonOptions, "type" | "style">>>(true)
 // a form submits `name`, `value` and `required`; `field` and `style` are the browser's FormField and StyleX; `size` waits for a small native switch
-parity<Covers<SwitchOptions<never>, Omit<WebSwitchOptions<never>, "name" | "value" | "required" | "field" | "style" | "size">>>(true)
+parity<Accepts<SwitchOptions<never>, Omit<WebSwitchOptions<never>, "name" | "value" | "required" | "field" | "style" | "size">>>(true)
 // a phone has no `<label for>`, ids or layouts beside the control; the label names the input instead
-parity<Covers<TextFieldOptions<never>, Omit<WebFieldOptions, "id" | "layout" | "group" | "labelStyle" | "style" | "status" | "reserveError">>>(true)
+parity<Accepts<TextFieldOptions<never>, Omit<WebFieldOptions, "id" | "layout" | "group" | "labelStyle" | "style" | "status" | "reserveError">>>(true)
 // a phone opens its own sheet from a press, needs no direction for a swipe, and has no keyboard map or StyleX
-parity<Covers<SheetOptions<never>, Omit<WebSheetOptions<never, [], []>, "trigger" | "direction" | "onKeyDown" | "style" | "children" | "footer">>>(true)
+parity<Accepts<SheetOptions<never>, Omit<WebSheetOptions<never, [], []>, "trigger" | "direction" | "onKeyDown" | "style" | "children" | "footer">>>(true)
 
 // ---- A screen that holds every pilot piece ---------------------------------------------------------
 

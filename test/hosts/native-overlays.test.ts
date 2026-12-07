@@ -18,27 +18,25 @@ import { themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { PopoverOptions as WebPopoverOptions } from "../../src/Popover.ts"
 import { closeToast, showToast, ToastProvider, Toaster, type ToasterOptions } from "../../src/native/Toast.ts"
 import type { ToasterOptions as WebToasterOptions } from "../../src/Toast.ts"
-import { role, run, styleOf } from "./native.ts"
+import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // The native overlays, drawn on the test host: they open over the screen in a native modal, say what
 // they are to a screen reader, and Back, the dimmed screen and their buttons ask the caller to close.
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // a phone opens a dialog from its own press, has no form to submit and no StyleX; the body and footer take native views
-parity<Covers<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigger" | "onSubmit" | "style" | "children" | "footer">>>(true)
+parity<Accepts<DialogOptions<never>, Omit<WebDialogOptions<never, [], []>, "trigger" | "onSubmit" | "style" | "children" | "footer">>>(true)
 // the body takes native views
-parity<Covers<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDialog<never>>[1], "body">>>(true)
+parity<Accepts<ConfirmDialogOptions<never>, Omit<Parameters<typeof WebConfirmDialog<never>>[1], "body">>>(true)
 
 // a long press stands in for the right click; the sheet needs a heading the browser's menu doesn't
-parity<Covers<ContextMenuOptions<never>, Omit<WebContextMenuOptions<never, never>, "view">>>(true)
+parity<Accepts<ContextMenuOptions<never>, Omit<WebContextMenuOptions<never, never>, "view">>>(true)
 
 // the body takes native views, StyleX is the browser's, and the toast `action` gets has no browser transition state
-parity<Covers<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "children" | "style" | "action">>>(true)
+parity<Accepts<ToasterOptions<never>, Omit<WebToasterOptions<never, []>, "children" | "style" | "action">>>(true)
 
 // a phone opens it as a sheet from the bottom, not beside its trigger; StyleX is the browser's
-parity<Covers<PopoverOptions<never>, Omit<WebPopoverOptions<never, []>, "placement" | "style" | "children">>>(true)
+parity<Accepts<PopoverOptions<never>, Omit<WebPopoverOptions<never, []>, "placement" | "style" | "children">>>(true)
 
 const press = { x: 0, y: 0 }
 const dark = { name: "default", scheme: "dark", reduceMotion: false, fonts: {} } as const

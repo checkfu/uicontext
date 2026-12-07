@@ -44544,6 +44544,7 @@
       "description": "The stat on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "files": [
@@ -44551,6 +44552,21 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -44568,6 +44584,11 @@
           "target": "~/src/ui/uicontext/components/charts/Format.ts"
         },
         {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
           "path": "src/charts/Scale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Scale.ts"
@@ -44576,6 +44597,31 @@
           "path": "src/charts/Shapes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -44603,9 +44649,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/en/stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stat.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -44633,6 +44689,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
           "path": "src/native/Sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
@@ -44656,6 +44717,11 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -64159,6 +64225,7 @@
       "description": "The analytics dashboard template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "files": [
@@ -64168,14 +64235,29 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -64203,6 +64285,11 @@
           "target": "~/src/ui/uicontext/components/charts/Format.ts"
         },
         {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
           "path": "src/charts/Scale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Scale.ts"
@@ -64211,6 +64298,26 @@
           "path": "src/charts/Shapes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -64313,6 +64420,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
@@ -64351,6 +64463,11 @@
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/en/stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stat.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -64656,6 +64773,11 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -65867,6 +65989,7 @@
       "description": "The helpdesk template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
+        "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "files": [
@@ -65891,6 +66014,11 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
@@ -65899,6 +66027,11 @@
           "path": "src/Emoji.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emoji.core.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
           "path": "src/Members.core.ts",
@@ -65926,6 +66059,11 @@
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
         },
         {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
           "path": "src/TagInput.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TagInput.core.ts"
@@ -65951,6 +66089,11 @@
           "target": "~/src/ui/uicontext/components/charts/Format.ts"
         },
         {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
           "path": "src/charts/Scale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Scale.ts"
@@ -65959,6 +66102,26 @@
           "path": "src/charts/Shapes.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/Stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
         },
         {
           "path": "src/dates/DateMath.ts",
@@ -66106,6 +66269,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
           "path": "src/locale/en/members.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/members.ts"
@@ -66144,6 +66312,11 @@
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/en/stat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stat.ts"
         },
         {
           "path": "src/locale/en/tagInput.ts",
@@ -66509,6 +66682,11 @@
           "path": "src/theme/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
           "path": "src/variants.ts",

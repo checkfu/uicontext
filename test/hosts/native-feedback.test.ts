@@ -22,16 +22,27 @@ import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States
 import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
 import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
 import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
-import { CitedText, SourceList } from "../../src/native/Cite.ts"
-import { Stream } from "../../src/native/Stream.ts"
+import { CitedText, SourceList, type SourceListOptions } from "../../src/native/Cite.ts"
+import type { SourceList as WebSourceList } from "../../src/Cite.ts"
+import { Stream, type StreamOptions } from "../../src/native/Stream.ts"
+import type { StreamOptions as WebStreamOptions } from "../../src/Stream.ts"
 import { BarList, type BarListOptions } from "../../src/native/BarList.ts"
 import { ColorDot, type ColorDotOptions } from "../../src/native/ColorDot.ts"
-import { Stepper } from "../../src/native/Stepper.ts"
+import { Stepper, type StepperOptions } from "../../src/native/Stepper.ts"
+import type { StepperOptions as WebStepperOptions } from "../../src/Stepper.ts"
+import type { Step } from "../../src/Stepper.core.ts"
 import type { BarListOptions as WebBarListOptions } from "../../src/BarList.ts"
 import type { ColorDotOptions as WebColorDotOptions } from "../../src/ColorDot.ts"
 import type { FactGridOptions as WebFactGridOptions } from "../../src/FactGrid.ts"
 import { FactGrid, type FactGridOptions } from "../../src/native/FactGrid.ts"
-import { FieldValue } from "../../src/native/Fields.ts"
+import { FieldValue, type FieldValueOptions } from "../../src/native/Fields.ts"
+import type { ValueView as WebValueView } from "../../src/Property.ts"
+import { StatTile, type StatTileOptions } from "../../src/native/StatTile.ts"
+import type { StatOptions as WebStatOptions } from "../../src/charts/Stat.ts"
+import type { GlyphView } from "../../src/native/Glyph.ts"
+import type { GlyphView as WebGlyphView } from "../../src/Glyph.ts"
+import type { ProseProps } from "../../src/native/Prose.ts"
+import type { ProseOptions as WebProseOptions } from "../../src/Prose.ts"
 import { Chip, ChipList, type ChipListOptions, type ChipOptions } from "../../src/native/Chip.ts"
 import { Button } from "../../src/native/Button.ts"
 import { Callout, type CalloutOptions } from "../../src/native/Callout.ts"
@@ -45,44 +56,54 @@ import { AvatarGroup } from "../../src/native/AvatarGroup.ts"
 import { Activity } from "../../src/native/Activity.ts"
 import { clipboardLayer } from "../../src/CopyButton.core.ts"
 import { CopyButton } from "../../src/native/CopyButton.ts"
-import { role, run, styleOf } from "./native.ts"
+import { role, run, styleOf, type Accepts, parity } from "./native.ts"
 
 // Feedback and display pieces on a phone: what each says to a screen reader and that it draws in the
 // theme's colors. The browser's own tests cover the same pieces there.
 
 // ---- Parity with the browser's options -----------------------------------------------------------
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // `style` is StyleX's; the browser's badge takes its words as children, the native one as `label`
-parity<Covers<BadgeOptions, Omit<WebBadgeOptions, "style">>>(true)
-parity<Covers<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
-parity<Covers<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
-parity<Covers<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
+parity<Accepts<BadgeOptions, Omit<WebBadgeOptions, "style">>>(true)
+parity<Accepts<StatusBadgeOptions, Parameters<typeof WebStatusBadge>[1]>>(true)
+parity<Accepts<SeparatorOptions, Omit<WebSeparatorOptions, "style">>>(true)
+parity<Accepts<CountBadgeOptions, Omit<WebCountBadgeOptions, "style">>>(true)
 // a skeleton's size is StyleX on the web; native takes `width` and `height`
-parity<Covers<SkeletonOptions, Omit<WebSkeletonOptions, "style">>>(true)
-parity<Covers<SkeletonGroupOptions, Omit<WebSkeletonGroupOptions, "style">>>(true)
-parity<Covers<SkeletonListOptions, Omit<WebSkeletonListOptions, "style">>>(true)
-parity<Covers<ProgressOptions, Omit<WebProgressOptions, "style">>>(true)
-parity<Covers<ProgressCircleOptions, Omit<WebProgressCircleOptions, "style">>>(true)
-parity<Covers<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
-parity<Covers<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
+parity<Accepts<SkeletonOptions, Omit<WebSkeletonOptions, "style">>>(true)
+parity<Accepts<SkeletonGroupOptions, Omit<WebSkeletonGroupOptions, "style">>>(true)
+parity<Accepts<SkeletonListOptions, Omit<WebSkeletonListOptions, "style">>>(true)
+parity<Accepts<ProgressOptions, Omit<WebProgressOptions, "style">>>(true)
+parity<Accepts<ProgressCircleOptions, Omit<WebProgressCircleOptions, "style">>>(true)
+parity<Accepts<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
+parity<Accepts<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
 // a chip's `icon` is any content on either host, each its own kind
-parity<Covers<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">>>(true)
-parity<Covers<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
-parity<Covers<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
-parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
-parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
+parity<Accepts<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">>>(true)
+parity<Accepts<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
+parity<Accepts<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
+parity<Accepts<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
+parity<Accepts<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
 // each state draws content of its own host: a phone's holds no bare text
-parity<Covers<QueryViewOptions<ReadonlyArray<string>, unknown, never>, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
+parity<Accepts<QueryViewOptions<ReadonlyArray<string>, unknown, never>, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
 // a phone's fact is words, where the browser's may be any content; a phone sets the columns, not a tile's width in px
-parity<Covers<FactGridOptions, Omit<WebFactGridOptions<never>, "style" | "facts" | "minWidth">>>(true)
+parity<Accepts<FactGridOptions, Omit<WebFactGridOptions<never>, "style" | "facts" | "minWidth">>>(true)
 // a row's icon and extra cells are a phone's own content, and a row has no link of its own on a phone
-parity<Covers<BarListOptions<never>, Omit<WebBarListOptions<never>, "style" | "items">>>(true)
-parity<Covers<ColorDotOptions, Omit<WebColorDotOptions, "style">>>(true)
+parity<Accepts<BarListOptions<never>, Omit<WebBarListOptions<never>, "style" | "items">>>(true)
+parity<Accepts<ColorDotOptions, Omit<WebColorDotOptions, "style">>>(true)
 // `controls` is the browser's aria-controls
-parity<Covers<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)
+parity<Accepts<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)
+// `href` is a browser link; a phone opens a screen from the row the tile sits in
+parity<Accepts<StatTileOptions, Omit<WebStatOptions, "style" | "href">>>(true)
+parity<Accepts<StreamOptions<never>, WebStreamOptions<never>>>(true)
+// a step's content is a phone's own
+parity<Accepts<StepperOptions<never, Step>, Omit<WebStepperOptions<never, Step>, "style" | "content">>>(true)
+parity<Accepts<SourceListOptions<never>, Parameters<typeof WebSourceList<never>>[1]>>(true)
+parity<Accepts<FieldValueOptions, Parameters<typeof WebValueView<never>>[1]>>(true)
+// a glyph and its size, after each host's own builder
+type GlyphArgs<F extends (...args: never) => unknown> = { readonly glyph: Parameters<F>[1]; readonly size: Parameters<F>[2] }
+parity<Accepts<GlyphArgs<typeof GlyphView<never>>, GlyphArgs<typeof WebGlyphView<never>>>>(true)
+// the browser's Markdown takes its views and StyleX; a phone draws its own, and a reply's size and caret
+parity<Accepts<ProseProps, Omit<WebProseOptions<never>, "views" | "plain" | "style"> & { readonly text: string }>>(true)
 
 // ---- A screen that draws one piece -----------------------------------------------------------------
 
@@ -139,6 +160,13 @@ const draws = {
 	dots: (h: Native.H<Message>) => h.view.children(ColorDot(h, { color: "#2563eb", label: "Work calendar" }), ColorDot(h, { color: "#16a34a", shape: "ring" })),
 	facts: (h: Native.H<Message>) =>
 		FactGrid(h, { label: "Account", facts: [{ label: "Plan", value: "Business", hint: "Renews 1 March" }, { label: "Seats", value: "48 of 50", tone: "warning" }] }),
+	stat: (h: Native.H<Message>) =>
+		h.view.children(
+			StatTile(h, { label: "Revenue", value: 48210, format: { style: "currency", currency: "USD" }, change: { value: 0.084, period: "vs October" }, locale: "en-US" }),
+			StatTile(h, { label: "Churn", value: null, loading: true }),
+		),
+	dense: (h: Native.H<Message>) =>
+		FieldValue(h, { property: { key: "status", label: "Status", kind: "select", options: [{ value: "doing", label: "In progress", tone: "blue" }] }, value: "doing", iconOnly: true }),
 	fields: (h: Native.H<Message>) =>
 		h.view.children(
 			FieldValue(h, { property: { key: "status", label: "Status", kind: "select", options: [{ value: "doing", label: "In progress", tone: "blue" }] }, value: "doing" }),
@@ -437,6 +465,10 @@ describe("facts and fields", () => {
 	})
 
 	it("FieldValue: a choice as its label, chips up to +N, stars, a file by extension, and empty words", () => {
+		const dense = start("dense")
+		// dense: the tone's dot stands for the choice, still named
+		expect(Locator.textOf(dense.root)).not.toContain("In progress")
+		expect(dense.get(Locator.make("named", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "In progress")))).toBeDefined()
 		const s = start("fields")
 		const words = Locator.textOf(s.root)
 		expect(words).toContain("In progress")
@@ -445,6 +477,15 @@ describe("facts and fields", () => {
 		expect(words).toContain("contract.pdf")
 		expect(words).toContain("No owner")
 		expect(s.get(role("img", { name: "4 of 5" }))).toBeDefined()
+	})
+
+	it("draws a stat with the browser's options: a change against a named period, and a loading tile", () => {
+		const s = start("stat")
+		const words = Locator.textOf(s.root)
+		expect(words).toContain("$48.2K")
+		expect(words).toContain("+8.4%")
+		expect(words).toContain("vs October")
+		expect(s.get(Locator.make("loading", (root) => Locator.elements(root).filter((n) => n.props?.["accessibilityLabel"] === "Churn, loading")))).toBeDefined()
 	})
 })
 

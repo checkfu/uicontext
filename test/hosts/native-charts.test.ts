@@ -14,19 +14,17 @@ import { Chart, type ChartOptions } from "../../src/native/Chart.ts"
 import { PieChart, type PieChartOptions } from "../../src/native/PieChart.ts"
 import { Sparkline, type SparklineOptions } from "../../src/native/Sparkline.ts"
 import { themeSource } from "../../src/native/Theme.ts"
-import { role, styleOf } from "./native.ts"
+import { role, styleOf, type Accepts, parity } from "./native.ts"
 
 // Charts on a phone: the browser's layout at the phone's width, drawn by the native SVG views. The
 // values at one x sit above the plot; each x is a button a screen reader steps through.
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // a phone reads each x as a button, so there's no table to toggle
-parity<Covers<ChartOptions<never>, Omit<WebChartProps, "tableToggle">>>(true)
-parity<Covers<PieChartOptions<never>, Omit<WebPieChartProps, "tableToggle">>>(true)
+parity<Accepts<ChartOptions<never>, Omit<WebChartProps, "tableToggle">>>(true)
+parity<Accepts<PieChartOptions<never>, Omit<WebPieChartProps, "tableToggle">>>(true)
 // `style` is StyleX's; a phone draws at a width in points, so `width` takes no "fill"
-parity<Covers<SparklineOptions, Omit<WebSparklineOptions, "style" | "width">>>(true)
+parity<Accepts<SparklineOptions, Omit<WebSparklineOptions, "style" | "width">>>(true)
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
 const series = [

@@ -31,3 +31,21 @@ export const styleOf = (node: Locator.Node): Readonly<Record<string, unknown>> =
  */
 export const run = <A, E>(effect: Effect.Effect<A, E, unknown>): Promise<A> =>
 	(effect as Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(TestHost.layer(), TestDevice.layer("ios"))), Effect.runPromise)
+
+/** The props a type requires. */
+type RequiredKeys<T> = { readonly [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? never : K }[keyof T]
+
+/**
+ * Whether a native piece takes the web piece's options: `true`, or the first prop it misses or
+ * reads as another type, or a prop it requires that the web piece doesn't. Leave out of `Web` what
+ * only a browser has (StyleX's `style`, a form's `name`), each with why.
+ */
+export type Accepts<Native, Web> =
+	{ readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web] extends infer Missing
+		? [Missing] extends [true]
+			? [Exclude<RequiredKeys<Native>, RequiredKeys<Web>>] extends [never] ? true : Exclude<RequiredKeys<Native>, RequiredKeys<Web>>
+			: Exclude<Missing, true>
+		: never
+
+/** Holds at compile time: `parity<Accepts<NativeOptions, WebOptions>>(true)`. */
+export const parity = <T extends true>(_: T) => _

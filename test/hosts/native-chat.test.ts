@@ -21,21 +21,19 @@ import { Members } from "../../src/native/Members.ts"
 import { type ReactionsOptions, Reactions } from "../../src/native/Reactions.ts"
 import { themeSource } from "../../src/native/Theme.ts"
 import type { ReactionsOptions as WebReactionsOptions } from "../../src/Reactions.ts"
-import { role, run } from "./native.ts"
+import { role, run, type Accepts, parity } from "./native.ts"
 
 // Family F on a phone: the stateful pieces that share a core with the browser, driven by touch.
 
 const press = { x: 0, y: 0 }
 
-type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
-const parity = <T extends true>(_: T) => _
 
 // the same options; the picker's sheet takes the popover's place
-parity<Covers<ReactionsOptions<never>, WebReactionsOptions<never>>>(true)
+parity<Accepts<ReactionsOptions<never>, WebReactionsOptions<never>>>(true)
 // a phone opens a subject with onSelect; it has no href to follow
-parity<Covers<ThreadEventOptions<never>, Omit<WebThreadEventOptions<never>, "href">>>(true)
-parity<Covers<ReceiptOptions<never>, WebReceiptOptions<never>>>(true)
-parity<Covers<SeenByOptions, WebSeenByOptions>>(true)
+parity<Accepts<ThreadEventOptions<never>, Omit<WebThreadEventOptions<never>, "href">>>(true)
+parity<Accepts<ReceiptOptions<never>, WebReceiptOptions<never>>>(true)
+parity<Accepts<SeenByOptions, WebSeenByOptions>>(true)
 
 const ReactMessage = UiSchema.TaggedEnum({ Reacted: { emoji: Schema.String, on: Schema.Boolean }, ToggledPicker: { open: Schema.Boolean } })
 

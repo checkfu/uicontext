@@ -47,6 +47,10 @@ export interface FieldValueOptions {
 	readonly size?: "md" | "lg"
 	/** The most chips a multi-select, relation or attachment shows before "+N"; 3 by default. */
 	readonly max?: number
+	/** for dense rows: a choice with a glyph or a tone shows only the glyph or its colored dot, and fewer chips show */
+	readonly iconOnly?: boolean
+	/** @deprecated Use `iconOnly`. */
+	readonly compact?: boolean
 }
 
 /** A choice as a pill tinted with its tone, with its glyph or a dot. */
@@ -68,7 +72,8 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 	const theme = themeOf(h)
 	const s = styles(theme)
 	const locale = options.locale ?? localeRead(h)?.locale
-	const max = options.max ?? 3
+	const iconOnly = options.iconOnly ?? options.compact ?? false
+	const max = options.max ?? (iconOnly ? 2 : 3)
 	const big = options.size === "lg" ? s.large : {}
 	const text = (words: string, style: object = {}) => h.text.style({ ...s.text, ...big, ...style }).prop("numberOfLines", 2).children(words)
 	const chips = (items: ReadonlyArray<Native.NoTextInput<M>>, total: number) =>
@@ -94,6 +99,14 @@ export const FieldValue = <M>(h: Native.H<M>, options: FieldValueOptions) => {
 		case "select":
 		case "person": {
 			const option = optionOf(property, String(value))
+			// dense: the glyph or the tone's dot stands for the choice, named for screen readers
+			if (iconOnly && option !== undefined && (option.glyph !== undefined || option.tone !== undefined)) {
+				return h.view.style(s.row).prop("accessible", true).prop("accessibilityLabel", option.label).children(
+					option.glyph !== undefined && option.glyph._tag !== "Swatch"
+						? GlyphView(h, option.glyph)
+						: h.view.style({ ...s.dot, backgroundColor: option.tone === undefined ? theme.color.muted : theme.choice[option.tone] }),
+				)
+			}
 			if (option?.tone !== undefined) return Pill(h, option)
 			return h.view.style(s.row).children(option?.glyph !== undefined && GlyphView(h, option.glyph), text(option?.label ?? String(value)))
 		}
