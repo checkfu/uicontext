@@ -146,7 +146,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/installation":
 			return {
 				title: "Installation",
-				description: "Start a new Effect UI app in minutes, or add UiContext to an app you have.",
+				description: "Set up a new Effect UI app, add UiContext to one you have, or start a phone app.",
 				path: "/docs/installation",
 				crumbs: [docs, { name: "Installation", path: "/docs/installation" }],
 				kind: "doc",

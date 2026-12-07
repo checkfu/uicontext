@@ -105,11 +105,11 @@ const Shell = Html.component({
 export const intro: Guide = {
 	path: "/docs",
 	title: "Introduction",
-	description: "Components and app templates for Effect UI and StyleX. Installing one copies its source into your app.",
+	description: "Components and app templates for Effect UI and StyleX, for the web and for phones.",
 	trail: [],
 	sections: [
 		{ id: "how-it-works", title: "How it works", blocks: [
-			{ words: "Run a component's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code." },
+			{ words: "Run a piece's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code. A piece with a phone view installs that as `<name>-native`." },
 			{ install: "button" },
 		] },
 		{ id: "fit-together", title: "How the pieces fit", blocks: [
@@ -136,7 +136,7 @@ export const intro: Guide = {
 			{ links: [
 				{ href: "/docs/installation", label: "Installation", primary: true },
 				{ href: "/docs/components", label: "Browse components" },
-				{ href: "/docs/ai-interfaces", label: "AI interfaces" },
+				{ href: "/blocks", label: "Blocks and templates" },
 			], pills: true },
 		] },
 	],
@@ -516,10 +516,6 @@ export const installation: Guide = {
 				] },
 			] },
 		] },
-		{ id: "pin-a-revision", title: "Pin a revision", blocks: [
-			{ words: "Installs from uicontext.com come from the newest commit that passed every check. To install an item as it was at one commit, use its GitHub name with `#` and the full SHA: `checkfu/uicontext/app-shell#<sha>`. Record what you installed in `uicontext.lock.json` so updates show up as diffs." },
-			{ links: [{ href: "/docs/updating", label: "Updating" }] },
-		] },
 		{ id: "full-registry", title: "Install everything", blocks: [
 			{ words: "Every component, theme and helper at once." },
 			{ install: "all" },
@@ -591,11 +587,11 @@ const guidePage = (path: string) => {
 export const appGuide: Guide = {
 	...guidePage("/docs/app"),
 	sections: [
-		{ id: "start", title: "How it fits", blocks: [
-			{ words: "Give `createApp` your routes and what each one shows. Sign-in is off until you turn it on, and the shell is yours to pass. The Installation guide builds a new app with it, one file at a time." },
+		{ id: "install", title: "Install", blocks: [
+			{ words: "Give `createApp` your routes and what each one shows. Sign-in stays off until you turn it on, and the shell is whatever you pass. Installation builds an app with it, one file at a time." },
 			{ links: [{ href: "/docs/installation#new-app", label: "Start a new app" }] },
+			{ reference: "app-bootstrap" },
 		] },
-		{ id: "install", title: "Install", blocks: [{ reference: "app-bootstrap" }] },
 	],
 }
 

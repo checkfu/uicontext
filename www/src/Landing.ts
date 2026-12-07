@@ -584,7 +584,7 @@ export const Landing = Html.component({
 				h.div.attrs(sx(cards.head)).children(
 					h.div.attrs(sx(cards.headText)).children(
 						h.h2.attrs({ id: "every-app-title", ...sx(cards.title) }).children("More templates"),
-						h.p.attrs(sx(cards.sub)).children("Each installs as a template: pages, sample data and agent tools."),
+						h.p.attrs(sx(cards.sub)).children("Each installs with its pages, sample data and agent tools."),
 					),
 				),
 				h.ul.attrs({ "data-landing": "grid", ...sx(cards.grid) }).onMount(LoadStills({})).children(moreApps.map((app) => AppCard(h, app, "h3", "still"))),
