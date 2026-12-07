@@ -132,7 +132,9 @@ const RowDrag = dragSort("ChannelSidebar.Drag", (event) =>
 		? ChannelSidebarMessage.StartedDrag({ row: event.item })
 		: event.phase === "drop"
 			? ChannelSidebarMessage.DroppedBefore({ row: event.item, section: event.zone, before: event.before })
-			: ChannelSidebarMessage.EndedDrag(),
+			: event.phase === "cancel"
+				? ChannelSidebarMessage.EndedDrag()
+				: undefined,
 )
 
 const isLoud = (row: SidebarRow) => (row.mentions ?? 0) > 0

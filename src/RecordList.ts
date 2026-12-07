@@ -382,7 +382,8 @@ const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
 const RowDrag = dragSort("RecordList.Drag", (event) => {
 	if (event.phase === "start") return RecordListMessage.StartedDrag({ item: event.item })
 	if (event.phase === "cancel") return RecordListMessage.EndedDrag()
-	return RecordListMessage.DroppedRow({ item: event.item, on: event.before ?? "", below: event.before === null })
+	if (event.phase === "drop") return RecordListMessage.DroppedRow({ item: event.item, on: event.before ?? "", below: event.before === null })
+	return undefined
 })
 
 const focusCell = (item: string, key: string, retry = 0) =>

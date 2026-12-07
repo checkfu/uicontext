@@ -149,7 +149,9 @@ const ChipDrag = dragSort("Calendar.Drag", (event) =>
 		? CalendarMessage.StartedDrag({ item: event.item })
 		: event.phase === "drop"
 			? CalendarMessage.DroppedRecord({ item: event.item, day: event.zone })
-			: CalendarMessage.EndedDrag(),
+			: event.phase === "cancel"
+				? CalendarMessage.EndedDrag()
+				: undefined,
 )
 const pad = (n: number) => String(n).padStart(2, "0")
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/u

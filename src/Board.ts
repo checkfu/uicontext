@@ -409,7 +409,9 @@ const BoardDrag = dragSort("Board.Drag", (event) =>
 		? BoardMessage.StartedDrag({ item: event.item })
 		: event.phase === "drop"
 			? BoardMessage.DroppedCard({ item: event.item, group: event.zone, on: event.before, below: false })
-			: BoardMessage.EndedDrag(),
+			: event.phase === "cancel"
+				? BoardMessage.EndedDrag()
+				: undefined,
 )
 
 const focusCard = (item: string, retry = 0) =>
