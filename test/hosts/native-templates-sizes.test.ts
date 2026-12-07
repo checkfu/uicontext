@@ -406,6 +406,17 @@ describe("helpdesk at each size", () => {
 				yield* play.expect(role("heading", { name: "Tickets" })).toExist()
 				yield* play.expect(firstTicket).toExist()
 			})))
+
+	it("on a tablet: reports and settings take the whole width", () =>
+		at("tablet", HelpdeskNative, HelpdeskRoute, (play) =>
+			Effect.gen(function* () {
+				const router = yield* Router.Router
+				for (const href of ["/reports", "/settings"]) {
+					yield* router.navigate(href)
+					yield* TestHost.settle
+					yield* play.expect(Locator.text("No ticket open")).toBeAbsent()
+				}
+			})))
 })
 
 describe("every template on a tablet", () => {

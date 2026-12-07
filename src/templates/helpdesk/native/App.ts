@@ -134,6 +134,8 @@ const HelpdeskShell = Native.component({
 		const panes = stackPanes(h, {
 			entries: model.stack,
 			isRecord,
+			// reports and settings need the whole width
+			lists: (route) => route._tag !== "Reports" && route._tag !== "Settings" && route._tag !== "SettingsTab",
 			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now),
 			empty: EmptyState(h, { title: "No ticket open", hint: "Pick one from the list." }),
 		})
