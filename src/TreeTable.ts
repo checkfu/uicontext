@@ -361,7 +361,7 @@ const styles = stylex.create({
 		color: color.accentFg,
 		cursor: "pointer",
 		// a press just beside the small box still lands on it; a finger gets 44px
-		"::after": { content: '""', position: "absolute", inset: { default: "-6px", "@media (pointer: coarse)": "-14px" } },
+		"::after": { content: '""', position: "absolute", inset: `min(-6px, ${touchArea.reach})` },
 	},
 	boxOn: { borderColor: color.accent, backgroundColor: color.accent },
 	boxOff: { opacity: 0.5, cursor: "not-allowed" },
