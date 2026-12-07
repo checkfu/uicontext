@@ -53,7 +53,8 @@ export const Checks = Native.component(ChecksLogic).make({
 		const pending = pendingRequest(props)
 		const refusal = refusalOf(props)
 		const tiles = [
-			["In progress", counts.pending],
+			// "In progress" overflows a quarter of a phone
+			["Running", counts.pending],
 			["Passed", counts.passed],
 			["Failed", counts.failed],
 			["Skipped", counts.skipped],
