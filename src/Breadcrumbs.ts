@@ -56,10 +56,10 @@ const narrow = "@container (max-width: 480px)"
 const styles = stylex.create({
 	nav: { minWidth: 0 },
 	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
-	// a step above keeps its icon and a few letters before it folds into an ellipsis; on a phone it
-	// gives up more (a fifth of the trail at most), so a long trail never runs off the screen
+	// a step above keeps its icon and a few letters before it folds into an ellipsis; in a narrow row
+	// it gives up more (an eighth of the trail at most), so a long trail never runs off the screen
 	// a finger needs a whole target, so on a touch screen a step keeps the control height across
-	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: { default: "min(64px, 20%)", "@media (pointer: coarse)": `max(${density.control}, min(64px, 20%))` } },
+	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: { default: "min(64px, 12.5%)", "@media (pointer: coarse)": `max(${density.control}, min(64px, 12.5%))` } },
 	// the page itself keeps the room: the steps above shrink four times as fast. Shrink factors stay
 	// whole (a factor under 1 left alone shrinks only part of the way), and the cap sits on the step
 	// inside, since a max-width on the item would hold it at the cap in a narrow row

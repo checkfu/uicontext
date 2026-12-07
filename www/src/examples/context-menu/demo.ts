@@ -8,8 +8,8 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
-	list: { display: "grid", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, padding: space.xs },
+	wrap: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, inlineSize: "min(100%, 30rem)" },
+	list: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, padding: space.xs },
 	row: {
 		display: "flex",
 		alignItems: "center",

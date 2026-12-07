@@ -28,7 +28,7 @@ const { t, tParts } = labels(tagInputLabels)
 // the chips, and Escape closes the list.
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.sm, minInlineSize: 0 },
 	label: { justifySelf: "start", fontSize: font.sm, fontWeight: 500, color: color.fg },
 	chips: {
 		boxSizing: "border-box",

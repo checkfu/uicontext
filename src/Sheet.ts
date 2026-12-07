@@ -147,8 +147,8 @@ const styles = stylex.create({
 		paddingBottom: space.md,
 	},
 	headings: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
-	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em" },
-	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
+	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
+	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted, overflowWrap: "anywhere" },
 	close: { marginTop: -4, marginInlineEnd: -4, color: color.muted },
 	body: {
 		flexGrow: 1,

@@ -21,7 +21,7 @@ import { localeOf } from "./Locale.ts"
 const share = stylex.create({ of: (share: string) => ({ transform: `scaleX(${share})` }) })
 
 const styles = stylex.create({
-	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0 },
+	list: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0 },
 	row: {
 		position: "relative",
 		display: "flex",

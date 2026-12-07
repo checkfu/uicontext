@@ -133,6 +133,19 @@ body {
 	figure {
 		margin: 0;
 	}
+	/* a long email or link breaks rather than running out of its box; headings break into even lines */
+	body {
+		overflow-wrap: break-word;
+	}
+	h1,
+	h2,
+	h3,
+	h4 {
+		text-wrap: balance;
+	}
+	p {
+		text-wrap: pretty;
+	}
 	img,
 	video {
 		max-width: 100%;

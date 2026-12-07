@@ -28,7 +28,7 @@ const Message = UiSchema.TaggedEnum({
 	RequestedClose: {},
 })
 
-const styles = stylex.create({ frame: { display: "grid", gap: space.lg, width: "min(100%, 40rem)" }, panel: { height: 420 } })
+const styles = stylex.create({ frame: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, width: "min(100%, 40rem)" }, panel: { height: 420 } })
 
 export const ArtifactPanelDemo = Html.component({
 	name: "ArtifactPanelDemo",

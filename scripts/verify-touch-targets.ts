@@ -4,6 +4,10 @@
 // ::before or ::after and by the label that wraps or names a field, then cut by any ancestor that
 // clips. It also fails where a grown hit area takes the tap meant for a neighbour.
 //
+// It also fails when anything in an example runs past the example's edge at that width, with no box
+// between them that clips or scrolls it: a long name or an unbroken email that pushes a row's numbers
+// or its trailing button off the side.
+//
 // A link inside running text is exempt. Anything else small on purpose carries
 // `data-small-target="<why>"`; keep those rare.
 //
@@ -184,6 +188,38 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 	return small
 }
 
+/** Runs in the page: what runs past the edge of each root by more than a few pixels, unclipped. */
+const spills = (roots: ReadonlyArray<string>): Array<Small> => {
+	const found: Array<Small> = []
+	// a hover fill may bleed a few pixels past the text it lines up with
+	const slack = 8
+	for (const root of roots.flatMap((s) => [...document.querySelectorAll<HTMLElement>(s)])) {
+		const edge = root.getBoundingClientRect()
+		const over = (el: Element) => {
+			const r = el.getBoundingClientRect()
+			return r.width > 0 && r.height > 0 && (r.right > edge.right + slack || r.left < edge.left - slack)
+		}
+		const clipped = (el: Element) => {
+			for (let a = el.parentElement; a !== null && a !== root; a = a.parentElement) {
+				const s = getComputedStyle(a)
+				if (s.overflowX !== "visible" || s.position === "fixed" || a.hasAttribute("data-canvas")) return true
+			}
+			return false
+		}
+		for (const el of root.querySelectorAll("*")) {
+			// popups sit in the top layer, over the page; drawings report their own parts
+			if (el.closest("[popover], dialog, svg > *") !== null || getComputedStyle(el).position === "fixed") continue
+			// only the outermost box that runs over: the rows inside it run over with it
+			if (!over(el) || (el.parentElement !== null && el.parentElement !== root && over(el.parentElement))) continue
+			if (clipped(el)) continue
+			const r = el.getBoundingClientRect()
+			const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, 40)
+			found.push({ what: `${el.tagName.toLowerCase()} "${text}" runs past its example`, size: `${Math.round(r.left - edge.left)}..${Math.round(r.right - edge.left)} of ${Math.round(edge.width)}px` })
+		}
+	}
+	return found
+}
+
 const started = performance.now()
 const browser = await chromium.launch(process.env["CHROME_PATH"] ? { executablePath: process.env["CHROME_PATH"] } : {})
 const found = new Map<string, Array<Small>>()
@@ -199,7 +235,7 @@ try {
 				await settle(page)
 				assert(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "the page doesn't see a coarse pointer")
 				const roots = path.startsWith("/docs/") ? ["#preview .example-panel:not([hidden])", ".doc-example .example-panel:not([hidden])"] : [".block-standalone"]
-				const small = await page.evaluate(measure, { roots, minimum })
+				const small = [...await page.evaluate(measure, { roots, minimum }), ...await page.evaluate(spills, roots)]
 				if (small.length > 0) found.set(path, small)
 			} catch (error) {
 				failures.push(`${path}: ${String(error).split("\n")[0]}`)
@@ -220,5 +256,5 @@ for (const [path, list] of found) {
 	for (const [line, same] of counted) console.error(`  ${line}${same.length > 1 ? ` (×${same.length})` : ""}`)
 }
 for (const failure of failures) console.error(`Couldn't check ${failure}`)
-assert.equal(count + failures.length, 0, `${count} touch targets under ${minimum}×${minimum}px or taking taps from a neighbour on ${found.size} of ${paths.length} pages, ${failures.length} pages unchecked (${seconds}s).`)
+assert.equal(count + failures.length, 0, `${count} touch targets under ${minimum}×${minimum}px, taking taps from a neighbour, or running off their example on ${found.size} of ${paths.length} pages, ${failures.length} pages unchecked (${seconds}s).`)
 console.log(`Every touch target on ${paths.length} pages is at least ${minimum}×${minimum}px at 390px with a coarse pointer (${seconds}s).`)

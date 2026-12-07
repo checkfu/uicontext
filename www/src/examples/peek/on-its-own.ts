@@ -14,7 +14,7 @@ import { issueFields, issues } from "../_shared/issues.ts"
 const due = issues.filter((issue) => issue.values["status"] !== "done" && issue.values["due"] != null).slice(0, 5)
 
 const styles = stylex.create({
-	list: { display: "grid", gap: space.xs, margin: 0, padding: 0, listStyle: "none", inlineSize: "min(100%, 420px)" },
+	list: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xs, margin: 0, padding: 0, listStyle: "none", inlineSize: "min(100%, 420px)" },
 	item: {
 		display: "flex",
 		alignItems: "center",

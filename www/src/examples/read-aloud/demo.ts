@@ -24,7 +24,7 @@ class ReadReply extends Command.Service<ReadReply>()("examples/ReadReply", { arg
 }
 
 const styles = stylex.create({
-	frame: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
+	frame: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, inlineSize: "min(100%, 34rem)" },
 	said: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 
