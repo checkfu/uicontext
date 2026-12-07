@@ -462,6 +462,8 @@ describe("activity feed", () => {
 			yield* play.fire(role("button", { name: "Show 2 earlier · 5 more" }), "press", { x: 0, y: 0 })
 			yield* play.expect(Locator.text("set field 4")).toExist()
 		})))
+})
+
 describe("citations and streaming text", () => {
 	it("CitedText: a marker names its source and opens it; one that names none stays text", () => {
 		const s = start("cited")
