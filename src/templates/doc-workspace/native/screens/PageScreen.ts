@@ -22,10 +22,10 @@ import { since } from "../../../shared/clock.ts"
 import { me, nameOf, people, verificationLabel, verificationState } from "../../domain/Doc.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
+import { databaseRoute, DocWorkspaceRoute, pageRoute } from "../../routes.ts"
 import { Blocks } from "../blocks.ts"
 
-import { CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, CreatePage, DeleteComment, EditCollection, EditComment, EditPage, FavoritePage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 
 // One page on a phone: its trail, title and trust, the blocks to read, the pages inside it and the
@@ -36,6 +36,10 @@ import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 const PageMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
 	PressedOpen: { page: Schema.String },
+	PickedDatabaseView: { collection: Schema.String, view: Schema.String },
+	RenamedDatabase: { collection: Schema.String, title: Schema.String },
+	PressedOpenDatabase: { collection: Schema.String },
+	PressedNewRecord: { collection: Schema.String },
 	PressedFavorite: { favorite: Schema.Boolean },
 	PressedEdit: {},
 	PressedDone: {},
@@ -129,6 +133,10 @@ export const PageScreen = Native.component({
 	update: {
 		PressedRetry: ($) => $.run(ReloadDocs.make()),
 		PressedOpen: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, pageRoute(page)).pipe(Command.asNoop)),
+		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ collection, view })),
+		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ collection, title })),
+		PressedOpenDatabase: ($, { collection }) => $.run(Router.push(DocWorkspaceRoute, databaseRoute(collection)).pipe(Command.asNoop)),
+		PressedNewRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
 		PressedFavorite: ($, { favorite }) => $.run(FavoritePage.make({ page: $.props.id, favorite })),
 		PressedEdit: ($) => $.evolve({ editing: true }),
 		PressedDone: ($) => $.evolve({ editing: false, draft: null }),
@@ -264,6 +272,14 @@ export const PageScreen = Native.component({
 						onTick: (block, checked) => PageMessage.TickedTodo({ block, checked }),
 						onToggle: (block) => PageMessage.PressedToggle({ block }),
 						onOpen: (target) => PageMessage.PressedOpen({ page: target }),
+						onDatabase: (collection, request) => {
+							switch (request._tag) {
+								case "View": return PageMessage.PickedDatabaseView({ collection, view: request.view })
+								case "Rename": return PageMessage.RenamedDatabase({ collection, title: request.title })
+								case "Open": return PageMessage.PressedOpenDatabase({ collection })
+								case "Create": return PageMessage.PressedNewRecord({ collection })
+							}
+						},
 					}),
 				subpages.length > 0 && h.view.style(s.section).children(
 					h.text.style(s.heading).prop("role", "heading").children("Pages inside"),

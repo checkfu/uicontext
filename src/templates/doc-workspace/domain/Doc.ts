@@ -1,11 +1,11 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
-import { Item, type Property, Value } from "../../../domain/Record.ts"
+import { defaultView, Item, type Property, SavedView, Value, type View } from "../../../domain/Record.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Block, Range } from "../../../Blocks.ts"
 import { CommentThread, EditorComment } from "../../../domain/Comment.ts"
-import type { DatabaseView } from "../../../domain/Database.ts"
+import type { DatabaseLayout, DatabaseView } from "../../../domain/Database.ts"
 import { PageSection, TreePage } from "../../../domain/PageTree.ts"
 import { type RoleOption, ShareEntry } from "../../../domain/Share.ts"
 
@@ -73,9 +73,20 @@ export const Collection = /* @__PURE__ */ Schema.Struct({
 	/** which properties and views it has: "tasks", "roadmap", "accounts" */
 	schema: Schema.optional(Schema.String),
 	items: Schema.Array(Item),
+	/** the view shown, by id */
 	view: Schema.String,
+	/** its views, each with its own filter, sort and fields, once someone changed one; the schema's until then */
+	views: Schema.optional(Schema.Array(SavedView)),
 })
 export type Collection = typeof Collection.Type
+
+/** A database on a screen of its own: the records, and the page it sits in. */
+export const DatabaseDetail = /* @__PURE__ */ Schema.Struct({
+	id: Schema.String,
+	collection: Collection,
+	page: Schema.NullOr(Schema.Struct({ id: Schema.String, title: Schema.String, icon: Schema.optional(Schema.String) })),
+})
+export type DatabaseDetail = typeof DatabaseDetail.Type
 
 export const TeamspaceAccess = /* @__PURE__ */ Schema.Literals(["open", "closed", "private"])
 export type TeamspaceAccess = typeof TeamspaceAccess.Type
@@ -310,7 +321,8 @@ export interface DatabaseSchema {
 	readonly view: { readonly order: ReadonlyArray<string>; readonly widths: Readonly<Record<string, number>> }
 	readonly groupBy: string
 	readonly card: ReadonlyArray<string>
-	readonly views: ReadonlyArray<DatabaseView>
+	/** the views it starts with; `mine` filters to the person reading */
+	readonly views: (mine: string) => ReadonlyArray<SavedView>
 	/** the title column's heading */
 	readonly title: string
 	readonly create: string
@@ -318,11 +330,19 @@ export interface DatabaseSchema {
 	readonly blank: Readonly<Record<string, string>>
 }
 
+/** Records whose owner is `person`. */
+const owned = (person: string) => ({ match: "all" as const, conditions: [{ key: "owner", op: "is" as const, value: [person] }] })
+
 const tasks: DatabaseSchema = {
 	fields: taskFields,
 	view: { order: ["status", "owner", "due"], widths: { status: 130, owner: 150, due: 110 } },
 	groupBy: "status", card: ["owner", "due"], title: "Task", create: "New task", blank: { status: "todo" },
-	views: [{ id: "all", label: "All tasks", layout: "table" }, { id: "mine", label: "My tasks", layout: "table" }, { id: "board", label: "Board", layout: "board" }],
+	views: (mine) => [
+		{ id: "all", label: "All tasks", view: defaultView("table") },
+		{ id: "mine", label: "My tasks", view: defaultView("list", { filter: owned(mine), sort: [{ key: "due", direction: "asc" }], groupBy: "status" }) },
+		{ id: "board", label: "Board", view: defaultView("board", { groupBy: "status" }) },
+		{ id: "calendar", label: "Calendar", view: defaultView("calendar", { start: "due" }) },
+	],
 }
 
 export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
@@ -331,17 +351,47 @@ export const databaseSchemas: Readonly<Record<string, DatabaseSchema>> = {
 		fields: roadmapFields,
 		view: { order: ["status", "owner", "quarter", "due"], widths: { status: 120, owner: 150, quarter: 110, due: 110 } },
 		groupBy: "status", card: ["owner", "quarter"], title: "Project", create: "New project", blank: { status: "planned", quarter: "q1" },
-		views: [{ id: "all", label: "All projects", layout: "table" }, { id: "mine", label: "Mine", layout: "table" }, { id: "board", label: "By status", layout: "board" }],
+		views: (mine) => [
+			{ id: "all", label: "All projects", view: defaultView("table", { sort: [{ key: "due", direction: "asc" }] }) },
+			{ id: "mine", label: "Mine", view: defaultView("table", { filter: owned(mine) }) },
+			{ id: "board", label: "By status", view: defaultView("board", { groupBy: "status" }) },
+			{ id: "gallery", label: "Gallery", view: defaultView("gallery") },
+		],
 	},
 	accounts: {
 		fields: accountFields,
 		view: { order: ["stage", "owner", "seats", "arr", "renews"], widths: { stage: 130, owner: 150, seats: 80, arr: 110, renews: 110 } },
 		groupBy: "stage", card: ["owner", "arr"], title: "Account", create: "New account", blank: { stage: "trial" },
-		views: [{ id: "all", label: "All accounts", layout: "table" }, { id: "mine", label: "My accounts", layout: "table" }, { id: "board", label: "Pipeline", layout: "board" }],
+		views: (mine) => [
+			{ id: "all", label: "All accounts", view: defaultView("table", { sort: [{ key: "arr", direction: "desc" }] }) },
+			{ id: "mine", label: "My accounts", view: defaultView("table", { filter: owned(mine) }) },
+			{ id: "board", label: "Pipeline", view: defaultView("board", { groupBy: "stage" }) },
+			{ id: "renewals", label: "Renewals", view: defaultView("calendar", { start: "renews" }) },
+		],
 	},
 }
 /** The schema a collection uses; tasks when it names none. */
 export const schemaOf = (collection: Pick<Collection, "schema">): DatabaseSchema => databaseSchemas[collection.schema ?? "tasks"] ?? tasks
+
+/** A collection's views: its own once changed, else its schema's for the person reading. */
+export const viewsOf = (collection: Pick<Collection, "schema" | "views">): ReadonlyArray<SavedView> =>
+	collection.views ?? schemaOf(collection).views(me.id)
+
+/** The view a collection shows: the one it names, else its first. */
+export const shownView = (collection: Pick<Collection, "schema" | "views" | "view">): SavedView => {
+	const views = viewsOf(collection)
+	return views.find((v) => v.id === collection.view) ?? views[0]!
+}
+
+const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", "list", "calendar"]
+
+/** A collection's views as an inline database's tabs. */
+export const tabsOf = (views: ReadonlyArray<SavedView>): ReadonlyArray<DatabaseView> =>
+	views.map((v) => ({ id: v.id, label: v.label, layout: tabLayouts.find((l) => l === v.view.layout) ?? "table" }))
+
+/** The views with `id` changed to `view`. */
+export const withView = (views: ReadonlyArray<SavedView>, id: string, view: View): ReadonlyArray<SavedView> =>
+	views.map((v) => (v.id === id ? { ...v, view } : v))
 
 export const roles: ReadonlyArray<RoleOption> = [
 	{ value: "view", label: "Can view" },

@@ -1,0 +1,154 @@
+import { Pressable } from "@effect/ui-native/kit/Pressable"
+import * as Native from "@effect/ui-native/Native"
+import { formatNumber } from "../domain/Format.ts"
+import { InlineDatabaseLogic, InlineDatabaseMessage, may } from "../InlineDatabase.core.ts"
+import { labels } from "../locale/labels.ts"
+import { inlineDatabaseLabels } from "../locale/en/inlineDatabase.ts"
+import { Button } from "./Button.ts"
+import { Icon } from "./Icon.ts"
+import { TextField } from "./TextField.ts"
+import { themed, themeOf } from "./Theme.ts"
+
+export { InlineDatabaseEvents, InlineDatabaseProps } from "../InlineDatabase.core.ts"
+
+const { t } = labels(inlineDatabaseLabels)
+
+// An inline database on a phone: the browser's frame (../InlineDatabase.core.ts) as a card in the
+// page. The title renames on a press; the saved views sit in one row of tabs that scrolls sideways;
+// the app draws the records in the `view` slot, a few rows as a preview, and Open shows the whole
+// collection on a screen of its own.
+//
+//   InlineDatabase(h, {
+//     key: block.id,
+//     props: { block: block.id, title: "Launch tasks", views, view: model.view, count: tasks.length },
+//     onEmit: { RequestedView: ({ view }) => Msg.PickedView({ view }), RequestedOpen: () => Msg.Opened(), ... },
+//     slots: { view: preview },
+//   })
+
+const layoutIcon = { table: "grid", board: "board", gallery: "files", list: "list", calendar: "calendar" } as const
+
+const styles = themed((t) => ({
+	frame: {
+		gap: t.space.sm,
+		paddingVertical: t.space.md,
+		paddingHorizontal: t.space.md,
+		borderRadius: t.corner.card,
+		borderCurve: "continuous",
+		borderWidth: t.stroke.hairline,
+		borderColor: t.color.line,
+		backgroundColor: t.color.panel,
+	},
+	header: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control },
+	title: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.density.control, borderRadius: t.corner.control },
+	titlePressed: { opacity: 0.6 },
+	titleText: { ...t.type.cardTitle, fontSize: t.font.lg, color: t.color.fg, flexShrink: 1 },
+	count: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
+	spacer: { flex: 1 },
+	rename: { flex: 1 },
+	tabs: { marginHorizontal: -t.space.md, flexGrow: 0 },
+	tabsContent: { flexDirection: "row", gap: t.space.xs, paddingHorizontal: t.space.md },
+	tab: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: t.space.xs,
+		height: t.density.control,
+		paddingHorizontal: t.space.md,
+		borderRadius: t.corner.pill,
+		borderCurve: "continuous",
+	},
+	tabOn: { backgroundColor: t.color.selected },
+	tabPressed: { backgroundColor: t.color.hover },
+	tabText: { ...t.type.control, fontWeight: t.weight.regular, color: t.color.muted },
+	tabTextOn: { fontWeight: t.weight.semibold, color: t.color.fg },
+	body: { gap: t.space.xs },
+	busy: { opacity: 0.5 },
+	loading: { gap: t.space.sm, paddingVertical: t.space.xs },
+	bar: { height: 14, borderRadius: 4, backgroundColor: t.color.selected },
+	empty: { alignItems: "flex-start", gap: t.space.sm, paddingVertical: t.space.md },
+	emptyText: { ...t.type.body, color: t.color.muted },
+} as const))
+
+/** A collection inside a page: its title, its views as tabs, the records the app draws, Open and New. */
+export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
+	view: (h, model) => {
+		const theme = themeOf(h)
+		const s = styles(theme)
+		const p = h.props
+		const loading = p.loading === true
+		const tabs = p.views.length > 1 &&
+			h.scroll
+				.horizontal()
+				.style(s.tabs)
+				.contentContainerStyle(s.tabsContent)
+				.prop("role", "tablist")
+				.prop("accessibilityLabel", t(h, "inlineDatabase.titleViews", { title: p.title }))
+				.children(
+					...p.views.map((v) => {
+						const on = v.id === p.view
+						return Pressable(h, { onPress: InlineDatabaseMessage.ClickedView({ view: v.id }), props: { pressedStyle: s.tabPressed } })
+							.key(v.id)
+							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
+							.prop("role", "tab")
+							.prop("accessibilityLabel", v.label)
+							.prop("accessibilityState", { selected: on })
+							.prop("testID", `database-view-${v.id}`)
+							.children(
+								Icon(h, layoutIcon[v.layout], { size: 14, color: on ? theme.color.fg : theme.color.muted }),
+								h.text.style({ ...s.tabText, ...(on ? s.tabTextOn : {}) }).prop("numberOfLines", 1).children(v.label),
+							)
+					}),
+				)
+		const create = (label: string) =>
+			Button(h, { label, size: "sm", emphasis: "ghost", icon: Icon(h, "plus", 14), onPress: InlineDatabaseMessage.ClickedCreate() })
+
+		return h.view.style(s.frame).prop("testID", `database-${p.block}`).children(
+			h.view.style(s.header).children(
+				model.renaming
+					? h.view.style(s.rename).children(TextField(h, {
+						label: t(h, "inlineDatabase.databaseName"),
+						value: model.draft,
+						size: "sm",
+						returnKey: "done",
+						onChange: (value) => InlineDatabaseMessage.UpdatedTitleDraft({ value }),
+						onSubmit: InlineDatabaseMessage.PressedTitleKey({ key: "Enter" }),
+					}))
+					: may(p, "edit")
+						? Pressable(h, { onPress: InlineDatabaseMessage.ClickedTitle(), props: { pressedStyle: s.titlePressed } })
+							.style(s.title)
+							.prop("role", "button")
+							.prop("accessibilityLabel", p.title)
+							.prop("accessibilityHint", t(h, "inlineDatabase.rename"))
+							.children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(p.title))
+						: h.view.style(s.title).children(h.text.style(s.titleText).prop("role", "heading").prop("numberOfLines", 1).children(p.title)),
+				!model.renaming && p.count !== undefined && h.text.style(s.count).children(formatNumber(p.count)),
+				h.view.style(s.spacer),
+				model.renaming
+					? Button(h, { label: t(h, "inlineDatabase.done"), size: "sm", emphasis: "ghost", onPress: InlineDatabaseMessage.BlurredTitle() })
+					: p.openable !== false && Button(h, {
+						label: t(h, "inlineDatabase.openTitleAsA", { title: p.title }),
+						iconOnly: true,
+						size: "sm",
+						emphasis: "ghost",
+						icon: Icon(h, "forward", 16),
+						onPress: InlineDatabaseMessage.ClickedOpen(),
+					}),
+			),
+			tabs,
+			h.view
+				.style({ ...s.body, ...(loading ? s.busy : {}) })
+				.prop("accessibilityState", loading ? { busy: true } : undefined)
+				.children(
+					loading
+						? h.view.style(s.loading).prop("accessibilityLabel", t(h, "inlineDatabase.loadingTitle", { title: p.title })).children(
+							h.view.style({ ...s.bar, width: "80%" }),
+							h.view.style({ ...s.bar, width: "60%" }),
+							h.view.style({ ...s.bar, width: "70%" }),
+						)
+						: p.count === 0 && p.empty !== undefined
+							? h.view.style(s.empty).children(h.text.style(s.emptyText).children(p.empty))
+							: h.slots.view,
+				),
+			may(p, "create") && h.view.style({ alignItems: "flex-start" }).children(create(`+ ${p.create ?? t(h, "inlineDatabase.new")}`)),
+		)
+	},
+})

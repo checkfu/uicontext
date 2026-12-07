@@ -1705,6 +1705,7 @@ export const de: Translation = {
 	"inlineAi.tellAiWhatTo2": "KI sagen, was zu ändern ist…",
 	"inlineAi.tryAgain": "Erneut versuchen",
 	"inlineDatabase.databaseName": "Datenbankname",
+	"inlineDatabase.done": "Fertig",
 	"inlineDatabase.loadingTitle": "{title} wird geladen",
 	"inlineDatabase.new": "Neu",
 	"inlineDatabase.openAsAPage": "Als Seite öffnen",

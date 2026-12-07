@@ -274,4 +274,27 @@ describe("doc workspace on a phone", () => {
 			}),
 			{ routes: DocWorkspaceRoute },
 		))
+
+	it("switches a page's database to another view, opens it on its own screen, and filters it there", () =>
+		run(
+			Effect.gen(function* () {
+				yield* (yield* Router.Router).navigate("/pages/p-spec")
+				const play = yield* Play.make(DocWorkspaceNative, RouterStack.props(DocWorkspaceRoute))
+				const database = Locator.testId("database-s9")
+				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(database))).toExist()
+				yield* play.fire(role("tab", { name: "My tasks" }).pipe(Locator.inside(database)), "press", press)
+				yield* play.expect(Locator.text("Pilot with two clinics").pipe(Locator.inside(database))).toExist()
+				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(database))).toBeAbsent()
+
+				yield* play.fire(role("button", { name: "Open Launch tasks as a page" }), "press", press)
+				const screen = Locator.testId("database-screen-tasks")
+				yield* play.expect(role("heading", { name: "Launch tasks" }).pipe(Locator.inside(screen))).toExist()
+				yield* play.expect(Locator.text("Pilot with two clinics").pipe(Locator.inside(screen))).toExist()
+				yield* play.fire(role("button", { name: "All tasks" }).pipe(Locator.inside(screen)), "press", press)
+				yield* play.expect(Locator.text("Conflict detection on drag").pipe(Locator.inside(screen))).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(role("tab", { name: "All tasks", selected: true }).pipe(Locator.inside(database))).toExist()
+			}),
+			{ routes: DocWorkspaceRoute },
+		))
 })

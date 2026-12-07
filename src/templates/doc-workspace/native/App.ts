@@ -15,6 +15,7 @@ import { pushTo, topOf } from "../../../layout/stack.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
 import { company, homePage, me } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
+import { GetDatabase } from "../queries/GetDatabase.ts"
 import { GetInbox } from "../queries/GetInbox.ts"
 import { GetPage } from "../queries/GetPage.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -23,8 +24,9 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { askHref, DocWorkspaceRoute, homeHref, inboxHref, pageHref, pageRoute, teamspaceHref, todayHref, trashHref } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 
-import { AskQuestion, ClearChat, CreatePage, DeleteComment, EditComment, EditPage, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
+import { AddRecord, AskQuestion, ClearChat, CreatePage, EditCollection, EditRecord, DeleteComment, EditComment, EditPage, FavoritePage, OpenDailyNote, PostComment, ResolveThread, RestorePage, TrashPage, VerifyPage, ViewPage } from "../writes.ts"
 import { AskScreen } from "./screens/AskScreen.ts"
+import { DatabaseScreen } from "./screens/DatabaseScreen.ts"
 import { InboxScreen } from "./screens/InboxScreen.ts"
 import { PageScreen } from "./screens/PageScreen.ts"
 import { Search } from "./screens/Search.ts"
@@ -101,6 +103,7 @@ const titleOf = (route: DocWorkspaceRoute, pages: ReadonlyArray<TreePage>, home:
 		case "Trash": return "Trash"
 		case "Today": return "Today"
 		case "Teamspace": return "Teamspace"
+		case "Database": return "Database"
 		default: return "Page not found"
 	}
 }
@@ -110,6 +113,7 @@ const screen = (s: Native.H<never>, route: DocWorkspaceRoute, o: { readonly now:
 	DocWorkspaceRoute.match(route, {
 		Home: () => PageScreen(s, { key: `page:${o.home}`, props: { id: o.home, now: o.now, block: null } }),
 		Page: ({ params, search }) => PageScreen(s, { key: `page:${params.id}`, props: { id: params.id, now: o.now, block: search.block ?? null } }),
+		Database: ({ params }) => DatabaseScreen(s, { key: `database:${params.id}`, props: { id: params.id, now: o.now } }),
 		Ask: () => AskScreen(s, { key: `ask:${o.ask.n}`, props: { question: o.ask.question } }),
 		Inbox: () => InboxScreen(s, { key: "inbox", props: { now: o.now } }),
 		Teamspace: ({ params }) => TeamspaceScreen(s, { key: `teamspace:${params.id}`, props: { id: params.id } }),
@@ -240,9 +244,10 @@ const DocNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	GetWorkspace.layer, GetPage.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
+	GetWorkspace.layer, GetPage.layer, GetDatabase.layer, GetInbox.layer, GetChat.layer, ListTrash.layer, SearchPages.layer,
 	ViewPage.layer, EditPage.layer, CreatePage.layer, TrashPage.layer, RestorePage.layer, FavoritePage.layer, VerifyPage.layer,
 	PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, AskQuestion.layer, ClearChat.layer, OpenDailyNote.layer,
+	EditCollection.layer, AddRecord.layer, EditRecord.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

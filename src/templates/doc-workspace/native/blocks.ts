@@ -2,14 +2,26 @@ import { Image } from "@effect/ui-native/kit/Image"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import type * as Native from "@effect/ui-native/Native"
 import { type Block, headingsOf, type Inline, indentOf, numbering, plainText } from "../../../Blocks.ts"
-import { formatValue } from "../../../domain/RecordQuery.ts"
+import { filterItems, formatValue, sortItems } from "../../../domain/RecordQuery.ts"
 import { Checkbox } from "../../../native/Checkbox.ts"
+import { InlineDatabase } from "../../../native/InlineDatabase.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
-import { type Collection, schemaOf } from "../domain/Doc.ts"
+import { type Collection, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
 
 // A page's blocks drawn for reading on a phone: headings, lists, to-dos, quotes, callouts, code,
-// pictures, and a database as its records. A to-do ticks in place. Inline marks show; mentions and
-// links read in the accent color. Editing is the kit's native Editor.
+// pictures, and a database as the first records of the view it shows, its views as tabs and Open
+// for the rest. A to-do ticks in place. Inline marks show; mentions and links read in the accent
+// color. Editing is the kit's native Editor.
+
+/** What a database in the page asks for. */
+export type DatabaseRequest =
+	| { readonly _tag: "View"; readonly view: string }
+	| { readonly _tag: "Rename"; readonly title: string }
+	| { readonly _tag: "Open" }
+	| { readonly _tag: "Create" }
+
+/** How many of a database's records a page shows; Open shows them all. */
+const PREVIEW = 5
 
 export interface BlocksOptions<M> {
 	readonly blocks: ReadonlyArray<Block>
@@ -20,6 +32,8 @@ export interface BlocksOptions<M> {
 	readonly onToggle: (block: string) => M
 	/** a page linked from an embed or a database's record */
 	readonly onOpen: (page: string) => M
+	/** a database asked to show another view, be renamed, open on its own screen, or add a record */
+	readonly onDatabase: (collection: string, request: DatabaseRequest) => M
 }
 
 const styles = themed((t) => ({
@@ -148,23 +162,36 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 			}
 			case "database": {
 				const collection = block.embed === undefined ? undefined : options.collections[block.embed.id]
-				if (collection === undefined) return h.view
+				if (collection === undefined || block.embed === undefined) return h.view
+				const id = block.embed.id
 				const schema = schemaOf(collection)
-				const shown = schema.fields.slice(0, 2)
-				return h.view.style(s.card).children(
-					h.text.style(s.cardTitle).prop("role", "heading").children(collection.title),
-					h.text.style(s.meta).children(`${collection.items.length} ${collection.items.length === 1 ? schema.title.toLowerCase() : `${schema.title.toLowerCase()}s`}`),
-					...collection.items.slice(0, 12).map((item) => {
-						const detail = shown.map((field) => formatValue(field, item.values[field.key])).filter((v) => v !== "").join(" · ")
-						return h.view.key(item.id).style(s.record).children(
-							h.view.style(s.flex).children(
-								h.text.style(s.body).prop("numberOfLines", 1).children(item.title || "Untitled"),
-								detail !== "" && h.text.style(s.meta).prop("numberOfLines", 1).children(detail),
-							),
-						)
-					}),
-					collection.items.length > 12 && h.text.style(s.meta).children(`${collection.items.length - 12} more in the browser`),
-				)
+				const saved = shownView(collection)
+				const rows = sortItems(filterItems(collection.items, saved.view.filter, schema.fields), schema.fields, saved.view.sort, undefined)
+				const shown = schema.fields.filter((f) => schema.card.includes(f.key))
+				return InlineDatabase(h, {
+					key: block.id,
+					props: { block: block.id, title: collection.title, views: tabsOf(viewsOf(collection)), view: saved.id, count: rows.length, create: schema.create, empty: `No ${schema.title.toLowerCase()}s in this view` },
+					onEmit: {
+						RequestedView: ({ view }) => options.onDatabase(id, { _tag: "View", view }),
+						RequestedTitle: ({ title }) => options.onDatabase(id, { _tag: "Rename", title }),
+						RequestedOpen: () => options.onDatabase(id, { _tag: "Open" }),
+						RequestedCreate: () => options.onDatabase(id, { _tag: "Create" }),
+					},
+					slots: {
+						view: h.view.children(
+							...rows.slice(0, PREVIEW).map((item) => {
+								const detail = shown.map((field) => formatValue(field, item.values[field.key])).filter((v) => v !== "").join(" · ")
+								return h.view.key(item.id).style(s.record).children(
+									h.view.style(s.flex).children(
+										h.text.style(s.body).prop("numberOfLines", 1).children(item.title || "Untitled"),
+										detail !== "" && h.text.style(s.meta).prop("numberOfLines", 1).children(detail),
+									),
+								)
+							}),
+							rows.length > PREVIEW && h.text.style(s.meta).children(`${rows.length - PREVIEW} more`),
+						),
+					},
+				})
 			}
 			case "toc":
 				return h.view.style({ gap: theme.space.xs }).children(...headingsOf(blocks).map((heading) => h.text.key(heading.id).style({ ...s.toc, marginStart: (heading.level - 1) * theme.space.lg }).children(heading.text)))

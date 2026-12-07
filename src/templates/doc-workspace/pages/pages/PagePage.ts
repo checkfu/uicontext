@@ -7,22 +7,18 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
-import { Value } from "../../../../domain/Record.ts"
 import { Block, Embed, insertDatabase, plainText, Range } from "../../../../Blocks.ts"
-import { Board } from "../../../../Board.ts"
 import { SidebarButton } from "../../../../AppShell.ts"
 import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
 import { Comments } from "../../../../Comments.ts"
 import { Editor, type MentionOption } from "../../../../Editor.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
-import { InlineDatabase } from "../../../../InlineDatabase.ts"
 import { pageColumn, PageTitle } from "../../../../PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../PageTree.ts"
 import { Share } from "../../../../Share.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { DataGrid } from "../../../../DataGrid.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { tint } from "../../../../tints.stylex.ts"
@@ -30,6 +26,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight 
 import { since } from "../../../shared/clock.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
+import { Database } from "../../components/Database.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
 import { VerifiedBadge } from "../../components/VerifiedBadge.ts"
@@ -37,7 +34,6 @@ import { WikiIndex } from "../../components/WikiIndex.ts"
 import { pathOf, teamspaceOf } from "../../domain/Brain.ts"
 import {
 	accessOptions,
-	type Collection,
 	company,
 	homePage,
 	me,
@@ -50,10 +46,10 @@ import {
 	PagesTag,
 	people,
 	roles,
-	schemaOf,
 	TreeTag,
 } from "../../domain/Doc.ts"
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
+import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
@@ -64,7 +60,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { DeleteComment, EditComment, EditPage, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
+import { AddRecord, DeleteComment, EditCollection, EditComment, EditPage, EditRecord, PostComment, ResolveThread, TrashPage, VerifyPage, ViewPage } from "../../writes.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -117,10 +113,6 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ResolvedThread: { thread: Schema.String, resolved: Schema.Boolean },
 	SucceededPostComment: { request: Schema.String, thread: Schema.String, opened: Schema.Boolean },
 	// the database
-	PickedDatabaseView: { collection: Schema.String, view: Schema.String },
-	RenamedDatabase: { collection: Schema.String, title: Schema.String },
-	AddedRecord: { collection: Schema.String },
-	EditedRecord: { collection: Schema.String, item: Schema.String, key: Schema.String, value: Value },
 	// sharing
 	ToggledShare: { open: Schema.Boolean },
 	ChangedShareRole: { id: Schema.String, role: Schema.String },
@@ -128,10 +120,6 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ChangedGeneralAccess: { value: Schema.String },
 })
 
-const patchCollection = (id: string, change: (c: Collection) => Collection) => (detail: PageDetail): PageDetail => {
-	const found = detail.collections[id]
-	return found === undefined ? detail : { ...detail, collections: { ...detail.collections, [id]: change(found) } }
-}
 /** Saves the title and body still waiting on the autosave when the person leaves the page. */
 const SavePageOnLeave = SaveOnLeave(
 	"DocPage.SavePageOnLeave",
@@ -251,35 +239,6 @@ export class AddDatabase extends Command.Service<AddDatabase>()("doc-workspace/A
 	invalidates: () => [PagesTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page, block }) => Effect.ignore(docs.addDatabase(page, block))))
-}
-
-export class EditCollection extends Command.Service<EditCollection>()("doc-workspace/EditCollection", {
-	args: { page: Schema.String, collection: Schema.String, title: Schema.optional(Schema.String), view: Schema.optional(Schema.String) },
-	mode: "queue",
-	optimistic: ({ page, collection, title, view }) => [GetPage.patch({ id: page }, patchCollection(collection, (c) => ({
-		...c, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }),
-	})))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, title, view }) => docs.editCollection(collection, { title, view })))
-}
-
-export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRecord", {
-	args: { collection: Schema.String },
-	mode: "queue",
-	invalidates: () => [PagesTag],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection }) => Effect.asVoid(docs.addRecord(collection))))
-}
-
-export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/EditRecord", {
-	args: { page: Schema.String, collection: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	mode: "queue",
-	optimistic: ({ page, collection, item, key, value }) => [GetPage.patch({ id: page }, patchCollection(collection, (c) => ({
-		...c,
-		items: c.items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value ?? "") } : { ...i, values: { ...i.values, [key]: value } })),
-	})))],
-}) {
-	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, item, key, value }) => docs.editRecord(collection, item, key, value)))
 }
 
 export class ChangeSharing extends Command.Service<ChangeSharing>()("doc-workspace/ChangeSharing", {
@@ -409,8 +368,6 @@ const styles = stylex.create({
 		alignSelf: "flex-start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm,
 		textDecorationLine: "underline", textUnderlineOffset: "0.2em", cursor: "pointer",
 	},
-	stage: { minWidth: 0 },
-	height: (height: string) => ({ height }),
 	empty: { margin: 0, color: color.faint, fontSize: font.sm },
 	loading: { width: "100%", maxWidth: 720, marginInline: "auto", padding: space.xl },
 	templates: { display: "grid", gap: space.xs, marginTop: space.md },
@@ -584,10 +541,6 @@ export const PagePageNoDeps = Html.component({
 		DeletedComment: ($, { comment }) => $.run(DeleteComment.make({ page: $.props.id, comment })),
 		ResolvedThread: ($, { thread, resolved }) =>
 			$.evolve({ active: resolved && $.model.active === thread ? null : $.model.active }).run(ResolveThread.make({ page: $.props.id, thread, resolved })),
-		PickedDatabaseView: ($, { collection, view }) => $.run(EditCollection.make({ page: $.props.id, collection, view })),
-		RenamedDatabase: ($, { collection, title }) => $.run(EditCollection.make({ page: $.props.id, collection, title })),
-		AddedRecord: ($, { collection }) => $.run(AddRecord.make({ collection })),
-		EditedRecord: ($, { collection, item, key, value }) => $.run(EditRecord.make({ page: $.props.id, collection, item, key, value })),
 		ToggledShare: ($, { open }) => $.evolve({ sharing: open }),
 		ChangedShareRole: ($, { id, role }) => $.run(ChangeSharing.make({ page: $.props.id, role: { id, role } })),
 		RemovedShareEntry: ($, { id }) => $.run(ChangeSharing.make({ page: $.props.id, remove: id })),
@@ -748,60 +701,9 @@ export const PagePageNoDeps = Html.component({
 								slots: {
 									databases: databases.map((block) => {
 										const collection = block.embed!.id
-										const found = collections[collection] ?? { title: block.embed!.title, items: [], view: "all" }
-										const schema = schemaOf(found)
-										const view = schema.views.find((v) => v.id === found.view) ?? schema.views[0]!
-										const items = view.id === "mine" ? found.items.filter((i) => i.values["owner"] === me.id) : found.items
-										return InlineDatabase(h, {
+										return Database(h, {
 											key: block.id,
-											props: { block: block.id, title: found.title, views: schema.views, view: view.id, count: items.length, create: schema.create },
-											onEmit: only({
-												RequestedView: ({ view }) => PagePageMessage.PickedDatabaseView({ collection, view }),
-												RequestedTitle: ({ title }) => PagePageMessage.RenamedDatabase({ collection, title }),
-												RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-											}),
-											slots: {
-												view: view.layout === "board"
-													? Board(h, {
-														key: `${block.id}:board`,
-														props: {
-															label: found.title,
-															agentId: `doc-workspace-board:${block.id}`,
-															columnWidth: "narrow",
-															records: items,
-															fields: schema.fields,
-															view: { layout: "board", groupBy: schema.groupBy },
-															card: schema.card.map((key) => ({ key })),
-															create: schema.create,
-														},
-														onEmit: only({
-															RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
-															RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-														}),
-													})
-													: h.div
-														.attrs(sx(styles.stage, styles.height(`${Math.max(3, items.length + 1) * 37 + 46}px`)))
-														.children(
-															DataGrid(h, {
-																key: `${block.id}:${view.id}`,
-																props: {
-																	label: found.title,
-																	agentId: `doc-workspace-table:${block.id}:${view.id}`,
-																	records: items,
-																	fields: schema.fields,
-																	view: schema.view,
-																	title: { label: schema.title, width: 260 },
-																	selectable: false,
-																	resizable: true,
-																	rowHeight: 37,
-																},
-																onEmit: only({
-																	RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
-																	RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-																}),
-															}),
-														),
-											},
+											props: { block: block.id, collection, now: h.props.now, found: collections[collection] ?? { title: block.embed!.title, items: [], view: "all" } },
 										})
 									}),
 								},
@@ -906,7 +808,7 @@ export const PagePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Docs`. */
 export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer,
+		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer, GetDatabase.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
 		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 	).pipe(Layer.provide(DocsLive)),

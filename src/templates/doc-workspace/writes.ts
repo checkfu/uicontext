@@ -1,6 +1,8 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
-import { ChatTag, me, NewComment, type PageDetail, PagePatch, PagesTag, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { ChatTag, type Collection, type DatabaseDetail, me, NewComment, type PageDetail, PagePatch, PagesTag, TrashTag, TreeTag } from "./domain/Doc.ts"
+import { GetDatabase } from "./queries/GetDatabase.ts"
+import { SavedView, Value } from "../../domain/Record.ts"
 import { GetChat } from "./queries/GetChat.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { Docs } from "./services/Docs.ts"
@@ -189,4 +191,46 @@ export class OpenDailyNote extends Command.Service<OpenDailyNote>()("doc-workspa
 		const title = formatTime(date, { locale: "en" }, { weekday: "long", month: "long", day: "numeric" })
 		return yield* docs.dailyNote({ day, title, section })
 	})))
+}
+
+// databases: a change shows at once on the page that holds the database and on its own screen
+
+const inPage = (id: string, change: (c: Collection) => Collection) => (detail: PageDetail): PageDetail => {
+	const found = detail.collections[id]
+	return found === undefined ? detail : { ...detail, collections: { ...detail.collections, [id]: change(found) } }
+}
+const onScreen = (change: (c: Collection) => Collection) => (detail: DatabaseDetail): DatabaseDetail => ({ ...detail, collection: change(detail.collection) })
+const everywhere = (collection: string, change: (c: Collection) => Collection) => [
+	GetPage.patchAll(inPage(collection, change)),
+	GetDatabase.patch({ id: collection }, onScreen(change)),
+]
+
+/** Renames a database, shows another of its views, or saves its views (each with its filter, sort and fields). */
+export class EditCollection extends Command.Service<EditCollection>()("doc-workspace/EditCollection", {
+	args: { collection: Schema.String, title: Schema.optional(Schema.String), view: Schema.optional(Schema.String), views: Schema.optional(Schema.Array(SavedView)) },
+	mode: "queue",
+	optimistic: ({ collection, title, view, views }) => everywhere(collection, (c) => ({
+		...c, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }),
+	})),
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, title, view, views }) => docs.editCollection(collection, { title, view, views })))
+}
+
+export class AddRecord extends Command.Service<AddRecord>()("doc-workspace/AddRecord", {
+	args: { collection: Schema.String },
+	mode: "queue",
+	invalidates: () => [PagesTag],
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection }) => Effect.asVoid(docs.addRecord(collection))))
+}
+
+export class EditRecord extends Command.Service<EditRecord>()("doc-workspace/EditRecord", {
+	args: { collection: Schema.String, item: Schema.String, key: Schema.String, value: Value },
+	mode: "queue",
+	optimistic: ({ collection, item, key, value }) => everywhere(collection, (c) => ({
+		...c,
+		items: c.items.map((i) => (i.id !== item ? i : key === "title" ? { ...i, title: String(value ?? "") } : { ...i, values: { ...i.values, [key]: value } })),
+	})),
+}) {
+	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ collection, item, key, value }) => docs.editRecord(collection, item, key, value)))
 }

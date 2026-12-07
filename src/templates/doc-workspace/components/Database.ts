@@ -1,0 +1,170 @@
+import { Command, Router, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { filterItems } from "../../../domain/RecordQuery.ts"
+import { type Item, type Property, Value, View } from "../../../domain/Record.ts"
+import { Board } from "../../../Board.ts"
+import { Calendar } from "../../../Calendar.ts"
+import { DataGrid } from "../../../DataGrid.ts"
+import { only } from "../../../Emit.ts"
+import { ViewToolbar } from "../../../Filter.ts"
+import { Gallery } from "../../../Gallery.ts"
+import { InlineDatabase } from "../../../InlineDatabase.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
+import { RecordList } from "../../../RecordList.ts"
+import { sx } from "../../../Sx.ts"
+import { space } from "../../../tokens.stylex.ts"
+import { Collection, type DatabaseSchema, schemaOf, shownView, tabsOf, viewsOf, withView } from "../domain/Doc.ts"
+import { databaseRoute, DocWorkspaceRoute } from "../routes.ts"
+import { AddRecord, EditCollection, EditRecord } from "../writes.ts"
+
+// A database, in a page or on a screen of its own: the inline database's frame with its views as
+// tabs, a toolbar that filters, sorts and picks the fields and layout of the view shown, and the
+// records laid out as that view says. Each tab keeps its own query, saved on the database for
+// everyone, so a change never needs a Save.
+
+const DatabaseMessage = UiSchema.TaggedEnum({
+	PickedView: { view: Schema.String },
+	ChangedView: { view: View },
+	Renamed: { title: Schema.String },
+	AddedRecord: {},
+	EditedRecord: { item: Schema.String, key: Schema.String, value: Value },
+	PickedMonth: { month: Schema.String },
+	Opened: {},
+})
+
+const DatabaseProps = Schema.Struct({
+	/** the database block's id in the page, or the database's own on its screen */
+	block: Schema.String,
+	/** the database's id */
+	collection: Schema.String,
+	found: Collection,
+	/** now, to open the calendar on this month */
+	now: Schema.String,
+	/** on a screen of its own: no Open, and the records take the room they need */
+	full: Schema.optional(Schema.Boolean),
+})
+
+const styles = stylex.create({
+	body: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
+	stage: { minWidth: 0 },
+	height: (height: string) => ({ height }),
+})
+
+/** The view as the record views take it: the tab's query, with the schema's column order and widths. */
+const recordView = (view: View, schema: DatabaseSchema): View => ({
+	...view,
+	order: view.order ?? schema.view.order,
+	widths: view.widths ?? schema.view.widths,
+})
+
+const ROW = 37
+
+export const Database = Html.component({
+	name: "Database",
+	props: DatabaseProps,
+	model: Schema.Struct({ month: Schema.NullOr(Schema.String) }),
+	message: DatabaseMessage,
+	reads: { locale: localeSource },
+}).make({
+	init: () => ({ month: null }),
+	update: {
+		PickedView: ($, { view }) => $.run(EditCollection.make({ collection: $.props.collection, view })),
+		ChangedView: ($, { view }) => {
+			const shown = shownView($.props.found)
+			return $.run(EditCollection.make({ collection: $.props.collection, views: withView(viewsOf($.props.found), shown.id, view) }))
+		},
+		Renamed: ($, { title }) => $.run(EditCollection.make({ collection: $.props.collection, title })),
+		AddedRecord: ($) => $.run(AddRecord.make({ collection: $.props.collection })),
+		EditedRecord: ($, { item, key, value }) => $.run(EditRecord.make({ collection: $.props.collection, item, key, value })),
+		PickedMonth: ($, { month }) => $.evolve({ month }),
+		Opened: ($) => $.run(Router.push(DocWorkspaceRoute, databaseRoute($.props.collection)).pipe(Command.asNoop)),
+	},
+	view: (h, model) => {
+		const { block, found, full } = h.props
+		const schema = schemaOf(found)
+		const saved = shownView(found)
+		const view = recordView(saved.view, schema)
+		const fields: ReadonlyArray<Property> = schema.fields
+		const records: ReadonlyArray<Item> = found.items
+		const shown = filterItems(records, view.filter, fields).length
+		const locale = localeOf(h, undefined) ?? "en-US"
+		const key = `${block}:${saved.id}:${view.layout}`
+		const label = found.title
+		const agentId = `doc-workspace-database:${block}`
+		const edit = only({
+			RequestedEdit: ({ item, key, value }: { readonly item: string; readonly key: string; readonly value: Value }) => DatabaseMessage.EditedRecord({ item, key, value }),
+			RequestedCreate: () => DatabaseMessage.AddedRecord(),
+			// a column resized or sorted from its header stays with the tab
+			RequestedView: ({ view }: { readonly view: View }) => DatabaseMessage.ChangedView({ view }),
+		})
+		// rows in a page take the room they need; on its own screen the grid scrolls inside the window
+		const tall = (rows: number) => (full === true ? "70svh" : `${Math.max(3, rows + 1) * ROW + 46}px`)
+
+		const records_ = () => {
+			switch (view.layout) {
+				case "board":
+					return Board(h, {
+						key,
+						props: { label, agentId, columnWidth: "narrow", records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, locale },
+						onEmit: edit,
+					})
+				case "list":
+					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(RecordList(h, {
+						key,
+						props: { label, agentId, records, fields, view, columns: schema.card, create: schema.create, rowHeight: ROW, locale },
+						onEmit: edit,
+					}))
+				case "calendar":
+					return Calendar(h, {
+						key,
+						props: { label, agentId, records, fields, view, month: model.month ?? h.props.now.slice(0, 7), create: schema.create, locale },
+						onEmit: only({ ...edit, RequestedMonth: ({ month }) => DatabaseMessage.PickedMonth({ month }) }),
+					})
+				case "gallery":
+					return h.div.attrs(sx(styles.stage, styles.height(full === true ? "70svh" : "440px"))).children(Gallery(h, {
+						key,
+						props: { label, agentId, records, fields, view, size: "small", create: schema.create, locale },
+						onEmit: only({ RequestedCreate: () => DatabaseMessage.AddedRecord() }),
+					}))
+				default:
+					return h.div.attrs(sx(styles.stage, styles.height(tall(shown)))).children(DataGrid(h, {
+						key,
+						props: { label, agentId, records, fields, view, title: { label: schema.title, width: 260, editable: true }, selectable: false, resizable: true, rowHeight: ROW, create: schema.create, locale },
+						onEmit: edit,
+					}))
+			}
+		}
+
+		return InlineDatabase(h, {
+			key: block,
+			props: { block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, count: shown, create: schema.create, ...(full === true ? { openable: false } : {}) },
+			onEmit: only({
+				RequestedView: ({ view }) => DatabaseMessage.PickedView({ view }),
+				RequestedTitle: ({ title }) => DatabaseMessage.Renamed({ title }),
+				RequestedCreate: () => DatabaseMessage.AddedRecord(),
+				RequestedOpen: () => DatabaseMessage.Opened(),
+			}),
+			slots: {
+				view: h.div.attrs(sx(styles.body)).children(
+					ViewToolbar(h, {
+						key: `${block}:${saved.id}:toolbar`,
+						props: {
+							label,
+							agentId: `${agentId}:view`,
+							fields,
+							view,
+							layouts: ["table", "board", "list", "calendar", "gallery"],
+							count: { shown, total: records.length, noun: { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` } },
+							display: true,
+							locale,
+						},
+						onEmit: only({ RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }) }),
+					}),
+					records_(),
+				),
+			},
+		})
+	},
+})

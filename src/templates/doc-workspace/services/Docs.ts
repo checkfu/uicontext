@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import type { Item, Value } from "../../../domain/Record.ts"
+import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import { type Block, type Embed, insertDatabase, plainText } from "../../../Blocks.ts"
 import type { CommentThread, EditorComment } from "../../../domain/Comment.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../domain/PageTree.ts"
@@ -7,6 +7,7 @@ import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "..
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type Collection,
+	type DatabaseDetail,
 	type InboxItem,
 	me,
 	type NewComment,
@@ -91,7 +92,10 @@ export class Docs extends Context.Service<Docs, {
 	readonly createCollection: Effect.Effect<Embed>
 	/** adds a database block after `block` on the page */
 	readonly addDatabase: (page: string, block: string) => Effect.Effect<void, PageNotFound>
-	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined }) => Effect.Effect<void>
+	/** a database with the page it sits in, for a screen of its own */
+	readonly database: (id: string) => Effect.Effect<DatabaseDetail, PageNotFound | Unreachable>
+	/** renames a database, shows another of its views, or saves its views */
+	readonly editCollection: (id: string, change: { readonly title?: string | undefined; readonly view?: string | undefined; readonly views?: ReadonlyArray<SavedView> | undefined }) => Effect.Effect<void>
 	readonly addRecord: (collection: string) => Effect.Effect<Item>
 	readonly editRecord: (collection: string, item: string, key: string, value: Value) => Effect.Effect<void>
 	/** posts a comment; answers the thread it is on */
@@ -338,10 +342,17 @@ export class Docs extends Context.Service<Docs, {
 				yield* edit(page, (p) => ({ ...p, blocks: insertDatabase(p.blocks, block, embed, () => `${collection}-b${n++}`).blocks }))
 				yield* Ref.update(state, (s) => ({ ...s, collections: { ...s.collections, [collection]: { title: "Untitled database", schema: "tasks", items: [], view: "all" } } }))
 			})),
-			editCollection: (collection, { title, view }) => roundTrip(Ref.update(state, (s) => {
+			database: (collection) => read(Effect.gen(function* () {
+				const s = yield* Ref.get(state)
+				const found = s.collections[collection]
+				if (found === undefined) return yield* new PageNotFound({ id: collection })
+				const page = s.pages.find((p) => p.blocks.some((b) => b.type === "database" && b.embed?.id === collection))
+				return { id: collection, collection: found, page: page === undefined ? null : { id: page.id, title: page.title, ...(page.icon === undefined ? {} : { icon: page.icon }) } }
+			})),
+			editCollection: (collection, { title, view, views }) => roundTrip(Ref.update(state, (s) => {
 				const found = s.collections[collection]
 				if (found === undefined) return s
-				return { ...s, collections: { ...s.collections, [collection]: { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }) } } }
+				return { ...s, collections: { ...s.collections, [collection]: { ...found, ...(title === undefined ? {} : { title }), ...(view === undefined ? {} : { view }), ...(views === undefined ? {} : { views }) } } }
 			})),
 			addRecord: (collection) => roundTrip(Effect.gen(function* () {
 				const s0 = yield* Ref.get(state)

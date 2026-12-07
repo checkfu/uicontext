@@ -8,6 +8,8 @@ export const DocWorkspaceRoute = Route.union({
 	Home: Route.make("/"),
 	/** a page; `block` opens it scrolled to that block, as a citation or a backlink does */
 	Page: Route.make("/pages/:id", { params: { id: Schema.String }, search: { block: Schema.optional(Schema.String) } }),
+	/** a database on a page of its own, from an inline database's Open */
+	Database: Route.make("/databases/:id", { params: { id: Schema.String } }),
 	/** Ask, full page: answers from the workspace with their sources */
 	Ask: Route.make("/ask"),
 	/** verification reminders and mentions */
@@ -24,6 +26,8 @@ export type DocWorkspaceRoute = typeof DocWorkspaceRoute.Type
 export const pageRoute = (id: string, block?: string | null) =>
 	DocWorkspaceRoute.Page({ params: { id }, search: block == null ? {} : { block } })
 export const pageHref = (id: string, block?: string | null) => DocWorkspaceRoute.print(pageRoute(id, block))
+export const databaseRoute = (id: string) => DocWorkspaceRoute.Database({ params: { id } })
+export const databaseHref = (id: string) => DocWorkspaceRoute.print(databaseRoute(id))
 export const homeHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Home())
 export const trashHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Trash())
 export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today())

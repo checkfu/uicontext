@@ -1994,6 +1994,7 @@ export const ar: Translation = {
 	"inlineAi.tellAiWhatTo2": "أخبر الذكاء الاصطناعي بما يجب تغييره…",
 	"inlineAi.tryAgain": "إعادة المحاولة",
 	"inlineDatabase.databaseName": "اسم قاعدة البيانات",
+	"inlineDatabase.done": "تم",
 	"inlineDatabase.loadingTitle": "جارٍ تحميل {title}",
 	"inlineDatabase.new": "جديد",
 	"inlineDatabase.openAsAPage": "فتح كصفحة",

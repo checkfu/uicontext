@@ -1,17 +1,16 @@
-import { Component, UiSchema } from "effect/ui"
+import { Component } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
-import { Can } from "./domain/Permission.ts"
 import { DatabaseLayout, DatabaseView } from "./domain/Database.ts"
+import { inlineKey, readingDirection } from "./direction/key.ts"
+import { InlineDatabaseEvents, InlineDatabaseLogic, InlineDatabaseMessage, InlineDatabaseProps, may, viewAfterKey } from "./InlineDatabase.core.ts"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
-import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { labels, localeSource } from "./Locale.ts"
+import { labels } from "./Locale.ts"
 import { inlineDatabaseLabels } from "./locale/en/inlineDatabase.ts"
 
 const { t } = labels(inlineDatabaseLabels)
@@ -31,57 +30,7 @@ const { t } = labels(inlineDatabaseLabels)
 //     slots: { view: DataGrid(h, { ... }) },
 //   })
 
-export { DatabaseLayout, DatabaseView }
-
-export const InlineDatabaseProps = /* @__PURE__ */ Schema.Struct({
-	/** the database block's id in the document (or any id unique on the page outside an editor) */
-	block: Schema.String,
-	/** the collection's name */
-	title: Schema.String,
-	/** the saved views the switcher offers: an id, a name and a layout each */
-	views: Schema.Array(DatabaseView),
-	/** the view shown now, by id */
-	view: Schema.String,
-	/** how many records the view shows */
-	count: Schema.optional(Schema.Number),
-	/** "edit" renames the collection, "create" adds records; both by default */
-	can: Schema.optional(Can(["edit", "create"])),
-	/** the add button's words: "New task" */
-	create: Schema.optional(Schema.String),
-	/** the records are on their way: the view says so instead of looking empty */
-	loading: Schema.optional(Schema.Boolean),
-	/** what to say when `count` is 0, in place of the view: "No tasks in this view yet" */
-	empty: Schema.optional(Schema.String),
-})
-export type InlineDatabaseProps = typeof InlineDatabaseProps.Type
-
-const InlineDatabaseModel = /* @__PURE__ */ Schema.Struct({ renaming: Schema.Boolean, draft: Schema.String })
-
-const InlineDatabaseMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedTitle: {},
-	UpdatedTitleDraft: { value: Schema.String },
-	PressedTitleKey: { key: Schema.String },
-	BlurredTitle: {},
-	ClickedView: { view: Schema.String },
-	PickedViewMenu: { view: Schema.String },
-	PressedViewKey: { view: Schema.String, key: Schema.String },
-	ClickedOpen: {},
-	ClickedCreate: {},
-})
-
-export const InlineDatabaseEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** show another saved view */
-	RequestedView: { block: Schema.String, view: Schema.String },
-	/** the person renamed the collection */
-	RequestedTitle: { block: Schema.String, title: Schema.String },
-	/** open the collection as a page of its own */
-	RequestedOpen: { block: Schema.String },
-	/** add a new record to the collection */
-	RequestedCreate: { block: Schema.String },
-})
-
-/** Leaving `can` out allows both. */
-const may = (props: InlineDatabaseProps, action: "edit" | "create") => props.can === undefined || props.can.includes(action)
+export { DatabaseLayout, DatabaseView, InlineDatabaseEvents, InlineDatabaseProps }
 
 const TitleInput = /* @__PURE__ */ Html.ref("InlineDatabase.title", "input")
 const TitleButton = /* @__PURE__ */ Html.ref("InlineDatabase.titleButton", "button")
@@ -263,58 +212,16 @@ const LayoutIcon = <M>(h: Html.H<M>, layout: DatabaseLayout) =>
 		})
 		.children(h.path.attr("d", icons[layout]))
 
-export const InlineDatabase = /* @__PURE__ */ Html.component({
-	name: "InlineDatabase",
-	props: InlineDatabaseProps,
-	model: InlineDatabaseModel,
-	message: InlineDatabaseMessage,
-	reads: { locale: localeSource, direction },
-	events: InlineDatabaseEvents,
-	slots: ["view"],
-}).make({
-	init: () => ({ renaming: false, draft: "" }),
+export const InlineDatabase = /* @__PURE__ */ Html.component(InlineDatabaseLogic).make({
+	// the browser moves focus; the rules ran in the core first
 	update: {
-		ClickedTitle: ($) =>
-			may($.props, "edit")
-				? $.evolve({ renaming: true, draft: $.props.title }).run(HtmlCommand.select(TitleInput, silent))
-				: $.model,
-		UpdatedTitleDraft: ($, { value }) => $.evolve({ draft: value }),
-		PressedTitleKey: ($, { key }) => {
-			// focus goes back to the title, not to the page's start
-			const back = HtmlCommand.focus(TitleButton, silent)
-			if (key === "Escape") return $.evolve({ renaming: false }).run(back)
-			if (key !== "Enter") return $.model
-			const title = $.model.draft.trim()
-			const step = $.evolve({ renaming: false }).run(back)
-			return title === "" || title === $.props.title ? step : step.emit(InlineDatabaseEvents.RequestedTitle({ block: $.props.block, title }))
+		ClickedTitle: ($) => ($.model.renaming ? $.run(HtmlCommand.select(TitleInput, silent)) : $.model),
+		// focus goes back to the title, not to the page's start
+		PressedTitleKey: ($, { key }) => (key === "Escape" || key === "Enter" ? $.run(HtmlCommand.focus(TitleButton, silent)) : $.model),
+		PressedViewKey: ($, { view, key }) => {
+			const next = viewAfterKey($.props.views, view, inlineKey(key, readingDirection($.reads)))
+			return next === undefined ? $.model : $.run(HtmlCommand.focus(ViewTab.at(next.id), silent))
 		},
-		BlurredTitle: ($) => {
-			if (!$.model.renaming) return $.model
-			const title = $.model.draft.trim()
-			const step = $.evolve({ renaming: false })
-			return title === "" || title === $.props.title ? step : step.emit(InlineDatabaseEvents.RequestedTitle({ block: $.props.block, title }))
-		},
-		ClickedView: ($, { view }) =>
-			view === $.props.view ? $.model : $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view })),
-		PickedViewMenu: ($, { view }) =>
-			view === $.props.view || !$.props.views.some((v) => v.id === view)
-				? $.model
-				: $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view })),
-		PressedViewKey: ($, { view, key: pressed }) => {
-			const key = inlineKey(pressed, $.reads.direction)
-			// the views are one tab stop: the arrow keys move between them and show each
-			const views = $.props.views
-			const at = views.findIndex((v) => v.id === view)
-			const next =
-				key === "ArrowRight" ? views[(at + 1) % views.length] : key === "ArrowLeft" ? views[(at - 1 + views.length) % views.length] : key === "Home" ? views[0] : key === "End" ? views.at(-1) : undefined
-			if (next === undefined || next.id === view) return $.model
-			return $.emit(InlineDatabaseEvents.RequestedView({ block: $.props.block, view: next.id })).run(
-				HtmlCommand.focus(ViewTab.at(next.id), silent),
-			)
-		},
-		ClickedOpen: ($) => $.emit(InlineDatabaseEvents.RequestedOpen({ block: $.props.block })),
-		ClickedCreate: ($) =>
-			may($.props, "create") ? $.emit(InlineDatabaseEvents.RequestedCreate({ block: $.props.block })) : $.model,
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -400,7 +307,7 @@ export const InlineDatabase = /* @__PURE__ */ Html.component({
 							}),
 						),
 					h.div.attrs(sx(styles.actions)).children(
-						h.button
+						p.openable !== false && h.button
 							.attrs({ type: "button", "aria-label": t(h, "inlineDatabase.openTitleAsA", { title: p.title }), title: t(h, "inlineDatabase.openAsAPage"), ...sx(styles.ghost) })
 							.on("click", InlineDatabaseMessage.ClickedOpen())
 							.children(

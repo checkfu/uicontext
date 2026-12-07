@@ -1,5 +1,6 @@
 export const inlineDatabaseLabels = {
 	"inlineDatabase.databaseName": "Database name",
+	"inlineDatabase.done": "Done",
 	"inlineDatabase.loadingTitle": "Loading {title}",
 	"inlineDatabase.new": "New",
 	"inlineDatabase.openAsAPage": "Open as a page",

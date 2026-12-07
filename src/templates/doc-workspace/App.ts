@@ -23,6 +23,7 @@ import { PagesSidebar } from "./components/PagesSidebar.ts"
 import { SearchModal } from "./components/SearchModal.ts"
 import { company, homePage, me } from "./domain/Doc.ts"
 import { InboxPage } from "./pages/inbox/InboxPage.ts"
+import { DatabasePage } from "./pages/databases/DatabasePage.ts"
 import { PagePage } from "./pages/pages/PagePage.ts"
 import { TeamspacePage } from "./pages/teamspaces/TeamspacePage.ts"
 import { TodayPage } from "./pages/today/TodayPage.ts"
@@ -243,6 +244,7 @@ export const DocWorkspaceNoDeps = Html.component({
 		const main = DocWorkspaceRoute.match(route, {
 			Home: () => homePageView,
 			Page: (route) => PagePage(h, { key: `page:${route.params.id}`, props: { id: route.params.id, now, block: route.search.block ?? null } }),
+			Database: (route) => DatabasePage(h, { key: `database:${route.params.id}`, props: { id: route.params.id, now } }),
 			Ask: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Ask AI" }] }), askPanel("page")),
 			Inbox: () => InboxPage(h, { key: "inbox", props: { now } }),
 			Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),

@@ -226,6 +226,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "GalleryProps",
 		skips: { native: { agentId: "agents reach the browser's gallery; a phone has no WebMCP, and a relay over NativeHttpClient needs a server the kit doesn't ship" } },
 	},
+	"inline-database": {
+		title: "Inline Database",
+		core: "src/InlineDatabase.core.ts",
+		views: { native: ["src/native/InlineDatabase.ts"] },
+		props: "InlineDatabaseProps",
+	},
 	"description-list": { title: "Description List", views: { native: ["src/native/DescriptionList.ts"] } },
 	settings: { title: "Settings", views: { native: ["src/native/Settings.ts"] } },
 	"setting-list": {

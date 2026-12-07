@@ -1705,6 +1705,7 @@ export const ja: Translation = {
 	"inlineAi.tellAiWhatTo2": "変更内容を AI に指示…",
 	"inlineAi.tryAgain": "再試行",
 	"inlineDatabase.databaseName": "データベース名",
+	"inlineDatabase.done": "完了",
 	"inlineDatabase.loadingTitle": "{title}を読み込み中",
 	"inlineDatabase.new": "新規",
 	"inlineDatabase.openAsAPage": "ページとして開く",

@@ -83,6 +83,7 @@ import { DescriptionList } from "../../src/native/DescriptionList.ts"
 import { ConfirmDialog, Dialog } from "../../src/native/Dialog.ts"
 import { EmptyState } from "../../src/native/EmptyState.ts"
 import { Gallery } from "../../src/native/Gallery.ts"
+import { InlineDatabase } from "../../src/native/InlineDatabase.ts"
 import { GlyphView } from "../../src/native/Glyph.ts"
 import { Icon } from "../../src/native/Icon.ts"
 import { Inbox } from "../../src/native/Inbox.ts"
@@ -720,6 +721,26 @@ export const demos: Readonly<Record<string, Demo>> = {
 	),
 	combobox: padded((h) => Combobox(h, { props: { name: "Status", options: [status("todo", "Todo", 0), status("doing", "In progress", 0.5), status("done", "Done", 1)], selected: "todo", empty: status("none", "No status", 0) } }), press("Status: Todo")),
 	gallery: scene((h) => Gallery(h, { props: projects })),
+	// a database in a page: its views as tabs, a few records, Open for the rest
+	"inline-database": padded((h) => InlineDatabase(h, {
+		props: {
+			block: "tasks",
+			title: "Launch tasks",
+			views: [{ id: "all", label: "All tasks", layout: "table" }, { id: "mine", label: "My tasks", layout: "list" }, { id: "board", label: "Board", layout: "board" }],
+			view: "all",
+			count: 3,
+			create: "New task",
+		},
+		slots: {
+			view: h.view.style({ gap: themeOf(h).space.md }).children(
+				...[["Room and clinician views", "Done · Theo"], ["Conflict detection on drag", "In progress · Kofi"], ["Pilot with two clinics", "Not started · Freya"]].map(([title, meta]) =>
+					h.view.key(title!).children(
+						h.text.style({ ...themeOf(h).type.body, color: themeOf(h).color.fg }).children(title!),
+						h.text.style({ ...themeOf(h).type.body, fontSize: themeOf(h).font.sm, color: themeOf(h).color.muted }).children(meta!),
+					)),
+			),
+		},
+	})),
 	lightbox: scene((h) => Lightbox(h, { props: photos }), press("Hall, open full size")),
 	"description-list": screen((h) => DescriptionList(h, {
 		label: "Order",

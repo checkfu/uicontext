@@ -1705,6 +1705,7 @@ export const fr: Translation = {
 	"inlineAi.tellAiWhatTo2": "Indiquez à l’IA ce qu’il faut changer…",
 	"inlineAi.tryAgain": "Réessayer",
 	"inlineDatabase.databaseName": "Nom de la base de données",
+	"inlineDatabase.done": "OK",
 	"inlineDatabase.loadingTitle": "Chargement de {title}",
 	"inlineDatabase.new": "Nouveau",
 	"inlineDatabase.openAsAPage": "Ouvrir en tant que page",
