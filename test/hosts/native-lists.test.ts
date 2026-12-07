@@ -7,6 +7,8 @@ import { ActivityInboxEvents, type ActivityItem } from "../../src/ActivityInbox.
 import type { DescriptionListOptions as WebDescriptionListOptions } from "../../src/DescriptionList.ts"
 import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
 import { Detail } from "../../src/native/Detail.ts"
+import { RecordList } from "../../src/native/RecordList.ts"
+import { RecordListEvents } from "../../src/RecordList.core.ts"
 import { DetailEvents } from "../../src/Detail.core.ts"
 import type { Item, Property } from "../../src/domain/Record.ts"
 import { SearchList } from "../../src/native/SearchList.ts"
@@ -359,6 +361,51 @@ describe("native lists and records", () => {
 				yield* play.expect(Locator.tag("modal")).toBeAbsent()
 				yield* play.expect(Locator.testId("heard").pipe(Locator.and(Locator.text('labels=["bug","ui"], points=5')))).toExist()
 				yield* play.expect(role("heading", { name: "Fix the login loop" })).toExist()
+			}),
+		))
+
+	const issues: ReadonlyArray<Item> = [
+		{ id: "i1", prefix: "ENG-1", title: "Crash on save", values: { status: "todo", labels: ["bug"] } },
+		{ id: "i2", prefix: "ENG-2", title: "Dark mode", values: { status: "done", labels: [] } },
+		{ id: "i3", prefix: "ENG-3", title: "Slow search", values: { status: "todo", labels: ["ui"] } },
+	]
+	const listProps = { label: "Issues", records: issues, fields, view: { groupBy: "status" }, actions: [{ id: "archive", label: "Archive" }], create: "New issue" }
+
+	it("RecordList: groups rows by the view; a tap opens, a long press starts selecting, and the bar acts on the selection", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(RecordList, listProps)
+				yield* play.expect(role("button", { name: "Todo, 2" })).toExist()
+				yield* play.fire(role("button", { name: /^ENG-1 Crash on save/ }), "press", press)
+				yield* play.fire(role("button", { name: /^ENG-3 Slow search/ }), "longPress", press)
+				yield* play.expect(Locator.text("1 selected")).toExist()
+				yield* play.fire(role("checkbox", { name: /^ENG-1 Crash on save/ }), "press", press)
+				yield* play.fire(role("button", { name: "Archive" }), "press", press)
+				yield* play.fire(role("button", { name: "New issue in Done" }), "press", press)
+				yield* play.fire(role("button", { name: "Clear" }), "press", press)
+				yield* play.expect(role("toolbar")).toBeAbsent()
+				expect(play.root.emitted).toEqual([
+					RecordListEvents.RequestedOpen({ item: "i1" }),
+					RecordListEvents.Selected({ items: ["i3"] }),
+					RecordListEvents.Selected({ items: ["i3", "i1"] }),
+					RecordListEvents.RequestedAction({ action: "archive", items: ["i3", "i1"] }),
+					RecordListEvents.RequestedCreate({ group: "done" }),
+					RecordListEvents.Selected({ items: [] }),
+				])
+			}),
+		))
+
+	it("RecordList: a group folds its rows away; with no records it says so and offers to create one", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(RecordList, listProps)
+				yield* play.fire(role("button", { name: "Todo, 2" }), "press", press)
+				yield* play.expect(role("button", { name: /^ENG-1/ })).toBeAbsent()
+				yield* play.expect(role("button", { name: /^ENG-2/ })).toExist()
+				const empty = yield* Play.make(RecordList, { label: "Issues", records: [], fields, empty: { title: "No issues", create: "New issue" } })
+				yield* empty.expect(Locator.text("No issues")).toExist()
+				yield* empty.fire(role("button", { name: "New issue" }), "press", press)
+				expect(empty.root.emitted).toEqual([RecordListEvents.RequestedCreate({})])
 			}),
 		))
 })

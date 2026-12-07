@@ -5,19 +5,16 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { Outcome } from "./domain/Outcome.ts"
 import {
-	FieldShortcut,
 	Item,
 	Property,
 	type PropertyKind,
-	RecordViewEvents,
 	Value,
-	ViewInput,
 	viewOf,
 	visibleFields,
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
+import { createIn, type Entry, groupKey, iconOnly, type Layout, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx, liveRegion } from "./Sx.ts"
@@ -28,7 +25,6 @@ import { color, corner, density, elevation, font, icon, motion, space, stroke } 
 import { collectionTouch } from "./collection.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
-import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
 import {
 	BusyMark,
@@ -39,8 +35,6 @@ import {
 	editorOf,
 	fieldLocked,
 	formatValue,
-	type Group,
-	groupItems,
 	inputText,
 	inputType,
 	invalidValue,
@@ -55,7 +49,6 @@ import {
 	refusals,
 	sameValue,
 	shownEdit,
-	sortItems,
 	TITLE,
 	ValueView,
 } from "./Property.ts"
@@ -79,6 +72,8 @@ import { dragSort, dragSortAttrs } from "./DragSort.ts"
 
 const { t } = labels(recordListLabels)
 
+export { RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
+
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
 //
@@ -100,67 +95,6 @@ const { t } = labels(recordListLabels)
 // edit is a request: the chip shows the asked-for value at once, `RequestedEdit` carries a request
 // id, and the app answers through `outcomes`. A refusal puts the old value back, marks the row, and
 // posts a Toast through the nearest ToastProvider, when there is one.
-
-/** Where a row shows a field: before the title (a status ring) or after it, and how densely. */
-export const RecordListColumn = Schema.Struct({
-	key: Schema.String,
-	at: Schema.optional(Schema.Literals(["start", "end"])),
-	/** only the value's glyph, as in a dense row */
-	iconOnly: Schema.optional(Schema.Boolean),
-	/** @deprecated Use `iconOnly`. */
-	compact: Schema.optional(Schema.Boolean),
-	/** left out of rows on a phone-sized screen, by CSS, so a server-rendered list already has its phone height */
-	wide: Schema.optional(Schema.Boolean),
-	/** the slot's width in pixels; a number, rollup or formula field fits its widest value by default */
-	width: Schema.optional(Schema.Number),
-})
-export type RecordListColumn = typeof RecordListColumn.Type
-
-export const RecordListProps = Schema.Struct({
-	/** the list's accessible name: "Issues" */
-	label: Schema.String,
-	/** this list's id for agents, unique on the page; `list:<label>` by default */
-	agentId: Schema.optional(Schema.String),
-	/** the records to show, in the order the app gives them */
-	records: Schema.Array(Item),
-	/** the fields the records share: their kinds, choices and formats */
-	fields: Schema.Array(Property),
-	/** how the records show: its filter, sort, groupBy, hidden and order */
-	view: Schema.optional(ViewInput),
-	/** where each shown field sits in a row; every shown field, after the title, by default */
-	columns: Schema.optional(Schema.Array(RecordListColumn)),
-	/** single keys that open a field's picker on the focused or selected rows: `{ key: "s", field: "status" }` */
-	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
-	/** shows a checkbox per row and the action bar; true by default */
-	selectable: Schema.optional(Schema.Boolean),
-	/** what the action bar offers for the selected rows */
-	actions: Schema.optional(Schema.Array(ItemAction)),
-	/** rows can be moved with Alt+Arrow keys or dragged, for a manually ordered list */
-	reorderable: Schema.optional(Schema.Boolean),
-	/** names a group header's + button ("New issue"), which emits `RequestedCreate` with the group; absent hides it */
-	create: Schema.optional(Schema.String),
-	/** show placeholder rows while the records load */
-	loading: Schema.optional(Schema.Boolean),
-	/** the empty state; `create` adds a button that emits `RequestedCreate` */
-	empty: Schema.optional(
-		Schema.Struct({
-			title: Schema.String,
-			hint: Schema.optional(Schema.String),
-			create: Schema.optional(Schema.String),
-		}),
-	),
-	/** the app's answers to edit requests */
-	outcomes: Schema.optional(Schema.Array(Outcome)),
-	/** a sentence about the last bulk action: "2 issues couldn't be archived: they're locked" */
-	notice: Schema.optional(Schema.NullOr(Schema.String)),
-	/** a row's height in pixels until measured; 40 by default */
-	rowHeight: Schema.optional(Schema.Number),
-	/** for Intl formatting and sorting; the browser's language by default */
-	locale: Schema.optional(Schema.String),
-	/** records the app just added, tinted until it takes them off the list */
-	fresh: Schema.optional(Schema.Array(Schema.String)),
-})
-export type RecordListProps = typeof RecordListProps.Type
 
 const Focus = Schema.Struct({ item: Schema.String, key: Schema.String })
 
@@ -225,118 +159,11 @@ export const RecordListMessage = UiSchema.TaggedEnum({
 export type RecordListMessage = typeof RecordListMessage.Type
 
 /** The record views' shared events. A list never changes its own view, so it never emits `RequestedView`. */
-export const RecordListEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
-export type RecordListEvents = typeof RecordListEvents.Type
-
 const NONE = ":none"
 
 /** The action a single key runs, if one claims it. */
 const actionFor = (actions: ReadonlyArray<ItemAction> | undefined, key: string) =>
 	key.length === 1 ? actions?.find((a) => a.key !== undefined && a.key.toLowerCase() === key.toLowerCase()) : undefined
-
-// --- layout ----------------------------------------------------------------------------------------
-
-type Entry =
-	| { readonly _tag: "Group"; readonly group: Group; readonly collapsed: boolean; readonly depth: 1 | 2 }
-	| { readonly _tag: "Row"; readonly item: Item; readonly group: string | null }
-
-interface Layout {
-	readonly entries: ReadonlyArray<Entry>
-	readonly keys: ReadonlyArray<string>
-	readonly at: ReadonlyMap<string, number>
-	readonly byId: ReadonlyMap<string, Item>
-	/** the rows in display order, collapsed ones included */
-	readonly order: ReadonlyArray<Item>
-	/** the ids of the rows drawn now, in order: a collapsed group's rows left out */
-	readonly rows: ReadonlyArray<string>
-	readonly columns: ReadonlyArray<{ readonly column: RecordListColumn; readonly property: Property }>
-	/** cell keys in the order arrows visit them */
-	readonly cells: ReadonlyArray<string>
-	readonly grouped: Property | undefined
-	/** the view's `subGroupBy` field, grouping rows inside each group */
-	readonly subGrouped: Property | undefined
-}
-
-/** A sub-group's value: its group's and its own, so collapsing one leaves its siblings alone. */
-const SUB = "\u001f"
-
-const rowKey = (id: string) => `r:${id}`
-const groupKey = (value: string) => `g:${value}`
-
-// Layout is derived from props on every render and every update. Filtering, sorting and grouping
-// thousands of rows on each keystroke would be wasteful, so the last one is kept per records array.
-const layouts = new WeakMap<
-	ReadonlyArray<Item>,
-	{ readonly key: string; readonly fields: RecordListProps["fields"]; readonly layout: Layout }
->()
-
-const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string>): Layout => {
-	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale])
-	const cached = layouts.get(props.records)
-	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) {
-		return cached.layout
-	}
-	const view = viewOf(props.view, "list")
-	const shown = visibleFields(props.fields, view)
-	const columns = (props.columns ?? shown.map((p): RecordListColumn => ({ key: p.key }))).flatMap((column) => {
-		const property = shown.find((p) => p.key === column.key)
-		return property === undefined ? [] : [{ column, property }]
-	})
-	const cells = [
-		...columns.filter((c) => c.column.at === "start").map((c) => c.property.key),
-		TITLE,
-		...columns.filter((c) => c.column.at !== "start").map((c) => c.property.key),
-	]
-	const filtered = filterItems(props.records, view.filter, props.fields)
-	const sorted = sortItems(filtered, props.fields, view.sort, props.locale)
-	const grouped = view.groupBy === null ? undefined : props.fields.find((p) => p.key === view.groupBy)
-	const subGrouped = grouped === undefined || view.subGroupBy == null || view.subGroupBy === grouped.key
-		? undefined
-		: props.fields.find((p) => p.key === view.subGroupBy)
-	const entries: Array<Entry> = []
-	const order: Array<Item> = []
-	if (grouped === undefined) {
-		for (const item of sorted) {
-			entries.push({ _tag: "Row", item, group: null })
-			order.push(item)
-		}
-	} else {
-		for (const group of groupItems(sorted, grouped, { locale: props.locale })) {
-			const closed = collapsed.includes(group.value)
-			entries.push({ _tag: "Group", group, collapsed: closed, depth: 1 })
-			if (subGrouped === undefined) {
-				for (const item of group.items) {
-					order.push(item)
-					if (!closed) entries.push({ _tag: "Row", item, group: group.value })
-				}
-				continue
-			}
-			for (const sub of groupItems(group.items, subGrouped, { locale: props.locale })) {
-				const value = `${group.value}${SUB}${sub.value}`
-				const subClosed = collapsed.includes(value)
-				if (!closed) entries.push({ _tag: "Group", group: { ...sub, value }, collapsed: subClosed, depth: 2 })
-				for (const item of sub.items) {
-					order.push(item)
-					if (!closed && !subClosed) entries.push({ _tag: "Row", item, group: value })
-				}
-			}
-		}
-	}
-	const layout: Layout = {
-		entries,
-		keys: entries.map((e) => (e._tag === "Group" ? groupKey(e.group.value) : rowKey(e.item.id))),
-		at: new Map(entries.map((e, index) => [e._tag === "Group" ? groupKey(e.group.value) : e.item.id, index])),
-		byId: new Map(order.map((i) => [i.id, i])),
-		order,
-		rows: entries.flatMap((e) => (e._tag === "Row" ? [e.item.id] : [])),
-		columns,
-		cells,
-		grouped,
-		subGrouped,
-	}
-	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
-	return layout
-}
 
 const effectiveFocus = (layout: Layout, focus: RecordListModel["focus"]): RecordListModel["focus"] => {
 	const index = focus === null ? undefined : layout.at.get(focus.item)
@@ -1011,7 +838,7 @@ const contentWidth = (column: RecordListColumn, property: Property, records: Rea
 }
 
 /** A chip's width by its field's kind, so a list's columns line up from row to row. */
-const iconOnly = (column: RecordListColumn) => (column.iconOnly ?? column.compact) === true
+
 
 const chipWidth = (kind: PropertyKind, glyph: boolean) => {
 	if (glyph) return styles.w28
@@ -1416,14 +1243,8 @@ export const RecordList = Html.component({
 					dismissed: [...model.dismissed.slice(-49), request],
 					pending: pending.filter((e) => e.request !== request),
 				}),
-			ClickedCreate: ({ group }) => {
-				if (group === undefined) return $.emit(RecordListEvents.RequestedCreate({}))
-				// a sub-group's + starts the record in its group and its sub-group
-				const [top = "", sub] = group.split(SUB)
-				return sub === undefined || layout.subGrouped === undefined
-					? $.emit(RecordListEvents.RequestedCreate({ group }))
-					: $.emit(RecordListEvents.RequestedCreate({ group: top, values: { [layout.subGrouped.key]: sub === "" ? null : sub } }))
-			},
+			// a sub-group's + starts the record in its group and its sub-group
+			ClickedCreate: ({ group }) => $.emit(createIn(layout, group)),
 			ClickedPeek: ({ item }) => peekAt(item),
 			ClosedPeek: closePeek,
 			SteppedPeek: ({ by }) => {

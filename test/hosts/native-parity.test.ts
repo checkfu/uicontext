@@ -50,7 +50,7 @@ describe("native parity", () => {
 			const used = (key: string) => new RegExp(`props\\.${key}\\b`, "u").test(source)
 			const helpers: Readonly<Record<string, RegExp>> = {
 				tools: /\bcan(?:Read|Done)\(props\)/u,
-				records: /\bshownRecords\(/u,
+				records: /\b(?:shownRecords\(|layoutOf\(props\b)/u,
 				cardFields: /\bshownFields\(props\)/u,
 				// the cores' rules read the range and the step
 				min: /\b(?:rulesOf|slotsOf|problemOf)\(props\b/u,
@@ -68,7 +68,10 @@ describe("native parity", () => {
 				// Stop shows while the agent runs
 				running: /\bshowsStop\(model, props\)/u,
 				// a record's detail lists its fields, and says which can change, through its core's rules
-				fields: /\b(?:panelOf|propertyOf|lockedReason)\(props\b/u,
+				fields: /\b(?:panelOf|propertyOf|lockedReason|layoutOf)\(props\b/u,
+				// a record list lays out its rows from the view and the columns
+				view: /\blayoutOf\(props\b/u,
+				columns: /\blayoutOf\(props\b/u,
 				panel: /\bpanelOf\(props\)/u,
 				titleEditable: /\blockedReason\(props\b/u,
 				readOnly: /\blockedReason\(props\b/u,

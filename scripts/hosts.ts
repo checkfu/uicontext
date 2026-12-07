@@ -193,6 +193,19 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		props: "NavProps",
 		skips: { native: { agentId: "agents reach the browser's sidebar; a phone has no agent transport yet" } },
 	},
+	"record-list": {
+		title: "Record List",
+		core: "src/RecordList.core.ts",
+		views: { native: ["src/native/RecordList.ts"] },
+		props: "RecordListProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's list; a phone has no agent transport yet",
+				shortcuts: "a phone has no hardware keyboard",
+				reorderable: "rows move by drag in the browser; a phone reorders on its own screen for now",
+			},
+		},
+	},
 	lightbox: { title: "Lightbox", core: "src/Lightbox.core.ts", views: { native: ["src/native/Lightbox.ts"] }, props: "LightboxProps" },
 	"date-picker": {
 		title: "Date Picker",
