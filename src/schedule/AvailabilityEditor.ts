@@ -7,7 +7,7 @@ import { DatePicker } from "../DatePicker.ts"
 import { epochDay, firstDayOfWeek, IsoDate, wallTime } from "../dates/DateMath.ts"
 import { FormField, Select } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { TimeZonePicker } from "../TimeZonePicker.ts"
 import { color, corner, density, font, space, stroke, weight } from "../tokens.stylex.ts"
 import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesProblem } from "./Availability.ts"
@@ -97,7 +97,6 @@ const styles = stylex.create({
 	overrideHours: { color: color.muted },
 	adding: { display: "grid", gap: space.md, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong },
 	row: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center" },
-	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)" },
 	icon: { inlineSize: 14, blockSize: 14 },
 })
 
@@ -200,7 +199,7 @@ export const AvailabilityEditor = Html.component({
 		const minutes = (n: number) => (n === 0 ? "None" : n < 60 ? `${n} minutes` : n % 1440 === 0 ? `${n / 1440} ${n === 1440 ? "day" : "days"}` : n % 60 === 0 ? `${n / 60} ${n === 60 ? "hour" : "hours"}` : `${n} minutes`)
 		const longDate = (date: string) => new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(epochDay(date) * 86_400_000)
 		return h.div.attrs(sx(styles.root)).children(
-			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(model.said),
+			h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(model.said),
 			h.section.attrs({ "aria-labelledby": "availability-weekly", ...sx(styles.section) }).children(
 				h.h3.attrs({ id: "availability-weekly", ...sx(styles.heading) }).children(t(h, "availabilityEditor.weeklyHours")),
 				h.ul.attrs(sx(styles.days)).children(order.map((day) => {

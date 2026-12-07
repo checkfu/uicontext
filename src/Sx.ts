@@ -30,6 +30,17 @@ export const sx = (...styles: ReadonlyArray<Style>): SxAttrs => {
 }
 
 /**
+ * Out of sight, still read by a screen reader: a label a picture or a layout already says, or a
+ * count a badge shows. One style for every piece, so they all hide text the same way.
+ *
+ *   h.span.attrs(sx(visuallyHidden)).children(t(h, "table.selectRow"))
+ */
+export const visuallyHidden = stylex.create({
+	// eslint-disable-next-line no-restricted-syntax -- the one style that hides text this way
+	text: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+}).text
+
+/**
  * A status region stays in the page while it has nothing to say, so a screen reader hears its first
  * message too. Put this first in its `sx`: empty, the region takes no room and leaves no gap.
  *

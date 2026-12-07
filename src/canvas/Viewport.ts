@@ -7,7 +7,7 @@ import { Can } from "../domain/Permission.ts"
 import { Menu } from "../Menu.ts"
 import { isTypingTarget } from "../PageKeys.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import {
@@ -1400,7 +1400,6 @@ const styles = stylex.create({
 		cursor: "pointer",
 		touchAction: "none",
 	},
-	sr: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	host: { containerType: "size", position: "relative", width: "100%", height: "100%", minHeight: 0 },
 })
 
@@ -2078,7 +2077,7 @@ export const CanvasViewport = Html.component({
 					h.button.attrs({ type: "button", "aria-label": t(h, "viewport.zoomIn"), title: t(h, "viewport.zoomIn"), ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomIn()).children("+"),
 				),
 			),
-			h.div.key("status").attrs({ role: "status", ...sx(styles.sr) }).children(announce),
+			h.div.key("status").attrs({ role: "status", ...sx(visuallyHidden) }).children(announce),
 		))
 	},
 })

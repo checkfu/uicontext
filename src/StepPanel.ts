@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field as fieldStyles } from "./FormControls.ts"
 import { Popover } from "./Popover.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -990,7 +990,6 @@ const styles = stylex.create({
 		color: color.muted,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	sr: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	container: { containerType: "inline-size", minWidth: 0 },
 })
 
@@ -1540,7 +1539,7 @@ export const StepPanel = Html.component({
 				.children(
 					f.label,
 					f.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.required) }).children("*"),
-					f.required && h.span.attrs(sx(styles.sr)).children(t(h, "stepPanel.required")),
+					f.required && h.span.attrs(sx(visuallyHidden)).children(t(h, "stepPanel.required")),
 				)
 			const errorView =
 				(f.error !== undefined || isBroken) &&
@@ -1624,7 +1623,7 @@ export const StepPanel = Html.component({
 												h.p.attrs(sx(styles.ruleSample, verdict.holds ? styles.samplePass : styles.sampleFail)).children(
 													h.span.attrs({ "aria-hidden": "true" }).children(verdict.holds ? "✓ " : "✕ "),
 													t(h, "stepPanel.sampleValue", { value: (verdict.value === "" ? t(h, "stepPanel.empty") : clip(verdict.value, 60)) }),
-													h.span.attrs(sx(styles.sr)).children(verdict.holds ? t(h, "stepPanel.holds") : t(h, "stepPanel.doesnTHold")),
+													h.span.attrs(sx(visuallyHidden)).children(verdict.holds ? t(h, "stepPanel.holds") : t(h, "stepPanel.doesnTHold")),
 												),
 										),
 									]
@@ -1812,7 +1811,7 @@ export const StepPanel = Html.component({
 				),
 			),
 			current === "setup" && h.fieldset.key("setup").attrs(sx(styles.stageBody, styles.container)).disabled(!editable(p)).children(
-				h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.setup")),
+				h.legend.attrs(sx(visuallyHidden)).children(t(h, "stepPanel.setup")),
 				catalog === undefined
 					? [
 							select("app", "App", p.app, (value) => StepPanelMessage.PickedApp({ value })),
@@ -1896,7 +1895,7 @@ export const StepPanel = Html.component({
 					.attrs(sx(styles.stageBody, styles.container))
 					.disabled(!editable(p))
 					.children(
-						h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.configure")),
+						h.legend.attrs(sx(visuallyHidden)).children(t(h, "stepPanel.configure")),
 						(p.fields ?? []).length === 0
 							? h.p.key("none").attrs(sx(styles.note)).children(t(h, "stepPanel.thisStepHasNothing"))
 							: (p.fields ?? []).map(fieldView),
@@ -1904,7 +1903,7 @@ export const StepPanel = Html.component({
 			current === "test" &&
 				test !== undefined &&
 				h.fieldset.key("test").attrs(sx(styles.stageBody, styles.container)).disabled(!editable(p)).children(
-					h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.test")),
+					h.legend.attrs(sx(visuallyHidden)).children(t(h, "stepPanel.test")),
 					h.div
 						.attrs(sx(styles.row))
 						.children(

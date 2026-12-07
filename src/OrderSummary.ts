@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
 import { orderSummaryLabels } from "./locale/en/orderSummary.ts"
@@ -42,7 +42,6 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	what: { display: "grid", gap: 2, minInlineSize: 0 },
-	sr: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	name: { fontWeight: weight.medium, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	detail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// an amount reads left to right on any page, so a minus sign and a currency code stay put
@@ -149,7 +148,7 @@ export const OrderSummary = <M>(h: Html.H<M>, options: OrderSummaryOptions): Vie
 						),
 					),
 					h.span.attrs(sx(styles.amount)).children(
-						l.compareAt === undefined || l.compareAt <= l.unitPrice ? null : h.del.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.sr)).children(t(h, "orderSummary.was")), write(l.compareAt * l.quantity)),
+						l.compareAt === undefined || l.compareAt <= l.unitPrice ? null : h.del.attrs(sx(styles.was)).children(h.span.attrs(sx(visuallyHidden)).children(t(h, "orderSummary.was")), write(l.compareAt * l.quantity)),
 						write(l.unitPrice * l.quantity),
 					),
 				)),

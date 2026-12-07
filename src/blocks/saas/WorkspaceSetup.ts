@@ -7,7 +7,7 @@ import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert } from "./AuthFrame.ts"
 import { errorOf, FocusById, isEmail, isPending, refusal, requiredProblem } from "./form.ts"
@@ -164,7 +164,6 @@ const styles = stylex.create({
 		fontSize: font.sm,
 	},
 	chipBad: { borderColor: color.danger, color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	chipRemove: {
 		display: "grid",
@@ -312,7 +311,7 @@ export const WorkspaceSetup = Html.component({
 						model.invites.length > 0 && h.ul.attrs({ "aria-label": `${formatCount(model.invites.length, "person", "people")} to invite`, ...sx(styles.chips) }).children(
 							model.invites.map((email) =>
 								h.li.key(email).attrs(sx(styles.chip, !isEmail(email) && styles.chipBad)).children(
-									h.span.attrs({ title: isEmail(email) ? email : `${email}: not an email`, ...sx(styles.chipText) }).children(email, !isEmail(email) && h.span.attrs(sx(styles.srOnly)).children(", not an email")),
+									h.span.attrs({ title: isEmail(email) ? email : `${email}: not an email`, ...sx(styles.chipText) }).children(email, !isEmail(email) && h.span.attrs(sx(visuallyHidden)).children(", not an email")),
 									h.button
 										.attrs({ type: "button", "aria-label": `Remove ${email}`, ...sx(styles.chipRemove) })
 										.on("click", WorkspaceSetupMessage.ClickedRemoveInvite({ email }))

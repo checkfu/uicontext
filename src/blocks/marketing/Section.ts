@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
-import { type Style, sx } from "../../Sx.ts"
+import { type Style, sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, typography, weight } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { Brand, brandLetter } from "../Brand.ts"
@@ -85,7 +85,6 @@ export const sectionStyles = stylex.create({
 		flexGrow: { default: 1, "@container (min-width: 560px)": 0 },
 	},
 	list: { margin: 0, padding: 0, listStyle: "none" },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	focus: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: corner.tag },
 	textLink: {
 		display: "inline-flex",

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
@@ -158,7 +158,6 @@ const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0 },
 	frame: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	table: { inlineSize: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: font.sm },
-	caption: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	corner: { inlineSize: "10rem", paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	dayHead: { paddingBlock: space.sm, paddingInline: space.sm, textAlign: "start", fontWeight: weight.medium, backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	dayName: { display: "block", fontSize: font.sm, color: color.fg },
@@ -374,7 +373,7 @@ export const ShiftPlanner = Html.component({
 				h.table.attrs({ role: "grid", "aria-labelledby": `${base}-caption`, // room for a shift's times on one line in every day: wider weeks scroll inside the frame
 					...sx(styles.table, values.minWidth(`calc(10rem + ${days.length} * 6.5rem)`)) })
 					.children(
-					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(t(h, "shiftPlanner.labelShiftsByPerson", { label: props.label })),
+					h.caption.attrs({ id: `${base}-caption`, ...sx(visuallyHidden) }).children(t(h, "shiftPlanner.labelShiftsByPerson", { label: props.label })),
 					h.thead.children(h.tr.children(
 						h.th.attrs({ scope: "col", ...sx(styles.corner) }).children(t(h, "shiftPlanner.person")),
 						...days.map((d) => {
@@ -383,7 +382,7 @@ export const ShiftPlanner = Html.component({
 							const short = need !== undefined && on < need
 							return h.th.key(d.iso).attrs({ scope: "col", ...sx(styles.dayHead) }).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dayName) }).children(d.short),
-								h.span.attrs(sx(styles.caption)).children(d.long),
+								h.span.attrs(sx(visuallyHidden)).children(d.long),
 								h.span.attrs(sx(styles.cover, short && styles.short)).children(need === undefined ? t(h, "shiftPlanner.formatnumberOn", { formatNumber: formatNumber(on, localeOf(h, props.locale)) }) : t(h, "shiftPlanner.formatnumberOfFormatnumberValue", { formatNumber: formatNumber(on, localeOf(h, props.locale)), formatNumber2: formatNumber(need, localeOf(h, props.locale)), value: (short ? t(h, "shiftPlanner.short") : "") })),
 							)
 						}),
@@ -397,7 +396,7 @@ export const ShiftPlanner = Html.component({
 									h.span.attrs(sx(styles.meta, total > max && styles.over)).children(
 										p.role === undefined ? "" : `${p.role} · `,
 										h.span.attrs({ "aria-hidden": "true" }).children(hoursText(total, localeOf(h, props.locale))),
-										h.span.attrs(sx(styles.caption)).children(t(h, "shiftPlanner.spokenhoursThisWeek", { spokenHours: spokenHours(total, localeOf(h, props.locale)) })),
+										h.span.attrs(sx(visuallyHidden)).children(t(h, "shiftPlanner.spokenhoursThisWeek", { spokenHours: spokenHours(total, localeOf(h, props.locale)) })),
 										total > max ? t(h, "shiftPlanner.overFormatnumber", { formatNumber: formatNumber(max, localeOf(h, props.locale)) }) : "",
 									),
 								),
@@ -420,7 +419,7 @@ export const ShiftPlanner = Html.component({
 											here.length === 0
 												? h.span.attrs({ "aria-hidden": "true", ...sx(styles.add) }).children("+")
 												: h.div.attrs(sx(styles.stack)).children(
-													h.span.attrs(sx(styles.caption)).children(`${p.name}, ${d.long}: `),
+													h.span.attrs(sx(visuallyHidden)).children(`${p.name}, ${d.long}: `),
 													...here.map((s) =>
 														h.button
 															.key(s.id)
@@ -435,7 +434,7 @@ export const ShiftPlanner = Html.component({
 															.children(
 																h.span.attrs(sx(styles.times)).children(`${s.start}–${s.end}`),
 																h.span.attrs({ "aria-hidden": "true", ...sx(clash.has(s.id) ? styles.clashNote : styles.length) }).children(clash.has(s.id) ? t(h, "shiftPlanner.overlaps") : hoursText(shiftHours(s), localeOf(h, props.locale))),
-																h.span.attrs(sx(styles.caption)).children(`, ${spokenHours(shiftHours(s), localeOf(h, props.locale))}${(clash.has(s.id) ? t(h, "shiftPlanner.overlapsAnotherShift") : "")}`),
+																h.span.attrs(sx(visuallyHidden)).children(`, ${spokenHours(shiftHours(s), localeOf(h, props.locale))}${(clash.has(s.id) ? t(h, "shiftPlanner.overlapsAnotherShift") : "")}`),
 															)),
 												),
 										)

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
-import { type Style, sx } from "../Sx.ts"
+import { type Style, sx, visuallyHidden } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, density, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { rowsVars } from "./repeatingFields.stylex.ts"
@@ -102,7 +102,6 @@ const styles = stylex.create({
 	remove: { inlineSize: { default: 32, "@media (pointer: coarse)": density.control } },
 	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, minInlineSize: 0 },
 	limit: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// a row field's own label: shown on the card in a narrow group, hidden behind the headings in a wide one
 	rowLabel: {
 		position: { default: null, "@container rows (min-width: 520px)": "absolute" },
@@ -408,7 +407,7 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 				options.max === undefined ? null : h.span.attrs(sx(styles.limit)).children(full ? t(h, "repeatingFields.upToFormatcount", { formatCount: formatCount(options.max, options.noun) }) : t(h, "repeatingFields.countOfMax", { count, max: options.max })),
 				options.footer ?? null,
 			),
-			h.span.attrs({ id: instructions, ...sx(styles.live) }).children(t(h, "repeatingFields.pressUpOrDown")),
-			h.span.attrs({ "data-rows-live": "", role: "status", "aria-live": "polite", ...sx(styles.live) }),
+			h.span.attrs({ id: instructions, ...sx(visuallyHidden) }).children(t(h, "repeatingFields.pressUpOrDown")),
+			h.span.attrs({ "data-rows-live": "", role: "status", "aria-live": "polite", ...sx(visuallyHidden) }),
 		)
 }

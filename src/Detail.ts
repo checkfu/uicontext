@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { type Property, Value } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
@@ -479,14 +479,6 @@ const styles = stylex.create({
 	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
-	live: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 })
 
 const bannerTone = { neutral: styles.bannerNeutral, warning: styles.bannerWarning, danger: styles.bannerDanger }
@@ -789,7 +781,7 @@ export const Detail = Html.component({
 			)
 			.children(
 			h.div
-				.attrs({ "aria-live": "polite", ...sx(styles.live) })
+				.attrs({ "aria-live": "polite", ...sx(visuallyHidden) })
 				.children(
 					refused.length === 0
 						? model.undone ?? ""

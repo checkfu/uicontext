@@ -8,7 +8,7 @@ import { ChatProject, ConversationSummary } from "../domain/Chat.ts"
 import { conversationRow } from "./chat.stylex.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
-import { sx, liveRegion } from "../Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
@@ -294,7 +294,6 @@ const styles = stylex.create({
 	caretOpen: { transform: "rotate(90deg)" },
 	nested: { paddingInlineStart: space.lg },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
 	popup: {
 		boxSizing: "border-box",
@@ -501,7 +500,7 @@ export const ConversationList = Html.component({
 								h.span.attrs({ dir: "auto", ...sx(styles.title) }).children(conversation.title),
 								conversation.shared === true && h.span.attrs({ title: t(h, "conversationList.shared"), ...sx(styles.shared) }).children(
 									Svg(h, "M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8", 12),
-									h.span.attrs(sx(styles.srOnly)).children(t(h, "conversationList.shared")),
+									h.span.attrs(sx(visuallyHidden)).children(t(h, "conversationList.shared")),
 								),
 							),
 					renaming === null && menu.trigger({ element: h.button.key("more").attr("id", triggerId(conversation.id)) })
@@ -598,7 +597,7 @@ export const ConversationList = Html.component({
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),
 						],
-						h.span.key("found").attrs({ role: "status", ...sx(liveRegion.quiet, styles.srOnly) }).children((query !== "" && shown.length > 0) ? countLabel(h, shown.length, "chat") : null),
+						h.span.key("found").attrs({ role: "status", ...sx(liveRegion.quiet, visuallyHidden) }).children((query !== "" && shown.length > 0) ? countLabel(h, shown.length, "chat") : null),
 					),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(...popup),

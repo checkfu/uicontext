@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Dialog } from "./Dialog.ts"
 import { GlyphView } from "./Glyph.ts"
 import { KeyHint } from "./Kbd.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
 	activeIn,
@@ -362,17 +362,6 @@ const styles = stylex.create({
 		// no fade: the highlight keeps up with the arrow keys
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	sr: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		margin: -1,
-		padding: 0,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-		borderWidth: 0,
-	},
 })
 
 // --- the component -----------------------------------------------------------------------------------
@@ -541,7 +530,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children(t(h, "commandMenu.searchingForMore")),
 								),
 							h.div
-								.attrs({ role: "status", ...sx(styles.sr) })
+								.attrs({ role: "status", ...sx(visuallyHidden) })
 								.children(
 									loading && shown.length === 0 ? t(h, "commandMenu.searching") : (shown.length === 1 ? t(h, "commandMenu.command") : t(h, "commandMenu.lengthCommands", { length: shown.length })),
 								),

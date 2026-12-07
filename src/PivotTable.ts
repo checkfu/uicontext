@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, font, space, stroke, corner, weight } from "./tokens.stylex.ts"
 import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
 import { pivotTableLabels } from "./locale/en/pivotTable.ts"
@@ -150,7 +150,6 @@ const styles = stylex.create({
 	control: { display: "grid", gap: space.xs, minInlineSize: "9rem", fontSize: font.xs, fontWeight: weight.medium, color: color.muted },
 	frame: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	caption: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	corner: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.app, whiteSpace: "nowrap", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	colHead: { padding: 0, textAlign: "end", backgroundColor: color.app, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, whiteSpace: "nowrap" },
 	sort: {
@@ -262,7 +261,7 @@ export const PivotTable = Html.component({
 				),
 			h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-caption`, ...sx(styles.frame) }).children(
 				h.table.attrs(sx(styles.table)).children(
-					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(t(h, "pivotTable.labelMeasurewordByLabel", { label: props.label, measureWord, label2: rowField.label.toLowerCase(), value: (hasColumns ? t(h, "pivotTable.andLabel", { label: columnField.label.toLowerCase() }) : "") })),
+					h.caption.attrs({ id: `${base}-caption`, ...sx(visuallyHidden) }).children(t(h, "pivotTable.labelMeasurewordByLabel", { label: props.label, measureWord, label2: rowField.label.toLowerCase(), value: (hasColumns ? t(h, "pivotTable.andLabel", { label: columnField.label.toLowerCase() }) : "") })),
 					h.thead.children(h.tr.children(
 						h.th.attrs({ scope: "col", ...sx(styles.corner) }).children(hasColumns ? `${rowField.label} / ${columnField.label}` : rowField.label),
 						...(hasColumns

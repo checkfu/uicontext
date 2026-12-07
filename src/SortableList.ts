@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { SortableList as KitSortableList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -110,7 +110,6 @@ const styles = stylex.create({
 	label: { fontSize: font.base, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	description: { fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	meta: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	status: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Grip = <M>(h: Html.H<M>) =>
@@ -163,7 +162,7 @@ export const SortableList = <M>(h: Html.H<M>, options: SortableListOptions<M>) =
 							item.meta === undefined ? h.span : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(item.meta),
 						)),
 				),
-				sortable.status(h.div.attrs(sx(styles.status))).children(said),
+				sortable.status(h.div.attrs(sx(visuallyHidden))).children(said),
 			)
 		},
 	})

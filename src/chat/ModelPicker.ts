@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { capabilityLabel, ChatModel, costTier, formatTokens, type ModelCapability, priceText } from "../domain/Chat.ts"
 import { motionStyles } from "../Motion.ts"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
@@ -201,7 +201,6 @@ const styles = stylex.create({
 	},
 	separator: { height: 1, marginBlock: space.xs, marginInline: `calc(-1 * ${space.xs})`, backgroundColor: color.line },
 	empty: { paddingInline: space.md, paddingBlock: space.lg, color: color.faint, fontSize: font.sm },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 /** What the filter matches a model by: its name, family, description and what it can do. */
@@ -334,7 +333,7 @@ export const ModelPicker = Html.component({
 															h.path.attrs({ d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }),
 														)
 														: h.span,
-													h.span.attrs(sx(styles.srOnly)).children(`. ${spoken(m, isDefault)}`),
+													h.span.attrs(sx(visuallyHidden)).children(`. ${spoken(m, isDefault)}`),
 												)
 										}),
 									),

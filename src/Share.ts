@@ -11,7 +11,7 @@ import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { shareLabels } from "./locale/en/share.ts"
@@ -606,7 +606,6 @@ const styles = stylex.create({
 	smallAvatar: { width: 28, height: 28 },
 	fieldError: { margin: 0, color: color.danger, fontSize: font.sm },
 	roleField: { flexShrink: 0 },
-	visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	errorRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, justifyContent: "space-between" },
 	generalRole: { alignSelf: "flex-start" },
 	grow: { flexGrow: 1, minWidth: 180 },
@@ -1055,7 +1054,7 @@ export const Share = Html.component({
 					),
 					h.div.attrs(sx(styles.addActions)).children(
 						h.label.attrs(sx(field.label, styles.roleField)).children(
-							h.span.attrs(sx(styles.visuallyHidden)).children(t(h, "share.role")),
+							h.span.attrs(sx(visuallyHidden)).children(t(h, "share.role")),
 							h.select
 								.attrs({ name: "role", "aria-label": t(h, "share.roleForThePeople"), ...sx(field.input, styles.select) })
 								.on("change", ({ value }) => ShareMessage.PickedInviteRole({ role: value }))

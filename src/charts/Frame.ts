@@ -2,7 +2,7 @@ import { Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
@@ -286,7 +286,6 @@ export const frameStyles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	tableWrap: { overflow: "auto", overscrollBehavior: "contain", maxBlockSize: 360, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	caption: { textAlign: "start", paddingBlock: space.sm, paddingInline: space.md, color: color.muted, fontSize: font.xs },
@@ -476,7 +475,7 @@ export interface TableData {
  */
 export const DataTable = <M>(h: Html.H<M>, data: TableData, visible: boolean) => {
 	const table = h.table.attrs(sx(frameStyles.table)).children(
-		h.caption.attrs(sx(visible ? frameStyles.caption : frameStyles.srOnly)).children(data.caption),
+		h.caption.attrs(sx(visible ? frameStyles.caption : visuallyHidden)).children(data.caption),
 		h.thead.children(h.tr.children(...data.columns.map((column, i) => h.th.key(String(i)).attrs({ scope: "col", ...sx(frameStyles.th, i === 0 && frameStyles.thFirst) }).children(column)))),
 		h.tbody.children(...data.rows.map((row) =>
 			h.tr.key(row.key).children(
@@ -485,7 +484,7 @@ export const DataTable = <M>(h: Html.H<M>, data: TableData, visible: boolean) =>
 			),
 		)),
 	)
-	return visible ? h.div.attrs({ tabindex: "0", role: "region", "aria-label": data.caption, ...sx(frameStyles.tableWrap) }).children(table) : h.div.attrs(sx(frameStyles.srOnly)).children(table)
+	return visible ? h.div.attrs({ tabindex: "0", role: "region", "aria-label": data.caption, ...sx(frameStyles.tableWrap) }).children(table) : h.div.attrs(sx(visuallyHidden)).children(table)
 }
 
 /** Up to `limit` rows for a hidden table: a screen reader doesn't need 10,000, the visible table and the keyboard reach them all. */
@@ -534,7 +533,7 @@ export const ChartState = <M>(h: Html.H<M>, options: StateOptions<M>) => {
 
 /** The point being read, announced as the keyboard moves. Pointer moves stay quiet. */
 export const Announce = <M>(h: Html.H<M>, text: string) =>
-	h.div.attrs({ "aria-live": "polite", "aria-atomic": "true", ...sx(frameStyles.srOnly) }).children(text)
+	h.div.attrs({ "aria-live": "polite", "aria-atomic": "true", ...sx(visuallyHidden) }).children(text)
 
 /** The instructions a chart's focusable plot reads out. */
 export const keyHelp = "Use the arrow keys to read each value, Home and End for the ends."

@@ -4,7 +4,7 @@ import { iconStroke } from "../IconStroke.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { sx, type Style } from "../Sx.ts"
+import { sx, type Style, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { anchorName } from "../Anchor.ts"
 import {
@@ -57,7 +57,6 @@ const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
 	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, justifySelf: "start" },
 	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: weight.medium },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	control: {
 		boxSizing: "border-box",
 		display: "flex",
@@ -544,7 +543,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 			let index = 0
 			// the field's id is on its wrapper, so a form's error summary and focusField find the first segment
 			return h.div.attrs({ id, "data-invalid": invalid ? "" : undefined, ...sx(styles.field) }).children(
-				h.label.attrs({ id: labelId, for: `${id}-first`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(
+				h.label.attrs({ id: labelId, for: `${id}-first`, ...sx(styles.label, p.hideLabel && visuallyHidden) }).children(
 					p.label,
 					p.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("*"),
 				),

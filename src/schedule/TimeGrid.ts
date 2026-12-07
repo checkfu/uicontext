@@ -9,7 +9,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -790,7 +790,6 @@ const styles = stylex.create({
 	both: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, containerType: "inline-size", containerName: "time-grid-both" },
 	wideOnly: { display: { default: "flex", "@container time-grid-both (max-width: 599px)": "none" } },
 	phoneOnly: { display: { default: "none", "@container time-grid-both (max-width: 599px)": "flex" } },
-	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the hours' gutter: wider with a second zone's times
 	gutter1: { gridTemplateColumns: { default: "56px minmax(0, 1fr)", [NARROW]: "48px minmax(0, 1fr)" } },
 	gutter2: { gridTemplateColumns: { default: "104px minmax(0, 1fr)", [NARROW]: "88px minmax(0, 1fr)" } },
@@ -1292,7 +1291,7 @@ export const TimeGrid = Html.component({
 				.onMount(TrackNarrow({}))
 				.children(
 					toolbar,
-					h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.reason ?? model.said),
+					h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(refused.at(-1)?.reason ?? model.said),
 					refused.slice(-2).map((r) =>
 						h.div.key(r.request).attrs({ role: "alert", ...sx(styles.refusal) }).children(
 							h.span.children(r.reason),

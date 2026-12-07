@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select, Textarea } from "../../FormControls.ts"
-import { sx, liveRegion } from "../../Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
@@ -78,7 +78,6 @@ export const contactProblems = (model: Pick<ContactFormModel, "name" | "email" |
 })
 
 const styles = stylex.create({
-	announce: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	layout: {
 		display: "grid",
 		gap: { default: 40, "@container (min-width: 1024px)": 64 },
@@ -220,7 +219,7 @@ export const ContactForm = Html.component({
 				),
 				form,
 				// heard when the form is sent: a region that was already in the page
-				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.announce) }).children(
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, visuallyHidden) }).children(
 					outcome?._tag === "Accepted" ? `Thanks, ${model.name.trim().split(/\s+/u)[0]}. We’ll reply to ${model.email.trim()} ${props.reply}.` : null,
 				),
 			),

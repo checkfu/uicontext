@@ -23,7 +23,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
@@ -1488,14 +1488,6 @@ const styles = stylex.create({
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
 	menuHead: { paddingInline: space.lg, paddingTop: space.md, color: color.muted, fontSize: font.xs, fontWeight: weight.medium },
 	menuMark: { width: 14, color: color.faint, fontSize: font.xs, textAlign: "center" },
-	live: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 })
 
 // --- the component ---------------------------------------------------------------------------------------
@@ -2457,7 +2449,7 @@ export const DataGrid = Html.component({
 					)
 				: null
 		const live = h.div
-			.attrs({ "aria-live": "polite", ...sx(styles.live) })
+			.attrs({ "aria-live": "polite", ...sx(visuallyHidden) })
 			.onMount(MeasurePointer({}).pipe(Mount.map((coarse) => DataGridMessage.CompletedMeasurePointer({ coarse }))))
 			.children(model.said !== "" ? model.said : refused.length === 0 ? "" : refused.at(-1)!.message)
 

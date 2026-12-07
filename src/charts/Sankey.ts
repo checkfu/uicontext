@@ -2,12 +2,12 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
-import { frameStyles, slotOf } from "./Frame.ts"
+import { slotOf } from "./Frame.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { sankeyLabels } from "../locale/en/sankey.ts"
 
@@ -257,7 +257,7 @@ export const SankeyChart = Html.component({
 			].filter((s) => s !== null).join(" · ")
 		})()
 		return h.figure.attrs({ "aria-labelledby": `${base}-label`, ...sx(styles.root) }).children(
-			h.figcaption.attrs({ id: `${base}-label`, ...sx(frameStyles.srOnly) }).children(props.label),
+			h.figcaption.attrs({ id: `${base}-label`, ...sx(visuallyHidden) }).children(props.label),
 			h.div.attrs(sx(styles.scroll)).children(
 				h.div.attrs({ ...sx(styles.plot, styles.height(`${height}px`)) }).on("pointerleave", SankeyChartMessage.PointedAt({ id: null })).children(
 					h.svg.attrs({ viewBox: `0 0 ${W} ${height}`, preserveAspectRatio: "none", "aria-hidden": "true", ...sx(styles.svg) }).children(
@@ -316,7 +316,7 @@ export const SankeyChart = Html.component({
 			),
 			model.table
 				? h.table.attrs({ id: `${base}-table`, ...sx(styles.table) }).children(
-					h.caption.attrs(sx(frameStyles.srOnly)).children(t(h, "sankey.labelEveryFlow", { label: props.label })),
+					h.caption.attrs(sx(visuallyHidden)).children(t(h, "sankey.labelEveryFlow", { label: props.label })),
 					h.thead.children(
 						h.tr.children(
 							h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "sankey.from")),

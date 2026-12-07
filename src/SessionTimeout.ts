@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Clock, Schema, Stream } from "effect"
 import { Button, ButtonLabel } from "./Button.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, font, space, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { sessionTimeoutLabels } from "./locale/en/sessionTimeout.ts"
@@ -81,7 +81,6 @@ const clock = Subscription.make("session-timeout-clock", "clock", () =>
 
 const styles = stylex.create({
 	count: { margin: 0, fontSize: font.xl, fontWeight: weight.semibold, fontVariantNumeric: "tabular-nums", color: color.fg },
-	spoken: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	body: { display: "grid", gap: space.sm },
 })
 
@@ -151,7 +150,7 @@ export const SessionTimeout = Html.component({
 			children: DialogBody(h, [
 				h.div.attrs(sx(styles.body)).children(
 					h.p.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(left === null ? "" : formatCountdown(left, locale)),
-					h.p.attrs({ "aria-live": "polite", ...sx(styles.spoken) }).children(model.spoken === null ? "" : t(h, "sessionTimeout.inTime", { time: formatCountdown(model.spoken, locale) })),
+					h.p.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(model.spoken === null ? "" : t(h, "sessionTimeout.inTime", { time: formatCountdown(model.spoken, locale) })),
 				),
 			]),
 			footer: [

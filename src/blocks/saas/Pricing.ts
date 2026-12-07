@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, typography, weight } from "../../tokens.stylex.ts"
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
@@ -203,7 +203,6 @@ const styles = stylex.create({
 	td: { paddingBlock: space.md, paddingInline: space.lg, textAlign: "center", color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	tdHead: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	yes: { color: color.fg, display: "inline-flex" },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	list: { margin: 0, padding: 0, listStyle: "none" },
 })
 
@@ -299,7 +298,7 @@ export const Pricing = Html.component({
 						h.table.attrs(sx(styles.table)).children(
 							h.thead.children(
 								h.tr.children(
-									h.th.attrs({ scope: "col", ...sx(styles.th, styles.rowHead) }).children(h.span.attrs(sx(styles.srOnly)).children("Feature")),
+									h.th.attrs({ scope: "col", ...sx(styles.th, styles.rowHead) }).children(h.span.attrs(sx(visuallyHidden)).children("Feature")),
 									props.plans.map((plan) => h.th.key(plan.id).attrs({ scope: "col", ...sx(styles.th) }).children(plan.name)),
 								),
 							),

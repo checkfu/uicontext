@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, font, motion, space, weight } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
@@ -87,7 +87,6 @@ const styles = stylex.create({
 	value: { fontWeight: weight.semibold },
 	share: { color: color.muted, minInlineSize: "4ch", textAlign: "end" },
 	drop: { display: "block", paddingInlineStart: space.sm, paddingBlock: 2, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 
@@ -106,7 +105,7 @@ export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
 				h.span.key("figures").attrs(sx(styles.figures)).children(
 					h.span.attrs(sx(styles.value)).children(formatValue(step.value, options.format, locale)),
 					i > 0 && h.span.attrs(sx(styles.share)).children(percent(step.ofFirst)),
-					i > 0 && h.span.attrs(sx(styles.srOnly)).children(t(h, "funnel.ofValue", { value: (rates[0]?.label ?? t(h, "funnel.theFirstStep")) })),
+					i > 0 && h.span.attrs(sx(visuallyHidden)).children(t(h, "funnel.ofValue", { value: (rates[0]?.label ?? t(h, "funnel.theFirstStep")) })),
 				),
 			]
 			const select = options.select
@@ -118,7 +117,7 @@ export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
 					t(h, "funnel.percentContinuedFormatvalueDropped", { percent: percent(step.fromBefore), formatValue: formatValue(Math.max(0, (rates[i - 1]?.value ?? 0) - step.value), options.format, locale) }),
 				),
 				row,
-				i > 0 && h.span.attrs(sx(styles.srOnly)).children(t(h, "funnel.percentOfTheStep", { percent: percent(step.fromBefore) })),
+				i > 0 && h.span.attrs(sx(visuallyHidden)).children(t(h, "funnel.percentOfTheStep", { percent: percent(step.fromBefore) })),
 			)
 		}),
 	)

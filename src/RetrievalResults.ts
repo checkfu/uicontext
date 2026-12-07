@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { retrievalResultsLabels } from "./locale/en/retrievalResults.ts"
@@ -160,7 +160,6 @@ const styles = stylex.create({
 	},
 	cutoff: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, fontWeight: weight.medium, color: color.muted, listStyle: "none" },
 	rule: { flexGrow: 1, blockSize: 0, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "dashed", borderBlockStartColor: color.lineStrong },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	empty: { margin: 0, padding: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.card },
 })
 
@@ -217,7 +216,7 @@ export const RetrievalResults = Html.component({
 				h.li.key(c.id).attrs({ "aria-labelledby": `${base}-${c.id}-title`, ...sx(styles.item, c.used === true && !out && styles.itemUsed, out && styles.itemOut) }).children(
 					h.div.attrs(sx(styles.rank)).children(
 						h.span.attrs(sx(styles.rankNumber)).children(`#${rank}`),
-						h.span.attrs(sx(styles.score)).children(h.span.attrs({ "aria-hidden": "true" }).children(score(c.score)), h.span.attrs(sx(styles.srOnly)).children(t(h, "retrievalResults.scoreScore", { score: score(c.score) }))),
+						h.span.attrs(sx(styles.score)).children(h.span.attrs({ "aria-hidden": "true" }).children(score(c.score)), h.span.attrs(sx(visuallyHidden)).children(t(h, "retrievalResults.scoreScore", { score: score(c.score) }))),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.meter) }).children(h.span.attrs(sx(styles.meterFill, values.fill(`${Math.round(Math.max(0, Math.min(1, c.score)) * 100)}%`)))),
 					),
 					h.div.attrs(sx(styles.meta)).children(

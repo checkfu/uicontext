@@ -4,7 +4,7 @@ import { Swipe } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { GlyphView } from "./Glyph.ts"
 import { type SwipeAction, type SwipeItem, SwipeListLogic, SwipeListMessage as Message } from "./SwipeList.core.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels } from "./Locale.ts"
 import { swipeListLabels } from "./locale/en/swipeList.ts"
@@ -129,7 +129,6 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
@@ -148,7 +147,7 @@ export const SwipeList = Html.component(SwipeListLogic).make({
 			action === undefined
 				? null
 				: h.button.attrs({ type: "button", "aria-label": `${action.label}: ${item.title}`, ...sx(styles.action) }).on("click", Message.Pressed({ id: item.id, side })).children(action.label)
-		const titleOf = (item: SwipeItem) => (item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children(t(h, "swipeList.unread")), item.title] : item.title)
+		const titleOf = (item: SwipeItem) => (item.unread === true ? [h.span.attrs(sx(visuallyHidden)).children(t(h, "swipeList.unread")), item.title] : item.title)
 		return h.ul.attrs({ "aria-label": props.label, ...sx(styles.list) }).onMount(EnterNew({ key: "" })).children(
 			props.items.map((item) => {
 				const round = model.rounds.find((r) => r.id === item.id)?.n ?? 0

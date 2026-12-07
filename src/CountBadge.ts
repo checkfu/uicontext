@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
@@ -48,7 +48,6 @@ const styles = stylex.create({
 	over: { position: "absolute", insetBlockStart: -6, insetInlineStart: "calc(100% - 12px)", boxShadow: `0 0 0 2px ${color.panel}`, pointerEvents: "none" },
 	overDot: { insetBlockStart: 0, insetInlineStart: "calc(100% - 8px)" },
 	anchor: { position: "relative", display: "inline-flex" },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 export interface CountBadgeOptions {
@@ -92,7 +91,7 @@ const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.
 		? null
 		: h.span.attrs(sx(styles.badge, styles[options.tone ?? "accent"], options.dot && styles.dot, over && styles.over, over && options.dot && styles.overDot, options.style)).children(
 			options.dot === true ? null : h.span.attrs({ "aria-hidden": "true" }).children(countText(options.count ?? 0, options.max, localeOf(h, options.locale))),
-			h.span.attrs(sx(styles.srOnly)).children(countWords(options)),
+			h.span.attrs(sx(visuallyHidden)).children(countWords(options)),
 		)
 
 /** A count, or a dot, in a pill: "3", "99+". */

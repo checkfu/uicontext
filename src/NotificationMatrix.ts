@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { Checkbox } from "./Checkbox.ts"
 import { Select } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { notificationMatrixLabels } from "./locale/en/notificationMatrix.ts"
@@ -129,7 +129,6 @@ const styles = stylex.create({
 	foot: { paddingBlock: space.sm, paddingInline: space.sm, backgroundColor: color.app, textAlign: "center" },
 	footLabel: { paddingInline: space.md, textAlign: "start", fontSize: font.xs, fontWeight: weight.medium, color: color.muted, backgroundColor: color.app },
 	cadence: { inlineSize: "auto", maxInlineSize: "100%" },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const setCell = (value: NotifyValue, event: string, channel: string, on: boolean): NotifyValue => {
@@ -267,7 +266,7 @@ export const NotificationMatrix = Html.component({
 													.on("change", NotificationMatrixMessage.ToggledCell({ event: e.id, channel: ch.id }))
 													.on("focus", NotificationMatrixMessage.FocusedCell({ event: e.id, channel: ch.id }))
 													.on("keydown", ({ key: k }) => (k.startsWith("Arrow") || k === "Home" || k === "End" ? NotificationMatrixMessage.PressedKey({ key: k, event: e.id, channel: ch.id }) : undefined), { preventDefault: true }),
-												h.span.attrs(sx(styles.srOnly)).children(t(h, "notificationMatrix.labelByName", { label: e.label, name: ch.name })),
+												h.span.attrs(sx(visuallyHidden)).children(t(h, "notificationMatrix.labelByName", { label: e.label, name: ch.name })),
 											),
 										)
 									}),

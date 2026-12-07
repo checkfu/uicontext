@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { localeSource } from "./Locale.ts"
 
@@ -59,7 +59,6 @@ const styles = stylex.create({
 		animationFillMode: "both",
 	},
 	block: { display: "grid", gap: space.md, minInlineSize: 0 },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const pseudo = stylex.create({
@@ -130,7 +129,7 @@ export interface SkeletonGroupOptions {
  */
 export const SkeletonGroup = <M>(h: Html.H<M>, options: SkeletonGroupOptions) =>
 	h.div.attrs({ role: "status", "aria-busy": "true", ...sx(styles.block, options.delay !== false && styles.delayed, options.style) }).forward((group) =>
-		group.children(h.span.attrs(sx(styles.hidden)).children(options.label)),
+		group.children(h.span.attrs(sx(visuallyHidden)).children(options.label)),
 	)
 
 const list = stylex.create({

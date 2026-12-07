@@ -12,7 +12,7 @@ import { Button } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Menu as KitMenu } from "effect/ui/kit"
 import { motionStyles } from "./Motion.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
@@ -285,7 +285,6 @@ const styles = stylex.create({
 	branch: { display: "inline-flex", alignItems: "center", gap: 2, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	branchMine: { alignSelf: "flex-end" },
 	branchCount: { minWidth: "3.5ch", textAlign: "center" },
-	visuallyHidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// an assistant's actions under its reply, as AI chats place them: shown on hover and focus, and
 	// always on the newest reply
 	toolsBelow: {
@@ -1149,7 +1148,7 @@ export const ConversationView = Html.component({
 			h.slots.pending,
 			h.props,
 		),
-		h.span.attrs({ role: "status", ...sx(styles.visuallyHidden) }).children(model.copied == null ? "" : t(h, "conversation.copied")),
+		h.span.attrs({ role: "status", ...sx(visuallyHidden) }).children(model.copied == null ? "" : t(h, "conversation.copied")),
 	),
 })
 

@@ -1,12 +1,12 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, font, motion, space, weight } from "../tokens.stylex.ts"
 import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
-import { frameStyles, Legend, slotOf } from "./Frame.ts"
+import { Legend, slotOf } from "./Frame.ts"
 import { countLabel, labels, localeOf } from "../Locale.ts"
 import { treemapLabels } from "../locale/en/treemap.ts"
 
@@ -209,12 +209,12 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 				const onSelect = options.onSelect
 				return h.li.key(tile.item.id).attrs(sx(styles.cell, slotOf(c, index), styles.place(pct(tile.x), pct(tile.y), pct(tile.w), pct(tile.h)))).children(
 					onSelect === undefined
-						? h.div.attrs({ title: name, ...sx(styles.tile) }).children(h.span.attrs(sx(frameStyles.srOnly)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" })))
+						? h.div.attrs({ title: name, ...sx(styles.tile) }).children(h.span.attrs(sx(visuallyHidden)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" })))
 						: h.button
 								// a tile's area is its value, so a small one stays small; the keyboard reaches every one
 								.attrs({ type: "button", title: name, "data-small-target": "a tile's area is its value", ...sx(styles.tile, styles.button) })
 								.on("click", onSelect(tile.item.id))
-								.children(h.span.attrs(sx(frameStyles.srOnly)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" }))),
+								.children(h.span.attrs(sx(visuallyHidden)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" }))),
 				)
 			}),
 		),

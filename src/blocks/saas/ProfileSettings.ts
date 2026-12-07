@@ -7,7 +7,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { Avatar } from "../../Glyph.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveState, SettingsSection, sectionLevel } from "../../Settings.ts"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { TimeZonePicker } from "../../TimeZonePicker.ts"
 import { color, corner, font, space, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
@@ -109,7 +109,7 @@ const styles = stylex.create({
 	photoHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	photoActions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	// the file input sits under its label, which is styled as a button
-	fileInput: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden", clipPath: "inset(50%)" },
+	fileInput: { opacity: 0 },
 	fileLabel: { position: "relative" },
 	fileFocus: { outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
@@ -193,7 +193,7 @@ export const ProfileSettings = Html.component({
 								// a label styled as a button: the browser opens the picker, no script needed
 								h.label.attrs({ "aria-disabled": uploading ? "true" : undefined, ...sx(...buttonStyle({ size: "sm" }), styles.fileLabel, styles.fileFocus) }).children(
 									h.input
-										.attrs({ type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", ...sx(styles.fileInput) })
+										.attrs({ type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", ...sx(visuallyHidden, styles.fileInput) })
 										.disabled(uploading)
 										.value("")
 										.on("change", ({ files }) => ProfileSettingsMessage.PickedFiles({ files })),

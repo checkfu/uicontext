@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Can } from "./domain/Permission.ts"
 import { ancestorsOf, childrenIndex, descendantsOf, dropMove, dropPlace, movePage, moveProblem, PageSection, parentOf, reverseMove, sectionOf, trailOf, TreePage, type Crumb, type DropPlace, type PageMove } from "./domain/PageTree.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
@@ -325,7 +325,6 @@ const PageTreeAgent = Agent.contract({
 
 const styles = stylex.create({
 	tree: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
-	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	section: { display: "flex", flexDirection: "column", gap: space.px, minWidth: 0 },
 	head: { position: "relative", display: "flex", alignItems: "center", gap: space.xs, minHeight: 26 },
 	heading: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: "inherit", fontWeight: "inherit" },
@@ -859,7 +858,7 @@ export const PageTree = Html.component({
 		}
 		const tree = h.div.attrs({ "data-page-tree": "", ...sx(styles.tree) })
 		return (may(props, "move") ? tree.onMount(PageDrag({})) : tree).children(
-			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(model.said ?? ""),
+			h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(model.said ?? ""),
 			...sections.map((section) => {
 				const closed = model.closed.includes(section)
 				const rows = visibleRows(props, model, section)

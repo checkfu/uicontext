@@ -4,7 +4,7 @@ import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as Dialog
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "./Button.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -112,17 +112,6 @@ const styles = stylex.create({
 		boxShadow: elevation.menu,
 		fontSize: font.base,
 		textAlign: "start",
-	},
-	hidden: {
-		position: "absolute",
-		inlineSize: 1,
-		blockSize: 1,
-		margin: -1,
-		padding: 0,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-		borderWidth: 0,
 	},
 	footer: {
 		display: "flex",
@@ -242,7 +231,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<
 	const key = options.key
 	const header = (dialog: AlertDialogParts) =>
 		h.header
-			.attrs(sx(styles.header, options.hideTitle && styles.hidden))
+			.attrs(sx(styles.header, options.hideTitle && visuallyHidden))
 			.children(
 				dialog.title(h.h2).attrs(sx(styles.title)).children(options.title),
 				options.description !== undefined && dialog.description(h.p).attrs(sx(styles.description)).children(options.description),

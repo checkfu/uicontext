@@ -11,7 +11,7 @@ import { FormField, Textarea } from "../../FormControls.ts"
 import { SettingsBody, SettingsSection, sectionLevel } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, density, weight } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
@@ -142,7 +142,6 @@ const styles = stylex.create({
 	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	consequences: { display: "grid", gap: space.sm, margin: 0, paddingInlineStart: 18, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	dialogBody: { display: "grid", gap: space.xl },
 })
 
@@ -290,7 +289,7 @@ export const Billing = Html.component({
 												h.th.attrs({ scope: "col", ...sx(styles.th, styles.wideOnly) }).children("Description"),
 												h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Amount"),
 												h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Status"),
-												h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children(h.span.attrs(sx(styles.srOnly)).children("Download")),
+												h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children(h.span.attrs(sx(visuallyHidden)).children("Download")),
 											),
 										),
 										h.tbody.children(

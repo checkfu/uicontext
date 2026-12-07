@@ -9,7 +9,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { formatKeys, Kbd, KeyHint } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
@@ -282,7 +282,7 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	attachDisabled: { opacity: 0.5, cursor: "not-allowed", pointerEvents: "none" },
-	file: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden", clipPath: "inset(50%)" },
+	file: { opacity: 0 },
 	icon16: { display: "block", width: 16, height: 16 },
 	// attachments sit above the text as small cards: a thumbnail for an image, a tile for the rest
 	files: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: `${space.xs} ${space.xs} 0`, listStyle: "none" },
@@ -792,7 +792,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									}),
 								),
 							h.input.key(model.submission?.accepted ?? "attachments")
-								.attrs({ type: "file", multiple: "", "aria-label": t(h, "composer.attachFiles"), ...sx(styles.file) })
+								.attrs({ type: "file", multiple: "", "aria-label": t(h, "composer.attachFiles"), ...sx(visuallyHidden, styles.file) })
 								.disabled(sending)
 								.on("change", ({ files }) => ComposerMessage.PickedFiles({
 									files: incoming(files),

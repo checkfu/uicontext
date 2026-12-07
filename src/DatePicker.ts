@@ -5,7 +5,7 @@ import { Calendar as KitCalendar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { DateField } from "./DateField.ts"
 import { anchoredTo } from "./Anchor.ts"
 import {
@@ -57,7 +57,6 @@ export { DatePickerEvents, DatePickerProps } from "./DatePicker.core.ts"
 
 const styles = stylex.create({
 	root: { display: "grid", minInlineSize: 0 },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 
@@ -297,7 +296,7 @@ export const DatePicker = Html.component({
 										calendar.previous(h.button.attrs({ "aria-label": t(h, "datePicker.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true)),
 										calendar.next(h.button.attrs({ "aria-label": t(h, "datePicker.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true)),
 									),
-									shown.heading(h.h2.attrs(sx(styles.hidden))).children(shown.title),
+									shown.heading(h.h2.attrs(sx(visuallyHidden))).children(shown.title),
 									shown.grid(h.table.attrs(sx(pickerStyles.grid))).children(
 										h.thead(
 											h.tr(...calendar.weekdays.map((day, index) => calendar.weekday({ element: h.th.attrs(sx(pickerStyles.weekday)), index }).children(day.short))),

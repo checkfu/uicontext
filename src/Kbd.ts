@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 
 // Kbd: a keyboard key, or a combination such as ⌘K, as small keycaps beside a label, in a menu or
@@ -143,17 +143,6 @@ const styles = stylex.create({
 	sm: { minWidth: 16, height: 16, paddingInline: 3, fontSize: 10 },
 	// no box of its own; gone on a touch screen with no keyboard to press
 	hint: { display: { default: "contents", "@media (hover: none) and (pointer: coarse)": "none" } },
-	sr: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		margin: -1,
-		padding: 0,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-		borderWidth: 0,
-	},
 })
 
 export interface KbdOptions {
@@ -174,7 +163,7 @@ export const Kbd = <M>(h: Html.H<M>, keys: string | ReadonlyArray<string>, optio
 	return h.kbd
 		.attrs({ dir: "ltr", ...sx(styles.combo, options.style) })
 		.children(
-			h.span.attrs(sx(styles.sr)).children(caps.map((key) => key.spoken).join(" ")),
+			h.span.attrs(sx(visuallyHidden)).children(caps.map((key) => key.spoken).join(" ")),
 			...caps.map((key, index) =>
 				h.kbd.key(`${index}`).attrs({ "aria-hidden": "true", ...sx(styles.cap, styles[size], options.tone === "inherit" && styles.inherit) }).children(key.cap),
 			),

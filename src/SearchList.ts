@@ -7,7 +7,7 @@ import { only } from "./Emit.ts"
 import { GlyphView } from "./Glyph.ts"
 import { SearchListLogic, SearchListMessage as Message, type SearchListProps, shownOf } from "./SearchList.core.ts"
 import { countLabel, labels } from "./Locale.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { searchLabels } from "./locale/en/search.ts"
 
@@ -118,7 +118,6 @@ const styles = stylex.create({
 	detail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	check: { flexShrink: 0, color: color.fg },
 	empty: { margin: 0, paddingBlock: space.md, paddingInline: space.md, fontSize: font.sm, color: color.muted, display: { default: "block", ":empty": "none" } },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const searchIcon = <M>(h: Html.H<M>) =>
@@ -172,7 +171,7 @@ export const SearchList = Html.component(SearchListLogic).make({
 							)
 						}),
 					),
-					box.status(h.div).attrs(sx(styles.hidden)).children(model.query.trim() === "" ? "" : countLabel(h, shown.length, "result")),
+					box.status(h.div).attrs(sx(visuallyHidden)).children(model.query.trim() === "" ? "" : countLabel(h, shown.length, "result")),
 				),
 		})
 	},

@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd, KeyHint } from "./Kbd.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Comment, CommentThread } from "./domain/Comment.ts"
 import { isSettledOutcome, outcomeFor, refusalOf } from "./domain/Outcome.ts"
@@ -424,7 +424,6 @@ const styles = stylex.create({
 		textAlign: "center",
 	},
 	emptyTitle: { margin: 0, fontWeight: weight.semibold, color: color.fg },
-	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
@@ -848,7 +847,7 @@ export const Comments = Html.component(CommentsLogic).make({
 		const canPost = may(props, "comment")
 		return h.div.attrs({ role: "region", "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div
-				.attrs({ "aria-live": "polite", ...sx(styles.live) })
+				.attrs({ "aria-live": "polite", ...sx(visuallyHidden) })
 				.children(
 					model.mention === null ? "" : t(h, "comments.lengthMatches", { length: mentionMatches(actors, mentionQuery(model.drafts[model.mention.box] ?? "", model.carets[model.mention.box]) ?? "").length }),
 				),

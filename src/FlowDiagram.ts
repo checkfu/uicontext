@@ -6,7 +6,7 @@ import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Tone } from "./variants.ts"
@@ -718,15 +718,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	loopMark: { fontSize: font.xs, color: color.muted, marginBottom: space.xs },
-	sr: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		margin: -1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 	editBar: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	grow: { flexGrow: 1, minWidth: 0 },
 })
@@ -1120,7 +1111,7 @@ export const FlowDiagram = Html.component({
 											)
 									}),
 								),
-								sortable.status(h.div.attrs(sx(styles.sr))).children(
+								sortable.status(h.div.attrs(sx(visuallyHidden))).children(
 									announce === undefined || announced === undefined ? "" : (announce._tag === "PickedUp" ? t(h, "flowDiagram.pickedUpNamePosition", { name: name(announced), position: announce.position + offset, count: announce.count + offset }) : (announce._tag === "Moved" ? t(h, "flowDiagram.namePositionPositionOf", { name: name(announced), position: announce.position + offset, count: announce.count + offset }) : (announce._tag === "Dropped" ? t(h, "flowDiagram.droppedNameAtPosition", { name: name(announced), position: announce.position + offset, count: announce.count + offset }) : t(h, "flowDiagram.moveCancelledNameStays", { name: name(announced), position: announce.position + offset })))),
 								),
 							)

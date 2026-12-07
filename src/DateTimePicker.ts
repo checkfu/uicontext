@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { DatePicker } from "./DatePicker.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { TimePicker } from "./TimePicker.ts"
 import { localZoneOf, TimeZonePicker } from "./TimeZonePicker.ts"
 import { color, corner, font, space, weight } from "./tokens.stylex.ts"
@@ -45,7 +45,6 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, inlineSize: "100%", minInlineSize: 0, margin: 0, padding: 0, borderWidth: 0, containerType: "inline-size" },
 	notes: { display: "grid", gap: space.sm },
 	legend: { padding: 0, marginBottom: space.sm, fontWeight: weight.semibold, fontSize: font.sm, color: color.fg },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the day and the time side by side, and stacked in a narrow column
 	row: {
 		display: "grid",
@@ -202,7 +201,7 @@ export const DateTimePicker = Html.component({
 		}
 		const missing = p.error == null && (model.date !== null) !== (model.time !== null) && p.value === null
 		return h.fieldset.attrs({ id, "aria-describedby": notes.length > 0 ? `${id}-notes` : undefined, ...sx(styles.root) }).children(
-			h.legend.attrs(sx(styles.legend, p.hideLabel && styles.hidden)).children(p.label),
+			h.legend.attrs(sx(styles.legend, p.hideLabel && visuallyHidden)).children(p.label),
 			h.div.attrs(sx(styles.row)).children(
 				DatePicker(h, {
 					key: "date",

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../../Avatar.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { Address, Contact, parseAddresses, validEmail } from "../domain/Mail.ts"
 import { MailIcon } from "./parts.ts"
@@ -64,7 +64,6 @@ const styles = stylex.create({
 	optionEmail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	mark: { backgroundColor: "transparent", color: "inherit", fontWeight: weight.bold },
 	gone: { display: "none" },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const suggestionsOf = (props: RecipientFieldProps, text: string) => {
@@ -170,7 +169,7 @@ export const RecipientField = Html.component({
 			}
 		}
 		return h.div.attrs(sx(styles.field)).children(
-			h.label.attrs({ for: props.id, ...sx(styles.hidden) }).children(props.label),
+			h.label.attrs({ for: props.id, ...sx(visuallyHidden) }).children(props.label),
 			props.addresses.map((a) => {
 				const ok = validEmail(a.email)
 				return h.span.key(a.email).attrs({ title: ok ? a.email : `“${a.email}” isn’t an email address`, ...sx(styles.chip, !ok && styles.bad) }).children(
@@ -190,7 +189,7 @@ export const RecipientField = Html.component({
 				.on("keydown", commitKeys, { preventDefault: true })
 				.on("paste", ({ text }) => (/[,;\n]/u.test(text) || /@/u.test(text) ? RecipientFieldMessage.PastedText({ text }) : undefined), { preventDefault: true })
 				.on("blur", RecipientFieldMessage.LeftField()),
-			props.addresses.some((a) => !validEmail(a.email)) && h.span.attrs({ id: `${props.id}-problem`, ...sx(styles.hidden) }).children("One address isn’t valid."),
+			props.addresses.some((a) => !validEmail(a.email)) && h.span.attrs({ id: `${props.id}-problem`, ...sx(visuallyHidden) }).children("One address isn’t valid."),
 			h.ul.attrs({ id: listId, role: "listbox", "aria-label": `${props.label} suggestions`, ...sx(styles.list, !open && styles.gone) }).children(
 				open && options.map((c, i) => h.li.key(c.email).attrs({ id: optionId(i), role: "option", "aria-selected": `${i === active}`, ...sx(styles.option, i === active && styles.optionOn) })
 					// pressing keeps focus in the field, so leaving it doesn't commit the half-typed text first

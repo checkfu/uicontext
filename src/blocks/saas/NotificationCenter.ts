@@ -7,7 +7,7 @@ import { formatNumber } from "../../domain/Format.ts"
 import { Avatar } from "../../Glyph.ts"
 import { Popover, PopoverTrigger } from "../../Popover.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
-import { sx, liveRegion } from "../../Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
@@ -173,7 +173,6 @@ const styles = stylex.create({
 	emptyTitle: { margin: 0, fontWeight: weight.medium, fontSize: font.base },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted, maxWidth: "32ch" },
 	foot: { display: "flex", justifyContent: "center", padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const emptyCopy = {
@@ -258,7 +257,7 @@ export const NotificationCenter = Html.component({
 													Avatar(h, n.actor, 28),
 													h.a.attrs({ href: n.href, ...sx(styles.link) }).on("click", NotificationCenterMessage.ClickedNotice({ id: n.id })).children(
 														h.span.attrs(sx(styles.sentence)).children(
-															!n.read && h.span.attrs(sx(styles.srOnly)).children("Unread: "),
+															!n.read && h.span.attrs(sx(visuallyHidden)).children("Unread: "),
 															h.span.attrs(sx(styles.name)).children(n.actor.name),
 															` ${n.action} `,
 															h.span.attrs(sx(styles.target)).children(n.target),

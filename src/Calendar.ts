@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { type Item, viewOf, visibleFields } from "./domain/Record.ts"
 import { calendarVars } from "./calendar.stylex.ts"
 import { slot } from "./Slot.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
@@ -421,7 +421,6 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Chip = Html.ref("Calendar.chip", "button")
@@ -683,8 +682,8 @@ export const Calendar = Html.component({
 				{ preventDefault: true },
 			)
 			.children(
-				h.div.attrs(sx(styles.head, props.controls === false && props.links === undefined && styles.live)).children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), nav),
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? model.said),
+				h.div.attrs(sx(styles.head, props.controls === false && props.links === undefined && visuallyHidden)).children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), nav),
+				h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(refused.at(-1)?.message ?? model.said),
 				...refused.slice(-2).map((r) =>
 					h.div
 						.key(r.request)

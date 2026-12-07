@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { type Action, type Brand, BrandLink } from "./Section.ts"
@@ -80,7 +80,6 @@ const styles = stylex.create({
 	},
 	legal: { marginInlineStart: { default: `calc(-1 * ${space.sm})`, "@container (min-width: 768px)": "auto" } },
 	fineStart: { marginInlineStart: 0 },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Links = <M>(h: Html.H<M>, label: string, links: ReadonlyArray<Action>, column = false) =>
@@ -117,7 +116,7 @@ export const FooterLarge = <M>(
 	},
 ) =>
 	h.footer.attrs(sx(styles.root)).children(
-		h.h2.attrs(sx(styles.srOnly)).children("Site"),
+		h.h2.attrs(sx(visuallyHidden)).children("Site"),
 		h.div.attrs(sx(styles.inner)).children(
 			h.div.attrs(sx(styles.large)).children(
 				h.div.attrs(sx(styles.about)).children(BrandLink(h, options.brand), h.p.attrs(sx(styles.blurb)).children(options.blurb), options.form),

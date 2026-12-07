@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
 
 // The live line under a field: its error, or while there's none, where a check stands. FormField,
@@ -16,7 +16,6 @@ const styles = stylex.create({
 	// the error's line, held open while there's no error, so the first error doesn't move what's below
 	// a line of its text, or the 14px icon nudged 2px down where that is taller
 	reserved: { margin: 0, fontSize: font.sm, minBlockSize: "max(1lh, 16px)" },
-	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
 	icon: { flexShrink: 0 },
 	errorIcon: { marginBlockStart: 2 },
 	spin: {
@@ -62,7 +61,7 @@ export const FieldMessage = <M>(h: Pick<Html.H<M>, "p" | "span" | "svg" | "path"
 		.attrs({
 			id,
 			role: "status",
-			...sx(!shown ? (reserve ? styles.reserved : styles.empty) : tone === "error" ? styles.error : styles.status, shown && tone === "success" && styles.success, shown && style),
+			...sx(!shown ? (reserve ? styles.reserved : visuallyHidden) : tone === "error" ? styles.error : styles.status, shown && tone === "success" && styles.success, shown && style),
 		})
 		.children(shown ? [icon(h, tone), h.span.children(text)] : null)
 }

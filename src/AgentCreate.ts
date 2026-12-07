@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, ButtonLabel } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
@@ -92,7 +92,6 @@ const styles = stylex.create({
 	stage: { display: "grid", placeItems: "center", width: 136, height: 136, borderRadius: `calc(${corner.card} * 3)`, backgroundColor: color.raised },
 	face: { transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut },
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
-	legend: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	swatch: {
 		appearance: "none", margin: 0, flexShrink: 0, width: { default: 26, "@media (pointer: coarse)": 32 }, height: { default: 26, "@media (pointer: coarse)": 32 },
 		borderRadius: corner.pill, cursor: "pointer",
@@ -194,7 +193,7 @@ export const AgentCreate = Html.component({
 					PersonaAvatar(h, { persona: face, size: "xl", state: "idle", label: `${personaWords.color[face.color]} ${personaWords.shape[face.shape].toLowerCase()}`, style: styles.face }),
 				),
 				h.fieldset.attrs(sx(styles.row)).children(
-					h.legend.attrs(sx(styles.legend)).children(t(h, "agentCreate.color")),
+					h.legend.attrs(sx(visuallyHidden)).children(t(h, "agentCreate.color")),
 					personaColors.map((c: PersonaColor) =>
 						h.input.key(c).attrs({ type: "radio", name: `${uid}-color`, value: c, "aria-label": personaWords.color[c], title: personaWords.color[c], ...sx(styles.swatch, styles[c]) })
 							.checked(face.color === c)
@@ -202,7 +201,7 @@ export const AgentCreate = Html.component({
 					),
 				),
 				h.fieldset.attrs(sx(styles.row)).children(
-					h.legend.attrs(sx(styles.legend)).children(t(h, "agentCreate.shape")),
+					h.legend.attrs(sx(visuallyHidden)).children(t(h, "agentCreate.shape")),
 					personaShapes.map((s: PersonaShape) =>
 						h.label.key(s).attrs({ title: personaWords.shape[s], ...sx(styles.shape, face.shape === s && styles.shapeOn) }).children(
 							h.input.attrs({ type: "radio", name: `${uid}-shape`, value: s, "aria-label": personaWords.shape[s], ...sx(styles.radio) })

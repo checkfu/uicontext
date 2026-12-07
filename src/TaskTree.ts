@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
@@ -107,7 +107,6 @@ const styles = stylex.create({
 	taskTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	unreadTitle: { color: color.fg, fontWeight: weight.medium },
 	dot: { width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Icon = <M>(h: Html.H<M>, d: string, filled = false) =>
@@ -125,9 +124,9 @@ const TaskRow = <M>(h: Html.H<M>, task: TreeTask) => {
 				...sx(styles.link, styles.taskLink, task.current && styles.taskCurrent) }).children(
 				h.span.attrs({ dir: "auto", ...sx(styles.taskTitle, unread && styles.unreadTitle) }).children(task.title),
 				h.span.attrs(sx(styles.meta)).children(
-					task.routine === true && h.span.attrs({ title: t(h, "taskTree.runsOnARoutine"), ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children(t(h, "taskTree.routine"))),
+					task.routine === true && h.span.attrs({ title: t(h, "taskTree.runsOnARoutine"), ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(visuallyHidden)).children(t(h, "taskTree.routine"))),
 					unread ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }) : task.age,
-					unread && h.span.attrs(sx(styles.hidden)).children(t(h, "taskTree.unreadAge", { age: (task.age ?? "") })),
+					unread && h.span.attrs(sx(visuallyHidden)).children(t(h, "taskTree.unreadAge", { age: (task.age ?? "") })),
 				),
 			),
 		),

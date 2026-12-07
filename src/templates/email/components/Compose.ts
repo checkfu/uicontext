@@ -11,7 +11,7 @@ import { unsentBlocks } from "../../../EditorMount.ts"
 import { FileName, KindTile } from "../../../FileList.ts"
 import { formatKeys } from "../../../Kbd.ts"
 import { Menu } from "../../../Menu.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { ReceiveFiles } from "../../../upload/Receive.ts"
 import { timeZone } from "../../shared/clock.ts"
@@ -212,7 +212,6 @@ const styles = stylex.create({
 	drop: { position: "absolute", inset: space.md, zIndex: 3, display: "grid", placeItems: "center", borderRadius: corner.control, pointerEvents: "none",
 		borderWidth: 2, borderStyle: "dashed", borderColor: color.focusRing, backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`, color: color.fg, fontWeight: weight.semibold },
 	scheduleHint: { margin: 0, color: color.muted, fontSize: font.sm },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const ComposeWindowProps = Schema.Struct({
@@ -378,7 +377,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 			model.showCc && recipients("cc", "Cc", model.cc, (addresses) => ComposeWindowMessage.ChangedCc({ addresses })),
 			model.showBcc && recipients("bcc", "Bcc", model.bcc, (addresses) => ComposeWindowMessage.ChangedBcc({ addresses })),
 			h.div.attrs(sx(styles.row)).children(
-				h.label.attrs({ for: `${id}-subject`, ...sx(styles.hidden) }).children("Subject"),
+				h.label.attrs({ for: `${id}-subject`, ...sx(visuallyHidden) }).children("Subject"),
 				h.input.attrs({ id: `${id}-subject`, type: "text", placeholder: "Subject", autocomplete: "off", ...sx(styles.subject) }).value(model.subject)
 					.on("input", ({ value }) => ComposeWindowMessage.TypedSubject({ subject: value })),
 			),

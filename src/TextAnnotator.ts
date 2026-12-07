@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { textAnnotatorLabels } from "./locale/en/textAnnotator.ts"
@@ -218,7 +218,6 @@ const styles = stylex.create({
 		animationDuration: motion.base,
 	},
 	markChosen: { outlineWidth: 2, outlineStyle: "solid", outlineOffset: 1 },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	tag: { marginInlineStart: 4, paddingInline: 4, borderRadius: corner.tag, fontSize: font.xs, fontWeight: weight.semibold, verticalAlign: "1px", color: color.fg, backgroundColor: color.panel, userSelect: "none" },
 	status: { margin: 0, fontSize: font.xs, color: color.muted, minBlockSize: "1.2em" },
 	side: { display: "grid", gap: space.sm, minInlineSize: 0 },
@@ -340,7 +339,7 @@ export const TextAnnotator = Html.component({
 					.key(`m${span.start}`)
 					.attrs({ "data-span": String(span.start), ...sx(styles.mark, model.chosen === span.start && styles.markChosen, values.mark(`color-mix(in srgb, ${hue} 22%, transparent)`, hue)) })
 					.on("click", TextAnnotatorMessage.ClickedSpan({ start: span.start }))
-					.children(...open.parts, h.span.attrs(sx(styles.tag)).children(h.span.attrs(sx(styles.srOnly)).children(", "), name)),
+					.children(...open.parts, h.span.attrs(sx(styles.tag)).children(h.span.attrs(sx(visuallyHidden)).children(", "), name)),
 			)
 			open = null
 		}

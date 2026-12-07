@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import { Slider as KitSlider } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
 
@@ -134,7 +134,6 @@ const styles = stylex.create({
 	markLabel: { position: "absolute", insetBlockStart: 0, transform: "translateX(-50%)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	markFirst: { transform: "none" },
 	markLast: { transform: { default: "translateX(-100%)", ":dir(rtl)": "translateX(100%)" } },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 // marks count from the start, as the values run in either direction
@@ -239,8 +238,8 @@ export const Slider = <M, V extends number | Range>(h: Html.H<M>, options: Slide
 			}
 			// a disabled slider says so to assistive technology, and is exempt from contrast as an inactive control
 			return slider.root(h.div).attrs({ "aria-disabled": slider.disabled ? "true" : undefined, ...sx(styles.root, slider.disabled && styles.disabled, options.style) }).children(
-				h.div.attrs(sx(options.hideLabel === true && options.showValue === false ? styles.hidden : styles.head)).children(
-					h.span.attrs({ id: labelId, ...sx(options.hideLabel === true ? styles.hidden : styles.label) }).children(options.label),
+				h.div.attrs(sx(options.hideLabel === true && options.showValue === false ? visuallyHidden : styles.head)).children(
+					h.span.attrs({ id: labelId, ...sx(options.hideLabel === true ? visuallyHidden : styles.label) }).children(options.label),
 					options.showValue === false ? null : slider.value(h.output).attrs(sx(styles.value)).children(shown),
 				),
 				slider.control(h.div).attrs(sx(styles.control)).children(

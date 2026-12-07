@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { inlineKey, direction, mirrorInRtl } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
@@ -233,7 +233,6 @@ const styles = stylex.create({
 	pre: { margin: 0, padding: space.md, maxBlockSize: 200, overflow: "auto", overscrollBehavior: "contain", borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 	// times read left to right in any page
 	ltr: { direction: "ltr", unicodeBidi: "isolate" },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	empty: { margin: 0, padding: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
@@ -359,7 +358,7 @@ export const TraceView = Html.component({
 										h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindDot, styles[s.kind]) }),
 										h.span.attrs({ title: s.name, ...sx(styles.label, failed && styles.failed) }).children(s.name),
 										// the name read aloud goes on from the visible one: what kind, how long, when
-										h.span.attrs(sx(styles.srOnly)).children(t(h, "traceView.valueFmtStartsAt", { value: kindNames[s.kind], fmt: fmt(s.duration), fmt2: fmt(s.start), value2: (s.status === "error" ? t(h, "traceView.failed") : "") })),
+										h.span.attrs(sx(visuallyHidden)).children(t(h, "traceView.valueFmtStartsAt", { value: kindNames[s.kind], fmt: fmt(s.duration), fmt2: fmt(s.start), value2: (s.status === "error" ? t(h, "traceView.failed") : "") })),
 									),
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.track) }).children(
 										ticks.slice(1).map((t) => h.span.key(String(t)).attrs(sx(styles.gridline, values.at(percent((t / total) * 100))))),

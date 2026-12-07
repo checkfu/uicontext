@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, font, motion, space, stroke, density, weight } from "./tokens.stylex.ts"
 import { labels, localeOf, localeSource } from "./Locale.ts"
 import { fileListLabels } from "./locale/en/fileList.ts"
@@ -81,8 +81,6 @@ const styles = stylex.create({
 	// "pre" keeps a space where the name is split, so "Pasted image.png" doesn't read "Pastedimage.png"
 	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "pre" },
 	tail: { flexShrink: 0, whiteSpace: "pre" },
-	// the whole name for screen readers, which would otherwise read the two halves as two words
-	whole: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	download: {
 		display: "grid", placeItems: "center", flexShrink: 0,
@@ -126,7 +124,7 @@ export const FileName = <M>(h: Html.H<M>, name: string, style?: Style) => {
 	return h.span.attrs({ title: name, ...sx(styles.name, style) }).children(
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(name.slice(0, name.length - keep)),
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.tail) }).children(name.slice(name.length - keep)),
-		h.span.attrs(sx(styles.whole)).children(name),
+		h.span.attrs(sx(visuallyHidden)).children(name),
 	)
 }
 

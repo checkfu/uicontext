@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { Button } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { RatingDisplay } from "./Rating.ts"
-import { liveRegion, type Style, sx } from "./Sx.ts"
+import { liveRegion, type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf } from "./Locale.ts"
 import { reviewSummaryLabels } from "./locale/en/reviewSummary.ts"
@@ -121,7 +121,6 @@ const styles = stylex.create({
 	verified: { color: color.success },
 	more: { paddingBlockStart: space.xl },
 	empty: { margin: 0, paddingBlock: space.xl, color: color.muted, fontSize: font.sm },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const values = stylex.create({ share: (share: string) => ({ transform: `scaleX(${share})` }) })
@@ -154,7 +153,7 @@ export const ReviewItem = <M>(h: Html.H<M>, options: ReviewItemOptions) => {
 	const heading = h[`h${options.headingLevel ?? 3}`]
 	return h.li.key(review.id).attrs(sx(styles.review)).children(
 		h.span.attrs({ "aria-hidden": "true" }).children(RatingDisplay(h, { value: review.rating, max, hideScore: true })),
-		h.span.attrs(sx(styles.hidden)).children(t(h, "reviewSummary.starsOf", { stars: formatNumber(review.rating, locale), max: formatNumber(max, locale) })),
+		h.span.attrs(sx(visuallyHidden)).children(t(h, "reviewSummary.starsOf", { stars: formatNumber(review.rating, locale), max: formatNumber(max, locale) })),
 		review.title === undefined || review.title === "" ? null : heading.attrs({ dir: "auto", ...sx(styles.reviewTitle) }).children(review.title),
 		h.p.attrs({ dir: "auto", ...sx(styles.reviewBody) }).children(review.body),
 		h.p.attrs(sx(styles.meta)).children(
@@ -232,7 +231,7 @@ export const ReviewSummary = <M>(h: Html.H<M>, options: ReviewSummaryOptions<M>)
 						.children(
 							// named by its text, not a label, so what's read starts with what's seen
 							h.span.attrs({ "aria-hidden": "true" }).children(starText),
-							h.span.attrs(sx(styles.hidden)).children(t(h, "reviewSummary.bar", { stars: starText, count: countLabel(h, n, "review", locale) })),
+							h.span.attrs(sx(visuallyHidden)).children(t(h, "reviewSummary.bar", { stars: starText, count: countLabel(h, n, "review", locale) })),
 							// bars are drawn against the most common score, so the shape reads at a glance
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.track) }).children(
 								h.span.attrs(sx(styles.fill, values.share(String(highest === 0 ? 0 : Math.round((n / highest) * 100) / 100)))),

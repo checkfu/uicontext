@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
@@ -99,7 +99,6 @@ const styles = stylex.create({
 	flat: { color: color.muted },
 	arrow: { inlineSize: 12, blockSize: 12, flexShrink: 0 },
 	period: { color: color.muted },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	placeholder: {
 		display: "block",
 		inlineSize: "60%",
@@ -152,7 +151,7 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 				changeText,
 			),
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.period) }).children(change.period),
-			h.span.attrs(sx(styles.srOnly)).children(spoken),
+			h.span.attrs(sx(visuallyHidden)).children(spoken),
 		),
 	)
 }

@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, space, stroke, weight } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
@@ -23,17 +23,6 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0 },
-	sr: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		margin: -1,
-		padding: 0,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-		borderWidth: 0,
-	},
 })
 
 // Pills stay neutral; the tone shows in the dot.
@@ -70,4 +59,4 @@ export const StatusBadge = <M>(
 		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, dotTone[options.tone]) }), options.label)
 
 /** Text for screen readers only. */
-export const VisuallyHidden = <M>(h: Html.H<M>, text: string) => h.span.attrs(sx(styles.sr)).children(text)
+export const VisuallyHidden = <M>(h: Html.H<M>, text: string) => h.span.attrs(sx(visuallyHidden)).children(text)

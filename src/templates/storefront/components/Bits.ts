@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
-import { sx, type Style } from "../../../Sx.ts"
+import { sx, type Style, visuallyHidden } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../../../tokens.stylex.ts"
 import { localeOf } from "../../../Locale.ts"
 import { money, swatch } from "../domain/Shop.ts"
@@ -11,7 +11,6 @@ import { money, swatch } from "../domain/Shop.ts"
 
 const styles = stylex.create({
 	plainLink: { textDecoration: "none" },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	price: { display: "inline-flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	now: { color: color.fg, fontWeight: weight.medium },
 	sale: { color: color.danger },
@@ -45,10 +44,10 @@ export const Price = <M>(h: Html.H<M>, options: { readonly price: number; readon
 	const sale = options.compareAt != null && options.compareAt > options.price
 	return h.span.attrs(sx(styles.price, options.style)).children(
 		h.span.attrs(sx(styles.now, sale && styles.sale)).children(
-			sale && h.span.attrs(sx(styles.hidden)).children("Sale price "),
+			sale && h.span.attrs(sx(visuallyHidden)).children("Sale price "),
 			`${options.from === true ? "From " : ""}${money(options.price, localeOf(h, undefined) ?? "en-US")}`,
 		),
-		sale && h.s.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.hidden)).children("Was "), money(options.compareAt!, localeOf(h, undefined) ?? "en-US")),
+		sale && h.s.attrs(sx(styles.was)).children(h.span.attrs(sx(visuallyHidden)).children("Was "), money(options.compareAt!, localeOf(h, undefined) ?? "en-US")),
 	)
 }
 
@@ -56,7 +55,7 @@ export const Price = <M>(h: Html.H<M>, options: { readonly price: number; readon
 export const linkButton = (options: ButtonOptions = {}) => sx(...buttonStyle(options), styles.plainLink)
 
 /** Read out, not shown: words the eye gets from the layout. */
-export const srOnly = styles.hidden
+export const srOnly = visuallyHidden
 
 /** A color's dot, sized for a card's row of colors. */
 export const Dot = <M>(h: Html.H<M>, name: string | null, style?: Style) =>

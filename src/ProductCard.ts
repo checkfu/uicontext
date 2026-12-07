@@ -5,7 +5,7 @@ import { formatMoney, formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { productCardMarker } from "./productCard.stylex.ts"
 import { RatingDisplay } from "./Rating.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, weight } from "./tokens.stylex.ts"
 import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
 import { productCardLabels } from "./locale/en/productCard.ts"
@@ -137,7 +137,6 @@ const styles = stylex.create({
 	dot: { inlineSize: 12, blockSize: 12, borderRadius: "50%", boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 18%, transparent)` },
 	low: { color: color.warning, fontSize: font.xs },
 	out: { opacity: 0.55 },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const values = stylex.create({ dot: (fill: string) => ({ backgroundColor: fill }) })
@@ -235,13 +234,13 @@ export const ProductCard = <M>(h: Html.H<M>, options: ProductCardOptions<M>) => 
 			h.a.attrs({ href: options.href, dir: "auto", ...sx(styles.title) }).children(options.title),
 			h.div.attrs(sx(styles.row)).children(
 				h.span.attrs(sx(styles.price)).children(
-					h.span.attrs(sx(styles.now, sale && styles.sale)).children(sale && h.span.attrs(sx(styles.hidden)).children(`${t(h, "productCard.salePrice")} `), shown),
-					sale && h.s.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.hidden)).children(`${t(h, "productCard.was")} `), money(options.compareAt!)),
+					h.span.attrs(sx(styles.now, sale && styles.sale)).children(sale && h.span.attrs(sx(visuallyHidden)).children(`${t(h, "productCard.salePrice")} `), shown),
+					sale && h.s.attrs(sx(styles.was)).children(h.span.attrs(sx(visuallyHidden)).children(`${t(h, "productCard.was")} `), money(options.compareAt!)),
 				),
 				options.rating !== undefined && options.rating.count > 0 &&
 					h.span.children(
 						h.span.attrs({ "aria-hidden": "true" }).children(RatingDisplay(h, { value: options.rating.value, count: options.rating.count, ...(locale === undefined ? {} : { locale }) })),
-						h.span.attrs(sx(styles.hidden)).children(
+						h.span.attrs(sx(visuallyHidden)).children(
 							t(h, "productCard.rated", { score: formatNumber(options.rating.value, locale, { maximumFractionDigits: 1 }), count: countLabel(h, options.rating.count, "rating", locale) }),
 						),
 					),

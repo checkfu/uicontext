@@ -28,7 +28,7 @@ import {
 	widths,
 } from "./Timeline.core.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
 import { choice, color, corner, density, elevation, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import {
@@ -525,7 +525,6 @@ const styles = stylex.create({
 		color: "inherit",
 		cursor: "pointer",
 	},
-	live: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the rows and what's drawn over them (today, dependency lines) share this box
 	body: { position: "relative" },
 	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
@@ -898,7 +897,7 @@ export const Timeline = Html.component({
 			)
 		return h.div.attrs(sx(styles.root)).children(
 			toolbar,
-			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(refused.at(-1)?.message ?? model.said ?? ""),
+			h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(refused.at(-1)?.message ?? model.said ?? ""),
 			...refused.slice(-2).map((r) =>
 				h.div
 					.key(r.request)

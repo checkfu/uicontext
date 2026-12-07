@@ -3,7 +3,7 @@ import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -241,7 +241,6 @@ const styles = stylex.create({
 		},
 	},
 	dotCurrent: { "::after": { content: '""', inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.fg, transform: "scale(1.25)" } },
-	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Chevron = <M>(h: Html.H<M>, d: string) =>
@@ -291,7 +290,7 @@ export const Carousel = <M, A>(h: Html.H<M>, options: CarouselOptions<M, A>) => 
 						)
 					: null,
 				// says where you are after a move, once, without reading every slide
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(count > 1 ? t(h, "carousel.slideNOfCount", { n: carousel.index + 1, count }) : ""),
+				h.div.attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(count > 1 ? t(h, "carousel.slideNOfCount", { n: carousel.index + 1, count }) : ""),
 			),
 	})
 }

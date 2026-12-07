@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { Progress as KitProgress } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 
 // Progress: how far a task has got, as a bar or a ring. The kit's `Progress` gives the role, the
@@ -77,7 +77,6 @@ const styles = stylex.create({
 	strokeWarning: { stroke: color.warning },
 	strokeDanger: { stroke: color.danger },
 	strokeInfo: { stroke: color.info },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// the ring
 	ring: { display: "inline-flex", alignItems: "center", gap: space.md, minInlineSize: 0, color: color.fg },
 	ringBox: { position: "relative", display: "inline-grid", placeItems: "center", flexShrink: 0 },
@@ -149,7 +148,7 @@ export const Progress = <M>(h: Html.H<M>, options: ProgressOptions) =>
 		},
 		view: (progress) => {
 			const showValue = options.showValue !== false && progress.status !== "indeterminate"
-			const label = progress.label(h.span).attrs(sx(options.hideLabel === true ? styles.hidden : styles.label)).children(options.label)
+			const label = progress.label(h.span).attrs(sx(options.hideLabel === true ? visuallyHidden : styles.label)).children(options.label)
 			return progress.root(h.div).attrs(sx(styles.root, options.style)).children(
 				options.hideLabel === true && !showValue
 					? label
@@ -223,7 +222,7 @@ export const ProgressCircle = <M>(h: Html.H<M>, options: ProgressCircleOptions) 
 						.children(h.g.attrs(sx(unknown && styles.ringSpin)).children(circle(false), circle(true))),
 					inside && options.valueText === undefined ? progress.value(h.span).attrs(sx(styles.ringValue, size === "lg" && styles.ringValueLg)) : null,
 				),
-				h.span.attrs(sx(showLabel ? styles.ringText : styles.hidden)).children(
+				h.span.attrs(sx(showLabel ? styles.ringText : visuallyHidden)).children(
 					progress.label(h.span).attrs(sx(styles.ringLabel)).children(options.label),
 					showLabel && (options.valueText !== undefined || (!inside && !unknown && options.showValue !== false))
 						? h.span.attrs({ "aria-hidden": "true", ...sx(styles.ringDetail) }).children(progress.valueText ?? "")

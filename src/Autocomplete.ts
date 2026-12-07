@@ -4,7 +4,7 @@ import { Autocomplete as KitAutocomplete } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { countLabel, labels, localeSource } from "./Locale.ts"
@@ -63,7 +63,6 @@ const Message = UiSchema.TaggedEnum({ Opened: {}, Closed: {}, Updated: { value: 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	label: { fontSize: font.sm, fontWeight: weight.medium, color: color.fg },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	group: {
 		display: "flex",
 		alignItems: "center",
@@ -190,7 +189,7 @@ export const Autocomplete = Html.component({
 			view: (auto) => {
 				const shown = auto.items
 				return h.div.attrs(sx(styles.field)).children(
-					auto.label(h.div).attrs(sx(props.hideLabel === true ? styles.hidden : styles.label)).children(props.label),
+					auto.label(h.div).attrs(sx(props.hideLabel === true ? visuallyHidden : styles.label)).children(props.label),
 					auto.inputGroup(h.div).attrs(sx(styles.group)).children(
 						auto.input(h.input).attrs({ placeholder: props.placeholder, autocomplete: props.autocomplete ?? "off", spellcheck: "false", ...sx(styles.input) }),
 						auto.clear({ element: h.button.attrs({ type: "button", "aria-label": t(h, "autocomplete.clearLabel", { label: props.label.toLowerCase() }), ...sx(styles.clear) }) })?.children(
@@ -213,7 +212,7 @@ export const Autocomplete = Html.component({
 									)
 								}),
 							),
-							auto.status(h.div).attrs(sx(styles.hidden)).children(
+							auto.status(h.div).attrs(sx(visuallyHidden)).children(
 								props.loading === true ? t(h, "autocomplete.lookingForSuggestions") : (shown.length === 0 ? "" : countLabel(h, shown.length, "suggestion")),
 							),
 						),

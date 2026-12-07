@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { copyButtonLabels } from "./locale/en/copyButton.ts"
@@ -49,8 +49,6 @@ const styles = stylex.create({
 	check: { width: 12, height: 12, flexShrink: 0, color: color.success },
 	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	failed: { color: color.danger, fontSize: font.sm },
-	// announced, not shown: the button itself says Copied
-	sr: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 export const CopyButton = Html.component({
@@ -101,7 +99,7 @@ export const CopyButton = Html.component({
 						),
 					),
 				),
-			h.span.attrs({ role: "status", ...sx(feedback === "failed" ? styles.failed : styles.sr) }).children(
+			h.span.attrs({ role: "status", ...sx(feedback === "failed" ? styles.failed : visuallyHidden) }).children(
 				copied ? t(h, "copyButton.copied") : (feedback === "failed" ? t(h, "copyButton.couldnTCopySelect") : ""),
 			),
 		)

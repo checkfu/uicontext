@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -402,7 +402,6 @@ const styles = stylex.create({
 	empty: { display: "flex", flexDirection: "column", gap: space.xs, paddingBlock: space.xl, paddingInline: space.sm, textAlign: "center" },
 	emptyTitle: { margin: 0, fontWeight: weight.medium },
 	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
-	sr: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const kindGlyph: Record<StepPickerEventKind, string> = { trigger: "⚡", action: "→", search: "⌕" }
@@ -619,7 +618,7 @@ export const StepPicker = Html.component({
 									.children(c),
 							),
 						),
-			h.div.key("status").attrs({ role: "status", ...sx(styles.sr) }).children(announce),
+			h.div.key("status").attrs({ role: "status", ...sx(visuallyHidden) }).children(announce),
 			count === 0
 				? h.div.key("empty").attrs(sx(styles.empty)).children(
 						h.p.attrs(sx(styles.emptyTitle)).children(

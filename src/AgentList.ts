@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -72,7 +72,6 @@ const styles = stylex.create({
 	unreadPreview: { color: color.fg },
 	dot: { flexShrink: 0, width: 8, height: 8, marginTop: 5, borderRadius: corner.pill, backgroundColor: color.info },
 	star: { flexShrink: 0, alignSelf: "center", color: color.caution },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// pinned faces: three across, more scroll sideways and snap
 	pinned: {
 		display: "grid", gridAutoFlow: "column", gridAutoColumns: "calc((100% - 2 * 8px) / 3)", gap: space.md,
@@ -139,7 +138,7 @@ export const AgentRow = <M>(h: Html.H<M>, options: AgentRowOptions<M>) => {
 			h.span.attrs(sx(styles.bottom)).children(
 				h.span.attrs({ dir: "auto", ...sx(styles.preview, options.lines === 1 && styles.previewOne, unread && styles.unreadPreview) }).children(options.preview ?? ""),
 				unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-				unread && h.span.attrs(sx(styles.hidden)).children(t(h, "agentList.unread")),
+				unread && h.span.attrs(sx(visuallyHidden)).children(t(h, "agentList.unread")),
 			),
 		),
 	] as const
@@ -186,7 +185,7 @@ export const PinnedAgents = <M>(h: Html.H<M>, options: { readonly label?: string
 					PersonaAvatar(h, { persona: agent.persona, size: "lg", state: agent.state ?? "idle" }),
 					h.span.attrs(sx(styles.pinName)).children(agent.name),
 					agent.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.pinDot) }),
-					agent.unread && h.span.attrs(sx(styles.hidden)).children(t(h, "agentList.unread")),
+					agent.unread && h.span.attrs(sx(visuallyHidden)).children(t(h, "agentList.unread")),
 				),
 			)
 		),

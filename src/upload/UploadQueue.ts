@@ -6,7 +6,7 @@ import { formatNumber } from "../domain/Format.ts"
 import { formatBytes, formatTimeLeft, uploadFraction, UploadItem, uploadStatus, uploadTotals } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
@@ -170,7 +170,6 @@ const styles = stylex.create({
 	retry: { color: color.fg, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, gap: space.xs, display: "inline-flex", alignItems: "center", fontFamily: "inherit", fontSize: font.sm, fontWeight: weight.medium },
 	// on a narrow queue the name needs the room more than the word does
 	retryWord: { display: { default: "inline", "@container upload-queue (max-width: 420px)": "none" } },
-	live: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Icon = <M>(h: Html.H<M>, d: string, size = 14) =>
@@ -239,7 +238,7 @@ export const UploadQueue = Html.component({
 				? t(h, "uploadQueue.uploadedFailed", { done: formatNumber(totals.done, locale), count: formatNumber(files.length, locale), failed: formatNumber(totals.failed, locale) })
 				: t(h, "uploadQueue.uploadedOf", { done: formatNumber(totals.done, locale), count: formatNumber(files.length, locale) })
 		return h.section.attrs({ "aria-label": h.props.label, ...sx(styles.root) }).children(
-			h.p.key("live").attrs({ "aria-live": "polite", ...sx(styles.live) }).children(announcement),
+			h.p.key("live").attrs({ "aria-live": "polite", ...sx(visuallyHidden) }).children(announcement),
 			h.props.hideSummary !== true && files.length > 0 &&
 				h.div.key("head").attrs(sx(styles.head)).children(
 					h.div.attrs(sx(styles.headRow)).children(
@@ -280,10 +279,10 @@ const Row = (h: Html.H<UploadQueueMessage>, item: UploadItem, pausable: boolean,
 			h.div.attrs(sx(styles.nameRow)).children(
 				FileName(h, item.name, styles.name),
 				status === "done" && h.span.attrs({ ...sx(styles.check) }).children(Icon(h, CHECK, 14)),
-				status === "done" && h.span.attrs(sx(styles.live)).children(t(h, "uploadQueue.uploaded")),
+				status === "done" && h.span.attrs(sx(visuallyHidden)).children(t(h, "uploadQueue.uploaded")),
 			),
 			h.p.attrs(sx(styles.meta, status === "failed" && styles.failed)).children(
-				status === "uploading" && h.span.attrs(sx(styles.live)).children(t(h, "uploadQueue.uploadingPercent", { percent })),
+				status === "uploading" && h.span.attrs(sx(visuallyHidden)).children(t(h, "uploadQueue.uploadingPercent", { percent })),
 				meta,
 			),
 			(status === "uploading" || status === "paused") &&

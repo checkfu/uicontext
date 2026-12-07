@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
 import { fileBrowserLabels } from "./locale/en/fileBrowser.ts"
@@ -281,7 +281,6 @@ const styles = stylex.create({
 	draft: { flexGrow: 1, minInlineSize: 0 },
 	foot: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: space.sm, fontSize: font.xs, color: color.muted },
 	plain: { unicodeBidi: "plaintext" },
-	srOnly: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	empty: { margin: 0, padding: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted },
 })
 
@@ -468,7 +467,7 @@ export const FileBrowser = Html.component({
 		const sortLabel = (by: SortBy, text: string) => [
 			text,
 			model.sort.by !== by ? null : h.span.attrs({ "aria-hidden": "true" }).children(model.sort.descending ? "↓" : "↑"),
-			h.span.attrs(sx(styles.srOnly)).children(model.sort.by !== by ? t(h, "fileBrowser.sort") : (model.sort.descending ? t(h, "fileBrowser.sortedDescending") : t(h, "fileBrowser.sortedAscending"))),
+			h.span.attrs(sx(visuallyHidden)).children(model.sort.by !== by ? t(h, "fileBrowser.sort") : (model.sort.descending ? t(h, "fileBrowser.sortedDescending") : t(h, "fileBrowser.sortedAscending"))),
 		]
 		const folderPath = (f: FileItem) => pathTo(props.items, f.id).map((p) => p.name).join(" / ")
 		return h.div.attrs(sx(styles.root)).onMount(HearDrags({})).children(

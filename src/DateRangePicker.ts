@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex"
 import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -53,7 +53,6 @@ const phone = "@media (max-width: 639px)"
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0, justifyItems: "start" },
 	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	button: {
 		boxSizing: "border-box",
 		display: "inline-flex",
@@ -364,7 +363,7 @@ export const DateRangePicker = Html.component({
 		}
 
 		return h.div.attrs(sx(styles.root)).children(
-			h.span.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),
+			h.span.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel && visuallyHidden) }).children(p.label),
 			h.button
 				.attrs({
 					type: "button",

@@ -2,7 +2,7 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { sx } from "../Sx.ts"
+import { sx, visuallyHidden } from "../Sx.ts"
 import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Size, zoomArea, zoomOf } from "./crop.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -173,7 +173,6 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "default" },
 	},
 	zoom: { minWidth: "4ch", color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "end" },
-	srOnly: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 type Gesture =
@@ -427,7 +426,7 @@ export const ImageCrop = Html.component({
 							image === null && !failed && h.span.attrs(sx(styles.loading, sheen)),
 						),
 					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "imageCrop.thisImageCanT")),
-					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children(t(h, "imageCrop.dragOrUseThe")),
+					h.span.attrs({ id: hintId, ...sx(visuallyHidden) }).children(t(h, "imageCrop.dragOrUseThe")),
 				),
 			h.div.key("controls").attrs(sx(styles.controls)).children(
 				h.button

@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 
 // StatusTimeline: the steps something goes through, top to bottom, each with when it happened: an
@@ -95,7 +95,6 @@ const styles = stylex.create({
 	titleFailed: { color: color.danger },
 	time: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	tight: { paddingBlockEnd: space.lg },
 })
 
@@ -137,7 +136,7 @@ export const StatusTimeline = <M>(h: Html.H<M>, options: StatusTimelineOptions<M
 					h.div.attrs(sx(styles.body)).children(
 						h.div.attrs(sx(styles.head)).children(
 							h.p.attrs(sx(styles.title, step.state === "upcoming" && styles.titleUpcoming, step.state === "failed" && styles.titleFailed)).children(
-								h.span.attrs(sx(styles.hidden)).children(`${said[step.state]}: `),
+								h.span.attrs(sx(visuallyHidden)).children(`${said[step.state]}: `),
 								step.title,
 							),
 							step.time === undefined ? null : h.time.attrs({ datetime: step.datetime, ...sx(styles.time) }).children(step.time),

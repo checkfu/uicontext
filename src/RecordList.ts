@@ -17,7 +17,7 @@ import { GlyphView } from "./Glyph.ts"
 import { createIn, type Entry, groupKey, iconOnly, type Layout, layoutOf, type RecordListColumn, RecordListEvents, RecordListProps } from "./RecordList.core.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import "./Truncated.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
@@ -748,14 +748,6 @@ const styles = stylex.create({
 	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
-	live: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 })
 
 const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3]
@@ -1365,7 +1357,7 @@ export const RecordList = Html.component({
 					: null
 
 		const live = h.div
-			.attrs({ "aria-live": "polite", ...sx(styles.live) })
+			.attrs({ "aria-live": "polite", ...sx(visuallyHidden) })
 			.children(refused.length === 0 ? "" : `${refused.at(-1)!.message}`)
 
 		if (props.loading === true) {

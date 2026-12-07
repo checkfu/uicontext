@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { Input } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { emailProblem, isPending, outcomeOf } from "../saas/form.ts"
 import { Icon } from "../saas/Icons.ts"
@@ -96,7 +96,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Field = Html.ref("EmailCapture.email", "input")
@@ -148,7 +147,7 @@ export const EmailCapture = Html.component({
 		return h.div.attrs(sx(styles.root, center && styles.center)).children(
 			h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", EmailCaptureMessage.SubmittedForm()).children(
 				h.div.attrs(sx(styles.row)).children(
-					h.label.attrs({ for: id, ...sx(styles.srOnly) }).children(props.label),
+					h.label.attrs({ for: id, ...sx(visuallyHidden) }).children(props.label),
 					Input(h, { invalid: error !== undefined, style: styles.input })
 						.ref(Field)
 						.attrs({
@@ -168,7 +167,7 @@ export const EmailCapture = Html.component({
 						.attr("aria-disabled", pending ? "true" : undefined)
 						.children(pending ? "Sending…" : props.button),
 				),
-				h.p.attrs({ id: `${id}-error`, role: "status", ...sx(error === undefined ? styles.srOnly : styles.error, center && styles.errorCenter) }).children(
+				h.p.attrs({ id: `${id}-error`, role: "status", ...sx(error === undefined ? visuallyHidden : styles.error, center && styles.errorCenter) }).children(
 					error !== undefined && [Icon(h, "alert", 14), error],
 				),
 				props.note !== undefined && h.p.attrs({ id: `${id}-note`, ...sx(styles.note) }).children(props.note),

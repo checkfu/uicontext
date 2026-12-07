@@ -6,7 +6,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Menu } from "./Menu.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, font, icon, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -259,7 +259,6 @@ const styles = stylex.create({
 	// a tab with no × keeps the same room at its end
 	tabFixed: { paddingInlineEnd: space.lg },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	sr: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	close: {
 		position: "relative",
 		display: "grid",
@@ -414,7 +413,7 @@ export const TabStrip = Html.component({
 										: undefined,
 								{ preventDefault: true },
 							)
-							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(styles.sr)).children(t(h, "tabStrip.edited")))
+							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(visuallyHidden)).children(t(h, "tabStrip.edited")))
 						return h.div
 							.key(tab.id)
 							.attrs({

@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { IsoTime, minutesOf, parseTime } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
@@ -39,7 +39,6 @@ const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
 	label: { fontWeight: weight.medium, fontSize: font.sm, color: color.fg, justifySelf: "start" },
 	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: weight.medium },
-	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	group: {
 		boxSizing: "border-box",
 		display: "flex",
@@ -282,7 +281,7 @@ export const TimePicker = Html.component({
 			view: (combobox) =>
 				// the field's id is on its wrapper, so a form's error summary and focusField find the input
 				h.div.attrs({ id, ...sx(styles.field) }).children(
-					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(
+					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel && visuallyHidden) }).children(
 						p.label,
 						p.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("*"),
 					),

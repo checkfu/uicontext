@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { Meter as KitMeter } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { choice, color, corner, font, space, weight } from "./tokens.stylex.ts"
 import { labels, localeOf } from "./Locale.ts"
 import { meterLabels } from "./locale/en/meter.ts"
@@ -25,7 +25,6 @@ const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minInlineSize: 0, fontSize: font.sm },
 	label: { fontWeight: weight.medium, color: color.fg, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	value: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	track: { position: "relative", display: "flex", blockSize: 8, overflow: "hidden", borderRadius: corner.pill, backgroundColor: color.selected },
 	thin: { blockSize: 4 },
@@ -107,7 +106,7 @@ export const Meter = <M>(h: Html.H<M>, options: MeterOptions) => {
 		view: (meter) =>
 			meter.root(h.div).attrs(sx(styles.root, options.style)).children(
 				h.div.attrs(sx(styles.head)).children(
-					meter.label(h.span).attrs(sx(styles.label, options.hideLabel && styles.hidden)).children(options.label),
+					meter.label(h.span).attrs(sx(styles.label, options.hideLabel && visuallyHidden)).children(options.label),
 					meter.value(h.span).attrs({ "aria-hidden": "true", ...sx(styles.value) }).children(words),
 				),
 				meter.track(h.div).attrs(sx(styles.track, options.thin && styles.thin)).children(meter.indicator(h.div).attrs(sx(styles.fill, styles[level]))),

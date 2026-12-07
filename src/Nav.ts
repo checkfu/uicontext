@@ -6,7 +6,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { GlyphView } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -473,17 +473,6 @@ const styles = stylex.create({
 		lineHeight: "18px",
 	},
 	count: { flexShrink: 0, minWidth: 16, textAlign: "end", color: color.faint, fontSize: font.xs, fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
-	sr: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		margin: -1,
-		padding: 0,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-		borderWidth: 0,
-	},
 	// the row's "…" and the section's "+": quiet until the row is hovered (people with a keyboard use
 	// Shift+F10 on the row; the add button is in the Tab order)
 	icon: {
@@ -851,11 +840,11 @@ export const Nav = Html.component({
 							GlyphView(h, item.glyph).attr("aria-hidden", item.glyph._tag === "Text" ? "true" : undefined),
 						h.span.attrs(sx(styles.label)).children(item.label),
 						item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-						item.attention && h.span.attrs(sx(styles.sr)).children(t(h, "nav.needsYou")),
+						item.attention && h.span.attrs(sx(visuallyHidden)).children(t(h, "nav.needsYou")),
 						item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
 						item.count !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(formatNumber(item.count)),
-						countText !== undefined && h.span.attrs(sx(styles.sr)).children(countText),
+						countText !== undefined && h.span.attrs(sx(visuallyHidden)).children(countText),
 					]
 					const attrs = {
 						role: "treeitem",
@@ -1029,7 +1018,7 @@ export const Nav = Html.component({
 												.children(...topRows.map((row) => itemRow(row, tabStop, rows)))),
 								movable &&
 									h.span
-										.attrs({ id: h.id("move-hint", section.id), hidden: "", ...sx(styles.sr) })
+										.attrs({ id: h.id("move-hint", section.id), hidden: "", ...sx(visuallyHidden) })
 										.children(
 											section.reorderable === true ? t(h, "nav.altUpOrAlt") : t(h, "nav.altRightMovesIt"),
 										),

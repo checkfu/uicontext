@@ -13,7 +13,7 @@ import {
 	visibleFields,
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, visuallyHidden } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { dragSort, dragSortAttrs } from "./DragSort.ts"
@@ -789,14 +789,6 @@ const styles = stylex.create({
 	menuItemText: { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	menuCheck: { width: 14, color: color.muted, fontSize: font.sm },
 	menuEmpty: { padding: space.md, color: color.faint, fontSize: font.sm },
-	live: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 })
 
 // --- the component ---------------------------------------------------------------------------------------
@@ -1268,7 +1260,7 @@ export const Board = Html.component({
 			actionBar,
 			notice,
 			h.div
-				.attrs({ "aria-live": "polite", ...sx(styles.live) })
+				.attrs({ "aria-live": "polite", ...sx(visuallyHidden) })
 				.children(refused.length > 0 ? refused.at(-1)!.message : model.said),
 			h.p
 				.attrs({ id: hintId, hidden: "" })

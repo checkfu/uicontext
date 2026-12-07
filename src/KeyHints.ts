@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Kbd, spokenKeys } from "./Kbd.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, font, space, stroke } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { keyHintsLabels } from "./locale/en/keyHints.ts"
@@ -40,7 +40,6 @@ const styles = stylex.create({
 	end: { justifyContent: "flex-end" },
 	hint: { display: "inline-flex", alignItems: "center", gap: space.xs, whiteSpace: "nowrap" },
 	keys: { display: "inline-flex", alignItems: "center", gap: 2 },
-	sr: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 export interface KeyHint {
@@ -83,7 +82,7 @@ export const KeyHints = <M>(h: Html.H<M>, options: KeyHintsOptions): View.Conten
 		.children(
 			options.hints.map((hint) =>
 				h.li.key(hint.label).attrs(sx(styles.hint)).children(
-					h.span.attrs(sx(styles.sr)).children(spokenHint(hint, mac)),
+					h.span.attrs(sx(visuallyHidden)).children(spokenHint(hint, mac)),
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(...alternatives(hint.keys).map((k) => Kbd(h, k, { size: "sm", ...mac }))),
 					h.span.attrs({ "aria-hidden": "true" }).children(hint.label),
 				)),

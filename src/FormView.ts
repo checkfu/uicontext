@@ -19,7 +19,7 @@ import {
 	ViewInput,
 } from "./domain/Record.ts"
 import { Input, Select, Textarea } from "./FormControls.ts"
-import { sx, liveRegion } from "./Sx.ts"
+import { sx, liveRegion, visuallyHidden } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke, weight } from "./tokens.stylex.ts"
 import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
@@ -658,22 +658,6 @@ const styles = stylex.create({
 		animationDuration: motion.base,
 	},
 	errorMark: { flexShrink: 0, inlineSize: 14, blockSize: 14, marginBlockStart: 2 },
-	hiddenError: {
-		position: "absolute",
-		margin: 0,
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-	},
-	srOnly: {
-		position: "absolute",
-		width: 1,
-		height: 1,
-		overflow: "hidden",
-		clipPath: "inset(50%)",
-		whiteSpace: "nowrap",
-	},
 	control: { minBlockSize: `calc(${density.control} + 8px)`, fontSize: { default: font.base, "@media (pointer: coarse)": "16px" } },
 	affixed: { position: "relative", display: "flex", alignItems: "center" },
 	prefix: {
@@ -1367,13 +1351,13 @@ const Question = (
 	const grouped = (asked.field.kind === "select" && choiceCards(asked.field)) || ["multiSelect", "rating", "relation"].includes(asked.field.kind)
 	const mark = asked.required && [
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.star) }).children("*"),
-		h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.required")),
+		h.span.attrs(sx(visuallyHidden)).children(t(h, "formView.required")),
 	]
 	const count =
 		(asked.field.kind === "multiSelect" || asked.field.kind === "relation") && Array.isArray(held) && held.length > 0
 			? h.span.attrs(sx(styles.count)).children(t(h, "formView.lengthSelected", { length: held.length }))
 			: null
-	const errorLine = h.p.attrs({ id: errorId, ...sx(error === undefined ? styles.hiddenError : styles.error) }).children(
+	const errorLine = h.p.attrs({ id: errorId, ...sx(error === undefined ? visuallyHidden : styles.error) }).children(
 		error !== undefined && ErrorMark(h),
 		error !== undefined && h.span.children(error),
 	)
@@ -1670,7 +1654,7 @@ export const FormView = Html.component({
 							...tParts(h, "formView.markedFieldsAreRequired", {
 								mark: h.span.children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
-									h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
+									h.span.attrs(sx(visuallyHidden)).children(t(h, "formView.withAnAsterisk")),
 								),
 							}),
 						),

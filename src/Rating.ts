@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { localeOf } from "./Locale.ts"
 
@@ -103,7 +103,7 @@ export const Rating = <M>(h: Html.H<M>, options: RatingOptions<M>) => {
 	const value = options.value
 	const word = value === null ? undefined : options.words?.[value - 1]
 	return h.fieldset.attrs({ disabled: options.disabled === true ? "" : undefined, ...sx(styles.group, options.style) }).children(
-		h.legend.attrs(sx(options.showLabel === true ? styles.legend : visuallyHidden.hidden)).children(options.label),
+		h.legend.attrs(sx(options.showLabel === true ? styles.legend : visuallyHidden)).children(options.label),
 		h.span.attrs(sx(styles.stars)).children(
 			Array.from({ length: max }, (_, i) => {
 				const n = i + 1
@@ -128,10 +128,6 @@ export const Rating = <M>(h: Html.H<M>, options: RatingOptions<M>) => {
 		options.words === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.words) }).children(word ?? ""),
 	)
 }
-
-const visuallyHidden = stylex.create({
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-})
 
 export interface RatingDisplayOptions {
 	/** The average, such as 4.6. */

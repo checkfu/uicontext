@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import { Schema } from "effect"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, visuallyHidden } from "./Sx.ts"
 import { color, corner, font, motion, space, weight } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -124,7 +124,6 @@ const styles = stylex.create({
 		marginBlockStart: space.md,
 	},
 	captionStep: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
-	hidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Check = <M>(h: Html.H<M>) =>
@@ -189,7 +188,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 				const headStyle = [styles.head, !vertical && styles.headH, reachable && styles.headButton]
 				const head = reachable
 					? h.button.attrs({ type: "button", "aria-label": words, ...sx(...headStyle) }).on("click", options.onCurrentChange!(step.id)).children(marker, text)
-					: h.div.attrs(sx(...headStyle)).children(h.span.attrs(sx(styles.hidden)).children(words), marker, text)
+					: h.div.attrs(sx(...headStyle)).children(h.span.attrs(sx(visuallyHidden)).children(words), marker, text)
 				const done = status === "complete"
 				return h.li
 					.key(step.id)

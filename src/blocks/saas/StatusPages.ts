@@ -6,7 +6,7 @@ import { Button, buttonStyle } from "../../Button.ts"
 import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, visuallyHidden } from "../../Sx.ts"
 import { color, corner, font, space, stroke, weight } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
@@ -57,7 +57,6 @@ const styles = stylex.create({
 	refCode: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.tag, backgroundColor: color.raised },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	form: { display: "grid", gap: space.lg, inlineSize: "100%", textAlign: "start" },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Badge = <M>(h: Html.H<M>, icon: IconName) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(Icon(h, icon, 26))
@@ -131,7 +130,7 @@ export const StatusPage = Html.component({
 							h.p.attrs(sx(styles.lede)).children("The link may be broken, or the page was moved or deleted. Search for it, or start from home."),
 						),
 						h.form.attrs({ role: "search", "aria-label": "Search the workspace", ...sx(styles.search) }).on("submit", StatusPageMessage.SubmittedSearch()).children(
-							h.label.attrs({ for: "status-search", ...sx(styles.srOnly) }).children("Search the workspace"),
+							h.label.attrs({ for: "status-search", ...sx(visuallyHidden) }).children("Search the workspace"),
 							Input(h).attrs({ id: "status-search", type: "search", name: "q", placeholder: "Search projects and pages" }).value(query).on("input", ({ value }) => StatusPageMessage.UpdatedQuery({ query: value })),
 							Button(h, { type: "submit" }).children(Icon(h, "search", 14), "Search"),
 						),
