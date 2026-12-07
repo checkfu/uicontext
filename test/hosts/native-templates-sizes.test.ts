@@ -6,6 +6,9 @@ import { Locator, Play, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, it } from "vitest"
 import { type Hinge, LayoutProvider } from "../../src/native/Layout.ts"
+import { CrmNative } from "../../src/templates/crm/native/App.ts"
+import { CrmRoute } from "../../src/templates/crm/routes.ts"
+import { Crm } from "../../src/templates/crm/services/Crm.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { TeamChatNative } from "../../src/templates/team-chat/native/App.ts"
 import { TeamChatRoute } from "../../src/templates/team-chat/routes.ts"
@@ -104,5 +107,43 @@ describe("team chat at each size", () => {
 				yield* play.fire(channel, "press", tap)
 				yield* play.expect(open).toExist()
 				yield* play.expect(role("heading", { name: "Northwind Labs" })).toExist()
+			})))
+})
+
+const company = await Effect.gen(function* () {
+	const crm = yield* Crm
+	return [...(yield* crm.companies)].sort((a, b) => a.name.localeCompare(b.name))[0]!
+}).pipe(Effect.provide(Crm.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, 0)))), Effect.runPromise)
+
+describe("crm at each size", () => {
+	const row = Locator.testId(`record-${company.id}`)
+
+	it("on a phone: the company pushes over the list, with the way back", () =>
+		at("phone", CrmNative, CrmRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.fire(role("tab", { name: /^Companies/u }), "press", tap)
+				yield* play.fire(row, "press", tap)
+				yield* play.expect(role("heading", { name: "Company" })).toExist()
+				yield* play.expect(role("heading", { name: "Companies" })).toBeAbsent()
+				yield* play.expect(role("button", { name: "Back" })).toExist()
+			})))
+
+	it("on a tablet: the company opens beside the list", () =>
+		at("tablet", CrmNative, CrmRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(sidebar).toExist()
+				yield* play.fire(role("link", { name: "Companies" }), "press", tap)
+				yield* play.expect(Locator.text("Nothing open")).toExist()
+				yield* play.fire(row, "press", tap)
+				yield* play.expect(role("heading", { name: "Company" })).toExist()
+				yield* play.expect(role("heading", { name: "Companies" })).toExist()
+				yield* play.expect(role("button", { name: "Back" })).toBeAbsent()
+			})))
+
+	it("on a tablet, the pipeline keeps the width: a deal goes over it", () =>
+		at("tablet", CrmNative, CrmRoute, (play) =>
+			Effect.gen(function* () {
+				yield* play.expect(role("heading", { name: "Pipeline" })).toExist()
+				yield* play.expect(Locator.text("Nothing open")).toBeAbsent()
 			})))
 })

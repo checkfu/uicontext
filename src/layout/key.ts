@@ -62,13 +62,14 @@ export const splits = (layout: LayoutValue): boolean => layout.size === "expande
 
 /**
  * A stack of screens as a window that splits shows it: the places down to the first record a list
- * opened, and the top record beside them. Nothing splits off when no record is open, or when the
- * stack starts at one, as a link from outside does.
+ * opened, and the top record beside them. Nothing splits off when no record is on top, or when
+ * the stack starts at one, as a link from outside does.
  */
 export const splitStack = <E extends { readonly route: R }, R>(
 	stack: ReadonlyArray<E>,
 	isRecord: (route: R) => boolean,
 ): { readonly list: ReadonlyArray<E>; readonly detail: E | undefined } => {
 	const first = stack.findIndex((entry) => isRecord(entry.route))
-	return first <= 0 ? { list: stack, detail: undefined } : { list: stack.slice(0, first), detail: stack[stack.length - 1] }
+	const top = stack[stack.length - 1]
+	return first <= 0 || top === undefined || !isRecord(top.route) ? { list: stack, detail: undefined } : { list: stack.slice(0, first), detail: stack[stack.length - 1] }
 }

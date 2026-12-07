@@ -71,7 +71,7 @@ const styles = themed((t) => ({
 	struck: { textDecorationLine: "line-through", color: t.color.muted },
 	links: { flexDirection: "row", flexWrap: "wrap", gap: t.space.md },
 	link: { ...t.type.meta, color: t.color.muted, paddingVertical: t.space.xxs },
-	linkPressed: { color: t.color.fg },
+	linkPressed: { opacity: 0.6 },
 	when: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	whenLate: { color: t.color.danger, fontWeight: t.weight.medium },
 	loading: { gap: t.space.md },

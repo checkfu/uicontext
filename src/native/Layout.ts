@@ -80,19 +80,21 @@ export type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 export const stackPanes = <M, A, R, E = never>(h: Native.H<M>, options: {
 	readonly entries: ReadonlyArray<RouterStack.Entry<A>>
 	readonly isRecord: (route: A) => boolean
+	/** the places that list records, which keep the one they open beside them; every place by default */
+	readonly lists?: ((route: A) => boolean) | undefined
 	readonly screen: StackOptions<A, R>["screen"]
 	readonly empty: Native.NoTextInput<M, E>
 }) => {
-	const split = splits(layoutOf(h))
-	const { list, detail } = split ? splitStack(options.entries, options.isRecord) : { list: options.entries, detail: undefined }
-	// a stack that starts at a record, from a link, has no list to sit beside
+	const { list, detail } = splits(layoutOf(h)) ? splitStack(options.entries, options.isRecord) : { list: options.entries, detail: undefined }
+	// a stack that starts at a record, from a link, has no list to sit beside; a board or a report
+	// needs the whole width, so what it opens goes over it
 	const top = list[list.length - 1]
-	const alone = top !== undefined && options.isRecord(top.route)
-	const record = !split || alone ? undefined : detail?.route
+	const split = splits(layoutOf(h)) && top !== undefined && !options.isRecord(top.route) && (options.lists?.(top.route) ?? true)
+	const page = split ? list : options.entries
 	return {
-		list,
-		record,
-		main: Stack(h, { entries: list, screen: options.screen }),
-		detail: !split || alone ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: options.screen }),
+		list: page,
+		record: split ? detail?.route : undefined,
+		main: Stack(h, { entries: page, screen: options.screen }),
+		detail: !split ? undefined : detail === undefined ? options.empty : Stack(h, { entries: [detail], screen: options.screen }),
 	}
 }

@@ -1,14 +1,13 @@
-import * as Dimensions from "@effect/ui-native/kit/Dimensions"
-import { Stack } from "@effect/ui-native/kit/Stack"
 import * as Native from "@effect/ui-native/Native"
-import type * as View from "effect/ui/View"
 import { Command, Component, Router, RouterStack, UiSchema } from "effect/ui"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
 import { Button } from "../../../native/Button.ts"
+import { EmptyState } from "../../../native/EmptyState.ts"
 import { Icon } from "../../../native/Icon.ts"
-import { ThemeProvider, themeSource } from "../../../native/Theme.ts"
+import { LayoutProvider, layoutOf, layoutSource, type ServicesOf, sidebarShows, stackPanes } from "../../../native/Layout.ts"
+import { ThemeProvider, themeOf, themeSource } from "../../../native/Theme.ts"
 import { Toaster } from "../../../native/Toast.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { clock, sampleNow } from "../../shared/clock.ts"
@@ -37,12 +36,12 @@ import { TasksScreen } from "./screens/Tasks.ts"
 // The CRM on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // The pipeline, deals, companies, people and tasks are the tab bar; the drawer adds the inbox,
 // reports and the deals' saved views. A record pushes over its list, and its related records over
-// it. New deal is on every screen's bar. Import stays on the web, and says so.
+// it. New deal is on every screen's bar. Import stays on the web, and says so. On a tablet the places
+// sit in a sidebar, and held sideways a record opens beside the list it came from.
 
 const CrmMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(CrmRoute) },
 	Ticked: { now: Schema.String },
-	Resized: { width: Schema.Number },
 	ChangedDrawer: { open: Schema.Boolean },
 	PressedBack: {},
 	Opened: { href: Schema.String },
@@ -56,8 +55,6 @@ const CrmMessage = UiSchema.TaggedEnum({
 const CrmModel = Schema.Struct({
 	stack: RouterStack.Stack(CrmRoute),
 	now: Schema.String,
-	/** the window's width in points; 0 until it's known */
-	width: Schema.Number,
 	drawer: Schema.Boolean,
 	/** a count that names each opening of the new deal's sheet; null while it's closed */
 	creating: Schema.NullOr(Schema.Number),
@@ -70,6 +67,10 @@ const topOf = (stack: RouterStack.Stack<CrmRoute>) => stack[stack.length - 1]!.r
 
 /** A screen the tab bar or the drawer opens, rather than one pushed over a list. */
 const isPlace = (route: CrmRoute) => !(route._tag === "Deal" || route._tag === "Company" || route._tag === "Person" || route._tag === "Email")
+
+/** A list a record opens beside, where the window splits; the pipeline and reports keep the width. */
+const lists = (route: CrmRoute) =>
+	route._tag === "Deals" || route._tag === "DealsView" || route._tag === "Companies" || route._tag === "People" || route._tag === "Inbox" || route._tag === "Tasks"
 
 /** The link a route lights up, in the drawer and the tab bar. */
 const currentLink = (route: CrmRoute): string | undefined => {
@@ -126,7 +127,6 @@ const screen = (s: Native.H<never>, route: CrmRoute, now: string, width: number)
 	})
 
 /** What every screen needs, so the stack asks for all of it. */
-type ServicesOf<C> = C extends View.Child<never, infer R> ? R : never
 type ScreenServices = ServicesOf<ReturnType<typeof screen>>
 
 const CrmShell = Native.component({
@@ -134,15 +134,14 @@ const CrmShell = Native.component({
 	props: Schema.Struct({ stack: RouterStack.Stack(CrmRoute) }),
 	model: CrmModel,
 	message: CrmMessage,
-	reads: { theme: themeSource, locale: localeSource },
+	reads: { theme: themeSource, locale: localeSource, layout: layoutSource },
 	queries: { views: { query: ListViews, args: () => ({}) } },
 }).make({
-	init: ($) => ({ stack: $.props.stack, now: sampleNow, width: 0, drawer: false, creating: null, opened: 0 }),
+	init: ($) => ({ stack: $.props.stack, now: sampleNow, drawer: false, creating: null, opened: 0 }),
 	update: {
 		// a link from the drawer closes it as the screen changes
 		Navigated: ($, { navigation }) => $.evolve({ stack: (stack) => RouterStack.follow(CrmRoute, stack, navigation), drawer: false }),
 		Ticked: ($, { now }) => $.evolve({ now }),
-		Resized: ($, { width }) => $.evolve({ width }),
 		ChangedDrawer: ($, { open }) => $.evolve({ drawer: open }),
 		PressedBack: ($) => $.run(Router.Back.make().pipe(Command.asNoop)),
 		// a place from the tab bar or the drawer takes the place of the one showing; over a record it pushes
@@ -158,10 +157,19 @@ const CrmShell = Native.component({
 	subscriptions: ({ model }) => [
 		RouterStack.subscription(CrmRoute, model.stack, (navigation) => CrmMessage.Navigated({ navigation })),
 		clock((now) => CrmMessage.Ticked({ now })),
-		Dimensions.onChange(({ window }) => CrmMessage.Resized({ width: window.width })),
 	],
 	view: (h, model) => {
-		const top = topOf(model.stack)
+		const layout = layoutOf(h)
+		// the page's width: the window's, less the sidebar beside it
+		const width = layout.width - (sidebarShows(layout) ? themeOf(h).density.sidebar : 0)
+		const panes = stackPanes(h, {
+			entries: model.stack,
+			isRecord: (route) => !isPlace(route),
+			lists,
+			screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now, width),
+			empty: EmptyState(h, { title: "Nothing open", hint: "Pick a record from the list." }),
+		})
+		const top = topOf(panes.list)
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const link = (route: CrmRoute) => CrmRoute.print(route)
 		const places: FrameSection = { items: [
@@ -192,12 +200,10 @@ const CrmShell = Native.component({
 					account: { name: me.name, meta: me.title },
 					navigate: (href) => CrmMessage.Opened({ href }),
 					drawer: { open: model.drawer, onOpenChange: (open) => CrmMessage.ChangedDrawer({ open }) },
-					...(model.stack.length > 1 ? { back: { onPress: CrmMessage.PressedBack() } } : {}),
+					...(panes.list.length > 1 ? { back: { onPress: CrmMessage.PressedBack() } } : {}),
 					actions: Button(h, { label: "New deal", iconOnly: true, emphasis: "ghost", icon: Icon(h, "plus", 20), onPress: CrmMessage.PressedNewDeal(), testID: "new-deal" }),
-					main: Stack(h, {
-						entries: model.stack,
-						screen: (s, { route }): Native.NoTextInput<never, ScreenServices> => screen(s, route, model.now, model.width),
-					}),
+					main: panes.main,
+					...(panes.detail === undefined ? {} : { detail: panes.detail, detailTitle: panes.record === undefined ? undefined : titleOf(panes.record) }),
 				}),
 				model.creating !== null && NewDeal(h, {
 					key: `new:${model.creating}`,
@@ -217,7 +223,7 @@ const CrmNoDeps = Native.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	view: (h) => ThemeProvider(h, { view: () => CrmShell(h, { props: { stack: h.props.stack } }) }),
+	view: (h) => ThemeProvider(h, { view: () => LayoutProvider(h, { view: () => CrmShell(h, { props: { stack: h.props.stack } }) }) }),
 })
 
 const services = Layer.mergeAll(

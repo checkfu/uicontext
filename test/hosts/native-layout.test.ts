@@ -101,6 +101,8 @@ describe("size classes", () => {
 		const isRecord = (route: string) => route.startsWith("issue:")
 		expect(splitStack([entry("issues")], isRecord)).toEqual({ list: [entry("issues")], detail: undefined })
 		expect(splitStack([entry("issues"), entry("issue:1"), entry("issue:2")], isRecord)).toEqual({ list: [entry("issues")], detail: entry("issue:2") })
+		// a place opened over a record goes on top of the stack, with nothing beside it
+		expect(splitStack([entry("issues"), entry("issue:1"), entry("inbox")], isRecord).detail).toBeUndefined()
 		// a link straight to a record has no list to sit beside
 		expect(splitStack([entry("issue:1")], isRecord)).toEqual({ list: [entry("issue:1")], detail: undefined })
 	})
