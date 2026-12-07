@@ -3,9 +3,9 @@ import type * as Native from "@effect/ui-native/Native"
 import type { ChannelMessage } from "../../../Channel.core.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Avatar } from "../../../native/Avatar.ts"
+import { Prose } from "../../../native/Prose.ts"
 import { Button } from "../../../native/Button.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
-import { plain } from "../../shared/plain.ts"
 
 // One message in a channel or a thread on a phone: who wrote it, when, what Scout did (its run's
 // status), the words, an approval it holds, and a button into its thread. A message only the reader
@@ -20,7 +20,6 @@ const styles = themed((t) => ({
 	head: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	name: { ...t.type.cardTitle, color: t.color.fg, flexShrink: 1 },
 	time: { ...t.type.meta, color: t.color.faint },
-	text: { ...t.type.body, color: t.color.fg },
 	status: { ...t.type.meta, color: t.color.muted },
 	running: { color: t.color.accent },
 	private: { ...t.type.meta, color: t.color.muted, fontStyle: "italic" },
@@ -64,7 +63,7 @@ export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage
 	const count = replies === undefined ? "" : `${replies.count} ${replies.count === 1 ? "reply" : "replies"}`
 	const status = message.status
 	const extra = options.extra?.(message)
-	const body = plain(message.body).trim()
+	const body = message.body.trim()
 	const reactions = (message.reactions ?? []).filter((r) => r.count > 0)
 	return h.view
 		.key(message.id)
@@ -84,7 +83,7 @@ export const MessageRow = <M, R = never>(h: Native.H<M>, message: ChannelMessage
 					h.text.style({ ...s.status, ...(status.status === "running" ? s.running : {}) })
 						.prop("accessibilityLiveRegion", status.status === "running" ? "polite" : "none")
 						.children(`${marks[status.status as keyof typeof marks] ?? "·"} ${status.label}${status.detail === undefined ? "" : ` · ${status.detail}`}`),
-				body !== "" && h.text.style(s.text).prop("selectable", true).children(body),
+				body !== "" && Prose(h, { key: `text:${message.id}`, props: { text: body } }),
 				extra ?? null,
 				reactions.length > 0 && h.text.style(s.reactions).children(reactions.map((r) => `${r.emoji} ${r.count}`).join("  ")),
 				message.ephemeral === true &&

@@ -343,6 +343,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"combo-chart": { title: "Combo Chart", views: { native: ["src/native/Chart.ts"] } },
 	"donut-chart": { title: "Donut Chart", views: { native: ["src/native/PieChart.ts"] } },
 	sparkline: { title: "Sparkline", views: { native: ["src/native/Sparkline.ts"] } },
+	markdown: { title: "Markdown", views: { native: ["src/native/Prose.ts"] } },
 }
 
 /** Pieces only a phone has, installed as `<name>-native`: a name the catalog doesn't use. */

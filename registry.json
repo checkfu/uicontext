@@ -38345,6 +38345,9 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
+      "registryDependencies": [
+        "checkfu/uicontext/document-blocks"
+      ],
       "files": [
         {
           "path": "LICENSE",
@@ -38460,6 +38463,11 @@
           "path": "src/native/Messaging.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -44212,6 +44220,56 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "markdown-native",
+      "type": "registry:item",
+      "title": "Markdown for the native",
+      "description": "The markdown on the native host: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/document-blocks"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
@@ -54296,6 +54354,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -54346,6 +54409,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -54354,6 +54422,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -54499,6 +54572,11 @@
           "path": "src/native/Messaging.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -59537,6 +59615,11 @@
           "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
           "path": "src/native/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sheet.ts"
@@ -59580,11 +59663,6 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/plain.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/plain.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",
@@ -60007,6 +60085,11 @@
           "path": "src/native/Messaging.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Messaging.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
         },
         {
           "path": "src/native/Reactions.ts",

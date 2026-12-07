@@ -3,8 +3,8 @@ import type * as Native from "@effect/ui-native/Native"
 import type { ChannelMessage } from "../../../Channel.core.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Avatar } from "../../../native/Avatar.ts"
+import { Prose } from "../../../native/Prose.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
-import { plain } from "../../shared/plain.ts"
 
 // A message in a list on a phone, as Unreads shows them: who wrote it, when, what, and a button into
 // its thread. A run of messages from one person within five minutes shows their name once.
@@ -18,7 +18,6 @@ const styles = themed((t) => ({
 	head: { flexDirection: "row", alignItems: "baseline", gap: t.space.sm },
 	name: { ...t.type.cardTitle, color: t.color.fg, flexShrink: 1 },
 	time: { ...t.type.meta, color: t.color.faint },
-	text: { ...t.type.body, color: t.color.fg },
 	muted: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	replies: { flexDirection: "row", alignSelf: "flex-start", alignItems: "center", minHeight: t.density.control, gap: t.space.sm },
 	repliesPressed: { opacity: 0.6 },
@@ -58,7 +57,7 @@ export const MessageRow = <M>(h: Native.H<M>, message: ChannelMessage, before: C
 			)
 	const text = message.deleted === true
 		? h.text.style(s.muted).children("This message was deleted.")
-		: h.text.style(s.text).prop("selectable", true).children(plain(message.body))
+		: Prose(h, { key: `text:${message.id}`, props: { text: message.body } })
 	return h.view
 		.key(message.id)
 		.prop("testID", `message-${message.id}`)

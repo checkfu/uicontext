@@ -1,4 +1,4 @@
-// Markdown on a screen that can't draw it yet, such as a phone's: the words, without the marks.
+// Markdown in a one-line preview, such as a saved message's row: the words, without the marks.
 
 /** `**Ship** it` reads "Ship it"; code fences, links and headings keep their words. */
 export const plain = (body: string) =>

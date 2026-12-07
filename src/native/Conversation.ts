@@ -25,6 +25,7 @@ import { Avatar } from "./Avatar.ts"
 import { Button } from "./Button.ts"
 import { Icon } from "./Icon.ts"
 import { Bubble } from "./Messaging.ts"
+import { Prose } from "./Prose.ts"
 import { Sheet } from "./Sheet.ts"
 import { themed, themeOf } from "./Theme.ts"
 
@@ -88,8 +89,6 @@ const styles = themed((t) => ({
 	name: { ...t.type.control, fontSize: t.font.base, fontWeight: t.weight.semibold, color: t.color.fg },
 	agentName: { color: t.color.agent },
 	meta: { ...t.type.meta, color: t.color.faint },
-	body: { ...t.type.body, fontSize: 16, lineHeight: 23, color: t.color.fg },
-	caret: { color: t.color.faint },
 	thinking: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	steps: { gap: 2 },
 	step: { ...t.type.meta, color: t.color.muted },
@@ -315,7 +314,7 @@ export const ConversationView = Native.component({
 					h.text.key("reasoning").style(s.meta).children(thinking ? stream(h, "stream.thinking") : m.reasoning.seconds === undefined ? "Thought" : thoughtFor(m.reasoning.seconds)),
 				empty
 					? m.actor.kind !== "person" && !thinking && m.end === undefined && h.text.key("thinking").style(s.thinking).children(stream(h, "stream.thinking"))
-					: h.text.key("body").style(s.body).prop("selectable", true).children(m.body, m.streaming === true && h.text.style(s.caret).children(" ▍")),
+					: Prose(h, { key: `body:${m.id}`, props: { text: m.body, size: "reading", streaming: m.streaming === true } }),
 				...(m.artifacts ?? []).map((a) =>
 					Pressable(h, { onPress: ConversationViewMessage.PressedArtifact({ message: m.id, artifact: a.id }), props: { pressedStyle: s.cardPressed } })
 						.key(`artifact:${a.id}`)
