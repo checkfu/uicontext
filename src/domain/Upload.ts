@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { formatCount, formatNumber, middleTruncate } from "./Format.ts"
 import { Outcome } from "./Outcome.ts"
+import { uploadLabels } from "../locale/en/upload.ts"
 
 // Upload: the plain facts every upload component shares. The app owns the transfer: a component
 // hands it the `File`s the person chose and asks it to pause, resume, cancel, retry or remove, and the
@@ -58,6 +59,19 @@ export const UploadItem = Schema.Struct({
 })
 export type UploadItem = typeof UploadItem.Type
 
+/** A sentence from `locale/en/upload.ts`, and a count of files: English by default, or `uploadWords(h)` in the reader's language. */
+export interface UploadWords {
+	readonly say: (key: keyof typeof uploadLabels, vars?: Readonly<Record<string, string | number>>) => string
+	/** "3 files" */
+	readonly files: (n: number) => string
+}
+
+/** The English words, with numbers in `locale`. */
+export const englishUploadWords = (locale?: string): UploadWords => ({
+	say: (key, vars) => uploadLabels[key].replaceAll(/\{(\w+)\}/gu, (whole, name: string) => (vars !== undefined && name in vars ? String(vars[name]) : whole)),
+	files: (n) => formatCount(n, "file", "files", locale),
+})
+
 export type UploadStatus = "queued" | "uploading" | "paused" | "done" | "failed"
 
 /** Where a file stands, from its Outcome and `paused`. */
@@ -94,11 +108,11 @@ export const formatBytes = (bytes: number, locale?: string): string => {
 }
 
 /** "12 s left", "3 min left", "about 2 h left". */
-export const formatTimeLeft = (seconds: number): string => {
+export const formatTimeLeft = (seconds: number, words: UploadWords = englishUploadWords()): string => {
 	if (!Number.isFinite(seconds) || seconds < 0) return ""
-	if (seconds < 60) return `${Math.max(1, Math.ceil(seconds))} s left`
-	if (seconds < 3600) return `${Math.ceil(seconds / 60)} min left`
-	return `about ${Math.round(seconds / 3600)} h left`
+	if (seconds < 60) return words.say("upload.secondsLeft", { n: Math.max(1, Math.ceil(seconds)) })
+	if (seconds < 3600) return words.say("upload.minutesLeft", { n: Math.ceil(seconds / 60) })
+	return words.say("upload.hoursLeft", { n: Math.round(seconds / 3600) })
 }
 
 const extensionOf = (name: string) => {
@@ -115,21 +129,26 @@ const mimeLabels: Readonly<Record<string, string>> = {
 	"image/heic": "HEIC",
 	"application/pdf": "PDF",
 	"text/csv": "CSV",
-	"text/plain": "text",
 	"application/zip": "ZIP",
-	"image/*": "images",
-	"video/*": "videos",
-	"audio/*": "audio",
 }
 
+const kindWords = {
+	"text/plain": "upload.text",
+	"image/*": "upload.images",
+	"video/*": "upload.videos",
+	"audio/*": "upload.audio",
+} as const
+
 /** "PNG, JPG or SVG" from `[".png", "image/jpeg", "image/svg+xml"]`; each kind named once. */
-export const typeLabelOf = (types: ReadonlyArray<string>, locale?: string): string => {
-	const words = types.map((t) => {
+export const typeLabelOf = (types: ReadonlyArray<string>, locale?: string, words: UploadWords = englishUploadWords(locale)): string => {
+	const names = types.map((t) => {
 		const lower = t.toLowerCase()
 		if (lower.startsWith(".")) return lower === ".jpeg" ? "JPG" : lower.slice(1).toUpperCase()
+		const kind = kindWords[lower as keyof typeof kindWords]
+		if (kind !== undefined) return words.say(kind)
 		return mimeLabels[lower] ?? (lower.split("/")[1] ?? lower).toUpperCase()
 	})
-	const unique = [...new Set(words)]
+	const unique = [...new Set(names)]
 	return new Intl.ListFormat(locale ?? "en", { type: "disjunction" }).format(unique)
 }
 
@@ -151,17 +170,17 @@ export const acceptAttribute = (accept: UploadAccept | undefined): string | unde
 	accept?.types === undefined || accept.types.length === 0 ? undefined : accept.types.join(",")
 
 /** The hint under a drop zone: "PNG, JPG or SVG, up to 5 MB". */
-export const describeAccept = (accept: UploadAccept | undefined, locale?: string): string => {
+export const describeAccept = (accept: UploadAccept | undefined, locale?: string, words: UploadWords = englishUploadWords(locale)): string => {
 	if (accept === undefined) return ""
 	const parts: Array<string> = []
-	if (accept.types !== undefined && accept.types.length > 0) parts.push(accept.typeLabel ?? typeLabelOf(accept.types, locale))
-	if (accept.maxSize !== undefined) parts.push(`up to ${formatBytes(accept.maxSize, locale)}`)
-	if (accept.maxFiles !== undefined && accept.maxFiles > 1) parts.push(formatCount(accept.maxFiles, "file", "files", locale) + " at most")
+	if (accept.types !== undefined && accept.types.length > 0) parts.push(accept.typeLabel ?? typeLabelOf(accept.types, locale, words))
+	if (accept.maxSize !== undefined) parts.push(words.say("upload.upTo", { size: formatBytes(accept.maxSize, locale) }))
+	if (accept.maxFiles !== undefined && accept.maxFiles > 1) parts.push(words.say("upload.atMost", { files: words.files(accept.maxFiles) }))
 	const hint = parts.join(", ")
 	return hint.charAt(0).toLocaleUpperCase() + hint.slice(1)
 }
 
-const shortName = (name: string) => middleTruncate(name === "" ? "Pasted file" : name, 48)
+const shortName = (name: string, words: UploadWords) => middleTruncate(name === "" ? words.say("upload.pastedFile") : name, 48)
 
 export interface CheckedFiles<F> {
 	/** the files the rules let through, in the order given */
@@ -180,26 +199,29 @@ export const checkFiles = <F extends { readonly name: string; readonly size: num
 	accept: UploadAccept | undefined,
 	existing = 0,
 	locale?: string,
+	words: UploadWords = englishUploadWords(locale),
 ): CheckedFiles<F> => {
 	const rules = accept ?? {}
 	const accepted: Array<F> = []
 	const refused: Array<UploadRefusal> = []
 	const types = rules.types ?? []
-	const label = rules.typeLabel ?? (types.length > 0 ? typeLabelOf(types, locale) : "")
+	const label = rules.typeLabel ?? (types.length > 0 ? typeLabelOf(types, locale, words) : "")
 	for (const file of files) {
-		const name = shortName(file.name)
+		const name = shortName(file.name, words)
 		if (!matchesType(file, types)) {
-			const noun = rules.typeNoun ?? "a file we can take"
+			const noun = rules.typeNoun ?? words.say("upload.aFileWeCanTake")
 			// "isn't a PDF. Use PDF." says it twice; the noun alone is enough when it names the type
-			const use = label === "" || noun.includes(label) ? "" : ` Use ${label}.`
-			refused.push({ name: file.name, reason: "type", message: `${name} isn't ${noun}.${use}` })
+			const message = label === "" || noun.includes(label)
+				? words.say("upload.wrongType", { name, noun })
+				: words.say("upload.wrongTypeUse", { name, noun, types: label })
+			refused.push({ name: file.name, reason: "type", message })
 		} else if (file.size === 0 && rules.allowEmpty !== true) {
-			refused.push({ name: file.name, reason: "empty", message: `${name} is empty.` })
+			refused.push({ name: file.name, reason: "empty", message: words.say("upload.empty", { name }) })
 		} else if (rules.maxSize !== undefined && file.size > rules.maxSize) {
 			refused.push({
 				name: file.name,
 				reason: "size",
-				message: `${name} is ${formatBytes(file.size, locale)}. The limit is ${formatBytes(rules.maxSize, locale)}.`,
+				message: words.say("upload.tooLarge", { name, size: formatBytes(file.size, locale), limit: formatBytes(rules.maxSize, locale) }),
 			})
 		} else {
 			accepted.push(file)
@@ -214,21 +236,23 @@ export const checkFiles = <F extends { readonly name: string; readonly size: num
 			name: first.name,
 			reason: "count",
 			message: room === 0
-				? `You can add ${limit === 1 ? "one file" : `up to ${formatNumber(limit, locale)} files`}. Remove one to add another.`
-				: `Only ${formatCount(limit, "file", "files", locale)} fit. ${left.length === 1 ? `${shortName(first.name)} wasn't added.` : `${formatNumber(left.length, locale)} weren't added.`}`,
+				? limit === 1 ? words.say("upload.oneFile") : words.say("upload.upToFiles", { n: formatNumber(limit, locale) })
+				: left.length === 1
+					? words.say("upload.onlyFitOne", { files: words.files(limit), name: shortName(first.name, words) })
+					: words.say("upload.onlyFitMany", { files: words.files(limit), n: formatNumber(left.length, locale) }),
 		})
 	}
 	return { accepted, refused }
 }
 
 /** The line over a queue: "3 of 5 uploaded · 12.4 MB of 31 MB", or "5 uploaded · 31 MB" once all are done. */
-export const uploadTotals = (items: ReadonlyArray<UploadItem>, locale?: string) => {
+export const uploadTotals = (items: ReadonlyArray<UploadItem>, locale?: string, words: UploadWords = englishUploadWords(locale)) => {
 	const done = items.filter((i) => uploadStatus(i) === "done").length
 	const failed = items.filter((i) => uploadStatus(i) === "failed").length
 	const total = items.reduce((sum, i) => sum + Math.max(0, i.size), 0)
 	const loaded = items.reduce((sum, i) => sum + uploadFraction(i) * Math.max(0, i.size), 0)
 	const summary = done === items.length
-		? `${formatNumber(done, locale)} uploaded · ${formatBytes(total, locale)}`
-		: `${formatNumber(done, locale)} of ${formatNumber(items.length, locale)} uploaded · ${formatBytes(loaded, locale)} of ${formatBytes(total, locale)}`
+		? words.say("upload.allUploaded", { done: formatNumber(done, locale), total: formatBytes(total, locale) })
+		: words.say("upload.someUploaded", { done: formatNumber(done, locale), count: formatNumber(items.length, locale), loaded: formatBytes(loaded, locale), total: formatBytes(total, locale) })
 	return { done, failed, total, loaded, fraction: total === 0 ? (done === items.length ? 1 : 0) : loaded / total, summary }
 }

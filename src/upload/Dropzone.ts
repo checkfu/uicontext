@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { UploadGlyph, RefusalList } from "./parts.ts"
+import { UploadGlyph, RefusalList, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { dropzoneLabels } from "../locale/en/dropzone.ts"
@@ -203,7 +203,8 @@ const picked = ($: { readonly model: DropzoneModel; readonly props: DropzoneProp
 	const single = props.multiple === false || props.accept?.maxFiles === 1
 	// one file at a time: the first one counts, and the rest are left out without a scolding
 	const given = single && props.accept?.maxFiles === undefined ? files.slice(0, 1) : files
-	return checkFiles(given, props.accept, props.count ?? 0, localeOf($, props.locale))
+	const locale = localeOf($, props.locale)
+	return checkFiles(given, props.accept, props.count ?? 0, locale, uploadWords($, locale))
 }
 
 const fromReceived = (received: Received): DropzoneMessage =>
@@ -238,7 +239,8 @@ export const Dropzone = Html.component({
 		const small = props.size === "sm"
 		const hintId = h.id("hint")
 		const promptId = h.id("prompt")
-		const hint = describeAccept(props.accept, localeOf(h, props.locale))
+		const locale = localeOf(h, props.locale)
+		const hint = describeAccept(props.accept, locale, uploadWords(h, locale))
 		const multiple = props.multiple ?? props.accept?.maxFiles !== 1
 		const over = model.over === "zone"
 		return h.div.attrs(sx(styles.root)).children(

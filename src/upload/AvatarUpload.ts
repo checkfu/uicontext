@@ -11,6 +11,7 @@ import { Avatar } from "../Glyph.ts"
 import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
+import { uploadWords } from "./parts.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -193,7 +194,8 @@ export const AvatarUpload = Html.component({
 	update: {
 		ReceivedFiles: ($, { files }) => {
 			if ($.props.disabledReason != null || $.model.rendering || files.length === 0) return $.evolve({ over: false })
-			const { accepted, refused } = checkFiles(files.slice(0, 1), $.props.accept ?? defaultAccept, 0, localeOf($, $.props.locale))
+			const locale = localeOf($, $.props.locale)
+			const { accepted, refused } = checkFiles(files.slice(0, 1), $.props.accept ?? defaultAccept, 0, locale, uploadWords($, locale))
 			const file = accepted[0]
 			const step = $.evolve({ over: false, refused, error: null })
 			return file === undefined ? step : step.run(OpenImage.make({ file }))
@@ -263,7 +265,7 @@ export const AvatarUpload = Html.component({
 						) : null,
 					),
 			)
-		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, localeOf(h, props.locale))
+		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, localeOf(h, props.locale), uploadWords(h, localeOf(h, props.locale)))
 		const failing = model.refused.length > 0 || refusal !== null
 		return h.div.attrs(sx(styles.root)).children(
 			picture,

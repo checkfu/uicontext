@@ -1,16 +1,24 @@
 import { Component, Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import type { UploadRefusal } from "../domain/Upload.ts"
+import type { UploadRefusal, UploadWords } from "../domain/Upload.ts"
 import { KindTile } from "../FileList.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, font, motion, space, density } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { labels, localeSource } from "../Locale.ts"
+import { countLabel, labels, localeSource } from "../Locale.ts"
 import { partsLabels } from "../locale/en/parts.ts"
+import { uploadLabels } from "../locale/en/upload.ts"
 
 const { t } = labels(partsLabels)
+const words = labels(uploadLabels)
+
+/** The upload sentences (hints, refusals, totals) in the reader's language, for the helpers in `domain/Upload.ts`. */
+export const uploadWords = (from: object, locale?: string): UploadWords => ({
+	say: (key, vars) => words.t(from, key, vars),
+	files: (n) => countLabel(from, n, "file", locale),
+})
 
 // Pieces the upload controls share: the upload mark, a file's thumbnail or kind tile, a thin
 // progress bar, and the list of files the rules turned away.

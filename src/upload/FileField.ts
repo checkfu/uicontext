@@ -8,7 +8,7 @@ import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
+import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { countLabel, labels, localeOf, localeSource } from "../Locale.ts"
@@ -182,10 +182,12 @@ const styles = stylex.create({
 const fromReceived = (received: Received): FileFieldMessage =>
 	received._tag === "Over" ? FileFieldMessage.MovedDrag({ over: received.where === "zone" }) : FileFieldMessage.ReceivedFiles({ files: received.files })
 
-const metaOf = (item: UploadItem, locale?: string) => {
+const metaOf = (h: Html.H<FileFieldMessage>, item: UploadItem, locale?: string) => {
 	const status = uploadStatus(item)
-	if (status === "failed") return item.outcome?._tag === "Refused" ? item.outcome.reason : "Couldn't upload."
-	if (status === "uploading" || status === "paused") return `${Math.round(uploadFraction(item) * 100)}% of ${formatBytes(item.size, locale)}${status === "paused" ? " · Paused" : ""}`
+	if (status === "failed") return item.outcome?._tag === "Refused" ? item.outcome.reason : uploadWords(h, locale).say("upload.couldntUpload")
+	const progress = { percent: Math.round(uploadFraction(item) * 100), size: formatBytes(item.size, locale) }
+	if (status === "uploading") return t(h, "fileField.percentOf", progress)
+	if (status === "paused") return t(h, "fileField.percentOfPaused", progress)
 	return formatBytes(item.size, locale)
 }
 
@@ -200,7 +202,7 @@ const Item = (h: Html.H<FileFieldMessage>, item: UploadItem, locale: string | un
 		FileThumb(h, item, 24),
 		h.span.attrs(sx(styles.text)).children(
 			FileName(h, item.name, styles.name),
-			h.span.attrs(sx(styles.meta, status === "failed" && styles.failed)).children(metaOf(item, locale)),
+			h.span.attrs(sx(styles.meta, status === "failed" && styles.failed)).children(metaOf(h, item, locale)),
 			(status === "uploading" || status === "paused") && ProgressTrack(h, uploadFraction(item), { style: styles.track }),
 		),
 	] as const
@@ -220,7 +222,8 @@ export const FileField = Html.component({
 		ReceivedFiles: ($, { files }) => {
 			if ($.props.disabled === true || files.length === 0) return $.evolve({ over: false })
 			const multiple = $.props.multiple === true
-			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, localeOf($, $.props.locale))
+			const locale = localeOf($, $.props.locale)
+			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, locale, uploadWords($, locale))
 			const step = $.evolve({ over: false, refused })
 			const picked = accepted.length > 0 ? step.emit(FileFieldEvents.RequestedPick({ files: accepted })) : step
 			return refused.length > 0 ? picked.emit(FileFieldEvents.Refused({ refused })) : picked
@@ -236,10 +239,11 @@ export const FileField = Html.component({
 		const single = multiple ? undefined : props.value[0]
 		const max = props.accept?.maxFiles
 		// a Form Field's description already gives the rules, so the field doesn't repeat them
-		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, localeOf(h, props.locale)) : ""
+		const locale = localeOf(h, props.locale)
+		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, locale, uploadWords(h, locale)) : ""
 		const placeholder = multiple && props.value.length > 0
-			? max !== undefined && props.value.length >= max ? `That's the most: ${countLabel(h, max, "file")}` : "Add more"
-			: props.placeholder ?? (rules || (multiple ? "No files chosen" : "No file chosen"))
+			? max !== undefined && props.value.length >= max ? t(h, "fileField.thatsTheMost", { files: countLabel(h, max, "file", locale) }) : t(h, "fileField.addMore")
+			: props.placeholder ?? (rules || t(h, multiple ? "fileField.noFilesChosen" : "fileField.noFileChosen"))
 		const invalid = props.field?.["aria-invalid"] === "true" || model.refused.length > 0
 		const errorId = h.id("refused")
 		const describedBy = [props.field?.["aria-describedby"], model.refused.length > 0 ? errorId : undefined].filter((id) => id !== undefined).join(" ")

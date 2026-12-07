@@ -212,6 +212,7 @@ import { treeSelectLabels } from "./en/treeSelect.ts"
 import { treeViewLabels } from "./en/treeView.ts"
 import { treemapLabels } from "./en/treemap.ts"
 import { turnFooterLabels } from "./en/turnFooter.ts"
+import { uploadLabels } from "./en/upload.ts"
 import { uploadQueueLabels } from "./en/uploadQueue.ts"
 import { usageLabels } from "./en/usage.ts"
 import { variantEditorLabels } from "./en/variantEditor.ts"
@@ -443,6 +444,7 @@ export const en = {
 	...treeViewLabels,
 	...treemapLabels,
 	...turnFooterLabels,
+	...uploadLabels,
 	...uploadQueueLabels,
 	...usageLabels,
 	...variantEditorLabels,

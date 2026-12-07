@@ -1,6 +1,9 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { checkFiles, describeAccept, formatBytes, formatTimeLeft, matchesType, uploadStatus, uploadTotals } from "../src/domain/Upload.ts"
+import { uploadWords } from "../src/upload/parts.ts"
+import { de } from "../src/locale/de.ts"
+import { ja } from "../src/locale/ja.ts"
 import { areaAtZoom, clampArea, coverArea, panArea, roundArea, zoomArea, zoomOf } from "../src/upload/crop.ts"
 import { simulatedTransport, Uploads, makeUploads } from "../src/upload/Uploads.ts"
 import { longName, worstDrops, worstUploads } from "../www/src/examples/_shared/upload-worst-case.ts"
@@ -56,6 +59,16 @@ describe("upload rules", () => {
 		expect(describeAccept(images)).toBe("PNG, JPG or SVG, up to 5 MB")
 		expect(describeAccept({ maxSize: 25 * 1024 * 1024 })).toBe("Up to 25 MB")
 		expect(describeAccept({ types: [".csv", "text/csv"], maxFiles: 3 })).toBe("CSV, 3 files at most")
+	})
+
+	it("says the hint, refusals and totals in the reader's language", () => {
+		const reader = (locale: string, labels: Record<string, string>) => ({ reads: { locale: { locale, direction: "ltr" as const, labels } } })
+		const german = uploadWords(reader("de-DE", de), "de-DE")
+		expect(describeAccept({ types: ["image/*"], maxSize: 20 * 1024 * 1024, maxFiles: 3 }, "de-DE", german)).toBe("Bilder, bis zu 20 MB, höchstens 3 Dateien")
+		const { refused } = checkFiles([{ name: "Plan.pdf", size: 40 * 1024 * 1024, type: "application/pdf" }], { maxSize: 20 * 1024 * 1024 }, 0, "de-DE", german)
+		expect(refused[0]?.message).toBe("Plan.pdf ist 40 MB groß. Das Limit ist 20 MB.")
+		const japanese = uploadWords(reader("ja-JP", ja), "ja-JP")
+		expect(uploadTotals(worstUploads, "ja-JP", japanese).summary).toMatch(/^104 件中 41 件アップロード済み/u)
 	})
 })
 

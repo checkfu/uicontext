@@ -1396,6 +1396,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/en/uploadQueue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/uploadQueue.ts"
@@ -2568,6 +2573,11 @@
           "path": "src/locale/en/turnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/uploadQueue.ts",
@@ -3749,6 +3759,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/en/uploadQueue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/uploadQueue.ts"
@@ -4926,6 +4941,11 @@
           "path": "src/locale/en/turnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/uploadQueue.ts",
@@ -6110,6 +6130,11 @@
           "path": "src/locale/en/turnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/uploadQueue.ts",
@@ -11226,6 +11251,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -11324,6 +11354,11 @@
           "path": "src/locale/en/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/uploadQueue.ts",
@@ -11521,6 +11556,7 @@
       "registryDependencies": [
         "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
+        "checkfu/uicontext/files",
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/image-crop"
       ],
@@ -11581,6 +11617,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
+          "path": "src/locale/en/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -11599,6 +11645,11 @@
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
+        },
+        {
+          "path": "src/upload/parts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/upload/parts.ts"
         }
       ]
     },
@@ -11752,6 +11803,11 @@
           "path": "src/locale/en/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/parts.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -20566,6 +20622,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
@@ -20690,6 +20751,11 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -21526,6 +21592,11 @@
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -22485,6 +22556,11 @@
           "path": "src/locale/en/projectKnowledge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/projectKnowledge.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -24135,6 +24211,11 @@
           "path": "src/locale/en/locale.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -29888,6 +29969,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -32751,6 +32837,11 @@
           "path": "src/locale/en/turnFooter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/turnFooter.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/locale/en/uploadQueue.ts",
@@ -40611,6 +40702,11 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
+        },
+        {
           "path": "src/templates/agent-studio/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/App.ts"
@@ -41232,6 +41328,11 @@
           "path": "src/locale/en/messageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/messageCards.ts"
+        },
+        {
+          "path": "src/locale/en/upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/upload.ts"
         },
         {
           "path": "src/safeArea.stylex.ts",

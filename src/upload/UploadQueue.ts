@@ -8,7 +8,7 @@ import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
+import { CloseGlyph, FileThumb, ProgressTrack, uploadWords } from "./parts.ts"
 import { labels, localeOf, localeSource } from "../Locale.ts"
 import { uploadQueueLabels } from "../locale/en/uploadQueue.ts"
 
@@ -182,22 +182,23 @@ const PLAY = "M5 3.5v9l7.5-4.5z"
 const RETRY = "M13 8a5 5 0 1 1-1.5-3.55M13 2.5v3h-3"
 const CHECK = "M3.5 8.5l3 3 6-7"
 
-const metaOf = (item: UploadItem, locale?: string) => {
+const metaOf = (h: Html.H<UploadQueueMessage>, item: UploadItem, locale?: string) => {
+	const words = uploadWords(h, locale)
 	const size = formatBytes(item.size, locale)
-	const sent = `${formatBytes(item.loaded ?? 0, locale)} of ${size}`
+	const sent = t(h, "uploadQueue.sentOf", { sent: formatBytes(item.loaded ?? 0, locale), size })
 	switch (uploadStatus(item)) {
 		case "queued":
-			return `Waiting · ${size}`
+			return t(h, "uploadQueue.waiting", { size })
 		case "uploading": {
-			const left = item.rate !== undefined && item.rate > 0 ? formatTimeLeft((item.size - (item.loaded ?? 0)) / item.rate) : ""
+			const left = item.rate !== undefined && item.rate > 0 ? formatTimeLeft((item.size - (item.loaded ?? 0)) / item.rate, words) : ""
 			return [sent, left].filter((part) => part !== "").join(" · ")
 		}
 		case "paused":
-			return `Paused · ${sent}`
+			return t(h, "uploadQueue.paused", { sent })
 		case "done":
 			return size
 		case "failed":
-			return item.outcome?._tag === "Refused" ? item.outcome.reason : "Couldn't upload."
+			return item.outcome?._tag === "Refused" ? item.outcome.reason : words.say("upload.couldntUpload")
 	}
 }
 
@@ -226,7 +227,7 @@ export const UploadQueue = Html.component({
 	view: (h) => {
 		const { files } = h.props
 		const locale = localeOf(h, h.props.locale)
-		const totals = uploadTotals(files, locale)
+		const totals = uploadTotals(files, locale, uploadWords(h, locale))
 		const working = files.some((f) => {
 			const status = uploadStatus(f)
 			return status === "uploading" || status === "queued"
@@ -234,7 +235,9 @@ export const UploadQueue = Html.component({
 		const pausable = h.props.pausable === true
 		const announcement = files.length === 0
 			? ""
-			: `${formatNumber(totals.done, locale)} of ${formatNumber(files.length, locale)} uploaded${totals.failed > 0 ? `, ${formatNumber(totals.failed, locale)} failed` : ""}`
+			: totals.failed > 0
+				? t(h, "uploadQueue.uploadedFailed", { done: formatNumber(totals.done, locale), count: formatNumber(files.length, locale), failed: formatNumber(totals.failed, locale) })
+				: t(h, "uploadQueue.uploadedOf", { done: formatNumber(totals.done, locale), count: formatNumber(files.length, locale) })
 		return h.section.attrs({ "aria-label": h.props.label, ...sx(styles.root) }).children(
 			h.p.key("live").attrs({ "aria-live": "polite", ...sx(styles.live) }).children(announcement),
 			h.props.hideSummary !== true && files.length > 0 &&
@@ -267,9 +270,9 @@ const Row = (h: Html.H<UploadQueueMessage>, item: UploadItem, pausable: boolean,
 	const status = uploadStatus(item)
 	const fraction = uploadFraction(item)
 	const percent = Math.round(fraction * 100)
-	const meta = metaOf(item, locale)
-	const button = (key: string, label: string, message: UploadQueueMessage, d: string) =>
-		h.button.key(key).attrs({ type: "button", "aria-label": `${label} ${item.name}`, title: label, ...sx(styles.icon) })
+	const meta = metaOf(h, item, locale)
+	const button = (key: "pause" | "resume" | "remove" | "cancel", message: UploadQueueMessage, d: string) =>
+		h.button.key(key).attrs({ type: "button", "aria-label": t(h, `uploadQueue.${key}Name`, { name: item.name }), title: t(h, `uploadQueue.${key}`), ...sx(styles.icon) })
 			.on("click", message).children(key === "cancel" || key === "remove" ? CloseGlyph(h) : Icon(h, d))
 	return h.li.key(item.id).attrs({ "data-status": status, ...sx(styles.row) }).children(
 		FileThumb(h, item, 36),
@@ -292,11 +295,11 @@ const Row = (h: Html.H<UploadQueueMessage>, item: UploadItem, pausable: boolean,
 			status === "failed" &&
 				h.button.key("retry").attrs({ type: "button", "aria-label": t(h, "uploadQueue.retryName", { name: item.name }), ...sx(styles.icon, styles.retry) })
 					.on("click", UploadQueueMessage.ClickedRetry({ id: item.id })).children(Icon(h, RETRY), h.span.attrs(sx(styles.retryWord)).children(t(h, "uploadQueue.retry"))),
-			pausable && status === "uploading" && button("pause", "Pause", UploadQueueMessage.ClickedPause({ id: item.id }), PAUSE),
-			status === "paused" && button("resume", "Resume", UploadQueueMessage.ClickedResume({ id: item.id }), PLAY),
+			pausable && status === "uploading" && button("pause", UploadQueueMessage.ClickedPause({ id: item.id }), PAUSE),
+			status === "paused" && button("resume", UploadQueueMessage.ClickedResume({ id: item.id }), PLAY),
 			status === "done" || status === "failed"
-				? button("remove", "Remove", UploadQueueMessage.ClickedRemove({ id: item.id }), "")
-				: button("cancel", "Cancel", UploadQueueMessage.ClickedCancel({ id: item.id }), ""),
+				? button("remove", UploadQueueMessage.ClickedRemove({ id: item.id }), "")
+				: button("cancel", UploadQueueMessage.ClickedCancel({ id: item.id }), ""),
 		),
 	)
 }
