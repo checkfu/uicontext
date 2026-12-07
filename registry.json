@@ -20527,6 +20527,11 @@
           "target": "~/src/ui/uicontext/components/schedule/EventDetails.ts"
         },
         {
+          "path": "src/schedule/EventDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/EventDraft.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -41232,6 +41237,11 @@
           "path": "src/schedule/EventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/EventDetails.ts"
+        },
+        {
+          "path": "src/schedule/EventDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/EventDraft.ts"
         },
         {
           "path": "src/schedule/Events.ts",
@@ -69848,9 +69858,19 @@
           "target": "~/src/ui/uicontext/components/Calendar.core.ts"
         },
         {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
+          "path": "src/TimePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TimePicker.core.ts"
         },
         {
           "path": "src/Toast.core.ts",
@@ -69938,6 +69958,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/calendar.ts"
         },
         {
+          "path": "src/locale/en/callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/callout.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -69946,6 +69971,16 @@
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
+          "path": "src/locale/en/dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/dialog.ts"
         },
         {
           "path": "src/locale/en/formControls.ts",
@@ -69963,9 +69998,19 @@
           "target": "~/src/ui/uicontext/components/locale/en/queryView.ts"
         },
         {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
+        },
+        {
+          "path": "src/locale/en/timePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/timePicker.ts"
         },
         {
           "path": "src/locale/en/toast.ts",
@@ -70013,6 +70058,11 @@
           "target": "~/src/ui/uicontext/components/native/Calendar.ts"
         },
         {
+          "path": "src/native/Callout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Callout.ts"
+        },
+        {
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
@@ -70021,6 +70071,16 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
+        },
+        {
+          "path": "src/native/Dialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Dialog.ts"
         },
         {
           "path": "src/native/Direction.ts",
@@ -70063,6 +70123,11 @@
           "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
@@ -70076,6 +70141,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/TimePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TimePicker.ts"
         },
         {
           "path": "src/native/Toast.ts",
@@ -70096,6 +70166,11 @@
           "path": "src/schedule/BookingType.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/BookingType.ts"
+        },
+        {
+          "path": "src/schedule/EventDraft.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/schedule/EventDraft.ts"
         },
         {
           "path": "src/schedule/Events.ts",

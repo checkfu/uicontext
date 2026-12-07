@@ -26,7 +26,7 @@ import { Bookings } from "./screens/Bookings.ts"
 import { Cancel } from "./screens/Cancel.ts"
 import { FindTime } from "./screens/FindTime.ts"
 import { NotFound } from "./screens/NotFound.ts"
-import { BookTime, CancelBooking, MoveEvent, RescheduleBooking, ScheduleMeeting } from "../writes.ts"
+import { BookTime, CancelBooking, MoveEvent, RemoveOccurrence, RescheduleBooking, SaveAvailability, SaveOccurrence, ScheduleMeeting } from "../writes.ts"
 
 // Scheduling on a phone: a stack of screens over the same routes, queries and service as the
 // browser's. The tab bar holds your calendar, your booking pages and what people booked; the drawer
@@ -179,7 +179,7 @@ const SchedulingNoDeps = Native.component({
 const services = Layer.mergeAll(
 	splitPush(isRecord),
 	ListEvents.layer, ListEventTypes.layer, ListPeople.layer, ListAvailability.layer, ListBookings.layer,
-	BookTime.layer, RescheduleBooking.layer, CancelBooking.layer, MoveEvent.layer, UndoMove.layer, ScheduleMeeting.layer,
+	BookTime.layer, RescheduleBooking.layer, CancelBooking.layer, MoveEvent.layer, UndoMove.layer, ScheduleMeeting.layer, SaveOccurrence.layer, RemoveOccurrence.layer, SaveAvailability.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */

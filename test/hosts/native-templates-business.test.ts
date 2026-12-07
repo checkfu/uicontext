@@ -425,6 +425,62 @@ describe("scheduling on native", () => {
 			{ routes: SchedulingRoute },
 		))
 
+	it("adds an event, asking for a title first, and sees it on today", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* play.fire(Locator.testId("new-event"), "press", press)
+				yield* play.expect(role("heading", { name: "New event" })).toExist()
+				yield* play.fire(Locator.testId("save-event"), "press", press)
+				yield* play.expect(Locator.text("Add a title.")).toExist()
+				yield* play.fire(Locator.testId("event-title"), "input", { value: "Desk move" })
+				yield* play.fire(Locator.testId("save-event"), "press", press)
+				yield* play.expect(Locator.text("Added Desk move")).toExist()
+				const calendar = Locator.testId("calendar-screen")
+				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${wallTime(Date.parse(sampleNow) + 30 * 60_000, teamZone).date}`)), "press", press)
+				yield* play.expect(Locator.inside(calendar, Locator.text("Desk move"))).toExist()
+			}),
+			{ routes: SchedulingRoute },
+		))
+
+	it("renames an event, deletes it, and puts it back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				const calendar = Locator.testId("calendar-screen")
+				for (let i = 0; i < 3 && movable.day.slice(0, 7) !== wallTime(Date.parse(sampleNow), teamZone).date.slice(0, 7); i++) yield* play.fire(Locator.testId("next-month"), "press", press)
+				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${movable.day}`)), "press", press)
+				const row = Locator.inside(calendar, Locator.testId(`record-${movable.event.id}`))
+				yield* play.fire(row, "press", press)
+				yield* play.fire(Locator.testId("edit-event"), "press", press)
+				yield* play.fire(Locator.testId("event-title"), "input", { value: "Renamed sync" })
+				yield* play.fire(Locator.testId("save-event"), "press", press)
+				yield* play.expect(Locator.text("Saved Renamed sync")).toExist()
+				yield* play.expect(Locator.inside(calendar, Locator.text("Renamed sync"))).toExist()
+
+				yield* play.fire(row, "press", press)
+				yield* play.fire(Locator.testId("delete-event"), "press", press)
+				yield* play.expect(Locator.text("Deleted Renamed sync")).toExist()
+				yield* play.expect(row).toBeAbsent()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(row).toExist()
+			}),
+			{ routes: SchedulingRoute },
+		))
+
+	it("turns Saturday on with working hours, and off again", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* (yield* Router.Router).navigate("/availability")
+				yield* play.fire(role("switch", { name: "Saturday" }), "change", { checked: true })
+				yield* play.expect(Locator.testId("add-hours-6")).toExist()
+				yield* play.fire(Locator.testId("day-6"), "change", { checked: false })
+				yield* play.expect(Locator.testId("add-hours-6")).toBeAbsent()
+			}),
+			{ routes: SchedulingRoute },
+		))
+
 	it("finds a time with Priya, schedules it, and sees it on the calendar", () =>
 		run(
 			Effect.gen(function* () {

@@ -1,15 +1,41 @@
 import * as Native from "@effect/ui-native/Native"
+import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { zoneCity } from "../../../../dates/DateMath.ts"
+import { IsoTime, minutesOf, timeOfMinutes, zoneCity } from "../../../../dates/DateMath.ts"
+import { Button } from "../../../../native/Button.ts"
+import { Callout } from "../../../../native/Callout.ts"
+import { Switch } from "../../../../native/Switch.ts"
+import { TimePicker } from "../../../../native/TimePicker.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { type Availability, formatHoursRange } from "../../../../schedule/Availability.ts"
+import { Availability, type HoursRange } from "../../../../schedule/Availability.ts"
 import { me } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
+import { SaveAvailability } from "../../writes.ts"
 
-// Your hours on a phone, to check at a glance: each weekday's hours, the gaps kept around a
-// booking, and how soon and how far ahead people can book. Change them in the browser.
+// Your hours on a phone: each weekday on or off, with its stretches of hours to change, add or take
+// away, and the gaps kept around a booking and how soon and how far ahead people can book. Each
+// change saves as it's made; one the service refuses goes back, and says why.
+
+const AvailabilityMessage = UiSchema.TaggedEnum({
+	ToggledDay: { day: Schema.Number, on: Schema.Boolean },
+	PickedTime: { day: Schema.Number, index: Schema.Number, edge: Schema.Literals(["start", "end"]), value: Schema.NullOr(IsoTime) },
+	PressedAddHours: { day: Schema.Number },
+	PressedRemoveHours: { day: Schema.Number, index: Schema.Number },
+	Saved: { seq: Schema.Number },
+	Refused: { seq: Schema.Number, reason: Schema.String },
+})
+
+/** A working day's hours when it's turned on: 9 to 5. */
+const WORKDAY: ReadonlyArray<HoursRange> = [{ start: 540, end: 1020 }]
+
+/** Why a day's hours can't be saved: one that ends before it starts, or two that overlap. */
+const problemOf = (ranges: ReadonlyArray<HoursRange>): string | null => {
+	if (ranges.some((r) => r.end <= r.start)) return "End after the start."
+	const sorted = [...ranges].sort((a, b) => a.start - b.start)
+	return sorted.some((r, i) => i > 0 && r.start < sorted[i - 1]!.end) ? "These hours overlap." : null
+}
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
@@ -22,6 +48,14 @@ const styles = themed((t) => ({
 	value: { ...t.type.body, flexShrink: 1, textAlign: "right", color: t.color.muted, fontVariant: ["tabular-nums"] },
 	note: { ...t.type.meta, paddingHorizontal: t.space.xl, color: t.color.muted },
 	loading: { padding: t.space.xl, gap: t.space.lg },
+	notice: { paddingHorizontal: t.space.xl },
+	day: { paddingHorizontal: t.space.xl, paddingVertical: t.space.sm, gap: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	range: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	time: { flex: 1, minWidth: 0 },
+	to: { ...t.type.meta, color: t.color.muted },
+	remove: { ...t.type.control, color: t.color.muted },
+	problem: { ...t.type.meta, color: t.color.danger },
+	add: { alignItems: "flex-start" },
 } as const))
 
 const minutes = (n: number) => (n === 0 ? "None" : n % 60 === 0 ? `${n / 60} h` : `${n} min`)
@@ -29,17 +63,55 @@ const minutes = (n: number) => (n === 0 ? "None" : n % 60 === 0 ? `${n / 60} h` 
 export const AvailabilityScreen = Native.component({
 	name: "SchedulingAvailability",
 	props: Schema.Struct({}),
-	model: Schema.Struct({}),
-	message: Schema.Never,
+	model: Schema.Struct({
+		/** what you set, ahead of the saved hours until the save lands */
+		draft: Schema.NullOr(Availability),
+		/** the day whose hours can't be saved yet, and why */
+		problem: Schema.NullOr(Schema.Struct({ day: Schema.Number, reason: Schema.String })),
+		refused: Schema.NullOr(Schema.String),
+		seq: Schema.Number,
+	}),
+	message: AvailabilityMessage,
 	reads: { theme: themeSource },
 	queries: { availability: { query: ListAvailability, args: () => ({}) } },
 }).make({
-	init: () => ({}),
-	update: ($) => $.model,
-	view: (h) => {
+	init: () => ({ draft: null, problem: null, refused: null, seq: 0 }),
+	update: ($, message) => {
+		const saved = AsyncResult.getOrElse($.queries.availability, () => ({}) as Readonly<Record<string, Availability>>)[me]
+		const current = $.model.draft ?? saved
+		if (current === undefined) return $.model
+		/** Sets a day's hours; saves them unless they can't be. */
+		const setDay = (day: number, ranges: ReadonlyArray<HoursRange>) => {
+			const next = { ...current, weekly: current.weekly.map((r, i) => (i === day ? ranges : r)) }
+			const reason = problemOf(ranges)
+			if (reason !== null) return $.evolve({ draft: next, problem: { day, reason } })
+			const seq = $.model.seq + 1
+			return $.evolve({ draft: next, problem: null, refused: null, seq }).run(SaveAvailability.make({ value: next }).pipe(Command.match({
+				onSuccess: () => AvailabilityMessage.Saved({ seq }),
+				onFailure: (e) => AvailabilityMessage.Refused({ seq, reason: e.reason }),
+			})))
+		}
+		const day = (d: number) => current.weekly[d] ?? []
+		return AvailabilityMessage.match(message, {
+			ToggledDay: ({ day: d, on }) => setDay(d, on ? WORKDAY : []),
+			PickedTime: ({ day: d, index, edge, value }) =>
+				value === null ? $.model : setDay(d, day(d).map((r, i) => (i === index ? { ...r, [edge]: minutesOf(value) } : r))),
+			// another stretch an hour after the last one ends
+			PressedAddHours: ({ day: d }) => {
+				const last = day(d).at(-1)
+				const start = Math.min((last?.end ?? 480) + 60, 1380)
+				return setDay(d, [...day(d), { start, end: Math.min(start + 120, 1440) }])
+			},
+			PressedRemoveHours: ({ day: d, index }) => setDay(d, day(d).filter((_, i) => i !== index)),
+			// the draft stays what's shown, so a refetch landing late can't flash the old hours
+			Saved: () => $.model,
+			Refused: ({ seq, reason }) => (seq === $.model.seq ? $.evolve({ draft: null, refused: reason }) : $.model),
+		})
+	},
+	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const all: Readonly<Record<string, Availability>> = AsyncResult.getOrElse(h.queries.availability, () => ({}))
-		const hours = all[me]
+		const hours = model.draft ?? all[me]
 		if (hours === undefined) {
 			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
 		}
@@ -50,9 +122,22 @@ export const AvailabilityScreen = Native.component({
 			)
 		return h.scroll.style(s.screen).contentContainerStyle(s.content).children(
 			h.text.style(s.note).children(`Times in ${zoneCity(hours.timeZone).city}.`),
+			model.refused !== null && h.view.style(s.notice).children(Callout(h, { tone: "danger", title: "Couldn't save your hours" }, model.refused)),
 			h.view.style(s.group).children(weekdays.map((day, i) => {
 				const ranges = hours.weekly[i] ?? []
-				return row(day, day, ranges.length === 0 ? "Unavailable" : ranges.map((r) => formatHoursRange(r, "en-US")).join(", "))
+				const problem = model.problem?.day === i ? model.problem.reason : null
+				return h.view.key(day).style(s.day).children(
+					Switch(h, { label: day, checked: ranges.length > 0, onToggle: (on) => AvailabilityMessage.ToggledDay({ day: i, on }), testID: `day-${i}` }),
+					...ranges.map((r, index) =>
+						h.view.key(`r${index}`).style(s.range).children(
+							h.view.style(s.time).children(TimePicker(h, { key: `start-${i}-${index}`, props: { label: `${day} from`, hideLabel: true, required: true, value: timeOfMinutes(r.start), step: 15 }, onEmit: { RequestedChange: ({ value }) => AvailabilityMessage.PickedTime({ day: i, index, edge: "start", value }) } })),
+							h.text.style(s.to).children("to"),
+							h.view.style(s.time).children(TimePicker(h, { key: `end-${i}-${index}`, props: { label: `${day} until`, hideLabel: true, required: true, value: timeOfMinutes(r.end % 1440), step: 15 }, onEmit: { RequestedChange: ({ value }) => AvailabilityMessage.PickedTime({ day: i, index, edge: "end", value }) } })),
+							Button(h, { label: `Remove ${day} hours`, iconOnly: true, emphasis: "ghost", size: "sm", icon: h.text.style(s.remove).children("✕"), onPress: AvailabilityMessage.PressedRemoveHours({ day: i, index }) }),
+						)),
+					problem !== null && h.text.style(s.problem).prop("role", "alert").children(problem),
+					ranges.length > 0 && h.view.style(s.add).children(Button(h, { label: "Add hours", size: "sm", emphasis: "ghost", onPress: AvailabilityMessage.PressedAddHours({ day: i }), testID: `add-hours-${i}` })),
+				)
 			})),
 			h.view.style(s.group).children(
 				row("before", "Gap before", minutes(hours.bufferBefore)),
@@ -60,7 +145,6 @@ export const AvailabilityScreen = Native.component({
 				row("notice", "Soonest booking", minutes(hours.minimumNotice)),
 				row("horizon", "Furthest ahead", hours.horizonDays === undefined ? "No limit" : `${hours.horizonDays} days`),
 			),
-			h.text.style(s.note).children("Change your hours in the browser."),
 		)
 	},
 })

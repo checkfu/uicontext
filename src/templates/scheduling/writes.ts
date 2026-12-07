@@ -1,6 +1,7 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Booking, BookingTag, CalendarTag, NewBooking, SchedulingNotFound, SchedulingRefused } from "./domain/Scheduling.ts"
+import { Availability } from "../../schedule/Availability.ts"
+import { Booking, BookingTag, CalendarTag, me, NewBooking, SchedulingNotFound, SchedulingRefused } from "./domain/Scheduling.ts"
 import { ScheduleEvent, SeriesScope } from "../../schedule/Events.ts"
 import { Scheduling } from "./services/Scheduling.ts"
 
@@ -56,4 +57,35 @@ export class ScheduleMeeting extends Command.Service<ScheduleMeeting>()("schedul
 	invalidates: () => [CalendarTag],
 }) {
 	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ event }) => s.saveEvent(event)))
+}
+
+/** Saves one time of an event, or the times of a repeating one `scope` names; answers with the Undo key. */
+export class SaveOccurrence extends Command.Service<SaveOccurrence>()("scheduling/SaveOccurrence", {
+	args: { occurrence: Schema.String, event: ScheduleEvent, scope: SeriesScope },
+	success: Schema.String,
+	error: refusal,
+	invalidates: () => [CalendarTag],
+}) {
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ occurrence, event, scope }) => s.saveOccurrence(occurrence, event, scope)))
+}
+
+/** Deletes one time of an event, or the times of a repeating one `scope` names; answers with the Undo key. */
+export class RemoveOccurrence extends Command.Service<RemoveOccurrence>()("scheduling/RemoveOccurrence", {
+	args: { occurrence: Schema.String, scope: SeriesScope },
+	success: Schema.String,
+	error: refusal,
+	invalidates: () => [CalendarTag],
+}) {
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ occurrence, scope }) => s.removeOccurrence(occurrence, scope)))
+}
+
+/** Saves your weekly hours, and the days off and extra hours on top of them. */
+export class SaveAvailability extends Command.Service<SaveAvailability>()("scheduling/SaveAvailability", {
+	args: { value: Availability },
+	success: Availability,
+	error: SchedulingRefused,
+	mode: "switch",
+	invalidates: () => [BookingTag],
+}) {
+	static readonly layer = this.toLayer(Scheduling.useSync((s) => ({ value }) => s.setAvailability(me, value)))
 }
