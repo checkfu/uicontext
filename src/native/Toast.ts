@@ -145,9 +145,9 @@ export interface ToastAction<M> {
 	readonly message: M
 }
 
-export interface ToasterOptions<M> {
+export interface ToasterOptions<M, R = never> {
 	/** the app's body: components inside it can send to the provider */
-	readonly children: Native.NoTextInput<M>
+	readonly children: Native.NoTextInput<M, R>
 	/** the action button a toast offers, from its id or variant; none by default */
 	readonly action?: (toast: ToastItem) => ToastAction<M> | undefined
 	/** a toast closed by the person or by its timer */
@@ -192,7 +192,7 @@ const styles = themed((t) => ({
  * The app's toasts, drawn above the bottom edge over its screens. Render it once, around the app's
  * body, inside the ThemeProvider.
  */
-export const Toaster = <M>(h: Native.H<M>, options: ToasterOptions<M>): View.Content<M, never> =>
+export const Toaster = <M, R = never>(h: Native.H<M>, options: ToasterOptions<M, R>): View.Content<M, R> =>
 	ToastProvider(h, {
 		props: {
 			...(options.timeout === undefined ? {} : { timeout: options.timeout }),
@@ -253,4 +253,4 @@ export const Toaster = <M>(h: Native.H<M>, options: ToasterOptions<M>): View.Con
 						),
 			)
 		},
-	}) as View.Content<M, never>
+	}) as View.Content<M, R>

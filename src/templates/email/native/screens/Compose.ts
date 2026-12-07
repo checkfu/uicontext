@@ -99,7 +99,7 @@ export const Compose = Native.component({
 	view: (h, model) => {
 		const s = styles(themeOf(h))
 		const quoted = h.props.draft.quoted
-		return Sheet(h, {
+		return h.view.children(Sheet(h, {
 			open: true,
 			title: h.props.title,
 			onOpenChange: (open) => (open ? undefined : ComposeMessage.RequestedClose()),
@@ -112,6 +112,6 @@ export const Compose = Native.component({
 			footer: [
 				Button(h, { label: "Send", tone: "accent", busy: model.sending, busyLabel: "Sending…", onPress: ComposeMessage.PressedSend(), testID: "compose-send" }),
 			],
-		})
+		}))
 	},
 })

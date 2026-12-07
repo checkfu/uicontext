@@ -92,7 +92,7 @@ export const NewIssue = Native.component({
 		FailedCreate: ($, { reason }) => $.evolve({ busy: false, error: reason }),
 	},
 	view: (h, model) =>
-		Sheet(h, {
+		h.view.children(Sheet(h, {
 			open: true,
 			title: "New issue",
 			onOpenChange: (open) => (open ? undefined : NewIssueMessage.RequestedClose()),
@@ -112,5 +112,5 @@ export const NewIssue = Native.component({
 			footer: [
 				Button(h, { label: "Create issue", tone: "accent", busy: model.busy, busyLabel: "Creating…", onPress: NewIssueMessage.PressedCreate(), testID: "new-issue-create" }),
 			],
-		}),
+		})),
 })
