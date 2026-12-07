@@ -22884,6 +22884,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/Editor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Editor.ts"
@@ -37312,6 +37317,11 @@
           "path": "src/DragSort.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DragSort.ts"
+        },
+        {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
         },
         {
           "path": "src/Editor.ts",
@@ -55081,6 +55091,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
@@ -55176,6 +55191,16 @@
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
@@ -55189,6 +55214,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/templates/issue-tracker/App.ts",
@@ -55470,6 +55500,11 @@
           "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
@@ -55560,6 +55595,16 @@
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
@@ -55573,6 +55618,16 @@
           "path": "src/locale/en/pageTree.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageTree.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/templates/doc-workspace/App.ts",
@@ -57056,6 +57111,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Editor.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Editor.core.ts"
+        },
+        {
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
@@ -57101,6 +57161,16 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Comment.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -57109,6 +57179,11 @@
           "path": "src/domain/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -57136,9 +57211,29 @@
           "target": "~/src/ui/uicontext/components/editor.stylex.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/editor.ts"
+        },
+        {
           "path": "src/locale/en/editorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/editorBlocks.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
         },
         {
           "path": "src/templates/email/App.ts",

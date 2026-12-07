@@ -61,6 +61,7 @@ import {
 	settleColumns,
 	type Inline,
 } from "./Blocks.ts"
+import { EditorChangeToken, EditorSync, Trigger } from "./Editor.core.ts"
 import {
 	blockStyle,
 	blockStyles,
@@ -88,25 +89,7 @@ import {
 // It also places the editor's floating parts (slash menu, selection toolbar, an aside such as an AI
 // prompt) through the CSSOM, and keeps a held range highlighted while focus is elsewhere.
 
-export const Trigger = /* @__PURE__ */ Schema.Struct({
-	/** `/` for blocks, `@` for people and pages, `[[` for pages */
-	kind: Schema.Literals(["slash", "mention", "page"]),
-	block: Schema.String,
-	/** where the `/` or `@` is (for `[[`, the second `[`) */
-	from: Schema.Number,
-	query: Schema.String,
-})
-export type Trigger = typeof Trigger.Type
-
-const Revision = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
-
-export const EditorChangeToken = /* @__PURE__ */ Schema.Struct({ session: Schema.String, sequence: Revision, revision: Revision })
-export type EditorChangeToken = typeof EditorChangeToken.Type
-
-export const EditorSync = /* @__PURE__ */ Schema.Struct({
-	revision: Revision,
-	acknowledged: Schema.optional(EditorChangeToken),
-})
+export { EditorChangeToken, EditorSync, Trigger }
 
 export const EditorArgs = /* @__PURE__ */ Schema.Struct({
 	blocks: Schema.Array(Block),

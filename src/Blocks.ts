@@ -285,6 +285,9 @@ const hasMark = (inline: Inline, mark: Mark) => (inline.marks ?? []).includes(ma
 // Blocks
 // ---------------------------------------------------------------------------
 
+/** A mention of someone: a person or an agent, drawn as a chip; anything else is a link. */
+export const isPerson = (mention: MentionRef) => mention.kind === "person" || mention.kind === "agent" || mention.kind === "user"
+
 export const isTextBlock = (block: Block) =>
 	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc"
 /** A heading as a table of contents lists it: 1 for the biggest. */

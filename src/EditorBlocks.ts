@@ -16,6 +16,7 @@ import {
 	type MentionRef,
 	numbering,
 	imageSrc,
+	isPerson,
 	mediaSrc,
 	plainText,
 	safeHref,
@@ -570,7 +571,7 @@ export const blockTag = (block: Block) => {
 	}
 }
 
-export const isPerson = (mention: MentionRef) => mention.kind === "person" || mention.kind === "agent" || mention.kind === "user"
+export { isPerson }
 
 /** A mention's look: people and agents as chips, pages and other objects as links. */
 export const mentionStyle = (mention: MentionRef): ReadonlyArray<Style> => [
