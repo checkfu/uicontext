@@ -78,10 +78,7 @@ export const Overview = Native.component({
 		PressedRetry: ($) => {
 			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
 			const ids = $.queries.overview.value.failed.map((f) => f.id)
-			return ids.length === 0 ? $.model : $.evolve({ retrying: true }).run(RetryPayments.make({ ids }).pipe(Command.match({
-				onSuccess: (r) => OverviewMessage.Retried({ recovered: r.recovered.length, failed: r.failed.map((f) => f.reason) }),
-				onFailure: () => OverviewMessage.Retried({ recovered: 0, failed: [] }),
-			})))
+			return ids.length === 0 ? $.model : $.evolve({ retrying: true }).run(RetryPayments.make({ ids }).pipe(Command.map((r) => OverviewMessage.Retried({ recovered: r.recovered.length, failed: r.failed.map((f) => f.reason) }))))
 		},
 		Retried: ($, { recovered, failed }) =>
 			$.evolve({ retrying: false }).send(ToastProvider, showToast({
