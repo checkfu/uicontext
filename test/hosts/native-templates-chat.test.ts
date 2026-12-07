@@ -99,6 +99,48 @@ describe("team chat on a phone", () => {
 			}),
 		))
 
+	it("catches up from Home: unreads, saved, scheduled and search", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamChatNative, RouterStack.props(TeamChatRoute))
+				const back = role("button", { name: "Back to Northwind Labs" })
+				yield* play.expect(role("link", { name: /^Unreads/ })).toExist()
+
+				yield* play.fire(role("link", { name: /^Unreads/ }), "press", tap)
+				yield* play.expect(role("heading", { name: "Unreads" })).toExist()
+				const crit = Locator.testId("unread-design-crit")
+				yield* play.expect(crit).toExist()
+				yield* play.fire(role("button", { name: "Mark read" }).pipe(Locator.inside(crit)), "press", tap)
+				yield* play.expect(crit).toBeAbsent()
+				yield* play.fire(back, "press", tap)
+
+				yield* play.fire(role("link", { name: "Saved, 2" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Saved" })).toExist()
+				yield* play.fire(Locator.testId("record-design-crit-5"), "longPress", tap)
+				yield* play.fire(role("button", { name: "Mark done" }), "press", tap)
+				yield* play.expect(role("button", { name: "Done, 1" })).toExist()
+				yield* play.fire(Locator.testId("record-launch-q3-1"), "press", tap)
+				yield* play.expect(role("heading", { name: "#launch-q3" })).toExist()
+				yield* play.fire(role("button", { name: "Back to Saved" }), "press", tap)
+				yield* play.fire(back, "press", tap)
+
+				yield* play.fire(role("link", { name: "Scheduled, 2" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Scheduled" })).toExist()
+				yield* play.fire(Locator.testId("record-scheduled-2"), "longPress", tap)
+				yield* play.fire(role("button", { name: "Cancel" }), "press", tap)
+				yield* play.expect(Locator.testId("record-scheduled-2")).toBeAbsent()
+				yield* play.expect(Locator.testId("record-scheduled-1")).toExist()
+				yield* play.fire(back, "press", tap)
+
+				yield* play.fire(role("link", { name: "Search" }), "press", tap)
+				yield* play.expect(role("heading", { name: "Search" })).toExist()
+				yield* play.fire(Locator.tag("input").pipe(Locator.inside(Locator.testId("search"))), "input", { value: "pricing" })
+				yield* Effect.sleep("300 millis")
+				yield* play.expect(Locator.text("pricing page")).toExist()
+				expect(play.root.model()?.stack.length).toBe(2)
+			}),
+		))
+
 	it("switches tabs: DMs lists only people, Activity and You load", () =>
 		run(
 			Effect.gen(function* () {

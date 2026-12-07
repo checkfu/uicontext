@@ -9,10 +9,12 @@ import { EmptyState } from "../../../../native/EmptyState.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
-import { TeamChatRoute } from "../../routes.ts"
+import { savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref } from "../../routes.ts"
+import { Icon, type IconName } from "../../../../native/Icon.ts"
 import { Loaded } from "../Loaded.ts"
 
 // Home and DMs on a phone: the workspace's conversations by section, each a row that opens it.
+// Home starts with Search, Unreads, Saved and Scheduled.
 // Unread names are bold and mentions are counted; muted ones stay grey. DMs shows only the
 // direct and group messages.
 
@@ -42,6 +44,8 @@ const styles = themed((t) => ({
 		alignItems: "center",
 		justifyContent: "center",
 	},
+	jump: { paddingTop: t.space.sm, paddingBottom: t.space.xs, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
+	jumpCount: { ...t.type.meta, color: t.color.muted, fontVariant: ["tabular-nums"] },
 	countText: { ...t.type.meta, color: t.color.accentFg, fontWeight: t.weight.semibold },
 } as const))
 
@@ -97,6 +101,17 @@ export const ConversationsScreen = Native.component({
 						h.view.style(s.count).children(h.text.style(s.countText).children(String(item.mentions))),
 				)
 		}
+		const jump = (label: string, href: string, icon: IconName, count = 0) =>
+			Pressable(h, { onPress: ConversationsScreenMessage.PressedRow({ href }), props: { pressedStyle: s.pressed } })
+				.key(href)
+				.style(s.row)
+				.prop("role", "link")
+				.prop("accessibilityLabel", count === 0 ? label : `${label}, ${count}`)
+				.children(
+					h.view.style(s.mark).children(Icon(h, icon, { size: 18, color: theme.color.muted })),
+					h.text.style({ ...s.name, ...(count > 0 ? s.unread : {}) }).children(label),
+					count > 0 && h.text.style(s.jumpCount).children(String(count)),
+				)
 		const section = (group: SidebarSection) => {
 			const rows = h.props.only === "dms" ? group.rows.filter(isDm) : group.rows
 			return rows.length === 0 ? null : h.view.key(group.id).children(
@@ -110,10 +125,18 @@ export const ConversationsScreen = Native.component({
 				failed: "Couldn't load your conversations.",
 				retry: ConversationsScreenMessage.PressedRetry(),
 				ready: (workspace) => {
+					const top = h.props.only === "all"
+						? [h.view.key("jump").style(s.jump).children(
+								jump("Search", searchHref(), "search"),
+								jump("Unreads", unreadsHref(), "inbox", workspace.unreads),
+								jump("Saved", savedHref(), "flag", workspace.saved),
+								jump("Scheduled", scheduledHref(), "clock", workspace.scheduled),
+							)]
+						: []
 					const sections = workspace.sections.map(section).filter((group) => group !== null)
-					return sections.length === 0
-						? EmptyState(h, { title: h.props.only === "dms" ? "No direct messages yet" : "No conversations yet", headingLevel: 2 })
-						: h.scroll.style(s.list).contentContainerStyle(s.content).children(...sections)
+					return sections.length === 0 && top.length === 0
+						? EmptyState(h, { title: "No direct messages yet", headingLevel: 2 })
+						: h.scroll.style(s.list).contentContainerStyle(s.content).children(...top, ...sections)
 				},
 			}),
 		)

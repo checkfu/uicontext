@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { Actor } from "../../../domain/Actor.ts"
 import { ActivityItem } from "../../../ActivityInbox.core.ts"
 import { CallParticipant, ChannelMessage, NotifyLevel, ConversationKind, Presence, SidebarSection, UserStatus } from "../../../Channel.core.ts"
+import type { Citation as KitCitation } from "../../../Conversation.core.ts"
 import { SearchResult } from "../../../Search.core.ts"
 import { CanvasDoc, ChannelListDoc } from "./ChannelTools.ts"
 
@@ -130,6 +131,17 @@ export const Citation = Schema.Struct({
 	snippet: Schema.String,
 })
 export type Citation = typeof Citation.Type
+
+/** A cited message as the kit's citation: numbered from 1, titled by its author. */
+export const kitCitation = (c: Citation, index: number): KitCitation => ({
+	id: c.message,
+	label: String(index + 1),
+	title: c.author,
+	href: c.href,
+	kind: "message",
+	source: c.where,
+	snippet: c.snippet,
+})
 
 /** An agent's summary of a conversation, a thread, or everything unread: each point cites its messages by index. */
 export const Recap = Schema.Struct({

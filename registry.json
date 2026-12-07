@@ -57085,6 +57085,11 @@
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
         },
         {
+          "path": "src/RecordList.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecordList.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -57140,6 +57145,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -57170,6 +57180,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -57193,6 +57208,16 @@
           "path": "src/locale/en/readReceipts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/readReceipts.ts"
+        },
+        {
+          "path": "src/locale/en/recordList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/recordList.ts"
+        },
+        {
+          "path": "src/locale/en/search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/search.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -57240,6 +57265,11 @@
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
         },
         {
+          "path": "src/native/Chip.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chip.ts"
+        },
+        {
           "path": "src/native/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
@@ -57283,6 +57313,16 @@
           "path": "src/native/ReadReceipts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/ReadReceipts.ts"
+        },
+        {
+          "path": "src/native/RecordList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/RecordList.ts"
+        },
+        {
+          "path": "src/native/Search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Search.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -57368,6 +57408,26 @@
           "path": "src/templates/team-chat/native/screens/ConversationsScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ConversationsScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/SavedScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/SavedScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/ScheduledScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ScheduledScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/SearchScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/SearchScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/UnreadsScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/UnreadsScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/YouScreen.ts",

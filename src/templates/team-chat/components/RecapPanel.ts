@@ -3,14 +3,14 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type Citation as KitCitation, CiteChip, CiteList } from "../../../Cite.ts"
+import { CiteChip, CiteList } from "../../../Cite.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import type { Citation, Recap } from "../domain/Chat.ts"
+import { kitCitation, type Recap } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
 import { ReloadChat } from "../queries/ReloadChat.ts"
 import { ChatLive } from "../services/Chat.ts"
@@ -22,15 +22,7 @@ import { localeSource } from "../../../Locale.ts"
 // fresh one.
 
 /** A message the summary cites, as the kit's citation chip shows it: numbered from 1. */
-export const kitCitation = (c: Citation, index: number): KitCitation => ({
-	id: c.message,
-	label: String(index + 1),
-	title: c.author,
-	href: c.href,
-	kind: "message",
-	source: c.where,
-	snippet: c.snippet,
-})
+export { kitCitation }
 
 const RecapPanelMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
 

@@ -11,13 +11,21 @@ import { clock, sampleNow } from "../../shared/clock.ts"
 import { GetActivity } from "../queries/GetActivity.ts"
 import { GetConversation } from "../queries/GetConversation.ts"
 import { GetMe } from "../queries/GetMe.ts"
+import { GetSaved } from "../queries/GetSaved.ts"
+import { GetScheduled } from "../queries/GetScheduled.ts"
 import { GetThread } from "../queries/GetThread.ts"
+import { GetUnreads } from "../queries/GetUnreads.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { SearchChat } from "../queries/SearchChat.ts"
 import { activityHref, dmsHref, homeHref, TeamChatRoute, youHref } from "../routes.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { ActivityScreen, MarkActivityRead } from "./screens/ActivityScreen.ts"
 import { AskAgent, ConversationScreen, conversationTitle, PostMessage, ReactToMessage } from "./screens/ConversationScreen.ts"
 import { ConversationsScreen } from "./screens/ConversationsScreen.ts"
+import { CancelScheduled, ScheduledScreen, SendScheduledNow } from "./screens/ScheduledScreen.ts"
+import { CompleteSaved, SavedScreen, Unsave } from "./screens/SavedScreen.ts"
+import { SearchScreen } from "./screens/SearchScreen.ts"
+import { MarkAllRead, MarkConversationRead, UnreadsScreen } from "./screens/UnreadsScreen.ts"
 import { YouScreen } from "./screens/YouScreen.ts"
 
 // The team chat on a phone, over the browser's routes, queries and service. Home, DMs, Activity
@@ -55,11 +63,10 @@ const tabOf = (route: TeamChatRoute, dms: ReadonlySet<string>) =>
 const tabHrefs = new Set([homeHref(), dmsHref(), activityHref(), youHref()])
 
 // the browser has these; the phone gets them next
-const notYet = (s: Native.H<never>) =>
-	s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "On the web for now", hint: "Open the team chat in a browser for this.", headingLevel: 2 }))
-
 /** What the screens need, together: each branch of the stack's match needs only its own. */
-type Screens = GetWorkspace | GetConversation | GetThread | GetMe | GetActivity | PostMessage | AskAgent | ReactToMessage | MarkActivityRead | Router.Services
+type Screens = GetWorkspace | GetConversation | GetThread | GetMe | GetActivity | PostMessage | AskAgent | ReactToMessage | MarkActivityRead
+	| GetUnreads | MarkConversationRead | MarkAllRead | GetSaved | CompleteSaved | Unsave | GetScheduled | SendScheduledNow | CancelScheduled | SearchChat
+	| Router.Services
 
 const TeamChatNativeNoDeps = Native.component({
 	name: "TeamChatNative",
@@ -137,7 +144,7 @@ const TeamChatNativeNoDeps = Native.component({
 		]
 		const top = model.stack[model.stack.length - 1]!.route
 		const under = model.stack[model.stack.length - 2]?.route
-		const pushed = top._tag === "Conversation" || top._tag === "Thread"
+		const pushed = !tabHrefs.has(TeamChatRoute.print(top)) && top._tag !== "NotFound"
 		return AppFrame(h, {
 			app: { name: workspace?.name ?? "Team chat", mark: (workspace?.name ?? "T").slice(0, 1), href: homeHref() },
 			sections: [{ items: tabs }],
@@ -157,10 +164,10 @@ const TeamChatNativeNoDeps = Native.component({
 						Thread: ({ params }) => ConversationScreen(s, { key: `t-${params.id}-${params.thread}`, props: { id: params.id, thread: params.thread, now: model.now } }),
 						Activity: () => ActivityScreen(s, { key: "activity", props: { now: model.now } }),
 						You: () => YouScreen(s, { key: "you", props: {} }),
-						Unreads: () => notYet(s),
-						Saved: () => notYet(s),
-						Scheduled: () => notYet(s),
-						Search: () => notYet(s),
+						Unreads: () => UnreadsScreen(s, { key: "unreads", props: {} }),
+						Saved: () => SavedScreen(s, { key: "saved", props: {} }),
+						Scheduled: () => ScheduledScreen(s, { key: "scheduled", props: { now: model.now } }),
+						Search: ({ search }) => SearchScreen(s, { key: "search", props: { query: search.q ?? "" } }),
 						NotFound: () => s.view.style({ flex: 1, justifyContent: "center" }).children(EmptyState(s, { title: "Nothing here", hint: "This link doesn't open anything.", headingLevel: 2 })),
 					}),
 			}),
@@ -172,7 +179,9 @@ export const TeamChatNative = TeamChatNativeNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			GetWorkspace.layer, GetConversation.layer, GetThread.layer, GetMe.layer, GetActivity.layer,
-			PostMessage.layer, AskAgent.layer, ReactToMessage.layer, MarkActivityRead.layer,
+			PostMessage.layer, AskAgent.layer, ReactToMessage.layer,
+			GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer, GetSaved.layer, CompleteSaved.layer, Unsave.layer,
+			GetScheduled.layer, SendScheduledNow.layer, CancelScheduled.layer, SearchChat.layer, MarkActivityRead.layer,
 		).pipe(Layer.provideMerge(ChatLive)),
 	),
 )
