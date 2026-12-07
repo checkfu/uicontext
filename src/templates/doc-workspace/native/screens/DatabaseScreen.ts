@@ -14,7 +14,7 @@ import { QueryView } from "../../../../native/QueryView.ts"
 import { RecordList } from "../../../../native/RecordList.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { ViewToolbar } from "../../../../native/ViewToolbar.ts"
-import { schemaOf, shownView, viewsOf, withView } from "../../domain/Doc.ts"
+import { firstMonth, schemaOf, shownView, viewsOf, withView } from "../../domain/Doc.ts"
 import { GetDatabase } from "../../queries/GetDatabase.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, pageRoute } from "../../routes.ts"
@@ -101,7 +101,7 @@ export const DatabaseScreen = Native.component({
 							case "calendar":
 								return Calendar(h, {
 									key,
-									props: { label, records, fields, view, month: model.month ?? h.props.now.slice(0, 7), today: h.props.now.slice(0, 10), create: schema.create, outcomes: model.outcomes },
+									props: { label, records, fields, view, month: model.month ?? firstMonth(records, view, h.props.now), today: h.props.now.slice(0, 10), create: schema.create, outcomes: model.outcomes },
 									onEmit: only({ ...edit, RequestedMonth: ({ month }) => DatabaseMessage.PickedMonth({ month }) }),
 								})
 							case "gallery":

@@ -389,6 +389,13 @@ const tabLayouts: ReadonlyArray<DatabaseLayout> = ["table", "board", "gallery", 
 export const tabsOf = (views: ReadonlyArray<SavedView>): ReadonlyArray<DatabaseView> =>
 	views.map((v) => ({ id: v.id, label: v.label, layout: tabLayouts.find((l) => l === v.view.layout) ?? "table" }))
 
+/** The month a calendar opens on: this one, or the next with a record in it. */
+export const firstMonth = (records: ReadonlyArray<Item>, view: View, now: string): string => {
+	const month = now.slice(0, 7)
+	const days = records.flatMap((r) => { const d = r.values[view.start ?? ""]; return typeof d === "string" ? [d.slice(0, 7)] : [] }).sort()
+	return days.includes(month) ? month : (days.find((d) => d > month) ?? month)
+}
+
 /** The views with `id` changed to `view`. */
 export const withView = (views: ReadonlyArray<SavedView>, id: string, view: View): ReadonlyArray<SavedView> =>
 	views.map((v) => (v.id === id ? { ...v, view } : v))

@@ -15,7 +15,7 @@ import { localeOf, localeSource } from "../../../Locale.ts"
 import { RecordList } from "../../../RecordList.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
-import { Collection, type DatabaseSchema, schemaOf, shownView, tabsOf, viewsOf, withView } from "../domain/Doc.ts"
+import { Collection, type DatabaseSchema, firstMonth, schemaOf, shownView, tabsOf, viewsOf, withView } from "../domain/Doc.ts"
 import { databaseRoute, DocWorkspaceRoute } from "../routes.ts"
 import { AddRecord, EditCollection, EditRecord } from "../writes.ts"
 
@@ -119,7 +119,7 @@ export const Database = Html.component({
 				case "calendar":
 					return Calendar(h, {
 						key,
-						props: { label, agentId, records, fields, view, month: model.month ?? h.props.now.slice(0, 7), create: schema.create, locale },
+						props: { label, agentId, records, fields, view, month: model.month ?? firstMonth(records, view, h.props.now), create: schema.create, locale },
 						onEmit: only({ ...edit, RequestedMonth: ({ month }) => DatabaseMessage.PickedMonth({ month }) }),
 					})
 				case "gallery":
@@ -139,7 +139,7 @@ export const Database = Html.component({
 
 		return InlineDatabase(h, {
 			key: block,
-			props: { block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, count: shown, create: schema.create, ...(full === true ? { openable: false } : {}) },
+			props: { block, title: found.title, views: tabsOf(viewsOf(found)), view: saved.id, create: schema.create, ...(full === true ? { openable: false } : {}) },
 			onEmit: only({
 				RequestedView: ({ view }) => DatabaseMessage.PickedView({ view }),
 				RequestedTitle: ({ title }) => DatabaseMessage.Renamed({ title }),
