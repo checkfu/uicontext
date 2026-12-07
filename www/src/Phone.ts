@@ -6,8 +6,29 @@ import { sx } from "../../src/Sx.ts"
 import * as stylex from "@stylexjs/stylex"
 import { whenAppearance } from "./appearance.ts"
 import { stage } from "./stage.ts"
+import { color, weight } from "../../src/tokens.stylex.ts"
 
 const phoneScreen = stylex.create({ half: { position: "absolute", inset: 0 } })
+
+const mark = stylex.create({
+	root: {
+		flexShrink: 0,
+		paddingBlock: "0.0625rem",
+		paddingInline: "0.375rem",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: "999px",
+		color: color.muted,
+		fontSize: "0.6875rem",
+		fontWeight: weight.medium,
+		lineHeight: 1.4,
+		whiteSpace: "nowrap",
+	},
+})
+
+/** "Native" on a card whose piece or template also has an Effect UI Native view. */
+export const NativeMark = <M>(h: Html.H<M>) => h.span.attrs({ title: "Has an Effect UI Native view", ...sx(mark.root) }).children("Native")
 
 // A piece's native view on a phone. The site build draws each one (scripts/phones.ts) to a static
 // file per piece and theme, holding the light and the dark screen; the page fetches it when the

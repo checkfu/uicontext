@@ -2,7 +2,9 @@ import { UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
+import { multiHost } from "../../scripts/hosts.ts"
 import { categories, componentHref, componentIndex, itemGuides } from "./components.ts"
+import { NativeMark } from "./Phone.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 import { prose } from "./prose.ts"
@@ -17,6 +19,7 @@ const listed = categories
 	.map((group) => ({ ...group, items: group.items.filter(({ slug }) => itemGuides[slug] === undefined) }))
 	.filter(({ items }) => items.length > 0)
 const total = listed.reduce((sum, { items }) => sum + items.length, 0)
+const hasNative = (slug: string) => multiHost[slug]?.views.native !== undefined
 
 const HOVER = "@media (hover: hover) and (pointer: fine)"
 // 16px text keeps phones from zooming into a focused field
@@ -31,6 +34,8 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: "0.5rem",
+		flexGrow: 1,
+		minWidth: 0,
 		maxWidth: { default: "20rem", [NARROW]: "none" },
 		paddingInline: "0.75rem",
 		borderWidth: 1,
@@ -68,29 +73,51 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	name: { color: color.fg, fontSize: "0.875rem", fontWeight: weight.medium },
+	name: { display: "flex", alignItems: "center", gap: "0.5rem", color: color.fg, fontSize: "0.875rem", fontWeight: weight.medium },
+	toolsRow: { display: "flex", alignItems: "center", gap: "0.75rem" },
+	native: {
+		flexShrink: 0,
+		height: "2.25rem",
+		paddingInline: "0.75rem",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: "0.625rem",
+		backgroundColor: { default: color.panel, [HOVER]: { default: color.panel, ":hover": color.hover } },
+		color: color.muted,
+		fontSize: "0.875rem",
+		fontWeight: weight.medium,
+		cursor: "pointer",
+		scale: { default: null, ":active": motion.press },
+		transitionProperty: "background-color, color, scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	nativeOn: { borderColor: color.lineStrong, backgroundColor: { default: color.selected, [HOVER]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
 	description: { maxWidth: "65ch", color: color.muted, fontSize: "0.8125rem", lineHeight: 1.5, textWrap: "pretty" },
 })
 
 const Message = UiSchema.TaggedEnum({
 	Searched: { query: Schema.String },
+	ToggledNative: {},
 })
 
 export const Catalog = Html.component({
 	name: "Catalog",
-	model: Schema.Struct({ query: Schema.String }),
+	model: Schema.Struct({ query: Schema.String, native: Schema.Boolean }),
 	message: Message,
 }).make({
-	init: () => ({ query: "" }),
+	init: () => ({ query: "", native: false }),
 	update: {
 		Searched: ($, { query }) => $.evolve({ query }),
+		ToggledNative: ($) => $.evolve({ native: (native) => !native }),
 	},
-	view: (h, { query }): View.Content<typeof Message.Type> => {
+	view: (h, { query, native }): View.Content<typeof Message.Type> => {
 		const terms = query.toLowerCase().trim()
 		const visible = listed
 			.map((group) => ({
 				...group,
-				items: group.items.filter(({ slug, title, description }) => `${title} ${slug} ${description} ${group.title}`.toLowerCase().includes(terms)),
+				items: group.items.filter(({ slug, title, description }) => (!native || hasNative(slug)) && `${title} ${slug} ${description} ${group.title}`.toLowerCase().includes(terms)),
 			}))
 			.filter(({ items }) => items.length > 0)
 		const count = visible.reduce((total, { items }) => total + items.length, 0)
@@ -99,23 +126,26 @@ export const Catalog = Html.component({
 				h.div.attrs(sx(prose.titleRow)).children(h.h1.attrs(sx(prose.title)).children("Components"), PageActions(h, componentIndex)),
 				h.p.attrs(sx(prose.lede)).children(`${total} components, from buttons to data grids.`),
 			),
-			h.div.attrs({ "data-copy-skip": "", ...sx(styles.tools, styles.child) }).children(
+			h.div.attrs({ "data-copy-skip": "", ...sx(styles.tools, styles.child, styles.toolsRow) }).children(
 				h.label.attrs(sx(styles.search)).children(
 					Icon(h, "search", 16),
 					h.span.attrs(sx(visuallyHidden)).children("Search components"),
 					h.input.attrs({ id: "component-search", type: "search", placeholder: "Filter components…", autocomplete: "off", ...sx(styles.input) })
 						.value(query).on("input", ({ value }) => Message.Searched({ query: value })),
 				),
+				// only the pieces that also have an Effect UI Native view
+				h.button.attrs({ type: "button", "aria-pressed": `${native}`, title: "Only pieces with an Effect UI Native view", ...sx(styles.native, native && styles.nativeOn) })
+					.on("click", Message.ToggledNative()).children("Native"),
 			),
 			h.p.attrs({ role: "status", ...sx(visuallyHidden) }).children(`${count} of ${total} components`),
-			count === 0 ? h.p.attrs(sx(styles.empty, styles.child)).children("No components match that search.") : null,
+			count === 0 ? h.p.attrs(sx(styles.empty, styles.child)).children(native ? "No components with a native view match that search." : "No components match that search.") : null,
 			visible.map(({ id, title, items }) =>
 				h.section.key(id).attrs({ id, "aria-labelledby": `${id}-title`, ...sx(styles.group, styles.child) }).children(
 					h.h2.attrs({ id: `${id}-title`, ...sx(styles.title) }).children(title, h.span.attrs(sx(styles.count)).children(String(items.length))),
 					h.ul.attrs(sx(styles.grid)).children(
 						items.map((item) => h.li.key(item.slug).children(
 							h.a.attrs({ href: componentHref(item.slug), ...sx(styles.card) }).children(
-								h.strong.attrs(sx(styles.name)).children(item.title),
+								h.strong.attrs(sx(styles.name)).children(item.title, hasNative(item.slug) && NativeMark(h)),
 								h.span.attrs(sx(styles.description)).children(item.description),
 							),
 						)),

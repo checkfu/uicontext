@@ -3,12 +3,15 @@ import { Schema } from "effect"
 import { blockCategories, blocks } from "../../scripts/blocks.ts"
 import { renamed } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
+import { blockNative } from "../../scripts/hosts.ts"
+import { hasTemplatePhone, NativeMark } from "./Phone.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 import { whenAppearance } from "./appearance.ts"
 import { sx } from "../../src/Sx.ts"
 import { pill } from "./controls.ts"
 import { catalog, heading } from "./blockStyles.ts"
+import * as stylex from "@stylexjs/stylex"
 import { catalogCard } from "./site.stylex.ts"
 
 export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof typeof blocks>)
@@ -32,6 +35,8 @@ export type Fixture = typeof Fixture.Type
 /** The data a preview shows: the usual sample, or one of the template's other fixtures. */
 export const PreviewData = Schema.Literals(["sample", "worst", "empty", "no-repos"])
 export type PreviewData = typeof PreviewData.Type
+
+const nativeMeta = stylex.create({ row: { display: "flex", alignItems: "center", gap: "0.5rem" } })
 
 export type BlockEntry = { readonly title: string; readonly description: string; readonly screens?: ReadonlyArray<{ readonly path: string }> }
 
@@ -58,7 +63,10 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 							h.h3.attrs({ id: `${slug}-title`, ...sx(catalog.title, priority && catalog.titleLarge) }).children(entry.title),
 							Icon(h, "arrow", 16, catalog.arrow),
 							h.p.attrs({ id: `${slug}-description`, ...sx(catalog.text) }).children(entry.description),
-							entry.screens !== undefined && h.p.attrs(sx(catalog.text, catalog.meta)).children(`${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`),
+							(entry.screens !== undefined || Object.hasOwn(blockNative, slug) || hasTemplatePhone(slug)) && h.p.attrs(sx(catalog.text, catalog.meta, nativeMeta.row)).children(
+								entry.screens !== undefined && `${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`,
+								(Object.hasOwn(blockNative, slug) || hasTemplatePhone(slug)) && NativeMark(h),
+							),
 						),
 					),
 				),

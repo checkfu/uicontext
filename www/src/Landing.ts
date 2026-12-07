@@ -7,7 +7,7 @@ import { blockHref } from "./BlockCatalog.ts"
 import { CopyIcon } from "./Copy.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
-import { hasTemplatePhone, PhoneStage } from "./Phone.ts"
+import { hasTemplatePhone, NativeMark, PhoneStage } from "./Phone.ts"
 import { deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
 import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { nestAppHeadings } from "./landing/headings.ts"
@@ -486,6 +486,7 @@ const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3", wake: Wake) =>
 			h.a.attrs({ href: previewHref(app.slug), ...sx(cards.bar, stylex.defaultMarker()) }).children(
 				AppIcon(h, app.icon, 15, cards.icon),
 				h[heading].attrs({ id: `card-${app.slug}`, ...sx(cards.name) }).children(app.name),
+				hasTemplatePhone(app.slug) && NativeMark(h),
 				h.span.attrs(sx(cards.open)).children("Open", Icon(h, "diagonal", 13, cards.arrow)),
 			),
 			h.div.attrs({ "data-fit": "card", ...sx(cards.window) }).children(
