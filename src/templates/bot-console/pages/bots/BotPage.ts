@@ -24,13 +24,14 @@ import { MemoryPanel } from "../../components/MemoryPanel.ts"
 import { ProfilePanel } from "../../components/Profile.ts"
 import { ReportBody } from "../../components/Report.ts"
 import { SkillsPanel } from "../../components/SkillsPanel.ts"
-import { Bot, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
+import { Bot, type BotRefused, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
+import { ChangeRoutine, MarkReportRead } from "../../writes.ts"
 
 // `/bots/:bot` and its panel routes: a conversation with one bot, like messaging a coworker, and
 // beside it the bot's profile: what it does, its routines, tools, connections, computer and recent
@@ -100,10 +101,6 @@ export class MarkRead extends Command.Service<MarkRead>()("bot-console/MarkRead"
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.markRead(bot)))
 }
 
-export class MarkReportRead extends Command.Service<MarkReportRead>()("bot-console/MarkReportRead", { args: { report: Schema.String } }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ report }) => bots.markReportRead(report)))
-}
-
 export class ChangeControl extends Command.Service<ChangeControl>()("bot-console/ChangeControl", {
 	args: { bot: Schema.String, who: Schema.Literals(["person", "agent"]), request: Schema.String },
 	success: BotPageMessage,
@@ -134,28 +131,6 @@ export class CreateRoutine extends Command.Service<CreateRoutine>()("bot-console
 		Effect.map(bots.createRoutine(bot), (routine) => BotPageMessage.SucceededCreateRoutine({ routine }))))
 }
 
-const RoutineChange = Schema.Union([
-	Schema.TaggedStruct("Save", { name: Schema.String, instruction: Schema.String, schedules: Schema.Array(Schema.String) }),
-	Schema.TaggedStruct("Active", { active: Schema.Boolean }),
-	Schema.TaggedStruct("Run", {}),
-	Schema.TaggedStruct("Delete", {}),
-])
-
-export class ChangeRoutine extends Command.Service<ChangeRoutine>()("bot-console/ChangeRoutine", {
-	args: { routine: Schema.String, change: RoutineChange, request: Schema.String },
-	success: BotPageMessage,
-}) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change, request }) => {
-		const work = change._tag === "Save" ? bots.saveRoutine(routine, change)
-			: change._tag === "Active" ? bots.setRoutineActive(routine, change.active)
-			: change._tag === "Run" ? bots.runRoutine(routine)
-			: bots.deleteRoutine(routine)
-		return work.pipe(Effect.match({
-			onSuccess: () => BotPageMessage.SucceededChangeRoutine({ request }),
-			onFailure: ({ reason }) => BotPageMessage.FailedChangeRoutine({ request, reason }),
-		}))
-	}))
-}
 
 export class ChangeBot extends Command.Service<ChangeBot>()("bot-console/ChangeBot", {
 	args: { bot: Schema.String, change: Schema.Literals(["pause", "resume", "delete"]), request: Schema.String },
@@ -304,6 +279,12 @@ const firstUnread = (unread: boolean, entries: ReadonlyArray<Entry>, reports: Re
 	return first === undefined ? {} : { unread: entryDomId(first.id), unreadLabel: "Jump to what's new" }
 }
 
+/** A routine change's answer, as the page's message for the request that made it. */
+const routineAnswer = (request: string) => Command.match({
+	onSuccess: () => BotPageMessage.SucceededChangeRoutine({ request }),
+	onFailure: ({ reason }: BotRefused) => BotPageMessage.FailedChangeRoutine({ request, reason }),
+})
+
 export const BotPageNoDeps = Html.component({
 	name: "BotPage",
 	props: BotPageProps,
@@ -372,13 +353,13 @@ export const BotPageNoDeps = Html.component({
 		ClickedNewRoutine: ($) => $.run(CreateRoutine.make({ bot: $.props.bot.id })),
 		SucceededCreateRoutine: ($, { routine }) => $.evolve({ panelOpen: true }).run(push(BotsRoute.Routine({ params: { bot: $.props.bot.id, routine } }))),
 		RequestedSaveRoutine: ($, { routine, name, instruction, schedules }) => $.evolve({ routine: pending("save") })
-			.run(ChangeRoutine.make({ routine, change: { _tag: "Save", name, instruction, schedules }, request: "save" })),
+			.run(ChangeRoutine.make({ routine, change: { _tag: "Save", name, instruction, schedules } }).pipe(routineAnswer("save"))),
 		RequestedActiveRoutine: ($, { routine, active }) => $.evolve({ routine: pending("active") })
-			.run(ChangeRoutine.make({ routine, change: { _tag: "Active", active }, request: "active" })),
+			.run(ChangeRoutine.make({ routine, change: { _tag: "Active", active } }).pipe(routineAnswer("active"))),
 		RequestedRunRoutine: ($, { routine }) => $.evolve({ routine: pending("test") })
-			.run(ChangeRoutine.make({ routine, change: { _tag: "Run" }, request: "test" })),
+			.run(ChangeRoutine.make({ routine, change: { _tag: "Run" } }).pipe(routineAnswer("test"))),
 		RequestedDeleteRoutine: ($, { routine }) => $.evolve({ routine: pending("delete") })
-			.run(ChangeRoutine.make({ routine, change: { _tag: "Delete" }, request: "delete" })),
+			.run(ChangeRoutine.make({ routine, change: { _tag: "Delete" } }).pipe(routineAnswer("delete"))),
 		SucceededChangeRoutine: ($, { request }) => {
 			// a deleted routine's panel goes; on a phone, a run closes the sheet to show the conversation it reports in
 			const leave = request === "delete" || (request === "test" && !$.model.wide)

@@ -19,7 +19,7 @@ import { WatchBots, WatchReports, WatchRoutines, WatchWaiting } from "../queries
 import { WatchSession } from "../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, scheduleHref, todayHref } from "../routes.ts"
 import { BotsLive } from "../services/Bots.ts"
-import { AnswerAction, ChangeRoutine, CreateBot, MarkBotRead, MarkReportRead, MessageBot, StopReply } from "./commands.ts"
+import { AnswerAction, MarkBotRead, MessageBot, StopReply } from "./commands.ts"
 import { BotScreen } from "./screens/BotScreen.ts"
 import { Directory } from "./screens/Directory.ts"
 import { Learned } from "./screens/Learned.ts"
@@ -27,6 +27,7 @@ import { NewBot } from "./screens/NewBot.ts"
 import { ReportScreen } from "./screens/ReportScreen.ts"
 import { ScheduleScreen } from "./screens/Schedule.ts"
 import { Today } from "./screens/Today.ts"
+import { ChangeRoutine, CreateBot, MarkReportRead } from "../writes.ts"
 
 // Bots on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Today, Bots and Routines are the tab bar; the drawer lists every bot. A bot's conversation pushes

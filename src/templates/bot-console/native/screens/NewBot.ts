@@ -7,7 +7,7 @@ import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { BotDraft, draftFrom, tools } from "../../domain/Bot.ts"
-import { CreateBot } from "../commands.ts"
+import { CreateBot } from "../../writes.ts"
 
 // A new bot from one sentence, in a sheet: say what it does, when and where; the sheet drafts its
 // name, instructions, schedule and tools to check before it exists. Its face, role and channels

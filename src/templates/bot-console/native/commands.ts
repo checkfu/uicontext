@@ -1,6 +1,6 @@
 import { Command } from "effect/ui"
 import { Schema } from "effect"
-import { Bot, BotDraft, BotNotFound, BotRefused } from "../domain/Bot.ts"
+import { BotNotFound, BotRefused } from "../domain/Bot.ts"
 import { Bots } from "../services/Bots.ts"
 
 // The writes the phone's screens make, over the same `Bots` service as the browser's. Each answers
@@ -33,25 +33,3 @@ export class MarkBotRead extends Command.Service<MarkBotRead>()("bot-console/nat
 	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ bot }) => bots.markRead(bot)))
 }
 
-/** Marks a report read as it opens. */
-export class MarkReportRead extends Command.Service<MarkReportRead>()("bot-console/native/MarkReportRead", { args: { report: Schema.String } }) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ report }) => bots.markReportRead(report)))
-}
-
-/** Turns a routine on or off, or runs it now. */
-export class ChangeRoutine extends Command.Service<ChangeRoutine>()("bot-console/native/ChangeRoutine", {
-	args: { routine: Schema.String, change: Schema.Literals(["on", "off", "run"]) },
-	error: BotRefused,
-}) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change }) =>
-		change === "run" ? bots.runRoutine(routine) : bots.setRoutineActive(routine, change === "on")))
-}
-
-/** Makes a bot from a checked draft. */
-export class CreateBot extends Command.Service<CreateBot>()("bot-console/native/CreateBot", {
-	args: { draft: BotDraft },
-	success: Bot,
-	error: BotRefused,
-}) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ draft }) => bots.create(draft)))
-}

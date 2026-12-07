@@ -7,7 +7,7 @@ import { SkeletonList } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchReports } from "../../queries/WatchBots.ts"
-import { MarkReportRead } from "../commands.ts"
+import { MarkReportRead } from "../../writes.ts"
 
 // A report on a phone: what the bot found, its numbers, then each section. Opening it marks it read.
 // The chart stays in the browser for now; its points read as a list.

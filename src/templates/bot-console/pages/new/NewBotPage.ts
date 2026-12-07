@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import * as Agent_ from "../../../../agent/Agent.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { Outcome, pending, pendingOf, refusalOf, refused } from "../../../../domain/Outcome.ts"
@@ -14,9 +14,10 @@ import { color, corner, density, font, motion, space, stroke } from "../../../..
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { BotDraft, connections, draftFrom, parseSchedule, tools } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
-import { Bots, BotsLive } from "../../services/Bots.ts"
+import { BotsLive } from "../../services/Bots.ts"
 import { suggestions } from "../../services/seed.ts"
 import { localeSource } from "../../../../Locale.ts"
+import { CreateBot } from "../../writes.ts"
 
 // `/new`: make a bot from one sentence. Say what it does, when and where; the page drafts the bot
 // (its name, face, role, instructions, schedule, tools, connections and channels) and shows it to
@@ -42,17 +43,6 @@ export const NewBotPageMessage = UiSchema.TaggedEnum({
 	SucceededCreateBot: { bot: Schema.String },
 	FailedCreateBot: { reason: Schema.String },
 })
-
-export class CreateBot extends Command.Service<CreateBot>()("bot-console/CreateBot", {
-	args: { draft: BotDraft },
-	success: NewBotPageMessage,
-}) {
-	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ draft }) =>
-		bots.create(draft).pipe(Effect.match({
-			onSuccess: ({ id }) => NewBotPageMessage.SucceededCreateBot({ bot: id }),
-			onFailure: ({ reason }) => NewBotPageMessage.FailedCreateBot({ reason }),
-		}))))
-}
 
 const fine = "@media (hover: hover) and (pointer: fine)"
 const phone = "@container new-bot (max-width: 639px)"
@@ -209,7 +199,10 @@ export const NewBotPageNoDeps = Html.component({
 				where: m.where.split(",").map((w) => w.trim()).filter((w) => w !== ""),
 				schedule: schedule._tag === "Read" ? schedule.schedule : null,
 			}
-			return $.evolve({ outcome: pending("create") }).run(CreateBot.make({ draft }))
+			return $.evolve({ outcome: pending("create") }).run(CreateBot.make({ draft }).pipe(Command.match({
+				onSuccess: ({ id }) => NewBotPageMessage.SucceededCreateBot({ bot: id }),
+				onFailure: ({ reason }) => NewBotPageMessage.FailedCreateBot({ reason }),
+			})))
 		},
 		SucceededCreateBot: ($, { bot }) => $.evolve({ outcome: null }).run(Router.push(BotsRoute, BotsRoute.Bot({ params: { bot } })).pipe(Command.asNoop)),
 		FailedCreateBot: ($, { reason }) => $.evolve({ outcome: refused("create", reason) }),

@@ -53368,6 +53368,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
         },
         {
+          "path": "src/templates/bot-console/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/writes.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
@@ -60521,6 +60526,11 @@
           "path": "src/templates/bot-console/services/voices.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
+        },
+        {
+          "path": "src/templates/bot-console/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/writes.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",

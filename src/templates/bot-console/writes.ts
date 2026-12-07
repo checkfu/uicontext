@@ -1,0 +1,41 @@
+import { Command } from "effect/ui"
+import { Schema } from "effect"
+import { Bot, BotDraft, BotRefused } from "./domain/Bot.ts"
+import { Bots } from "./services/Bots.ts"
+
+// The writes both hosts make, over the template's service. Each answers with the service's own
+// result; a page or a screen maps it to its message with `Command.match` or `Command.map`.
+
+/** Marks a report read as it opens. */
+export class MarkReportRead extends Command.Service<MarkReportRead>()("bot-console/MarkReportRead", { args: { report: Schema.String } }) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ report }) => bots.markReportRead(report)))
+}
+
+/** Makes a bot from a checked draft. */
+export class CreateBot extends Command.Service<CreateBot>()("bot-console/CreateBot", {
+	args: { draft: BotDraft },
+	success: Bot,
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ draft }) => bots.create(draft)))
+}
+
+/** What a routine can be asked to do: save its fields, turn on or off, run now, or go. */
+export const RoutineChange = Schema.Union([
+	Schema.TaggedStruct("Save", { name: Schema.String, instruction: Schema.String, schedules: Schema.Array(Schema.String) }),
+	Schema.TaggedStruct("Active", { active: Schema.Boolean }),
+	Schema.TaggedStruct("Run", {}),
+	Schema.TaggedStruct("Delete", {}),
+])
+
+/** Changes a routine: saves it, turns it on or off, runs it now, or deletes it. */
+export class ChangeRoutine extends Command.Service<ChangeRoutine>()("bot-console/ChangeRoutine", {
+	args: { routine: Schema.String, change: RoutineChange },
+	error: BotRefused,
+}) {
+	static readonly layer = this.toLayer(Bots.useSync((bots) => ({ routine, change }) =>
+		change._tag === "Save" ? bots.saveRoutine(routine, change)
+			: change._tag === "Active" ? bots.setRoutineActive(routine, change.active)
+			: change._tag === "Run" ? bots.runRoutine(routine)
+			: bots.deleteRoutine(routine)))
+}

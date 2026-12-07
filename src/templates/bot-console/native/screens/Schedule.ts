@@ -11,7 +11,7 @@ import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { nextRunOf, routineLine, timeZone } from "../../domain/Bot.ts"
 import { WatchBots, WatchRoutines } from "../../queries/WatchBots.ts"
-import { ChangeRoutine } from "../commands.ts"
+import { ChangeRoutine } from "../../writes.ts"
 
 // Every routine on a phone, under the bot that runs it: when it runs, when it runs next, a switch
 // to turn it off, and Run now. A refusal says why in a toast.
@@ -50,13 +50,13 @@ export const ScheduleScreen = Native.component({
 	init: () => ({ busy: [] }),
 	update: {
 		ToggledRoutine: ($, { routine, active }) => $.evolve({ busy: (b) => [...b, routine] }).run(
-			ChangeRoutine.make({ routine, change: active ? "on" : "off" }).pipe(Command.match({
+			ChangeRoutine.make({ routine, change: { _tag: "Active", active } }).pipe(Command.match({
 				onSuccess: () => ScheduleMessage.Completed({ routine, ran: null }),
 				onFailure: (e) => ScheduleMessage.Failed({ routine, reason: e.reason }),
 			})),
 		),
 		PressedRunNow: ($, { routine, name }) => $.evolve({ busy: (b) => [...b, routine] }).run(
-			ChangeRoutine.make({ routine, change: "run" }).pipe(Command.match({
+			ChangeRoutine.make({ routine, change: { _tag: "Run" } }).pipe(Command.match({
 				onSuccess: () => ScheduleMessage.Completed({ routine, ran: name }),
 				onFailure: (e) => ScheduleMessage.Failed({ routine, reason: e.reason }),
 			})),
