@@ -6,20 +6,24 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../native/Button.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
+import { menuRows } from "../../../../native/Menu.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { listTime } from "../../components/format.ts"
+import { snoozeActions, type ThreadAction, threadActions } from "../../components/actions.ts"
+import { laterTime, listTime } from "../../components/format.ts"
 import { isImportant, listMail, Split } from "../../components/listing.ts"
 import { newDraft } from "../../components/drafts.ts"
-import { displayName, Draft, Outgoing, type ThreadSummary } from "../../domain/Mail.ts"
+import { ChangeReceipt, changeSentence, displayName, Draft, Outgoing, type ThreadSummary } from "../../domain/Mail.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
 import { MailRoute, threadRoute } from "../../routes.ts"
 import { ReloadMail } from "../../queries/ReloadMail.ts"
+import { ChangeThreads } from "../../writes.ts"
 import { Compose } from "./Compose.ts"
 
 // A mailbox on a phone: the inbox split into Important and Other, any other box or label, or search
@@ -35,6 +39,12 @@ const MailListMessage = UiSchema.TaggedEnum({
 	PressedCompose: {},
 	SentMessage: { outgoing: Outgoing },
 	ClosedCompose: {},
+	/** a long press, or a screen reader's actions, on a row */
+	LongPressedRow: { id: Schema.String },
+	ClosedRowActions: {},
+	PickedRowAction: { id: Schema.String, action: Schema.String },
+	SucceededChange: { receipt: ChangeReceipt, title: Schema.String },
+	FailedChange: { reason: Schema.String },
 })
 
 const MailListProps = Schema.Struct({
@@ -50,7 +60,23 @@ const MailListModel = Schema.Struct({
 	search: Schema.String,
 	composing: Schema.NullOr(Draft),
 	seq: Schema.Number,
+	/** the conversation whose actions are open */
+	acting: Schema.NullOr(Schema.String),
 })
+
+// the screen reader's actions for a row: one array per kind of row, so a render doesn't resend them
+const announced = new Map<string, ReadonlyArray<{ readonly name: string; readonly label: string }>>()
+const actionsFor = (t: ThreadSummary) => {
+	const key = `${t.inbox}${t.trash}${t.spam}${t.starred}${t.unread}`
+	const found = announced.get(key)
+	if (found !== undefined) return found
+	const made = threadActions(t).map((a) => ({ name: a.id, label: a.label }))
+	announced.set(key, made)
+	return made
+}
+
+/** A row's actions: the conversation's own, then the snoozes. */
+const rowActions = (t: ThreadSummary, now: string): ReadonlyArray<ThreadAction> => [...threadActions(t), ...snoozeActions(now)]
 
 const go = (route: MailRoute) => Router.push(MailRoute, route).pipe(Command.asNoop)
 
@@ -96,7 +122,7 @@ export const MailList = Native.component({
 		labels: { query: ListLabels, args: () => ({}) },
 	},
 }).make({
-	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0 }),
+	init: ($) => ({ split: "important", search: $.props.query ?? "", composing: null, seq: 0, acting: null }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadMail.make()),
 		PickedSplit: ($, { split }) => $.evolve({ split }),
@@ -107,6 +133,22 @@ export const MailList = Native.component({
 		SentMessage: ($, { outgoing }) =>
 			$.evolve({ composing: null }).send(ToastProvider, showToast({ id: `send:${outgoing.id}`, title: "Sending…", variant: "success" })),
 		ClosedCompose: ($) => $.evolve({ composing: null }),
+		LongPressedRow: ($, { id }) => $.evolve({ acting: id }),
+		ClosedRowActions: ($) => $.evolve({ acting: null }),
+		PickedRowAction: ($, { id, action }) => {
+			const thread = AsyncResult.getOrElse($.queries.threads, () => []).find((t) => t.id === id)
+			const picked = thread === undefined ? undefined : rowActions(thread, $.props.now).find((a) => a.id === action)
+			if (picked === undefined) return $.evolve({ acting: null })
+			const labels = AsyncResult.getOrElse($.queries.labels, () => [])
+			const title = changeSentence(picked.change, 1, (l) => labels.find((x) => x.id === l)?.name ?? l, (iso) => laterTime(iso, $.props.now))
+			return $.evolve({ acting: null }).run(ChangeThreads.make({ ids: [id], change: picked.change }).pipe(Command.match({
+				onSuccess: (receipt) => MailListMessage.SucceededChange({ receipt, title }),
+				onFailure: (e) => MailListMessage.FailedChange({ reason: e.reason }),
+			})))
+		},
+		// the list has it already; the toast says what happened, with Undo
+		SucceededChange: ($, { receipt, title }) => $.send(ToastProvider, showToast({ id: `change:${receipt.id}`, title, variant: "success" })),
+		FailedChange: ($, { reason }) => $.evolve({ seq: (n) => n + 1 }).send(ToastProvider, showToast({ id: `failed:${$.model.seq}`, title: "Couldn't change it", description: reason, variant: "danger" })),
 	},
 	view: (h, model) => {
 		const theme = themeOf(h)
@@ -120,9 +162,12 @@ export const MailList = Native.component({
 		const unread = (important: boolean) => all.filter((t) => t.unread && t.inbox && !t.trash && !t.spam && isImportant(t) === important).length
 
 		const row = (t: ThreadSummary) =>
-			Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), props: { pressedStyle: s.rowPressed } })
+			Pressable(h, { onPress: MailListMessage.PressedRow({ id: t.id }), onLongPress: MailListMessage.LongPressedRow({ id: t.id }), props: { pressedStyle: s.rowPressed } })
 				.style(s.row)
 				.prop("role", "button")
+				// a screen reader offers the same actions as the long press
+				.prop("accessibilityActions", actionsFor(t))
+				.on("accessibilityAction", ({ actionName }) => MailListMessage.PickedRowAction({ id: t.id, action: actionName }))
 				.prop("accessibilityLabel", [t.unread ? "Unread" : undefined, senderLine(t), t.subject, t.snippet, listTime(t.at, now)].filter((x) => x !== undefined && x !== "").join(". "))
 				.prop("testID", `mail-row-${t.id}`)
 				.children(
@@ -137,6 +182,9 @@ export const MailList = Native.component({
 						h.text.style(s.snippet).prop("numberOfLines", 2).children(t.snippet),
 					),
 				)
+
+		const acting = model.acting === null ? undefined : all.find((t) => t.id === model.acting)
+		const actions = acting === undefined ? [] : rowActions(acting, now)
 
 		// the headings and rows in one list, each heading pinned while its rows pass under it
 		const entries = groups.flatMap((g) => [{ key: `g-${g.key}`, group: g.label } as const, ...g.rows.map((t) => ({ key: t.id, thread: t }) as const)])
@@ -184,6 +232,17 @@ export const MailList = Native.component({
 			h.view.style(s.compose).children(
 				Button(h, { label: "Compose", tone: "primary", size: "lg", icon: Icon(h, "pencil", { size: 16, color: theme.color.accentFg }), onPress: MailListMessage.PressedCompose() }),
 			),
+			Sheet(h, {
+				key: "row-actions",
+				open: acting !== undefined,
+				title: acting?.subject ?? "",
+				onOpenChange: (open) => (open ? undefined : MailListMessage.ClosedRowActions()),
+				children: [menuRows(h, [
+					...actions.filter((a) => a.change._tag !== "Snooze").map((a) => ({ _tag: "Item" as const, value: a.id, label: a.label, ...(a.danger === true ? { tone: "danger" as const } : {}) })),
+					{ _tag: "Label" as const, label: "Snooze until" },
+					...actions.filter((a) => a.change._tag === "Snooze").map((a) => ({ _tag: "Item" as const, value: a.id, label: a.label })),
+				], { pick: (action) => (acting === undefined ? undefined : MailListMessage.PickedRowAction({ id: acting.id, action })), openSubmenu: () => MailListMessage.ClosedRowActions() })],
+			}),
 			model.composing !== null && Compose(h, {
 				key: model.composing.id,
 				props: { draft: model.composing, title: "New message" },

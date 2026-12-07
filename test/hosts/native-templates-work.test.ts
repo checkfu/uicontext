@@ -36,7 +36,10 @@ const firstImportant = await Effect.gen(function* () {
 	const mail = yield* Mail
 	const now = new Date(yield* sampleClock).toISOString()
 	const rows = (yield* mail.threads).filter((t) => inBox(t, "inbox", now) && isImportant(t))
-	return [...rows].sort((a, b) => sortTime(b, now).localeCompare(sortTime(a, now)))[0]!
+	const first = [...rows].sort((a, b) => sortTime(b, now).localeCompare(sortTime(a, now)))[0]!
+	// a label it doesn't have yet
+	const label = (yield* mail.labels).find((l) => !first.labels.includes(l.id))!
+	return { ...first, label: label.name }
 }).pipe(Effect.provide(Mail.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("email on native", () => {
@@ -66,6 +69,54 @@ describe("email on native", () => {
 				yield* play.expect(Locator.text("Archived")).toExist()
 				yield* play.fire(role("button", { name: "Undo" }), "press", press)
 				yield* play.expect(row).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("snoozes a conversation from a long press on its row, with Undo", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				const row = Locator.testId(`mail-row-${firstImportant.id}`)
+				yield* play.fire(row, "longPress", press)
+				yield* play.expect(role("heading", { name: firstImportant.subject })).toExist()
+				yield* play.fire(role("menuitem", { name: /^Tomorrow · / }), "press", press)
+				yield* play.expect(row).toBeAbsent()
+				yield* play.expect(Locator.make("snoozed", (root) => Locator.elements(root).filter((n) => Locator.textOf(n).startsWith("Snoozed until Tomorrow")))).toExist()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.expect(row).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("labels an open conversation, then marks it unread and goes back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				const row = Locator.testId(`mail-row-${firstImportant.id}`)
+				yield* play.fire(row, "press", press)
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Labels…" }), "press", press)
+				yield* play.fire(role("checkbox", { name: firstImportant.label }), "press", press)
+				yield* play.fire(role("button", { name: "Save" }), "press", press)
+				yield* play.expect(Locator.text(`Labeled ${firstImportant.label}`)).toExist()
+
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Mark as unread" }), "press", press)
+				yield* play.expect(role("heading", { name: "Inbox" })).toExist()
+				yield* play.expect(role("button", { name: /^Unread\. / })).toExist()
+			}),
+			{ routes: MailRoute },
+		))
+
+	it("forwards the newest message from More", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(EmailNative, RouterStack.props(MailRoute))
+				yield* play.fire(Locator.testId(`mail-row-${firstImportant.id}`), "press", press)
+				yield* play.fire(role("button", { name: "More" }), "press", press)
+				yield* play.fire(role("menuitem", { name: "Forward" }), "press", press)
+				yield* play.expect(role("heading", { name: "Forward" })).toExist()
 			}),
 			{ routes: MailRoute },
 		))

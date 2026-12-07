@@ -60303,6 +60303,11 @@
           "target": "~/src/ui/uicontext/components/templates/email/components/ThreadView.ts"
         },
         {
+          "path": "src/templates/email/components/actions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/components/actions.ts"
+        },
+        {
           "path": "src/templates/email/components/drafts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/email/components/drafts.ts"
@@ -67529,6 +67534,11 @@
           "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/SettingList.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SettingList.core.ts"
@@ -67604,6 +67614,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -67669,6 +67684,16 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -67692,6 +67717,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -67757,6 +67787,11 @@
           "path": "src/native/tokens.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/templates/email/components/actions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/email/components/actions.ts"
         },
         {
           "path": "src/templates/email/components/drafts.ts",
