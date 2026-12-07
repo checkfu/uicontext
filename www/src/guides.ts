@@ -492,7 +492,7 @@ export const installation: Guide = {
 			] },
 		] },
 		{ id: "phone", title: "Start a phone app", blocks: [
-			{ words: "Pieces with a native view run in an Expo app on iOS and Android, without React. Their pages show a Native install line." },
+			{ words: "Pieces with a native view run in an Expo app on iOS and Android, without React. A native view takes the browser view's props, less what only a browser has, and draws the same tokens; a stateful piece shares its Model and update too. Its page shows a Native install line, and so does a template's or block's with phone screens." },
 			{ steps: [
 				{ title: "Create an Expo app", blocks: [
 					{ command: "npx create-expo-app@latest my-app --template blank-typescript", label: "Copy the Expo create command" },
@@ -507,7 +507,7 @@ export const installation: Guide = {
 					{ command: "npm pkg set main=index.js && rm App.tsx index.ts", label: "Copy the entry command" },
 				] },
 				{ title: "Add pieces", blocks: [
-					{ words: "A piece's native view installs by its name and `-native`:" },
+					{ words: "A native view installs by its name and `-native`. Tab Bar, which only a phone has, is `tab-bar-native`." },
 					{ command: "npx shadcn@latest add https://uicontext.com/r/button-native.json https://uicontext.com/r/inbox-native.json", label: "Copy the native pieces command" },
 				] },
 				{ title: "Check and run it", blocks: [

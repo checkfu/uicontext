@@ -5,7 +5,8 @@ import { Schema } from "effect"
 import { Tabs } from "../../src/Tabs.ts"
 import { blockHref, blocksHref, type BlockEntry } from "./BlockCatalog.ts"
 import { installCommand } from "./components.ts"
-import { CommandBlock } from "./Docs.ts"
+import { CommandBlock, NativeLabel } from "./Docs.ts"
+import { blockNative } from "../../scripts/hosts.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
@@ -69,12 +70,22 @@ export const PreviewBack = <M>(h: Html.H<M>, href: string, label: string) =>
 		h.a.attrs({ href, "data-block-back": "", ...sx(detail.link, detail.back, detail.pill) }).children(Icon(h, "arrow", 14, detail.backIcon), label),
 	)
 
+/** A block's or template's install command, and its phone screens' when it has them. */
+export const HeaderInstall = <M>(h: Html.H<M>, slug: string, title: string, phone: boolean) =>
+	h.div.attrs(sx(heading.installs)).children(
+		CommandBlock(h, installCommand(slug), `Copy install command for ${title}`, heading.command),
+		phone && h.div.attrs(sx(heading.native)).children(
+			NativeLabel(h),
+			CommandBlock(h, installCommand(`${slug}-native`), `Copy native install command for ${title}`, heading.command),
+		),
+	)
+
 export const BlockDetailHeader = <M>(h: Html.H<M>, { slug, title, description }: BlockEntry & { readonly slug: string }) =>
 	h.header.attrs(sx(detail.header)).children(
 		BlockBack(h, blocksHref, "All blocks"),
 		h.div.attrs(sx(heading.intro, heading.detail)).children(
 			h.div.attrs(sx(heading.text)).children(h.div.attrs(sx(heading.titleRow)).children(h.h1.attrs(sx(heading.title)).children(title), PageActions(h, blockHref(slug))), h.p.attrs(sx(heading.lede)).children(description)),
-			CommandBlock(h, installCommand(slug), `Copy install command for ${title}`, heading.command),
+			HeaderInstall(h, slug, title, Object.hasOwn(blockNative, slug)),
 		),
 	)
 

@@ -108,6 +108,9 @@ export const heading = stylex.create({
 	// as large as the line under the title, in its color
 	kicker: { fontWeight: 500, letterSpacing: "0.01em" },
 	command: { maxWidth: "100%", width: { default: null, [TINY]: "100%" } },
+	installs: { display: "grid", gap: "0.5rem", justifyItems: "start", minWidth: 0, maxWidth: "100%" },
+	// its label over it, so both commands start at the same edge
+	native: { display: "grid", justifyItems: "start", gap: "0.375rem", minWidth: 0, maxWidth: "100%" },
 })
 
 /** A block's or template's page. */

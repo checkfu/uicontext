@@ -61,6 +61,10 @@ const code = stylex.create({
 	cardCode: { paddingRight: "2.5rem" },
 })
 
+/** "Native" before a phone view's install line, leading to how a phone app starts. */
+export const NativeLabel = <M>(h: Html.H<M>) =>
+	h.a.attrs({ href: "/docs/installation#phone", title: "The same piece in an Expo app: same props, same tokens", ...sx(nativeLabel.root) }).children("Native")
+
 /** A one-line command with a copy button, for page headers. */
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string, style?: Style): View.Content<M> =>
 	h.div.attrs(sx(code.command, style)).children(
@@ -175,10 +179,26 @@ export const DocsNav = <M>(h: Html.H<M>, current: string, sheet = false): View.C
 /** A table of contents entry: the section's id, its label, and 1 for an entry under a section. */
 export type TocLink = readonly [id: string, label: string, depth?: 1]
 
+const nativeLabel = stylex.create({
+	root: {
+		flexShrink: 0,
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		fontFamily: family.sans,
+		fontSize: "0.75rem",
+		fontWeight: 500,
+		lineHeight: 1,
+		textDecorationLine: "underline",
+		textDecorationColor: color.lineStrong,
+		textUnderlineOffset: "0.2em",
+		transitionProperty: "color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+})
+
 // the install line and the source link, right under the lede
 const install = stylex.create({
 	row: { display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: "0.5rem", columnGap: "1rem", maxWidth: "42rem" },
-	host: { flexShrink: 0, color: color.muted, fontFamily: family.sans, fontSize: "0.75rem", fontWeight: 500, lineHeight: 1 },
 	source: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -189,6 +209,8 @@ const install = stylex.create({
 		fontWeight: 500,
 		textDecoration: "none",
 	},
+	// its label over it, so the two install lines start at the same edge and keep their width
+	native: { display: "grid", justifyItems: "start", gap: "0.375rem", maxWidth: "42rem" },
 	// the live example sits right under the tabs that switch it
 	preview: { gap: 0 },
 })
@@ -341,8 +363,8 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 					h.a.attrs({ href: sourceHref(item.sources[0] ?? ""), "data-copy-skip": "", ...sx(install.source) }).children("Source", Icon(h, "diagonal", 13)),
 				),
 				// a piece with a React Native view installs it by its own name
-				multiHost[item.slug]?.views.native === undefined ? null : h.div.attrs(sx(install.row)).children(
-					h.span.attrs(sx(install.host)).children("Native"),
+				multiHost[item.slug]?.views.native === undefined ? null : h.div.attrs(sx(install.native)).children(
+					NativeLabel(h),
 					ComponentReference(h, { key: `${item.slug}-native:install`, props: { slug: `${item.slug}-native`, part: "install" }, fallback }),
 				),
 			],

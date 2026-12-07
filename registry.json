@@ -40351,8 +40351,8 @@
     {
       "name": "command-menu-tui",
       "type": "registry:item",
-      "title": "Command Menu for the terminal",
-      "description": "The command menu on the terminal host: its core and a terminal view.",
+      "title": "Command Menu in the terminal",
+      "description": "The command menu in the terminal: its core and a terminal view.",
       "dependencies": [
         "@effect/ui-opentui@4.2.0",
         "@opentui/core@0.9.12",
@@ -40399,8 +40399,8 @@
     {
       "name": "command-menu-native",
       "type": "registry:item",
-      "title": "Command Menu for the native",
-      "description": "The command menu on the native host: its core and a native view.",
+      "title": "Command Menu on a phone",
+      "description": "The command menu on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -40557,8 +40557,8 @@
     {
       "name": "inbox-tui",
       "type": "registry:item",
-      "title": "Inbox for the terminal",
-      "description": "The inbox on the terminal host: its core and a terminal view.",
+      "title": "Inbox in the terminal",
+      "description": "The inbox in the terminal: its core and a terminal view.",
       "dependencies": [
         "@effect/ui-opentui@4.2.0",
         "@opentui/core@0.9.12",
@@ -40615,8 +40615,8 @@
     {
       "name": "inbox-native",
       "type": "registry:item",
-      "title": "Inbox for the native",
-      "description": "The inbox on the native host: its core and a native view.",
+      "title": "Inbox on a phone",
+      "description": "The inbox on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -40773,8 +40773,8 @@
     {
       "name": "composer-tui",
       "type": "registry:item",
-      "title": "Composer for the terminal",
-      "description": "The composer on the terminal host: its core and a terminal view.",
+      "title": "Composer in the terminal",
+      "description": "The composer in the terminal: its core and a terminal view.",
       "dependencies": [
         "@effect/ui-opentui@4.2.0",
         "@opentui/core@0.9.12",
@@ -40856,8 +40856,8 @@
     {
       "name": "composer-native",
       "type": "registry:item",
-      "title": "Composer for the native",
-      "description": "The composer on the native host: its core and a native view.",
+      "title": "Composer on a phone",
+      "description": "The composer on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41064,8 +41064,8 @@
     {
       "name": "members-native",
       "type": "registry:item",
-      "title": "Members for the native",
-      "description": "The members on the native host: its core and a native view.",
+      "title": "Members on a phone",
+      "description": "The members on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41206,8 +41206,8 @@
     {
       "name": "reactions-native",
       "type": "registry:item",
-      "title": "Reactions for the native",
-      "description": "The reactions on the native host: the native view, in the browser's options and tokens.",
+      "title": "Reactions on a phone",
+      "description": "The reactions on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41366,8 +41366,8 @@
     {
       "name": "messaging-native",
       "type": "registry:item",
-      "title": "Messaging for the native",
-      "description": "The messaging on the native host: the native view, in the browser's options and tokens.",
+      "title": "Messaging on a phone",
+      "description": "The messaging on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41423,8 +41423,8 @@
     {
       "name": "read-receipts-native",
       "type": "registry:item",
-      "title": "Read Receipts for the native",
-      "description": "The read receipts on the native host: the native view, in the browser's options and tokens.",
+      "title": "Read Receipts on a phone",
+      "description": "The read receipts on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41546,8 +41546,8 @@
     {
       "name": "board-native",
       "type": "registry:item",
-      "title": "Board for the native",
-      "description": "The board on the native host: its core and a native view.",
+      "title": "Board on a phone",
+      "description": "The board on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41729,8 +41729,8 @@
     {
       "name": "calendar-native",
       "type": "registry:item",
-      "title": "Calendar for the native",
-      "description": "The calendar on the native host: its core and a native view.",
+      "title": "Calendar on a phone",
+      "description": "The calendar on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -41897,8 +41897,8 @@
     {
       "name": "conversation-native",
       "type": "registry:item",
-      "title": "Conversation for the native",
-      "description": "The conversation on the native host: its core and a native view.",
+      "title": "Conversation on a phone",
+      "description": "The conversation on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42151,8 +42151,8 @@
     {
       "name": "channel-native",
       "type": "registry:item",
-      "title": "Channel for the native",
-      "description": "The channel on the native host: its core and a native view.",
+      "title": "Channel on a phone",
+      "description": "The channel on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42410,8 +42410,8 @@
     {
       "name": "comments-native",
       "type": "registry:item",
-      "title": "Comments for the native",
-      "description": "The comments on the native host: its core and a native view.",
+      "title": "Comments on a phone",
+      "description": "The comments on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42605,8 +42605,8 @@
     {
       "name": "button-native",
       "type": "registry:item",
-      "title": "Button for the native",
-      "description": "The button on the native host: the native view, in the browser's options and tokens.",
+      "title": "Button on a phone",
+      "description": "The button on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42647,8 +42647,8 @@
     {
       "name": "input-native",
       "type": "registry:item",
-      "title": "Text Field for the native",
-      "description": "The text field on the native host: the native view, in the browser's options and tokens.",
+      "title": "Text Field on a phone",
+      "description": "The text field on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42709,8 +42709,8 @@
     {
       "name": "switch-native",
       "type": "registry:item",
-      "title": "Switch for the native",
-      "description": "The switch on the native host: the native view, in the browser's options and tokens.",
+      "title": "Switch on a phone",
+      "description": "The switch on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42746,8 +42746,8 @@
     {
       "name": "sheet-native",
       "type": "registry:item",
-      "title": "Sheet for the native",
-      "description": "The sheet on the native host: the native view, in the browser's options and tokens.",
+      "title": "Sheet on a phone",
+      "description": "The sheet on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42828,8 +42828,8 @@
     {
       "name": "badge-native",
       "type": "registry:item",
-      "title": "Badge for the native",
-      "description": "The badge on the native host: the native view, in the browser's options and tokens.",
+      "title": "Badge on a phone",
+      "description": "The badge on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42870,8 +42870,8 @@
     {
       "name": "status-native",
       "type": "registry:item",
-      "title": "Status for the native",
-      "description": "The status on the native host: the native view, in the browser's options and tokens.",
+      "title": "Status on a phone",
+      "description": "The status on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42912,8 +42912,8 @@
     {
       "name": "separator-native",
       "type": "registry:item",
-      "title": "Separator for the native",
-      "description": "The separator on the native host: the native view, in the browser's options and tokens.",
+      "title": "Separator on a phone",
+      "description": "The separator on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -42949,8 +42949,8 @@
     {
       "name": "count-badge-native",
       "type": "registry:item",
-      "title": "Count Badge for the native",
-      "description": "The count badge on the native host: the native view, in the browser's options and tokens.",
+      "title": "Count Badge on a phone",
+      "description": "The count badge on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43006,8 +43006,8 @@
     {
       "name": "toggle-native",
       "type": "registry:item",
-      "title": "Toggle for the native",
-      "description": "The toggle on the native host: the native view, in the browser's options and tokens.",
+      "title": "Toggle on a phone",
+      "description": "The toggle on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43053,8 +43053,8 @@
     {
       "name": "toggle-group-native",
       "type": "registry:item",
-      "title": "Toggle Group for the native",
-      "description": "The toggle group on the native host: the native view, in the browser's options and tokens.",
+      "title": "Toggle Group on a phone",
+      "description": "The toggle group on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43090,8 +43090,8 @@
     {
       "name": "segmented-control-native",
       "type": "registry:item",
-      "title": "Segmented Control for the native",
-      "description": "The segmented control on the native host: the native view, in the browser's options and tokens.",
+      "title": "Segmented Control on a phone",
+      "description": "The segmented control on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43132,8 +43132,8 @@
     {
       "name": "radio-group-native",
       "type": "registry:item",
-      "title": "Radio Group for the native",
-      "description": "The radio group on the native host: the native view, in the browser's options and tokens.",
+      "title": "Radio Group on a phone",
+      "description": "The radio group on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43169,8 +43169,8 @@
     {
       "name": "checkbox-native",
       "type": "registry:item",
-      "title": "Checkbox for the native",
-      "description": "The checkbox on the native host: the native view, in the browser's options and tokens.",
+      "title": "Checkbox on a phone",
+      "description": "The checkbox on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43216,8 +43216,8 @@
     {
       "name": "checkbox-group-native",
       "type": "registry:item",
-      "title": "Checkbox Group for the native",
-      "description": "The checkbox group on the native host: the native view, in the browser's options and tokens.",
+      "title": "Checkbox Group on a phone",
+      "description": "The checkbox group on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43293,8 +43293,8 @@
     {
       "name": "number-input-native",
       "type": "registry:item",
-      "title": "Number Input for the native",
-      "description": "The number input on the native host: the native view, in the browser's options and tokens.",
+      "title": "Number Input on a phone",
+      "description": "The number input on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43365,8 +43365,8 @@
     {
       "name": "one-time-code-native",
       "type": "registry:item",
-      "title": "One-Time Code for the native",
-      "description": "The one-time code on the native host: the native view, in the browser's options and tokens.",
+      "title": "One-Time Code on a phone",
+      "description": "The one-time code on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43402,8 +43402,8 @@
     {
       "name": "slider-native",
       "type": "registry:item",
-      "title": "Slider for the native",
-      "description": "The slider on the native host: the native view, in the browser's options and tokens.",
+      "title": "Slider on a phone",
+      "description": "The slider on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43485,8 +43485,8 @@
     {
       "name": "tag-input-native",
       "type": "registry:item",
-      "title": "Tag Input for the native",
-      "description": "The tag input on the native host: its core and a native view.",
+      "title": "Tag Input on a phone",
+      "description": "The tag input on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43562,8 +43562,8 @@
     {
       "name": "avatar-native",
       "type": "registry:item",
-      "title": "Avatar for the native",
-      "description": "The avatar on the native host: the native view, in the browser's options and tokens.",
+      "title": "Avatar on a phone",
+      "description": "The avatar on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43650,8 +43650,8 @@
     {
       "name": "avatar-group-native",
       "type": "registry:item",
-      "title": "Avatar Group for the native",
-      "description": "The avatar group on the native host: its core and a native view.",
+      "title": "Avatar Group on a phone",
+      "description": "The avatar group on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43762,8 +43762,8 @@
     {
       "name": "chip-native",
       "type": "registry:item",
-      "title": "Chip for the native",
-      "description": "The chip on the native host: the native view, in the browser's options and tokens.",
+      "title": "Chip on a phone",
+      "description": "The chip on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43834,8 +43834,8 @@
     {
       "name": "skeleton-native",
       "type": "registry:item",
-      "title": "Skeleton for the native",
-      "description": "The skeleton on the native host: the native view, in the browser's options and tokens.",
+      "title": "Skeleton on a phone",
+      "description": "The skeleton on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43871,8 +43871,8 @@
     {
       "name": "progress-native",
       "type": "registry:item",
-      "title": "Progress for the native",
-      "description": "The progress on the native host: the native view, in the browser's options and tokens.",
+      "title": "Progress on a phone",
+      "description": "The progress on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -43943,8 +43943,8 @@
     {
       "name": "meter-native",
       "type": "registry:item",
-      "title": "Meter for the native",
-      "description": "The meter on the native host: the native view, in the browser's options and tokens.",
+      "title": "Meter on a phone",
+      "description": "The meter on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44005,8 +44005,8 @@
     {
       "name": "stat-native",
       "type": "registry:item",
-      "title": "Stat for the native",
-      "description": "The stat on the native host: the native view, in the browser's options and tokens.",
+      "title": "Stat on a phone",
+      "description": "The stat on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44120,8 +44120,8 @@
     {
       "name": "alert-native",
       "type": "registry:item",
-      "title": "Alert for the native",
-      "description": "The alert on the native host: the native view, in the browser's options and tokens.",
+      "title": "Alert on a phone",
+      "description": "The alert on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44187,8 +44187,8 @@
     {
       "name": "empty-state-native",
       "type": "registry:item",
-      "title": "Empty State for the native",
-      "description": "The empty state on the native host: the native view, in the browser's options and tokens.",
+      "title": "Empty State on a phone",
+      "description": "The empty state on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44224,8 +44224,8 @@
     {
       "name": "query-view-native",
       "type": "registry:item",
-      "title": "Query View for the native",
-      "description": "The query view on the native host: the native view, in the browser's options and tokens.",
+      "title": "Query View on a phone",
+      "description": "The query view on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44311,8 +44311,8 @@
     {
       "name": "dialog-native",
       "type": "registry:item",
-      "title": "Dialog for the native",
-      "description": "The dialog on the native host: the native view, in the browser's options and tokens.",
+      "title": "Dialog on a phone",
+      "description": "The dialog on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44414,8 +44414,8 @@
     {
       "name": "menu-native",
       "type": "registry:item",
-      "title": "Menu for the native",
-      "description": "The menu on the native host: its core and a native view.",
+      "title": "Menu on a phone",
+      "description": "The menu on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44526,8 +44526,8 @@
     {
       "name": "context-menu-native",
       "type": "registry:item",
-      "title": "Context Menu for the native",
-      "description": "The context menu on the native host: the native view, in the browser's options and tokens.",
+      "title": "Context Menu on a phone",
+      "description": "The context menu on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44643,8 +44643,8 @@
     {
       "name": "toast-native",
       "type": "registry:item",
-      "title": "Toast for the native",
-      "description": "The toast on the native host: the native view, in the browser's options and tokens.",
+      "title": "Toast on a phone",
+      "description": "The toast on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44720,8 +44720,8 @@
     {
       "name": "popover-native",
       "type": "registry:item",
-      "title": "Popover for the native",
-      "description": "The popover on the native host: the native view, in the browser's options and tokens.",
+      "title": "Popover on a phone",
+      "description": "The popover on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44807,8 +44807,8 @@
     {
       "name": "glyphs-native",
       "type": "registry:item",
-      "title": "Glyphs for the native",
-      "description": "The glyphs on the native host: the native view, in the browser's options and tokens.",
+      "title": "Glyphs on a phone",
+      "description": "The glyphs on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -44900,8 +44900,8 @@
     {
       "name": "combobox-native",
       "type": "registry:item",
-      "title": "Combobox for the native",
-      "description": "The combobox on the native host: its core and a native view.",
+      "title": "Combobox on a phone",
+      "description": "The combobox on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45068,8 +45068,8 @@
     {
       "name": "gallery-native",
       "type": "registry:item",
-      "title": "Gallery for the native",
-      "description": "The gallery on the native host: its core and a native view.",
+      "title": "Gallery on a phone",
+      "description": "The gallery on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45155,8 +45155,8 @@
     {
       "name": "description-list-native",
       "type": "registry:item",
-      "title": "Description List for the native",
-      "description": "The description list on the native host: the native view, in the browser's options and tokens.",
+      "title": "Description List on a phone",
+      "description": "The description list on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45237,8 +45237,8 @@
     {
       "name": "settings-native",
       "type": "registry:item",
-      "title": "Settings for the native",
-      "description": "The settings on the native host: the native view, in the browser's options and tokens.",
+      "title": "Settings on a phone",
+      "description": "The settings on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45345,8 +45345,8 @@
     {
       "name": "setting-list-native",
       "type": "registry:item",
-      "title": "Setting List for the native",
-      "description": "The setting list on the native host: its core and a native view.",
+      "title": "Setting List on a phone",
+      "description": "The setting list on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45493,8 +45493,8 @@
     {
       "name": "swipe-list-native",
       "type": "registry:item",
-      "title": "Swipe List for the native",
-      "description": "The swipe list on the native host: its core and a native view.",
+      "title": "Swipe List on a phone",
+      "description": "The swipe list on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45621,8 +45621,8 @@
     {
       "name": "activity-inbox-native",
       "type": "registry:item",
-      "title": "Activity Inbox for the native",
-      "description": "The activity inbox on the native host: its core and a native view.",
+      "title": "Activity Inbox on a phone",
+      "description": "The activity inbox on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45784,8 +45784,8 @@
     {
       "name": "approval-native",
       "type": "registry:item",
-      "title": "Approval for the native",
-      "description": "The approval on the native host: its core and a native view.",
+      "title": "Approval on a phone",
+      "description": "The approval on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -45927,8 +45927,8 @@
     {
       "name": "tree-view-native",
       "type": "registry:item",
-      "title": "Tree View for the native",
-      "description": "The tree view on the native host: its core and a native view.",
+      "title": "Tree View on a phone",
+      "description": "The tree view on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46050,8 +46050,8 @@
     {
       "name": "search-list-native",
       "type": "registry:item",
-      "title": "Search List for the native",
-      "description": "The search list on the native host: its core and a native view.",
+      "title": "Search List on a phone",
+      "description": "The search list on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46137,8 +46137,8 @@
     {
       "name": "app-frame-native",
       "type": "registry:item",
-      "title": "App Frame for the native",
-      "description": "The app frame on the native host: the native view, in the browser's options and tokens.",
+      "title": "App Frame on a phone",
+      "description": "The app frame on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46264,8 +46264,8 @@
     {
       "name": "app-shell-native",
       "type": "registry:item",
-      "title": "App Shell for the native",
-      "description": "The app shell on the native host: the native view, in the browser's options and tokens.",
+      "title": "App Shell on a phone",
+      "description": "The app shell on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46392,8 +46392,8 @@
     {
       "name": "record-detail-native",
       "type": "registry:item",
-      "title": "Record Detail for the native",
-      "description": "The record detail on the native host: its core and a native view.",
+      "title": "Record Detail on a phone",
+      "description": "The record detail on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46605,8 +46605,8 @@
     {
       "name": "sidebar-native",
       "type": "registry:item",
-      "title": "Sidebar for the native",
-      "description": "The sidebar on the native host: its core and a native view.",
+      "title": "Sidebar on a phone",
+      "description": "The sidebar on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46763,8 +46763,8 @@
     {
       "name": "record-list-native",
       "type": "registry:item",
-      "title": "Record List for the native",
-      "description": "The record list on the native host: its core and a native view.",
+      "title": "Record List on a phone",
+      "description": "The record list on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -46956,8 +46956,8 @@
     {
       "name": "timeline-native",
       "type": "registry:item",
-      "title": "Timeline for the native",
-      "description": "The timeline on the native host: its core and a native view.",
+      "title": "Timeline on a phone",
+      "description": "The timeline on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47159,8 +47159,8 @@
     {
       "name": "search-native",
       "type": "registry:item",
-      "title": "Search for the native",
-      "description": "The search on the native host: its core and a native view.",
+      "title": "Search on a phone",
+      "description": "The search on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47357,8 +47357,8 @@
     {
       "name": "view-toolbar-native",
       "type": "registry:item",
-      "title": "View Toolbar for the native",
-      "description": "The view toolbar on the native host: its core and a native view.",
+      "title": "View Toolbar on a phone",
+      "description": "The view toolbar on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47550,8 +47550,8 @@
     {
       "name": "lightbox-native",
       "type": "registry:item",
-      "title": "Lightbox for the native",
-      "description": "The lightbox on the native host: its core and a native view.",
+      "title": "Lightbox on a phone",
+      "description": "The lightbox on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47658,8 +47658,8 @@
     {
       "name": "date-picker-native",
       "type": "registry:item",
-      "title": "Date Picker for the native",
-      "description": "The date picker on the native host: its core and a native view.",
+      "title": "Date Picker on a phone",
+      "description": "The date picker on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47811,8 +47811,8 @@
     {
       "name": "time-picker-native",
       "type": "registry:item",
-      "title": "Time Picker for the native",
-      "description": "The time picker on the native host: its core and a native view.",
+      "title": "Time Picker on a phone",
+      "description": "The time picker on a phone: its core and a native view.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47928,8 +47928,8 @@
     {
       "name": "tabs-native",
       "type": "registry:item",
-      "title": "Tabs for the native",
-      "description": "The tabs on the native host: the native view, in the browser's options and tokens.",
+      "title": "Tabs on a phone",
+      "description": "The tabs on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -47970,8 +47970,8 @@
     {
       "name": "page-header-native",
       "type": "registry:item",
-      "title": "Page Header for the native",
-      "description": "The page header on the native host: the native view, in the browser's options and tokens.",
+      "title": "Page Header on a phone",
+      "description": "The page header on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48042,8 +48042,8 @@
     {
       "name": "scroll-area-native",
       "type": "registry:item",
-      "title": "Scroll Area for the native",
-      "description": "The scroll area on the native host: the native view, in the browser's options and tokens.",
+      "title": "Scroll Area on a phone",
+      "description": "The scroll area on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48079,8 +48079,8 @@
     {
       "name": "line-chart-native",
       "type": "registry:item",
-      "title": "Line Chart for the native",
-      "description": "The line chart on the native host: the native view, in the browser's options and tokens.",
+      "title": "Line Chart on a phone",
+      "description": "The line chart on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48179,8 +48179,8 @@
     {
       "name": "area-chart-native",
       "type": "registry:item",
-      "title": "Area Chart for the native",
-      "description": "The area chart on the native host: the native view, in the browser's options and tokens.",
+      "title": "Area Chart on a phone",
+      "description": "The area chart on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48279,8 +48279,8 @@
     {
       "name": "bar-chart-native",
       "type": "registry:item",
-      "title": "Bar Chart for the native",
-      "description": "The bar chart on the native host: the native view, in the browser's options and tokens.",
+      "title": "Bar Chart on a phone",
+      "description": "The bar chart on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48379,8 +48379,8 @@
     {
       "name": "combo-chart-native",
       "type": "registry:item",
-      "title": "Combo Chart for the native",
-      "description": "The combo chart on the native host: the native view, in the browser's options and tokens.",
+      "title": "Combo Chart on a phone",
+      "description": "The combo chart on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48479,8 +48479,8 @@
     {
       "name": "donut-chart-native",
       "type": "registry:item",
-      "title": "Donut Chart for the native",
-      "description": "The donut chart on the native host: the native view, in the browser's options and tokens.",
+      "title": "Donut Chart on a phone",
+      "description": "The donut chart on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48589,8 +48589,8 @@
     {
       "name": "sparkline-native",
       "type": "registry:item",
-      "title": "Sparkline for the native",
-      "description": "The sparkline on the native host: the native view, in the browser's options and tokens.",
+      "title": "Sparkline on a phone",
+      "description": "The sparkline on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -48699,8 +48699,8 @@
     {
       "name": "markdown-native",
       "type": "registry:item",
-      "title": "Markdown for the native",
-      "description": "The markdown on the native host: the native view, in the browser's options and tokens.",
+      "title": "Markdown on a phone",
+      "description": "The markdown on a phone: the native view, in the browser's options and tokens.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
@@ -59359,7 +59359,7 @@
     {
       "name": "saas-dashboard-native",
       "type": "registry:item",
-      "title": "SaaS dashboard for the native",
+      "title": "SaaS dashboard on a phone",
       "description": "The saas dashboard template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -59861,7 +59861,7 @@
     {
       "name": "ai-chat-native",
       "type": "registry:item",
-      "title": "Chat for the native",
+      "title": "Chat on a phone",
       "description": "The chat template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -60243,7 +60243,7 @@
     {
       "name": "issue-tracker-native",
       "type": "registry:item",
-      "title": "Issue tracker for the native",
+      "title": "Issue tracker on a phone",
       "description": "The issue tracker template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -60735,7 +60735,7 @@
     {
       "name": "doc-workspace-native",
       "type": "registry:item",
-      "title": "Company brain for the native",
+      "title": "Company brain on a phone",
       "description": "The company brain template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -61222,7 +61222,7 @@
     {
       "name": "automation-builder-native",
       "type": "registry:item",
-      "title": "Workflow builder for the native",
+      "title": "Workflow builder on a phone",
       "description": "The workflow builder template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -61579,7 +61579,7 @@
     {
       "name": "tables-native",
       "type": "registry:item",
-      "title": "Database for the native",
+      "title": "Database on a phone",
       "description": "The database template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -61956,7 +61956,7 @@
     {
       "name": "crm-native",
       "type": "registry:item",
-      "title": "CRM for the native",
+      "title": "CRM on a phone",
       "description": "The crm template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -62453,7 +62453,7 @@
     {
       "name": "analytics-native",
       "type": "registry:item",
-      "title": "Analytics dashboard for the native",
+      "title": "Analytics dashboard on a phone",
       "description": "The analytics dashboard template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -62950,7 +62950,7 @@
     {
       "name": "email-native",
       "type": "registry:item",
-      "title": "Email for the native",
+      "title": "Email on a phone",
       "description": "The email template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -63292,7 +63292,7 @@
     {
       "name": "scheduling-native",
       "type": "registry:item",
-      "title": "Scheduling for the native",
+      "title": "Scheduling on a phone",
       "description": "The scheduling template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -63679,7 +63679,7 @@
     {
       "name": "storefront-native",
       "type": "registry:item",
-      "title": "Storefront for the native",
+      "title": "Storefront on a phone",
       "description": "The storefront template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -64036,7 +64036,7 @@
     {
       "name": "helpdesk-native",
       "type": "registry:item",
-      "title": "Helpdesk for the native",
+      "title": "Helpdesk on a phone",
       "description": "The helpdesk template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -64678,7 +64678,7 @@
     {
       "name": "agent-studio-native",
       "type": "registry:item",
-      "title": "Agent studio for the native",
+      "title": "Agent studio on a phone",
       "description": "The agent studio template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -65110,7 +65110,7 @@
     {
       "name": "work-native",
       "type": "registry:item",
-      "title": "Work for the native",
+      "title": "Work on a phone",
       "description": "The work template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -65467,7 +65467,7 @@
     {
       "name": "team-assistant-native",
       "type": "registry:item",
-      "title": "Team assistant for the native",
+      "title": "Team assistant on a phone",
       "description": "The team assistant template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -65889,7 +65889,7 @@
     {
       "name": "team-chat-native",
       "type": "registry:item",
-      "title": "Team chat for the native",
+      "title": "Team chat on a phone",
       "description": "The team chat template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -66441,7 +66441,7 @@
     {
       "name": "bot-console-native",
       "type": "registry:item",
-      "title": "Bots for the native",
+      "title": "Bots on a phone",
       "description": "The bots template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -66888,7 +66888,7 @@
     {
       "name": "design-tool-native",
       "type": "registry:item",
-      "title": "Design for the native",
+      "title": "Design on a phone",
       "description": "The design template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",
@@ -67230,7 +67230,7 @@
     {
       "name": "whiteboard-native",
       "type": "registry:item",
-      "title": "Whiteboard for the native",
+      "title": "Whiteboard on a phone",
       "description": "The whiteboard template on a phone: its screens on a native stack, over the same domain, queries and services.",
       "dependencies": [
         "@effect/ui-native@4.2.0",

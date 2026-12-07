@@ -234,7 +234,8 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 		for (const [host, files] of Object.entries(views)) {
 			const where = hostTitles[host as keyof typeof hostTitles]
 			const what = core === undefined ? `the ${where} view, in the browser's options and tokens` : `its core and a ${where} view`
-			items.push(makeItem(`${name}-${host}`, `${title} for the ${where}`, `The ${title.toLowerCase()} on the ${where} host: ${what}.`, [...(core === undefined ? [] : [core]), ...files]))
+			const on = host === "native" ? "on a phone" : "in the terminal"
+			items.push(makeItem(`${name}-${host}`, `${title} ${on}`, `The ${title.toLowerCase()} ${on}: ${what}.`, [...(core === undefined ? [] : [core]), ...files]))
 		}
 	}
 	for (const [name, { title, description, views }] of Object.entries(nativeOnly)) items.push(makeItem(`${name}-native`, title, description, views))
@@ -265,7 +266,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	))
 	for (const [name, { title, dir }] of Object.entries(starters)) {
 		if (!existsSync(`src/templates/${dir}/native`)) continue
-		items.push(makeItem(`${name}-native`, `${title} for the native`, `The ${title.toLowerCase()} template on a phone: its screens on a native stack, over the same domain, queries and services.`, sourceFilesIn(`src/templates/${dir}/native`), { standalone: true }))
+		items.push(makeItem(`${name}-native`, `${title} on a phone`, `The ${title.toLowerCase()} template on a phone: its screens on a native stack, over the same domain, queries and services.`, sourceFilesIn(`src/templates/${dir}/native`), { standalone: true }))
 	}
 	const names = items.map((item) => item.name)
 	if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")

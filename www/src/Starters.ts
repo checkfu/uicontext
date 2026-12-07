@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { BlockSource, templateFiles } from "./BlockSource.ts"
 import { Fixture, PreviewData, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
-import { BlockBack, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
+import { BlockBack, BlockMode, BlockTabs, FullBlockPreview, HeaderInstall, PreviewBack } from "./BlockTabs.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
@@ -123,7 +123,10 @@ export const StarterDetail = Html.component({
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean, phoneToo = false) =>
 			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}`, ...sx(detail.button, detail.device, phoneToo || detail.desktopOnly, pressed === true && detail.pressed) })
 				.on("click", message).children(Icon(h, icon, 16))
-		const files = treeOf(dir)
+		// its phone screens are their own item, `<slug>-native`, so the tree shows what this one installs
+		const all = treeOf(dir)
+		const phone = all.some((path) => path.startsWith("native/"))
+		const files = all.filter((path) => !path.startsWith("native/"))
 		const open = (path: string) => Message.SelectedFile({ file: path })
 		const fileLink = (path: string) => h.button.attrs({ type: "button", ...sx(t.fileLink) }).on("click", open(path)).children(h.code.attrs(sx(t.code)).children(path))
 		return h.div.attrs(sx(catalog.shell, detail.root, detail.template)).children(
@@ -135,7 +138,7 @@ export const StarterDetail = Html.component({
 						h.div.attrs(sx(heading.titleRow)).children(h.h1.attrs(sx(heading.title)).children(title), PageActions(h, blockHref(slug))),
 						h.p.attrs(sx(heading.lede)).children(description),
 					),
-					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`, heading.command),
+					HeaderInstall(h, slug, title, phone),
 				),
 			),
 			BlockTabs(h, {
