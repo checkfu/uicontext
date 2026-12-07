@@ -56531,6 +56531,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Calendar.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Calendar.core.ts"
+        },
+        {
+          "path": "src/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestNonce.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -56544,6 +56554,26 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordQuery.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordQuery.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -56564,6 +56594,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/calendar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/calendar.ts"
         },
         {
           "path": "src/locale/en/chip.ts",
@@ -56621,6 +56656,11 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Calendar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Calendar.ts"
+        },
+        {
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
@@ -56639,6 +56679,11 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -56744,6 +56789,16 @@
           "path": "src/templates/scheduling/native/screens/Cancel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/Cancel.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/FindTime.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/FindTime.ts"
+        },
+        {
+          "path": "src/templates/scheduling/native/screens/NotFound.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/scheduling/native/screens/NotFound.ts"
         },
         {
           "path": "src/templates/scheduling/native/time.ts",

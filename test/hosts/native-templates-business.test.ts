@@ -13,6 +13,9 @@ import { HelpdeskRoute } from "../../src/templates/helpdesk/routes.ts"
 import { Helpdesk } from "../../src/templates/helpdesk/services/Helpdesk.ts"
 import { SchedulingNative } from "../../src/templates/scheduling/native/App.ts"
 import { pageOf, slotsOf } from "../../src/templates/scheduling/native/screens/Book.ts"
+import { freeSlots } from "../../src/templates/scheduling/native/screens/FindTime.ts"
+import { timeZone as teamZone } from "../../src/templates/scheduling/domain/Scheduling.ts"
+import { wallTime } from "../../src/dates/DateMath.ts"
 import { SchedulingRoute } from "../../src/templates/scheduling/routes.ts"
 import { Scheduling } from "../../src/templates/scheduling/services/Scheduling.ts"
 import { sampleClock, sampleNow } from "../../src/templates/shared/clock.ts"
@@ -167,6 +170,27 @@ const firstSlot = await Effect.gen(function* () {
 	return [...slotsOf(page, yield* s.events, now).values()][0]![0]!
 }).pipe(Effect.provide(Scheduling.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
+/** The first time you and Priya are both free for half an hour, and its day in the team's zone. */
+const sharedSlot = await Effect.gen(function* () {
+	const s = yield* Scheduling
+	const now = new Date(yield* sampleClock).toISOString()
+	const month = wallTime(Date.parse(now), teamZone).date.slice(0, 7)
+	const slot = freeSlots(yield* s.people, ["esther", "priya"], yield* s.events, yield* s.availability, { month, duration: 30, now }).slots[0]!
+	return { ...slot, day: wallTime(Date.parse(slot.start), teamZone).date }
+}).pipe(Effect.provide(Scheduling.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
+/** One of your own single events this month, and an empty weekday to move it to. */
+const movable = await Effect.gen(function* () {
+	const s = yield* Scheduling
+	const now = new Date(yield* sampleClock).toISOString()
+	const today = wallTime(Date.parse(now), teamZone).date
+	const mine = (yield* s.events).filter((e) => e.calendar === "esther" && e.repeat === undefined && e.allDay !== true && e.locked === undefined)
+	const event = mine.find((e) => e.start.slice(0, 7) === today.slice(0, 7) || e.start.slice(0, 10) >= today)!
+	const day = wallTime(Date.parse(event.start), teamZone).date
+	const to = `${day.slice(0, 8)}${day.slice(8) === "15" ? "16" : "15"}`
+	return { event, day, to }
+}).pipe(Effect.provide(Scheduling.sample.pipe(Layer.provide(fast))), Effect.runPromise)
+
 describe("scheduling on native", () => {
 	it("picks a time on a booking page, books it, and sees it in bookings", () =>
 		run(
@@ -186,6 +210,49 @@ describe("scheduling on native", () => {
 				yield* play.expect(Locator.text("Booked")).toExist()
 				yield* play.expect(role("heading", { name: /^Upcoming/u })).toExist()
 				yield* play.expect(Locator.text("Ada Lovelace")).toExist()
+			}),
+			{ routes: SchedulingRoute },
+		))
+	it("opens an event, moves it to another day, and puts it back", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				const calendar = Locator.testId("calendar-screen")
+				for (let i = 0; i < 3 && movable.day.slice(0, 7) !== wallTime(Date.parse(sampleNow), teamZone).date.slice(0, 7); i++) yield* play.fire(Locator.testId("next-month"), "press", press)
+				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${movable.day}`)), "press", press)
+				const row = Locator.inside(calendar, Locator.testId(`record-${movable.event.id}`))
+				yield* play.fire(row, "press", press)
+				yield* play.expect(Locator.testId("event-details")).toExist()
+				yield* play.fire(role("button", { name: "Close" }), "press", press)
+				yield* play.fire(row, "accessibilityAction", { actionName: "move" })
+				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${movable.to}`)), "press", press)
+				yield* play.expect(Locator.text(`Moved ${movable.event.title}`)).toExist()
+				yield* play.fire(role("button", { name: "Undo" }), "press", press)
+				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${movable.day}`)), "press", press)
+				yield* play.expect(row).toExist()
+			}),
+			{ routes: SchedulingRoute },
+		))
+
+	it("finds a time with Priya, schedules it, and sees it on the calendar", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(SchedulingNative, RouterStack.props(SchedulingRoute))
+				yield* play.fire(Locator.testId("find-time"), "press", press)
+				const find = Locator.testId("find-screen")
+				yield* play.fire(Locator.testId("person-priya"), "press", press)
+				yield* play.fire(Locator.inside(find, Locator.testId(`day-${sharedSlot.day}`)), "press", press)
+				yield* play.fire(Locator.testId(`record-${sharedSlot.start}`), "press", press)
+				yield* play.expect(role("heading", { name: "New meeting" })).toExist()
+				yield* play.fire(Locator.testId("find-schedule"), "press", press)
+				yield* play.expect(Locator.text("Give the meeting a title.")).toExist()
+				yield* play.fire(Locator.testId("find-title"), "input", { value: "Roadmap review" })
+				yield* play.fire(Locator.testId("find-schedule"), "press", press)
+				yield* play.expect(Locator.text("Scheduled Roadmap review")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				const calendar = Locator.testId("calendar-screen")
+				yield* play.fire(Locator.inside(calendar, Locator.testId(`day-${sharedSlot.day}`)), "press", press)
+				yield* play.expect(Locator.inside(calendar, Locator.text("Roadmap review"))).toExist()
 			}),
 			{ routes: SchedulingRoute },
 		))

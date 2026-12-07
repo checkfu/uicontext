@@ -16,3 +16,6 @@ export const timeOf = (iso: string) => formatTime(iso, { locale }, { hour: "nume
 
 /** "9:30 – 10:00 AM" */
 export const spanOf = (start: string, end: string) => formatTimeRange(start, end, { locale, timeZone }, { hour: "numeric", minute: "2-digit" })
+
+/** "4:30 PM" for an instant, in someone else's zone */
+export const timeIn = (iso: string, zone: string) => formatTime(iso, { locale }, { hour: "numeric", minute: "2-digit", timeZone: zone })

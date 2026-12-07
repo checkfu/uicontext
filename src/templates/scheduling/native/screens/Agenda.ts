@@ -1,93 +1,147 @@
-import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
+import { Command, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { wallTime } from "../../../../dates/DateMath.ts"
-import { EmptyState } from "../../../../native/EmptyState.ts"
+import { addDays, type IsoDate, type IsoTime, wallTime, zonedInstant } from "../../../../dates/DateMath.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import type { Item, Property } from "../../../../domain/Record.ts"
+import { Calendar } from "../../../../native/Calendar.ts"
+import { Sheet } from "../../../../native/Sheet.ts"
 import { Skeleton } from "../../../../native/Skeleton.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { expandEvents, millis, type Occurrence } from "../../../../schedule/Events.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
+import { expandEvents, millis, type Occurrence, type ScheduleEvent } from "../../../../schedule/Events.ts"
 import { me, timeZone } from "../../domain/Scheduling.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
-import { dateOf, spanOf } from "../time.ts"
+import { MoveEvent, reasonOf } from "../commands.ts"
+import { dateOf, dayOf, spanOf } from "../time.ts"
 
-// Your calendar on a phone: the next two weeks as an agenda, a heading for each day with events
-// and a row for each event, with its time, title and where it is.
+// Your calendar on a phone: the month with a dot for each event, and the picked day's events under
+// it. Tap an event for its details; hold it, then tap a day to move it there at the same time, and
+// Undo puts it back.
 
-const DAYS = 14
-const HEADING = 40
-const ROW = 64
+const AgendaMessage = UiSchema.TaggedEnum({
+	PickedMonth: { month: Schema.String },
+	OpenedEvent: { item: Schema.NullOr(Schema.String) },
+	RequestedMove: { request: Schema.String, item: Schema.String, value: Schema.String },
+	SucceededMove: { request: Schema.String, key: Schema.String, title: Schema.String },
+	FailedMove: { request: Schema.String, reason: Schema.String },
+})
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	list: { flex: 1 },
-	heading: { height: HEADING, justifyContent: "flex-end", paddingHorizontal: t.space.xl, paddingBottom: t.space.xs },
-	headingText: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
-	row: { height: ROW, flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.xl, backgroundColor: t.color.panel, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	bar: { width: 3, alignSelf: "stretch", marginVertical: t.space.sm, backgroundColor: t.color.accent },
-	time: { ...t.type.meta, width: 112, color: t.color.muted, fontVariant: ["tabular-nums"] },
-	text: { flex: 1, minWidth: 0, gap: 2 },
-	title: { ...t.type.body, color: t.color.fg },
-	meta: { ...t.type.meta, color: t.color.muted },
+	content: { paddingTop: t.space.md, paddingBottom: t.space.xxl },
 	loading: { padding: t.space.xl, gap: t.space.lg },
+	details: { gap: t.space.md },
+	line: { gap: 2 },
+	label: { ...t.type.meta, color: t.color.muted },
+	value: { ...t.type.body, color: t.color.fg },
 } as const))
 
-type Entry = { readonly _tag: "Day"; readonly date: string; readonly count: number } | { readonly _tag: "Event"; readonly occurrence: Occurrence }
+/** The fields an event shows on the calendar: when it starts, in the team's zone, and where. */
+export const eventFields: ReadonlyArray<Property> = [
+	{ key: "start", label: "Starts", kind: "date" },
+	{ key: "where", label: "Where", kind: "text" },
+]
 
-const dayOfOccurrence = (o: Occurrence) => (o.allDay === true ? o.start : wallTime(millis(o.start), timeZone).date)
+/** A calendar date for an instant in the team's zone: "2026-12-03T09:30", or the day for all-day events. */
+const wall = (o: Occurrence) => {
+	if (o.allDay === true) return o.start.slice(0, 10)
+	const at = wallTime(millis(o.start), timeZone)
+	return `${at.date}T${at.time.slice(0, 5)}`
+}
+
+const recordOf = (o: Occurrence): Item => ({
+	id: o.id,
+	title: o.title,
+	values: { start: wall(o), where: o.location ?? (o.video === undefined ? "" : "Video call") },
+	...(o.locked !== undefined ? { locked: o.locked } : o.allDay === true ? { locked: "All-day events move on the web." } : {}),
+})
+
+const monthOf = (now: string) => wallTime(millis(now), timeZone).date.slice(0, 7)
+
+/** The new times for an occurrence moved to `value` ("2026-12-09T09:30"): the same length, in the team's zone. */
+const movedTimes = (o: Occurrence, value: string) => {
+	const [date = "", time = "00:00"] = value.split("T")
+	const start = zonedInstant(date as IsoDate, time as IsoTime, timeZone).epochMillis
+	return { start: new Date(start).toISOString(), end: new Date(start + millis(o.end) - millis(o.start)).toISOString() }
+}
 
 export const Agenda = Native.component({
 	name: "SchedulingAgenda",
 	props: Schema.Struct({ now: Schema.String }),
-	model: Schema.Struct({}),
-	message: Schema.Never,
+	model: Schema.Struct({ month: Schema.NullOr(Schema.String), outcomes: Schema.Array(Outcome), opened: Schema.NullOr(Schema.String) }),
+	message: AgendaMessage,
 	reads: { theme: themeSource },
 	queries: { events: { query: ListEvents, args: () => ({}) } },
 }).make({
-	init: () => ({}),
-	update: ($) => $.model,
-	view: (h) => {
+	init: () => ({ month: null, outcomes: [], opened: null }),
+	update: {
+		PickedMonth: ($, { month }) => $.evolve({ month }),
+		OpenedEvent: ($, { item }) => $.evolve({ opened: item }),
+		RequestedMove: ($, { request, item, value }) => {
+			const events = AsyncResult.getOrElse($.queries.events, () => [])
+			const month = $.model.month ?? monthOf($.props.now)
+			const o = occurrencesIn(events, month).find((x) => x.id === item)
+			if (o === undefined) return $.evolve({ outcomes: (list) => [...list.slice(-40), refused(request, "This event is gone.")] })
+			const { start, end } = movedTimes(o, value)
+			return $.evolve({ outcomes: (list) => [...list.slice(-40), pending(request)] }).run(
+				MoveEvent.make({ occurrence: o.id, start, end }).pipe(Command.match({
+					onSuccess: (key) => AgendaMessage.SucceededMove({ request, key, title: o.title }),
+					onFailure: (e) => AgendaMessage.FailedMove({ request, reason: reasonOf(e) }),
+				})),
+			)
+		},
+		SucceededMove: ($, { request, key, title }) =>
+			$.evolve({ outcomes: (list) => [...list.filter((x) => x.request !== request), accepted(request)] })
+				.send(ToastProvider, showToast({ id: `moved:${key}`, title: `Moved ${title}`, variant: "success" })),
+		FailedMove: ($, { request, reason }) => $.evolve({ outcomes: (list) => [...list.filter((x) => x.request !== request), refused(request, reason)] }),
+	},
+	view: (h, model) => {
 		const s = styles(themeOf(h))
 		if (AsyncResult.isInitial(h.queries.events)) {
 			return h.view.style(s.screen).children(h.view.style(s.loading).children([0, 1, 2, 3].map((i) => h.view.key(`s${i}`).children(Skeleton(h, { shape: "rect", height: 44 })))))
 		}
 		const now = h.props.now
-		const mine = AsyncResult.getOrElse(h.queries.events, () => []).filter((e) => e.calendar === me)
-		const occurrences = expandEvents(mine, now, new Date(millis(now) + DAYS * 86_400_000).toISOString())
-		if (occurrences.length === 0) return h.view.style(s.screen).children(EmptyState(h, { title: "Nothing in the next two weeks", hint: "Events on your calendar show here." }))
-		const byDay = new Map<string, ReadonlyArray<Occurrence>>()
-		for (const o of occurrences) byDay.set(dayOfOccurrence(o), [...(byDay.get(dayOfOccurrence(o)) ?? []), o])
-		const entries: ReadonlyArray<Entry> = [...byDay].flatMap(([date, list]): ReadonlyArray<Entry> => [
-			{ _tag: "Day", date, count: list.length },
-			...list.map((occurrence) => ({ _tag: "Event" as const, occurrence })),
-		])
-		const keys = entries.map((e) => (e._tag === "Day" ? `day:${e.date}` : `event:${e.occurrence.id}`))
-		const drawn = (entry: Entry) => {
-			if (entry._tag === "Day") {
-				return h.view.style(s.heading).prop("accessible", true).prop("role", "heading").prop("accessibilityLabel", `${dateOf(entry.date)}, ${entry.count} ${entry.count === 1 ? "event" : "events"}`).children(
-					h.text.style(s.headingText).children(dateOf(entry.date)),
-				)
-			}
-			const o = entry.occurrence
-			const when = o.allDay === true ? "All day" : spanOf(o.start, o.end)
-			const where = o.location ?? (o.video === undefined ? undefined : "Video call")
-			return h.view.style(s.row).prop("accessible", true).prop("accessibilityLabel", [o.title, when, where].filter((x) => x !== undefined).join(". ")).prop("testID", `event-${o.id}`).children(
-				h.view.style(s.bar),
-				h.text.style(s.time).prop("numberOfLines", 2).children(when),
-				h.view.style(s.text).children(
-					h.text.style(s.title).prop("numberOfLines", 1).children(o.title),
-					where !== undefined && h.text.style(s.meta).prop("numberOfLines", 1).children(where),
-				),
+		const month = model.month ?? monthOf(now)
+		const occurrences = occurrencesIn(AsyncResult.getOrElse(h.queries.events, () => []), month)
+		const records = occurrences.map(recordOf)
+		const opened = model.opened === null ? undefined : occurrences.find((o) => o.id === model.opened)
+		const line = (label: string, value: string) =>
+			h.view.key(label).style(s.line).prop("accessible", true).prop("accessibilityLabel", `${label}: ${value}`).children(
+				h.text.style(s.label).children(label),
+				h.text.style(s.value).children(value),
 			)
-		}
-		return h.view.style(s.screen).children(
-			VirtualList(h, {
-				props: { keys, itemSize: ROW, sizes: entries.map((e) => (e._tag === "Day" ? HEADING : ROW)), initialCount: 20, overscan: 6 },
-				view: (list) =>
-					list
-						.list(h.scroll.style(s.list).prop("accessibilityLabel", "Agenda"))
-						.children(list.items.map((index) => list.item({ element: drawn(entries[index]!), index }))),
+		return h.view.style(s.screen).prop("testID", "calendar-screen").children(
+			h.scroll.style(s.screen).contentContainerStyle(s.content).children(
+			Calendar(h, {
+				key: "calendar",
+				props: { label: "Your calendar", records, fields: eventFields, chip: ["where"], month, today: wallTime(millis(now), timeZone).date, weekStart: 1, outcomes: model.outcomes },
+				onEmit: {
+					RequestedMonth: ({ month }) => AgendaMessage.PickedMonth({ month }),
+					RequestedEdit: ({ request, item, value }) => AgendaMessage.RequestedMove({ request, item, value: typeof value === "string" ? value : "" }),
+					RequestedOpen: ({ item }) => AgendaMessage.OpenedEvent({ item }),
+					RequestedCreate: () => undefined,
+				},
 			}),
+			),
+			h.view.children(Sheet(h, {
+				open: opened !== undefined,
+				title: opened?.title ?? "",
+				onOpenChange: (open) => (open ? undefined : AgendaMessage.OpenedEvent({ item: null })),
+				children: opened === undefined ? h.view : h.view.style(s.details).prop("testID", "event-details").children(
+					line("When", opened.allDay === true ? `${dateOf(opened.start.slice(0, 10))}, all day` : `${dayOf(opened.start)}, ${spanOf(opened.start, opened.end)}`),
+					opened.location !== undefined && line("Where", opened.location),
+					opened.video !== undefined && line("Video", opened.video),
+					opened.repeats === true && line("Repeats", "Yes"),
+				),
+			})),
 		)
 	},
 })
+
+/** Your events in the weeks a month shows, a week either side. */
+const occurrencesIn = (events: ReadonlyArray<ScheduleEvent>, month: string) => {
+	const first = `${month}-01` as IsoDate
+	return expandEvents(events.filter((e) => e.calendar === me), `${addDays(first, -7)}T00:00:00Z`, `${addDays(first, 42)}T00:00:00Z`)
+}
