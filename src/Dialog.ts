@@ -167,11 +167,36 @@ export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.C
 }
 
 /**
+ * Escape in a kit popup inside the dialog (a menu's filter, a select's list) is that popup's: it
+ * closes the popup and the dialog stays open. Those popups are manual popovers that close themselves
+ * from their own key handlers, and an Escape typed in a menu's filter reaches the page uncancelled
+ * after the menu has already closed, so the dialog would take it too. This cancels it on the way up,
+ * before the dialog hears it. A popover that joined the dismissal stack (an auto popover) is left to
+ * the stack.
+ */
+const keepPopupEscape = (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Escape" || event.isComposing || !(event.target instanceof Element)) return
+					const dialog = node.querySelector("[data-dialog-portal]")
+					const popup = event.target.closest('[popover="manual"]')
+					if (dialog !== null && popup !== null && popup !== dialog && dialog.contains(popup)) event.preventDefault()
+				}
+				node.addEventListener("keydown", keydown)
+				return () => node.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	)
+
+/**
  * Marks a dialog the keyboard opened or closed (a shortcut, Escape) with `data-instant`, so it shows
  * and leaves at once, as the command menu does; one opened by a click or tap animates. Escape in a
- * popup inside the dialog is that popup's: every popup joins the kit's dismissal stack.
+ * popup inside the dialog is that popup's: see `keepPopupEscape`.
  */
-const MarkInstant = /* @__PURE__ */ Mount.makeStream("Dialog.MarkInstant", {}, (node: HTMLElement) =>
+const markInstant = (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -210,8 +235,11 @@ const MarkInstant = /* @__PURE__ */ Mount.makeStream("Dialog.MarkInstant", {}, (
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
-	),
-)
+	)
+
+/** The dialog's own mount: `markInstant` and `keepPopupEscape`, for as long as it's on the page. */
+const DialogFrame = /* @__PURE__ */ Mount.makeStream("Dialog.Frame", {}, (node: HTMLElement) =>
+	Stream.merge(markInstant(node), keepPopupEscape(node)))
 
 export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<M> = []>(
 	h: Html.H<M>,
@@ -237,7 +265,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<
 				"data-toast-avoid": "",
 				...sx(styles.dialog, styles[options.size ?? "md"], options.instant && styles.instant, options.style),
 			})
-		return h.div.attrs(sx(styles.anchor)).onMount(MarkInstant({}).pipe(Mount.map(() => Component.noop))).children(
+		return h.div.attrs(sx(styles.anchor)).onMount(DialogFrame({}).pipe(Mount.map(() => Component.noop))).children(
 			options.trigger?.(dialog),
 			dialog.portal(h.div)?.children(
 				dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant && styles.instant)),
