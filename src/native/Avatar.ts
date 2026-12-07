@@ -19,11 +19,11 @@ export interface AvatarOptions {
 	/** The full name: the initials come from it, and it names the avatar. */
 	readonly name: string
 	/** A picture's URL, shown in place of the initials once it loads. */
-	readonly image?: string
+	readonly image?: string | undefined
 	/** Whether they're here: a dot on the avatar's corner, and a word in its name. */
-	readonly presence?: AvatarPresence
+	readonly presence?: AvatarPresence | undefined
 	/** An agent: a rounded square with the agent mark. */
-	readonly agent?: boolean
+	readonly agent?: boolean | undefined
 	/** Names this avatar among others in the same view. */
 	readonly key?: string
 	/** 20, 24, 32, 40 or 64pt; `sm` by default. */

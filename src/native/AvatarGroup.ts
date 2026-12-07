@@ -50,7 +50,7 @@ export const AvatarGroup = Native.component(AvatarGroupLogic).make({
 			),
 			folded &&
 				(noList
-					? h.view.style({ ...s.more, ...tile, ...overlap }).prop("role", "image").prop("accessibilityLabel", t(h, "avatar.formatnumberMore", { formatNumber: formatNumber(hidden) })).children(more)
+					? h.view.style({ ...s.more, ...tile, ...overlap }).prop("role", "img").prop("accessibilityLabel", t(h, "avatar.formatnumberMore", { formatNumber: formatNumber(hidden) })).children(more)
 					: Pressable(h, { onPress: AvatarGroupMessage.ToggledMore({ open: true }), props: { pressedStyle: s.pressed, hitSlop: 8 } })
 							.style({ ...s.more, ...tile, ...overlap })
 							.prop("role", "button")

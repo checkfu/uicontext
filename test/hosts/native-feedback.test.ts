@@ -60,7 +60,8 @@ parity<Covers<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
 parity<Covers<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
 parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
-parity<Covers<QueryViewOptions<ReadonlyArray<string>, unknown, never>, WebQueryViewOptions<ReadonlyArray<string>, unknown, never>>>(true)
+// each state draws content of its own host: a phone's holds no bare text
+parity<Covers<QueryViewOptions<ReadonlyArray<string>, unknown, never>, Omit<WebQueryViewOptions<ReadonlyArray<string>, unknown, never>, "loading" | "empty" | "failure" | "ready">>>(true)
 // `controls` is the browser's aria-controls
 parity<Covers<LoadMoreOptions<never>, Omit<WebLoadMoreOptions<never>, "controls">>>(true)
 

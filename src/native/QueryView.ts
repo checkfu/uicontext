@@ -1,5 +1,4 @@
 import type * as Native from "@effect/ui-native/Native"
-import type { View } from "effect/ui"
 import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type RejectionCopy, rejectionTag } from "../domain/Rejection.ts"
@@ -29,28 +28,28 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	/** what's loading, read once to a screen reader: "Loading deals" */
 	readonly label: string
 	/** the placeholder while nothing has arrived; rows of a SkeletonList by default */
-	readonly loading?: () => View.Input<M, R>
+	readonly loading?: () => Native.NoTextInput<M, R>
 	/** whether a value counts as nothing to show; with `empty`, that's what shows instead */
 	readonly isEmpty?: (value: A) => boolean
 	/** what shows when `isEmpty` holds, such as an EmptyState */
-	readonly empty?: () => View.Input<M, R>
+	readonly empty?: () => Native.NoTextInput<M, R>
 	/** the app's words for its failures, by rejection tag: a sentence, or one with its `nextStep` and the retry button's `action` */
 	readonly copy?: Readonly<Record<string, string | RejectionCopy>>
 	/** draws the failure yourself; the default says what failed and offers `retry` */
-	readonly failure?: (error: Option.Option<E>) => View.Input<M, R>
+	readonly failure?: (error: Option.Option<E>) => Native.NoTextInput<M, R>
 	/** sent by the default failure's Try again button; without it there's no button */
 	readonly retry?: M
 	/** the query is the whole screen: the default failure sits in the middle of it */
 	readonly fill?: boolean
 	/** the content; `refreshing` is true while a newer value is on its way */
-	readonly ready: (value: A, state: { readonly refreshing: boolean }) => View.Input<M, R>
+	readonly ready: (value: A, state: { readonly refreshing: boolean }) => Native.NoTextInput<M, R>
 }
 
 /**
  * A query's loading, failed, empty and ready states, so a failure is never shown as loading or as
  * empty. It returns content, not a view: a screen puts it in one, `h.view.children(QueryView(h, …))`.
  */
-export const QueryView = <M, A, E, R = never>(h: Native.H<M>, result: AsyncResult.AsyncResult<A, E>, options: QueryViewOptions<A, E, M, R>): View.Input<M, R> => {
+export const QueryView = <M, A, E, R = never>(h: Native.H<M>, result: AsyncResult.AsyncResult<A, E>, options: QueryViewOptions<A, E, M, R>): Native.NoTextInput<M, R> => {
 	if (AsyncResult.isSuccess(result)) {
 		const value = result.value
 		if (options.empty !== undefined && options.isEmpty?.(value) === true) return options.empty()
@@ -72,9 +71,9 @@ export const QueryView = <M, A, E, R = never>(h: Native.H<M>, result: AsyncResul
 					hint: copy?.nextStep ?? t(h, "queryView.checkYourConnectionThen"),
 					...(options.retry === undefined ? {} : { actions: Button(h, { label: copy?.action ?? t(h, "queryView.tryAgain"), size: "sm", onPress: options.retry, testID: "query-retry" }) }),
 				}),
-			) as View.Input<M, R>
+			)
 	}
-	return options.loading?.() ?? (SkeletonList(h, { label: options.label, shape: "rows", count: 6 }) as View.Input<M, R>)
+	return options.loading?.() ?? (SkeletonList(h, { label: options.label, shape: "rows", count: 6 }))
 }
 
 export interface LoadMoreOptions<M> {
