@@ -2,6 +2,7 @@ import { Pan } from "@effect/ui-native/kit/Pan"
 import { Pressable } from "@effect/ui-native/kit/Pressable"
 import { Dismiss } from "@effect/ui-native/kit/Keyboard"
 import { KeyboardAvoidingView } from "@effect/ui-native/kit/KeyboardAvoidingView"
+import { VirtualList } from "@effect/ui-native/kit/VirtualList"
 import * as Native from "@effect/ui-native/Native"
 import { Command, Component, Renderer, UiSchema } from "effect/ui"
 import { Effect, Option, Random, Schema } from "effect"
@@ -120,7 +121,8 @@ const EditorMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
 	MeasuredBlock: { block: Schema.String, y: Schema.Number, height: Schema.Number },
 	StartedDrag: { block: Schema.String },
 	Dragged: { dy: Schema.Number },
-	Dropped: {},
+	/** where the carried block lands: before this block, or at the end with null */
+	Dropped: { before: Schema.NullOr(Schema.String) },
 	CancelledDrag: {},
 	PressedMove: { block: Schema.String, delta: Schema.Literals([1, -1]) },
 	PickedItem: { key: Schema.String },
@@ -165,7 +167,9 @@ const blocksOf = (props: EditorProps, model: EditorModel): ReadonlyArray<Block> 
 const styles = themed((t) => ({
 	root: { flex: 1 },
 	scroll: { flex: 1 },
-	content: { paddingVertical: t.space.md, paddingHorizontal: t.space.xl, gap: t.space.xxs },
+	content: { paddingVertical: t.space.md, paddingHorizontal: t.space.xl },
+	// the space between blocks is in each row, where the list measures it
+	slot: { paddingBottom: t.space.xxs },
 	shown: { paddingVertical: t.space.sm },
 	link: { color: t.color.accent, fontWeight: t.weight.medium },
 	inlineCode: { fontFamily: "Menlo", fontSize: t.font.sm, backgroundColor: t.color.raised },
@@ -386,11 +390,11 @@ export const Editor = Native.component({
 			MeasuredBlock: ({ block, y, height }) => $.evolve({ boxes: { ...model.boxes, [block]: { y, height } } }),
 			StartedDrag: ({ block }) => (props.readOnly === true || find(block) === undefined ? $.model : $.evolve({ drag: { block, dy: 0 } })),
 			Dragged: ({ dy }) => (model.drag === null ? $.model : $.evolve({ drag: { ...model.drag, dy } })),
-			Dropped: () => {
+			// the view works out where it lands, from the rows it has drawn
+			Dropped: ({ before }) => {
 				const drag = model.drag
 				if (drag === null) return $.model
-				const before = dropBefore(blocks, model.boxes, drag.block, drag.dy)
-				const next = before === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before)
+				const next = before !== null && find(before) === undefined ? blocks : moveBlocksTo(blocks, [drag.block], before)
 				return next === blocks ? $.evolve({ drag: null }) : change(next, focusedId, { drag: null })
 			},
 			CancelledDrag: () => $.evolve({ drag: null }),
@@ -417,14 +421,25 @@ export const Editor = Native.component({
 		const moved = (block: string, action: string) =>
 			action === "moveUp" ? EditorMessage.PressedMove({ block, delta: -1 }) : action === "moveDown" ? EditorMessage.PressedMove({ block, delta: 1 }) : undefined
 
-		// while a block is carried: where it would land, unless that leaves it where it is
 		const drag = model.drag
-		const landing = drag === null ? undefined : dropBefore(blocks, model.boxes, drag.block, drag.dy)
-		const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing) === blocks ? undefined : landing
 		const line = h.view.key("drop").style(s.drop).prop("importantForAccessibility", "no").prop("testID", "drop")
+		/**
+		 * While a block is carried: where it would land among the rows drawn now, unless that leaves it
+		 * where it is. A row out of the window may have moved since it was measured, so only the drawn
+		 * ones count; a drag can't reach past them, since the page doesn't scroll meanwhile.
+		 */
+		const landingAmong = (drawn: ReadonlyArray<number>) => {
+			if (drag === null) return undefined
+			const boxes = Object.fromEntries(drawn.flatMap((i) => {
+				const id = blocks[i]?.id
+				const box = id === undefined ? undefined : model.boxes[id]
+				return id === undefined || box === undefined ? [] : [[id, box] as const]
+			}))
+			return dropBefore(blocks, boxes, drag.block, drag.dy)
+		}
 
 		/** A block's row: measured, and carried by a long press and a drag. */
-		const placed = (block: Block) => {
+		const placed = (block: Block, landing: string | null | undefined, target: string | null | undefined) => {
 			const carried = drag?.block === block.id
 			const body = h.view
 				.style(carried && drag !== null ? { ...s.lifted, transform: [{ translateY: drag.dy }, { scale: 1.02 }] } : {})
@@ -432,7 +447,7 @@ export const Editor = Native.component({
 				.children(row(block))
 			return h.view
 				.key(block.id)
-				.style(carried ? s.carrying : {})
+				.style(carried ? { ...s.slot, ...s.carrying } : s.slot)
 				.prop("testID", `row-${block.id}`)
 				.on("layout", ({ layout }) => EditorMessage.MeasuredBlock({ block: block.id, y: layout.y, height: layout.height }))
 				.children(
@@ -442,7 +457,7 @@ export const Editor = Native.component({
 						element: body,
 						props: { threshold: carried ? 0 : 10_000, capture: carried },
 						onMove: (g) => (carried ? EditorMessage.Dragged({ dy: g.dy }) : undefined),
-						onEnd: () => (carried ? EditorMessage.Dropped() : undefined),
+						onEnd: () => (!carried ? undefined : landing === undefined ? EditorMessage.CancelledDrag() : EditorMessage.Dropped({ before: landing })),
 						onCancel: () => (carried ? EditorMessage.CancelledDrag() : undefined),
 					}),
 				)
@@ -618,11 +633,24 @@ export const Editor = Native.component({
 			props: { behavior: "padding" },
 			view: (avoiding) =>
 				avoiding.root(h.view.style(s.root)).children(
-					h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label).children(
-						...blocks.map(placed),
-						blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
-						editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && line),
-					),
+					// a long page draws only the blocks near the screen; the one being typed in is kept in view
+					VirtualList(h, {
+						props: {
+							keys: blocks.map((b) => b.id),
+							itemSize: 40,
+							initialCount: 24,
+							...(model.target === null ? {} : { scrollTo: { target: { _tag: "Key" as const, key: model.target }, align: "nearest" as const } }),
+						},
+						view: (list) => {
+							const landing = landingAmong(list.items)
+							const target = drag === null || landing === undefined || moveBlocksTo(blocks, [drag.block], landing) === blocks ? undefined : landing
+							return list.list(h.scroll.style(s.scroll).prop("scrollEnabled", drag === null).keyboardShouldPersistTaps("handled").contentContainerStyle(s.content).prop("accessibilityLabel", props.label)).children(
+								...list.items.map((index) => list.item({ element: placed(blocks[index]!, landing, target), index })),
+								blocks.length === 0 && h.text.key("empty").style({ ...s.field, color: theme.color.faint }).children(emptyPlaceholder),
+								editable && Pressable(h, { onPress: EditorMessage.PressedEnd() }).key("end").style(s.end).prop("accessibilityLabel", t(h, "editor.addABlockBelow")).prop("role", "button").prop("testID", "editor-end").children(target === null && line),
+							)
+						},
+					}),
 					toolbar,
 					Sheet(h, {
 						key: "menu",

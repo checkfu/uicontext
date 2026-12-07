@@ -77,6 +77,19 @@ describe("native editor", () => {
 			}),
 		))
 
+	it("draws only the blocks near the screen on a long page", () =>
+		run(
+			Effect.gen(function* () {
+				const long = Array.from({ length: 80 }, (_, i): Block => ({ id: `r${i}`, type: "paragraph", content: [{ text: `Line ${i}` }] }))
+				const play = yield* Play.make(Editor, { id: "page", label: "Page", blocks: long })
+				const drawn = Locator.all(play.root.container, Locator.make("rows", (root) => Locator.elements(root).filter((n) => String(n.props?.["testID"] ?? "").startsWith("row-")))).length
+				expect(drawn).toBeGreaterThan(0)
+				expect(drawn).toBeLessThan(long.length)
+				yield* play.expect(Locator.testId("text-r0")).toExist()
+				yield* play.expect(Locator.testId("text-r79")).toBeAbsent()
+			}),
+		))
+
 	it("typing in one block changes nothing in the others", () =>
 		run(
 			Effect.gen(function* () {
