@@ -15,6 +15,7 @@ import { GetThread } from "../../queries/GetThread.ts"
 import { ChangeThreads, MarkRead } from "../../writes.ts"
 import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { Compose } from "./Compose.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // A conversation on a phone, pushed over its mailbox. Earlier messages fold to a line; a press opens
 // one. The bar at the bottom archives, deletes, stars and replies; archiving or deleting goes back
@@ -129,7 +130,7 @@ export const ThreadScreen = Native.component({
 				.style(s.card)
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${displayName(m.from)}, ${when}${open ? "" : `. ${snippetOf(m.body)}`}`)
-				.prop("accessibilityState", { expanded: open })
+				.prop("accessibilityState", a11yState({ expanded: open }))
 				.prop("testID", `message-${m.id}`)
 				.children(
 					h.view.style(s.head).children(

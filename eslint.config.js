@@ -225,7 +225,7 @@ const NATIVE_SIDES = {
 // The renderer compares a prop by identity, so a new object each render is sent again each render.
 const INLINE_STATE = {
 	selector: "CallExpression[callee.property.name='prop'][arguments.0.value='accessibilityState'][arguments.1.type='ObjectExpression']",
-	message: "Pass accessibilityState through a11yState(...) from ./AccessibilityState.ts, so an unchanged state isn't resent on every render.",
+	message: "Pass accessibilityState through a11yState(...) from src/native/AccessibilityState.ts, so an unchanged state isn't resent on every render.",
 }
 
 const READING_SIDES = [{
@@ -607,9 +607,9 @@ export default [
 		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES] },
 	},
-	// the kit's pieces: an inline accessibilityState object is resent on every render
+	// an inline accessibilityState object is resent on every render
 	{
-		files: ["src/native/**/*.ts"],
+		files: ["src/native/**/*.ts", "src/templates/*/native/**/*.ts"],
 		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, NATIVE_SIDES, INLINE_STATE] },
 	},
 	{

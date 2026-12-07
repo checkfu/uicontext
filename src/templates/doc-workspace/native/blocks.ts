@@ -7,6 +7,7 @@ import { Checkbox } from "../../../native/Checkbox.ts"
 import { InlineDatabase } from "../../../native/InlineDatabase.ts"
 import { themed, themeOf } from "../../../native/Theme.ts"
 import { type Collection, schemaOf, shownView, tabsOf, viewsOf } from "../domain/Doc.ts"
+import { a11yState } from "../../../native/AccessibilityState.ts"
 
 // A page's blocks drawn for reading on a phone: headings, lists, to-dos, quotes, callouts, code,
 // pictures, and a database as the first records of the view it shows, its views as tabs and Open
@@ -133,7 +134,7 @@ export const Blocks = <M>(h: Native.H<M>, options: BlocksOptions<M>) => {
 					.style({ ...s.row, ...pad })
 					.prop("role", "button")
 					.prop("accessibilityLabel", plainText(block.content))
-					.prop("accessibilityState", { expanded: open })
+					.prop("accessibilityState", a11yState({ expanded: open }))
 					.children(h.text.style(s.marker).prop("importantForAccessibility", "no").children(open ? "▾" : "▸"), h.view.style(s.flex).children(text(block, {})))
 			}
 			case "quote": return h.view.style(s.quote).children(text(block, {}))

@@ -7,6 +7,7 @@ import { toolbarLabels } from "../../locale/en/toolbar.ts"
 import { PathIcon } from "../Icon.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { themed, themeOf } from "../Theme.ts"
+import { a11yState } from "../AccessibilityState.ts"
 
 const { t } = labels(toolbarLabels)
 
@@ -57,7 +58,7 @@ export const Toolbar = <M>(h: Native.H<M>, options: ToolbarOptions<M>) => {
 					.style({ ...s.tool, ...(on ? s.on : {}) })
 					.prop("role", "button")
 					.prop("accessibilityLabel", t(h, tool.label))
-					.prop("accessibilityState", { selected: on })
+					.prop("accessibilityState", a11yState({ selected: on }))
 					.prop("testID", `tool-${tool.tool}`)
 					.children(PathIcon(h, toolIconPaths[tool.tool], { size: 20, color: on ? theme.color.accentFg : theme.color.fg }))
 			}),

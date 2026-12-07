@@ -24,6 +24,7 @@ import { type DesignFile, layerFacts, layerKind, PinnedThread, resolveTokens } f
 import { GetFile } from "../../queries/GetFile.ts"
 import { ReloadFile } from "../../queries/ReloadFile.ts"
 import { SavePage, SaveThread } from "../commands.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // A page of the file on a phone or a tablet: the browser's canvas with a finger. Tap a layer to
 // select it, drag to move it, pull a corner to resize it or just past one to turn it; draw frames,
@@ -242,7 +243,7 @@ export const CanvasScreen = Native.component({
 				.style({ ...s.row, paddingStart: t.space.md + depth * t.space.lg, ...(layer.id === model.selected ? s.rowSelected : {}) })
 				.prop("role", "button")
 				.prop("accessibilityLabel", `${layer.name}, ${layerKind(layer)}`)
-				.prop("accessibilityState", { selected: layer.id === model.selected })
+				.prop("accessibilityState", a11yState({ selected: layer.id === model.selected }))
 				.children(
 					h.text.style(s.rowLabel).prop("numberOfLines", 1).children(layer.name),
 					h.text.style(s.rowKind).children(layerKind(layer)),

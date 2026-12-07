@@ -8,6 +8,7 @@ import { Button } from "./Button.ts"
 import { Icon, type IconName } from "./Icon.ts"
 import { TextField } from "./TextField.ts"
 import { themed, themeOf } from "./Theme.ts"
+import { a11yState } from "./AccessibilityState.ts"
 
 export { InlineDatabaseEvents, InlineDatabaseProps } from "../InlineDatabase.core.ts"
 
@@ -90,7 +91,7 @@ export const InlineDatabase = Native.component(InlineDatabaseLogic).make({
 							.style({ ...s.tab, ...(on ? s.tabOn : {}) })
 							.prop("role", "tab")
 							.prop("accessibilityLabel", v.label)
-							.prop("accessibilityState", { selected: on })
+							.prop("accessibilityState", a11yState({ selected: on }))
 							.prop("testID", `database-view-${v.id}`)
 							.children(
 								Icon(h, layoutIcon[v.layout], { size: 14, color: on ? theme.color.fg : theme.color.muted }),

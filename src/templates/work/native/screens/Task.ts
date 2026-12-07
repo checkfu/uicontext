@@ -16,6 +16,7 @@ import { WatchOverview } from "../../queries/WatchOverview.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { AnswerAsk, GrantApps, MarkTaskRead, SendFollowUp, StopTask } from "../../writes.ts"
+import { a11yState } from "../../../../native/AccessibilityState.ts"
 
 // One task on a phone, pushed over the list: your request, the job said back, each stretch of work
 // folded into "Worked for 2m 30s", the file it made, its reply, and anything waiting on you: apps it
@@ -152,7 +153,7 @@ export const TaskScreen = Native.component({
 							.style(s.runHead)
 							.prop("role", "button")
 							.prop("accessibilityLabel", `${label}, ${e.receipts.length} steps`)
-							.prop("accessibilityState", { expanded: open })
+							.prop("accessibilityState", a11yState({ expanded: open }))
 							.children(
 								h.text.style(s.runLabel).children(label),
 								Icon(h, "chevronDown", { size: 14, color: theme.color.muted }),
