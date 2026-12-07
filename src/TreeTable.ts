@@ -270,7 +270,7 @@ const styles = stylex.create({
 		insetBlockStart: 0,
 		zIndex: 1,
 		boxSizing: "border-box",
-		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 32, "@media (pointer: coarse)": 45 },
 		paddingInline: space.md,
 		paddingBlock: 0,
 		textAlign: "start",
