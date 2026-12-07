@@ -156,7 +156,7 @@ describe("native form controls", () => {
 	})
 
 	it("SegmentedControl: radios in one group, the picked one raised, counts read with their label", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(Form, {})
 				yield* play.expect(role("radiogroup", { name: "View" })).toExist()
@@ -167,7 +167,7 @@ describe("native form controls", () => {
 				yield* play.expect(holding("view-chart", "accessibilityState", { checked: false, disabled: true })).toExist()
 			}),
 		).then(() =>
-			runPlay(
+			run(
 				Effect.gen(function* () {
 					const locked = yield* Play.make(Form, { readOnly: true })
 					// read-only: a press has nothing to send
@@ -178,7 +178,7 @@ describe("native form controls", () => {
 		))
 
 	it("SegmentedControl: once measured, a panel slides to the pick by transform", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(Form, {})
 				const lay = (value: string, x: number) => play.fire(Locator.testId(`view-${value}`), "layout", { layout: { x, y: 2, width: 80, height: 40 } })
@@ -601,7 +601,7 @@ describe("native date and time pickers", () => {
 		))
 
 	it("TimePicker: a long list draws only the rows around the pick", () =>
-		runPlay(
+		run(
 			Effect.gen(function* () {
 				const play = yield* Play.make(When, {})
 				yield* play.fire(role("button", { name: "End, 12:00 PM" }), "press", tap)
