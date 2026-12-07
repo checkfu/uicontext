@@ -1,15 +1,12 @@
-import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, type Scope } from "effect"
+import { Locator, Play } from "effect/ui/testing"
+import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { BoardEvents, type BoardProps } from "../../src/Board.core.ts"
 import { Board } from "../../src/native/Board.ts"
-import { role } from "./native.ts"
+import { role, run } from "./native.ts"
 
 // The board on a phone: a long press picks a card up, a pan carries it, and the shared rules plan
 // where it lands; "Move…" does the same from a sheet.
-
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 const press = { x: 0, y: 0 }
 const gesture = (dx: number, dy: number) => ({ x0: 0, y0: 0, moveX: dx, moveY: dy, dx, dy, vx: 0, vy: 0, numberActiveTouches: 1 })

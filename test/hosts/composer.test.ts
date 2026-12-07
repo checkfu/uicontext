@@ -1,21 +1,18 @@
 import { OpenTui } from "@effect/ui-opentui"
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, Play, Story, TestHost } from "effect/ui/testing"
-import { Effect, Schema, type Scope } from "effect"
+import { Locator, Play, Story } from "effect/ui/testing"
+import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
 import { ComposerEvents, ComposerLogic, ComposerMessage } from "../../src/Composer.core.ts"
 import { Composer as NativeComposer } from "../../src/native/Composer.ts"
 import { Composer } from "../../src/tui/Composer.ts"
-import { role } from "./native.ts"
+import { role, run } from "./native.ts"
 import { Conversation, type ConversationLine } from "../../src/tui/Conversation.ts"
 
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 const composer = { label: "Message Scout", mentionables: [scout, ada] }
-
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 describe("composer core", () => {
 	it("runs with no host: drafts, picks a mention, and sends it with who it mentions", () => {

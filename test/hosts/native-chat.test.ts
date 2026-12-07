@@ -1,7 +1,7 @@
 import * as Native from "@effect/ui-native/Native"
 import { UiSchema } from "effect/ui"
-import { Locator, Play, TestHost } from "effect/ui/testing"
-import { Effect, Redacted, Schema, type Scope } from "effect"
+import { Locator, Play } from "effect/ui/testing"
+import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { MembersEvents, type MembersProps } from "../../src/Members.core.ts"
 import { toggleReaction } from "../../src/Channel.core.ts"
@@ -10,12 +10,9 @@ import { Members } from "../../src/native/Members.ts"
 import { type ReactionsOptions, Reactions } from "../../src/native/Reactions.ts"
 import { themeSource } from "../../src/native/Theme.ts"
 import type { ReactionsOptions as WebReactionsOptions } from "../../src/Reactions.ts"
-import { role } from "./native.ts"
+import { role, run } from "./native.ts"
 
 // Family F on a phone: the stateful pieces that share a core with the browser, driven by touch.
-
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
-	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
 
 const press = { x: 0, y: 0 }
 
