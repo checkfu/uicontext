@@ -75,6 +75,8 @@ export type ShellShortcut = typeof ShellShortcut.Type
 export const AppShellProps = /* @__PURE__ */ Schema.Struct({
 	/** the sidebar's accessible name: "Workspace" */
 	label: Schema.optional(Schema.String),
+	/** the app's name, beside the sidebar button in a phone's top bar; a page that draws the button in its own header (`headerToggle`) has no such bar */
+	title: Schema.optional(Schema.String),
 	/** whether the end panel shows; the app owns it and hears RequestedClosePanel and RequestedTogglePanel */
 	panelOpen: Schema.optional(Schema.Boolean),
 	/** the panel's name: "Agent"; read out, and shown as the sheet's title on a phone */
@@ -535,6 +537,9 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	toggleBarShown: { display: "flex" },
+	// the app's name beside the button, on a phone only: the collapsed column on a wide frame has no room
+	toggleTitle: { display: { default: "none", [narrowQuery]: "block" }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+		fontSize: font.base, fontWeight: weight.semibold, color: color.fg },
 	// with a rail, the bar on top is only the phone's
 	toggleBarRail: { display: { default: "none", [narrowQuery]: "flex" } },
 	// the page's header, or the tab strip, holds the narrow button: no bar on top
@@ -1041,6 +1046,7 @@ const AppShellNoDeps = /* @__PURE__ */ Html.component({
 		const tabsToggle = h.button
 			.attrs({ type: "button", popovertarget: sidebarId, "aria-label": t(h, "appShell.showLabel", { label: label.toLowerCase() }), title: t(h, "appShell.showLabel", { label: label.toLowerCase() }), ...sx(styles.toggle, styles.headerToggle) })
 			.children(SidebarIcon(h))
+		const barTitle = props.title === undefined ? null : h.span.attrs(sx(styles.toggleTitle)).children(props.title)
 		const panelId = h.id("panel")
 		const panelLabel = props.panelLabel ?? "Panel"
 		const panelOpen = props.panelOpen === true
@@ -1084,8 +1090,8 @@ const AppShellNoDeps = /* @__PURE__ */ Html.component({
 					!hasSidebar
 						? null
 						: filled.rail
-							? !ownBar && h.div.attrs(sx(styles.toggleBar, styles.toggleBarRail)).children(tabsToggle)
-							: h.div.attrs(sx(styles.toggleBar, toggleBarStyle)).children(toggle("rail")),
+							? !ownBar && h.div.attrs(sx(styles.toggleBar, styles.toggleBarRail)).children(tabsToggle, barTitle)
+							: h.div.attrs(sx(styles.toggleBar, toggleBarStyle)).children(toggle("rail"), barTitle),
 					filled.rail &&
 						h.div.attrs({ "data-shell-region": "rail", ...sx(styles.rail) }).children(
 							hasSidebar && h.div.attrs(sx(styles.railToggle, model.collapsed && styles.railToggleShown)).children(toggle("rail")),

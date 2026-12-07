@@ -202,7 +202,7 @@ export const AppFrame = <
 	const bare = options.sidebar === false
 	return AppShell(h, {
 		props: {
-			label: t(h, "appFrame.nameNavigation", { name: app.name }), agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
+			label: t(h, "appFrame.nameNavigation", { name: app.name }), title: app.name, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
 			...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
 			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
