@@ -80,7 +80,8 @@ for (const [slug, { dir }] of Object.entries(starters)) {
 	const routesName = entry?.match(/import \{ (\w+) \} from "\.\.\/routes\.ts"/u)?.[1]
 	if (appName === undefined || routesName === undefined) continue
 	const App = (await import(`../src/templates/${dir}/native/App.ts`))[appName]
-	const routes = (await import(`../src/templates/${dir}/routes.ts`))[routesName]
+	// typed as any route set: the drawing only needs one to stack screens on
+	const routes = (await import(`../src/templates/${dir}/routes.ts`))[routesName] as typeof PhoneRoute
 	const Root = Native.component({ name: "TemplatePhone", props: Schema.Struct({ stack: RouterStack.Stack(routes) }), model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
