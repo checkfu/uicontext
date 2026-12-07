@@ -254,7 +254,11 @@ const signInRoutes = `export const AppRoute = Route.union({
   NotFound: Route.make("/*"),
 })`
 
+const dealRoute = `Deal: Route.make("/deals/:id", { params: { id: Schema.String } }),`
+
 const openPage = `import { Command, Router } from "effect/ui"
+import { DataGrid } from "./ui/uicontext/components/DataGrid.ts"
+import { only } from "./ui/uicontext/components/Emit.ts"
 import { AppRoute } from "./routes.ts"
 
 const open = (id: string) => Router.push(AppRoute, AppRoute.Deal({ params: { id } })).pipe(Command.asNoop)
@@ -267,6 +271,68 @@ DataGrid(h, {
   props: { label: "Deals", records, fields, openable: true },
   onEmit: only({ RequestedOpen: ({ item }) => Message.OpenedDeal({ id: item }) }),
 })`
+
+const dataModule = `import { Command, Query } from "effect/ui"
+import { Effect, Schema } from "effect"
+
+export const Invoice = Schema.Struct({ id: Schema.String, customer: Schema.String, total: Schema.Number })
+
+const store: Array<typeof Invoice.Type> = []
+
+/** Every invoice. Fetch from your server here; this one keeps them in memory. */
+export class ListInvoices extends Query.Service<ListInvoices>()("app/ListInvoices", {
+  args: {},
+  success: Schema.Array(Invoice),
+  staleTime: "10 seconds",
+}) {
+  static readonly layer = this.toLayer(() => Effect.sync(() => [...store]))
+}
+
+/** Adds one, and reloads every list that shows them. */
+export class CreateInvoice extends Command.Service<CreateInvoice>()("app/CreateInvoice", {
+  args: { customer: Schema.String, total: Schema.Number },
+  success: Schema.String,
+  invalidates: () => [ListInvoices],
+}) {
+  static readonly layer = this.toLayer((args) => Effect.sync(() => {
+    const id = String(store.length + 1)
+    store.push({ id, ...args })
+    return id
+  }))
+}`
+
+const dataPage = `import { Command, Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
+import { Button } from "./ui/uicontext/components/Button.ts"
+import { QueryView } from "./ui/uicontext/components/QueryView.ts"
+import { CreateInvoice, ListInvoices } from "./invoices.ts"
+
+const Message = UiSchema.TaggedEnum({ ClickedAdd: {} })
+
+const InvoicesPageNoDeps = Html.component({
+  name: "InvoicesPage",
+  model: Schema.Struct({}),
+  message: Message,
+  queries: { invoices: { query: ListInvoices, args: () => ({}) } },
+}).make({
+  init: () => ({}),
+  update: {
+    // the list reloads by itself: CreateInvoice invalidates ListInvoices
+    ClickedAdd: ($) => $.run(CreateInvoice.make({ customer: "Acme", total: 1200 }).pipe(Command.asNoop)),
+  },
+  view: (h) =>
+    h.div.children(
+      Button(h).on("click", Message.ClickedAdd()).children("Add an invoice"),
+      QueryView(h, h.queries.invoices, {
+        label: "Loading invoices",
+        ready: (invoices) => h.ul.children(invoices.map((invoice) => h.li.key(invoice.id).children(invoice.customer))),
+      }),
+    ),
+})
+
+// the page brings what its queries and commands run on
+export const InvoicesPage = InvoicesPageNoDeps.pipe(Component.provide([ListInvoices.layer, CreateInvoice.layer]))`
 
 const signInApp = `export const app = createApp({
   routes: AppRoute,
@@ -458,8 +524,16 @@ export const appGuide: Guide = {
 			] },
 		] },
 		{ id: "open-page", title: "Go to another page", blocks: [
-			{ words: "A link goes there by itself. To go from code, such as when a list asks to open a record, run `Router.push` with the route." },
+			{ words: "A link goes there by itself. To go from code, such as when a list asks to open a record, run `Router.push` with the route. Add the route first." },
+			{ code: dealRoute, label: "src/routes.ts" },
+			{ words: "A piece's `onEmit` object must handle every event it sends; `only` handles the ones you name and drops the rest." },
 			{ code: openPage, label: "a page that opens a record" },
+		] },
+		{ id: "load-data", title: "Load and change data", blocks: [
+			{ words: "A Query reads, a Command writes. Each is a service with a Schema for what it returns; the page lists its queries, and the kit loads them, caches them and reloads what a Command `invalidates`." },
+			{ code: dataModule, label: "src/invoices.ts" },
+			{ words: "`QueryView` shows the loading and failed states, then your list. To act on a Command's result, turn it into a message with `Command.map`." },
+			{ code: dataPage, label: "src/InvoicesPage.ts" },
 		] },
 		{ id: "sign-in", title: "Add sign-in", blocks: [
 			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },
