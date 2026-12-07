@@ -60,6 +60,21 @@ describe("issue tracker template", () => {
 		expect(text(root)).not.toContain("Export button does nothing in Safari")
 	})
 
+	it("answers the same keys with the queue focused, which names the row the keys are on", async () => {
+		const root = start(IssueTrackerRoute.Triage())
+		await until(() => text(root).includes("9 issues to triage"), "the queue loads")
+		const queue = root.querySelector<HTMLElement>('[role="listbox"]')!
+		queue.focus()
+		const first = queue.getAttribute("aria-activedescendant")
+		await userEvent.keyboard("j")
+		await until(() => queue.getAttribute("aria-activedescendant") !== first, "j moves")
+		const second = queue.getAttribute("aria-activedescendant")!
+		expect(root.querySelector(`#${second}`)?.getAttribute("aria-selected")).toBe("true")
+		await userEvent.keyboard("1")
+		await until(() => text(root).includes("8 issues to triage"), "accepted")
+		expect(document.activeElement).toBe(queue)
+	})
+
 	it("creates an issue with c and Mod+Enter, numbered in its team", async () => {
 		// on a slow CPU the refetch lags the create; "Created" must still wait for the list
 		await commands.throttleCpu(6)

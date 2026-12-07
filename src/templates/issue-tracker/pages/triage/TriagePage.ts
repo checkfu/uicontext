@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlCommand } from "effect/ui/html"
+import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -123,6 +123,20 @@ const mergeTargets = (issues: ReadonlyArray<Item>, from: Item | undefined, query
 const focusOf = (model: TriagePageModel, queue: ReadonlyArray<Item>) =>
 	queue.find((i) => i.id === model.focus) ?? queue[0]
 
+/** The queue's keys: move, open, and decide on the focused issue. */
+const queueKeys = (focus: Item | undefined): ReadonlyArray<{ readonly key: string; readonly message: TriagePageMessage }> => [
+	{ key: "j", message: TriagePageMessage.PressedMove({ by: 1 }) },
+	{ key: "ArrowDown", message: TriagePageMessage.PressedMove({ by: 1 }) },
+	{ key: "k", message: TriagePageMessage.PressedMove({ by: -1 }) },
+	{ key: "ArrowUp", message: TriagePageMessage.PressedMove({ by: -1 }) },
+	{ key: "Enter", message: TriagePageMessage.PressedOpen() },
+	...(focus === undefined ? [] : [
+		{ key: "1", message: TriagePageMessage.RequestedDecision({ id: focus.id, decision: { _tag: "Accept" } }) },
+		{ key: "2", message: TriagePageMessage.RequestedMerge({ id: focus.id }) },
+		{ key: "3", message: TriagePageMessage.RequestedDecision({ id: focus.id, decision: { _tag: "Decline" } }) },
+	]),
+]
+
 export const TriagePageNoDeps = Html.component({
 	name: "TriagePage",
 	props: Schema.Struct({ now: Schema.String }),
@@ -145,23 +159,10 @@ export const TriagePageNoDeps = Html.component({
 	restore: (model) => ({ ...model, handled: [], merge: null }),
 }).make({
 	init: () => ({ focus: null, handled: [], merge: null }),
+	// the same keys from anywhere on the page, and from the queue when it has focus (a listbox keeps
+	// page keys out, so it answers them itself)
 	subscriptions: ($) => [
-		$.model.merge === null && pageKeys("Triage", [
-			{ key: "j", message: TriagePageMessage.PressedMove({ by: 1 }) },
-			{ key: "ArrowDown", message: TriagePageMessage.PressedMove({ by: 1 }) },
-			{ key: "k", message: TriagePageMessage.PressedMove({ by: -1 }) },
-			{ key: "ArrowUp", message: TriagePageMessage.PressedMove({ by: -1 }) },
-			{ key: "Enter", message: TriagePageMessage.PressedOpen() },
-			...(() => {
-				const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)
-				const focus = focusOf($.model, queue)
-				return focus === undefined ? [] : [
-					{ key: "1", message: TriagePageMessage.RequestedDecision({ id: focus.id, decision: { _tag: "Accept" } }) },
-					{ key: "2", message: TriagePageMessage.RequestedMerge({ id: focus.id }) },
-					{ key: "3", message: TriagePageMessage.RequestedDecision({ id: focus.id, decision: { _tag: "Decline" } }) },
-				]
-			})(),
-		]),
+		$.model.merge === null && pageKeys("Triage", queueKeys(focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)))),
 	],
 	update: {
 		ClickedRow: ($, { id }) => $.evolve({ focus: id }),
@@ -239,13 +240,16 @@ export const TriagePageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load the triage queue." },
 				retry: TriagePageMessage.ClickedRetry(),
 				ready: () => h.div.attrs(sx(styles.split)).children(
-						h.ul.attrs({ role: "listbox", "aria-label": "Issues to triage", "aria-activedescendant": focus === undefined ? undefined : `triage-${focus.id}`, ...sx(styles.queue) }).children(
+						h.ul
+							.attrs({ role: "listbox", tabindex: "0", "aria-label": "Issues to triage", "aria-activedescendant": focus === undefined ? undefined : `triage-${focus.id}`, ...sx(styles.queue) })
+							.on("keydown", HtmlKeyboard.shortcuts(queueKeys(focus)), { preventDefault: true })
+							.children(
 							...queue.map((issue) => {
 								const team = teamOf(String(issue.values["team"]))
 								const created = String(issue.values["created"] ?? now)
 								const on = issue.id === focus?.id
 								return h.li.key(issue.id).ref(Row.at(issue.id))
-									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, tabindex: on ? "0" : "-1", "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
+									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
 									.on("click", TriagePageMessage.ClickedRow({ id: issue.id }))
 									.on("dblclick", TriagePageMessage.PressedOpen())
 									.children(
