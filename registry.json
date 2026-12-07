@@ -31315,6 +31315,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/ToolCallGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
+        },
+        {
           "path": "src/ToolCallGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ToolCallGroup.ts"
@@ -31350,6 +31355,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
           "path": "src/domain/ToolCall.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
@@ -31378,6 +31388,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -31720,6 +31735,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Checks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checks.core.ts"
+        },
+        {
           "path": "src/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checks.ts"
@@ -31798,6 +31818,11 @@
           "path": "src/locale/labels.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -37684,6 +37709,11 @@
           "target": "~/src/ui/uicontext/components/Checkpoints.ts"
         },
         {
+          "path": "src/Checks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checks.core.ts"
+        },
+        {
           "path": "src/Checks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checks.ts"
@@ -38847,6 +38877,11 @@
           "path": "src/ToolCall.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ToolCall.ts"
+        },
+        {
+          "path": "src/ToolCallGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
         },
         {
           "path": "src/ToolCallGroup.ts",
@@ -47828,6 +47863,362 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "ci-checks-core",
+      "type": "registry:item",
+      "title": "CI Checks core",
+      "description": "The ci checks's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checks.core.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/locale/en/checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "ci-checks-native",
+      "type": "registry:item",
+      "title": "CI Checks for Effect UI Native",
+      "description": "The ci checks for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checks.core.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checks.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "tool-call-group-core",
+      "type": "registry:item",
+      "title": "Tool Call Group core",
+      "description": "The tool call group's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ToolCallGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/toolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolCallGroup.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "tool-call-group-native",
+      "type": "registry:item",
+      "title": "Tool Call Group for Effect UI Native",
+      "description": "The tool call group for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ToolCallGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Run.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/ToolCall.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/ToolCall.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/toolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolCallGroup.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ToolCallGroup.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -69478,6 +69869,11 @@
           "target": "~/src/ui/uicontext/components/Checkpoints.core.ts"
         },
         {
+          "path": "src/Checks.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checks.core.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
@@ -69516,6 +69912,11 @@
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
+        },
+        {
+          "path": "src/ToolCallGroup.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToolCallGroup.core.ts"
         },
         {
           "path": "src/direction/key.ts",
@@ -69628,6 +70029,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/checkpoints.ts"
         },
         {
+          "path": "src/locale/en/checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checks.ts"
+        },
+        {
           "path": "src/locale/en/composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
@@ -69671,6 +70077,11 @@
           "path": "src/locale/en/toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
+        },
+        {
+          "path": "src/locale/en/toolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toolCallGroup.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -69721,6 +70132,11 @@
           "path": "src/native/Checkpoints.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkpoints.ts"
+        },
+        {
+          "path": "src/native/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checks.ts"
         },
         {
           "path": "src/native/Composer.ts",
@@ -69798,6 +70214,11 @@
           "target": "~/src/ui/uicontext/components/native/StatusBadge.ts"
         },
         {
+          "path": "src/native/Switch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
           "path": "src/native/TabBar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TabBar.ts"
@@ -69816,6 +70237,11 @@
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
+        },
+        {
+          "path": "src/native/ToolCallGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ToolCallGroup.ts"
         },
         {
           "path": "src/native/tokens.ts",

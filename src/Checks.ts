@@ -1,18 +1,17 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle, ButtonLabel } from "./Button.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
 import { color, corner, density, font, space, stroke, weight } from "./tokens.stylex.ts"
-import { CheckRun, type ChecksState, checksSummary } from "./domain/Checks.ts"
+import type { CheckRun } from "./domain/Checks.ts"
+import { canRerun, checksSummary, checksText, ChecksLogic, ChecksMessage, type ChecksProps, pendingRequest, refusalOf, statusWords } from "./Checks.core.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { countLabel, labels, localeOf } from "./Locale.ts"
 import { checksLabels } from "./locale/en/checks.ts"
 
 const { t } = labels(checksLabels)
@@ -27,54 +26,7 @@ const { t } = labels(checksLabels)
 //   Checks(h, { props: { id: "512", checks, autoFix: false, autoMerge: true, can: ["rerun", "auto"] },
 //     onEmit: { RequestedRerun: ..., RequestedAutoFix: ..., RequestedAutoMerge: ... } })
 
-export { CheckRun, type ChecksState, checksSummary }
-
-/** "2 failed", "3 of 5 running", "All 6 passed": the checks in a few words. */
-export const checksText = (checks: ReadonlyArray<Pick<CheckRun, "status">>, locale?: string, from: object = {}) => {
-	const { state, counts } = checksSummary(checks)
-	switch (state) {
-		case "none": return t(from, "checks.noChecks")
-		case "failed": return t(from, "checks.nFailed", { n: formatNumber(counts.failed, locale) })
-		case "pending": return t(from, "checks.nRunning", { n: formatNumber(counts.pending, locale) })
-		case "passed": return counts.passed === 1 ? t(from, "checks.passed") : t(from, "checks.allPassed", { n: formatNumber(counts.passed, locale) })
-	}
-}
-
-export const ChecksProps = /* @__PURE__ */ Schema.Struct({
-	/** names the change these checks ran on, in events */
-	id: Schema.String,
-	checks: Schema.Array(CheckRun),
-	/** a failed check goes back to the agent to fix; leave out for no switch */
-	autoFix: Schema.optional(Schema.Boolean),
-	/** merge once every required check passes; leave out for no switch */
-	autoMerge: Schema.optional(Schema.Boolean),
-	/** "rerun" offers Re-run on a failed check; "auto" lets the person flip the switches */
-	can: Schema.Array(Schema.Literals(["rerun", "auto"])),
-	/** the app's answer to the last request: "rerun:<check>", "auto-fix", "auto-merge" */
-	outcome: Schema.optional(Schema.NullOr(Outcome)),
-	/** "CI checks" by default */
-	label: Schema.optional(Schema.String),
-	agentId: Schema.optional(Schema.String),
-	locale: Schema.optional(Schema.String),
-})
-export type ChecksProps = typeof ChecksProps.Type
-
-const ChecksMessage = /* @__PURE__ */ UiSchema.TaggedEnum({
-	ClickedRerun: { check: Schema.String },
-	ToggledAutoFix: { on: Schema.Boolean },
-	ToggledAutoMerge: { on: Schema.Boolean },
-})
-
-export const ChecksEvents = /* @__PURE__ */ UiSchema.TaggedEnum({
-	/** run a failed check again; answer with outcome `rerun:<check>` */
-	RequestedRerun: { id: Schema.String, check: Schema.String },
-	RequestedAutoFix: { id: Schema.String, on: Schema.Boolean },
-	RequestedAutoMerge: { id: Schema.String, on: Schema.Boolean },
-})
-
-const pendingRequest = (props: ChecksProps) => (props.outcome?._tag === "Pending" ? props.outcome.request : null)
-const canRerun = (props: ChecksProps, check: string) =>
-	props.can.includes("rerun") && pendingRequest(props) === null && props.checks.some((c) => c.name === check && c.status === "failed")
+export { CheckRun, type ChecksState, checksSummary, checksText, ChecksEvents, ChecksLogic, ChecksProps } from "./Checks.core.ts"
 
 const ChecksAgent = Agent.contract({
 	component: "Checks",
@@ -156,7 +108,6 @@ const Mark = <M>(h: Html.H<M>, d: string, style: stylex.StyleXStyles) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(style) })
 		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w175) }))
 
-const statusWords: Record<CheckRun["status"], string> = { passed: "Passed", failed: "Failed", pending: "In progress", skipped: "Skipped" }
 
 /** A check's status as a mark: a check, a cross, a dash, or a turning arc. */
 export const CheckMark = <M>(h: Html.H<M>, status: CheckRun["status"]) =>
@@ -176,29 +127,14 @@ export const ChecksBadge = <M>(h: Html.H<M>, checks: ReadonlyArray<CheckRun>, lo
 	)
 }
 
-export const Checks = /* @__PURE__ */ Html.component({
-	name: "Checks",
-	props: ChecksProps,
-	model: Schema.Struct({}),
-	message: ChecksMessage,
-	events: ChecksEvents,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({}),
+export const Checks = /* @__PURE__ */ Html.component(ChecksLogic).make({
 	subscriptions: ($) => [ChecksAgent($)],
-	update: {
-		ClickedRerun: ($, { check }) => (canRerun($.props, check) ? $.emit(ChecksEvents.RequestedRerun({ id: $.props.id, check })) : $.model),
-		ToggledAutoFix: ($, { on }) =>
-			$.props.can.includes("auto") && $.props.autoFix !== undefined && $.props.autoFix !== on ? $.emit(ChecksEvents.RequestedAutoFix({ id: $.props.id, on })) : $.model,
-		ToggledAutoMerge: ($, { on }) =>
-			$.props.can.includes("auto") && $.props.autoMerge !== undefined && $.props.autoMerge !== on ? $.emit(ChecksEvents.RequestedAutoMerge({ id: $.props.id, on })) : $.model,
-	},
 	view: (h) => {
 		const props = h.props
 		const locale = localeOf(h, props.locale)
 		const { counts } = checksSummary(props.checks)
 		const pending = pendingRequest(props)
-		const refusal = props.outcome?._tag === "Refused" ? props.outcome.reason : null
+		const refusal = refusalOf(props)
 		const tiles = [
 			["In progress", counts.pending, "pending"],
 			["Passed", counts.passed, "passed"],

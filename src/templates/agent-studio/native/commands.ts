@@ -14,6 +14,8 @@ export const PhoneAction = Schema.Union([
 	Schema.TaggedStruct("AnswerGate", { approve: Schema.Boolean }),
 	Schema.TaggedStruct("CreatePullRequest", {}),
 	Schema.TaggedStruct("RerunCheck", { check: Schema.String }),
+	Schema.TaggedStruct("SetAutoFix", { on: Schema.Boolean }),
+	Schema.TaggedStruct("SetAutoMerge", { on: Schema.Boolean }),
 	Schema.TaggedStruct("FixChecks", {}),
 	Schema.TaggedStruct("Merge", {}),
 	Schema.TaggedStruct("UpdateBranch", {}),
@@ -48,6 +50,8 @@ const act = (ws: WorkspacesShape, id: string, action: Exclude<PhoneAction, { rea
 	case "AnswerGate": return Effect.asVoid(ws.answerGate({ id, approve: action.approve }))
 	case "CreatePullRequest": return Effect.asVoid(ws.createPullRequest(id))
 	case "RerunCheck": return Effect.asVoid(ws.rerunCheck({ id, check: action.check }))
+	case "SetAutoFix": return Effect.asVoid(ws.setAutoFix({ id, on: action.on }))
+	case "SetAutoMerge": return Effect.asVoid(ws.setAutoMerge({ id, on: action.on }))
 	case "FixChecks": return Effect.asVoid(ws.fixChecks(id))
 	case "Merge": return Effect.asVoid(ws.merge(id))
 	case "UpdateBranch": return Effect.asVoid(ws.updateBranch(id))

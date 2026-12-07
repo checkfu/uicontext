@@ -1,16 +1,16 @@
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
-import { formatNumber, middleTruncate } from "./domain/Format.ts"
-import { RunStatus } from "./domain/Run.ts"
-import { ToolCall, ToolCallKind } from "./domain/ToolCall.ts"
+import { formatNumber } from "./domain/Format.ts"
+import type { ToolCall, ToolCallKind } from "./domain/ToolCall.ts"
+import { callWords, isOpen, live, shortTarget, ToolCallGroupLogic, ToolCallGroupMessage, type ToolCallGroupModel, type ToolCallGroupProps, toolCallSummary } from "./ToolCallGroup.core.ts"
+import { formatElapsed } from "./domain/Time.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density, weight, family } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, given, labels, localeOf, localeSource } from "./Locale.ts"
+import { given, labels, localeOf } from "./Locale.ts"
 import { toolCallGroupLabels } from "./locale/en/toolCallGroup.ts"
 
 const { t } = labels(toolCallGroupLabels)
@@ -23,87 +23,8 @@ const { t } = labels(toolCallGroupLabels)
 //
 //   ToolCallGroup(h, { key: item.id, props: { id: item.id, calls } })
 
-export { ToolCall, ToolCallKind }
-
-// each kind's words: past, present, and the noun its count takes
-const words: Record<ToolCallKind, readonly [past: string, present: string, one: string, other: string]> = {
-	read: ["Read", "Reading", "file", "files"],
-	search: ["Searched", "Searching", "search", "searches"],
-	list: ["Listed", "Listing", "folder", "folders"],
-	edit: ["Edited", "Editing", "file", "files"],
-	create: ["Created", "Creating", "file", "files"],
-	delete: ["Deleted", "Deleting", "file", "files"],
-	run: ["Ran", "Running", "command", "commands"],
-	fetch: ["Fetched", "Fetching", "page", "pages"],
-	browse: ["Opened", "Opening", "page", "pages"],
-	think: ["Thought", "Thinking", "time", "times"],
-	other: ["Called", "Calling", "tool", "tools"],
-}
-
-const order: ReadonlyArray<ToolCallKind> = ["read", "search", "list", "fetch", "browse", "edit", "create", "delete", "run", "think", "other"]
-
-const live = (status: RunStatus) => status === "running" || status === "queued"
-
-// each kind's summary, and the noun its count takes
-const summaries = {
-	read: ["toolCallGroup.readCount", "file"],
-	list: ["toolCallGroup.listedCount", "folder"],
-	edit: ["toolCallGroup.editedCount", "file"],
-	create: ["toolCallGroup.createdCount", "file"],
-	delete: ["toolCallGroup.deletedCount", "file"],
-	run: ["toolCallGroup.ranCount", "command"],
-	fetch: ["toolCallGroup.fetchedCount", "page"],
-	browse: ["toolCallGroup.openedCount", "page"],
-	other: ["toolCallGroup.calledCount", "tool"],
-} as const
-
-/** "Read 4 files, edited 2 files, ran 3 commands": the calls in one sentence, by kind; in the reader's language when given `h`. */
-export const toolCallSummary = (calls: ReadonlyArray<ToolCall>, locale?: string, from: object = {}) => {
-	const parts = order.flatMap((kind) => {
-		const n = calls.filter((c) => c.kind === kind).length
-		if (n === 0) return []
-		if (kind === "search" || kind === "think") {
-			const [once, times] = kind === "search" ? (["toolCallGroup.searchedOnce", "toolCallGroup.searchedTimes"] as const) : (["toolCallGroup.thoughtOnce", "toolCallGroup.thoughtTimes"] as const)
-			return [n === 1 ? t(from, once) : t(from, times, { times: countLabel(from, n, "time", locale) })]
-		}
-		const [key, noun] = summaries[kind]
-		return [t(from, key, { count: countLabel(from, n, noun, locale) })]
-	})
-	return parts.map((p, i) => (i === 0 ? p : p.charAt(0).toLowerCase() + p.slice(1))).join(", ")
-}
-
-/** "2.4s", "1m 12s": how long a call took. */
-export const formatElapsed = (ms: number) => {
-	if (!Number.isFinite(ms) || ms < 0) return "—"
-	if (ms < 1000) return `${Math.max(0, Math.round(ms / 100) / 10)}s`
-	const s = Math.round(ms / 1000)
-	if (s < 60) return `${s}s`
-	const m = Math.floor(s / 60)
-	if (m < 60) return `${m}m ${s % 60}s`
-	return `${Math.floor(m / 60)}h ${m % 60}m`
-}
-
-const callWords = (call: ToolCall) => call.label ?? (call.status === "running" || call.status === "queued" ? words[call.kind][1] : words[call.kind][0])
-
-export const ToolCallGroupProps = /* @__PURE__ */ Schema.Struct({
-	/** names the group for agents */
-	id: Schema.String,
-	calls: Schema.Array(ToolCall),
-	agentId: Schema.optional(Schema.String),
-	locale: Schema.optional(Schema.String),
-})
-export type ToolCallGroupProps = typeof ToolCallGroupProps.Type
-
-const ToolCallGroupModel = /* @__PURE__ */ Schema.Struct({
-	/** the person's choice; null follows the calls: open while one runs */
-	open: Schema.NullOr(Schema.Boolean),
-})
-type ToolCallGroupModel = typeof ToolCallGroupModel.Type
-
-const ToolCallGroupMessage = /* @__PURE__ */ UiSchema.TaggedEnum({ ClickedHeader: {} })
-
-const running = (props: ToolCallGroupProps) => props.calls.some((c) => live(c.status))
-const isOpen = (model: ToolCallGroupModel, props: ToolCallGroupProps) => model.open ?? running(props)
+export { callWords, ToolCall, ToolCallGroupLogic, ToolCallGroupProps, ToolCallKind, toolCallSummary } from "./ToolCallGroup.core.ts"
+export { formatElapsed }
 
 const ToolCallGroupAgent = Agent.contract({
 	component: "ToolCallGroup",
@@ -236,22 +157,8 @@ export const Spinner = <M>(h: Html.H<M>, label = "Working") =>
 		h.path.attrs({ d: "M14 8a6 6 0 0 0-6-6", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", ...sx(iconStroke.w175) }),
 	)
 
-/** A path reads best with its file name whole: the middle of a long one goes. */
-const shortTarget = (call: ToolCall) =>
-	call.kind === "read" || call.kind === "edit" || call.kind === "create" || call.kind === "delete" || call.kind === "list" ? middleTruncate(call.target, 52) : call.target
-
-export const ToolCallGroup = /* @__PURE__ */ Html.component({
-	name: "ToolCallGroup",
-	props: ToolCallGroupProps,
-	model: ToolCallGroupModel,
-	message: ToolCallGroupMessage,
-	reads: { locale: localeSource },
-}).make({
-	init: () => ({ open: null }),
+export const ToolCallGroup = /* @__PURE__ */ Html.component(ToolCallGroupLogic).make({
 	subscriptions: ($) => [ToolCallGroupAgent($)],
-	update: {
-		ClickedHeader: ($) => $.evolve({ open: !isOpen($.model, $.props) }),
-	},
 	view: (h, model) => {
 		const props = h.props
 		const open = isOpen(model, props)

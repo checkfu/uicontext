@@ -182,3 +182,14 @@ export const formatDuration = (ms: number, locale?: string) => {
 	const rest = minutes - hours * 60
 	return rest === 0 ? unit(hours, "hour", locale) : `${unit(hours, "hour", locale)} ${unit(rest, "minute", locale)}`
 }
+
+/** "2.4s", "1m 12s": how long a call took. */
+export const formatElapsed = (ms: number) => {
+	if (!Number.isFinite(ms) || ms < 0) return "—"
+	if (ms < 1000) return `${Math.max(0, Math.round(ms / 100) / 10)}s`
+	const s = Math.round(ms / 1000)
+	if (s < 60) return `${s}s`
+	const m = Math.floor(s / 60)
+	if (m < 60) return `${m}m ${s % 60}s`
+	return `${Math.floor(m / 60)}h ${m % 60}m`
+}

@@ -3,12 +3,13 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { checksSummary } from "../../../../domain/Checks.ts"
-import type { ToolCall } from "../../../../domain/ToolCall.ts"
 import { only } from "../../../../Emit.ts"
 import { Approval } from "../../../../native/Approval.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Checkpoints } from "../../../../native/Checkpoints.ts"
 import { DiffReview } from "../../../../native/DiffReview.ts"
+import { Checks } from "../../../../native/Checks.ts"
+import { ToolCallGroup } from "../../../../native/ToolCallGroup.ts"
 import { Composer } from "../../../../native/Composer.ts"
 import { EmptyState } from "../../../../native/EmptyState.ts"
 import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
@@ -55,7 +56,6 @@ const doneWords = (action: PhoneAction): string | null => {
 	}
 }
 
-const verbs = { read: "Read", search: "Searched", list: "Listed", edit: "Edited", create: "Created", delete: "Deleted", run: "Ran", fetch: "Fetched", browse: "Opened", think: "Thought", other: "Called" } as const
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
@@ -68,19 +68,11 @@ const styles = themed((t) => ({
 	prompt: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.color.selected, borderRadius: t.corner.card, paddingHorizontal: t.space.lg, paddingVertical: t.space.md },
 	promptText: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
 	answer: { ...t.type.body, fontSize: t.font.lg, color: t.color.fg },
-	calls: { gap: 2, borderStartWidth: 2, borderColor: t.color.line, paddingStart: t.space.md },
-	call: { flexDirection: "row", gap: t.space.sm, alignItems: "baseline" },
-	callVerb: { ...t.type.meta, color: t.color.muted },
-	callTarget: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg, flex: 1, minWidth: 0 },
-	callFailed: { color: t.color.danger },
 	foot: { ...t.type.meta, color: t.color.faint, fontVariant: ["tabular-nums"] },
 	actions: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
 	queued: { ...t.type.body, color: t.color.muted, fontStyle: "italic" },
 	composer: { paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.md, borderTopWidth: t.stroke.hairline, borderColor: t.color.line, backgroundColor: t.color.app },
 	section: { ...t.type.meta, color: t.color.muted, fontWeight: t.weight.semibold },
-	row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: t.density.row, paddingVertical: t.space.sm, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
-	rowText: { flex: 1, minWidth: 0, gap: 2 },
-	path: { ...t.type.code, fontSize: t.font.sm, color: t.color.fg },
 	small: { ...t.type.meta, color: t.color.muted },
 	prTitle: { ...t.type.cardTitle, color: t.color.fg },
 	terminal: { backgroundColor: t.color.raised, borderRadius: t.corner.card, padding: t.space.md, gap: t.space.sm },
@@ -105,7 +97,7 @@ export const WorkspaceScreen = Native.component({
 			if ($.model.busy !== null && action._tag !== "Send" && action._tag !== "Stop" && action._tag !== "AddComment" && action._tag !== "DeleteComment") return $.model
 			const what = doneWords(action) ?? ""
 			// a checkpoint's request is named by it, so its row shows the wait
-			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag
+			const busy = action._tag === "Restore" ? `restore:${action.checkpoint}` : action._tag === "Fork" ? `fork:${action.checkpoint}` : action._tag === "RerunCheck" ? `rerun:${action.check}` : action._tag
 			return $.evolve({ busy }).run(ActOnWorkspace.make({ id: $.props.id, action }).pipe(Command.match({
 				onSuccess: (opened) => WorkspaceScreenMessage.Succeeded({ what, opened }),
 				onFailure: (e) => WorkspaceScreenMessage.Failed({ reason: e._tag === "WorkspaceRefused" ? e.reason : "This workspace no longer exists." }),
@@ -136,21 +128,12 @@ export const WorkspaceScreen = Native.component({
 		const changed = fileStats(w)
 		const pr = w.pullRequest
 
-		const callRow = (call: ToolCall) => {
-			const failed = call.status === "failed"
-			const live = call.status === "running" || call.status === "queued"
-			return h.view.key(call.id).style(s.call).prop("accessible", true).prop("accessibilityLabel", `${call.label ?? verbs[call.kind]} ${call.target}${failed ? ", failed" : live ? ", running" : ""}`).children(
-				h.text.style({ ...s.callVerb, ...(failed ? s.callFailed : {}) }).children(live ? "…" : call.label ?? verbs[call.kind]),
-				h.text.style({ ...s.callTarget, ...(failed ? s.callFailed : {}) }).prop("numberOfLines", 1).children(call.target),
-			)
-		}
-
 		const turnView = (turn: Turn) =>
 			h.view.key(turn.id).style(s.turn).children(
 				h.view.style(s.prompt).children(h.text.style(s.promptText).prop("selectable", true).children(turn.prompt)),
 				...turn.items.map((item) => item._tag === "Text"
 					? h.text.key(item.id).style(s.answer).prop("selectable", true).children(item.body)
-					: h.view.key(item.id).style(s.calls).children(item.calls.map(callRow))),
+					: ToolCallGroup(h, { key: item.id, props: { id: item.id, calls: item.calls } })),
 				h.text.style(s.foot).prop("accessibilityLiveRegion", turn.state === "running" ? "polite" : "none").children(
 					turn.state === "running" ? "Working…"
 						: [modelName(turn.model), `${tokens(turn.tokens)} tokens`, cost(turn.cost), turn.state === "stopped" ? "Stopped" : turn.state === "failed" ? "Failed" : ""].filter((x) => x !== "").join(" · "),
@@ -246,17 +229,19 @@ export const WorkspaceScreen = Native.component({
 						h.text.style(s.prTitle).prop("role", "heading").children(`#${pr.number} ${pr.title}`),
 						h.view.style(s.meta).children(
 							StatusBadge(h, { tone: pr.state === "merged" ? "neutral" : pr.state === "closed" ? "danger" : "success", label: { draft: "Draft", open: "Open", merged: "Merged", closed: "Closed" }[pr.state] }),
-							pr.autoMerge && h.text.style(s.small).children("Merges when checks pass"),
 						),
-						h.view.style({}).children(pr.checks.map((c) =>
-							h.view.key(c.name).style(s.row).prop("accessible", c.status !== "failed").prop("accessibilityLabel", `${c.name}, ${c.status}`).children(
-								h.view.style(s.rowText).children(
-									h.text.style(s.path).prop("numberOfLines", 1).children(c.name),
-									c.description !== undefined && h.text.style(s.small).prop("numberOfLines", 2).children(c.description),
-								),
-								StatusBadge(h, { tone: c.status === "passed" ? "success" : c.status === "failed" ? "danger" : c.status === "pending" ? "info" : "neutral", label: { passed: "Passed", failed: "Failed", pending: "Running", skipped: "Skipped" }[c.status] }),
-								c.status === "failed" && Button(h, { label: `Re-run ${c.name}`, size: "sm", emphasis: "ghost", onPress: act({ _tag: "RerunCheck", check: c.name }) }),
-							))),
+						Checks(h, {
+							key: `checks-${w.id}`,
+							props: {
+								id: w.id, checks: pr.checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`,
+								outcome: model.busy?.startsWith("rerun:") === true ? { _tag: "Pending", request: model.busy } : null,
+							},
+							onEmit: only({
+								RequestedRerun: ({ check }) => act({ _tag: "RerunCheck", check }),
+								RequestedAutoFix: ({ on }) => act({ _tag: "SetAutoFix", on }),
+								RequestedAutoMerge: ({ on }) => act({ _tag: "SetAutoMerge", on }),
+							}),
+						}),
 						h.view.style(s.actions).children(
 							summary?.state === "failed" && Button(h, { label: "Fix failing checks", tone: "accent", busy: model.busy === "FixChecks", onPress: act({ _tag: "FixChecks" }) }),
 							status === "ready" && Button(h, { label: "Merge", tone: "accent", busy: model.busy === "Merge", onPress: act({ _tag: "Merge" }) }),

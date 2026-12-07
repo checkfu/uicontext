@@ -29,6 +29,8 @@ import { Suggest } from "../../src/native/Suggest.ts"
 import { Checkpoints } from "../../src/native/Checkpoints.ts"
 import { MemoryViewer } from "../../src/native/Memory.ts"
 import { DiffReview } from "../../src/native/DiffReview.ts"
+import { Checks } from "../../src/native/Checks.ts"
+import { ToolCallGroup } from "../../src/native/ToolCallGroup.ts"
 import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
 import { AppShell } from "../../src/native/AppShell.ts"
 import { Board } from "../../src/native/Board.ts"
@@ -915,6 +917,31 @@ export const demos: Readonly<Record<string, Demo>> = {
 					{ id: "t3", title: "Round each line before the sum", status: "succeeded", fromPerson: true },
 				],
 			},
+		},
+	})),
+	"ci-checks": padded((h) => Checks(h, {
+		props: {
+			id: "512",
+			checks: [
+				{ name: "Typecheck", status: "passed", required: true, duration: 41_000 },
+				{ name: "Unit tests", status: "failed", required: true, description: "2 of 318 failed", duration: 72_000 },
+				{ name: "Preview deploy", status: "pending", required: false },
+				{ name: "Lint", status: "passed", required: false, duration: 18_000 },
+			],
+			autoFix: true,
+			autoMerge: false,
+			can: ["rerun", "auto"],
+		},
+	})),
+	"tool-call-group": padded((h) => ToolCallGroup(h, {
+		props: {
+			id: "turn-3",
+			calls: [
+				{ id: "a", kind: "read", target: "src/webhooks/send.ts", status: "done", duration: 300 },
+				{ id: "b", kind: "search", target: "DeliveryFailed", status: "done", duration: 900 },
+				{ id: "c", kind: "edit", target: "src/webhooks/send.ts", status: "done", additions: 12, deletions: 4, duration: 1200 },
+				{ id: "d", kind: "run", target: "bun test webhooks", status: "running" },
+			],
 		},
 	})),
 	"code-review": padded((h) => DiffReview(h, {
