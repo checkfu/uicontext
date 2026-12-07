@@ -34,7 +34,7 @@ export const TableWorstCase = <M>(h: Html.H<M>) =>
 			density: "compact",
 			hover: true,
 			columns: [
-				{ key: "id", heading: "Invoice", rowHeader: true, cell: (invoice) => invoice.id },
+				{ key: "id", heading: "Invoice", rowHeader: true, nowrap: true, cell: (invoice) => invoice.id },
 				{ key: "customer", heading: "Customer", cell: (invoice) => h.bdi.children(invoice.customer) },
 				{ key: "contact", heading: "Billing contact", optional: true, cell: (invoice) => invoice.contact ?? "—" },
 				{ key: "status", heading: "Status", cell: (invoice) => Badge(h, { tone: tones[invoice.status] }).children(invoice.status) },

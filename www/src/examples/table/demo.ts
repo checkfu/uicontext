@@ -26,7 +26,7 @@ export const InvoiceTable = <M>(h: Html.H<M>) =>
 			rowKey: (invoice) => invoice.id,
 			empty: "No invoices this month.",
 			columns: [
-				{ key: "id", heading: "Invoice", rowHeader: true, cell: (invoice) => invoice.id },
+				{ key: "id", heading: "Invoice", rowHeader: true, nowrap: true, cell: (invoice) => invoice.id },
 				{ key: "customer", heading: "Customer", cell: (invoice) => invoice.customer },
 				{ key: "status", heading: "Status", cell: (invoice) => Badge(h, { tone: tones[invoice.status as keyof typeof tones] }).children(invoice.status) },
 				// numbers line up on the right, in tabular figures

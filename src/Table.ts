@@ -48,6 +48,7 @@ const styles = stylex.create({
 	rowHeading: { fontWeight: weight.medium, color: color.fg },
 	// a number stays on one line
 	numeric: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	nowrap: { whiteSpace: "nowrap" },
 	empty: { textAlign: "center", color: color.muted, paddingBlock: space.xxl },
 	compact: { paddingBlock: space.sm },
 	// a table that holds optional columns measures itself, so they fold away when it's narrow
@@ -71,6 +72,8 @@ interface Column<Row, M, R> {
 	readonly numeric?: boolean
 	/** the cell names its row (a `th`), as an invoice's number does */
 	readonly rowHeader?: boolean
+	/** keeps the cell on one line, so an id such as INV-1004 never breaks at its hyphen */
+	readonly nowrap?: boolean
 	/** Folds away when the table is narrower than 40rem, rather than scroll sideways. */
 	readonly optional?: boolean
 	/** StyleX styles for the column's cells */
@@ -115,13 +118,13 @@ export const Table = <M, Row, R = never>(
 	)
 	const row = (item: Row, tr: ReturnType<Html.H<M>["tr"]["key"]>) =>
 		tr.attrs(sx(options.hover && styles.hover)).children(
-			options.columns.map(({ key, cell, numeric, rowHeader, optional, style }) =>
+			options.columns.map(({ key, cell, numeric, rowHeader, nowrap, optional, style }) =>
 				rowHeader
 					? h.th.key(key).attrs({
 						scope: "row",
-						...sx(styles.cell, styles.rowHeading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style),
+						...sx(styles.cell, styles.rowHeading, compact && styles.compact, numeric && styles.numeric, nowrap && styles.nowrap, optional && styles.optional, style),
 					}).children(cell(item))
-					: h.td.key(key).attrs(sx(styles.cell, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style)).children(cell(item)),
+					: h.td.key(key).attrs(sx(styles.cell, compact && styles.compact, numeric && styles.numeric, nowrap && styles.nowrap, optional && styles.optional, style)).children(cell(item)),
 			),
 		)
 	const caption = options.caption === undefined ? null : h.caption.attrs(sx(styles.caption)).children(options.caption)
