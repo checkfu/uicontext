@@ -4,7 +4,7 @@ import { checksSummary } from "../../src/Checks.ts"
 import { changeCount } from "../../src/DiffStat.ts"
 import { toolCallSummary } from "../../src/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
-import { turnFiles } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { harnessOf, turnFiles } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
 import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
@@ -138,6 +138,19 @@ describe("agent studio: sample Workspaces service", () => {
 			expect(done.turns.at(-1)?.mode).toBe("code")
 			expect(done.files.length).toBeGreaterThan(files)
 			expect(reasonOf(yield* Effect.flip(ws.answerPlan!({ id: "webhook-retries", approve: true })))).toBe("There’s no plan waiting for an answer.")
+		})))
+
+	it("starts a workspace on the agent picked, keeps it on a fork, and refuses one the runner can't start", () =>
+		run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const input = { repo: "fieldwork/web", base: "main", task: "Add a retry button", model: "quill-4", effort: "medium", mode: "code" } as const
+			const started = yield* ws.create({ ...input, harness: "terminal" })
+			expect(harnessOf(started)?.name).toBe("Terminal agent")
+			expect(harnessOf(yield* ws.create(input))?.id).toBe("studio")
+			expect(reasonOf(yield* Effect.flip(ws.create({ ...input, harness: "nope" })))).toBe("This runner can’t start that agent.")
+			const done = (yield* until(started.id, idle))!
+			const fork = yield* ws.forkWorkspace!({ id: started.id, checkpoint: done.checkpoint! })
+			expect(fork.harness).toBe("terminal")
 		})))
 
 	it("fixes a failing check, and the checks pass", () =>

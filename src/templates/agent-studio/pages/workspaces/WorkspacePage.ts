@@ -31,7 +31,7 @@ import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
 import { Prose } from "../../../../Prose.ts"
-import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
+import { Attachment, changedFiles, harnesses, harnessOf, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, planWaiting, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
@@ -378,6 +378,7 @@ const styles = stylex.create({
 	queued: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	queuedItem: { maxInlineSize: "100%", paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong, fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	tools: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "wrap", minWidth: 0 },
+	harness: { paddingInline: space.sm, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	pane: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, backgroundColor: color.panel },
 	tabs: {
 		display: "flex",
@@ -818,6 +819,8 @@ export const WorkspacePageNoDeps = Html.component({
 							chat.mode === undefined && ModeSwitch(h, { value: mode, plan: onMain, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
 							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(modelList), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
+							// the agent was picked when the workspace started; it can't change mid-branch
+							harnesses.length > 1 && h.span.attrs({ title: "Picked when the workspace started", ...sx(styles.harness) }).children(harnessOf(w)?.name ?? ""),
 						),
 					},
 				}),

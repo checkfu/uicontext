@@ -8,7 +8,7 @@ import { SegmentedControl } from "../../../../native/SegmentedControl.ts"
 import { Sheet } from "../../../../native/Sheet.ts"
 import { TextField } from "../../../../native/TextField.ts"
 import { themeSource } from "../../../../native/Theme.ts"
-import { Mode, models } from "../../domain/Workspace.ts"
+import { harnesses, Mode, models } from "../../domain/Workspace.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { ListRepos } from "../../queries/ListRepos.ts"
 import { StartWorkspace } from "../commands.ts"
@@ -21,6 +21,7 @@ const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	ChangedTask: { task: Schema.String },
 	PickedMode: { mode: Mode },
 	PickedModel: { model: Schema.String },
+	PickedHarness: { harness: Schema.String },
 	PressedStart: {},
 	RequestedClose: {},
 	Started: { id: Schema.String },
@@ -36,18 +37,19 @@ export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 export const NewWorkspace = Native.component({
 	name: "NewWorkspace",
 	props: Schema.Struct({}),
-	model: Schema.Struct({ repo: Schema.NullOr(Schema.String), task: Schema.String, mode: Mode, model: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String), starting: Schema.Boolean }),
+	model: Schema.Struct({ repo: Schema.NullOr(Schema.String), task: Schema.String, mode: Mode, model: Schema.NullOr(Schema.String), harness: Schema.String, error: Schema.NullOr(Schema.String), starting: Schema.Boolean }),
 	message: NewWorkspaceMessage,
 	events: NewWorkspaceEvents,
 	reads: { theme: themeSource },
 	queries: { repos: { query: ListRepos, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
 }).make({
-	init: () => ({ repo: null, task: "", mode: "code" as const, model: null, error: null, starting: false }),
+	init: () => ({ repo: null, task: "", mode: "code" as const, model: null, harness: harnesses[0]?.id ?? "", error: null, starting: false }),
 	update: {
 		PickedRepo: ($, { repo }) => $.evolve({ repo }),
 		ChangedTask: ($, { task }) => $.evolve({ task, error: null }),
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => $.evolve({ model }),
+		PickedHarness: ($, { harness }) => $.evolve({ harness }),
 		PressedStart: ($) => {
 			if ($.model.starting) return $.model
 			const repos = AsyncResult.getOrElse($.queries.repos, () => [])
@@ -56,7 +58,7 @@ export const NewWorkspace = Native.component({
 			const task = $.model.task.trim()
 			if (task === "") return $.evolve({ error: "Say what the agent should do." })
 			const model = $.model.model ?? AsyncResult.getOrElse($.queries.models, () => models)[0]?.id ?? "quill-4"
-			return $.evolve({ starting: true, error: null }).run(StartWorkspace.make({ repo: repo.id, base: repo.base, task, model, effort: "medium", mode: $.model.mode }).pipe(Command.match({
+			return $.evolve({ starting: true, error: null }).run(StartWorkspace.make({ repo: repo.id, base: repo.base, task, model, effort: "medium", mode: $.model.mode, ...($.model.harness === "" ? {} : { harness: $.model.harness }) }).pipe(Command.match({
 				onSuccess: (id) => NewWorkspaceMessage.Started({ id }),
 				onFailure: (e) => NewWorkspaceMessage.Failed({ reason: e.reason }),
 			})))
@@ -97,6 +99,13 @@ export const NewWorkspace = Native.component({
 					value: model.mode,
 					options: [{ value: "code", label: "Code" }, { value: "plan", label: "Plan" }, { value: "ask", label: "Ask" }],
 					onChange: (value) => NewWorkspaceMessage.PickedMode({ mode: value === "ask" || value === "plan" ? value : "code" }),
+				}),
+				harnesses.length > 1 && RadioGroup(h, {
+					key: "harness",
+					label: "Agent",
+					value: model.harness,
+					options: harnesses.map((x) => ({ value: x.id, label: x.name, ...(x.hint === undefined ? {} : { description: x.hint }) })),
+					onChange: (value) => NewWorkspaceMessage.PickedHarness({ harness: value }),
 				}),
 				RadioGroup(h, {
 					key: "model",

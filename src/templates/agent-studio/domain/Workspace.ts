@@ -37,6 +37,28 @@ export const setModels = (next: ReadonlyArray<ModelInfo>) => {
 	Effect.runSync(SubscriptionRef.set(modelsRef, [...next]))
 }
 
+/** An agent program the runner can start in a worktree: the one a workspace runs is picked when it starts, and stays. */
+export const HarnessInfo = /* @__PURE__ */ Schema.Struct({ id: Schema.String, name: Schema.String, hint: Schema.optional(Schema.String) })
+export type HarnessInfo = typeof HarnessInfo.Type
+
+/**
+ * The agents the runner can start, first the default. These are the sample's; hand your runner's to
+ * `setHarnesses` before the studio renders. With one, the studio shows no picker.
+ */
+export const harnesses: Array<HarnessInfo> = [
+	{ id: "studio", name: "Studio agent", hint: "Plans, edits and runs tests in a sandbox" },
+	{ id: "terminal", name: "Terminal agent", hint: "A command-line agent in the worktree’s shell" },
+]
+
+/** Replaces the agent list in place. An empty list is ignored. */
+export const setHarnesses = (next: ReadonlyArray<HarnessInfo>) => {
+	if (next.length > 0) harnesses.splice(0, harnesses.length, ...next)
+}
+
+/** The agent a workspace runs, by name: the default when it doesn't say. */
+export const harnessOf = (w: { readonly harness?: string | undefined }): HarnessInfo | undefined =>
+	harnesses.find((x) => x.id === (w.harness ?? harnesses[0]?.id)) ?? (w.harness === undefined ? undefined : { id: w.harness, name: w.harness })
+
 /** A model's id, as the provider names it: "quill-4", "openrouter/anthropic/claude-sonnet-4.5". */
 export const Model = /* @__PURE__ */ Schema.String
 export type Model = typeof Model.Type
@@ -190,6 +212,8 @@ export const Workspace = /* @__PURE__ */ Schema.Struct({
 	updatedAt: Schema.String,
 	model: Model,
 	effort: Effort,
+	/** the agent program it runs, from `harnesses`: picked when it starts, and fixed after; the default when left out */
+	harness: Schema.optional(Schema.String),
 	setup: Schema.Array(SetupStep),
 	turns: Schema.Array(Turn),
 	gate: Schema.NullOr(Gate),

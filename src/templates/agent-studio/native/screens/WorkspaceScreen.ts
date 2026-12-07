@@ -21,7 +21,7 @@ import { StatusBadge } from "../../../../native/StatusBadge.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
 import { showToast, ToastProvider } from "../../../../native/Toast.ts"
-import { changedFiles, chatRunning, fileStats, modelName, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
+import { changedFiles, chatRunning, harnesses, harnessOf, fileStats, modelName, running, statusOf, type Turn, turnFiles, type Workspace } from "../../domain/Workspace.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadStudio } from "../../queries/Reload.ts"
 import { Pane, StudioRoute, workspaceRoute } from "../../routes.ts"
@@ -286,7 +286,7 @@ export const WorkspaceScreen = Native.component({
 			h.view.style(s.head).children(
 				h.view.style(s.meta).children(
 					StatusBadge(h, { tone: statusTone(status), label: statusWords[status] }),
-					h.text.style(s.branch).prop("numberOfLines", 1).children(w.branch),
+					h.text.style(s.branch).prop("numberOfLines", 1).children(harnesses.length > 1 ? `${w.branch} · ${harnessOf(w)?.name ?? ""}` : w.branch),
 					Button(h, { label: w.archived ? "Restore" : "Archive", size: "sm", emphasis: "ghost", onPress: act({ _tag: "Archive", archived: !w.archived }) }),
 				),
 				SegmentedControl(h, {

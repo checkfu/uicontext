@@ -5,7 +5,7 @@ import type { Checkpoint } from "../../../domain/Checkpoint.ts"
 import type { ToolCall } from "../../../domain/ToolCall.ts"
 import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
-	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
+	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, harnesses, planWaiting, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace, type WorkspaceFile,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
@@ -24,6 +24,8 @@ export interface NewWorkspace {
 	readonly model: Model
 	readonly effort: Effort
 	readonly mode: Mode
+	/** the agent to run, from `harnesses`; the first when left out. It can't change after the first turn. */
+	readonly harness?: string | undefined
 	/** work on this existing branch of the repository, not a new one (picked in the branch search) */
 	readonly branch?: string | undefined
 	/** open the pull request this workspace makes as a draft; the runner remembers it for `createPullRequest` */
@@ -544,12 +546,14 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				if (repo === undefined) return yield* refuse("Choose a repository.")
 				if (task === "") return yield* refuse("Say what the agent should work on.")
 				if (!repo.branches.includes(input.base)) return yield* refuse(`${input.base} isn’t a branch of ${repo.name}.`)
+				const harness = input.harness ?? harnesses[0]?.id
+				if (harness !== undefined && !harnesses.some((x) => x.id === harness)) return yield* refuse("This runner can’t start that agent.")
 				const at = yield* now
 				const all = yield* SubscriptionRef.get(ref)
 				const id = `ws-${counter.workspace++}`
 				const workspace: Workspace = {
 					id, repo: repo.id, title: titleFor(task), branch: branchFor(task, all.map((w) => w.branch)), base: input.base, createdAt: at, updatedAt: at,
-					model: input.model, effort: input.effort, setup: repo.setup.map((command) => ({ command, state: "queued" })),
+					model: input.model, effort: input.effort, ...(harness === undefined ? {} : { harness }), setup: repo.setup.map((command) => ({ command, state: "queued" })),
 					turns: [{ id: nextId("turn"), prompt: task, mode: input.mode, items: [], state: "running", startedAt: at, endedAt: null, model: input.model, tokens: 0, cost: 0 }],
 					gate: null, files: [], comments: [], terminal: [], preview: null, pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
 					checkpoints: [{ id: `${id}-cp0`, turn: 0, files: 0, at }], checkpoint: `${id}-cp0`,
@@ -860,7 +864,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 				keep(fork, start, files)
 				const workspace: Workspace = {
 					id: fork, repo: w.repo, title: `${w.title} (from ${target.turn === 0 ? "the start" : `turn ${target.turn}`})`, branch, base: w.base, createdAt: at, updatedAt: at,
-					model: w.model, effort: w.effort, setup: [], turns: [], gate: null, files: [...files], comments: [],
+					model: w.model, effort: w.effort, ...(w.harness === undefined ? {} : { harness: w.harness }), setup: [], turns: [], gate: null, files: [...files], comments: [],
 					terminal: [{ id: nextId("term"), cwd: cwd(w), command: `git switch -c ${branch} ${checkpoint}`, exitCode: 0, output: [{ text: `Switched to a new branch '${branch}'` }] }],
 					preview: null, pullRequest: null, behind: w.behind, conflicts: [], queued: [], unread: false, archived: false,
 					checkpoints: [{ id: start, turn: 0, files: files.filter((f) => f.before !== f.after).length, at }], checkpoint: start,

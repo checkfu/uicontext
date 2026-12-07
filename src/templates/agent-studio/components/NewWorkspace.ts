@@ -11,7 +11,7 @@ import { SearchList } from "../../../SearchList.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke, family } from "../../../tokens.stylex.ts"
-import { Effort, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
+import { Effort, harnesses, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { EmptyState } from "../../../States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { ListModels } from "../queries/ListModels.ts"
@@ -32,6 +32,7 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 	PickedMode: { mode: Mode },
 	PickedModel: { model: Schema.String },
 	PickedEffort: { effort: Schema.String },
+	PickedHarness: { harness: Schema.String },
 	ToggledBranchSearch: { open: Schema.Boolean },
 	PickedBranch: { name: Schema.String, existing: Schema.Boolean },
 	SearchedBranches: { query: Schema.String },
@@ -49,7 +50,7 @@ export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 })
 
 export class CreateWorkspace extends Command.Service<CreateWorkspace>()("agent-studio/CreateWorkspace", {
-	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, mode: Mode, branch: Schema.optional(Schema.String), draft: Schema.optional(Schema.Boolean) },
+	args: { repo: Schema.String, base: Schema.String, task: Schema.String, model: Model, effort: Effort, mode: Mode, harness: Schema.optional(Schema.String), branch: Schema.optional(Schema.String), draft: Schema.optional(Schema.Boolean) },
 	success: NewWorkspaceMessage,
 }) {
 	static readonly layer = this.toLayer(Workspaces.useSync((workspaces) => (input) =>
@@ -76,6 +77,8 @@ const NewWorkspaceModel = Schema.Struct({
 	mode: Mode,
 	model: Model,
 	effort: Effort,
+	/** the agent it runs; fixed once the workspace starts */
+	harness: Schema.String,
 	/** the branch search is open, and what was typed in it */
 	branchOpen: Schema.Boolean,
 	branchQuery: Schema.String,
@@ -105,7 +108,8 @@ const NewWorkspaceAgent = Agent.contract({
 		SearchedBranches: { description: "Type to search the repository's branches by name" },
 		ToggledDraft: { description: "Open the pull request as a draft, or ready for review" },
 		DraftedTask: { description: "Write what the agent should work on" },
-		PickedMode: { description: "Code (edits files) or Ask (reads and answers)" },
+		PickedMode: { description: "Code (edits files), Plan (proposes a plan and waits) or Ask (reads and answers)" },
+		PickedHarness: { description: "Choose the agent the workspace runs; it can't change once started" },
 		SubmittedTask: { description: "Create the workspace and start the agent" },
 	},
 })
@@ -183,7 +187,7 @@ export const NewWorkspaceNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, branchOpen: false, branchQuery: "", creating: false, queued: false, error: null }),
 }).make({
-	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, branchOpen: false, branchQuery: "", existing: false, draft: true, creating: false, queued: false, error: null }),
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, harness: harnesses[0]?.id ?? "", branchOpen: false, branchQuery: "", existing: false, draft: true, creating: false, queued: false, error: null }),
 	subscriptions: ($) => [NewWorkspaceAgent($), sendQueued($.model.queued && !AsyncResult.isInitial($.queries.repos))],
 	update: {
 		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, existing: false, error: null }),
@@ -196,6 +200,7 @@ export const NewWorkspaceNoDeps = Html.component({
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 		PickedModel: ($, { model }) => Schema.is(Model)(model) ? $.evolve({ model }) : $.model,
 		PickedEffort: ($, { effort }) => Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model,
+		PickedHarness: ($, { harness }) => (harnesses.some((x) => x.id === harness) ? $.evolve({ harness }) : $.model),
 		SubmittedTask: ($) => {
 			if ($.model.creating) return $.model
 			if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on.", queued: false })
@@ -207,6 +212,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			if (repo === undefined) return $.evolve({ queued: false, error: "Connect a repository first." })
 			return $.evolve({ creating: true, queued: false, error: null }).run(CreateWorkspace.make({
 				repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: pickedModel($.model.model, models), effort: $.model.effort, mode: $.model.mode,
+				...($.model.harness === "" ? {} : { harness: $.model.harness }),
 				...($.model.existing && $.model.base !== null ? { branch: $.model.base } : {}),
 				...(AsyncResult.isSuccess($.queries.capabilities) && $.queries.capabilities.value.draftPullRequests ? { draft: $.model.draft } : {}),
 			}))
@@ -288,6 +294,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
 				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: busy }),
+				harnesses.length > 1 && PillSelect(h, { label: "Agent", value: model.harness, options: harnesses.map((x) => ({ value: x.id, label: x.name })), picked: (x) => NewWorkspaceMessage.PickedHarness({ harness: x }), disabled: busy }),
 				PillSelect(h, { label: "Model", value: pickedModel(model.model, list), options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: busy }),
 				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: busy }),
 				h.span.attrs(sx(styles.spacer)),

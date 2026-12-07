@@ -328,7 +328,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 	},
 	{
 		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "rohan/audit-export", base: "main",
-		createdAt: t.instant("2026-11-30T13:20:00.000Z"), updatedAt: t.instant("2026-11-30T13:31:00.000Z"), model: "quill-4", effort: "high",
+		createdAt: t.instant("2026-11-30T13:20:00.000Z"), updatedAt: t.instant("2026-11-30T13:31:00.000Z"), model: "quill-4", effort: "high", harness: "terminal",
 		setup: [], comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null,
 		gate: { id: "migrate", title: "Run a database migration", command: "bun run db:migrate --to 0042_audit_export_index", reason: "Adds an index on audit_events in this worktree’s database, so a year of events exports in seconds." },
 		turns: [turn(t, "t1", "Let admins download the audit log for a date range as a CSV file.", "2026-11-30T13:20:00.000Z", 0, [
