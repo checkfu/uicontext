@@ -7,6 +7,8 @@ import { repository } from "./pages.ts"
 import { sourceHref } from "./components.ts"
 import { DocHeader, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { prose, withClass } from "./prose.ts"
+import { sx } from "../../src/Sx.ts"
 
 // What CI measured for each piece (scripts/quality.ts writes it before the site build), shown on the
 // /quality page. A build without the file doesn't show it.
@@ -133,7 +135,7 @@ export const QualityPage = Html.component({
 			description: "What every piece must pass before the site deploys, and what each one measured in CI.",
 		})
 		if (report === undefined) {
-			return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
+			return h.article.attrs({ "data-copy-page": "", ...sx(prose.page) }).children(
 				header,
 				h.p.children(Words(h, "This build has no measurements. CI writes them with `bun scripts/quality.ts` before it builds the site.")),
 			)
@@ -152,7 +154,7 @@ export const QualityPage = Html.component({
 					sort === key ? Icon(h, "down", 12) : null,
 				),
 			)
-		return h.article.attrs({ class: "doc-page quality-page", "data-copy-page": "" }).children(
+		return h.article.attrs({ "data-copy-page": "", ...withClass(sx(prose.page), "quality-page") }).children(
 			header,
 			Section(h, "totals", "Totals", [
 				h.dl.attr("class", "quality-totals").children(totals.map(([figure, label]) =>

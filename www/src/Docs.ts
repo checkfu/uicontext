@@ -21,6 +21,7 @@ import { kitPages } from "./pieces/Piece.ts"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../src/Sx.ts"
 import { color, family, motion } from "../../src/tokens.stylex.ts"
+import { Paragraph, prose } from "./prose.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
 export const agentsHref = "/docs/agents"
@@ -140,6 +141,24 @@ export const DocsNav = <M>(h: Html.H<M>, current: string, sheet = false): View.C
 /** A table of contents entry: the section's id, its label, and 1 for an entry under a section. */
 export type TocLink = readonly [id: string, label: string, depth?: 1]
 
+// the install line and the source link, right under the lede
+const install = stylex.create({
+	row: { display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: "0.5rem", columnGap: "1rem", maxWidth: "42rem" },
+	host: { flexShrink: 0, color: color.muted, fontFamily: family.sans, fontSize: "0.75rem", fontWeight: 500, lineHeight: 1 },
+	source: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: "0.25rem",
+		borderRadius: "0.25rem",
+		color: { default: color.muted, [HOVER]: { default: color.muted, ":hover": color.fg } },
+		fontSize: "0.8125rem",
+		fontWeight: 500,
+		textDecoration: "none",
+	},
+	// the live example sits right under the tabs that switch it
+	preview: { gap: 0 },
+})
+
 const toc = stylex.create({
 	root: { position: "sticky", top: "calc(var(--header-offset) + 2.25rem)", alignSelf: "start", display: { default: "grid", [MEDIUM]: "none" }, gap: "0.625rem" },
 	heading: { fontSize: "0.75rem", fontWeight: 500, color: color.muted },
@@ -205,23 +224,23 @@ const DocHeader = <M>(
 		readonly after?: View.Children<M, never>
 	},
 ): View.Content<M> =>
-	h.header.attr("class", "doc-heading").children(
-		options.trail.length === 0 ? null : h.nav.attrs({ "aria-label": "Breadcrumb", class: "breadcrumbs", "data-copy-skip": "" }).children(
+	h.header.attrs(sx(prose.heading)).children(
+		options.trail.length === 0 ? null : h.nav.attrs({ "aria-label": "Breadcrumb", "data-copy-skip": "", ...sx(prose.breadcrumbs) }).children(
 			options.trail.flatMap((crumb, i) => [
-				i === 0 ? null : Icon(h, "right", 13),
-				crumb.href === undefined ? h.span.children(crumb.label) : h.a.attr("href", crumb.href).children(crumb.label),
+				i === 0 ? null : h.span.attrs(sx(prose.crumbSeparator)).children(Icon(h, "right", 13)),
+				crumb.href === undefined ? h.span.children(crumb.label) : h.a.attrs({ href: crumb.href, ...sx(prose.crumb) }).children(crumb.label),
 			]),
 		),
-		h.div.attr("class", "doc-title-row").children(
-			h.h1.children(options.title),
-			h.div.attrs({ class: "doc-actions", "data-copy-skip": "" }).children(PageActions(h, options.path)),
+		h.div.attrs(sx(prose.titleRow)).children(
+			h.h1.attrs(sx(prose.title)).children(options.title),
+			h.div.attrs({ "data-copy-skip": "", ...sx(prose.actions) }).children(PageActions(h, options.path)),
 		),
-		h.p.attr("class", "lede").children(options.description),
+		h.p.attrs(sx(prose.lede)).children(options.description),
 		...(options.after ?? []),
 	)
 
 export const Section = <M>(h: Html.H<M>, id: string, title: string, children: View.Children<M, never>): View.Content<M> =>
-	h.section.attrs({ id, class: "doc-section" }).children(h.h2.children(title), ...children)
+	h.section.attrs({ id, ...sx(prose.section) }).children(h.h2.attrs(sx(prose.sectionTitle)).children(title), ...children)
 
 export const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"): View.Content<M> =>
 	h.div.attr("class", "code-card").children(
@@ -241,10 +260,6 @@ export const preloadComponentDocument = (slug: string): Promise<void> =>
 		kitPages.has(slug) ? undefined : PieceNotes.preload(),
 	]).then(() => undefined)
 
-/** Text with `code` spans. */
-const inlineCode = <M>(h: Html.H<M>, text: string) =>
-	text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") && part.endsWith("`") ? h.code.children(part.slice(1, -1)) : part))
-
 /** An example's heading id: `#example-sizes`. */
 const exampleAnchor = (name: string) => `example-${name}`
 
@@ -253,7 +268,7 @@ const Instead = <M>(h: Html.H<M>, item: CatalogItem): View.Content<M> | null => 
 	const entry = Object.hasOwn(whenInstead, item.slug) ? whenInstead[item.slug] : undefined
 	const other = entry === undefined ? undefined : componentOf(entry[0])
 	if (entry === undefined || other === undefined) return null
-	return h.p.attr("class", "lede-instead").children("Use ", h.a.attr("href", componentHref(other.slug)).children(other.title), ` instead when ${entry[1]}.`)
+	return h.p.attrs(sx(prose.instead)).children("Use ", h.a.attrs({ href: componentHref(other.slug), ...sx(prose.insteadLink) }).children(other.title), ` instead when ${entry[1]}.`)
 }
 
 export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Content<M> {
@@ -264,7 +279,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 		result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…",
 	)
 	const examples = folder?.examples ?? []
-	return h.article.attrs({ class: "doc-page component-document", "data-copy-page": "" }).children(
+	return h.article.attrs({ "data-copy-page": "", ...sx(prose.page, prose.componentPage) }).children(
 		DocHeader(h, {
 			path: componentHref(item.slug),
 			trail: [{ href: componentIndex, label: "Components" }, category === undefined ? { label: "" } : { href: `${componentIndex}#${category.id}`, label: category.title }],
@@ -272,18 +287,18 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			description: item.description,
 			after: [
 				Instead(h, item),
-				h.div.attrs({ id: "installation", class: "install-row" }).children(
+				h.div.attrs({ id: "installation", ...sx(install.row) }).children(
 					ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
-					h.a.attrs({ href: sourceHref(item.sources[0] ?? ""), class: "source-link", "data-copy-skip": "" }).children("Source", Icon(h, "diagonal", 13)),
+					h.a.attrs({ href: sourceHref(item.sources[0] ?? ""), "data-copy-skip": "", ...sx(install.source) }).children("Source", Icon(h, "diagonal", 13)),
 				),
 				// a piece with a React Native view installs it by its own name
-				multiHost[item.slug]?.views.native === undefined ? null : h.div.attrs({ class: "install-row" }).children(
-					h.span.attr("class", "install-host").children("Native"),
+				multiHost[item.slug]?.views.native === undefined ? null : h.div.attrs(sx(install.row)).children(
+					h.span.attrs(sx(install.host)).children("Native"),
 					ComponentReference(h, { key: `${item.slug}-native:install`, props: { slug: `${item.slug}-native`, part: "install" }, fallback }),
 				),
 			],
 		}),
-		h.section.attrs({ id: "preview", class: "doc-section doc-section--example", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs }).children(
+		h.section.attrs({ id: "preview", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs, ...sx(prose.section, install.preview) }).children(
 			folder?.demo === undefined
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })
 				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name, tools: true }, fallback }),
@@ -294,7 +309,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 				h.h3.attrs({ id: exampleAnchor(example.name) }).children(
 					h.a.attrs({ href: `#${exampleAnchor(example.name)}`, class: "heading-anchor" }).children(example.title),
 				),
-				example.description === undefined ? null : h.p.children(inlineCode(h, example.description)),
+				example.description === undefined ? null : Paragraph(h, example.description),
 				ExampleBlock(h, { key: example.file, props: { slug: item.slug, name: example.name }, fallback }),
 			))),
 		documented.has(item.slug) ? ComponentReference(h, { key: `${item.slug}:api`, props: { slug: item.slug, part: "api" }, fallback }) : null,

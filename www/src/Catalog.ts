@@ -5,6 +5,8 @@ import { Schema } from "effect"
 import { categories, componentHref, componentIndex, itemGuides } from "./components.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
+import { prose, withClass } from "./prose.ts"
+import { sx } from "../../src/Sx.ts"
 
 // The components index: every item with a page of its own, by group, filtered by a search. Items
 // documented in a guide (setup, locale, themes) stay out: they aren't components.
@@ -36,10 +38,10 @@ export const Catalog = Html.component({
 			}))
 			.filter(({ items }) => items.length > 0)
 		const count = visible.reduce((total, { items }) => total + items.length, 0)
-		return h.article.attrs({ class: "doc-page doc-page--wide catalog-page", "data-copy-page": "" }).children(
-			h.header.attr("class", "doc-heading").children(
-				h.div.attr("class", "doc-title-row").children(h.h1.children("Components"), PageActions(h, componentIndex)),
-				h.p.attr("class", "lede").children(`${total} components, from buttons to data grids.`),
+		return h.article.attrs({ "data-copy-page": "", ...withClass(sx(prose.page, prose.widePage), "catalog-page") }).children(
+			h.header.attrs(sx(prose.heading)).children(
+				h.div.attrs(sx(prose.titleRow)).children(h.h1.attrs(sx(prose.title)).children("Components"), PageActions(h, componentIndex)),
+				h.p.attrs(sx(prose.lede)).children(`${total} components, from buttons to data grids.`),
 			),
 			h.div.attrs({ class: "catalog-tools", "data-copy-skip": "" }).children(
 				h.label.attr("class", "catalog-search").children(

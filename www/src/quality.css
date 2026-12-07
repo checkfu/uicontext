@@ -9,7 +9,7 @@
 .quality-totals dt { color: var(--muted); font-size: .8125rem; line-height: 1.45; }
 .quality-totals dd { margin: 0; color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .quality-commit { color: var(--muted); font-size: .8125rem; }
-.quality-page .doc-section > h3 { margin-top: .5rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+.quality-page section > h3 { margin-top: .5rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 .quality-checks { display: grid; gap: .875rem; margin: 0; max-width: 42rem; }
 .quality-checks dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .625rem; font-weight: 600; font-size: .9375rem; }
 .quality-checks dt a { color: var(--ink); text-underline-offset: .2em; }

@@ -4,6 +4,8 @@ import { Schema } from "effect"
 import type { ApiEntry, ApiRow, ApiStyleGroup } from "../../scripts/api-reference.ts"
 import { api } from "./generated/api.ts"
 import { InstallBlock } from "./Install.ts"
+import { prose } from "./prose.ts"
+import { sx } from "../../src/Sx.ts"
 
 // The reference half of a component page: the item's install line, and the API of everything it
 // exports, generated from the source (scripts/api-reference.ts). Loaded with the page, in its own
@@ -103,8 +105,8 @@ export const ComponentReference = Html.component({
 		if (part === "install") return InstallBlock(h, { key: slug, props: { item: slug } })
 		// the page asks for this part only when the item has an API to list (`documented`)
 		const entries = item?.entries ?? []
-		return h.section.attrs({ id: "api", class: "doc-section" }).children(
-			h.h2.children("API reference"),
+		return h.section.attrs({ id: "api", ...sx(prose.section) }).children(
+			h.h2.attrs(sx(prose.sectionTitle)).children("API reference"),
 			entries.map((entry) => Entry(h, entry, entries.length === 1)),
 			item !== undefined && item.styling.length > 0 && Styling(h, item.styling),
 		)

@@ -306,48 +306,23 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 /* ---- Doc pages --------------------------------------------------------------------------------- */
 
-.doc-page { min-width: 0; max-width: 48rem; display: grid; align-content: start; gap: 3rem; }
-.component-document { max-width: 52rem; }
-.doc-page--wide { max-width: none; }
 .doc-heading { display: grid; gap: .75rem; }
-.breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem; font-size: .8125rem; color: var(--muted); }
-.breadcrumbs a { text-decoration: none; transition: color var(--fast) var(--ease); }
-@media (hover: hover) and (pointer: fine) { .breadcrumbs a:hover { color: var(--ink); } }
-.breadcrumbs svg { color: var(--faint); }
 .doc-title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .doc-heading h1, .not-found > h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -.025em; font-weight: 600; }
-.doc-actions { display: flex; align-items: center; gap: .375rem; }
 
 /* Copy as Markdown, and the Open in… menu: a popover that grows from its button. */
 .page-actions { display: flex; align-items: center; gap: .375rem; flex-shrink: 0; }
 /* a block's or template's actions sit just after its title, its install command at the far end */
 .block-detail-heading .doc-title-row, .blocks-intro .doc-title-row { justify-content: start; }
 /* without anchor positioning, the menu opens at the top end of the window rather than its middle */
-@media (pointer: coarse) { .doc-actions .copy-icon--text, .install-manager { height: 2.75rem; } }
-.lede { color: var(--muted); font-size: 1rem; line-height: 1.65; text-wrap: pretty; max-width: 42rem; }
-.lede-instead { color: var(--muted); font-size: .9375rem; line-height: 1.6; max-width: 42rem; }
-.lede-instead a { color: var(--ink); text-underline-offset: 3px; }
-/* the install line and the source link, right under the lede */
-.install-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; max-width: 42rem; }
-.install-host { flex-shrink: 0; color: var(--muted); font: 500 .75rem/1 var(--sans); }
-.install-line { flex: 1 1 22rem; min-width: 0; display: flex; align-items: center; gap: .25rem; padding: .25rem .25rem .25rem .875rem; border: 1px solid var(--line); border-radius: .625rem; background: var(--code); }
-.install-line > code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-size: .8125rem; line-height: 1.55; }
-.install-manager { flex-shrink: 0; height: 1.75rem; padding-inline: .375rem; border: 0; border-radius: .375rem; background: transparent; color: var(--muted); font: 500 .75rem/1 var(--sans); cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .install-manager:hover { background: var(--hover); color: var(--ink); } }
-.install-manager:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.source-link { display: inline-flex; align-items: center; gap: .25rem; color: var(--muted); font-size: .8125rem; font-weight: 500; text-decoration: none; }
-@media (hover: hover) and (pointer: fine) { .source-link:hover { color: var(--ink); } }
-.source-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .25rem; }
-.doc-sections { display: grid; gap: 3rem; min-width: 0; }
-.doc-section { display: grid; gap: 1rem; min-width: 0; }
-.doc-section > h2 { font-size: 1.1875rem; line-height: 1.4; font-weight: 600; letter-spacing: -.015em; }
+/* a copy button with words is a full touch target */
+@media (pointer: coarse) { .copy-icon--text { height: 2.75rem; } }
 /* Site rules stop at the doc chrome: direct children or site classes only, never descendant element
    selectors, so nothing here reaches into a component preview (unlayered site CSS beats StyleX). */
 .api-entry > h3 { display: flex; align-items: center; gap: .625rem; margin-top: .75rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 .api-entry > h3 code { font-size: .9375rem; }
 .api-entry > h4 { margin-top: .5rem; font-size: .8125rem; font-weight: 500; color: var(--muted); }
-.doc-section > p, .doc-section:not(.doc-section--example) > div > p, .doc-list { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
-.doc-section > p code, .doc-section:not(.doc-section--example) > div > p code, .doc-list > li > code, .api-table td code:not(.type-chip):not(.api-name) {
+.api-table td code:not(.type-chip):not(.api-name) {
 	padding: .1em .35em;
 	border: 1px solid var(--line);
 	border-radius: .3125rem;
@@ -355,30 +330,11 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	color: var(--ink);
 	font-size: .84em;
 }
-.doc-section > a { color: var(--ink); justify-self: start; display: inline-flex; align-items: center; gap: .3rem; font-size: .875rem; }
-.doc-list { display: grid; gap: .5rem; margin: 0; padding-inline-start: 1.1rem; }
-.doc-list > li::marker { color: var(--faint); }
-/* Numbered steps: a counter in a circle, then the step's title, words and code. */
-.doc-steps { display: grid; gap: 1.75rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.doc-steps > li { position: relative; display: grid; gap: .75rem; min-width: 0; padding-inline-start: 2.25rem; counter-increment: step; }
-.doc-steps > li::before { content: counter(step); position: absolute; inset-inline-start: 0; top: .0625rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font-size: .75rem; font-weight: 600; }
-.doc-steps > li > h3 { margin: 0; font-size: .9375rem; }
-.doc-steps > li > p { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
 .token-pill { padding: .125rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 500; line-height: 1.5; }
-.layer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; }
-.layer-list > div { padding: 1rem 1.125rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--subtle); }
-.layer-list dt { font-weight: 600; font-size: .9375rem; }
-.layer-list dd { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; line-height: 1.55; }
-.interface-links { display: grid; margin: 0; border-top: 1px solid var(--line); }
-.interface-links > div { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.5fr); gap: .25rem 1rem; padding-block: .75rem; border-bottom: 1px solid var(--line); }
-.interface-links dt { font-weight: 500; font-size: .9375rem; }
-.interface-links a { text-underline-offset: .2em; }
-.interface-links dd { margin: 0; color: var(--muted); font-size: .9375rem; }
 
 
 /* ---- Example: Preview and Code ----------------------------------------------------------------- */
 
-.doc-section--example { gap: 0; }
 .example { display: grid; min-width: 0; }
 .example-bar {
 	display: flex;
@@ -430,7 +386,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .doc-example { display: grid; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header-offset) + 1rem); }
 .doc-example + .doc-example { margin-top: 2rem; }
 .doc-example > h3 { margin: 0; scroll-margin-top: calc(var(--header-offset) + 1.5rem); }
-.doc-example > p { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
 .doc-example .example-bar { margin-top: .25rem; }
 .heading-anchor { color: inherit; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .heading-anchor:hover { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: .25em; } }
@@ -567,7 +522,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
    under small labels, so nothing hides behind a sideways scroll. */
 @media (max-width: 40rem) {
 	/* tables turn into cards here, so their grid tracks may shrink to the screen instead of widening the page */
-	.doc-section > *, .api-entry > *, .example > *, .block-detail > * { min-width: 0; }
+	.api-entry > *, .example > *, .block-detail > * { min-width: 0; }
 	.api-table { min-width: 0; }
 	.api-table thead { display: none; }
 	.api-table tr { display: grid; gap: .375rem; padding: .75rem .875rem; border-bottom: 1px solid var(--line); }
@@ -910,8 +865,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 @media (max-width: 48rem) {
 	.doc-heading h1 { font-size: 1.75rem; }
-	.doc-page { gap: 2.5rem; }
-	.layer-list { grid-template-columns: minmax(0, 1fr); }
 	.blocks-grid, .blocks-group--templates .blocks-grid { grid-template-columns: minmax(0, 1fr); }
 	/* 16px text keeps phones from zooming into a focused field */
 	.catalog-search { max-width: none; }
@@ -920,7 +873,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	/* the page is already phone-sized: no device switch, and the controls start at the left */
 	.block-actions { min-width: 0; justify-content: flex-start; margin-inline-start: 0; }
 	.starter-devices button:not(:last-child) { display: none; }
-	.interface-links > div { grid-template-columns: 1fr; }
 }
 @media (max-width: 28rem) {
 	.block-detail-heading .command-block { width: 100%; }

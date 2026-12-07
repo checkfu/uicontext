@@ -2,6 +2,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { keysOf, spokenKeys } from "../../src/Kbd.ts"
 import { pieceOf } from "./pieces/all.ts"
+import { prose, spans } from "./prose.ts"
+import { sx } from "../../src/Sx.ts"
 
 // A component page's Keyboard and accessibility section, from the piece's record: a table of the
 // keys it answers, then what screen reader and agent users meet.
@@ -21,10 +23,6 @@ const Combo = <M>(h: Html.H<M>, combo: string) => {
 		h.span.attrs({ class: "visually-hidden" }).children(spokenKeys(combo, { mac: false })),
 	)
 }
-
-/** Text with `code` spans. */
-const inlineCode = <M>(h: Html.H<M>, text: string) =>
-	text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") && part.endsWith("`") ? h.code.children(part.slice(1, -1)) : part))
 
 export const PieceNotes = Html.component({
 	name: "PieceNotes",
@@ -53,7 +51,7 @@ export const PieceNotes = Html.component({
 				),
 				mod && h.p.attr("class", "keyboard-note").children("On a Mac, Ctrl is ⌘ and Alt is ⌥. Left and Right trade places in right-to-left text."),
 			),
-			notes.length > 0 && h.ul.attr("class", "doc-list").children(notes.map((note) => h.li.key(note).children(inlineCode(h, note)))),
+			notes.length > 0 && h.ul.attrs(sx(prose.list)).children(notes.map((note) => h.li.key(note).attrs(sx(prose.listItem)).children(spans(h, note)))),
 		)
 	},
 })

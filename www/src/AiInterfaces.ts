@@ -3,6 +3,10 @@ import type { Html } from "effect/ui/html"
 import { blockHref } from "./BlockCatalog.ts"
 import { componentHref } from "./components.ts"
 import { aiInterfacesHref, DocHeader } from "./Docs.ts"
+import * as stylex from "@stylexjs/stylex"
+import { sx } from "../../src/Sx.ts"
+import { color, weight } from "../../src/tokens.stylex.ts"
+import { Paragraph, prose } from "./prose.ts"
 
 export const patterns = [
 	{
@@ -62,10 +66,28 @@ export const patterns = [
 	},
 ] as const
 
+// each pattern's pieces: a name, then what it's for
+const styles = stylex.create({
+	links: { display: "grid", margin: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	row: {
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(9rem, 1fr) minmax(0, 2.5fr)", "@media (max-width: 48rem)": "1fr" },
+		rowGap: "0.25rem",
+		columnGap: "1rem",
+		paddingBlock: "0.75rem",
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+	},
+	name: { fontWeight: weight.medium, fontSize: "0.9375rem" },
+	link: { textUnderlineOffset: "0.2em" },
+	detail: { margin: 0, color: color.muted, fontSize: "0.9375rem" },
+})
+
 export const aiInterfaceLinks = patterns.map(({ id, title }) => [id, title] as const)
 
 export function AiInterfaces<M>(h: Html.H<M>): View.Content<M> {
-	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
+	return h.article.attrs({ "data-copy-page": "", ...sx(prose.page) }).children(
 		DocHeader(h, {
 			path: aiInterfacesHref,
 			trail: [{ href: "/docs", label: "Docs" }, { label: "AI interfaces" }],
@@ -73,13 +95,13 @@ export function AiInterfaces<M>(h: Html.H<M>): View.Content<M> {
 			description: "Which pieces to use, from the first message to the result someone reviews.",
 		}),
 		patterns.map(({ id, title, description, links }) =>
-			h.section.key(id).attrs({ id, class: "doc-section" }).children(
-				h.h2.children(title),
-				h.p.children(description),
-				h.dl.attr("class", "interface-links").children(
-					links.map(([label, href, detail]) => h.div.key(href).children(
-						h.dt.children(h.a.attr("href", href).children(label)),
-						h.dd.children(detail),
+			h.section.key(id).attrs({ id, ...sx(prose.section) }).children(
+				h.h2.attrs(sx(prose.sectionTitle)).children(title),
+				Paragraph(h, description),
+				h.dl.attrs(sx(styles.links)).children(
+					links.map(([label, href, detail]) => h.div.key(href).attrs(sx(styles.row)).children(
+						h.dt.attrs(sx(styles.name)).children(h.a.attrs({ href, ...sx(styles.link) }).children(label)),
+						h.dd.attrs(sx(styles.detail)).children(detail),
 					)),
 				),
 			),
