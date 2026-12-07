@@ -74,7 +74,8 @@ const ConversationViewModel = Schema.Struct({
 
 const styles = themed((t) => ({
 	list: { flex: 1 },
-	listBody: { paddingVertical: t.space.lg, paddingHorizontal: t.space.lg },
+	// a tablet keeps the messages to a reading measure, centered
+	listBody: { paddingVertical: t.space.lg, paddingHorizontal: t.space.lg, width: "100%", maxWidth: t.density.prose + t.space.lg * 2, alignSelf: "center" },
 	row: { paddingTop: t.space.xxs },
 	rowFirst: { paddingTop: t.space.lg },
 	mine: { alignItems: "flex-end", gap: t.space.xxs },

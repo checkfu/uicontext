@@ -32,7 +32,8 @@ const go = (task: string) => Router.push(WorkRoute, WorkRoute.Task({ params: { t
 
 const styles = themed((t) => ({
 	screen: { flex: 1, backgroundColor: t.color.app },
-	content: { paddingBottom: t.space.xxl },
+	// a tablet keeps the page to a reading measure, centered, as the composer is
+	content: { paddingBottom: t.space.xxl, width: "100%", maxWidth: t.density.prose + t.space.xl * 2, alignSelf: "center" },
 	top: { padding: t.space.xl, gap: t.space.lg },
 	title: { ...t.type.pageTitle, color: t.color.fg },
 	error: { ...t.type.meta, color: t.color.danger },

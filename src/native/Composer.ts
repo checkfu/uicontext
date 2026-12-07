@@ -38,7 +38,8 @@ const FORMATS: ReadonlyArray<readonly [ComposerFormat, string, "composer.bold" |
 ]
 
 const styles = themed((t) => ({
-	root: { gap: t.space.sm },
+	// as wide as the messages it sits under on a tablet: a reading measure, centered
+	root: { gap: t.space.sm, width: "100%", maxWidth: t.density.prose, alignSelf: "center" },
 	suggestions: {
 		backgroundColor: t.color.overlay,
 		borderWidth: t.stroke.hairline,
