@@ -8,13 +8,14 @@ import { Button } from "../../../../Button.ts"
 import { Carousel } from "../../../../Carousel.ts"
 import { Dialog } from "../../../../Dialog.ts"
 import { direction, inlineKey } from "../../../../Direction.ts"
-import { LoadMore, QueryView } from "../../../../QueryView.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { RatingDisplay } from "../../../../Rating.ts"
-import { Price, QuantityStepper, srOnly, linkButton } from "../../components/Bits.ts"
+import { ReviewSummary, type Review as SummaryReview } from "../../../../ReviewSummary.ts"
+import { Price, QuantityStepper, linkButton } from "../../components/Bits.ts"
 import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
 import { askFocus, FocusAsk, FocusById, noFocusAsk, TrackZoom, WatchVisible } from "../../components/mounts.ts"
 import { type ArtView, artViews, ProductImage } from "../../components/ProductArt.ts"
@@ -29,10 +30,8 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
-import { formatTime } from "../../../../domain/Time.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
@@ -53,8 +52,7 @@ export const ProductPageMessage = UiSchema.TaggedEnum({
 	PressedLightboxKey: { key: Schema.String },
 	ClickedLightboxStep: { by: Schema.Number },
 	ChangedAddVisible: { visible: Schema.Boolean },
-	ClickedStarFilter: { stars: Schema.Number },
-	ClickedClearStarFilter: {},
+	ChangedStarFilter: { stars: Schema.NullOr(Schema.Number) },
 	ClickedMoreReviews: {},
 	ClickedRetry: {},
 })
@@ -166,30 +164,7 @@ const styles = stylex.create({
 	},
 	detailList: { margin: 0, paddingInlineStart: space.xl, paddingBlockEnd: space.lg, color: color.muted, display: "grid", gap: space.xs, lineHeight: 1.5 },
 	detailText: { margin: 0, paddingBlockEnd: space.lg, color: color.muted, lineHeight: 1.6 },
-	reviews: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "280px minmax(0, 1fr)" }, gap: 48, alignItems: "start" },
-	summaryCard: { display: "grid", gap: space.lg, alignContent: "start" },
-	average: { display: "flex", alignItems: "baseline", gap: space.md },
 	noReviews: { fontSize: font.sm, color: color.muted },
-	averageValue: { fontSize: 44, fontWeight: 650, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 },
-	bars: { display: "grid", gap: space.xs },
-	bar: {
-		display: "grid", gridTemplateColumns: "3.5rem minmax(0, 1fr) 2.5rem", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 28, paddingInline: space.xs,
-		borderWidth: 0, borderRadius: corner.tag, backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm,
-		cursor: { default: "pointer", ":disabled": "default" }, textAlign: "start", fontVariantNumeric: "tabular-nums",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-	},
-	barOn: { backgroundColor: { default: color.selected, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.fg, fontWeight: 600 },
-	track: { display: "block", inlineSize: "100%", blockSize: 8, borderRadius: corner.pill, backgroundColor: color.selected, overflow: "hidden" },
-	fill: { fill: color.fg },
-	count: { textAlign: "end" },
-	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-	review: { display: "grid", gap: space.sm, paddingBlock: space.xl, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
-	reviewTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	reviewBody: { margin: 0, color: color.fg, lineHeight: 1.6, maxInlineSize: "65ch" },
-	reviewMeta: { margin: 0, color: color.muted, fontSize: font.sm, display: "flex", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs },
-	verified: { color: color.success },
-	filterNote: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm, paddingBlockEnd: space.md },
-	moreRow: { paddingBlockStart: space.xl },
 	bar2: {
 		position: "sticky", insetBlockEnd: 0, zIndex: 15, display: { default: "flex", [wide]: "none" }, alignItems: "center", gap: space.md,
 		marginInline: { default: `calc(-1 * ${space.lg})`, "@container (min-width: 600px)": -40 }, paddingInline: space.lg, paddingBlock: space.md,
@@ -218,7 +193,6 @@ const styles = stylex.create({
 const Chevron = <M>(h: Html.H<M>) => h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": "true", ...sx(iconStroke.w180) }).children(h.path.attrs({ d: "m6 9 6 6 6-6" }))
 const Glass = <M>(h: Html.H<M>) => h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w200) }).children(h.path.attrs({ d: "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM10.5 8v5M8 10.5h5" }))
 
-const dateLabel = (value: string | number | Date, locale: string) => formatTime(value, { locale }, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
 
 export const ProductPageNoDeps = Html.component({
 	name: "ProductPage",
@@ -268,8 +242,7 @@ export const ProductPageNoDeps = Html.component({
 			PressedLightboxKey: ({ key }) => inlineKey(key, $.reads.direction) === "ArrowRight" ? $.evolve({ image: (i) => (i + 1) % images }) : inlineKey(key, $.reads.direction) === "ArrowLeft" ? $.evolve({ image: (i) => (i - 1 + images) % images }) : $.model,
 			ClickedLightboxStep: ({ by }) => $.evolve({ image: (i) => (i + by + images) % images }),
 			ChangedAddVisible: ({ visible }) => $.evolve({ addVisible: visible }),
-			ClickedStarFilter: ({ stars }) => $.evolve({ stars: (s) => (s === stars ? null : stars), reviews: REVIEWS }),
-			ClickedClearStarFilter: () => $.evolve({ stars: null, reviews: REVIEWS }),
+			ChangedStarFilter: ({ stars }) => $.evolve({ stars, reviews: REVIEWS }),
 			ClickedMoreReviews: () => $.evolve({ reviews: (n) => n + REVIEWS }),
 			ClickedRetry: () => $.run(ReloadStore.make()),
 		})
@@ -317,9 +290,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 	const saving = shown !== undefined && shown.compareAt !== null && shown.compareAt > shown.price ? shown.compareAt - shown.price : 0
 	const today = localDay(props.now, timeZone)
 	const collection = product.kind === "tote" || product.kind === "backpack" ? "bags" : product.kind === "mug" || product.kind === "bottle" ? "kitchen" : product.kind === "candle" || product.kind === "vase" ? "home" : "apparel"
-	const filtered = model.stars === null ? detail.reviews : detail.reviews.filter((r) => r.rating === model.stars)
 	const total = detail.reviews.length
-	const average = total === 0 ? 0 : detail.reviews.reduce((n, r) => n + r.rating, 0) / total
 	return h.div.attrs(sx(styles.page)).onMount(FocusById({ ask: model.focus })).children(
 		h.div.children(
 			h.nav.attrs({ "aria-label": "Breadcrumb" }).children(h.ol.attrs(sx(styles.crumbs)).children(
@@ -393,36 +364,16 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 			id: "reviews", title: "Reviews",
 			children: total === 0
 				? EmptyState(h, { headingLevel: 3, title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
-				: h.div.attrs(sx(styles.reviews)).children(
-						h.div.attrs(sx(styles.summaryCard)).children(
-							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), RatingDisplay(h, { value: average, size: "lg", hideScore: true })),
-							h.p.attrs(sx(styles.reviewMeta)).children(`Based on ${formatNumber(total, localeOf(h, undefined) ?? "en-US")} ${total === 1 ? "review" : "reviews"}`),
-							h.div.attrs({ role: "group", "aria-label": "Filter reviews by stars", ...sx(styles.bars) }).children(detail.histogram.map((n, i) => {
-								const stars = 5 - i
-								const on = model.stars === stars
-								return h.button.key(String(stars)).attrs({ type: "button", "aria-pressed": on ? "true" : "false", "aria-label": `${stars} stars: ${formatCount(n, "review", "reviews", localeOf(h, undefined) ?? "en-US")}`, ...sx(styles.bar, on && styles.barOn) })
-									.disabled(n === 0).on("click", ProductPageMessage.ClickedStarFilter({ stars }))
-									.children(
-										h.span.children(`${formatCount(stars, "star", "stars", localeOf(h, undefined) ?? "en-US")}`),
-										h.svg.attrs({ viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true", ...sx(styles.track) }).children(
-											h.rect.attrs({ width: String(total === 0 ? 0 : (n / total) * 100), height: "8", ...sx(styles.fill) }),
-										),
-										h.span.attrs(sx(styles.count)).children(formatNumber(n)),
-									)
-							})),
-						),
-						h.div.children(
-							h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.filterNote) }).children(
-								model.stars !== null ? [`${filtered.length} ${model.stars}-star ${filtered.length === 1 ? "review" : "reviews"}`,
-								Button(h, { size: "sm", emphasis: "ghost" }).on("click", ProductPageMessage.ClickedClearStarFilter()).children("Show all")] : null,
-							),
-							h.ul.attrs({ id: "product-reviews", "aria-label": "Reviews", ...sx(styles.list) }).children(filtered.slice(0, model.reviews).map((r) => ReviewItem(h, r))),
-							filtered.length > model.reviews && h.div.attrs(sx(styles.moreRow)).children(LoadMore(h, {
-								hasMore: filtered.length > model.reviews, onMore: ProductPageMessage.ClickedMoreReviews(), controls: "product-reviews",
-								label: `Show more reviews (${filtered.length - model.reviews} left)`,
-							})),
-						),
-					),
+				: ReviewSummary(h, {
+						reviews: detail.reviews.map(asReview),
+						// the service counts 5 stars first; the summary 1 star first
+						counts: [...detail.histogram].reverse(),
+						stars: model.stars,
+						onStarsChange: (stars) => ProductPageMessage.ChangedStarFilter({ stars }),
+						shown: model.reviews,
+						onMore: ProductPageMessage.ClickedMoreReviews(),
+						id: "product-reviews",
+					}),
 		}),
 		detail.related.length > 0 && Section(h, {
 			id: "related", title: "You might also like", style: styles.related,
@@ -454,18 +405,9 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 	)
 }
 
-const ReviewItem = (h: H, r: Review) =>
-	h.li.key(r.id).attrs(sx(styles.review)).children(
-		RatingDisplay(h, { value: r.rating, hideScore: true }),
-		h.h3.attrs(sx(styles.reviewTitle)).children(r.title),
-		h.p.attrs(sx(styles.reviewBody)).children(r.body),
-		h.p.attrs(sx(styles.reviewMeta)).children(
-			h.span.children(r.author),
-			h.span.children(h.time.attrs({ datetime: r.date }).children(dateLabel(new Date(`${r.date}T12:00:00Z`), localeOf(h, undefined) ?? "en-US"))),
-			r.verified && h.span.attrs(sx(styles.verified)).children("Verified buyer"),
-			r.size !== null && h.span.children(`Bought ${r.size}`),
-			h.span.attrs(sx(srOnly)).children(`${r.rating} of 5 stars`),
-		),
-	)
+const asReview = (r: Review): SummaryReview => ({
+	id: r.id, author: r.author, rating: r.rating, title: r.title, body: r.body, date: r.date, verified: r.verified,
+	...(r.size === null ? {} : { notes: [`Bought ${r.size}`] }),
+})
 
 export const ProductPage = ProductPageNoDeps.pipe(Component.provide(GetProduct.layer.pipe(Layer.provide(StoreLive))))
