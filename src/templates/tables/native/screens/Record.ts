@@ -5,15 +5,18 @@ import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Edit } from "../../../../domain/RecordQuery.ts"
+import { Button } from "../../../../native/Button.ts"
 import { Detail } from "../../../../native/Detail.ts"
+import { ConfirmDialog } from "../../../../native/Dialog.ts"
+import { showToast, ToastProvider } from "../../../../native/Toast.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
 import { QueryView } from "../../../../native/QueryView.ts"
-import { TableName } from "../../domain/Base.ts"
+import { noun, TableName } from "../../domain/Base.ts"
 import { GetRecord } from "../../queries/GetRecord.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { recordRoute, TablesRoute } from "../../routes.ts"
 import { ReloadTables } from "../../queries/ReloadTables.ts"
-import { EditRecord } from "../../writes.ts"
+import { EditRecord, RemoveRecords } from "../../writes.ts"
 
 // One record on a phone, pushed over its table: the title and every field as rows, then the records
 // it links to in the other table. A tap on a field edits it in a sheet; the new value shows at once,
@@ -25,6 +28,10 @@ const RecordMessage = UiSchema.TaggedEnum({
 	SucceededEdit: { request: Schema.String },
 	FailedEdit: { request: Schema.String, reason: Schema.String },
 	PressedLink: { id: Schema.String },
+	PressedDelete: {},
+	CanceledDelete: {},
+	ConfirmedDelete: {},
+	Deleted: { title: Schema.String },
 })
 
 const styles = themed((t) => ({
@@ -39,12 +46,13 @@ const styles = themed((t) => ({
 	name: { ...t.type.body, color: t.color.fg, fontWeight: t.weight.medium },
 	meta: { ...t.type.meta, color: t.color.muted },
 	empty: { ...t.type.body, color: t.color.faint },
+	danger: { alignItems: "flex-start", marginTop: t.space.xl },
 } as const))
 
 export const RecordScreen = Native.component({
 	name: "RecordScreen",
 	props: Schema.Struct({ table: TableName, id: Schema.String }),
-	model: Schema.Struct({ outcomes: Schema.Array(Outcome) }),
+	model: Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean }),
 	message: RecordMessage,
 	reads: { theme: themeSource },
 	queries: {
@@ -52,7 +60,7 @@ export const RecordScreen = Native.component({
 		fields: { query: ListFields, args: ({ props }) => ({ table: props.table }) },
 	},
 }).make({
-	init: () => ({ outcomes: [] }),
+	init: () => ({ outcomes: [], confirming: false }),
 	update: {
 		PressedRetry: ($) => $.run(ReloadTables.make()),
 		RequestedEdit: ($, { request, item, key, value }) =>
@@ -64,6 +72,15 @@ export const RecordScreen = Native.component({
 			),
 		SucceededEdit: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEdit: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
+		PressedDelete: ($) => $.evolve({ confirming: true }),
+		CanceledDelete: ($) => $.evolve({ confirming: false }),
+		ConfirmedDelete: ($) => {
+			const title = AsyncResult.getOrElse($.queries.detail, () => undefined)?.record.title ?? `this ${noun[$.props.table][0]}`
+			return $.evolve({ confirming: false }).run(RemoveRecords.make({ table: $.props.table, ids: [$.props.id] }).pipe(Command.map(() => RecordMessage.Deleted({ title }))))
+		},
+		// the record is gone, so the screen goes back to its table and the toast says what went
+		Deleted: ($, { title }) =>
+			$.send(ToastProvider, showToast({ id: `deleted:${$.props.id}`, title: `Deleted ${title}`, variant: "neutral" })).run(Router.Back.make().pipe(Command.asNoop)),
 		PressedLink: ($, { id }) =>
 			$.run(Router.push(TablesRoute, recordRoute($.props.table === "Companies" ? "Contacts" : "Companies", id)).pipe(Command.asNoop)),
 	},
@@ -99,7 +116,19 @@ export const RecordScreen = Native.component({
 									.children(h.text.style(s.name).children(r.title), meta !== "" && h.text.style(s.meta).children(meta))
 							})),
 					),
+					activity: h.view.style(s.danger).children(
+						Button(h, { label: `Delete ${noun[table][0]}`, tone: "danger", emphasis: "ghost", size: "sm", onPress: RecordMessage.PressedDelete(), testID: "record-delete" }),
+					),
 				},
+			}),
+			ConfirmDialog(h, {
+				key: "delete",
+				open: model.confirming,
+				title: `Delete ${record.title}?`,
+				description: "This can’t be undone.",
+				confirmLabel: "Delete",
+				onCancel: RecordMessage.CanceledDelete(),
+				onConfirm: RecordMessage.ConfirmedDelete(),
 			}),
 		)
 	},

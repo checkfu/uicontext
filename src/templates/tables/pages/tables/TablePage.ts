@@ -33,7 +33,7 @@ import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../r
 import { Base, BaseLive } from "../../services/Base.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
-import { CreateRecord } from "../../writes.ts"
+import { CreateRecord, RemoveRecords } from "../../writes.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -106,13 +106,6 @@ export class SubmitForm extends Command.Service<SubmitForm>()("tables/SubmitForm
 	}))
 }
 
-export class DeleteRecords extends Command.Service<DeleteRecords>()("tables/DeleteRecords", {
-	args: { table: TableName, ids: Schema.Array(Schema.String) },
-	success: TablePageMessage,
-	invalidates: () => [RecordsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, ids }) => Effect.as(base.remove(table, ids), TablePageMessage.SucceededDeleteRecords())))
-}
 
 export class SaveView extends Command.Service<SaveView>()("tables/SaveView", {
 	args: { table: TableName, id: Schema.NullOr(Schema.String), label: Schema.String, view: View },
@@ -261,7 +254,7 @@ export const TablePageNoDeps = Html.component({
 		SucceededUpdateRecord: ($, { request }) => $.evolve({ outcomes: (o) => settle(o, accepted(request)) }),
 		FailedUpdateRecord: ($, { request, reason }) => $.evolve({ outcomes: (o) => settle(o, refused(request, reason)) }),
 		RequestedAction: ($, { action, items }) =>
-			action === "delete" ? $.run(DeleteRecords.make({ table: $.props.table, ids: items }).pipe(Command.afterRefetch("3 seconds"))) : $.model,
+			action === "delete" ? $.run(RemoveRecords.make({ table: $.props.table, ids: items }).pipe(Command.map(() => TablePageMessage.SucceededDeleteRecords()), Command.afterRefetch("3 seconds"))) : $.model,
 		SucceededDeleteRecords: ($) => $.model,
 		RequestedOpen: ($, { item }) => $.run(push(recordRoute($.props.table, item))),
 		RequestedCreate: ($, { group }) => $.evolve({ creating: group === undefined ? {} : { group }, draft: "" }),
@@ -400,5 +393,5 @@ export const TablePageNoDeps = Html.component({
 /** The page with its queries and Commands, over the root's `Base`. */
 export const TablePage = TablePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(ListRecords.layer, ListFields.layer, ListViews.layer, UpdateRecord.layer, CreateRecord.layer, SubmitForm.layer,
-		DeleteRecords.layer, SaveView.layer, DeleteView.layer, SaveField.layer, DeleteField.layer).pipe(Layer.provide(BaseLive)),
+		RemoveRecords.layer, SaveView.layer, DeleteView.layer, SaveField.layer, DeleteField.layer).pipe(Layer.provide(BaseLive)),
 ))

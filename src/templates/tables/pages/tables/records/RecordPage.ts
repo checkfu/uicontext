@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../../domain/Outcome.ts"
 import { type Item } from "../../../../../domain/Record.ts"
@@ -13,14 +13,14 @@ import { sx } from "../../../../../Sx.ts"
 import { Toaster } from "../../../../../Toast.ts"
 import { color, corner, font, space, stroke, weight } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../../AppFrame.ts"
-import { noun, RecordsTag, TableName } from "../../../domain/Base.ts"
+import { noun, TableName } from "../../../domain/Base.ts"
 import { GetRecord } from "../../../queries/GetRecord.ts"
 import { ListFields } from "../../../queries/ListFields.ts"
 import { recordHref, SIDEBAR, tableHref, TablesRoute } from "../../../routes.ts"
-import { Base, BaseLive } from "../../../services/Base.ts"
+import { BaseLive } from "../../../services/Base.ts"
 import { only } from "../../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../../Locale.ts"
-import { EditRecord } from "../../../writes.ts"
+import { EditRecord, RemoveRecords } from "../../../writes.ts"
 
 // `/tables/:table/records/:id`: one record on its own page, every field editable in place, with the
 // records it links to in the other table. The link is the one to share; the grid's expand opens it.
@@ -33,13 +33,6 @@ export const RecordPageMessage = UiSchema.TaggedEnum({
 	SucceededRemoveRecord: {},
 })
 
-export class RemoveRecord extends Command.Service<RemoveRecord>()("tables/RemoveRecord", {
-	args: { table: TableName, id: Schema.String },
-	success: RecordPageMessage,
-	invalidates: () => [RecordsTag],
-}) {
-	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, id }) => Effect.as(base.remove(table, [id]), RecordPageMessage.SucceededRemoveRecord())))
-}
 
 const narrow = "@container (max-width: 639px)"
 const styles = stylex.create({
@@ -94,7 +87,7 @@ export const RecordPageNoDeps = Html.component({
 				)),
 		SucceededEditRecord: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditRecord: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
-		RequestedAction: ($, { action }) => (action === "delete" ? $.run(RemoveRecord.make({ table: $.props.table, id: $.props.id })) : $.model),
+		RequestedAction: ($, { action }) => (action === "delete" ? $.run(RemoveRecords.make({ table: $.props.table, ids: [$.props.id] }).pipe(Command.map(() => RecordPageMessage.SucceededRemoveRecord()))) : $.model),
 		SucceededRemoveRecord: ($) => $.run(Router.push(TablesRoute, TablesRoute.Table({ params: { table: $.props.table.toLowerCase() } })).pipe(Command.asNoop)),
 	},
 	view: (h, { outcomes }) => {
@@ -122,5 +115,5 @@ export const RecordPageNoDeps = Html.component({
 })
 
 export const RecordPage = RecordPageNoDeps.pipe(Component.provide(
-	Layer.mergeAll(GetRecord.layer, ListFields.layer, EditRecord.layer, RemoveRecord.layer).pipe(Layer.provide(BaseLive)),
+	Layer.mergeAll(GetRecord.layer, ListFields.layer, EditRecord.layer, RemoveRecords.layer).pipe(Layer.provide(BaseLive)),
 ))

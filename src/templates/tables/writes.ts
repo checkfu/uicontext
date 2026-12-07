@@ -26,3 +26,12 @@ export class CreateRecord extends Command.Service<CreateRecord>()("tables/Create
 }) {
 	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, title, values }) => base.create(table, { title, values })))
 }
+
+/** Records gone from a table, one or several. */
+export class RemoveRecords extends Command.Service<RemoveRecords>()("tables/RemoveRecords", {
+	args: { table: TableName, ids: Schema.Array(Schema.String) },
+	success: Schema.Void,
+	invalidates: () => [RecordsTag],
+}) {
+	static readonly layer = this.toLayer(Base.useSync((base) => ({ table, ids }) => base.remove(table, ids)))
+}

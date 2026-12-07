@@ -347,7 +347,8 @@ const base = await Effect.gen(function* () {
 	const companies = yield* base.records("Companies")
 	// one with no contract on file, which can't be Won
 	const bare = companies.find((c) => c.values["stage"] !== "won" && c.values["stage"] !== "proposal" && ((c.values["contracts"] as ReadonlyArray<string> | undefined) ?? []).length === 0)!
-	return { company, contact, owner, bare }
+	const other = companies.find((c) => c.id !== company.id && c.id !== bare.id)!
+	return { company, contact, owner, bare, other }
 }).pipe(Effect.provide(Base.sample.pipe(Layer.provide(fast))), Effect.runPromise)
 
 describe("tables on native", () => {
@@ -379,6 +380,35 @@ describe("tables on native", () => {
 				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
 				yield* play.fire(Locator.testId("new-record"), "press", press)
 				yield* play.expect(role("button", { name: "Title: New company. Edit" })).toExist()
+			}),
+			{ routes: TablesRoute },
+		))
+
+	it("searches a table, deletes a record from its screen, and deletes two from the list", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TablesNative, RouterStack.props(TablesRoute))
+				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toExist()
+				yield* play.fire(Locator.testId("table-search"), "input", { value: base.company.title.slice(0, 5) })
+				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toExist()
+				yield* play.fire(Locator.testId("table-search"), "input", { value: "zzzz" })
+				yield* play.expect(Locator.text("No companies match “zzzz”")).toExist()
+				yield* play.fire(Locator.testId("table-search"), "input", { value: "" })
+
+				yield* play.fire(Locator.testId(`record-${base.company.id}`), "press", press)
+				yield* play.fire(Locator.testId("record-delete"), "press", press)
+				yield* play.fire(role("button", { name: "Delete" }), "press", press)
+				yield* play.expect(Locator.text(`Deleted ${base.company.title}`)).toExist()
+				yield* play.expect(Locator.testId(`record-${base.company.id}`)).toBeAbsent()
+
+				yield* play.fire(Locator.testId(`record-${base.bare.id}`), "longPress", press)
+				yield* play.fire(Locator.testId(`record-${base.other.id}`), "press", press)
+				yield* play.fire(role("button", { name: "Delete" }), "press", press)
+				yield* play.expect(role("heading", { name: "Delete 2 companies?" })).toExist()
+				// the dialog's Delete, drawn after the selection bar's
+				yield* play.fire(Locator.make("the dialog's Delete", (root) => Locator.elements(root).filter((n) => n.props?.["role"] === "button" && n.props?.["accessibilityLabel"] === "Delete").slice(-1)), "press", press)
+				yield* play.expect(Locator.text("Deleted 2 companies")).toExist()
+				yield* play.expect(Locator.testId(`record-${base.bare.id}`)).toBeAbsent()
 			}),
 			{ routes: TablesRoute },
 		))
