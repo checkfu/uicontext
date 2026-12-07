@@ -2,6 +2,7 @@ import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { AgentWorkTag } from "./domain/Agent.ts"
 import { InboxTag } from "./domain/Inbox.ts"
+import { SuggestionsTag } from "./domain/Suggestions.ts"
 import { Issues } from "./services/Issues.ts"
 import { Item, Value } from "../../domain/Record.ts"
 import { IssueNotFound, IssueRefused, IssuesTag, NewIssue, TriageDecision } from "./domain/Issue.ts"
@@ -92,4 +93,14 @@ export class ChangeAgentWork extends Command.Service<ChangeAgentWork>()("issue-t
 }) {
 	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ issue, change }) =>
 		change._tag === "Delegate" ? issues.delegate(issue) : change._tag === "Prompt" ? issues.promptAgent(issue, change.body) : issues.stopAgent(issue)))
+}
+
+/** Accepts a triage suggestion (with its value or another the model considered) or dismisses it. */
+export class DecideSuggestion extends Command.Service<DecideSuggestion>()("issue-tracker/DecideSuggestion", {
+	args: { id: Schema.String, accept: Schema.Boolean, value: Schema.String },
+	error: IssueRefused,
+	mode: "queue",
+	invalidates: () => [SuggestionsTag, IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ id, accept, value }) => issues.decideSuggestion(id, { accept, value })))
 }

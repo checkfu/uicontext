@@ -38,6 +38,7 @@ import {
 } from "./seed.ts"
 import { issueValues } from "../domain/IssueValues.ts"
 import { agent, type SampleRun, sessionAt } from "../domain/Agent.ts"
+import { suggestFor, type TriageSuggestion } from "../domain/Suggestions.ts"
 import type { DelegationSession } from "../../../Delegation.core.ts"
 
 // Every read and write the issue tracker makes goes through this service. Queries and Commands
@@ -81,6 +82,10 @@ export class Issues extends Context.Service<Issues, {
 	/** a message to the agent while it works */
 	readonly promptAgent: (id: string, body: string) => Effect.Effect<void, IssueRefused>
 	readonly stopAgent: (id: string) => Effect.Effect<void, IssueRefused>
+	/** what the model suggests for the issues waiting in triage */
+	readonly suggestions: Effect.Effect<ReadonlyArray<TriageSuggestion>, Unreachable>
+	/** accepts a suggestion, with its value or another the model considered, or dismisses it */
+	readonly decideSuggestion: (id: string, decision: { readonly accept: boolean; readonly value: string }) => Effect.Effect<void, IssueRefused>
 }>()("issue-tracker/Issues") {
 	/**
 	 * An in-memory workspace with sample issues and a short delay on every call. It enforces the
@@ -101,6 +106,13 @@ export class Issues extends Context.Service<Issues, {
 		// WEB-40 was handed to the agent as the workspace opened, so its page shows the agent at work
 		const runs = yield* Ref.make<Readonly<Record<string, SampleRun>>>({
 			"WEB-40": { session: "run-web40", startedAt: yield* sampleClock, said: [], stoppedAt: null, pull: 312 },
+		})
+		// a suggestion's status once a person answered it; the rest are pending
+		const decided = yield* Ref.make<Readonly<Record<string, TriageSuggestion["status"]>>>({})
+		const currentSuggestions = Effect.gen(function* () {
+			const all = yield* Ref.get(issues)
+			const answers = yield* Ref.get(decided)
+			return all.flatMap((issue) => suggestFor(issue, all)).map((s) => ({ ...s, status: answers[s.id] ?? s.status }))
 		})
 		const working = (id: string, at: number) => Effect.map(Ref.get(runs), (all) => {
 			const run = all[id]
@@ -303,6 +315,32 @@ export class Issues extends Context.Service<Issues, {
 				return until === null ? rest : { ...rest, snoozedUntil: until }
 			}))),
 			archive: (id) => roundTrip(Ref.update(inbox, (all) => all.filter((n) => n.id !== id))),
+			suggestions: read(currentSuggestions),
+			decideSuggestion: (id, { accept, value }) => roundTrip(Effect.gen(function* () {
+				const suggestion = (yield* currentSuggestions).find((s) => s.id === id)
+				if (suggestion === undefined || suggestion.status !== "pending") return yield* new IssueRefused({ reason: "This suggestion no longer applies." })
+				if (accept) {
+					const issue = yield* find(suggestion.issue).pipe(Effect.mapError(() => new IssueRefused({ reason: "This issue no longer exists." })))
+					switch (suggestion.key) {
+						case "duplicateOf": {
+							yield* setValues(issue.id, { status: "canceled", duplicateOf: value, completedAt: yield* now })
+							yield* record(issue.id, { action: `marked it a duplicate of ${value}` })
+							yield* record(value, { action: `merged ${issue.id} into this issue` })
+							break
+						}
+						case "labels": {
+							const labels = Array.isArray(issue.values["labels"]) ? issue.values["labels"] : []
+							yield* setValues(issue.id, { labels: [...labels.filter((l) => l !== value), value] })
+							yield* record(issue.id, { action: "added the label", to: shown("labels", value) })
+							break
+						}
+						default:
+							yield* setValues(issue.id, { [suggestion.key]: value })
+							yield* record(issue.id, changeEntry(suggestion.key, issue.values[suggestion.key] ?? null, value, yield* Ref.get(workspace)))
+					}
+				}
+				yield* Ref.update(decided, (all) => ({ ...all, [id]: accept ? "accepted" : "dismissed" }))
+			})),
 			agentWork: (id) => roundTrip(Effect.gen(function* () {
 				const issue = yield* find(id)
 				const run = (yield* Ref.get(runs))[issue.id]
