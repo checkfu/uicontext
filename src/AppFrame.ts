@@ -9,7 +9,6 @@ import { countLabel, labels, localeSource } from "./Locale.ts"
 import { appFrameLabels } from "./locale/en/appFrame.ts"
 import { iconPaths, type IconName } from "./icons/paths.ts"
 import type { FrameLink, FrameSection } from "./frame.ts"
-import { sizeClass } from "./sizeClass.stylex.ts"
 
 const { t } = labels(appFrameLabels)
 
@@ -35,6 +34,9 @@ const { t } = labels(appFrameLabels)
 // landmark, ⌘B passes to it, and ⌘., ⌘/ and F6 answer only while focus is inside the frame.
 
 
+// a compact page, below 640px: the size classes of layout/key.ts, as a container query
+const compact = "@container (max-width: 639px)"
+
 /** Style atoms the templates' pages share: toolbars, segmented toggles, pills, dialogs. */
 export const frame = stylex.create({
 	// the app's box: sheets and dialogs cover it, not the whole screen, when the app sits inside a page.
@@ -48,7 +50,7 @@ export const frame = stylex.create({
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	bar: {
 		display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: space.md, flexShrink: 0,
-		minHeight: density.header, paddingBlock: space.sm, paddingInline: { default: space.xl, [sizeClass.compact]: space.lg },
+		minHeight: density.header, paddingBlock: space.sm, paddingInline: { default: space.xl, [compact]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	// the trail keeps room for the current page's name; the actions give way first
@@ -62,17 +64,17 @@ export const frame = stylex.create({
 	crumbLast: { flexShrink: 1 },
 	// the sidebar's button and the trail, at the start of a page's header row on a phone
 	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(9rem, 50%)", flexShrink: 1 },
-	trailHide: { display: { default: "flex", [sizeClass.compact]: "none" } },
+	trailHide: { display: { default: "flex", [compact]: "none" } },
 	trailCurrent: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
 	trailSep: { color: color.faint },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexShrink: 1, minWidth: 0 },
 	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
-		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [sizeClass.compact]: space.lg } },
+		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [compact]: space.lg } },
 	title: { fontSize: font.xl, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.01em", margin: 0 },
 	hint: { color: color.muted, fontSize: font.sm, margin: 0, lineHeight: 1.55 },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, minWidth: 0 },
 	tools: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.md,
-		paddingBlock: space.sm, paddingInline: { default: space.xl, [sizeClass.compact]: space.lg },
+		paddingBlock: space.sm, paddingInline: { default: space.xl, [compact]: space.lg },
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	pill: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 20, borderRadius: corner.pill, paddingInline: space.md,
 		fontSize: font.xs, fontWeight: 500, whiteSpace: "nowrap", color: color.muted, backgroundColor: color.selected },
@@ -89,7 +91,7 @@ export const frame = stylex.create({
 	search: { width: "min(100%, 13rem)", minWidth: 0 },
 	select: { width: "9.5rem", maxWidth: "100%" },
 	modal: { display: "grid", gap: space.xl },
-	hideNarrow: { display: { default: "inline-flex", [sizeClass.compact]: "none" } },
+	hideNarrow: { display: { default: "inline-flex", [compact]: "none" } },
 })
 
 const side = stylex.create({

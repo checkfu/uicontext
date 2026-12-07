@@ -2,7 +2,7 @@ import { Component } from "effect/ui"
 import { Schema } from "effect"
 
 // How much room an app has, in three size classes by width, for every host. The browser answers it
-// in CSS with container queries (sizeClass.stylex.ts, at the same widths) and never reads this; a
+// in CSS with container queries at the same widths (AppShell.ts, AppFrame.ts) and never reads this; a
 // phone has no CSS, so the app's layout provider shares it and a frame or a sheet reads it, as it
 // reads the theme.
 //
