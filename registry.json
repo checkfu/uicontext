@@ -51379,6 +51379,11 @@
           "target": "~/src/ui/uicontext/components/templates/analytics/services/generate.ts"
         },
         {
+          "path": "src/templates/analytics/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/writes.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -57706,9 +57711,19 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
           "path": "src/Members.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
+          "path": "src/Toast.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
           "path": "src/charts/ChartLayout.ts",
@@ -57806,6 +57821,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
         },
         {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
           "path": "src/locale/en/descriptionList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/descriptionList.ts"
@@ -57821,6 +57841,16 @@
           "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
+          "path": "src/locale/en/members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/members.ts"
+        },
+        {
+          "path": "src/locale/en/meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/meter.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -57831,6 +57861,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pieChart.ts"
         },
         {
+          "path": "src/locale/en/settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/settings.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -57839,6 +57874,11 @@
           "path": "src/locale/en/sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
+          "path": "src/locale/en/toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/toast.ts"
         },
         {
           "path": "src/locale/key.ts",
@@ -57916,6 +57956,16 @@
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
         },
         {
+          "path": "src/native/Members.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Members.ts"
+        },
+        {
+          "path": "src/native/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Meter.ts"
+        },
+        {
           "path": "src/native/PieChart.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/PieChart.ts"
@@ -57924,6 +57974,11 @@
           "path": "src/native/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/SegmentedControl.ts"
+        },
+        {
+          "path": "src/native/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Settings.ts"
         },
         {
           "path": "src/native/Sheet.ts",
@@ -57959,6 +58014,11 @@
           "path": "src/native/TileRow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TileRow.ts"
+        },
+        {
+          "path": "src/native/Toast.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Toast.ts"
         },
         {
           "path": "src/native/tokens.ts",
@@ -58009,6 +58069,11 @@
           "path": "src/templates/analytics/native/screens/Overview.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/analytics/native/screens/Overview.ts"
+        },
+        {
+          "path": "src/templates/analytics/native/screens/Settings.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/native/screens/Settings.ts"
         },
         {
           "path": "src/templates/analytics/native/screens/Users.ts",
@@ -58071,14 +58136,14 @@
           "target": "~/src/ui/uicontext/components/templates/analytics/services/generate.ts"
         },
         {
+          "path": "src/templates/analytics/writes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/analytics/writes.ts"
+        },
+        {
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
-        },
-        {
-          "path": "src/templates/shared/native/WebOnly.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/shared/native/WebOnly.ts"
         },
         {
           "path": "src/templates/shared/sample.ts",

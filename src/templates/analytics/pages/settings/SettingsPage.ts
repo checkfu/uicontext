@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Redacted, Schema } from "effect"
+import { Layer, Redacted, Schema } from "effect"
 import * as Agent from "../../../../agent/Agent.ts"
 import { ApiAccess, ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
@@ -13,11 +13,12 @@ import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
-import { me, project, SettingsTag } from "../../domain/Analytics.ts"
+import { me, project } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
-import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
+import { AnalyticsLive } from "../../services/Analytics.ts"
+import { ChangeWorkspace, type WorkspaceChange } from "../../writes.ts"
 import { only } from "../../../../Emit.ts"
 import { localeOf, localeSource } from "../../../../Locale.ts"
 
@@ -44,37 +45,15 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 })
 
-const Change = Schema.Union([
-	Schema.TaggedStruct("Invite", { email: Schema.String, role: Schema.String }),
-	Schema.TaggedStruct("Role", { person: Schema.String, role: Schema.String }),
-	Schema.TaggedStruct("Remove", { person: Schema.String }),
-	Schema.TaggedStruct("RevokeInvitation", { id: Schema.String }),
-	Schema.TaggedStruct("CreateKey", { name: Schema.String, access: ApiAccess, expires: Schema.String }),
-	Schema.TaggedStruct("RevokeKey", { id: Schema.String }),
-	Schema.TaggedStruct("Cancel", { cancelled: Schema.Boolean }),
-])
-
-/** Every settings change; each answers its request, and a new key comes back once. */
-export class ChangeWorkspace extends Command.Service<ChangeWorkspace>()("analytics/ChangeWorkspace", {
-	args: { request: Schema.String, change: Change },
-	success: SettingsPageMessage,
-	mode: "queue",
-	invalidates: () => [SettingsTag],
-}) {
-	static readonly layer = this.toLayer(Analytics.useSync((analytics) => ({ request, change }) => {
-		const run: Effect.Effect<string | void, { readonly reason: string }> = change._tag === "Invite" ? analytics.invite(change.email, change.role)
-			: change._tag === "Role" ? analytics.setRole(change.person, change.role)
-			: change._tag === "Remove" ? analytics.removeMember(change.person)
-			: change._tag === "RevokeInvitation" ? analytics.revokeInvitation(change.id)
-			: change._tag === "CreateKey" ? analytics.createKey(change.name, change.access, change.expires)
-			: change._tag === "RevokeKey" ? analytics.revokeKey(change.id)
-			: analytics.setCancelled(change.cancelled)
-		return run.pipe(Effect.match({
-			onSuccess: (secret) => SettingsPageMessage.SucceededChange({ request, secret: typeof secret === "string" ? Redacted.make(secret) : null }),
+/** A change, answering its request once settled; a new key's value comes back with it. */
+const changed = (request: string, change: WorkspaceChange) =>
+	ChangeWorkspace.make({ change }).pipe(
+		Command.match({
+			onSuccess: (secret) => SettingsPageMessage.SucceededChange({ request, secret }),
 			onFailure: ({ reason }) => SettingsPageMessage.FailedChange({ request, reason }),
-		}))
-	}))
-}
+		}),
+		Command.afterRefetch("3 seconds"),
+	)
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 880, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
@@ -116,15 +95,15 @@ export const SettingsPageNoDeps = Html.component({
 	subscriptions: ($) => [SettingsAgent($)],
 	update: {
 		SelectedTab: ($, { tab }) => $.run(Router.push(AnalyticsRoute, tab === "team" ? AnalyticsRoute.Settings() : AnalyticsRoute.SettingsTab({ params: { tab } })).pipe(Command.asNoop)),
-		RequestedInvite: ($, { email, role }) => $.evolve({ outcome: pending("invite") }).run(ChangeWorkspace.make({ request: "invite", change: { _tag: "Invite", email, role } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRole: ($, { person, role }) => $.evolve({ outcome: pending(person) }).run(ChangeWorkspace.make({ request: person, change: { _tag: "Role", person, role } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRemove: ($, { person }) => $.evolve({ outcome: pending(person) }).run(ChangeWorkspace.make({ request: person, change: { _tag: "Remove", person } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRevokeInvitation: ($, { invitation }) => $.run(ChangeWorkspace.make({ request: `revoke-invite:${invitation}`, change: { _tag: "RevokeInvitation", id: invitation } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedCreateKey: ($, { name, access, expires }) => $.evolve({ outcome: pending("create"), draftKey: name }).run(ChangeWorkspace.make({ request: "create", change: { _tag: "CreateKey", name, access, expires } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedRevokeKey: ($, { id }) => $.evolve({ outcome: pending(`revoke:${id}`) }).run(ChangeWorkspace.make({ request: `revoke:${id}`, change: { _tag: "RevokeKey", id } }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedInvite: ($, { email, role }) => $.evolve({ outcome: pending("invite") }).run(changed("invite", { _tag: "Invite", email, role })),
+		RequestedRole: ($, { person, role }) => $.evolve({ outcome: pending(person) }).run(changed(person, { _tag: "Role", person, role })),
+		RequestedRemove: ($, { person }) => $.evolve({ outcome: pending(person) }).run(changed(person, { _tag: "Remove", person })),
+		RequestedRevokeInvitation: ($, { invitation }) => $.evolve({ outcome: pending(invitation) }).run(changed(invitation, { _tag: "RevokeInvitation", id: invitation })),
+		RequestedCreateKey: ($, { name, access, expires }) => $.evolve({ outcome: pending("create"), draftKey: name }).run(changed("create", { _tag: "CreateKey", name, access, expires })),
+		RequestedRevokeKey: ($, { id }) => $.evolve({ outcome: pending(`revoke:${id}`) }).run(changed(`revoke:${id}`, { _tag: "RevokeKey", id })),
 		RequestedForgetKey: ($) => $.evolve({ created: null }),
-		RequestedCancel: ($) => $.evolve({ outcome: pending("cancel") }).run(ChangeWorkspace.make({ request: "cancel", change: { _tag: "Cancel", cancelled: true } }).pipe(Command.afterRefetch("3 seconds"))),
-		RequestedResume: ($) => $.evolve({ outcome: pending("resume") }).run(ChangeWorkspace.make({ request: "resume", change: { _tag: "Cancel", cancelled: false } }).pipe(Command.afterRefetch("3 seconds"))),
+		RequestedCancel: ($) => $.evolve({ outcome: pending("cancel") }).run(changed("cancel", { _tag: "Cancel", cancelled: true })),
+		RequestedResume: ($) => $.evolve({ outcome: pending("resume") }).run(changed("resume", { _tag: "Cancel", cancelled: false })),
 		SucceededChange: ($, { request, secret }) => $.evolve({
 				outcome: accepted(request),
 				created: (c) => (secret === null ? c : { name: $.model.draftKey ?? "New key", value: secret }),

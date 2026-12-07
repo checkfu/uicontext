@@ -5,6 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { addDays, DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { localeSource } from "../../../locale/key.ts"
 import { AppFrame, type FrameSection } from "../../../native/AppFrame.ts"
+import { Toaster } from "../../../native/Toast.ts"
 import { Chip, ChipList } from "../../../native/Chip.ts"
 import { LayoutProvider, layoutSource, type ServicesOf, pageWidth } from "../../../native/Layout.ts"
 import { SegmentedControl } from "../../../native/SegmentedControl.ts"
@@ -21,18 +22,19 @@ import { ListEvents } from "../queries/ListEvents.ts"
 import { ListUsers } from "../queries/ListUsers.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { AnalyticsRoute } from "../routes.ts"
-import { WebOnly, webUrl } from "../../shared/native/WebOnly.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
 import { narrowing, ReportKey, ReportMessage, reportSource, ReportValue } from "./report.ts"
 import { EventScreen, EventsScreen } from "./screens/Events.ts"
 import { FunnelsScreen } from "./screens/Funnels.ts"
 import { OverviewScreen } from "./screens/Overview.ts"
+import { SettingsScreen } from "./screens/Settings.ts"
 import { UserScreen, UsersScreen } from "./screens/Users.ts"
+import { ChangeWorkspace } from "../writes.ts"
 
 // The analytics app on a phone: Overview, Funnels, Users and Events in the tab bar, a person or an
 // event pushed over its list, over the same routes, queries and service as the browser's. The shell
 // keeps what every report is narrowed to (the last 7, 30 or 90 days, or one day picked on a chart,
-// and the segment), so moving between reports keeps it. Settings stay in the browser.
+// and the segment), so moving between reports keeps it.
 
 const presets = [7, 30, 90] as const
 
@@ -120,8 +122,8 @@ const screen = (s: Native.H<never>, route: AnalyticsRoute) =>
 		Events: () => EventsScreen(s, { key: "events", props: {} }),
 		Event: ({ params }) => EventScreen(s, { key: `event:${params.name}`, props: { name: params.name } }),
 		// settings stay in the browser: a phone reads the reports
-		Settings: () => WebOnly(s, { title: "Settings", href: webUrl("analytics", AnalyticsRoute.print(route)) }),
-		SettingsTab: () => WebOnly(s, { title: "Settings", href: webUrl("analytics", AnalyticsRoute.print(route)) }),
+		Settings: () => SettingsScreen(s, { key: "settings", props: { tab: null } }),
+		SettingsTab: ({ params }) => SettingsScreen(s, { key: "settings", props: { tab: params.tab } }),
 		NotFound: () => OverviewScreen(s, { key: "overview", props: {} }),
 	})
 
@@ -202,7 +204,7 @@ const AnalyticsShell = Native.component({
 					])
 					: null,
 			)
-		return AppFrame(h, {
+		return Toaster(h, { children: h.view.style({ flex: 1 }).children(AppFrame(h, {
 			app: { name: project.name, mark: "L", href: link(AnalyticsRoute.Overview()) },
 			sections: [places],
 			tabBar: places.items,
@@ -219,7 +221,7 @@ const AnalyticsShell = Native.component({
 					screen: (st, { route }): Native.NoTextInput<never, ScreenServices> => screen(st, route),
 				}),
 			),
-		})
+		})) })
 	},
 })
 
@@ -245,7 +247,7 @@ const AnalyticsNoDeps = Native.component({
 		}),
 })
 
-const services = Layer.mergeAll(GetOverview.layer, GetFunnels.layer, ListUsers.layer, GetUser.layer, ListEvents.layer, GetEvent.layer, GetWorkspace.layer)
+const services = Layer.mergeAll(GetOverview.layer, GetFunnels.layer, ListUsers.layer, GetUser.layer, ListEvents.layer, GetEvent.layer, GetWorkspace.layer, ChangeWorkspace.layer)
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
 export const AnalyticsNative = AnalyticsNoDeps.pipe(Component.provide(services.pipe(Layer.provideMerge(AnalyticsLive))))

@@ -186,6 +186,45 @@ describe("analytics on a phone", () => {
 		))
 })
 
+describe("analytics settings on a phone", () => {
+	it("makes a key it shows once, revokes one after the alert, and cancels the plan", () =>
+		run(
+			Effect.gen(function* () {
+				const device = yield* TestDevice.TestDevice
+				const play = yield* Play.make(AnalyticsNative, RouterStack.props(AnalyticsRoute))
+				yield* (yield* Router.Router).navigate("/settings/keys")
+				yield* play.fire(Locator.testId("new-key"), "press", press)
+				yield* play.fire(Locator.testId("create-key"), "press", press)
+				yield* play.expect(Locator.text("Name the key, so you know what uses it.")).toExist()
+				yield* play.fire(Locator.testId("new-key-name"), "input", { value: "Staging" })
+				yield* play.fire(role("button", { name: "1 year" }), "press", press)
+				yield* play.fire(Locator.testId("create-key"), "press", press)
+				yield* play.expect(Locator.text("Staging is ready")).toExist()
+				yield* play.expect(Locator.testId("new-key-value")).toExist()
+				yield* play.fire(role("button", { name: "Done" }), "press", press)
+				yield* play.expect(Locator.testId("new-key-value")).toBeAbsent()
+				yield* play.expect(Locator.text("Staging")).toExist()
+
+				// Keep leaves the key; Revoke takes it
+				yield* play.fire(Locator.testId("revoke-key-k3"), "press", press)
+				device.answerAlert("Keep")
+				yield* play.expect(Locator.text("Old reporting script")).toExist()
+				yield* play.fire(Locator.testId("revoke-key-k3"), "press", press)
+				device.answerAlert("Revoke")
+				yield* play.expect(Locator.text("Key revoked")).toExist()
+				yield* play.expect(Locator.text("Old reporting script")).toBeAbsent()
+
+				yield* play.fire(role("radio", { name: "Billing" }), "press", press)
+				yield* play.fire(Locator.testId("cancel-plan"), "press", press)
+				device.answerAlert("Cancel plan")
+				yield* play.expect(Locator.testId("keep-plan")).toExist()
+				yield* play.fire(Locator.testId("keep-plan"), "press", press)
+				yield* play.expect(Locator.testId("cancel-plan")).toExist()
+			}),
+			{ routes: AnalyticsRoute },
+		))
+})
+
 describe("whiteboard on a phone", () => {
 	const retro = seedBoards[0]!
 	const sticky = retro.shapes.find((s) => s.kind === "sticky" && s.text !== undefined)!
