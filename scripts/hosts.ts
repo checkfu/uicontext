@@ -66,6 +66,14 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"checkbox-group": { title: "Checkbox Group", views: { native: ["src/native/CheckboxGroup.ts"] } },
 	"number-input": { title: "Number Input", views: { native: ["src/native/NumberInput.ts"] } },
 	"one-time-code": { title: "One-Time Code", views: { native: ["src/native/OneTimeCode.ts"] } },
+	slider: { title: "Slider", views: { native: ["src/native/Slider.ts"] } },
+	"tag-input": {
+		title: "Tag Input",
+		core: "src/TagInput.core.ts",
+		views: { native: ["src/native/TagInput.ts"] },
+		props: "TagInputProps",
+		skips: { native: { name: "a phone has no form to submit the tags in" } },
+	},
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */

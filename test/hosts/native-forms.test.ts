@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui"
 import { Locator, Scene } from "effect/ui/testing"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Effect, Redacted } from "effect"
+import { Effect, Redacted, type Scope } from "effect"
 import { Play, TestHost } from "effect/ui/testing"
 import type { CheckboxOptions as WebCheckboxOptions } from "../../src/Checkbox.ts"
 import type { CheckboxGroupOptions as WebCheckboxGroupOptions } from "../../src/CheckboxGroup.ts"
@@ -16,7 +16,10 @@ import type { NumberInputOptions as WebNumberInputOptions } from "../../src/Numb
 import type { OneTimeCodeOptions as WebOneTimeCodeOptions } from "../../src/OneTimeCode.ts"
 import { RadioGroup, type RadioGroupOptions } from "../../src/native/RadioGroup.ts"
 import { SegmentedControl, type SegmentedControlOptions } from "../../src/native/SegmentedControl.ts"
+import { Slider, type SliderOptions } from "../../src/native/Slider.ts"
+import { TagInput } from "../../src/native/TagInput.ts"
 import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import type { SliderOptions as WebSliderOptions } from "../../src/Slider.ts"
 import { Toggle, type ToggleOptions } from "../../src/native/Toggle.ts"
 import { ToggleGroup, type ToggleGroupOptions } from "../../src/native/ToggleGroup.ts"
 import type { RadioGroupOptions as WebRadioGroupOptions } from "../../src/RadioGroup.ts"
@@ -43,6 +46,8 @@ parity<Covers<CheckboxGroupOptions<never>, Omit<WebCheckboxGroupOptions<never>, 
 // `scrub` drags the label, which a phone scrolls instead; a long press on − or + takes the large step
 parity<Covers<NumberInputOptions<never>, Omit<WebNumberInputOptions<never>, "name" | "style" | "scrub">>>(true)
 parity<Covers<OneTimeCodeOptions<never>, Omit<WebOneTimeCodeOptions<never>, "name" | "style">>>(true)
+parity<Covers<SliderOptions<never, number>, Omit<WebSliderOptions<never, number>, "name" | "style">>>(true)
+parity<Covers<SliderOptions<never, readonly [number, number]>, Omit<WebSliderOptions<never, readonly [number, number]>, "name" | "style">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	Saved: {},
@@ -322,4 +327,107 @@ describe("native checkboxes, codes and numbers", () => {
 		expect(stepped(null, 1, 5)).toBe(5)
 		expect(stepped(9, 5, 0, 10)).toBe(10)
 	})
+})
+
+// ---- Sliders and tags ---------------------------------------------------------------------------
+
+const MoreMessage = UiSchema.TaggedEnum({
+	MovedVolume: { volume: Schema.Number },
+	SavedVolume: { volume: Schema.Number },
+	MovedPrice: { low: Schema.Number, high: Schema.Number },
+	ChangedLabels: { tags: Schema.Array(Schema.String) },
+})
+
+const More = Native.component({
+	name: "More",
+	model: Schema.Struct({ volume: Schema.Number, saved: Schema.NullOr(Schema.Number), price: Schema.Tuple([Schema.Number, Schema.Number]), labels: Schema.Array(Schema.String) }),
+	message: MoreMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ volume: 40, saved: null, price: [20, 60] as const, labels: ["design"] }),
+	update: {
+		MovedVolume: ($, { volume }) => $.evolve({ volume: () => volume }),
+		SavedVolume: ($, { volume }) => $.evolve({ saved: () => volume }),
+		MovedPrice: ($, { low, high }) => $.evolve({ price: () => [low, high] as const }),
+		ChangedLabels: ($, { tags }) => $.evolve({ labels: () => tags }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Slider(h, {
+				key: "volume",
+				label: "Volume",
+				value: model.volume,
+				step: 10,
+				format: (n) => `${n}%`,
+				testID: "volume",
+				onMove: (volume) => MoreMessage.MovedVolume({ volume }),
+				onCommit: (volume) => MoreMessage.SavedVolume({ volume }),
+			}),
+			Slider(h, {
+				key: "price",
+				label: "Price",
+				value: model.price,
+				minStepsBetween: 10,
+				marks: [{ value: 0, label: "$0" }, { value: 100, label: "$100" }],
+				onMove: ([low, high]) => MoreMessage.MovedPrice({ low, high }),
+			}),
+			TagInput(h, {
+				props: { label: "Labels", tags: model.labels, suggestions: ["design", "docs", "api"], max: 3 },
+				onEmit: { RequestedChange: ({ tags }) => MoreMessage.ChangedLabels({ tags }) },
+			}),
+		),
+})
+
+const runPlay = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) => effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
+const gesture = (dx: number) => ({ x0: 0, y0: 0, moveX: dx, moveY: 0, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
+
+describe("native sliders and tags", () => {
+	it("Slider: a drag moves by steps across the track's width, and letting go commits", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				const thumb = Locator.testId("volume-0")
+				yield* play.expect(role("slider", { name: "Volume" })).toExist()
+				yield* play.fire(Locator.testId("volume-track"), "layout", { layout: { x: 0, y: 0, width: 200, height: 44 } })
+				yield* play.fire(thumb, "panStart", gesture(0))
+				yield* play.fire(thumb, "pan", gesture(52))
+				expect(play.root.model()?.volume).toBe(70)
+				yield* play.fire(thumb, "panEnd", gesture(52))
+				expect(play.root.model()?.saved).toBe(70)
+				// a screen reader's swipe steps it
+				yield* play.fire(thumb, "accessibilityAction", { actionName: "decrement" })
+				expect(play.root.model()?.volume).toBe(60)
+			}),
+		))
+
+	it("Slider: a range names its thumbs and keeps them apart", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				yield* play.expect(role("slider", { name: "Price, minimum" })).toExist()
+				yield* play.expect(Locator.text("$100")).toExist()
+				for (let i = 0; i < 40; i++) yield* play.fire(role("slider", { name: "Price, minimum" }), "accessibilityAction", { actionName: "increment" })
+				expect(play.root.model()?.price).toEqual([50, 60])
+			}),
+		))
+
+	it("TagInput: return and commas add, suggestions add on a press, chips remove, and the rules hold", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				const input = Locator.make("tag field", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Add Labels"))
+				yield* play.expect(role("list", { name: "Labels" })).toExist()
+				yield* play.fire(input, "input", { value: "do" })
+				yield* play.fire(role("button", { name: "docs" }), "press", tap)
+				expect(play.root.model()?.labels).toEqual(["design", "docs"])
+				yield* play.fire(input, "input", { value: "design," })
+				yield* play.expect(Locator.text("“design” is already added.")).toExist()
+				yield* play.fire(input, "input", { value: "api, ux" })
+				expect(play.root.model()?.labels).toEqual(["design", "docs", "api"])
+				yield* play.fire(role("button", { name: "Remove docs" }), "press", tap)
+				expect(play.root.model()?.labels).toEqual(["design", "api"])
+				yield* play.fire(input, "submit", { value: "ux" })
+				expect(play.root.model()?.labels).toEqual(["design", "api", "ux"])
+			}),
+		))
 })
