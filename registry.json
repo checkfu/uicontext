@@ -701,6 +701,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
         },
         {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
           "path": "src/locale/en/fieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
@@ -1853,6 +1858,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",
@@ -3014,6 +3024,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
         },
         {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
           "path": "src/locale/en/fieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/fieldEditor.ts"
@@ -4171,6 +4186,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",
@@ -5335,6 +5355,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",
@@ -15913,6 +15938,83 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "facet-filters",
+      "type": "registry:item",
+      "title": "Facet Filters",
+      "description": "Narrow a long list by what its items have: checkboxes with counts, Show more and search, price ranges, and the filters on as chips.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/checkbox",
+        "checkfu/uicontext/input",
+        "checkfu/uicontext/slider"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FacetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FacetFilters.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -29953,6 +30055,11 @@
           "target": "~/src/ui/uicontext/components/EvalCompare.ts"
         },
         {
+          "path": "src/FacetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FacetFilters.ts"
+        },
+        {
           "path": "src/FactGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FactGrid.ts"
@@ -31641,6 +31748,11 @@
           "path": "src/locale/en/eventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/eventDetails.ts"
+        },
+        {
+          "path": "src/locale/en/facetFilters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/facetFilters.ts"
         },
         {
           "path": "src/locale/en/fieldEditor.ts",

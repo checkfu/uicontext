@@ -73,6 +73,7 @@ import { emojiLabels } from "./en/emoji.ts"
 import { envEditorLabels } from "./en/envEditor.ts"
 import { evalCompareLabels } from "./en/evalCompare.ts"
 import { eventDetailsLabels } from "./en/eventDetails.ts"
+import { facetFiltersLabels } from "./en/facetFilters.ts"
 import { fieldEditorLabels } from "./en/fieldEditor.ts"
 import { fileBrowserLabels } from "./en/fileBrowser.ts"
 import { fileFieldLabels } from "./en/fileField.ts"
@@ -300,6 +301,7 @@ export const en = {
 	...envEditorLabels,
 	...evalCompareLabels,
 	...eventDetailsLabels,
+	...facetFiltersLabels,
 	...fieldEditorLabels,
 	...fileBrowserLabels,
 	...fileFieldLabels,
