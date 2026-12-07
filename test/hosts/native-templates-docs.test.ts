@@ -6,6 +6,8 @@ import { describe, it } from "vitest"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { WorkNative } from "../../src/templates/work/native/App.ts"
 import { WorkRoute } from "../../src/templates/work/routes.ts"
+import { TeamAssistantNative } from "../../src/templates/team-assistant/native/App.ts"
+import { TeamAssistantRoute } from "../../src/templates/team-assistant/routes.ts"
 import { role } from "./native.ts"
 
 // The docs and agent templates on a phone, driven as a person would: the screens over the browser's
@@ -41,5 +43,36 @@ describe("work on a phone", () => {
 				yield* play.expect(Locator.text("· Paused").pipe(Locator.inside(triage))).toExist()
 			}),
 			{ routes: WorkRoute },
+		))
+})
+
+describe("team assistant on a phone", () => {
+	it("opens #triage, approves Scout's request, asks it for a summary, and replies in a thread", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(TeamAssistantNative, RouterStack.props(TeamAssistantRoute))
+				yield* play.fire(Locator.testId("channel-row-triage"), "press", press)
+				yield* play.expect(Locator.text("Move 3 issues to Payments")).toExist()
+				yield* play.fire(role("button", { name: "Approve" }), "press", press)
+				yield* play.expect(Locator.text("✓ Moved 3 issues to Payments")).toExist()
+				yield* play.expect(role("button", { name: "Approve" })).toBeAbsent()
+
+				const channel = Locator.testId("channel-triage")
+				yield* play.fire(Locator.testId("composer-field").pipe(Locator.inside(channel)), "input", { value: "@Scout summarize this channel" })
+				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(channel)), "press", press)
+				yield* play.expect(Locator.text("Here's #triage since yesterday")).toExist()
+
+				// the list lays out on a screen tall enough for the whole channel
+				yield* play.fire(Locator.tag("scroll").pipe(Locator.inside(channel)), "layout", { layout: { x: 0, y: 0, width: 390, height: 2000 } })
+				yield* play.fire(role("button", { name: "3 replies to Yuna Sato" }), "press", press)
+				yield* play.expect(Locator.text("I'm rolling it back now")).toExist()
+				const thread = Locator.testId("thread-t2")
+				yield* play.fire(Locator.testId("composer-field").pipe(Locator.inside(thread)), "input", { value: "Thanks all" })
+				yield* play.fire(role("button", { name: "Send" }).pipe(Locator.inside(thread)), "press", press)
+				yield* play.expect(Locator.text("4 replies")).toExist()
+				yield* play.fire(role("button", { name: /^Back/u }), "press", press)
+				yield* play.expect(channel).toExist()
+			}),
+			{ routes: TeamAssistantRoute },
 		))
 })
