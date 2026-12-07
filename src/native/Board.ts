@@ -125,9 +125,9 @@ const styles = themed((t) => ({
 	cardLifted: { ...t.shadow.raised, zIndex: 10, opacity: 0.96 },
 	cardPending: { opacity: 0.7 },
 	cardRefused: { borderColor: t.color.danger },
-	top: { flexDirection: "row", alignItems: "flex-start", gap: t.space.sm },
-	prefix: { ...t.type.meta, color: t.color.muted },
-	title: { ...t.type.body, fontSize: t.font.base, fontWeight: t.weight.medium, color: t.color.fg, flex: 1, minWidth: 0 },
+	top: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+	prefix: { ...t.type.meta, color: t.color.muted, flex: 1, minWidth: 0 },
+	title: { ...t.type.body, fontSize: t.font.base, fontWeight: t.weight.medium, color: t.color.fg },
 	footer: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.sm },
 	valueText: { ...t.type.meta, color: t.color.muted, flexShrink: 1 },
 	refusal: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
@@ -234,6 +234,7 @@ export const Board = Native.component({
 				const value = shownValue(state, props, item, c.key)
 				return property === undefined || isEmpty(value) ? [] : [{ c, property, text: formatValue(property, value, locale) }]
 			})
+			const corner = values.filter((v) => v.c.at === "corner")
 			const described = [name, ...values.map((v) => `${v.property.label}: ${v.text}`)].join(". ")
 			const body = Pressable(h, {
 				onPress: BoardMessage.PressedCard({ item: item.id }),
@@ -254,13 +255,14 @@ export const Board = Native.component({
 				.on("layout", ({ layout: box }) => BoardMessage.MeasuredCard({ item: item.id, y: box.y, height: box.height }))
 				.prop("testID", `card-${item.id}`)
 				.children(
-					h.view.style(s.top).children(
-						h.text.style(s.title).prop("numberOfLines", 3).children(
-							item.prefix !== undefined && h.text.style(s.prefix).children(`${item.prefix}  `),
-							item.title,
+					// the prefix and the corner share a row over the title, as in the browser: a long prefix
+					// (a company's name) then never runs into the title
+					(item.prefix !== undefined || corner.length > 0) &&
+						h.view.style(s.top).children(
+							h.text.style(s.prefix).prop("numberOfLines", 1).children(item.prefix ?? ""),
+							...corner.map((v) => h.text.key(v.c.key).style(s.valueText).prop("importantForAccessibility", "no").prop("numberOfLines", 1).children(v.text)),
 						),
-						...values.filter((v) => v.c.at === "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("importantForAccessibility", "no").prop("numberOfLines", 1).children(v.text)),
-					),
+					h.text.style(s.title).prop("numberOfLines", 3).children(item.title),
 					values.some((v) => v.c.at !== "corner") &&
 						h.view.style(s.footer).prop("importantForAccessibility", "no-hide-descendants").children(
 							...values.filter((v) => v.c.at !== "corner").map((v) => h.text.key(v.c.key).style(s.valueText).prop("numberOfLines", 1).children(v.text)),
