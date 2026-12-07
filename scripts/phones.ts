@@ -16,7 +16,8 @@ const { Play, TestHost } = await import("effect/ui/testing")
 const { Effect, Schema } = await import("effect")
 const { ThemeProvider, themeFor, themeSource } = await import("../src/native/Theme.ts")
 const { languages } = await import("../src/native/tokens.ts")
-const { demos, Message } = await import("./phones/demos.ts")
+const RouterStack = await import("effect/ui/RouterStack")
+const { demos, Message, PhoneRoute } = await import("./phones/demos.ts")
 
 const out = fileURLToPath(new URL("../www/public/phone/", import.meta.url))
 const generated = fileURLToPath(new URL("../www/src/generated/", import.meta.url))
@@ -52,7 +53,7 @@ const draw = (slug: string, name: string, scheme: "light" | "dark") =>
 		// drawn before the scope closes, which unmounts the tree
 		const t = themeFor({ name, scheme, reduceMotion: false, fonts: {} })
 		return screen(play.root.container, t.color.app, t.color.fg)
-	}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), (run) => Effect.runPromise(run as Run.Effect<string, unknown>))
+	}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.provide(RouterStack.layer({ routes: PhoneRoute })), (run) => Effect.runPromise(run as Run.Effect<string, unknown>))
 
 await rm(out, { recursive: true, force: true })
 for (const slug of slugs) {

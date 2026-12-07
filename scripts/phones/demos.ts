@@ -9,6 +9,40 @@ import type { LightboxProps } from "../../src/Lightbox.core.ts"
 import type { MenuEntry } from "../../src/Menu.core.ts"
 import type { PickerOption } from "../../src/Picker.core.ts"
 import type { SettingItem } from "../../src/SettingList.core.ts"
+import { Route } from "effect/ui"
+import type { ActivityItem } from "../../src/ActivityInbox.core.ts"
+import type { BoardProps } from "../../src/Board.core.ts"
+import type { CalendarProps } from "../../src/Calendar.core.ts"
+import type { CommentsProps } from "../../src/Comments.core.ts"
+import type { Actor } from "../../src/domain/Actor.ts"
+import type { Item, Property } from "../../src/domain/Record.ts"
+import type { MembersProps } from "../../src/Members.core.ts"
+import type { NavSection } from "../../src/Nav.core.ts"
+import type { SwipeItem } from "../../src/SwipeList.core.ts"
+import type { TreeNode } from "../../src/TreeView.core.ts"
+import { ActivityInbox } from "../../src/native/ActivityInbox.ts"
+import { AppFrame, type FrameSection } from "../../src/native/AppFrame.ts"
+import { AppShell } from "../../src/native/AppShell.ts"
+import { Board } from "../../src/native/Board.ts"
+import { Calendar } from "../../src/native/Calendar.ts"
+import { Comments } from "../../src/native/Comments.ts"
+import { Composer } from "../../src/native/Composer.ts"
+import { Detail } from "../../src/native/Detail.ts"
+import { Members } from "../../src/native/Members.ts"
+import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../src/native/Messaging.ts"
+import { Nav } from "../../src/native/Nav.ts"
+import { PageHeader } from "../../src/native/PageHeader.ts"
+import { Reactions } from "../../src/native/Reactions.ts"
+import { Receipt, SeenBy } from "../../src/native/ReadReceipts.ts"
+import { RecordList } from "../../src/native/RecordList.ts"
+import { ScrollArea } from "../../src/native/ScrollArea.ts"
+import { Search } from "../../src/native/Search.ts"
+import { SearchList } from "../../src/native/SearchList.ts"
+import { SwipeList } from "../../src/native/SwipeList.ts"
+import { TabBar } from "../../src/native/TabBar.ts"
+import { Tabs } from "../../src/native/Tabs.ts"
+import { Timeline } from "../../src/native/Timeline.ts"
+import { TreeView } from "../../src/native/TreeView.ts"
 import { Avatar } from "../../src/native/Avatar.ts"
 import { Badge } from "../../src/native/Badge.ts"
 import { Button } from "../../src/native/Button.ts"
@@ -77,6 +111,7 @@ export interface Demo {
 const styles = themed((t: Theme) => ({
 	body: { gap: t.space.xl, padding: t.space.xl },
 	row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: t.space.md },
+	line: { ...t.type.body, color: t.color.fg, paddingVertical: t.space.md, borderBottomWidth: t.stroke.hairline, borderColor: t.color.line },
 } as const))
 
 /** A screen of stacked rows, padded like an app's. */
@@ -154,6 +189,143 @@ const projects: GalleryProps = {
 	view: { cover: "cover" },
 	create: "New project",
 }
+
+
+/** The routes links in the demos go to; scripts/phones.ts serves them, as an app's router would. */
+export const PhoneRoute = Route.union({ Home: Route.make("/"), Issues: Route.make("/issues"), You: Route.make("/you"), Settings: Route.make("/settings") })
+
+const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
+const alan: Actor = { id: "alan", name: "Alan Turing", kind: "person" }
+const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
+
+const board: BoardProps = {
+	label: "Tasks",
+	fields: [
+		{ key: "status", label: "Status", kind: "select", options: [{ value: "todo", label: "Todo" }, { value: "doing", label: "Doing" }, { value: "done", label: "Done" }] },
+		{ key: "points", label: "Points", kind: "number" },
+	],
+	records: [
+		{ id: "t1", title: "Write the brief", prefix: "T-1", values: { status: "todo", points: 3 } },
+		{ id: "t2", title: "Draw the flows", prefix: "T-2", values: { status: "todo", points: 5 } },
+		{ id: "t3", title: "Ship it", prefix: "T-3", values: { status: "doing", points: 8 } },
+	],
+	view: { groupBy: "status" },
+	total: "points",
+	create: "New task",
+}
+
+const calendar: CalendarProps = {
+	label: "Tasks",
+	month: "2026-12",
+	today: "2026-12-03",
+	locale: "en-US",
+	create: "New task",
+	fields: [{ key: "due", label: "Due", kind: "date" }],
+	records: [
+		{ id: "a", title: "Write the brief", values: { due: "2026-12-03T09:30" } },
+		{ id: "b", title: "Review", values: { due: "2026-12-03" } },
+		{ id: "c", title: "Ship it", values: { due: "2026-12-10" } },
+	],
+}
+
+const members: MembersProps = {
+	people: [
+		{ id: "u1", name: "Ana Lima", kind: "person", email: "ana@example.com", role: "owner" },
+		{ id: "u2", name: "Bo Chen", kind: "person", email: "bo@example.com", role: "member" },
+		{ id: "u3", name: "Cy Park", kind: "person", email: "cy@example.com", role: "admin" },
+	],
+	roles: [{ value: "owner", label: "Owner" }, { value: "admin", label: "Admin" }, { value: "member", label: "Member" }],
+	me: "u1",
+	editable: ["u2", "u3"],
+	removable: ["u2", "u3"],
+	invitations: [{ id: "i1", email: "di@example.com", role: "member", sent: "Sent Nov 28" }],
+	invite: { roles: ["member", "admin"] },
+}
+
+const comments: CommentsProps = {
+	label: "Comments on ENG-12",
+	me: ada,
+	mentionables: [ada, alan, scout],
+	now: "2026-12-04T10:00:00Z",
+	locale: "en",
+	timeZone: "UTC",
+	threads: [
+		{
+			id: "th1",
+			comments: [
+				{ id: "c1", actor: alan, body: "Can @Scout check the export?", at: "2026-12-04T09:00:00Z", reactions: [{ emoji: "👍", count: 1, mine: false }] },
+				{ id: "c2", actor: ada, body: "On it.", at: "2026-12-04T09:30:00Z", mine: true },
+			],
+		},
+		{ id: "th2", resolved: true, comments: [{ id: "c3", actor: alan, body: "Fixed.", at: "2026-12-03T09:00:00Z" }] },
+	],
+}
+
+const mail: ReadonlyArray<SwipeItem> = [
+	{ id: "m1", title: "Invoice 1042", description: "Due Friday", meta: "9:41", unread: true },
+	{ id: "m2", title: "Standup notes", description: "Three things for today", meta: "2d", glyph: { _tag: "Person", id: "ada", name: "Ada Lovelace", agent: false } },
+	{ id: "m3", title: "Design review", description: "Moved to Thursday", meta: "3d" },
+]
+
+const activity: ReadonlyArray<ActivityItem> = [
+	{ id: "a1", kind: "mention", actor: ada, context: "#design", snippet: "Can you check the spacing?", at: "2026-12-07T09:55:00Z", unread: true, href: "/" },
+	{ id: "a2", kind: "reaction", actor: alan, context: "#design", snippet: "Shipped it", emoji: "🎉", others: 2, at: "2026-12-07T08:00:00Z", unread: false, href: "/" },
+]
+
+const tree: ReadonlyArray<TreeNode> = [
+	{ id: "src", parent: null, label: "src" },
+	{ id: "app", parent: "src", label: "App.ts", meta: "2 KB" },
+	{ id: "routes", parent: "src", label: "routes.ts", meta: "1 KB" },
+	{ id: "docs", parent: null, label: "docs", hasChildren: true },
+	{ id: "readme", parent: null, label: "README.md" },
+]
+
+const tickets = [
+	{ value: "1042", key: "#1042", label: "Refund not received", detail: "Open" },
+	{ value: "1043", key: "#1043", label: "Login loop", detail: "Pending" },
+	{ value: "1044", key: "#1044", label: "Card declined twice", detail: "Open" },
+]
+
+const fields: ReadonlyArray<Property> = [
+	{ key: "status", label: "Status", kind: "select", options: [{ value: "todo", label: "Todo" }, { value: "done", label: "Done" }] },
+	{ key: "labels", label: "Labels", kind: "multiSelect", options: [{ value: "bug", label: "Bug" }, { value: "ui", label: "UI" }] },
+	{ key: "points", label: "Points", kind: "number" },
+	{ key: "urgent", label: "Urgent", kind: "checkbox" },
+]
+const issues: ReadonlyArray<Item> = [
+	{ id: "i1", prefix: "ENG-1", title: "Crash on save", values: { status: "todo", labels: ["bug"], points: 3 } },
+	{ id: "i2", prefix: "ENG-2", title: "Dark mode", values: { status: "done", labels: [], points: 1 } },
+	{ id: "i3", prefix: "ENG-3", title: "Slow search", values: { status: "todo", labels: ["ui"], points: 5 } },
+]
+
+const dated: ReadonlyArray<Property> = [{ key: "start", label: "Start", kind: "date" }, { key: "end", label: "End", kind: "date" }]
+const plans: ReadonlyArray<Item> = [
+	{ id: "p1", title: "Launch", values: { start: "2026-03-02", end: "2026-03-08" } },
+	{ id: "p2", title: "Docs", values: { start: "2026-03-05", end: "2026-03-14" } },
+	{ id: "p3", title: "Pricing", values: { start: "2026-03-12", end: "2026-03-20" } },
+]
+
+const navSections: ReadonlyArray<NavSection> = [
+	{ id: "top", items: [{ id: "inbox", label: "Inbox", href: "/", count: 3, countLabel: "unread" }] },
+	{ id: "teams", title: "Teams", add: "New team", items: [
+		{ id: "eng", label: "Engineering", hasChildren: true },
+		{ id: "web", label: "Web", parent: "eng", badge: "Guest" },
+		{ id: "design", label: "Design" },
+	] },
+]
+
+const frameSections: ReadonlyArray<FrameSection> = [
+	{ items: [{ id: "inbox", label: "Inbox", href: "/", icon: "inbox", count: 2 }, { id: "issues", label: "Issues", href: "/issues", icon: "issues" }] },
+	{ label: "Workspace", items: [{ id: "settings", label: "Settings", href: "/settings", icon: "settings" }] },
+]
+
+const tabItems = [
+	{ id: "home", label: "Home", icon: "chat" },
+	{ id: "activity", label: "Activity", icon: "bell", count: 3, noun: "mention" },
+	{ id: "you", label: "You", icon: "person", dot: true },
+] as const
+
+const rows = (h: Native.H<Message>, ...titles: ReadonlyArray<string>) => titles.map((title) => h.text.style(styles(themeOf(h)).line).children(title))
 
 // ---- stateful screens -----------------------------------------------------------------------------
 
@@ -381,5 +553,79 @@ export const demos: Readonly<Record<string, Demo>> = {
 	"command-menu": padded((h) => CommandMenu(h, { props: { commands, trigger: "Search" } }), press("Search")),
 	// the toaster's body is the app's; drawn here as one view
 	toast: scene((h) => Toaster(h, { children: [Poster(h, {})], action: () => ({ label: "Undo", message: noop }) }) as never, press("Archive")),
+	composer: scene((h) => h.view.style({ flex: 1, justifyContent: "flex-end" }).children(Composer(h, { props: { label: "Message Scout", mentionables: [scout, ada] } }))),
+	members: scene((h) => Members(h, { props: members })),
+	reactions: screen((h) => Reactions(h, {
+		reactions: [{ emoji: "👍", count: 2, mine: true, names: ["Ada", "Ben"] }, { emoji: "🎉", count: 1, mine: false, names: ["Cy"] }],
+		onToggle: none,
+		picker: { id: "react", open: false, onOpenChange: none },
+	})),
+	messaging: screen(
+		(h) => TimeDivider(h, "Today, 2:41 PM"),
+		(h) => BubbleGroup(h, { children: [Bubble(h, { text: "Can @Scout sort the queue?", mentions: ["Scout"] })] }),
+		(h) => ThreadEvent(h, { text: "Created routine", subject: "Morning briefing", icon: "routine", onSelect: noop }),
+		(h) => BubbleGroup(h, { mine: true, children: [Bubble(h, { mine: true, text: "Thanks, on it." })] }),
+	),
+	"read-receipts": screen(
+		(h) => BubbleGroup(h, { mine: true, children: [Bubble(h, { mine: true, text: "Sent the draft." })] }),
+		(h) => Receipt(h, { status: "read", at: "2026-12-04T14:41:00Z", locale: "en-US", timeZone: "UTC" }),
+		(h) => SeenBy(h, { people: [{ id: "maya", name: "Maya" }, { id: "tom", name: "Tom" }, { id: "ana", name: "Ana" }, { id: "li", name: "Li" }], locale: "en" }),
+	),
+	board: scene((h) => Board(h, { props: board })),
+	calendar: scene((h) => Calendar(h, { props: calendar })),
+	comments: scene((h) => Comments(h, { props: comments })),
+	"swipe-list": scene((h) => SwipeList(h, { props: { label: "Inbox", items: mail, left: { id: "archive", label: "Archive", tone: "danger", removes: true }, right: { id: "read", label: "Mark read", tone: "info" } } })),
+	"activity-inbox": scene((h) => ActivityInbox(h, { props: { items: activity, filter: "all", now: "2026-12-07T10:00:00Z" } })),
+	"tree-view": padded((h) => TreeView(h, { props: { label: "Files", nodes: tree, expanded: ["src"], selected: "app" } })),
+	"search-list": padded((h) => SearchList(h, { props: { label: "Find a ticket", items: tickets } })),
+	"record-list": scene((h) => RecordList(h, { props: { label: "Issues", records: issues, fields, view: { groupBy: "status" }, create: "New issue" } })),
+	"record-detail": scene((h) => Detail(h, {
+		props: { record: { id: "t1", title: "Fix the login loop", values: { status: "todo", labels: ["bug"], points: 3, urgent: false } }, fields, position: { index: 2, count: 40, previous: "t0", next: "t2" } },
+		slots: { body: h.text.children("Users get sent back to sign in.") },
+	})),
+	timeline: scene((h) => Timeline(h, { props: { label: "Projects", records: plans, fields: dated, from: "2026-03-01", to: "2026-03-30", today: "2026-03-10" } }),
+		// the bars are laid out against the axis's measured width
+		(play) => play.fire(Locator.testId("timeline-axis"), "layout", { layout: { x: 0, y: 0, width: 328, height: 28 } })),
+	search: scene((h) => Search(h, {
+		props: {
+			query: "launch",
+			results: [{ id: "r1", title: "Launch plan", source: "Docs", meta: "2d" }, { id: "r2", title: "Launch retro", source: "Docs" }, { id: "r3", title: "Launch checklist", source: "Issues" }],
+			status: "ready",
+			sources: [{ id: "docs", label: "Docs", count: 2 }, { id: "issues", label: "Issues", count: 1 }],
+		},
+	})),
+	tabs: screen((h) => Tabs(h, {
+		label: "Views",
+		value: "open",
+		items: [{ value: "open", label: "Open", count: 4 }, { value: "done", label: "Done" }, { value: "later", label: "Later" }],
+		onChange: none,
+		panel: () => h.view.children(...rows(h, "Crash on save", "Slow search", "Dark mode", "Export drops a row")),
+	})),
+	"page-header": screen((h) => PageHeader(h, {
+		title: "Checkout redesign",
+		description: "Owned by Design",
+		back: { label: "Projects", onPress: noop },
+		metadata: h.text.children("12 issues"),
+		actions: Button(h, { label: "Share", onPress: noop }),
+	})),
+	"scroll-area": screen((h) => ScrollArea(h, { label: "Members", children: h.view.children(...rows(h, "Ana Lima", "Bo Chen", "Cy Park", "Di Okafor", "Eli Ross", "Fay Wu")) })),
+	sidebar: padded((h) => Nav(h, { props: { label: "Workspace", sections: navSections, current: "inbox" } })),
+	"app-shell": scene((h) => AppShell(h, {
+		mainLabel: "Inbox",
+		header: PageHeader(h, { title: "Inbox", density: "compact" }),
+		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
+		tabs: TabBar(h, { current: "home", items: tabItems, onPress: none }),
+	})),
+	"app-frame": scene((h) => AppFrame(h, {
+		app: { name: "Northstar", mark: "N", href: "/" },
+		sections: frameSections,
+		tabBar: [{ id: "inbox", label: "Inbox", href: "/", icon: "inbox", count: 2 }, { id: "issues", label: "Issues", href: "/issues", icon: "issues" }, { id: "you", label: "You", href: "/you", icon: "person" }],
+		current: "inbox",
+		title: "Inbox",
+		account: { name: "Ada Park", meta: "ada@northstar.dev" },
+		navigate: none,
+		drawer: { open: false, onOpenChange: none },
+		main: h.view.style(styles(themeOf(h)).body).children(...rows(h, "Review the draft", "Standup notes", "Invoice 1042")),
+	})),
 	inbox: scene((h) => Inbox(h, { props: inbox })),
 }

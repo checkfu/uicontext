@@ -143,6 +143,7 @@ const draw = (node: Locator.Node, inText: boolean, layers: Array<string>): strin
 /** The screen's HTML: what `root` draws, under the status bar's inset, on the app's canvas. */
 export const screen = (root: Locator.Node, canvas: string, ink: string) => {
 	const layers: Array<string> = []
-	const body = draw(root, false, layers)
+	// the app fills the screen, as its root view does on a phone
+	const body = draw({ ...root, props: { ...root.props, flex: 1 } }, false, layers)
 	return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;padding-top:47px;background:${canvas};color:${ink};font:14px/1.4 ${sans};text-align:start;overflow:hidden">${body}${layers.join("")}</div>`
 }
