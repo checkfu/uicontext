@@ -382,11 +382,12 @@ export const DateRangePicker = Html.component({
 					h.span.attrs({ id: `${id}-value`, ...sx(styles.summary) }).children(
 						p.value === null
 							? h.span.attrs(sx(styles.primaryText, styles.placeholder)).children(p.placeholder ?? t(h, "dateRangePicker.pickAPeriod"))
-							: h.span.attrs(sx(styles.primaryText)).children(applied?.label ?? range(p.value)),
-						p.value !== null && (applied !== undefined || p.compare === true) &&
-							h.span.attrs(sx(styles.secondaryText)).children(
-								[applied === undefined ? null : range(p.value), p.compare === true ? `vs ${range(previousPeriod(p.value))}` : null].filter(Boolean).join(" · "),
-							),
+							: h.span.attrs({ title: applied?.label ?? range(p.value), ...sx(styles.primaryText) }).children(applied?.label ?? range(p.value)),
+						p.value !== null && (applied !== undefined || p.compare === true) && (() => {
+							// cut short in a narrow field, so the whole period is a hover away
+							const secondary = [applied === undefined ? null : range(p.value), p.compare === true ? `vs ${range(previousPeriod(p.value))}` : null].filter(Boolean).join(" · ")
+							return h.span.attrs({ title: secondary, ...sx(styles.secondaryText) }).children(secondary)
+						})(),
 					),
 				),
 			p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),

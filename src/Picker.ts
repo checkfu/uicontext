@@ -222,7 +222,7 @@ export const Picker = Html.component({
 						})
 						.children(
 							GlyphView(h, current.glyph),
-							compact !== true && h.span.attrs(sx(styles.label)).children(current.label),
+							compact !== true && h.span.attrs({ title: current.label, ...sx(styles.label) }).children(current.label),
 						),
 					menu
 						.positioner(h.div)
