@@ -40,7 +40,7 @@ const CanvasMessage = UiSchema.TaggedEnum({
 	Opened: { sheet: Sheets },
 	ClosedSheet: {},
 	/** a thread the comments changed: a post, an edit, a delete or a resolve */
-	Saving: { request: Schema.String, thread: PinnedThread },
+	ChangedThread: { request: Schema.String, thread: PinnedThread },
 	Saved: { request: Schema.String },
 	Failed: { request: Schema.String, reason: Schema.String },
 })
@@ -246,7 +246,7 @@ export const CanvasScreen = Native.component({
 		Picked: ($, { id, camera }) => $.evolve({ selected: id, camera, sheet: "none" }),
 		Opened: ($, { sheet }) => $.evolve({ sheet }),
 		ClosedSheet: ($) => $.evolve({ sheet: "none" }),
-		Saving: ($, { request, thread }) =>
+		ChangedThread: ($, { request, thread }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-20), pending(request)] }).run(
 				SaveThread.make({ file: $.props.file, thread }).pipe(Command.match({
 					onSuccess: () => CanvasMessage.Saved({ request }),
@@ -373,7 +373,7 @@ export const CanvasScreen = Native.component({
 		const me = { id: file.me.id, name: file.me.name, kind: file.me.kind }
 		const box = selected === undefined ? null : boundsOf(index, selected)
 		const holding = (comment: string) => file.threads.find((t) => t.comments.some((c) => c.id === comment))
-		const saving = (request: string, thread: PinnedThread | undefined) => (thread === undefined ? undefined : CanvasMessage.Saving({ request, thread }))
+		const saving = (request: string, thread: PinnedThread | undefined) => (thread === undefined ? undefined : CanvasMessage.ChangedThread({ request, thread }))
 		// each change the comments ask for becomes the thread to save
 		const commented = (event: CommentsEvents) => {
 			switch (event._tag) {
