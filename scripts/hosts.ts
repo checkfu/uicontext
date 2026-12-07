@@ -79,6 +79,7 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
 	alert: { title: "Alert", views: { native: ["src/native/Callout.ts"] } },
 	"empty-state": { title: "Empty State", views: { native: ["src/native/EmptyState.ts"] } },
+	dialog: { title: "Dialog", views: { native: ["src/native/Dialog.ts"] } },
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
@@ -97,6 +98,7 @@ export const webOnly: Readonly<Record<string, string>> = {
 	"shortcut-editor": "a phone has no hardware keyboard to map",
 	menubar: "a phone has no menu bar",
 	"hover-card": "a phone has no hover",
+	tooltip: "a phone has no hover; the hint belongs in the control's label",
 }
 
 /** Folders whose files load only on their host: the browser's "all" item leaves them out. */
