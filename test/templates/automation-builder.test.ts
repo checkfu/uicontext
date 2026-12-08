@@ -236,6 +236,34 @@ describe("workflow builder: sample Workflows service", () => {
 		})))
 })
 
+describe("workflow builder: the workspace", () => {
+	it("pauses every workflow: runs that arrive are refused, tests still run, and resuming lets them through", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const failed = (yield* workflows.runs("event-signups")).find((r) => r.status === "failed")!
+			yield* workflows.pauseAll("Billing is down", at)
+			expect((yield* workflows.workspace).paused).toMatchObject({ reason: "Billing is down", by: { name: "Tariq Hassan" } })
+			const [refused] = yield* workflows.replay("event-signups", [failed.id], "failed", at)
+			expect(refused).toMatchObject({ status: "refused", statusLabel: "Paused", reason: "Every workflow is paused: Billing is down" })
+			expect((yield* workflows.test("event-signups", at)).test).toBe(true)
+			yield* workflows.resumeAll(at)
+			expect((yield* workflows.workspace).paused).toBeNull()
+			expect((yield* workflows.replay("event-signups", [failed.id], "failed", at))[0]?.status).not.toBe("refused")
+			const audit = yield* workflows.audit
+			expect(audit.slice(0, 2).map((e) => e.action)).toEqual(["Resumed every workflow", "Paused every workflow"])
+			expect(audit.some((e) => e.action.startsWith("Published v") && e.target?.label === "Event sign-ups to a sheet")).toBe(true)
+		})))
+
+	it("lists each workflow's trigger and when it last fired", () =>
+		run(Effect.gen(function* () {
+			const workflows = yield* Workflows
+			const triggers = yield* workflows.triggers
+			expect(triggers.length).toBe((yield* workflows.list).length)
+			expect(triggers.every((t) => t.summary !== "")).toBe(true)
+			expect(triggers.filter((t) => t.lastFired !== null).length).toBeGreaterThan(0)
+		})))
+})
+
 describe("workflow builder: runs across workflows", () => {
 	it("lists every run newest first, with believable causes and why", () =>
 		run(Effect.gen(function* () {

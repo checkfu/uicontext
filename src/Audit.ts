@@ -1,3 +1,4 @@
+import { toCsv } from "./domain/Csv.ts"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -188,13 +189,11 @@ export const filterAudit = (
 	})
 }
 
-const csvCell = (value: string) => (/[",\n\r]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value)
-
 /** The entries as CSV, one row each with a header row, for an export the app hands to the person. */
 export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
-	[
+	toCsv(
 		["Time", "Who", "Kind", "On behalf of", "Via", "What", "Target", "Where", "Outcome", "Reason", "Detail"],
-		...entries.map((e) => [
+		entries.map((e) => [
 			e.at,
 			e.actor.name,
 			e.actor.kind,
@@ -207,9 +206,7 @@ export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
 			e.result.reason ?? "",
 			e.detail ?? "",
 		]),
-	]
-		.map((row) => row.map(csvCell).join(","))
-		.join("\r\n")
+	)
 
 // an audit log's own words for each status: a finished action is "Done", one awaiting approval "Held"
 const statusWords: Record<AuditStatus, { readonly label: LabelKey; readonly tone: Tone }> = {

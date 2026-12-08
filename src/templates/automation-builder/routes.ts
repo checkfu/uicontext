@@ -36,6 +36,10 @@ export const WorkflowRoute = Route.union({
 	Templates: Route.make("/templates"),
 	/** the accounts workflows sign in with */
 	Connections: Route.make("/connections"),
+	/** every workflow's trigger, and the switch that pauses them all */
+	Triggers: Route.make("/triggers"),
+	/** who changed what in the workspace */
+	Audit: Route.make("/audit"),
 	NotFound: Route.make("/*"),
 })
 export type WorkflowRoute = typeof WorkflowRoute.Type

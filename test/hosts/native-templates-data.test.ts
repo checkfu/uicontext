@@ -780,6 +780,26 @@ describe("the assistant's fixes on a phone", () => {
 		))
 })
 
+describe("the workspace on a phone", () => {
+	it("pauses every workflow with a reason, resumes them, and logs both", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* Play.make(AutomationBuilderNative, RouterStack.props(WorkflowRoute))
+				const router = yield* Router.Router
+				yield* router.navigate("/triggers")
+				yield* play.fire(Locator.testId("pause-reason"), "input", { value: "Billing is down" })
+				yield* play.fire(role("button", { name: "Pause every workflow" }), "press", press)
+				yield* play.expect(Locator.testId("paused")).toExist()
+				yield* play.expect(Locator.text("Billing is down")).toExist()
+				yield* play.fire(role("button", { name: "Resume every workflow" }), "press", press)
+				yield* play.expect(Locator.testId("paused")).toBeAbsent()
+				yield* router.navigate("/audit")
+				yield* play.expect(Locator.text("Paused every workflow")).toExist()
+			}),
+			{ routes: WorkflowRoute },
+		))
+})
+
 describe("run history on a phone", () => {
 	it("finds runs by what their trigger received, and shows the last 30 days", () =>
 		run(

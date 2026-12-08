@@ -36,6 +36,9 @@ import { ApprovalList } from "./screens/ApprovalList.ts"
 import { ConnectionList } from "./screens/ConnectionList.ts"
 import { TemplateList } from "./screens/TemplateList.ts"
 import { StepScreen } from "./screens/StepScreen.ts"
+import { AuditList, TriggerList } from "./screens/WorkspaceScreens.ts"
+import { GetWorkspace, ListAudit, ListTriggers } from "../queries/Workspace.ts"
+import { PauseAll, ResumeAll } from "../writes.ts"
 
 // The workflow builder on a phone: a stack of screens over the same routes, queries and service as
 // the browser's. The workflows are the bottom screen; a workflow pushes over them, then its runs and
@@ -81,6 +84,8 @@ const screen = (s: Native.H<never>, route: WorkflowRoute, now: string) => {
 		Approvals: () => ApprovalList(s, { key: "approvals", props: { now } }),
 		Templates: () => TemplateList(s, { key: "templates", props: {} }),
 		Connections: () => ConnectionList(s, { key: "connections", props: {} }),
+		Triggers: () => TriggerList(s, { key: "triggers", props: { now } }),
+		Audit: () => AuditList(s, { key: "audit", props: {} }),
 		NotFound: () => list(null),
 	})
 }
@@ -96,6 +101,8 @@ const currentLink = (route: WorkflowRoute): string | undefined => {
 		case "Approvals": return "approvals"
 		case "Connections": return "connections"
 		case "Templates": return "templates"
+		case "Triggers": return "triggers"
+		case "Audit": return "audit"
 		default: return undefined
 	}
 }
@@ -150,6 +157,10 @@ const BuilderShell = Native.component({
 				{ id: "connections", label: "Connections", href: WorkflowRoute.print(WorkflowRoute.Connections()), icon: "plug" as const },
 			] },
 			{ label: "Folders", items: folders.map((f) => ({ id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length })) },
+			{ label: "Workspace", items: [
+				{ id: "triggers", label: "Triggers", href: WorkflowRoute.print(WorkflowRoute.Triggers()), icon: "spark" as const },
+				{ id: "audit", label: "Audit log", href: WorkflowRoute.print(WorkflowRoute.Audit()), icon: "activity" as const },
+			] },
 		]
 		const title = (route: WorkflowRoute): string => {
 			switch (route._tag) {
@@ -161,6 +172,8 @@ const BuilderShell = Native.component({
 				case "Approvals": return "Approvals"
 				case "Connections": return "Connections"
 				case "Templates": return "Templates"
+				case "Triggers": return "Triggers"
+				case "Audit": return "Audit log"
 				default: return "Workflows"
 			}
 		}
@@ -197,7 +210,7 @@ const BuilderNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	splitPush(isRecord),
-	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer,
+	GetAssistant.layer, AskAssistant.layer, AnswerAssistant.layer, AnswerFix.layer, GetWorkspace.layer, ListTriggers.layer, ListAudit.layer, PauseAll.layer, ResumeAll.layer,
 	ListWorkflows.layer, ListFolders.layer, GetWorkflow.layer, ListVersions.layer, RestoreVersion.layer, ListRuns.layer, ListHeld.layer, GetRun.layer, ListHistory.layer, ListConnections.layer,
 	SetWorkflowOn.layer, SetRunPolicy.layer, NewTriggerAddress.layer, ReplayWithChanges.layer, RunHeld.layer, DiscardHeld.layer, ListApprovals.layer, DecideApproval.layer, ConnectApp.layer, DisconnectAccount.layer, ListTemplates.layer, UseTemplate.layer, MakeWorkflow.layer, SaveSteps.layer, TestStep.layer, PublishWorkflow.layer, TestWorkflow.layer, ReplayRun.layer,
 )
