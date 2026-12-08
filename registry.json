@@ -27327,6 +27327,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -29302,6 +29307,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -29587,6 +29597,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -29866,6 +29881,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -30021,6 +30041,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -38809,6 +38834,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Notice.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Notice.ts"
@@ -41212,6 +41242,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Notice.ts",
@@ -44779,6 +44814,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -44879,6 +44919,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -64268,6 +64313,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -68687,6 +68737,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -68969,6 +69024,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -69290,7 +69350,6 @@
         "checkfu/uicontext/conversation-viewport",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/dialog",
-        "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/fact-grid",
         "checkfu/uicontext/inline-notice",
@@ -69325,11 +69384,6 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "src/Channel.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Channel.core.ts"
-        },
-        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -69338,11 +69392,6 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
-        },
-        {
-          "path": "src/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Emoji.core.ts"
         },
         {
           "path": "src/EnterNew.ts",
@@ -69415,11 +69464,6 @@
           "target": "~/src/ui/uicontext/components/domain/Citation.ts"
         },
         {
-          "path": "src/domain/Comment.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Comment.ts"
-        },
-        {
           "path": "src/domain/Computer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Computer.ts"
@@ -69443,6 +69487,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Notice.ts",
@@ -71553,6 +71602,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -78679,6 +78733,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -79134,6 +79193,11 @@
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/MessageCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/MessageCard.ts"
         },
         {
           "path": "src/domain/Outcome.ts",

@@ -7,7 +7,7 @@ import { color, corner, density, elevation, font, motion, space, stroke, weight,
 import type { MessageAttachment } from "./Conversation.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { messageCardsLabels } from "./locale/en/messageCards.ts"
-import { LinkPreview, AppCardTone, AppCard } from "./Channel.core.ts"
+import { LinkPreview, AppCardTone, AppCard } from "./domain/MessageCard.ts"
 
 export { LinkPreview, AppCardTone, AppCard }
 
