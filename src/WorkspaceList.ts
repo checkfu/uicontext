@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Kbd } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
+import { workspaceRow } from "./workspaceList.stylex.ts"
 import { color, corner, density, font, motion, space, weight, family } from "./tokens.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
@@ -206,6 +207,12 @@ const styles = stylex.create({
 	subText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
 	branch: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: family.mono },
 	age: { gridRow: "2", gridColumn: "3", justifySelf: "end", fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	// Archive takes the age's place while it shows, rather than covering half of it
+	ageGives: {
+		opacity: { default: 1, [stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": 0 }, [stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: 0 },
+		transitionProperty: "opacity",
+		transitionDuration: motion.fast,
+	},
 	needs: { color: color.warning, fontWeight: weight.medium },
 	bad: { color: color.danger, fontWeight: weight.medium },
 	good: { color: color.success, fontWeight: weight.medium },
@@ -227,12 +234,13 @@ const styles = stylex.create({
 		cursor: "pointer",
 		opacity: {
 			default: 0,
-			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
-			[stylex.when.ancestor(":focus-within")]: 1,
+			[stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
+			// a keyboard's focus shows it; a click that leaves the row focused doesn't keep it up
+			[stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: 1,
 			":focus-visible": 1,
 			"@media (hover: none)": 0,
 		},
-		pointerEvents: { default: "none", [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, [stylex.when.ancestor(":focus-within")]: "auto" },
+		pointerEvents: { default: "none", [stylex.when.ancestor(":hover", workspaceRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, [stylex.when.ancestor(":has(:focus-visible)", workspaceRow)]: "auto" },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -367,7 +375,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 							const current = row.id === props.current
 							const words = row.activity ?? statusWords[row.status]
 							const hasStat = row.additions !== undefined || row.deletions !== undefined
-							return h.li.key(row.id).attrs(sx(styles.item, stylex.defaultMarker())).children(
+							return h.li.key(row.id).attrs(sx(styles.item, workspaceRow)).children(
 								h.a.attrs({ href: row.href, "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(...Spoken(h, spoken(row),
 									h.span.attrs(sx(styles.glyph)).children(WorkspaceGlyph(h, row.status)),
 									h.span.attrs(sx(styles.title, row.unread && styles.titleUnread)).children(row.title),
@@ -381,7 +389,7 @@ export const WorkspaceList = /* @__PURE__ */ Html.component({
 											? h.span.attrs(sx(styles.subText, toneOf(row.status))).children(words)
 											: h.span.attrs(sx(styles.branch)).children(row.branch),
 									),
-									row.age !== undefined && h.span.attrs(sx(styles.age)).children(row.age),
+									row.age !== undefined && h.span.attrs(sx(styles.age, props.archivable === true && styles.ageGives)).children(row.age),
 								)),
 								props.archivable === true && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.archiveTitle", { title: row.title }), title: t(h, "workspaceList.archive"), ...sx(styles.archive) })
 									.on("click", WorkspaceListMessage.ClickedArchive({ workspace: row.id }))

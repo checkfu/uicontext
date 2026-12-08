@@ -80,13 +80,14 @@ export const NeedsYou = <M>(h: Html.H<M>, o: { readonly workspaces: ReadonlyArra
 		h.h2.attrs({ id: "needs-you", ...sx(styles.label) }).children("Needs a look"),
 		h.ul.attrs(sx(styles.list)).children(rows.map((w, i) => {
 			const status = statusOf(w)
+			// a change the sample clock hasn't reached yet still reads as just now, never "in 2 minutes"
 			return h.li.key(w.id).attrs(sx(i > 0 && styles.divider)).children(h.a.attrs({ href: workspaceHref(w.id), ...sx(styles.row) }).children(
 				WorkspaceGlyph(h, status),
 				h.span.attrs(sx(styles.text)).children(
 					h.span.attrs(sx(styles.name)).children(w.title),
 					h.span.attrs(sx(styles.sub)).children(`${statusWords[status] || (w.unread ? "New reply" : "")} · ${w.repo}`),
 				),
-				h.span.attrs(sx(styles.end)).children(diffSize(w).additions + diffSize(w).deletions > 0 && DiffStat(h, diffSize(w)), since(w.updatedAt, o.now, localeOf(h, undefined) ?? "en-US")),
+				h.span.attrs(sx(styles.end)).children(diffSize(w).additions + diffSize(w).deletions > 0 && DiffStat(h, diffSize(w)), since(Date.parse(w.updatedAt) > Date.parse(o.now) ? o.now : w.updatedAt, o.now, localeOf(h, undefined) ?? "en-US")),
 			))
 		})),
 	)

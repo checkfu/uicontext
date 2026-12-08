@@ -24,7 +24,7 @@ export const CopyButton = Native.component(CopyButtonLogic).make({
 		// both labels share the button, so it keeps the wider one's width and nothing moves
 		const button = Button(h, {
 			size: "sm",
-			emphasis: "outline",
+			emphasis: h.props.emphasis ?? "outline",
 			label: copied ? done : h.props.label,
 			busyLabel: copied ? h.props.label : done,
 			onPress: CopyButtonMessage.ClickedCopy(),

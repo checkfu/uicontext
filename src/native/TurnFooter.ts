@@ -118,6 +118,6 @@ export const TurnFooter = <M>(h: Native.H<M>, o: TurnFooterOptions<M>) => {
 				...stat(sum("additions"), sum("deletions")),
 			),
 		),
-		o.copy !== undefined && state !== "running" && CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy") } }),
+		o.copy !== undefined && state !== "running" && CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: t(h, "turnFooter.copy"), accessibleName: "Copy the answer", emphasis: "ghost" } }),
 	)
 }

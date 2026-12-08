@@ -390,7 +390,8 @@ const styles = stylex.create({
 	dock: { display: "flex", flexDirection: "column", gap: space.sm, flexShrink: 0, maxInlineSize: 760 + 32, inlineSize: "100%", marginInline: "auto", paddingInline: { default: space.xl, "@container (max-width: 639px)": space.md }, paddingBlockEnd: { default: space.lg, "@container (max-width: 639px)": space.md } },
 	queued: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	queuedItem: { maxInlineSize: "100%", paddingInline: space.md, paddingBlock: space.xs, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.lineStrong, fontSize: font.sm, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	tools: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "wrap", minWidth: 0 },
+	// one line that scrolls sideways when narrow, so Send keeps its corner
+	tools: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "nowrap", minWidth: 0, overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain", padding: 3, margin: -3 },
 	harness: { paddingInline: space.sm, fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
 	pane: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, minWidth: 0, backgroundColor: color.panel },
 	tabs: {

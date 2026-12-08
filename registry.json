@@ -32670,6 +32670,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/workspaceList.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/workspaceList.stylex.ts"
         }
       ]
     },
@@ -43855,6 +43860,11 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        },
+        {
+          "path": "src/workspaceList.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/workspaceList.stylex.ts"
         }
       ]
     },
